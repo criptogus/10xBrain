@@ -30,6 +30,83 @@ Já pensou em pedir para o ChatGPT "o que decidimos sobre o cliente X?" e ele n�
 
 > Guia completo em [`second-brain-vault/SETUP.md`](second-brain-vault/SETUP.md).
 
+## Instale no seu agente favorito
+
+Todos os comandos rodam no terminal, dentro da pasta do 10xBrain. Depois de instalar, cole o **prompt** correspondente no agente **uma vez** — ele aprende a usar o seu vault sozinho.
+
+### Claude Code
+
+```bash
+tenxbrain setup claude-code
+```
+
+Depois, no Claude Code:
+
+> *"Use meu second brain em `second-brain-vault/`. Antes de responder sobre pessoas, projetos, decisões ou preferências, consulte as notas do vault e cite a fonte de cada afirmação. Para registrar algo novo, siga `second-brain-vault/AGENTS.md`."*
+
+### Codex
+
+```bash
+tenxbrain setup codex
+```
+
+> *"Leia `second-brain-vault/AGENTS.md` e trate esse vault como minha memória persistente: consulte antes de afirmar fatos sobre mim, meus projetos e decisões, e cite as notas usadas."*
+
+### Cursor
+
+```bash
+tenxbrain setup cursor
+```
+
+> *"Este projeto contém meu second brain em `second-brain-vault/` (regras em `AGENTS.md`). Use-o como memória: busque notas relevantes antes de responder e registre decisões novas em `Decisions/`."*
+
+### Hermes
+
+```bash
+tenxbrain setup hermes
+```
+
+> *"Conectado ao meu 10xBrain. Use `recall`/`query` para buscar contexto antes de tarefas e `remember` para salvar decisões e preferências permanentes."*
+
+### OpenClaw / OpenCode
+
+```bash
+tenxbrain setup openclaw   # ou: tenxbrain setup opencode
+```
+
+> *"Você tem acesso à minha memória persistente via 10xBrain. Consulte antes de assumir contexto sobre mim e salve aprendizados duráveis com `remember`."*
+
+### Grok Bot (agente na nuvem da xAI)
+
+O Grok Bot não roda na sua máquina, então a memória precisa ser publicada online. Caminho recomendado:
+
+```bash
+tenxbrain mcp expose --funnel    # publica seu brain via MCP
+```
+
+Depois siga o guia completo com o prompt pronto para colar dentro do Bot: [`docs/guides/grok-bot.md`](docs/guides/grok-bot.md). Para uso só de preferências (sem memória contínua): `tenxbrain profile export --for grok`.
+
+### Qualquer outro agente (MCP genérico)
+
+Se o seu agente suporta MCP, registre o servidor stdio:
+
+```json
+{
+  "mcpServers": {
+    "10xbrain": {
+      "command": "tenxbrain",
+      "args": ["serve", "--surface", "full"]
+    }
+  }
+}
+```
+
+E cole este prompt:
+
+> *"Você está conectado ao meu 10xBrain via MCP. Use as ferramentas de memória para responder com base nas minhas notas e cite as fontes. Não salve segredos nem dados sensíveis."*
+
+> **Instalação detalhada, flags e solução de problemas:** [`second-brain-vault/SETUP.md`](second-brain-vault/SETUP.md)
+
 ## Por que "10x"?
 
 Cada vez que um modelo de IA fica mais inteligente, **todo o seu passado** deveria ficar mais útil. Suas notas de hoje viram contexto para o GPT de amanhã — sem você pagar de novo, sem ficar preso a uma empresa, sem seus dados vazarem para o treino de ninguém.
