@@ -33,61 +33,61 @@ Copie o prompt do seu agente, cole no chat e pronto. **Um prompt, uma vez** — 
 > 💻 **Agentes que rodam no seu computador** (Claude Code, Codex, Cursor, Hermes, OpenClaw) instalam tudo sozinhos.
 > ☁️ **Agentes na nuvem** (Grok, Grok Bot, ChatGPT, Cue/Manus, Lovable, Claude.ai) precisam de uma URL MCP. Gere a sua com `tenxbrain mcp expose --funnel` (ou use a URL do plano hospedado) e troque `<SUA_URL_MCP>` no prompt.
 
-### 🟠 Claude Code
+### <img src="docs/images/logos/claudecode.svg" width="28" height="28" alt="Claude Code" align="absmiddle"> Claude Code
 ```text
 Instale o 10xBrain como meu second brain: clone https://github.com/criptogus/10xBrain, rode "bun install" e "tenxbrain setup claude-code", depois "tenxbrain sync ./second-brain-vault --source vault". A partir de agora, antes de responder sobre pessoas, projetos, decisões ou preferências, consulte o vault e cite a fonte de cada afirmação. Para registrar algo novo, siga second-brain-vault/AGENTS.md.
 ```
 
-### ⚫ Codex
+### <img src="docs/images/logos/codex.svg" width="28" height="28" alt="Codex" align="absmiddle"> Codex
 ```text
 Instale o 10xBrain como minha memória persistente: clone https://github.com/criptogus/10xBrain, rode "bun install", "tenxbrain setup codex" e "tenxbrain sync ./second-brain-vault --source vault". Depois leia second-brain-vault/AGENTS.md e sempre consulte o vault antes de afirmar fatos sobre mim, meus projetos e decisões, citando as notas usadas.
 ```
 
-### 🔵 Cursor
+### <img src="docs/images/logos/cursor.svg" width="28" height="28" alt="Cursor" align="absmiddle"> Cursor
 ```text
 Instale o 10xBrain neste projeto: clone https://github.com/criptogus/10xBrain, rode "bun install", "tenxbrain setup cursor" e "tenxbrain sync ./second-brain-vault --source vault". Use second-brain-vault/ como minha memória (regras em AGENTS.md): busque notas relevantes antes de responder e registre decisões novas em Decisions/.
 ```
 
-### 🟣 Hermes
+### <img src="docs/images/logos/hermes.svg" width="28" height="28" alt="Hermes" align="absmiddle"> Hermes
 ```text
 Instale o 10xBrain: clone https://github.com/criptogus/10xBrain, rode "bun install" e "tenxbrain setup hermes". Depois use recall/query para buscar contexto antes de tarefas e remember para salvar decisões e preferências permanentes.
 ```
 
-### 🦀 OpenClaw / OpenCode
+### <img src="docs/images/logos/openclaw.svg" width="28" height="28" alt="OpenClaw" align="absmiddle"> OpenClaw / OpenCode
 ```text
 Instale o 10xBrain: clone https://github.com/criptogus/10xBrain, rode "bun install" e "tenxbrain setup openclaw" (ou "tenxbrain setup opencode"). Você passa a ter minha memória persistente: consulte antes de assumir contexto sobre mim e salve aprendizados duráveis com remember.
 ```
 
-### ✖️ Grok (chat)
+### <img src="docs/images/logos/grok.svg" width="28" height="28" alt="Grok" align="absmiddle"> Grok (chat)
 ```text
 Conecte o servidor MCP <SUA_URL_MCP> como minha memória (10xBrain). Antes de responder sobre mim, meus projetos, pessoas ou decisões, busque nele e cite a nota de origem. Salve decisões e preferências duradouras com remember. Nunca salve senhas ou dados sensíveis.
 ```
 > Sem suporte a MCP na sua conta? Use só as preferências: `tenxbrain profile export --for grok` e cole o resultado nas instruções personalizadas do Grok.
 
-### 🤖 Grok Bot (xAI)
+### <img src="docs/images/logos/grokbot.svg" width="28" height="28" alt="Grok Bot" align="absmiddle"> Grok Bot (xAI)
 ```text
 Adicione o servidor MCP personalizado <SUA_URL_MCP> — é o meu 10xBrain, um servidor MCP padrão via HTTP. Depois de conectar, use minha memória para responder sobre minhas notas, pessoas, projetos e decisões, sempre citando a fonte, e salve aprendizados duráveis com remember.
 ```
 > Guia completo: [`docs/guides/grok-bot.md`](docs/guides/grok-bot.md)
 
-### ☁️ Cue (agente pessoal do Manus)
+### <img src="docs/images/logos/manus.svg" width="28" height="28" alt="Manus" align="absmiddle"> Cue (agente pessoal do Manus)
 ```text
 Adicione um servidor MCP personalizado: <SUA_URL_MCP>. É um servidor MCP padrão via HTTP, não precisa de login. Depois de conectar, use minha memória para responder sobre minhas notas, pessoas, projetos e decisões — e salve aprendizados duráveis com remember.
 ```
 
-### 💜 Lovable
+### <img src="docs/images/logos/lovable.svg" width="28" height="28" alt="Lovable" align="absmiddle"> Lovable
 Em **Settings → Connectors → Custom MCP**, adicione `<SUA_URL_MCP>`. Depois cole no chat do projeto:
 ```text
 Use o conector MCP 10xBrain como minha memória de produto. Antes de criar ou alterar telas, consulte nele as decisões, personas e regras do projeto e siga o que estiver registrado. Quando eu tomar uma decisão nova de produto, salve-a com remember.
 ```
 
-### 🟢 ChatGPT / Claude.ai
+### <img src="docs/images/logos/openai.svg" width="28" height="28" alt="ChatGPT" align="absmiddle"> <img src="docs/images/logos/claude.svg" width="28" height="28" alt="Claude" align="absmiddle"> ChatGPT / Claude.ai
 Adicione `<SUA_URL_MCP>` como conector personalizado (ChatGPT: *Configurações → Conectores*; Claude: *Configurações → Conectores → Adicionar conector personalizado*). Depois:
 ```text
 Use o conector 10xBrain como minha memória. Antes de responder sobre mim, meus projetos, pessoas ou decisões, busque nele e cite a nota de origem. Salve decisões duradouras com remember.
 ```
 
-### 🔧 Qualquer outro agente com MCP
+### <img src="docs/images/logos/mcp.svg" width="28" height="28" alt="MCP" align="absmiddle"> Qualquer outro agente com MCP
 Registre o servidor (local, stdio):
 ```json
 { "mcpServers": { "10xbrain": { "command": "tenxbrain", "args": ["serve", "--surface", "full"] } } }
