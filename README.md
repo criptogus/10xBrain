@@ -2,107 +2,178 @@
   <img src="docs/images/brand/10xbrain-banner.svg" alt="10xBrain — memória compartilhada para agentes de IA" width="100%">
 </p>
 
-# 10xBrain
+<h1 align="center">🧠 10xBrain</h1>
 
-**Seu segundo cérebro para agentes de IA — em português, em Markdown, sem mensalidade.**
+<h3 align="center">Sua IA nunca mais vai esquecer quem você é.</h3>
 
-Já pensou em pedir para o ChatGPT "o que decidimos sobre o cliente X?" e ele não saber de nada? O 10xBrain resolve isso: ele guarda suas notas, reuniões, decisões e pesquisas em arquivos simples que **qualquer** assistente de IA (Claude, ChatGPT, Cursor, Codex…) consegue ler — e responder **mostrando de onde tirou cada informação**.
+<p align="center">
+  O segundo cérebro open source que dá <b>memória de elefante</b> ao Claude, ChatGPT, Cursor, Codex e qualquer agente de IA.<br>
+  Em português. Em Markdown. <b>Sem mensalidade. Sem amarras. Seus dados, na sua máquina.</b>
+</p>
 
-## O que vem dentro
+<p align="center">
+  <img alt="Licença MIT" src="https://img.shields.io/badge/licença-MIT-22c55e?style=for-the-badge">
+  <img alt="Feito no Brasil" src="https://img.shields.io/badge/feito%20no-Brasil%20🇧🇷-009c3b?style=for-the-badge">
+  <img alt="MCP" src="https://img.shields.io/badge/MCP-compatível-7c3aed?style=for-the-badge">
+  <img alt="Zero API keys" src="https://img.shields.io/badge/API%20keys-zero-0ea5e9?style=for-the-badge">
+</p>
 
-| Parte | O que é |
-|-------|---------|
-| 🧠 **Motor de memória** | Motor de busca e grafo de conhecimento (fork de [garrytan/gbrain](https://github.com/garrytan/gbrain), licença MIT). Indexa notas, entende ligações entre pessoas/empresas/projetos e responde com citações. |
-| 📓 **[`second-brain-vault/`](second-brain-vault/)** | Um cofre de notas pronto para usar, já organizado: inbox, wiki, pessoas, empresas, projetos, reuniões, decisões, diário e **14 modelos de nota** em português. Vem **vazio** — só a estrutura, nenhum dado pessoal. |
+<p align="center">
+  <a href="#-comece-em-3-minutos"><b>🚀 Começar agora</b></a> ·
+  <a href="#-funciona-com-o-seu-agente-favorito"><b>🔌 Agentes suportados</b></a> ·
+  <a href="second-brain-vault/SETUP.md"><b>📖 Guia completo</b></a>
+</p>
 
-## Como funciona, em 3 passos
+---
 
-1. **Clone e instale** (precisa de [Bun](https://bun.sh)):
-   ```bash
-   bun install
-   tenxbrain setup claude-code   # ou: codex, cursor, opencode
-   ```
-2. **Aponte para o seu vault**:
-   ```bash
-   tenxbrain sync ./second-brain-vault --source vault
-   ```
-3. **Use no dia a dia** — jogue notas em `00-Inbox/`, crie pessoas em `People/`, empresas em `Companies/`… e pergunte ao seu agente: *"o que eu preciso saber antes da reunião de amanhã?"* Ele responde com citações diretas às suas notas.
+## 😤 O problema
 
-> Guia completo em [`second-brain-vault/SETUP.md`](second-brain-vault/SETUP.md).
+Toda segunda-feira é a mesma coisa: você abre o ChatGPT e explica **de novo** quem é seu cliente, o que foi decidido na última reunião, qual é o tom da sua marca…
 
-## Instale no seu agente favorito
+> *"O que decidimos sobre o cliente X?"*
+> **IA:** *"Desculpe, não tenho acesso a essa informação."* 🤦
 
-Todos os comandos rodam no terminal, dentro da pasta do 10xBrain. Depois de instalar, cole o **prompt** correspondente no agente **uma vez** — ele aprende a usar o seu vault sozinho.
+Você já gerou anos de conhecimento. Ele está espalhado em notas, e-mails, reuniões e na sua cabeça. **E a sua IA não sabe de nada disso.**
 
-### Claude Code
+## ✨ A solução
+
+O **10xBrain** transforma suas notas em uma **memória compartilhada** que todos os seus agentes de IA leem — e respondem **citando a fonte de cada informação**. Sem alucinação. Sem "confie em mim".
+
+```text
+Você: "O que eu preciso saber antes da reunião de amanhã com a Alice?"
+
+IA:   Alice lidera engenharia na Acme [people/alice].
+      Última reunião: 22/04, sobre o plano enterprise [meetings/2026-04-22].
+      ⚠️ Você enviou proposta de 500 licenças em 25/04 — sem resposta registrada.
+```
+
+Salve uma decisão no Claude hoje. Recupere no Cursor amanhã. Troque de modelo ano que vem **sem perder nada**.
+
+## 🔥 Por que o 10xBrain é diferente
+
+| | |
+|---|---|
+| 🎯 **Respostas com citação** | Cada afirmação aponta para a nota de origem. Você confere em 1 clique. |
+| 🔁 **Uma memória, todos os agentes** | Claude, ChatGPT, Cursor, Codex, Hermes, OpenClaw, Grok, Manus — todos falando com o mesmo cérebro. |
+| 🔒 **Privacidade de verdade** | Tudo fica no seu computador, em Markdown que abre até no Bloco de Notas. Telemetria desligada por padrão. |
+| 💸 **Zero mensalidade, zero API key** | Funciona offline, de graça, com busca por palavra-chave + grafo de conhecimento. |
+| 🕸️ **Entende conexões** | Pessoas ↔ empresas ↔ projetos ↔ reuniões. Seu conhecimento vira um grafo, não uma pilha de arquivos. |
+| 🇧🇷 **Pronto em português** | Vault organizado com **14 modelos de nota** em PT-BR: pessoas, empresas, projetos, reuniões, decisões, diário. |
+| 📈 **Fica melhor com o tempo** | Cada novo modelo de IA torna **todo o seu passado** mais útil. Seu conhecimento rende juros compostos. |
+
+## 📊 Os números falam
+
+Medido em benchmarks públicos do motor original ([detalhes completos](docs/proof.md)):
+
+- 🏆 **94,9%** de acerto em memória multi-sessão (LongMemEval-S, 500 perguntas)
+- 🚀 **+54 a +72 pontos** de acerto em perguntas sobre notas pessoais vs. IA sem memória
+- 🛡️ **3,2× menos** chance de cair em informação falsa plantada
+- 🔐 **0 vazamentos** em 120 testes de permissão por papel
+
+## 📦 O que vem na caixa
+
+| | |
+|---|---|
+| 🧠 **Motor de memória** | Busca + grafo de conhecimento com citações (fork de [garrytan/gbrain](https://github.com/garrytan/gbrain), MIT). |
+| 📓 **[`second-brain-vault/`](second-brain-vault/)** | Cofre de notas pronto: inbox, wiki, pessoas, empresas, projetos, reuniões, decisões, diário. Vem **vazio** — só a estrutura, nenhum dado pessoal. |
+
+## 🚀 Comece em 3 minutos
+
+**1. Instale** (precisa de [Bun](https://bun.sh)):
+```bash
+bun install
+tenxbrain setup claude-code   # ou: codex, cursor, opencode
+```
+
+**2. Conecte seu vault:**
+```bash
+tenxbrain sync ./second-brain-vault --source vault
+```
+
+**3. Use.** Jogue notas em `00-Inbox/`, pessoas em `People/`, empresas em `Companies/`… e pergunte:
+> *"O que eu preciso saber antes da reunião de amanhã?"*
+
+Pronto. Sua IA agora tem memória. 🎉
+
+> 📖 Guia completo em [`second-brain-vault/SETUP.md`](second-brain-vault/SETUP.md).
+
+## 🔌 Funciona com o seu agente favorito
+
+Rode o comando, cole o prompt **uma vez** — e o agente aprende a usar seu cérebro sozinho.
+
+<details>
+<summary><b>🟠 Claude Code</b></summary>
 
 ```bash
 tenxbrain setup claude-code
 ```
-
-Depois, no Claude Code:
-
 > *"Use meu second brain em `second-brain-vault/`. Antes de responder sobre pessoas, projetos, decisões ou preferências, consulte as notas do vault e cite a fonte de cada afirmação. Para registrar algo novo, siga `second-brain-vault/AGENTS.md`."*
+</details>
 
-### Codex
+<details>
+<summary><b>⚫ Codex</b></summary>
 
 ```bash
 tenxbrain setup codex
 ```
-
 > *"Leia `second-brain-vault/AGENTS.md` e trate esse vault como minha memória persistente: consulte antes de afirmar fatos sobre mim, meus projetos e decisões, e cite as notas usadas."*
+</details>
 
-### Cursor
+<details>
+<summary><b>🔵 Cursor</b></summary>
 
 ```bash
 tenxbrain setup cursor
 ```
-
 > *"Este projeto contém meu second brain em `second-brain-vault/` (regras em `AGENTS.md`). Use-o como memória: busque notas relevantes antes de responder e registre decisões novas em `Decisions/`."*
+</details>
 
-### Hermes
+<details>
+<summary><b>🟣 Hermes</b></summary>
 
 ```bash
 tenxbrain setup hermes
 ```
-
 > *"Conectado ao meu 10xBrain. Use `recall`/`query` para buscar contexto antes de tarefas e `remember` para salvar decisões e preferências permanentes."*
+</details>
 
-### OpenClaw / OpenCode
+<details>
+<summary><b>🦀 OpenClaw / OpenCode</b></summary>
 
 ```bash
 tenxbrain setup openclaw   # ou: tenxbrain setup opencode
 ```
-
 > *"Você tem acesso à minha memória persistente via 10xBrain. Consulte antes de assumir contexto sobre mim e salve aprendizados duráveis com `remember`."*
+</details>
 
-### Cue (agente pessoal do Manus)
+<details>
+<summary><b>☁️ Cue (agente pessoal do Manus)</b></summary>
 
-O Cue roda na nuvem da Manus, então ele se conecta por **MCP remoto (HTTP)** — não por comando local. Com o 10xBrain rodando na sua máquina:
+O Cue roda na nuvem, então conecta por **MCP remoto (HTTP)**. Com o 10xBrain rodando na sua máquina:
 
 ```bash
 tenxbrain mcp expose --funnel   # gera uma URL HTTPS pública e temporária
 ```
 
-Copie a URL `https://…/mcp` que o comando imprimir e, **dentro do chat do Cue**, cole:
+Copie a URL `https://…/mcp` e, **dentro do chat do Cue**, cole:
 
 > *"Adicione um servidor MCP personalizado: `<URL>/mcp`. É um servidor MCP padrão via HTTP, não precisa de login. Depois de conectar, use minha memória para responder sobre minhas notas, pessoas, projetos e decisões — e salve aprendizados duráveis com `remember`."*
 
-> Se preferir memória hospedada em vez de expor da sua máquina, use o plano hospedado e a URL de conexão que ele fornecer — o processo é o mesmo.
+Prefere memória hospedada? Use o plano hospedado e a URL que ele fornecer — o processo é o mesmo.
+</details>
 
-### Grok Bot (agente na nuvem da xAI)
-
-O Grok Bot não roda na sua máquina, então a memória precisa ser publicada online. Caminho recomendado:
+<details>
+<summary><b>✖️ Grok Bot (xAI)</b></summary>
 
 ```bash
 tenxbrain mcp expose --funnel    # publica seu brain via MCP
 ```
 
-Depois siga o guia completo com o prompt pronto para colar dentro do Bot: [`docs/guides/grok-bot.md`](docs/guides/grok-bot.md). Para uso só de preferências (sem memória contínua): `tenxbrain profile export --for grok`.
+Siga o guia com o prompt pronto: [`docs/guides/grok-bot.md`](docs/guides/grok-bot.md). Só preferências, sem memória contínua: `tenxbrain profile export --for grok`.
+</details>
 
-### Qualquer outro agente (MCP genérico)
-
-Se o seu agente suporta MCP, registre o servidor stdio:
+<details>
+<summary><b>🔧 Qualquer outro agente (MCP genérico)</b></summary>
 
 ```json
 {
@@ -114,20 +185,21 @@ Se o seu agente suporta MCP, registre o servidor stdio:
   }
 }
 ```
-
-E cole este prompt:
-
 > *"Você está conectado ao meu 10xBrain via MCP. Use as ferramentas de memória para responder com base nas minhas notas e cite as fontes. Não salve segredos nem dados sensíveis."*
+</details>
 
-> **Instalação detalhada, flags e solução de problemas:** [`second-brain-vault/SETUP.md`](second-brain-vault/SETUP.md)
+> 🛠️ **Instalação detalhada, flags e solução de problemas:** [`second-brain-vault/SETUP.md`](second-brain-vault/SETUP.md)
 
-## Por que "10x"?
+## 💡 Por que "10x"?
 
-Cada vez que um modelo de IA fica mais inteligente, **todo o seu passado** deveria ficar mais útil. Suas notas de hoje viram contexto para o GPT de amanhã — sem você pagar de novo, sem ficar preso a uma empresa, sem seus dados vazarem para o treino de ninguém.
+Porque **cada vez que a IA fica mais inteligente, todo o seu passado fica mais valioso.**
 
-## Privacidade em uma frase
+Aquela pesquisa de três anos atrás. O experimento que deu errado. A conversa com o cliente antes de você entender o que ele queria. Com o 10xBrain, tudo isso vira combustível para o modelo de amanhã — **sem pagar de novo, sem ficar preso a nenhuma empresa, sem seus dados irem para o treino de ninguém.**
 
-Seus arquivos ficam na **sua máquina** por padrão, em Markdown que você pode abrir no Bloco de Notas. Telemetria é desligada até você pedir.
+<p align="center">
+  <b>Seu conhecimento é seu ativo mais valioso. Pare de deixá-lo esquecido.</b><br><br>
+  ⭐ <b>Se o 10xBrain te ajudou, deixe uma estrela — isso ajuda mais gente a descobrir o projeto.</b>
+</p>
 
 ---
 
