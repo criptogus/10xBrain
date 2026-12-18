@@ -20,9 +20,83 @@
 
 <p align="center">
   <a href="#-comece-em-3-minutos"><b>🚀 Começar agora</b></a> ·
-  <a href="#-funciona-com-o-seu-agente-favorito"><b>🔌 Agentes suportados</b></a> ·
+  <a href="#-prompts-rápidos-de-instalação"><b>⚡ Prompts de instalação</b></a> ·
   <a href="second-brain-vault/SETUP.md"><b>📖 Guia completo</b></a>
 </p>
+
+---
+
+## ⚡ Prompts rápidos de instalação
+
+Copie o prompt do seu agente, cole no chat e pronto. **Um prompt, uma vez** — depois disso ele usa seu second brain sozinho.
+
+> 💻 **Agentes que rodam no seu computador** (Claude Code, Codex, Cursor, Hermes, OpenClaw) instalam tudo sozinhos.
+> ☁️ **Agentes na nuvem** (Grok, Grok Bot, ChatGPT, Cue/Manus, Lovable, Claude.ai) precisam de uma URL MCP. Gere a sua com `tenxbrain mcp expose --funnel` (ou use a URL do plano hospedado) e troque `<SUA_URL_MCP>` no prompt.
+
+### 🟠 Claude Code
+```text
+Instale o 10xBrain como meu second brain: clone https://github.com/criptogus/10xBrain, rode "bun install" e "tenxbrain setup claude-code", depois "tenxbrain sync ./second-brain-vault --source vault". A partir de agora, antes de responder sobre pessoas, projetos, decisões ou preferências, consulte o vault e cite a fonte de cada afirmação. Para registrar algo novo, siga second-brain-vault/AGENTS.md.
+```
+
+### ⚫ Codex
+```text
+Instale o 10xBrain como minha memória persistente: clone https://github.com/criptogus/10xBrain, rode "bun install", "tenxbrain setup codex" e "tenxbrain sync ./second-brain-vault --source vault". Depois leia second-brain-vault/AGENTS.md e sempre consulte o vault antes de afirmar fatos sobre mim, meus projetos e decisões, citando as notas usadas.
+```
+
+### 🔵 Cursor
+```text
+Instale o 10xBrain neste projeto: clone https://github.com/criptogus/10xBrain, rode "bun install", "tenxbrain setup cursor" e "tenxbrain sync ./second-brain-vault --source vault". Use second-brain-vault/ como minha memória (regras em AGENTS.md): busque notas relevantes antes de responder e registre decisões novas em Decisions/.
+```
+
+### 🟣 Hermes
+```text
+Instale o 10xBrain: clone https://github.com/criptogus/10xBrain, rode "bun install" e "tenxbrain setup hermes". Depois use recall/query para buscar contexto antes de tarefas e remember para salvar decisões e preferências permanentes.
+```
+
+### 🦀 OpenClaw / OpenCode
+```text
+Instale o 10xBrain: clone https://github.com/criptogus/10xBrain, rode "bun install" e "tenxbrain setup openclaw" (ou "tenxbrain setup opencode"). Você passa a ter minha memória persistente: consulte antes de assumir contexto sobre mim e salve aprendizados duráveis com remember.
+```
+
+### ✖️ Grok (chat)
+```text
+Conecte o servidor MCP <SUA_URL_MCP> como minha memória (10xBrain). Antes de responder sobre mim, meus projetos, pessoas ou decisões, busque nele e cite a nota de origem. Salve decisões e preferências duradouras com remember. Nunca salve senhas ou dados sensíveis.
+```
+> Sem suporte a MCP na sua conta? Use só as preferências: `tenxbrain profile export --for grok` e cole o resultado nas instruções personalizadas do Grok.
+
+### 🤖 Grok Bot (xAI)
+```text
+Adicione o servidor MCP personalizado <SUA_URL_MCP> — é o meu 10xBrain, um servidor MCP padrão via HTTP. Depois de conectar, use minha memória para responder sobre minhas notas, pessoas, projetos e decisões, sempre citando a fonte, e salve aprendizados duráveis com remember.
+```
+> Guia completo: [`docs/guides/grok-bot.md`](docs/guides/grok-bot.md)
+
+### ☁️ Cue (agente pessoal do Manus)
+```text
+Adicione um servidor MCP personalizado: <SUA_URL_MCP>. É um servidor MCP padrão via HTTP, não precisa de login. Depois de conectar, use minha memória para responder sobre minhas notas, pessoas, projetos e decisões — e salve aprendizados duráveis com remember.
+```
+
+### 💜 Lovable
+Em **Settings → Connectors → Custom MCP**, adicione `<SUA_URL_MCP>`. Depois cole no chat do projeto:
+```text
+Use o conector MCP 10xBrain como minha memória de produto. Antes de criar ou alterar telas, consulte nele as decisões, personas e regras do projeto e siga o que estiver registrado. Quando eu tomar uma decisão nova de produto, salve-a com remember.
+```
+
+### 🟢 ChatGPT / Claude.ai
+Adicione `<SUA_URL_MCP>` como conector personalizado (ChatGPT: *Configurações → Conectores*; Claude: *Configurações → Conectores → Adicionar conector personalizado*). Depois:
+```text
+Use o conector 10xBrain como minha memória. Antes de responder sobre mim, meus projetos, pessoas ou decisões, busque nele e cite a nota de origem. Salve decisões duradouras com remember.
+```
+
+### 🔧 Qualquer outro agente com MCP
+Registre o servidor (local, stdio):
+```json
+{ "mcpServers": { "10xbrain": { "command": "tenxbrain", "args": ["serve", "--surface", "full"] } } }
+```
+```text
+Você está conectado ao meu 10xBrain via MCP. Use as ferramentas de memória para responder com base nas minhas notas e cite as fontes. Não salve segredos nem dados sensíveis.
+```
+
+> 🛠️ Instalação detalhada e solução de problemas: [`second-brain-vault/SETUP.md`](second-brain-vault/SETUP.md)
 
 ---
 
@@ -102,99 +176,6 @@ tenxbrain sync ./second-brain-vault --source vault
 Pronto. Sua IA agora tem memória. 🎉
 
 > 📖 Guia completo em [`second-brain-vault/SETUP.md`](second-brain-vault/SETUP.md).
-
-## 🔌 Funciona com o seu agente favorito
-
-Rode o comando, cole o prompt **uma vez** — e o agente aprende a usar seu cérebro sozinho.
-
-<details>
-<summary><b>🟠 Claude Code</b></summary>
-
-```bash
-tenxbrain setup claude-code
-```
-> *"Use meu second brain em `second-brain-vault/`. Antes de responder sobre pessoas, projetos, decisões ou preferências, consulte as notas do vault e cite a fonte de cada afirmação. Para registrar algo novo, siga `second-brain-vault/AGENTS.md`."*
-</details>
-
-<details>
-<summary><b>⚫ Codex</b></summary>
-
-```bash
-tenxbrain setup codex
-```
-> *"Leia `second-brain-vault/AGENTS.md` e trate esse vault como minha memória persistente: consulte antes de afirmar fatos sobre mim, meus projetos e decisões, e cite as notas usadas."*
-</details>
-
-<details>
-<summary><b>🔵 Cursor</b></summary>
-
-```bash
-tenxbrain setup cursor
-```
-> *"Este projeto contém meu second brain em `second-brain-vault/` (regras em `AGENTS.md`). Use-o como memória: busque notas relevantes antes de responder e registre decisões novas em `Decisions/`."*
-</details>
-
-<details>
-<summary><b>🟣 Hermes</b></summary>
-
-```bash
-tenxbrain setup hermes
-```
-> *"Conectado ao meu 10xBrain. Use `recall`/`query` para buscar contexto antes de tarefas e `remember` para salvar decisões e preferências permanentes."*
-</details>
-
-<details>
-<summary><b>🦀 OpenClaw / OpenCode</b></summary>
-
-```bash
-tenxbrain setup openclaw   # ou: tenxbrain setup opencode
-```
-> *"Você tem acesso à minha memória persistente via 10xBrain. Consulte antes de assumir contexto sobre mim e salve aprendizados duráveis com `remember`."*
-</details>
-
-<details>
-<summary><b>☁️ Cue (agente pessoal do Manus)</b></summary>
-
-O Cue roda na nuvem, então conecta por **MCP remoto (HTTP)**. Com o 10xBrain rodando na sua máquina:
-
-```bash
-tenxbrain mcp expose --funnel   # gera uma URL HTTPS pública e temporária
-```
-
-Copie a URL `https://…/mcp` e, **dentro do chat do Cue**, cole:
-
-> *"Adicione um servidor MCP personalizado: `<URL>/mcp`. É um servidor MCP padrão via HTTP, não precisa de login. Depois de conectar, use minha memória para responder sobre minhas notas, pessoas, projetos e decisões — e salve aprendizados duráveis com `remember`."*
-
-Prefere memória hospedada? Use o plano hospedado e a URL que ele fornecer — o processo é o mesmo.
-</details>
-
-<details>
-<summary><b>✖️ Grok Bot (xAI)</b></summary>
-
-```bash
-tenxbrain mcp expose --funnel    # publica seu brain via MCP
-```
-
-Siga o guia com o prompt pronto: [`docs/guides/grok-bot.md`](docs/guides/grok-bot.md). Só preferências, sem memória contínua: `tenxbrain profile export --for grok`.
-</details>
-
-<details>
-<summary><b>🔧 Qualquer outro agente (MCP genérico)</b></summary>
-
-```json
-{
-  "mcpServers": {
-    "10xbrain": {
-      "command": "tenxbrain",
-      "args": ["serve", "--surface", "full"]
-    }
-  }
-}
-```
-> *"Você está conectado ao meu 10xBrain via MCP. Use as ferramentas de memória para responder com base nas minhas notas e cite as fontes. Não salve segredos nem dados sensíveis."*
-</details>
-
-> 🛠️ **Instalação detalhada, flags e solução de problemas:** [`second-brain-vault/SETUP.md`](second-brain-vault/SETUP.md)
 
 ## 💡 Por que "10x"?
 
