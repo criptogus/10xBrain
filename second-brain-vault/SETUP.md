@@ -35,6 +35,7 @@ Escolha o seu agente e rode **um** comando no terminal (dentro da pasta do 10xBr
 | Hermes | `tenxbrain setup hermes` |
 | OpenClaw | `tenxbrain setup openclaw` |
 | OpenCode | `tenxbrain setup opencode` |
+| Cue (Manus, nuvem) | `tenxbrain mcp expose --funnel` → adicionar URL no chat do Cue |
 | Grok Bot (nuvem) | `tenxbrain mcp expose --funnel` — ver `docs/guides/grok-bot.md` |
 | Qualquer MCP genérico | `tenxbrain serve --surface full` como servidor stdio |
 

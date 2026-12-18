@@ -76,6 +76,20 @@ tenxbrain setup openclaw   # ou: tenxbrain setup opencode
 
 > *"Você tem acesso à minha memória persistente via 10xBrain. Consulte antes de assumir contexto sobre mim e salve aprendizados duráveis com `remember`."*
 
+### Cue (agente pessoal do Manus)
+
+O Cue roda na nuvem da Manus, então ele se conecta por **MCP remoto (HTTP)** — não por comando local. Com o 10xBrain rodando na sua máquina:
+
+```bash
+tenxbrain mcp expose --funnel   # gera uma URL HTTPS pública e temporária
+```
+
+Copie a URL `https://…/mcp` que o comando imprimir e, **dentro do chat do Cue**, cole:
+
+> *"Adicione um servidor MCP personalizado: `<URL>/mcp`. É um servidor MCP padrão via HTTP, não precisa de login. Depois de conectar, use minha memória para responder sobre minhas notas, pessoas, projetos e decisões — e salve aprendizados duráveis com `remember`."*
+
+> Se preferir memória hospedada em vez de expor da sua máquina, use o plano hospedado e a URL de conexão que ele fornecer — o processo é o mesmo.
+
 ### Grok Bot (agente na nuvem da xAI)
 
 O Grok Bot não roda na sua máquina, então a memória precisa ser publicada online. Caminho recomendado:
