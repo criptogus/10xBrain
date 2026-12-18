@@ -1,97 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-label="10xBrain — seu segundo cérebro para agentes de IA">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-label="10xBrain — memória compartilhada para agentes de IA">
   <title>10xBrain</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b1020"/>
-      <stop offset="0.55" stop-color="#141a33"/>
-      <stop offset="1" stop-color="#1d1440"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101018"/>
+      <stop offset="0.6" stop-color="#0b0b12"/>
+      <stop offset="1" stop-color="#08080d"/>
     </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#6ee7ff"/>
-      <stop offset="0.5" stop-color="#a78bfa"/>
-      <stop offset="1" stop-color="#f0abfc"/>
-    </linearGradient>
-    <linearGradient id="brain" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#c4b5fd"/>
-      <stop offset="1" stop-color="#6ee7ff"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.55">
-      <stop offset="0" stop-color="#7c6cf0" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#7c6cf0" stop-opacity="0"/>
+    <radialGradient id="glow-l" cx="0" cy="0.5" r="0.6">
+      <stop offset="0" stop-color="#6d5df6" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#6d5df6" stop-opacity="0"/>
     </radialGradient>
-    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="6"/>
-    </filter>
+    <radialGradient id="glow-r" cx="1" cy="0.5" r="0.6">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fafafa"/>
+      <stop offset="1" stop-color="#c9c9d4"/>
+    </linearGradient>
+    <linearGradient id="xgrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6ee7ff"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.2" fill="#ffffff" fill-opacity="0.05"/>
+    </pattern>
   </defs>
 
   <rect width="1200" height="420" fill="url(#bg)"/>
-  <rect width="1200" height="420" fill="url(#glow)"/>
+  <rect width="1200" height="420" fill="url(#dots)"/>
+  <rect width="1200" height="420" fill="url(#glow-l)"/>
+  <rect width="1200" height="420" fill="url(#glow-r)"/>
 
-  <!-- neural network motif -->
-  <g stroke="#8b7cf6" stroke-opacity="0.28" stroke-width="1">
-    <line x1="120" y1="90" x2="240" y2="150"/>
-    <line x1="240" y1="150" x2="380" y2="110"/>
-    <line x1="380" y1="110" x2="520" y2="170"/>
-    <line x1="520" y1="170" x2="660" y2="120"/>
-    <line x1="660" y1="120" x2="800" y2="180"/>
-    <line x1="800" y1="180" x2="950" y2="140"/>
-    <line x1="240" y1="150" x2="330" y2="260"/>
-    <line x1="380" y1="110" x2="430" y2="250"/>
-    <line x1="520" y1="170" x2="560" y2="280"/>
-    <line x1="660" y1="120" x2="700" y2="270"/>
-    <line x1="330" y1="260" x2="430" y2="250"/>
-    <line x1="430" y1="250" x2="560" y2="280"/>
-    <line x1="560" y1="280" x2="700" y2="270"/>
-    <line x1="700" y1="270" x2="830" y2="250"/>
-    <line x1="830" y1="250" x2="950" y2="300"/>
-  </g>
-  <g fill="#a78bfa">
-    <circle cx="120" cy="90" r="4" fill-opacity="0.7"/>
-    <circle cx="240" cy="150" r="6" fill-opacity="0.9"/>
-    <circle cx="380" cy="110" r="4" fill-opacity="0.6"/>
-    <circle cx="520" cy="170" r="6" fill-opacity="0.9"/>
-    <circle cx="660" cy="120" r="4" fill-opacity="0.7"/>
-    <circle cx="800" cy="180" r="5" fill-opacity="0.8"/>
-    <circle cx="950" cy="140" r="4" fill-opacity="0.6"/>
-    <circle cx="330" cy="260" r="5" fill-opacity="0.8"/>
-    <circle cx="430" cy="250" r="6" fill-opacity="0.9"/>
-    <circle cx="560" cy="280" r="4" fill-opacity="0.7"/>
-    <circle cx="700" cy="270" r="5" fill-opacity="0.8"/>
-    <circle cx="830" cy="250" r="4" fill-opacity="0.6"/>
-    <circle cx="950" cy="300" r="5" fill-opacity="0.8"/>
-  </g>
-
-  <!-- brain glyph -->
-  <g transform="translate(600,205)">
-    <g fill="url(#brain)" opacity="0.95">
-      <ellipse cx="0" cy="-18" rx="34" ry="26"/>
-      <ellipse cx="-26" cy="-6" rx="20" ry="30"/>
-      <ellipse cx="26" cy="-6" rx="20" ry="30"/>
-      <ellipse cx="0" cy="14" rx="30" ry="20"/>
-    </g>
-    <g stroke="#e9d5ff" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.85">
-      <path d="M-14 -22 q10 -6 20 0"/>
-      <path d="M-24 -8 q12 -8 24 0"/>
-      <path d="M-8 4 q10 -6 22 -2"/>
-      <path d="M-18 16 q10 -4 20 2"/>
-      <path d="M8 -24 q8 -4 16 2"/>
-    </g>
-    <g fill="#f0abfc">
-      <circle cx="-30" cy="-34" r="3"/>
-      <circle cx="30" cy="-36" r="3"/>
-      <circle cx="0" cy="40" r="3"/>
-    </g>
-  </g>
+  <!-- eyebrow -->
+  <text x="600" y="118" text-anchor="middle"
+        font-family="-apple-system, 'Segoe UI', Inter, Helvetica, Arial, sans-serif"
+        font-size="17" font-weight="600" letter-spacing="6" fill="#8b8b9e">
+    SEGUNDO CÉREBRO PARA AGENTES DE IA
+  </text>
 
   <!-- wordmark -->
-  <text x="600" y="352" text-anchor="middle"
+  <text x="600" y="268" text-anchor="middle"
         font-family="-apple-system, 'Segoe UI', Inter, Helvetica, Arial, sans-serif"
-        font-size="72" font-weight="800" letter-spacing="-1">
-    <tspan fill="#f5f3ff">10</tspan><tspan fill="url(#accent)">x</tspan><tspan fill="#f5f3ff">Brain</tspan>
+        font-size="120" font-weight="800" letter-spacing="-4">
+    <tspan fill="url(#word)">10</tspan><tspan fill="url(#xgrad)">x</tspan><tspan fill="url(#word)">Brain</tspan>
   </text>
-  <text x="600" y="392" text-anchor="middle"
+
+  <!-- tagline -->
+  <text x="600" y="330" text-anchor="middle"
         font-family="-apple-system, 'Segoe UI', Inter, Helvetica, Arial, sans-serif"
-        font-size="21" font-weight="500" fill="#a5b4fc" letter-spacing="2">
-    MEMÓRIA COMPARTILHADA PARA AGENTES DE IA
+        font-size="24" font-weight="400" fill="#9d9db0" letter-spacing="0.5">
+    Memória com citações, em Markdown, que qualquer agente pode ler.
   </text>
+
+  <!-- hairline -->
+  <rect x="470" y="366" width="260" height="1.5" rx="0.75" fill="url(#xgrad)" fill-opacity="0.7"/>
 </svg>
