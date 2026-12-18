@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { dormancyRecorder } from '@gskills/core/dormancy';
-import { tenxbrainStateRoot, type HostPathsData } from '@gskills/core/paths';
+import type { HostPathsData } from '@gskills/core/paths';
 import type { HostAdapters, HostRuntimeData } from '@gskills/core/resolver';
 import { bundledContentHash } from '@gskills/core/resolver/catalog-files';
 import { boundBody, parseSkillDoc } from '@gskills/core/resolver/frontmatter';
@@ -46,6 +46,10 @@ export function tenxbrainCommit(): string | null {
 }
 
 const hostProcessEnv = (): NodeJS.ProcessEnv => process.env;
+
+function tenxbrainStateRoot(env: NodeJS.ProcessEnv, userHome: string): string {
+  return join(resolve(env.TENX_HOME?.trim() || userHome), '.tenxbrain');
+}
 
 export function resolvetenxbrainHome(env: NodeJS.ProcessEnv = hostProcessEnv()): string {
   const override = env.TENX_HOME;
