@@ -49,6 +49,8 @@ IA:   Alice lidera engenharia na Acme [people/alice].
 
 Salve uma decisão no Claude hoje. Recupere no Cursor amanhã. Troque de modelo ano que vem **sem perder nada**.
 
+<p align="center"><img src="docs/images/brand/10xbrain-how-it-works.svg" alt="Como funciona o 10xBrain em 3 passos" width="100%"></p>
+
 ## 🔥 Por que o 10xBrain é diferente
 
 | | |
@@ -69,6 +71,10 @@ Medido em benchmarks públicos do motor original ([detalhes completos](docs/proo
 - 🚀 **+54 a +72 pontos** de acerto em perguntas sobre notas pessoais vs. IA sem memória
 - 🛡️ **3,2× menos** chance de cair em informação falsa plantada
 - 🔐 **0 vazamentos** em 120 testes de permissão por papel
+
+## 🏗️ Arquitetura
+
+<p align="center"><img src="docs/images/brand/10xbrain-architecture.svg" alt="Arquitetura do 10xBrain: notas em Markdown, motor de busca e grafo, agentes via MCP" width="100%"></p>
 
 ## 📦 O que vem na caixa
 

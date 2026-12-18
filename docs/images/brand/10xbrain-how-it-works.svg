@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-label="Como funciona o 10xBrain em 3 passos">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d0b1f"/><stop offset="1" stop-color="#05060d"/></linearGradient>
+    <linearGradient id="x" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#c084fc"/></linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c084fc"/></marker>
+  </defs>
+  <rect width="1200" height="360" rx="20" fill="url(#bg)"/>
+  <g font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="600" y="52" font-size="26" font-weight="800" fill="#fafafa" text-anchor="middle">Como funciona — em 3 passos</text>
+    <g stroke="#a78bfa" stroke-width="3" fill="none" marker-end="url(#arr)"><path d="M392 195 H438"/><path d="M782 195 H828"/></g>
+    <g>
+      <rect x="40" y="90" width="340" height="230" rx="16" fill="#ffffff" fill-opacity="0.04" stroke="#67e8f9" stroke-opacity="0.6"/>
+      <circle cx="80" cy="130" r="22" fill="#0e7490"/><text x="80" y="138" font-size="22" font-weight="800" fill="#fff" text-anchor="middle">1</text>
+      <text x="115" y="138" font-size="22" font-weight="800" fill="#fff">Você anota</text>
+      <g font-size="15" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+        <text x="70" y="185">📁 People/alice.md</text><text x="70" y="212">📁 Companies/acme.md</text><text x="70" y="239">📁 Meetings/2026-04-22.md</text><text x="70" y="266">📁 Decisions/preco.md</text>
+      </g>
+      <text x="70" y="300" font-size="14" fill="#a1a1aa">Markdown simples, no seu computador</text>
+    </g>
+    <g>
+      <rect x="430" y="90" width="340" height="230" rx="16" fill="#ffffff" fill-opacity="0.04" stroke="#a78bfa" stroke-opacity="0.7"/>
+      <circle cx="470" cy="130" r="22" fill="#6d28d9"/><text x="470" y="138" font-size="22" font-weight="800" fill="#fff" text-anchor="middle">2</text>
+      <text x="505" y="138" font-size="22" font-weight="800" fill="#fff">10xBrain conecta</text>
+      <g stroke="#a78bfa" stroke-width="2" stroke-opacity="0.7"><line x1="540" y1="215" x2="600" y2="185"/><line x1="600" y1="185" x2="670" y2="220"/><line x1="540" y1="215" x2="610" y2="260"/><line x1="670" y1="220" x2="610" y2="260"/><line x1="600" y1="185" x2="610" y2="260"/></g>
+      <g font-size="12" font-weight="700" text-anchor="middle">
+        <circle cx="540" cy="215" r="22" fill="#1e1033" stroke="#f472b6"/><text x="540" y="219" fill="#f9a8d4">Alice</text>
+        <circle cx="600" cy="185" r="22" fill="#1e1033" stroke="#38bdf8"/><text x="600" y="189" fill="#7dd3fc">Acme</text>
+        <circle cx="670" cy="220" r="22" fill="#1e1033" stroke="#22c55e"/><text x="670" y="224" fill="#86efac">Preço</text>
+        <circle cx="610" cy="260" r="22" fill="#1e1033" stroke="#fbbf24"/><text x="610" y="264" fill="#fde68a">Reunião</text>
+      </g>
+      <text x="460" y="304" font-size="14" fill="#a1a1aa">Indexa e cria um grafo de conhecimento</text>
+    </g>
+    <g>
+      <rect x="820" y="90" width="340" height="230" rx="16" fill="#ffffff" fill-opacity="0.04" stroke="#22c55e" stroke-opacity="0.6"/>
+      <circle cx="860" cy="130" r="22" fill="#15803d"/><text x="860" y="138" font-size="22" font-weight="800" fill="#fff" text-anchor="middle">3</text>
+      <text x="895" y="138" font-size="22" font-weight="800" fill="#fff">Sua IA responde</text>
+      <rect x="850" y="162" width="280" height="40" rx="10" fill="#27272a"/><text x="865" y="187" font-size="14" fill="#e4e4e7">"O que sei antes da reunião?"</text>
+      <rect x="850" y="212" width="280" height="68" rx="10" fill="#14532d" fill-opacity="0.5" stroke="#22c55e" stroke-opacity="0.5"/>
+      <text x="865" y="236" font-size="14" fill="#f0fdf4">Alice lidera eng. na Acme</text>
+      <text x="865" y="262" font-size="13" fill="#86efac" font-family="ui-monospace, Menlo, monospace">[people/alice] ✓ fonte</text>
+      <text x="850" y="304" font-size="14" fill="#a1a1aa">Com citação de cada afirmação</text>
+    </g>
+  </g>
+</svg>
