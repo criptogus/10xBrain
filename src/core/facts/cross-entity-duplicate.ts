@@ -206,7 +206,7 @@ export async function findCrossEntityDuplicates(
          AND f.expired_at IS NULL
          AND f.superseded_by IS NULL
          AND (f.valid_until IS NULL OR f.valid_until > now())
-         AND gbrain_fact_fingerprint(f.fact) = gbrain_fact_fingerprint($4)
+         AND tenxbrain_fact_fingerprint(f.fact) = tenxbrain_fact_fingerprint($4)
          AND f.source != ALL($5::text[])
          AND ${NOT_WITHDRAWN_SQL}
          ${visExact.sql}
@@ -266,7 +266,7 @@ export async function findCrossEntityDuplicates(
 
     const semanticRows = await engine.executeRaw<CandidateRow>(
       `SELECT f.id, f.entity_slug, f.source_markdown_slug, f.fact, f.dimension, f.valid_until, f.embedding,
-              (fp.fp = gbrain_fact_fingerprint($8) AND ((${factWithdrawalSubjectSql('f')} = '*') OR EXISTS (
+              (fp.fp = tenxbrain_fact_fingerprint($8) AND ((${factWithdrawalSubjectSql('f')} = '*') OR EXISTS (
                 SELECT 1 FROM facts sf
                 WHERE sf.id = $2 AND sf.source_id = $1
                   AND (${factWithdrawalSubjectSql('sf')} = '*' OR ${factWithdrawalSubjectSql('sf')} = ${factWithdrawalSubjectSql('f')})

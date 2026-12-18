@@ -11,12 +11,12 @@ const NO_ENV = {} as Record<string, string | undefined>;
 describe('assertSafeE2eDatabaseUrl', () => {
   test('allows the canonical CI test database', () => {
     expect(() =>
-      assertSafeE2eDatabaseUrl('postgresql://postgres:postgres@localhost:5433/gbrain_test', NO_ENV),
+      assertSafeE2eDatabaseUrl('postgresql://postgres:postgres@localhost:5433/tenxbrain_test', NO_ENV),
     ).not.toThrow();
   });
 
   test('allows test as any word segment', () => {
-    for (const name of ['test', 'test_gbrain', 'e2e-test', 'gbrain_test_2', 'TEST_DB']) {
+    for (const name of ['test', 'test_tenxbrain', 'e2e-test', 'tenxbrain_test_2', 'TEST_DB']) {
       expect(() =>
         assertSafeE2eDatabaseUrl(`postgresql://u:p@localhost:5432/${name}`, NO_ENV),
       ).not.toThrow();
@@ -24,7 +24,7 @@ describe('assertSafeE2eDatabaseUrl', () => {
   });
 
   test('refuses production-looking database names', () => {
-    for (const name of ['gbrain', 'postgres', 'prod', 'gbrain_live', 'contest', 'latest']) {
+    for (const name of ['tenxbrain', 'postgres', 'prod', 'tenxbrain_live', 'contest', 'latest']) {
       expect(() =>
         assertSafeE2eDatabaseUrl(`postgresql://u:p@localhost:5432/${name}`, NO_ENV),
       ).toThrow(/does not look like a test database/);
@@ -42,16 +42,16 @@ describe('assertSafeE2eDatabaseUrl', () => {
 
   test('explicit exact-name override opts a non-test database in', () => {
     expect(() =>
-      assertSafeE2eDatabaseUrl('postgresql://u:p@localhost:5432/gbrain', {
-        GBRAIN_E2E_ALLOW_DB: 'gbrain',
+      assertSafeE2eDatabaseUrl('postgresql://u:p@localhost:5432/tenxbrain', {
+        TENX_E2E_ALLOW_DB: 'tenxbrain',
       }),
     ).not.toThrow();
   });
 
   test('override must match the exact database name', () => {
     expect(() =>
-      assertSafeE2eDatabaseUrl('postgresql://u:p@localhost:5432/gbrain', {
-        GBRAIN_E2E_ALLOW_DB: 'other_db',
+      assertSafeE2eDatabaseUrl('postgresql://u:p@localhost:5432/tenxbrain', {
+        TENX_E2E_ALLOW_DB: 'other_db',
       }),
     ).toThrow(/does not look like a test database/);
   });

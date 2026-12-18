@@ -1,5 +1,5 @@
 /**
- * Page purge (`gbrain delete <slug> --purge`, #5575 CEO-4/CEO-8): the same
+ * Page purge (`tenxbrain delete <slug> --purge`, #5575 CEO-4/CEO-8): the same
  * live-store sweep as a fact purge, applied to one page inside the
  * coordinated delete transaction, plus a text-free page tombstone.
  *
@@ -13,7 +13,7 @@
  *
  * `page_purges` keeps (source_id, content_hash, slug): the pages guard raises
  * typed `purged_content` when a page with that content hash is written again
- * under any slug, until `gbrain pages unpurge <slug>` clears it.
+ * under any slug, until `tenxbrain pages unpurge <slug>` clears it.
  *
  * #6511: the search for historical requests carrying the page's claims is an
  * O(journal) substring scan that no index serves, so it runs at preparation
@@ -188,7 +188,7 @@ async function sweepForPurge(engine: BrainEngine, row: WriteRequest, claims: str
 /** What the delete preparation hands the purge apply: the claims it searched for, the journal census, and the slug index's state for the failure hint. */
 export interface PreparedPagePurge {
   needles: string[]; sweep: JournalSweep; slugIndex: RequestIndexState['state'];
-  /** Retention removal of an expired tombstone (`gbrain pages purge-deleted`): no content tombstone, no ledger redaction, `page.expired`. */
+  /** Retention removal of an expired tombstone (`tenxbrain pages purge-deleted`): no content tombstone, no ledger redaction, `page.expired`. */
   retention: boolean;
   /** GST-2201: a sync-made tombstone purged database-only beside its committed file: the file's return imports it, so no deletion marker. */
   keepOrigin?: boolean;
@@ -275,14 +275,14 @@ export function purgeLookupTimeout(row: Pick<WriteRequest, 'request_id' | 'slug'
   const broken = slugIndex === 'missing' || slugIndex === 'invalid';
   const next = broken
     ? `The request-table slug index ${PERSISTENCE_REQUEST_SLUG_INTENT_INDEX.name} is ${slugIndex === 'invalid' ? 'INVALID' : 'missing'}: rebuild it (${REQUEST_INDEXES_REPAIR_COMMAND}), then submit the purge again with a new request_id.`
-    : 'Submit the purge again with a new request_id (a retry with the same id returns this failure); if it times out again, report the request and attach the persistence_request_indexes and persistence_request_growth entries of gbrain doctor --json.';
-  // The journal keeps code and message only, so the next step rides the message (the receipt is what `gbrain write-request` shows).
+    : 'Submit the purge again with a new request_id (a retry with the same id returns this failure); if it times out again, report the request and attach the persistence_request_indexes and persistence_request_growth entries of tenxbrain doctor --json.';
+  // The journal keeps code and message only, so the next step rides the message (the receipt is what `tenxbrain write-request` shows).
   return opError('purge_lookup_timeout', `${PURGE_LOOKUP_TIMEOUT_MESSAGE} ${next}`,
     `The purge's ${LOOKUP_LABEL[point]} (request ${row.request_id}, page ${row.slug} in source ${row.source_id}) exceeded the publication transaction's statement budget, so the transaction rolled back: `
     + 'no row, file or tombstone of the page was removed and nothing in the journal was redacted.',
     { fix: broken
-      ? { argv: ['gbrain', 'repair', 'request-indexes', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews the missing or invalid request-table indexes without changing anything.' }
-      : readFix(`Reads request ${row.request_id}'s durable receipt: its state and recorded error, read-only.`, { argv: ['gbrain', 'write-request', '--', row.request_id] }) });
+      ? { argv: ['tenxbrain', 'repair', 'request-indexes', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews the missing or invalid request-table indexes without changing anything.' }
+      : readFix(`Reads request ${row.request_id}'s durable receipt: its state and recorded error, read-only.`, { argv: ['tenxbrain', 'write-request', '--', row.request_id] }) });
 }
 /** Runs one in-transaction journal lookup behind its fault-point seam; a 57014 from it is the terminal typed failure, never transient contention. */
 async function journalLookup<T>(row: WriteRequest, point: PurgeLookupPoint, slugIndex: RequestIndexState['state'], fn: () => Promise<T>): Promise<T> {
@@ -300,10 +300,10 @@ async function tombstonePage(tx: BrainEngine, sourceId: string, slug: string, pa
   stored: { hash: string | null; generation: number }, hashes: Set<string>): Promise<void> {
   const page = snapshot.page;
   await tx.executeRaw(`INSERT INTO fact_purges(source_id,visibility,subject,fact_hash,request_id,actor,reason)
-    SELECT DISTINCT source_id,visibility,COALESCE(entity_slug,'*'),gbrain_fact_fingerprint(fact),$3::uuid,$4,'page purge'
+    SELECT DISTINCT source_id,visibility,COALESCE(entity_slug,'*'),tenxbrain_fact_fingerprint(fact),$3::uuid,$4,'page purge'
     FROM facts WHERE source_id=$1 AND ${PAGE_FACTS} AND NOT ${outcomeMarkerSql('facts')} ON CONFLICT DO NOTHING`, [sourceId, slug, requestId, actor]);
   await tx.executeRaw(`INSERT INTO take_purges(source_id,subject,claim_hash,request_id)
-    SELECT DISTINCT $1,$2,gbrain_fact_fingerprint(claim),$4::uuid FROM takes WHERE page_id=$3 ON CONFLICT DO NOTHING`, [sourceId, slug, pageId, requestId]);
+    SELECT DISTINCT $1,$2,tenxbrain_fact_fingerprint(claim),$4::uuid FROM takes WHERE page_id=$3 ON CONFLICT DO NOTHING`, [sourceId, slug, pageId, requestId]);
   // Tombstone the content hash of the page and of every retained version, each as an import of that body would
   // compute it and as the purge overlay leaves it (the overlay now drops this page's tombstoned fence rows), so
   // neither the stale file nor an older version of it imports again under any slug.
@@ -535,9 +535,9 @@ export async function purgePageInTransaction(tx: BrainEngine, row: WriteRequest,
   const epoch = retention ? 0 : await bumpPurgeEpoch(tx, sourceId);
   const lifetimes = ledgerPresent ? await pageLifetimesOf(tx, sourceId, slug, page.id) : [];
   const inventory = ledgerPresent ? await lookup('ledger_redaction', () => pagePurgeClaims(tx, { sourceId, slug, pageId: page.id, lifetimes })) : { claims: [], fps: [] };
-  const mirrorFacts = retention ? [] : await tx.executeRaw<{ fact_hash: string; visibility: string; subject: string }>(`SELECT DISTINCT gbrain_fact_fingerprint(fact) AS fact_hash,
+  const mirrorFacts = retention ? [] : await tx.executeRaw<{ fact_hash: string; visibility: string; subject: string }>(`SELECT DISTINCT tenxbrain_fact_fingerprint(fact) AS fact_hash,
     visibility, COALESCE(entity_slug,'*') AS subject FROM facts WHERE source_id=$1 AND ${PAGE_FACTS} AND NOT ${outcomeMarkerSql('facts')}`, [sourceId, slug]);
-  const mirrorTakes = retention ? [] : (await tx.executeRaw<{ claim_hash: string }>('SELECT DISTINCT gbrain_fact_fingerprint(claim) AS claim_hash FROM takes WHERE page_id=$1', [page.id])).map(t => t.claim_hash);
+  const mirrorTakes = retention ? [] : (await tx.executeRaw<{ claim_hash: string }>('SELECT DISTINCT tenxbrain_fact_fingerprint(claim) AS claim_hash FROM takes WHERE page_id=$1', [page.id])).map(t => t.claim_hash);
   const hashes = new Set<string>();
   if (!retention) await tombstonePage(tx, sourceId, slug, page.id, snapshot, row.id, actor, { hash: storedHash, generation: Number(stored?.body_generation) }, hashes);
   const { factRows, takeRows, needles } = await readPurgeClaims(tx, sourceId, slug, page.id);
@@ -730,21 +730,21 @@ export async function readPagePurgeTombstones(engine: BrainEngine, sourceId: str
 }
 
 export async function listPagePurges(ctx: OperationContext, p: Record<string, unknown>): Promise<Record<string, unknown>> {
-  if (ctx.remote !== false) throw hostOnly('gbrain pages purges list');
+  if (ctx.remote !== false) throw hostOnly('tenxbrain pages purges list');
   const limit = Math.max(1, Math.min(1000, Number(p.limit ?? 100) || 100));
   const rows = await ctx.engine.executeRaw<{ source_id: string; slug: string; content_hash: string; request_id: string | null; purged_at: string }>(`SELECT source_id,slug,
       content_hash,request_id::text,purged_at FROM page_purges WHERE ($1::text IS NULL OR source_id=$1) ORDER BY purged_at DESC LIMIT $2`,
   [typeof p.source_id === 'string' ? p.source_id : null, limit]);
   return { purges: rows.map(r => ({ source_id: r.source_id, slug: r.slug, content_hash8: r.content_hash.slice(0, 8), request_id: r.request_id,
-    purged_at: new Date(r.purged_at).toISOString() })), next: rows.length ? 'Clear one with gbrain pages unpurge <slug> [--source <id>].' : 'No page purge tombstones.' };
+    purged_at: new Date(r.purged_at).toISOString() })), next: rows.length ? 'Clear one with tenxbrain pages unpurge <slug> [--source <id>].' : 'No page purge tombstones.' };
 }
 
 export interface UnpurgeScope { requestId?: string; contentHashes?: readonly string[] }
 
 export async function unpurgePage(ctx: OperationContext, p: Record<string, unknown>, scope?: UnpurgeScope): Promise<Record<string, unknown>> {
-  if (ctx.remote !== false) throw hostOnly('gbrain pages unpurge <slug>');
+  if (ctx.remote !== false) throw hostOnly('tenxbrain pages unpurge <slug>');
   const slug = typeof p.slug === 'string' ? p.slug : '';
-  if (!slug) throw opError('invalid_params', 'unpurge needs a slug.', 'Pass the slug gbrain pages purges list shows.');
+  if (!slug) throw opError('invalid_params', 'unpurge needs a slug.', 'Pass the slug tenxbrain pages purges list shows.');
   const sourceId = typeof p.source_id === 'string' ? p.source_id : ctx.sourceId ?? 'default';
   const scoped = scope !== undefined;
   const hashes = scope?.contentHashes?.length ? [...scope.contentHashes] : null;
@@ -764,7 +764,7 @@ export async function unpurgePage(ctx: OperationContext, p: Record<string, unkno
     const takes = requests.length ? (await tx.executeRaw('DELETE FROM take_purges WHERE source_id=$1 AND request_id=ANY($2::uuid[]) RETURNING 1', [sourceId, requests])).length : 0;
     const rederive = requests.length ? (await tx.executeRaw("DELETE FROM needs_rederive WHERE source_id=$1 AND derived_table='facts' AND request_id=ANY($2::uuid[]) RETURNING 1", [sourceId, requests])).length : 0;
     return { slug, source_id: sourceId, cleared: cleared.length, fact_tombstones_cleared: facts, take_tombstones_cleared: takes, rederive_marks_cleared: rederive,
-      next: cleared.length ? `The next import of ${slug} with its old content is accepted (gbrain sync --source ${sourceId} --no-pull). Nothing was restored.` : `No purge tombstone is recorded for ${slug} in source ${sourceId}.` };
+      next: cleared.length ? `The next import of ${slug} with its old content is accepted (tenxbrain sync --source ${sourceId} --no-pull). Nothing was restored.` : `No purge tombstone is recorded for ${slug} in source ${sourceId}.` };
   });
 }
 

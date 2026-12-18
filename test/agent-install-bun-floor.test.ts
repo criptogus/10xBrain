@@ -11,18 +11,18 @@ import { join } from 'node:path';
 import { runAgentSetupCli } from '../src/core/agent-install/entry.ts';
 import { MINIMUM_BUN_VERSION } from '../src/core/runtime-version.ts';
 
-const HELPER_URL = 'https://raw.githubusercontent.com/garrytan/gbrain/stable/scripts/setup-in-agent.sh';
+const HELPER_URL = 'https://raw.githubusercontent.com/garrytan/tenxbrain/stable/scripts/setup-in-agent.sh';
 const temporaries: string[] = [];
 afterEach(() => { for (const dir of temporaries.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function fixture(stagedBunVersion: string) {
-  const temporary = mkdtempSync(join(tmpdir(), 'gbrain-agent-floor-'));
+  const temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-agent-floor-'));
   temporaries.push(temporary);
   const bundle = join(temporary, 'bundle');
-  const pkg = join(bundle, 'app', 'node_modules', 'gbrain');
+  const pkg = join(bundle, 'app', 'node_modules', 'tenxbrain');
   mkdirSync(join(pkg, 'src'), { recursive: true });
   mkdirSync(join(pkg, 'scripts'), { recursive: true });
-  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'gbrain', version: '0.0.0-floor-test' }));
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'tenxbrain', version: '0.0.0-floor-test' }));
   writeFileSync(join(pkg, 'src', 'cli.ts'), '');
   writeFileSync(join(pkg, 'scripts', 'setup-in-agent.sh'), '');
   writeFileSync(join(bundle, 'bun'), `#!/bin/sh\nif [ "$1" = --version ]; then echo '${stagedBunVersion}'; exit 0; fi\nexit 7\n`);
@@ -51,7 +51,7 @@ test('setup refuses a bundle carrying Bun below the floor before writing anythin
   expect(result).toMatchObject({ ok: false, reason: 'runtime_below_floor' });
   expect(result.message).toContain(`needs Bun ${MINIMUM_BUN_VERSION} or newer, but the setup bundle carries Bun 1.4.3`);
   expect(result.message).toContain('Make a verified backup first');
-  expect(result.message).toContain(`curl --fail --silent --show-error --location ${HELPER_URL} --output /tmp/gbrain-setup.sh && bash /tmp/gbrain-setup.sh --root '${root}' --harness grok-bot --upgrade --skills memory-only --json`);
+  expect(result.message).toContain(`curl --fail --silent --show-error --location ${HELPER_URL} --output /tmp/tenxbrain-setup.sh && bash /tmp/tenxbrain-setup.sh --root '${root}' --harness grok-bot --upgrade --skills memory-only --json`);
   expect(existsSync(root)).toBe(false);
 });
 
@@ -71,18 +71,18 @@ for (const [label, extra, seed] of [
 ] as const) {
   test(`${label} below the floor leaves the root exactly as it was`, async () => {
     const { root, bundle } = fixture('1.4.3');
-    mkdirSync(join(root, '.gbrain', 'brain.pglite'), { recursive: true });
-    writeFileSync(join(root, '.gbrain', 'config.json'), '{"engine":"pglite"}');
+    mkdirSync(join(root, '.tenxbrain', 'brain.pglite'), { recursive: true });
+    writeFileSync(join(root, '.tenxbrain', 'config.json'), '{"engine":"pglite"}');
     writeFileSync(join(root, 'memory.md'), 'existing memory');
     if (seed === 'receipt') {
-      mkdirSync(join(root, '.gbrain', 'agent-install'), { recursive: true });
-      writeFileSync(join(root, '.gbrain', 'agent-install', 'receipt.json'), JSON.stringify({ format_version: 1, root, harness: 'grok-bot', state: 'ready', artifact: { source_ref: 'b'.repeat(40), bun_version: '1.4.3' } }));
+      mkdirSync(join(root, '.tenxbrain', 'agent-install'), { recursive: true });
+      writeFileSync(join(root, '.tenxbrain', 'agent-install', 'receipt.json'), JSON.stringify({ format_version: 1, root, harness: 'grok-bot', state: 'ready', artifact: { source_ref: 'b'.repeat(40), bun_version: '1.4.3' } }));
     }
     const before = snapshot(root);
     const { exit, result } = await run(setupArgs(root, bundle, [...extra]));
     expect(exit).toBe(1);
     expect(result.reason).toBe('runtime_below_floor');
-    expect(result.message).toContain(`bash /tmp/gbrain-setup.sh --root '${root}' --harness grok-bot${extra.length ? ` ${extra.join(' ')}` : ''}`);
+    expect(result.message).toContain(`bash /tmp/tenxbrain-setup.sh --root '${root}' --harness grok-bot${extra.length ? ` ${extra.join(' ')}` : ''}`);
     expect(snapshot(root)).toEqual(before);
   });
 }
@@ -111,16 +111,16 @@ test('a human-mode refusal reruns without --json', async () => {
   const lines: string[] = [];
   const error = spyOn(console, 'error').mockImplementation((line: string) => { lines.push(line); });
   try { expect(await runAgentSetupCli(setupArgs(root, bundle).filter(arg => arg !== '--json'))).toBe(1); } finally { error.mockRestore(); }
-  expect(lines.join('\n')).toEndWith(`bash /tmp/gbrain-setup.sh --root '${root}' --harness grok-bot`);
+  expect(lines.join('\n')).toEndWith(`bash /tmp/tenxbrain-setup.sh --root '${root}' --harness grok-bot`);
 });
 
 test('an unreadable bundle is still journaled on the install receipt', async () => {
   const { root, bundle } = fixture(MINIMUM_BUN_VERSION);
-  rmSync(join(bundle, 'app', 'node_modules', 'gbrain', 'src', 'cli.ts'));
+  rmSync(join(bundle, 'app', 'node_modules', 'tenxbrain', 'src', 'cli.ts'));
   const { exit, result } = await run(setupArgs(root, bundle));
   expect(exit).toBe(1);
   expect(result.reason).toBe('invalid_artifact');
-  const receipt = JSON.parse(readFileSync(join(root, '.gbrain', 'agent-install', 'receipt.json'), 'utf8'));
+  const receipt = JSON.parse(readFileSync(join(root, '.tenxbrain', 'agent-install', 'receipt.json'), 'utf8'));
   expect(receipt.last_failure?.code).toBe('invalid_artifact');
 });
 
@@ -132,7 +132,7 @@ test('a bundle whose first runtime probe fails is still checked against the floo
   expect(exit).toBe(1);
   expect(result.reason).toBe('runtime_below_floor');
   expect(existsSync(join(root, 'runtime'))).toBe(false);
-  const receipt = JSON.parse(readFileSync(join(root, '.gbrain', 'agent-install', 'receipt.json'), 'utf8'));
+  const receipt = JSON.parse(readFileSync(join(root, '.tenxbrain', 'agent-install', 'receipt.json'), 'utf8'));
   expect(receipt.last_failure?.code).toBe('runtime_below_floor');
 });
 

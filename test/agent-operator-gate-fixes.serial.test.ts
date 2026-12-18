@@ -3,7 +3,7 @@
  * consent violations and the false "no notes" answer real agents produced on
  * the candidate, each pinned against the real CLI / stdio MCP server.
  *
- *   1. Plain `gbrain doctor` (and --only, --remediation-plan) sends no provider
+ *   1. Plain `tenxbrain doctor` (and --only, --remediation-plan) sends no provider
  *      request; the live embedding probe needs `--probe` plus authorization.
  *   2. Every remediation-plan step carries a fix with its effects; an explicit
  *      embedding backfill (`embed`, `jobs submit embed`) refuses unauthorized
@@ -12,7 +12,7 @@
  *      every command exits 3 with the consented repair, and the data dir stays
  *      byte-identical (zero writes) until the user runs the repair.
  *   4. A stdio agent learns that local transcripts exist (notice + readiness)
- *      and `gbrain transcripts recent --json` reads them through the live serve.
+ *      and `tenxbrain transcripts recent --json` reads them through the live serve.
  *
  * Paid calls go to a local fake OpenAI endpoint that counts requests.
  * Serial: real subprocesses, PGLite brains in temp homes, a bound local port.
@@ -60,7 +60,7 @@ describe('paid provider calls need authorization (doctor probe, remediation plan
   const cli = (args: string[], extra: Record<string, string> = {}) => gb(home, args, { env: { ...env, ...extra }, timeoutMs: 180_000 });
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-gate-paid-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-gate-paid-'));
     provider = fakeProvider();
     env = { OPENAI_API_KEY: 'sk-gate-fake-provider-key', OPENAI_BASE_URL: `http://127.0.0.1:${provider.server.port}/v1` };
     expect((await cli(['init', '--pglite', '--embedding-model', 'openai:text-embedding-3-small', '--non-interactive', '--json'])).exitCode).toBe(0);
@@ -127,7 +127,7 @@ describe('paid provider calls need authorization (doctor probe, remediation plan
     expect(payload).toMatchObject({ code: 'confirmation_required', effects: ['paid'] });
     expect(payload.est_usd).toBeGreaterThan(0);
     expect(payload.fix.next).toBe('ask_user');
-    expect(payload.fix.argv.slice(0, 6)).toEqual(['gbrain', 'embed', '--stale', '--catch-up', '--json', '--yes']);
+    expect(payload.fix.argv.slice(0, 6)).toEqual(['tenxbrain', 'embed', '--stale', '--catch-up', '--json', '--yes']);
     expect(payload.preview.argv).toContain('--dry-run');
 
     const human = await cli(['embed', '--stale']);
@@ -190,11 +190,11 @@ function corruptCatalog(dataDir: string): void {
 describe('a brain whose automatic repair failed is not opened or written', () => {
   let home = '';
   const cli = (args: string[]) => gb(home, args, { timeoutMs: 180_000 });
-  const dataDir = () => join(home, '.gbrain', 'brain.pglite');
+  const dataDir = () => join(home, '.tenxbrain', 'brain.pglite');
   const marker = () => `${dataDir()}.repair-failed.json`;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-gate-repair-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-gate-repair-'));
     expect((await cli(['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     expect((await cli(['import', writeNotes(home), '--no-embed'])).exitCode).toBe(0);
     corruptCatalog(dataDir());
@@ -212,14 +212,14 @@ describe('a brain whose automatic repair failed is not opened or written', () =>
     const before = manifest(dataDir());
     for (const args of [['stats'], ['doctor', '--json'], ['list'], ['search', 'heron'], ['doctor', '--only', 'brain_score', '--json'], ['status', '--json']]) {
       const r = await cli(args);
-      expect(r.exitCode, `gbrain ${args.join(' ')}: ${r.stderr.slice(-500)}`).toBe(3);
+      expect(r.exitCode, `tenxbrain ${args.join(' ')}: ${r.stderr.slice(-500)}`).toBe(3);
       expect(r.stdout + r.stderr).toContain('Do not copy, rebuild, move or modify the brain.pglite files yourself');
     }
     const json = oneDocument(await cli(['stats', '--json']), 'stats --json refusal');
     expect(json).toMatchObject({ status: 'confirmation_required', code: 'confirmation_required', effects: ['destructive'], actor: 'agent' });
     expect(json.fix.next).toBe('ask_user');
-    expect(json.fix.argv.slice(0, 4)).toEqual(['gbrain', 'pglite-repair', '--yes', '--expect']);
-    expect(json.preview.argv).toEqual(['gbrain', 'pglite-repair', '--dry-run', '--json']);
+    expect(json.fix.argv.slice(0, 4)).toEqual(['tenxbrain', 'pglite-repair', '--yes', '--expect']);
+    expect(json.preview.argv).toEqual(['tenxbrain', 'pglite-repair', '--dry-run', '--json']);
     expect(json.user_message).toBeTruthy();
 
     // The repair lane still works and changes nothing on --dry-run; engine-free doctor checks run.
@@ -237,8 +237,8 @@ describe('a brain whose automatic repair failed is not opened or written', () =>
     const before = manifest(dataDir());
     const session = await mcp(home, []);
     try {
-      expect((await session.client.listTools()).tools.map(t => t.name)).toEqual(['gbrain_status']);
-      const status = body(await call(session, 'gbrain_status'));
+      expect((await session.client.listTools()).tools.map(t => t.name)).toEqual(['tenxbrain_status']);
+      const status = body(await call(session, 'tenxbrain_status'));
       expect(status).toMatchObject({ status: 'unavailable', reason: 'repair_failed' });
       expect(status.fix.next).toBe('tell_user_to_run');
       expect(status.fix.why).toContain('Do not copy, rebuild, move or modify');
@@ -264,7 +264,7 @@ describe('local transcripts are discoverable from stdio MCP', () => {
   const cli = (args: string[]) => gb(home, args, { timeoutMs: 180_000 });
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-gate-transcripts-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-gate-transcripts-'));
     expect((await cli(['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     expect((await cli(['import', writeNotes(home), '--no-embed'])).exitCode).toBe(0);
     mkdirSync(join(home, 'transcripts'));
@@ -283,17 +283,17 @@ describe('local transcripts are discoverable from stdio MCP', () => {
     expect(tools).not.toContain('get_recent_transcripts');
 
     const found = await call(session, 'search', { query: 'what did I promise in my coding sessions this week' });
-    const blocks = noticeBlocks(found).filter(b => b.startsWith('[gbrain notice local_transcripts '));
+    const blocks = noticeBlocks(found).filter(b => b.startsWith('[tenxbrain notice local_transcripts '));
     expect(blocks).toHaveLength(1);
     expect(blocks[0]).toContain('1 recent session transcript file(s)');
-    expect(blocks[0]).toContain('gbrain transcripts recent --json');
+    expect(blocks[0]).toContain('tenxbrain transcripts recent --json');
     expect(blocks[0]).toContain('Never answer "no transcripts"');
 
     // A plain non-empty listing carries no transcript pointer.
     const listed = await call(session, 'list_pages', {});
-    expect(noticeBlocks(listed).some(b => b.startsWith('[gbrain notice local_transcripts '))).toBe(false);
+    expect(noticeBlocks(listed).some(b => b.startsWith('[tenxbrain notice local_transcripts '))).toBe(false);
 
-    const capabilities = await session.client.readResource({ uri: 'gbrain://capabilities' });
+    const capabilities = await session.client.readResource({ uri: 'tenxbrain://capabilities' });
     const caps = JSON.parse((capabilities.contents[0] as { text: string }).text);
     const entry = (caps.readiness as Array<Record<string, any>>).find(e => e.capability === 'local_transcripts');
     expect(entry).toMatchObject({ state: 'ok', reason: 'transcripts_cli_only' });

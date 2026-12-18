@@ -7,7 +7,7 @@
  * Flow shapes supported:
  *  - loopback / paste (BYO Desktop-app client) — PKCE S256,
  *    access_type=offline&prompt=consent so a refresh_token is always minted.
- *  - hosted relay (gbrain.io's verified client) — tokens arrive via the
+ *  - hosted relay (tenxbrain.io's verified client) — tokens arrive via the
  *    relay claim; refresh routes through the relay (client_ref on the vault
  *    entry decides; see relay-client.ts).
  *
@@ -44,7 +44,7 @@ export const GOOGLE_SERVICE_SCOPES: Record<'gmail' | 'calendar' | 'contacts', st
 export const GOOGLE_BASE_SCOPES = ['openid', 'email'];
 
 /**
- * The ingest (read-only) profile: every scope gbrain's import, the ingest
+ * The ingest (read-only) profile: every scope tenxbrain's import, the ingest
  * mint and gwscli read commands may hold in a persisted token. Anything else
  * is treated as write-capable, unknown scopes included.
  */
@@ -202,7 +202,7 @@ export function buildAuthUrl(input: AuthUrlInput): string {
     // Always re-prompt: Google only re-issues a refresh_token on a
     // consent-prompted grant; a silent grant would leave us tokenless.
     prompt: 'consent',
-    // Never merge earlier grants of this client: the grant gbrain stores is
+    // Never merge earlier grants of this client: the grant tenxbrain stores is
     // exactly the read-only set it asked for, so a write scope another tool
     // once got from the same client can never ride into the vault.
     include_granted_scopes: 'false',
@@ -492,7 +492,7 @@ function tokenStillFresh(e: CredentialEntry): boolean {
  * expiry and persisting rotations back to the vault. Routes refresh by
  * client_ref: byo entries hit Google directly with the client record that
  * minted them (selected by the entry's client_id); hosted-relay entries
- * refresh through the gbrain.io relay (the confidential client's secret
+ * refresh through the tenxbrain.io relay (the confidential client's secret
  * never leaves the server).
  *
  * Custody (GST-3849): a persisted access token is read-only. A refresh whose

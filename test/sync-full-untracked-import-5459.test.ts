@@ -26,7 +26,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-untracked-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-untracked-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 function repo() {
@@ -67,7 +67,7 @@ describe('--full tree walk keeps pages imported from untracked working-tree file
     return { r, id, opts, live, page, incarnation, full };
   }
 
-  test('working-tree import survives a --full walk (fresh, compacted and legacy provenance; after a non-sync write), and is counted', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  test('working-tree import survives a --full walk (fresh, compacted and legacy provenance; after a non-sync write), and is counted', () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       const { r, id, opts, live, page, incarnation, full } = await managedSource(engine);
       r.write('scratch', 'An untracked working-tree note.');
@@ -116,7 +116,7 @@ describe('--full tree walk keeps pages imported from untracked working-tree file
     }
   }), 300_000);
 
-  test('an explicit tracked Git deletion is applied even when a copy of the file lingers untracked (Git is the truth for tracked paths)', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  test('an explicit tracked Git deletion is applied even when a copy of the file lingers untracked (Git is the truth for tracked paths)', () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       const { r, id, live, page, incarnation, full } = await managedSource(engine);
       r.write('tracked'); r.commit('add tracked');
@@ -134,7 +134,7 @@ describe('--full tree walk keeps pages imported from untracked working-tree file
     }
   }), 300_000);
 
-  test('the same slug in another source is judged by its own provenance; the kept page never shields or dooms it', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  test('the same slug in another source is judged by its own provenance; the kept page never shields or dooms it', () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       const a = await managedSource(engine);
       const b = await managedSource(engine);

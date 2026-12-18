@@ -14,7 +14,7 @@ if [ -z "${DATABASE_URL:-}" ]; then
   exit 0
 fi
 
-LOG_DIR="${GBRAIN_HEAVY_LOG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/gbrain-graduation-10k.XXXXXX")}"
+LOG_DIR="${TENX_HEAVY_LOG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/tenxbrain-graduation-10k.XXXXXX")}"
 mkdir -p "$LOG_DIR"
 REPORT="$LOG_DIR/graduation-10k-$(date -u +%Y%m%d-%H%M%SZ).json"
 echo "[graduation_10k] report=$REPORT"

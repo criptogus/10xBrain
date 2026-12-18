@@ -11,7 +11,7 @@
  * legacy name still counts, a broken pack silently reads as legacy names), or
  * when per-source packs are unioned by name.
  * Why new: `test/engine-sql-health-equality.test.ts` pins the counters
- * against the pre-F4a implementation on gbrain-base only; nothing exercised a
+ * against the pre-F4a implementation on tenxbrain-base only; nothing exercised a
  * custom or per-source pack through getHealth. PGLite arm; the Postgres twin
  * is `test/e2e/health-entity-types-pack.test.ts` (the other HealthDeps delegate).
  */
@@ -39,8 +39,8 @@ import {
 } from './helpers/entity-types-pack-fixture.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-4772-health-'));
-const env = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, fn);
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-4772-health-'));
+const env = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, fn);
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -102,7 +102,7 @@ describe('#4772 getHealth entity types come from the active pack (PGLite)', () =
     });
   });
 
-  test('gbrain-base: person and company pages still count, so the default brain is unchanged', async () => {
+  test('tenxbrain-base: person and company pages still count, so the default brain is unchanged', async () => {
     await env(async () => {
       await engine.putPage('people/ann-example', { title: 'Ann', type: 'person', compiled_truth: '# Ann\n' });
       await engine.putPage('companies/acme-example', { title: 'Acme', type: 'company', compiled_truth: '# Acme\n' });

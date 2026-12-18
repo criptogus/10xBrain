@@ -18,12 +18,12 @@ const OUTER_BOUND_MS = 25_000;
 let server: net.Server;
 const sockets: net.Socket[] = [];
 let hungUrl = '';
-const cache = mkdtempSync(join(tmpdir(), 'gbrain-older-release-probe-'));
+const cache = mkdtempSync(join(tmpdir(), 'tenxbrain-older-release-probe-'));
 
 beforeAll(async () => {
   server = net.createServer(socket => { sockets.push(socket); });
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
-  hungUrl = `http://127.0.0.1:${(server.address() as net.AddressInfo).port}/hung/gbrain.git`;
+  hungUrl = `http://127.0.0.1:${(server.address() as net.AddressInfo).port}/hung/tenxbrain.git`;
 });
 
 afterAll(async () => {
@@ -37,7 +37,7 @@ function hungOriginEnv(): Record<string, string> {
   const rewrite = origin.exitCode === 0
     ? { GIT_CONFIG_KEY_0: `url.${hungUrl}.insteadOf`, GIT_CONFIG_VALUE_0: origin.stdout.toString().trim() }
     : { GIT_CONFIG_KEY_0: 'remote.origin.url', GIT_CONFIG_VALUE_0: hungUrl };
-  return { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? cache, GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_COUNT: '1', ...rewrite, GBRAIN_OLDER_RELEASE_DIR: cache };
+  return { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? cache, GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_COUNT: '1', ...rewrite, TENX_OLDER_RELEASE_DIR: cache };
 }
 
 async function probe(call: string): Promise<{ settled: boolean; code: number | null; stderr: string; ms: number }> {

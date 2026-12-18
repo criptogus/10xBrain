@@ -1,4 +1,4 @@
-/** #8007: the classifier never turns an absent file into a deletion while gbrain.yml's db_only declaration is unreadable. */
+/** #8007: the classifier never turns an absent file into a deletion while tenxbrain.yml's db_only declaration is unreadable. */
 import { describe, expect, test } from 'bun:test';
 import { classifySyncPath, type SyncPathState } from '../src/core/persistence/sync-classify.ts';
 

@@ -53,12 +53,12 @@ export function assertConfigKeyWritable(key: string): void {
   if (proof?.method === 'narrowing_only' ? key.startsWith(POLICY_APPROVAL_PREFIX) : (proof || !reservedConfigWriteRefused(key))) return;
   throw opError('policy_approval_reserved', `${key} is written only by an owner-confirmed policy command, so nothing was changed.`,
     key.startsWith(POLICY_APPROVAL_PREFIX)
-      ? 'Approve a policy change with gbrain policy accept <revision>, run by the owner in their own terminal.'
-      : key.startsWith(POLICY_ENFORCEMENT_KEY) ? 'Change the mode with gbrain policy enforce advisory|enforced|host, run by the owner in their own terminal.'
-      : key.startsWith(ACTION_APPROVAL_PREFIX) ? 'Approve one action with gbrain policy approve <approval_id>, run by the owner in their own terminal.'
+      ? 'Approve a policy change with tenxbrain policy accept <revision>, run by the owner in their own terminal.'
+      : key.startsWith(POLICY_ENFORCEMENT_KEY) ? 'Change the mode with tenxbrain policy enforce advisory|enforced|host, run by the owner in their own terminal.'
+      : key.startsWith(ACTION_APPROVAL_PREFIX) ? 'Approve one action with tenxbrain policy approve <approval_id>, run by the owner in their own terminal.'
       : key.startsWith(POLICY_TOOL_MAP_KEY) ? 'Only the owner changes the tool map, from their own terminal; until then the hooks use the shipped default map.'
       : 'Only an owner-confirmed policy or rule command writes this reserved key; plain config writers cannot change it.',
-    { fix: { argv: key.startsWith(POLICY_APPROVAL_PREFIX) ? ['gbrain', 'policy', 'show'] : ['gbrain', 'config', 'get', key], consent: [], actor: 'agent', requires_exclusive: false,
+    { fix: { argv: key.startsWith(POLICY_APPROVAL_PREFIX) ? ['tenxbrain', 'policy', 'show'] : ['tenxbrain', 'config', 'get', key], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Shows the current state; the change itself needs the owner.' } });
 }
 
@@ -92,7 +92,7 @@ export function confirmRequiredError(argv: string[], problem: { reason: 'agent_m
     argv, consent: [], actor: 'user', requires_exclusive: false,
     why: `An agent policy change needs the owner's own confirmation (${cause}).${extra ? ` ${extra}` : ''}`,
     user_message: `Run this in your own terminal, outside the agent session: ${command} — it shows the change and asks you to type a short code. `
-      + `Or approve the same change in the owner session (${route} on your running gbrain serve --http).`,
+      + `Or approve the same change in the owner session (${route} on your running tenxbrain serve --http).`,
   };
   const e = opError('policy_confirm_required', `The agent policy was not changed: ${cause}.`,
     `Ask the owner to run ${command} in their own terminal, outside the agent session, or to approve it in the owner session. Do not retry it here.`,

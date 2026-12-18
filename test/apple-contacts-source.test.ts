@@ -1,5 +1,5 @@
 /**
- * apple-contacts source kind against a synthetic GBrain Helper Contacts route (test/helpers/apple-contacts-stub.ts: a
+ * apple-contacts source kind against a synthetic TenxBrain Helper Contacts route (test/helpers/apple-contacts-stub.ts: a
  * local HTTP server on 127.0.0.1 and a local SOCKS5 proxy; no network, no Mac, synthetic contacts only).
  *
  * Covers: the first run reads the whole snapshot page by page and saves the change cursor; later runs read changes
@@ -54,7 +54,7 @@ let engine: BrainEngine;
 let stub: ContactsStub;
 let tokenFile: string;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-apple-contacts-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-apple-contacts-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   tokenFile = join(home, 'contacts-token.json');
@@ -365,12 +365,12 @@ describe('sync (repo-less brain)', () => {
 
     const all = new Map(s.contacts);
     s.contacts.clear();
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, async () => {
       await expect(run(id, cfg, { full: true })).rejects.toMatchObject({ code: 'apple_contacts_delete_floor' });
     });
     expect((await live(id)).length).toBe(10);
     s.contacts = all;
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, async () => {
       expect((await run(id, cfg, { full: true })).deleted).toBe(3);
     });
     expect((await live(id)).length).toBe(7);
@@ -399,14 +399,14 @@ describe('sync (repo-less brain)', () => {
     expect((await readSyncStatus(engine, id)).held_deletes).toBeUndefined();
   });
 
-  test('an incremental run deleting every contact is held, even with GBRAIN_ALLOW_MASS_RECONCILE=1', async () => {
+  test('an incremental run deleting every contact is held, even with TENX_ALLOW_MASS_RECONCILE=1', async () => {
     const s = freshStub();
     for (let i = 1; i <= 5; i++) s.upsert('c' + i, contact(i));
     const { id, cfg } = await contactsSource(s);
     await run(id, cfg);
     for (let i = 1; i <= 5; i++) s.remove('c' + i);
     await expect(run(id, cfg)).rejects.toMatchObject({ code: 'apple_contacts_delete_floor' });
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, async () => {
       await expect(run(id, cfg)).rejects.toMatchObject({ code: 'apple_contacts_delete_floor' });
     });
     expect((await live(id)).length).toBe(5);
@@ -421,7 +421,7 @@ describe('sync (repo-less brain)', () => {
     for (let i = 1; i <= 10; i++) s.upsert('c' + i, { given_name: `Person${i}`, family_name: 'Sample' });
     await expect(run(id, cfg)).rejects.toMatchObject({ code: 'apple_contacts_delete_floor' });
     expect((await live(id)).length).toBe(10);
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, async () => {
       await expect(run(id, cfg, { full: true })).rejects.toMatchObject({ code: 'apple_contacts_delete_floor' });
     });
     expect((await live(id)).length).toBe(10);
@@ -432,7 +432,7 @@ describe('sync (repo-less brain)', () => {
     expect((await live(id)).length).toBe(9);
   });
 
-  test('a full read that would delete every owned contact is refused, even with GBRAIN_ALLOW_MASS_RECONCILE=1', async () => {
+  test('a full read that would delete every owned contact is refused, even with TENX_ALLOW_MASS_RECONCILE=1', async () => {
     const s = freshStub();
     for (let i = 1; i <= 3; i++) s.upsert('c' + i, contact(i));
     const { id, cfg } = await contactsSource(s);
@@ -440,7 +440,7 @@ describe('sync (repo-less brain)', () => {
     s.contacts.clear();
     s.upsert('n1', contact(11));
     s.upsert('n2', contact(12));
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, async () => {
       await expect(run(id, cfg, { full: true })).rejects.toMatchObject({ code: 'apple_contacts_delete_floor' });
     });
     expect((await live(id)).map(r => r.id).sort()).toEqual(['c1', 'c2', 'c3']);
@@ -452,7 +452,7 @@ describe('sync (repo-less brain)', () => {
     await expect(run(id, cfg, { resetCheckpoint: true } as never)).rejects.toMatchObject({ code: 'invalid_params', message: expect.stringContaining('Apple Contacts') });
   });
 
-  test('an incremental run under the floor applies its deletions; a held run applies with GBRAIN_ALLOW_MASS_RECONCILE=1', async () => {
+  test('an incremental run under the floor applies its deletions; a held run applies with TENX_ALLOW_MASS_RECONCILE=1', async () => {
     const s = freshStub();
     for (let i = 1; i <= 10; i++) s.upsert('c' + i, contact(i));
     const { id, cfg } = await contactsSource(s);
@@ -463,7 +463,7 @@ describe('sync (repo-less brain)', () => {
     for (const i of [2, 3, 4]) s.remove('c' + i);
     await expect(run(id, cfg)).rejects.toMatchObject({ code: 'apple_contacts_delete_floor' });
     expect((await live(id)).length).toBe(9);
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, async () => {
       expect((await run(id, cfg)).deleted).toBe(3);
     });
     expect((await live(id)).length).toBe(6);

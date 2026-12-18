@@ -3,7 +3,7 @@
  * test/sync-relative-anchor-sources-doctor-7630.test.ts, test/sync-relative-anchor-readers-7630.test.ts).
  *
  * `describe7630` registers one describe per backend (PGLite always; Postgres when DATABASE_URL is set or under
- * registerPostgresTests). Each test gets a fresh isolated engine, a GBRAIN_HOME, and an unrelated folder holding a
+ * registerPostgresTests). Each test gets a fresh isolated engine, a TENX_HOME, and an unrelated folder holding a
  * markdown note and a private file, made the cwd for the test so a relative anchor of "." would resolve to it.
  */
 import { afterEach, beforeEach, describe, spyOn } from 'bun:test';
@@ -46,7 +46,7 @@ export function describe7630(topic: string, register: (t: Anchor7630, backend: T
           spyOn(process.stderr, 'write').mockImplementation(((chunk: unknown) => { lines.push(String(chunk)); return true; }) as never),
           spyOn(process, 'exit').mockImplementation(((code?: number) => { exit = code; throw new Error(`__exit__${code}`); }) as never)];
         try {
-          await withEnv({ GBRAIN_HOME: t.home, GBRAIN_SYNC_FAILURES_DIR: t.home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined }, run);
+          await withEnv({ TENX_HOME: t.home, TENX_SYNC_FAILURES_DIR: t.home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined }, run);
         } catch (error) {
           if (!String(error).includes('__exit__')) throw error;
         } finally {
@@ -62,7 +62,7 @@ export function describe7630(topic: string, register: (t: Anchor7630, backend: T
         pageCount: async () => (await t.engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM pages'))[0]!.n,
         pagesOf: async (sourceId: string) =>
           (await t.engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM pages WHERE source_id=$1', [sourceId]))[0]!.n,
-        sync: async (opts: Record<string, unknown>) => withEnv({ GBRAIN_HOME: t.home }, async () => {
+        sync: async (opts: Record<string, unknown>) => withEnv({ TENX_HOME: t.home }, async () => {
           const { performSync } = await import('../../src/commands/sync.ts');
           return performSync(t.engine, { ...SYNC, ...opts }).then(() => null, (error: unknown) => error as SyncRefusal);
         }),
@@ -81,8 +81,8 @@ export function describe7630(topic: string, register: (t: Anchor7630, backend: T
       };
 
       beforeEach(async () => {
-        t.home = mkdtempSync(join(tmpdir(), 'gbrain-7630-home-'));
-        t.folder = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-7630-unrelated-')));
+        t.home = mkdtempSync(join(tmpdir(), 'tenxbrain-7630-home-'));
+        t.folder = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-7630-unrelated-')));
         writeFileSync(join(t.folder, 'notes.md'), '---\ntype: note\ntitle: Notes\n---\n\nA note that is not part of any brain.\n');
         writeFileSync(join(t.folder, 'private.txt'), 'not for any brain\n');
         ({ engine: t.engine, close } = await isolatedSharedSkillsEngine(databaseUrl));

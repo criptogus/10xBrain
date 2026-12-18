@@ -65,7 +65,7 @@ const countedAddon = (opened: { n: number; closed?: number; kept?: boolean[] }, 
 
 /** A shadow directory with a seed and a store directory, and an owner process on the store. */
 async function shadowWithOwner() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-admission-takeover-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-admission-takeover-'));
   dirs.push(root);
   const shadow = join(root, 'shadow');
   const store = join(shadow, 'store');

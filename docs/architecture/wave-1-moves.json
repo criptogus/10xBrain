@@ -1188,7 +1188,7 @@
         "src/core/schema-migrations/v095-links-link-source-check-includes-mentions.ts:v095",
         "src/core/schema-migrations/v096-facts-extract-conversation-session-index.ts:v096",
         "src/core/schema-migrations/v097-pages-dedup-partial-index.ts:v097",
-        "src/core/schema-migrations/v098-gbrain-cycle-locks-last-refreshed-at.ts:v098",
+        "src/core/schema-migrations/v098-tenxbrain-cycle-locks-last-refreshed-at.ts:v098",
         "src/core/schema-migrations/v099-conversation-parser-llm-cache-table.ts:v099",
         "src/core/schema-migrations/v101-links-link-kind-column.ts:v101",
         "src/core/schema-migrations/v102-timeline-entries-source-in-dedup.ts:v102",

@@ -17,15 +17,15 @@
  * preload only removes ambient shell state, never test-set state (it runs
  * once, before any test file loads).
  *
- * Escape hatch: GBRAIN_TEST_KEEP_PROVIDER_KEYS=1 preserves the ambient keys.
+ * Escape hatch: TENX_TEST_KEEP_PROVIDER_KEYS=1 preserves the ambient keys.
  * The e2e wrapper (scripts/run-e2e.sh) sets it at its own subprocess boundary
  * so keyed e2e runs (live embed parity tests skip-gated on real keys) keep
- * today's behavior — same pattern as GBRAIN_TEST_ALLOW_DATABASE_URL.
+ * today's behavior — same pattern as TENX_TEST_ALLOW_DATABASE_URL.
  */
 
 import { PROVIDER_ENV_KEYS } from './provider-env.ts';
 
-if (process.env.GBRAIN_TEST_KEEP_PROVIDER_KEYS !== '1') {
+if (process.env.TENX_TEST_KEEP_PROVIDER_KEYS !== '1') {
   for (const key of PROVIDER_ENV_KEYS) {
     if (process.env[key] !== undefined) {
       delete process.env[key];
@@ -39,6 +39,6 @@ if (process.env.GBRAIN_TEST_KEEP_PROVIDER_KEYS !== '1') {
 // such test would attempt a real network call. Off in ALL test lanes
 // (respecting an explicit operator override); unit tests for discovery
 // inject fetchImpl + force instead.
-if (process.env.GBRAIN_MODEL_DISCOVERY === undefined) {
-  process.env.GBRAIN_MODEL_DISCOVERY = 'off';
+if (process.env.TENX_MODEL_DISCOVERY === undefined) {
+  process.env.TENX_MODEL_DISCOVERY = 'off';
 }

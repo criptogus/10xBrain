@@ -4,14 +4,14 @@ import type { BrainEngine } from '../engine.ts';
  * The managed connector sync's statements (row 74): the reads and writes a GitHub connector sync sends while it starts and
  * loads (connector-sync.ts `beginConnectorSync` / `load`, connector-state.ts, git-door.ts `sourceCanonicalGit`). They join
  * `SYNC_STATEMENTS` (managed-sync-store.ts), so callers send them with `syncRows` and the Rust member `runSyncStatement`
- * answers them by name (rust/crates/gbrain-store/src/persistence/managed_connector_store.rs).
+ * answers them by name (rust/crates/tenxbrain-store/src/persistence/managed_connector_store.rs).
  *
  * Each text is the text its caller sent before it moved here, byte for byte: PGLite and Postgres run it unchanged, and the
  * connector's per-call memo (connector-sync.ts `CALL_STABLE_READS`, #9990) is built from these texts.
  */
 
 /** The connector's own lease check: the cycle lock is still this run's (token and acquire epoch) and has not expired. */
-const CONNECTOR_LEASE_SQL = `SELECT id FROM gbrain_cycle_locks
+const CONNECTOR_LEASE_SQL = `SELECT id FROM tenxbrain_cycle_locks
       WHERE id=$1 AND acquisition_token=$2::uuid AND extract(epoch from acquired_at)::text=$3
         AND ttl_expires_at>now() FOR SHARE`;
 
@@ -35,7 +35,7 @@ export const CONNECTOR_SYNC_STATEMENTS = {
   // A pending ledger entry's request, by request id within the source incarnation (connector-sync.ts resolvePendingSet).
   request_by_request_source: { kind: 'read', sql: 'SELECT * FROM persistence_requests WHERE request_id=$1::uuid AND source_id=$2 AND source_incarnation=$3::uuid' },
   // The connector state upsert, written only while the run's lease is held when one is given (connector-state.ts).
-  connector_state_put: { kind: 'write', sql: `WITH lease AS (SELECT id FROM gbrain_cycle_locks
+  connector_state_put: { kind: 'write', sql: `WITH lease AS (SELECT id FROM tenxbrain_cycle_locks
       WHERE id=$4 AND acquisition_token=$5::uuid AND extract(epoch from acquired_at)::text=$6 AND ttl_expires_at>now() FOR SHARE)
     INSERT INTO op_checkpoints(op,fingerprint,completed_keys)
     SELECT $1,$2,$3::text::jsonb WHERE $4::text IS NULL OR EXISTS (SELECT 1 FROM lease)

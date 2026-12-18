@@ -1,11 +1,11 @@
 /**
- * GST-4895 (Prompt 1 A1): `gbrain import <dir> --no-embed` extracts wikilink and
+ * GST-4895 (Prompt 1 A1): `tenxbrain import <dir> --no-embed` extracts wikilink and
  * frontmatter graph edges by default on both keyless/classic and managed brains,
- * and stamps `links_extracted_at` so `gbrain doctor` stops reporting imported
+ * and stamps `links_extracted_at` so `tenxbrain doctor` stops reporting imported
  * pages as pending link extraction.
  *
  * Protects:
- *  - Classic (unmanaged) and managed `gbrain import <dir> --no-embed` produce
+ *  - Classic (unmanaged) and managed `tenxbrain import <dir> --no-embed` produce
  *    typed wikilink + frontmatter edges visible via `backlinks` and `graph`,
  *    with zero LLM/embedding keys.
  *  - `doctor` (`links_extraction_lag`) reports 0 pages pending link extraction
@@ -102,7 +102,7 @@ async function runCli(
   const base = Object.fromEntries(
     Object.entries(process.env).filter(
       ([k]) =>
-        !k.startsWith('GBRAIN_')
+        !k.startsWith('TENX_')
         && !k.startsWith('PG')
         && ![
           'DATABASE_URL',
@@ -155,13 +155,13 @@ beforeEach(async () => {
   await resetPgliteState(engine);
 });
 
-describe('gbrain import extracts wikilink and frontmatter graph edges by default', () => {
+describe('tenxbrain import extracts wikilink and frontmatter graph edges by default', () => {
   test('classic keyless brain: import extracts wikilink + frontmatter edges and clears doctor pending lag', async () => {
-    const notes = makeTempDir('gbrain-imp-links-notes-');
-    const home = makeTempDir('gbrain-imp-links-home-');
+    const notes = makeTempDir('tenxbrain-imp-links-notes-');
+    const home = makeTempDir('tenxbrain-imp-links-home-');
     seedFixtureNotes(notes);
 
-    const result = await withEnv({ GBRAIN_HOME: home }, () =>
+    const result = await withEnv({ TENX_HOME: home }, () =>
       runImport(engine, [notes, '--no-embed', '--json']),
     );
     expect(result.imported).toBe(3);
@@ -198,11 +198,11 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
   }, 60_000);
 
   test('internal noExtract option skips inline link extraction and leaves links_extracted_at NULL', async () => {
-    const notes = makeTempDir('gbrain-imp-noext-notes-');
-    const home = makeTempDir('gbrain-imp-noext-home-');
+    const notes = makeTempDir('tenxbrain-imp-noext-notes-');
+    const home = makeTempDir('tenxbrain-imp-noext-home-');
     seedFixtureNotes(notes);
 
-    const result = await withEnv({ GBRAIN_HOME: home }, () =>
+    const result = await withEnv({ TENX_HOME: home }, () =>
       runImport(engine, [notes, '--no-embed', '--json'], { noExtract: true }),
     );
     expect(result.imported).toBe(3);
@@ -216,8 +216,8 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
   }, 60_000);
 
   test('small-brain doctor links_extraction_lag does not report attendance-blocked meetings as pending', async () => {
-    const notes = makeTempDir('gbrain-imp-att-notes-');
-    const home = makeTempDir('gbrain-imp-att-home-');
+    const notes = makeTempDir('tenxbrain-imp-att-notes-');
+    const home = makeTempDir('tenxbrain-imp-att-home-');
     mkdirSync(join(notes, 'meetings'), { recursive: true });
     writeFileSync(
       join(notes, 'meetings', '2026-04-23-sync.md'),
@@ -235,7 +235,7 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
       ].join('\n'),
     );
 
-    await withEnv({ GBRAIN_HOME: home }, () => runImport(engine, [notes, '--no-embed', '--json']));
+    await withEnv({ TENX_HOME: home }, () => runImport(engine, [notes, '--no-embed', '--json']));
 
     const smallCheck = await checkLinksExtractionLag(engine);
     expect(smallCheck.status).toBe('ok');
@@ -244,8 +244,8 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
 
   test('managed brain: single and two-step cross-folder imports resolve wikilinks, frontmatter, and wanted_links with 0 doctor lag', () =>
     managedBrain(async ({ engine: managed }) => {
-      const batch1 = makeTempDir('gbrain-managed-b1-');
-      const batch2 = makeTempDir('gbrain-managed-b2-');
+      const batch1 = makeTempDir('tenxbrain-managed-b1-');
+      const batch2 = makeTempDir('tenxbrain-managed-b2-');
       mkdirSync(join(batch1, 'people'), { recursive: true });
       mkdirSync(join(batch2, 'companies'), { recursive: true });
       writeFileSync(join(batch1, 'people', 'alice-example.md'), ALICE_MD);
@@ -272,10 +272,10 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
     }), 120_000);
 
   test('fresh HOME CLI quickstart: init --pglite --no-embedding + import --no-embed populates backlinks, graph, and clears doctor lag', async () => {
-    const home = makeTempDir('gbrain-cli-quickstart-home-');
-    const notes = makeTempDir('gbrain-cli-quickstart-notes-');
+    const home = makeTempDir('tenxbrain-cli-quickstart-home-');
+    const notes = makeTempDir('tenxbrain-cli-quickstart-notes-');
     seedFixtureNotes(notes);
-    const env = { HOME: home, GBRAIN_HOME: join(home, '.gbrain') };
+    const env = { HOME: home, TENX_HOME: join(home, '.tenxbrain') };
 
     const init = await runCli(['init', '--pglite', '--no-embedding'], env, 120_000);
     expect(init.exitCode, init.stderr).toBe(0);
@@ -313,8 +313,8 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
   }, 180_000);
 
   test('managed git-source CLI import extracts links and keeps queued git effects intact for doctor foreign_writers', async () => {
-    const home = makeTempDir('gbrain-cli-git-clean-home-');
-    const repo = makeTempDir('gbrain-cli-git-clean-repo-');
+    const home = makeTempDir('tenxbrain-cli-git-clean-home-');
+    const repo = makeTempDir('tenxbrain-cli-git-clean-repo-');
     seedFixtureNotes(repo);
     const { execFileSync } = await import('node:child_process');
     const gEnv = { ...process.env, GIT_AUTHOR_DATE: '2024-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2024-01-01T00:00:00Z', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
@@ -323,7 +323,7 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
     git('add', '-A');
     git('commit', '-q', '-m', 'fixture');
 
-    const env = { HOME: home, GBRAIN_HOME: join(home, '.gbrain') };
+    const env = { HOME: home, TENX_HOME: join(home, '.tenxbrain') };
     expect((await runCli(['init', '--pglite', '--no-embedding'], env, 120_000)).exitCode).toBe(0);
     expect((await runCli(['sources', 'add', 'notes', '--path', repo, '--federated', '--force'], env, 60_000)).exitCode).toBe(0);
 
@@ -352,7 +352,7 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
 
   test('managed opts.slugs stamps exact Postgres microsecond updated_at without ms truncation or future overshoot', () =>
     managedBrain(async ({ engine: managed }) => {
-      const notes = makeTempDir('gbrain-managed-micros-');
+      const notes = makeTempDir('tenxbrain-managed-micros-');
       seedFixtureNotes(notes);
       await runImport(managed, [notes, '--no-embed', '--json'], { noExtract: true });
 
@@ -393,7 +393,7 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
 
   test('managed extractStaleFromDB forwards mentions: false to skip mention pass', () =>
     managedBrain(async ({ engine: managed }) => {
-      const notes = makeTempDir('gbrain-managed-mentions-');
+      const notes = makeTempDir('tenxbrain-managed-mentions-');
       seedFixtureNotes(notes);
       await runImport(managed, [notes, '--no-embed', '--json'], { noExtract: true });
 
@@ -418,14 +418,14 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
         compiled_truth: `Legacy note ${i} without links.`,
       });
     }
-    const notes = makeTempDir('gbrain-imp-priority-');
+    const notes = makeTempDir('tenxbrain-imp-priority-');
     mkdirSync(join(notes, 'companies'), { recursive: true });
     mkdirSync(join(notes, 'people'), { recursive: true });
     writeFileSync(join(notes, 'companies', 'acme-example.md'), ACME_MD);
     writeFileSync(join(notes, 'people', 'alice-example.md'), ALICE_MD);
 
-    const home = makeTempDir('gbrain-imp-priority-home-');
-    await withEnv({ GBRAIN_HOME: home }, () => runImport(engine, [notes, '--no-embed', '--json'], { noExtract: true }));
+    const home = makeTempDir('tenxbrain-imp-priority-home-');
+    await withEnv({ TENX_HOME: home }, () => runImport(engine, [notes, '--no-embed', '--json'], { noExtract: true }));
 
     const listStaleSpy = spyOn(engine, 'listStalePagesForExtraction');
     let summary: Awaited<ReturnType<typeof extractImportLinks>>;
@@ -456,13 +456,13 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
 
   test('withBackgroundEffectsPaused hides queued persistence_effects from hasWork() until resumed', () =>
     managedBrain(async ({ engine: managed }) => {
-      const notes = makeTempDir('gbrain-managed-pause-');
+      const notes = makeTempDir('tenxbrain-managed-pause-');
       seedFixtureNotes(notes);
       await runImport(managed, [notes, '--no-embed', '--json']);
       const [req] = await managed.executeRaw<{ id: string }>('SELECT id FROM persistence_requests ORDER BY created_at DESC LIMIT 1');
       expect(req?.id).toBeDefined();
       await managed.transaction(async (tx) => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol', '2', true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol', '2', true)");
         await tx.executeRaw(
           `INSERT INTO persistence_effects (request_id, kind, state, data, next_attempt_at)
            VALUES ($1::uuid, 'links', 'queued', '{}'::jsonb, now() - interval '1 second')
@@ -535,7 +535,7 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
     expect(importLinksJsonFields(partial)).toEqual({ links_created: 4, links_stale_remaining: 7 });
     expect(importLinksSummaryLines(partial, 'notes')).toEqual([
       '  4 links extracted (2 pages)',
-      "  7 page(s) still pending link extraction — run 'gbrain extract --stale --include-frontmatter --source-id notes' to finish",
+      "  7 page(s) still pending link extraction — run 'tenxbrain extract --stale --include-frontmatter --source-id notes' to finish",
     ]);
     expect(importLinksJsonFields({ linksCreated: 4, pagesProcessed: 2, staleRemaining: 0 })).toEqual({ links_created: 4 });
   }, 60_000);
@@ -574,10 +574,10 @@ describe('gbrain import extracts wikilink and frontmatter graph edges by default
         return typeof value === 'function' ? value.bind(target) : value;
       },
     });
-    const notes = makeTempDir('gbrain-imp-rawless-');
+    const notes = makeTempDir('tenxbrain-imp-rawless-');
     seedFixtureNotes(notes);
-    const home = makeTempDir('gbrain-imp-rawless-home-');
-    await withEnv({ GBRAIN_HOME: home }, () => runImport(engine, [notes, '--no-embed', '--json'], { noExtract: true }));
+    const home = makeTempDir('tenxbrain-imp-rawless-home-');
+    await withEnv({ TENX_HOME: home }, () => runImport(engine, [notes, '--no-embed', '--json'], { noExtract: true }));
 
     const res = await extractImportLinks(rawless, {
       sourceId: 'default',

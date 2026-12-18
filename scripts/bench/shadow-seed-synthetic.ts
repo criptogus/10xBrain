@@ -256,7 +256,7 @@ async function startTransport(c: RunContext): Promise<string> {
   });
   via.port = String(bouncer.port);
   via.searchParams.set('prepare', 'false');
-  process.env.GBRAIN_PREPARE = 'false';
+  process.env.TENX_PREPARE = 'false';
   return via.toString();
 }
 
@@ -324,8 +324,8 @@ async function runVariant(c: RunContext): Promise<Record<string, unknown>> {
   await primary.connect({ database_url: url, poolSize: 4 });
   c.cleanups.push(() => primary.disconnect());
   c.stage = 'store';
-  const addonPath = a.addon ?? resolve(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${detectAddonTarget() ?? 'unsupported'}.node`);
-  const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: addonPath } });
+  const addonPath = a.addon ?? resolve(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${detectAddonTarget() ?? 'unsupported'}.node`);
+  const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: addonPath } });
   const store: RustStore = await openRustStore(addon, storePath);
   c.cleanups.push(() => store.close());
   const acc: Timers = { readMs: 0, readCalls: 0, importMs: 0, importCalls: 0, txMax: 0, txCount: 0, rows: 0 };

@@ -17,7 +17,7 @@ guards are exempt-with-reason, not fixture-tested).
 `bun run verify`) proves every `selftest=yes` scanner CAN fail: it runs each
 one against known-bad (must exit non-zero) and known-good (must pass) fixture
 trees under `test/fixtures/guards/<guard>/{bad,good}/` via the
-`GBRAIN_GUARD_ROOT` env seam (each guard-and-fixture pair is its own job, 4
+`TENX_GUARD_ROOT` env seam (each guard-and-fixture pair is its own job, 4
 at a time, `GUARD_SELF_TEST_JOBS` overrides; results print in manifest order; the whole pass must finish inside
 its 30 s budget), and enforces manifest completeness — a new
 `scripts/check-*` script that isn't registered in the manifest fails the
@@ -340,17 +340,17 @@ bash 5 accepts. The one that broke every Mac (#5810) is a heredoc inside
 `$(...)` whose body holds an odd quote. `scripts/check-bash32.sh`
 (`bun run check:bash32`) runs the real 3.2 parser, `bash -n`, over every
 tracked `*.sh` except the guard fixtures under `test/fixtures/guards/`. It
-uses the first parser available: `GBRAIN_BASH32=<path>` (a bash 3.x binary),
+uses the first parser available: `TENX_BASH32=<path>` (a bash 3.x binary),
 `/bin/bash` when it is bash 3.x (stock macOS), or the digest-pinned `bash:3.2`
-Docker image (`GBRAIN_BASH32=docker` forces the image). With none it prints
-one skip line and exits 0; `GBRAIN_TEST_BASH32_REQUIRE=1` makes that exit 2. Each
+Docker image (`TENX_BASH32=docker` forces the image). With none it prints
+one skip line and exits 0; `TENX_TEST_BASH32_REQUIRE=1` makes that exit 2. Each
 failure prints `FAIL: <file:line>`, `Why:` (macOS `/bin/bash` is 3.2), `Fix:`
 (read heredoc text with `IFS= read -r -d '' VAR <<'EOF' || true`) and `See:`.
 To reproduce one file by hand:
 `docker run --rm -v "$PWD":/w -w /w bash:3.2 bash -n <file>`.
 
 The guard checks parsing only. It is not in `bun run verify`, which must not
-need Docker. The `test.yml` verify job runs it with `GBRAIN_TEST_BASH32_REQUIRE=1`
+need Docker. The `test.yml` verify job runs it with `TENX_TEST_BASH32_REQUIRE=1`
 together with `test/scripts/check-bash32.test.ts`, whose real-parser cases
 feed it the `test/fixtures/guards/check-bash32.sh/{bad,good}` trees. The
 macOS 26 job runs it under `/bin/bash` and then runs `bun run verify` there,

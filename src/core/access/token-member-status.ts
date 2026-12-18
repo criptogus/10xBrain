@@ -1,5 +1,5 @@
 /**
- * GBRA-582 item 9d: the state of the member each credential row is bound to, for `gbrain auth list`. A credential bound
+ * GBRA-582 item 9d: the state of the member each credential row is bound to, for `tenxbrain auth list`. A credential bound
  * to a member that is not enabled is refused at verification (access_member_disabled), whatever its own status says.
  */
 import type { SqlQuery } from '../sql-query.ts';

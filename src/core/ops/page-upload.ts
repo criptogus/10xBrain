@@ -100,7 +100,7 @@ function sessionStatus(ctx: OperationContext, row: UploadRow) {
 
 const statusFix = (uploadId: string) => ({ mcp: { tool: 'get_page_upload', arguments: { upload_id: uploadId } }, consent: [], actor: 'agent' as const, requires_exclusive: false,
   why: 'Returns the part to send next and the bytes received so far.' });
-const pageFix = (slug: string, sourceId: string) => ({ argv: ['gbrain', 'get', '--source', sourceId, '--', slug],
+const pageFix = (slug: string, sourceId: string) => ({ argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug],
   mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId, body: 'none' } }, consent: [], actor: 'agent' as const, requires_exclusive: false,
   why: "Returns the page's current revision and size without its body." });
 

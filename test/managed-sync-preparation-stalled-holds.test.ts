@@ -45,10 +45,10 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-stalled-holds-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-stalled-holds-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message = 'content') => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
 const note = (title: string) => `---\ntitle: ${title}\n---\nA synthetic observation about ${title}.\n`;
@@ -73,7 +73,7 @@ function stallPaths(engine: BrainEngine, sourceId: string, paths: Set<string>, p
     const [row] = await engine.executeRaw<{ path: string | null }>("SELECT intent->>'path' AS path FROM persistence_requests WHERE request_id=$1::uuid", [detail.requestId]);
     if (!row?.path || !paths.has(row.path)) return;
     fired.push(row.path);
-    throw new OperationError(codeOf(row.path), `Preparation of ${row.path} did not finish within its attempts (forced probe).`, 'Inspect the writer with gbrain sources writer status.');
+    throw new OperationError(codeOf(row.path), `Preparation of ${row.path} did not finish within its attempts (forced probe).`, 'Inspect the writer with tenxbrain sources writer status.');
   });
   return { fired };
 }
@@ -120,9 +120,9 @@ async function each(run: (engine: BrainEngine) => Promise<void>) {
 
 const printed = (result: SyncResult) => { let out = ''; printSyncResult(result, { write: (text: string) => { out += text; return true; } } as NodeJS.WriteStream); return out; };
 const expectRoutedToWriter = (fix: NonNullable<SyncResult['held']>[number]['fix'], id: string) => {
-  expect(fix.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', id, '--json']);
-  expect(fix.then?.argv).toEqual(['gbrain', 'sources', 'retry-held', id]);
-  expect(fix.then?.then?.argv).toEqual(['gbrain', 'sync', '--source', id, '--no-pull', '--no-embed', '--no-extract']);
+  expect(fix.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', id, '--json']);
+  expect(fix.then?.argv).toEqual(['tenxbrain', 'sources', 'retry-held', id]);
+  expect(fix.then?.then?.argv).toEqual(['tenxbrain', 'sync', '--source', id, '--no-pull', '--no-embed', '--no-extract']);
   expect(fix.docs).toBe('docs/guides/write-refusals.md#preparation_stalled');
   expect(JSON.stringify(fix)).not.toContain('repair frontmatter');
 };
@@ -144,12 +144,12 @@ test('an import whose preparation stalls is held in the same run, the run finish
   expect(hold).toMatchObject({ path: 'notes/stuck.md', code: 'preparation_stalled', stale: false, docs: 'docs/guides/write-refusals.md#preparation_stalled' });
   expect(hold!.message).toContain(failed[0]!.request_id);
   expectRoutedToWriter(hold!.fix, s.id);
-  expect(result.holds_fix!.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', s.id, '--json']);
+  expect(result.holds_fix!.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', s.id, '--json']);
   expect(result.holds_fix!.why).toContain('not file problems');
   for (const blob of [JSON.stringify(result), printed(result)]) expect(blob).not.toContain('repair frontmatter');
-  // The stored record: the receipt, this gbrain's version, the resume arguments; the summary counts it under `stalled`.
+  // The stored record: the receipt, this tenxbrain's version, the resume arguments; the summary counts it under `stalled`.
   const [record] = await s.holds();
-  expect(record).toMatchObject({ code: 'preparation_stalled', upstream_version: expect.any(String), meta: { stall: { request_id: failed[0]!.request_id, gbrain_version: VERSION,
+  expect(record).toMatchObject({ code: 'preparation_stalled', upstream_version: expect.any(String), meta: { stall: { request_id: failed[0]!.request_id, tenxbrain_version: VERSION,
     sync_argv: ['--source', s.id, '--no-pull', '--no-embed', '--no-extract'] } } });
   expect(record!.meta.deleted).toBeUndefined();
   expect(await s.summary()).toMatchObject({ count: 1, stalled: 1, fences: 0 });
@@ -167,16 +167,16 @@ test('an import whose preparation stalls is held in the same run, the run finish
   expect(holdRescreenDue(waiting, false)).toBe(false);
   expect(await s.sync()).toMatchObject({ status: 'up_to_date', holds_outstanding: 1 });
   expect(await s.failedRequests()).toHaveLength(HOLD_ATTEMPTS_NEEDS_HUMAN);
-  // ...a different gbrain version would re-screen it...
-  expect(holdRescreenDue({ code: 'preparation_stalled', meta: { ...waiting.meta, stall: { ...waiting.meta.stall!, gbrain_version: '0.0.1' } } }, false)).toBe(true);
+  // ...a different tenxbrain version would re-screen it...
+  expect(holdRescreenDue({ code: 'preparation_stalled', meta: { ...waiting.meta, stall: { ...waiting.meta.stall!, tenxbrain_version: '0.0.1' } } }, false)).toBe(true);
   // ...doctor and retry-held route it the same way, and the retry's sync keeps the run's options.
   const check = await gitHeldFilesCheck(engine, [s.id]);
   expect(check.status).toBe('warn');
-  expect(check.message).toContain('gbrain sources writer status --source ' + s.id);
+  expect(check.message).toContain('tenxbrain sources writer status --source ' + s.id);
   expect(check.message).not.toContain('repair frontmatter');
   const retry = await retryHeld(engine, s.id);
   expect(retry).toMatchObject({ scheduled: 1, items: [{ key: 'notes/stuck.md', code: 'preparation_stalled' }] });
-  expect(retry.fix!.argv).toEqual(['gbrain', 'sync', '--source', s.id, '--no-pull', '--no-embed', '--no-extract']);
+  expect(retry.fix!.argv).toEqual(['tenxbrain', 'sync', '--source', s.id, '--no-pull', '--no-embed', '--no-extract']);
   expect(retry.next_action).not.toContain('repair frontmatter');
   // With the cause gone, the scheduled re-screen imports the file and clears the hold.
   installFaultHook(undefined);
@@ -393,7 +393,7 @@ test('retry-held against an unfinished pass: the printed sync finishes the backl
   installFaultHook(undefined);
   const retry = await retryHeld(engine, s.id);
   expect(retry).toMatchObject({ scheduled: 1, items: [{ key: 'notes/stuck.md', code: 'preparation_stalled', action: 'retry_scheduled' }] });
-  expect(retry.fix!.argv).toEqual(['gbrain', 'sync', ...backlog!.resume_args]);
+  expect(retry.fix!.argv).toEqual(['tenxbrain', 'sync', ...backlog!.resume_args]);
   expect(await readGitHoldRetryPaths(engine, s.id, await s.incarnation())).toEqual(['notes/stuck.md']);
   // The printed sync, drained as the CLI drains it: one pass finishes the backlog and re-screens the scheduled file before the drain reports synced.
   const drained = await drainManagedSync(engine, { sourceId: s.id, noPull: true, noEmbed: true, noExtract: true }, false);
@@ -480,7 +480,7 @@ test('breaker: five consecutive stalled entries with no commit between stop the 
   const tripped = await s.sync();
   expect(tripped).toMatchObject({ status: 'blocked_by_failures', failureCodes: [{ code: 'preparation_stalled', count: 5 }],
     breaker: { code: 'preparation_systemic', rule: 'consecutive', stalled: 5, consecutive: 5 } });
-  expect(tripped.breaker!.fix.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', s.id, '--json']);
+  expect(tripped.breaker!.fix.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', s.id, '--json']);
   expect(tripped.managedWrite?.write_error).toBe('preparation_stalled');
   // Four holds were written before the trip; the fifth receipt is counted, not held, and the pass stopped blocked.
   expect((await s.holds()).map(hold => hold.path).sort()).toEqual(['notes/s0.md', 'notes/s1.md', 'notes/s2.md', 'notes/s3.md']);
@@ -526,8 +526,8 @@ test('breaker: write_interrupted receipts trip it like stalled ones, and the tri
   expect(all.breaker!.fix.why).not.toContain('could not finish preparing');
 }), 240_000);
 
-test('breaker: the count rule trips above GBRAIN_SYNC_HOLD_ESCALATE_COUNT (greater than), and a committed page resets the consecutive streak', () => each(async engine => {
-  await withEnv({ GBRAIN_SYNC_HOLD_ESCALATE_COUNT: '2' }, async () => {
+test('breaker: the count rule trips above TENX_SYNC_HOLD_ESCALATE_COUNT (greater than), and a committed page resets the consecutive streak', () => each(async engine => {
+  await withEnv({ TENX_SYNC_HOLD_ESCALATE_COUNT: '2' }, async () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < 4; i++) files[`notes/s${i}.md`] = note(`S${i}`);
     const s = await source(engine, files);
@@ -549,7 +549,7 @@ test('breaker: the count rule trips above GBRAIN_SYNC_HOLD_ESCALATE_COUNT (great
 
 test('preparationStallMeta keeps the receipt step vocabulary only and tolerates receipts without detail', () => {
   const full = preparationStallMeta({ request_id: 'r1', error_detail: { step: 'origin_check', waiting_on: 'db', attempts: 2, message: 'never stored' } }, ['--source', 'x', '--no-pull']);
-  expect(full).toEqual({ request_id: 'r1', step: 'origin_check', waiting_on: 'db', attempts: 2, gbrain_version: VERSION, sync_argv: ['--source', 'x', '--no-pull'] });
+  expect(full).toEqual({ request_id: 'r1', step: 'origin_check', waiting_on: 'db', attempts: 2, tenxbrain_version: VERSION, sync_argv: ['--source', 'x', '--no-pull'] });
   expect(preparationStallMeta({ request_id: 'r2', error_detail: null }, [])).toMatchObject({ step: null, waiting_on: null, attempts: null });
   expect(preparationStallMeta({ request_id: 'r3', error_detail: { waiting_on: 'lock', step: 42 } }, [])).toMatchObject({ step: null, waiting_on: null });
 });

@@ -144,7 +144,7 @@ describe('GST-5852 Fix 1 & Fix 2: chronological range endpoints, un-dated histor
       'What does Alice Example do every day?',
       "After the policy changed, what is Acme Example's refund window now?",
       'What is the most recent first quarter report?',
-      'What do I need in order to deploy gbrain?',
+      'What do I need in order to deploy tenxbrain?',
       'What is the first step to current compliance?',
       'Walk through the installation steps.',
       'Trace the bug in auth.ts.',
@@ -365,7 +365,7 @@ for (const backend of testBackends()) {
       expect(forgotRes.isError).toBeFalsy();
       await engine.executeRaw('UPDATE facts SET superseded_by = $2, expired_at = now() WHERE id = $1', [vegaSuperseded, vegaSuccessor]);
       await engine.executeRaw(
-        "INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', 'vega-example', gbrain_fact_fingerprint('Vega Example briefly stayed in Ghent.'))",
+        "INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', 'vega-example', tenxbrain_fact_fingerprint('Vega Example briefly stayed in Ghent.'))",
         [sourceId],
       );
       await engine.executeRaw('UPDATE facts SET expired_at = now() WHERE id = $1', [vegaExpired]);

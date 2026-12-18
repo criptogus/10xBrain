@@ -1,6 +1,6 @@
 /**
- * `gbrain serve` on a thin client: which argument lists start the stdio
- * bridge (bare, or with gbrain's own registration flags), and the refusal for
+ * `tenxbrain serve` on a thin client: which argument lists start the stdio
+ * bridge (bare, or with tenxbrain's own registration flags), and the refusal for
  * every other form. Engine-free and SDK-free, so the CLI routing step can load
  * it before deciding. A refused invocation's fix keeps its flags (an
  * allowlisted name, and its value only when it has a safe shape), so
@@ -23,15 +23,15 @@ const VALUE_FLAGS: Record<string, RegExp | null> = {
 };
 const BOOLEAN_FLAGS = new Set(['--http', '--source-guard', '--fail-fast', '--cli-socket', '--enable-dcr', '--enable-dcr-insecure', '--log-full-params', '--suppress-bootstrap-token', '--print-admin-token']);
 const HTTP_FLAGS = new Set(['--http', '--port', '--bind', '--public-url', '--token-ttl', '--enable-dcr', '--enable-dcr-insecure', '--log-full-params', '--suppress-bootstrap-token', '--print-admin-token', '--scopes']);
-const BRIDGE_NOTE = 'Bare `gbrain serve` on this thin client is the stdio bridge to that brain (it accepts --surface, --advertise and --source-guard).';
+const BRIDGE_NOTE = 'Bare `tenxbrain serve` on this thin client is the stdio bridge to that brain (it accepts --surface, --advertise and --source-guard).';
 
 const flagName = (a: string): string => (a.startsWith('--') && a.includes('=') ? a.slice(0, a.indexOf('=')) : a);
 
 function badValue(flag: string, raw: string | undefined): OperationError {
   const got = raw === undefined || raw.startsWith('--') ? 'no value' : `"${raw}"`;
-  return opError('invalid_params', `gbrain serve ${flag} takes verbs, core, starter or full (got ${got}).`,
+  return opError('invalid_params', `tenxbrain serve ${flag} takes verbs, core, starter or full (got ${got}).`,
     `Edit the ${flag} value in this harness entry's args to verbs, core, starter or full, then start a new session.`, {
-      fix: { argv: ['gbrain', 'serve', flag, 'starter'], consent: [], actor: 'user', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'serve', flag, 'starter'], consent: [], actor: 'user', requires_exclusive: false,
         why: `On a thin client ${flag} narrows the stdio bridge's tool list; its value is one of verbs, core, starter or full.` },
     });
 }
@@ -83,26 +83,26 @@ function keptFlags(refused: string[]): string[] {
 export function serveThinClientRefusal(refused: string[], mcpUrl: string): OperationError {
   const kept = keptFlags(refused);
   const names = new Set(kept.filter(a => a.startsWith('--')));
-  const shown = ['gbrain', 'serve', ...kept].join(' ');
+  const shown = ['tenxbrain', 'serve', ...kept].join(' ');
   if ([...names].some(n => HTTP_FLAGS.has(n))) {
     return opError('requires_local_engine', `\`${shown}\` is not routable (thin-client of ${mcpUrl}): it serves a brain over HTTP, so it runs on the brain host.`,
       `Run it on the brain host. ${BRIDGE_NOTE}`, {
         why: 'HTTP serving hosts the brain database, which lives on the brain host; a thin client has none to serve.',
-        fix: { argv: ['gbrain', 'serve', ...kept], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'HTTP serving runs where the brain database lives.' },
+        fix: { argv: ['tenxbrain', 'serve', ...kept], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'HTTP serving runs where the brain database lives.' },
       });
   }
   if (names.has('--access')) {
     return opError('requires_local_engine', `\`${shown}\` is not routable (thin-client of ${mcpUrl}): it asks this bridge to enforce a restriction, and a thin client cannot enforce one locally.`,
-      `Give this harness its own narrow client instead: on the brain host, register an OAuth client with only the scopes it needs (read, for a read-only harness), then run gbrain init --mcp-only with it under a separate GBRAIN_HOME and point the harness entry there (docs/guides/hosted-harness-access.md). ${BRIDGE_NOTE}`, {
+      `Give this harness its own narrow client instead: on the brain host, register an OAuth client with only the scopes it needs (read, for a read-only harness), then run tenxbrain init --mcp-only with it under a separate TENX_HOME and point the harness entry there (docs/guides/hosted-harness-access.md). ${BRIDGE_NOTE}`, {
         why: 'The brain host enforces what each client may do; a filter in this process would be advice, not a boundary.',
-        fix: { argv: ['gbrain', 'auth', 'register-client', '<name>', '--grant-types', 'client_credentials', '--scopes', 'read'], consent: [], actor: 'host_admin', requires_exclusive: false,
-          why: 'A read-only client row on the brain host is the restriction; this machine then uses it from its own GBRAIN_HOME.',
+        fix: { argv: ['tenxbrain', 'auth', 'register-client', '<name>', '--grant-types', 'client_credentials', '--scopes', 'read'], consent: [], actor: 'host_admin', requires_exclusive: false,
+          why: 'A read-only client row on the brain host is the restriction; this machine then uses it from its own TENX_HOME.',
           inputs: [{ name: 'name', how: 'A name for the harness this client is for.' }] },
       });
   }
   return opError('requires_local_engine', `\`${shown}\` is not routable (thin-client of ${mcpUrl}); run it on the brain host.`,
     `Run it on the brain host. ${BRIDGE_NOTE}`, {
       why: 'These serve flags act on a local brain database, and a thin client has none.',
-      fix: { argv: ['gbrain', 'serve', ...kept], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'The brain database lives on the brain host; this machine only forwards MCP calls.' },
+      fix: { argv: ['tenxbrain', 'serve', ...kept], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'The brain database lives on the brain host; this machine only forwards MCP calls.' },
     });
 }

@@ -190,7 +190,7 @@ the same workload (4,000 searches).
 
 ## Follow-up: where the 10,000-write soak should run
 
-[#5667](https://github.com/garrytan/gbrain/pull/5667) cut pull-request soaks to
+[#5667](https://github.com/garrytan/10xbrain/pull/5667) cut pull-request soaks to
 2,500 writes while the PGLite soak ran about 11 writes/s. The full 10,000-write
 soak now takes 277–351 s on PGLite and 581–838 s on Postgres on `standard-30`.
 Recommendation: keep 2,500 writes on pull requests, and run the full default

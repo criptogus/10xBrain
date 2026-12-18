@@ -25,7 +25,7 @@ function callerSource(ctx: OperationContext): string | undefined {
 const missing = (sourceId?: string) => opError('not_found', 'No accessible write request has that request_id.',
   'Check the request_id; list_write_requests shows the receipts this connection can read in its source, newest first.',
   { fix: readFix('Lists your own write receipts in this source, newest first.', {
-    argv: ['gbrain', 'write-requests', ...(sourceId ? ['--source', sourceId] : [])],
+    argv: ['tenxbrain', 'write-requests', ...(sourceId ? ['--source', sourceId] : [])],
     mcp: { tool: 'list_write_requests', arguments: sourceId ? { source_id: sourceId } : {} },
   }) });
 
@@ -91,8 +91,8 @@ async function receiptAccess(ctx: OperationContext, operation: ReceiptOperation,
 }
 
 /**
- * #9426: the brain host's operator reading a receipt another principal owns. `gbrain sources writer failures` (trusted
- * local CLI only) lists every principal's terminal receipts and names `gbrain write-request <id> --json` as each row's
+ * #9426: the brain host's operator reading a receipt another principal owns. `tenxbrain sources writer failures` (trusted
+ * local CLI only) lists every principal's terminal receipts and names `tenxbrain write-request <id> --json` as each row's
  * inspect step, but an owner write runs under the principal that submitted it (a fact extraction under the page write's
  * MCP client), so the own-principal lookup answered not_found. The same trusted local CLI, inside its own grant, reads
  * the receipt by request_id; a request_id two principals share stays not_found, and so does a receipt another local

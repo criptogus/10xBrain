@@ -12,7 +12,7 @@
  *    operations return their reference rows when the rerun with the fill fails.
  *
  * Keyless PGLite brain (no embedding key) with a fixture decide transport.
- * Serial: mutates GBRAIN_HOME and the process-global gateway.
+ * Serial: mutates TENX_HOME and the process-global gateway.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -45,9 +45,9 @@ let prevHome: string | undefined;
 let sent: string[] = [];
 
 beforeAll(async () => {
-  prevHome = process.env.GBRAIN_HOME;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-fill-judged-2786-'));
-  process.env.GBRAIN_HOME = home;
+  prevHome = process.env.TENX_HOME;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-fill-judged-2786-'));
+  process.env.TENX_HOME = home;
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -78,7 +78,7 @@ afterAll(async () => {
   __resetDecideStoreForTests();
   resetGateway();
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 

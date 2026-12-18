@@ -9,7 +9,7 @@ contract; it is not a fabricated row. Other BrainEngine members remain capabilit
 `readGraduationGateRow` for unretained graduation custody and `listHostConsumerRows` for unretained consumer leases.
 Functions that run SQL through `executeRaw` still refuse with `raw_sql`. Callers 167–169 remain unmigrated. In the
 tables, a name in the "Mirrors" column that no file under `src/` names has no TypeScript caller. The code is
-`crates/gbrain-store/src/persistence.rs`, with `persistence/housekeeping.rs`, `persistence/topology.rs`, and
+`crates/10xbrain-store/src/persistence.rs`, with `persistence/housekeeping.rs`, `persistence/topology.rs`, and
 `persistence/projection_queue.rs`; the native write path (`submitPageMutation`) is in [journal.md](journal.md).
 
 ## Keys
@@ -73,7 +73,7 @@ serialize by default; `concurrent_writes` enables optimistic concurrent writers.
 | `brain.countHeldBehindImport(sourceId, principalKind, principalId)` | `{ count, bytes }`: the `deferred` requests not yet released that wait on the source's import or on an unreleased refresh the source is a member of; the principal filter applies when both are given | `countHeldBehindImport` |
 | `brain.readCounterRows(keys)` | the `persistence_counters` rows that exist for the keys, in byte order of the key, without creating or locking any; a missing key has no row | `readCounterRows` |
 | `brain.readAdmissionRate(principalKind, principalId)` | `{ first_request_id, admissions, age_seconds, gross, net }`: the id of the brain's first request (lowest sequence), then over the latest 1000 requests of the principal (all principals when both are null) their count, the age in seconds of the oldest of them, the mean terminal reservation and the mean compacted receipt size (authority, outcome, error detail and client request id, plus each of its effects' data and kind and 1 KiB of headroom, at most the reservation). The means and the age are null when there are no requests | `readAdmissionRate` |
-| `brain.stampWriteClaim({ id, token, leaseMs, phaseJson })` | the claimed row with `passed_sync` and `seen_sequence`, or `null` when the refresh barrier holds it. A `deferred` row is claimed only once its refresh is released (`RELEASED_DEFERRED`); before that the claim rejects with `constraint_violation` and the `writer_upgrade_required` message of `gbrain_guard_deferred_request`. `completeWriteRow` and the journal finish end a `deferred` row only as `conflict`, `failed` or `cancelled`, and no update makes a row `deferred` | `stampWriteClaim` |
+| `brain.stampWriteClaim({ id, token, leaseMs, phaseJson })` | the claimed row with `passed_sync` and `seen_sequence`, or `null` when the refresh barrier holds it. A `deferred` row is claimed only once its refresh is released (`RELEASED_DEFERRED`); before that the claim rejects with `constraint_violation` and the `writer_upgrade_required` message of `10xbrain_guard_deferred_request`. `completeWriteRow` and the journal finish end a `deferred` row only as `conflict`, `failed` or `cancelled`, and no update makes a row `deferred` | `stampWriteClaim` |
 | `brain.completeWriteRow(completion)` | the ended row (with `purge_has_facts`, whether the source holds a fact purge tombstone, and `purge_has_pages`, always false, when `probePurges`), or `null` when the result and the request's effects do not fit the reservation. The whole reservation stays charged while an effect is unfinished; otherwise the result and effect bytes are kept. Releases the counters; a terminal counter shorter than the release is clamped to zero and counted in config `persistence.true_up.clamped`. A completion that would take a counter below zero changes nothing and rejects with `constraint_violation`. The outcome and error detail are stored with their object keys in jsonb order (shorter keys first, then bytes, at every depth), as a `jsonb` column keeps them | `completeWriteRow` |
 | `brain.cancelWriteRow(cancellation)` | `null` when the request does not exist; `{ status: 'kept', row }` with the row unchanged when it is terminal, publishing, in recovery, or no longer in `expectState` under `expectExecutionToken`; `{ status: 'too_large', row }` when the result does not fit the reservation; else `{ status: 'cancelled', row }` with the row `completeWriteRow` ends. The read, the check and the completion run in one store write, so of two cancels of one request exactly one ends it. A state other than `cancelled` rejects with `constraint_violation` | `cancelWriteRow` |
 | `brain.releaseUnpublishedClaim({ id, token, reason, charge })` | `true` when the request was `running` under that token with no recovery record and no publication begun; it is back in `queued` with `reason` as its blocked reason, no token and no lease. `charge` counts one preparation attempt and keeps the claim phase; otherwise the phase is cleared | `releaseUnpublishedClaim` |
@@ -111,7 +111,7 @@ host owns, and claims with a null worktree.
 
 The native access-grant reads answer from the OAuth client and access token rows the store keeps
 ([oauth-clients.md](oauth-clients.md), [access-tokens.md](access-tokens.md)): `brain.readOauthClientWriteGrant` and
-`brain.readAccessTokenWriteGrant` (`crates/gbrain-store/src/jobs/credential_binding.rs:250,264`) return the row of a
+`brain.readAccessTokenWriteGrant` (`crates/10xbrain-store/src/jobs/credential_binding.rs:250,264`) return the row of a
 deleted client or a revoked token too, with `deleted_at` or `revoked_at` as ISO text, and `null` for an id the store does
 not have; a token id matches in any case. Their BrainEngine members `readOAuthClientWriteGrant` and
 `readAccessTokenWriteGrant`, and `shareLockWriteCredential`, are classified `persistence_journal`
@@ -128,7 +128,7 @@ identity exists (`store-members/persistence-identity.ts`). There are no `readOAu
 ## Receipt list
 
 The candidate page that `list_write_requests` (`persistence/control.ts` `listWriteRequests`) authorizes and pages
-(`crates/gbrain-store/src/persistence/receipt_list.rs`).
+(`crates/10xbrain-store/src/persistence/receipt_list.rs`).
 
 | JS | Resolves | Mirrors |
 | --- | --- | --- |
@@ -243,7 +243,7 @@ their parent's op and fingerprint, so deleting a parent deletes its paths in the
 | `brain.writeOpCheckpointRecords(op, rows)` | each row's parent set to `[record]`, stamped now; the paths stay. A record with a NUL in a string or object key refuses the whole batch with `invalid_input`, writing nothing | `writeOpCheckpointRecords` (`recordSyncImportProvenances`) |
 | `brain.readOpCheckpointRecord(op, fingerprint, freshWithinDays)` | `{ completed_keys, updated_at, fresh }` or null: the parent's JSON as stored, its stamp in ISO 8601 with milliseconds (truncated, as `to_char(.., 'MS')` truncates), and whether the stamp is within `freshWithinDays` of the store clock (null when not given) | `readOpCheckpointRecord` (the repair cursor, `loadApprovedSet`) |
 | `brain.writeOpCheckpointRecord(op, fingerprint, completedKeys)` | the parent's JSON replaced and stamped now; null deletes the parent and its paths. A payload that is not an array, or that holds NUL in any string or key, refuses with `invalid_argument` | `writeOpCheckpointRecord` (the repair cursor, `saveApprovedSet`, `clearApprovedSet`) |
-| `brain.listOrphanConnectorCheckpoints(loadable, before, minAgeDays, stateOp, limit)`, `brain.countConnectorCheckpointsKeyed(keys)`, `brain.deleteOrphanConnectorCheckpoint(op, fingerprint, updatedAt, loadable, before, minAgeDays, stateOp)` | the connector checkpoint parents (`managed-connector`, `managed-connector-retry`) no source can load and no pending connector request names, their count by key, and the delete of one still-orphaned row at an unchanged stamp; `rust/docs/store/repair-bookkeeping.md` | `listOrphanConnectorCheckpoints`, `countConnectorCheckpointsKeyed`, `deleteOrphanConnectorCheckpoint` (`gbrain repair connector-checkpoints`) |
+| `brain.listOrphanConnectorCheckpoints(loadable, before, minAgeDays, stateOp, limit)`, `brain.countConnectorCheckpointsKeyed(keys)`, `brain.deleteOrphanConnectorCheckpoint(op, fingerprint, updatedAt, loadable, before, minAgeDays, stateOp)` | the connector checkpoint parents (`managed-connector`, `managed-connector-retry`) no source can load and no pending connector request names, their count by key, and the delete of one still-orphaned row at an unchanged stamp; `rust/docs/store/repair-bookkeeping.md` | `listOrphanConnectorCheckpoints`, `countConnectorCheckpointsKeyed`, `deleteOrphanConnectorCheckpoint` (`10xbrain repair connector-checkpoints`) |
 | `brain.addSoakCounterEvent(op, day, kind, n)` | null: the day's parent (fingerprint `day`) created as `[{ day, kind: n }]`, or its first record's `kind` set to its integer value (0 when absent) plus `n`, stamped now; a value that is not an int4, or a sum past one, refuses and leaves the row | `addSoakCounterEvent` (`recordSoakEvent`, engine-sql/soak-counters.ts) |
 | `brain.purgeStaleCheckpoints(ttlDays)` | how many parents it deleted: each `d 0x02` parent (housekeeping turns included) stamped more than `ttlDays` days ago that no exemption keeps, with its paths. The exemptions read the rows as they were before the purge. A `ttlDays` that is not a finite number refuses with `invalid_input` | `purgeStaleCheckpoints` (the cycle's purge phase, `bookkeeping-gc.ts`) |
 
@@ -348,7 +348,7 @@ The resident commit notifier's host lease, host source list, per-source rows and
 (`src/core/engine-sql/notifier.ts`; `notifier/store.ts` `claimLease`, `readLease`, `holdsLease`,
 `releaseLease`, `readNotifierSources`, `writeState`, `writeCoverage` and `recordSyncerHost`;
 `notifier/resident.ts` `listHostSources`; `notifier/status.ts` `readSourceFreshness` and the
-`gbrain sync status` notifier block), and its wanted markers (`notifier/store.ts` `upsertMarker`,
+`10xbrain sync status` notifier block), and its wanted markers (`notifier/store.ts` `upsertMarker`,
 `attachMarkerJob`, `readMarkers`, `readDueMarkers`, `pruneSatisfiedMarkers`, `clearMarker` and
 `settleMarkers`), the sync request's source shape (`notifier/nudge.ts` `sourceSyncShape`), the first-due
 clock (`sync-pending.ts` `readFirstDue`) and the drain lease holder's progress (`persistence/sync-lease.ts`).
@@ -377,8 +377,8 @@ TypeScript member calls the native methods below.
 | `brain.pruneSatisfiedWantedMarkers(ids)` | deletes, in one write, each listed source's freshness and pull markers whose `wanted_head` equals the source's `last_commit` | `pruneSatisfiedWantedMarkers` |
 | `brain.clearWantedMarker(sourceId, intent, generation)` | deletes the marker only at `generation`, in one write; `true` when it deleted one | `clearWantedMarker` |
 | `brain.settleFreshnessMarker(sourceId, generation, checkoutHead)` | deletes the source's freshness marker only at `generation`, and only when its `wanted_head` is null or the source's `last_commit`, or the `last_commit` equals `checkoutHead`, in one write | `settleFreshnessMarker` |
-| `brain.listSourceWantedMarkers(sourceId)` | the source's markers `{ intent, wanted_head, first_due_at, requested_by }`, ordered by `first_due_at` and intent, for the `gbrain sync status` notifier block | `listSourceWantedMarkers` |
-| `brain.readFirstDue(sourceIds)` | one row `{ source_id, observed_head, first_due_at }` per listed source that exists, in id order. `first_due_at` is the earlier of the notifier row's `first_due_at` (only when its state is not `idle` and it belongs to the source's current incarnation) and the oldest due freshness marker of that incarnation, else `null`; for `gbrain sources status` | `readFirstDue` |
+| `brain.listSourceWantedMarkers(sourceId)` | the source's markers `{ intent, wanted_head, first_due_at, requested_by }`, ordered by `first_due_at` and intent, for the `10xbrain sync status` notifier block | `listSourceWantedMarkers` |
+| `brain.readFirstDue(sourceIds)` | one row `{ source_id, observed_head, first_due_at }` per listed source that exists, in id order. `first_due_at` is the earlier of the notifier row's `first_due_at` (only when its state is not `idle` and it belongs to the source's current incarnation) and the oldest due freshness marker of that incarnation, else `null`; for `10xbrain sources status` | `readFirstDue` |
 
 The drain lease still refuses with `engine_capability_missing`; the notifier logs the refusal once
 and keeps running. A source delete removes its notifier row and its wanted markers. A freshness
@@ -458,7 +458,7 @@ for type bigint`), a fractional limit with the same bigint syntax message and a 
 
 ## Effect retry reads
 
-The reads `gbrain sources writer retry-effects` makes before it authorizes one more attempt
+The reads `10xbrain sources writer retry-effects` makes before it authorizes one more attempt
 (`engine-sql/effect-retry.ts`; store side `persistence/effect_retry_reads.rs`). Each returns the rows
 `SELECT *` returns (`RequestRecord::to_row`, `EffectRecord::to_row`). A request or row id that is not a
 UUID refuses, as the SQL's `::uuid` casts do; an effect id that is not a bigint refuses likewise. The
@@ -490,7 +490,7 @@ stored on a refusal.
 each stored effect of the request in kind order, or only its `kind` effect when one is named (`readRequestEffects`,
 the reads a write receipt makes). A request id that is not a uuid refuses with the uuid syntax message.
 
-`brain.listEmbeddingCandidates(sourceIds, neverRetried)` resolves the embedding effects `gbrain repair
+`brain.listEmbeddingCandidates(sourceIds, neverRetried)` resolves the embedding effects `10xbrain repair
 embedding-effects` settles, in effect id order, as `{ effect_id, source_id, slug, request_id, state, attempts,
 chars }` (`listEmbeddingCandidates`, embedding_candidates.rs). A candidate belongs to a committed request on one
 of `sourceIds`, or on a source that is gone or has a new incarnation; it has no recovery and no execution token;
@@ -614,7 +614,7 @@ request holds no recovery record, has no worktree, or its worktree row is gone.
 
 The engine graduation drain's blocker reads (`engine-sql/graduation-drain.ts`, called by
 `graduationBlockers` in `src/core/persistence/graduation-drain.ts`), in
-`gbrain-store/src/persistence/graduation_blockers.rs`. Failback (`gbrain engine swap --to postgres`)
+`10xbrain-store/src/persistence/graduation_blockers.rs`. Failback (`10xbrain engine swap --to postgres`)
 drains a Rust primary through this check. Each read takes one snapshot and writes nothing.
 
 | JS | Resolves | Mirrors |
@@ -714,7 +714,7 @@ no `last_commit`, so only an empty `deferred_import_from` stands.
 ## Projection queue
 
 Every page write updates the queue in the same store transaction, as PGLite's
-`gbrain_queue_page_projection` trigger does: a new knowledge revision that is not sealed queues or
+`10xbrain_queue_page_projection` trigger does: a new knowledge revision that is not sealed queues or
 re-queues the page's job; a seal, a soft delete or a delete removes it; a rename or a move removes the
 job of the old key. `updated_at` is the transaction's clock: the first read of the clock in a store
 write transaction is kept for the rest of it, as Postgres `now()` is. Page writes are not the only
@@ -802,7 +802,7 @@ claim-store transaction (`persistence/coordination-lock.ts` `repairWedgedReserva
 
 ## Writer status
 
-`gbrain sources writer status`: `src/core/engine-sql/writer-status.ts` holds only the row types
+`10xbrain sources writer status`: `src/core/engine-sql/writer-status.ts` holds only the row types
 (`WriterStatusRows`, `OnboardingSourceRow`, `BlockingEffectRow`) on this tree, and no TypeScript file names the reads
 below. The store answers four of them natively in `persistence/writer_status.rs`
 (`brain.writerDiagnosticRows`, `writerStatusRows`, `onboardingSources`, `blockingEffectRows`,
@@ -853,7 +853,7 @@ milliseconds, rounded as `EXTRACT(EPOCH ...)*1000` cast to bigint rounds.
 
 ## Writer release
 
-`gbrain sources writer deactivate` and `activate` (`src/core/persistence/deactivation.ts`,
+`10xbrain sources writer deactivate` and `activate` (`src/core/persistence/deactivation.ts`,
 `activation.ts`, `pre-activation-release.ts`) and the counter charges of a topology receipt
 (`topology-receipts.ts`) are the callers the native release methods are built for.
 `store-members/writer-release.ts` exports `writerReleaseStore`, whose narrow store maps selected release reads below,
@@ -900,7 +900,7 @@ run on the BrainEngine member `publicationJournalStore()` of
 `src/core/engine-sql/publication-journal.ts`. A Rust brain does not serve it: the member is classified
 `persistence_journal` (`members/pages.ts:28`) and refuses, and no file `store-members/publication-journal.ts` exists.
 The native store has the calls: each read is one `brain.publicationJournalRows({ kind, ... })` call
-(`persistence::PublicationRead`, `crates/gbrain-store/src/persistence/publication.rs:470`) and each write one
+(`persistence::PublicationRead`, `crates/10xbrain-store/src/persistence/publication.rs:470`) and each write one
 `brain.publicationJournalWrite({ kind, ... })` call (`persistence::PublicationWrite`, `publication.rs:475`);
 `brain.readWorktreeOwner(id)` is the owner read. No TypeScript member calls them.
 

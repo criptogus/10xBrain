@@ -1,5 +1,5 @@
 /**
- * Dispatch for `gbrain skills check|draft|activate|evolve|diff|undo|versions|retire|candidates|personal-source|follow-dir|share`
+ * Dispatch for `tenxbrain skills check|draft|activate|evolve|diff|undo|versions|retire|candidates|personal-source|follow-dir|share`
  * (routed here by src/cli/command-route.ts). Engine-free by default: no brain
  * connection runs unless a verb explicitly needs the brain (personal-source,
  * follow-dir, share, check --target shared, or activate/undo/retire when

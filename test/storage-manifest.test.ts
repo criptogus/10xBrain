@@ -1,7 +1,7 @@
 /**
  * GST-1943: the storage shelf on a repo-less brain (PGLite; the database is the record). Protects:
  *   - the first storage_register creates the database-only, non-federated storage source with its role, and the card
- *     round-trips through storage_get with registered_by and origin stamped by gbrain;
+ *     round-trips through storage_get with registered_by and origin stamped by tenxbrain;
  *   - storage_find ranks exact id, then exact alias, then most of the phrase's words; a miss says not_found and lists
  *     the closest cards; storage_list filters by store and status;
  *   - validation refuses a missing field, a command field, a stamped field, a scanner secret (in a value or an object
@@ -23,7 +23,7 @@
  *   - a hosted shelf never becomes the sole non-default source that bare writes route to, and stays out of the
  *     local-path source list autopilot fans out over and cycle_freshness reads (its cycle is always skipped);
  *   - two concurrent registers of one id land once; the other is refused storage_card_exists;
- *   - a fresh keyless brain, whose default source sits in the gbrain-owned content directory init creates (no Git),
+ *   - a fresh keyless brain, whose default source sits in the tenxbrain-owned content directory init creates (no Git),
  *     counts as repo-less: the first register creates the shelf; a Git checkout there needs storage init.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -48,7 +48,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-storage-manifest-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-storage-manifest-'));
 }, 60_000);
 afterAll(async () => {
   await disposePersistenceConsumer(engine);
@@ -106,7 +106,7 @@ describe('storage shelf on a repo-less brain', () => {
     expect((await call('storage_find', { query: 'October Gmail Dataset' })).hits[0]).toMatchObject({ id: 'mail-export-oct', match: 'alias' });
     const words = await call('storage_find', { query: 'bring back the merged model weights' });
     expect(words.hits[0]).toMatchObject({ id: 'model-weights-a', match: 'words' });
-    expect(words.next.argv).toEqual(['gbrain', 'storage-get', 'model-weights-a', '--json']);
+    expect(words.next.argv).toEqual(['tenxbrain', 'storage-get', 'model-weights-a', '--json']);
 
     const miss = await call('storage_find', { query: 'famly medai' });
     expect(miss.not_found).toBe(true);
@@ -197,7 +197,7 @@ describe('storage shelf on a repo-less brain', () => {
     const role = async () => (await engine.executeRaw<{ role: string | null; federated: string | null }>("SELECT config->>'role' AS role, config->>'federated' AS federated FROM sources WHERE id='storage'"))[0];
     await addSource(engine, { id: 'storage', name: 'Storage manifest', federated: false });
     expect((await role())?.role ?? null).toBeNull();
-    expect(await initStorageSource(engine, { dryRun: true })).toMatchObject({ action: 'none', dry_run: true, apply: ['gbrain', 'storage', 'init'] });
+    expect(await initStorageSource(engine, { dryRun: true })).toMatchObject({ action: 'none', dry_run: true, apply: ['tenxbrain', 'storage', 'init'] });
     expect((await role())?.role ?? null).toBeNull();
     await call('storage_register', { card: card('after-crash') });
     expect(await role()).toMatchObject({ role: 'storage_manifest', federated: 'false' });
@@ -235,7 +235,7 @@ describe('storage shelf on a repo-less brain', () => {
       expect(r!.message).not.toContain('example.invalid');
     }
     const refused = await operationsByName.storage_get!.handler(ctx(), { id: 'edited-item' }).then(() => null, (e: { detail?: string; suggestion?: string }) => e);
-    expect(refused?.suggestion).toContain(`gbrain storage-update edited-item --expected-revision ${refused?.detail}`);
+    expect(refused?.suggestion).toContain(`tenxbrain storage-update edited-item --expected-revision ${refused?.detail}`);
     await call('storage_update', { id: 'edited-item', expected_revision: refused!.detail, patch: { restore: { skill: 'restore-data', args: { id: 'edited-item' } } } });
     expect((await call('storage_get', { id: 'edited-item' })).card.restore).toEqual({ skill: 'restore-data', args: { id: 'edited-item' } });
   }, 30_000);
@@ -330,9 +330,9 @@ describe('storage shelf on a repo-less brain', () => {
     expect(await engine.executeRaw("SELECT 1 FROM sources WHERE id='storage'")).toEqual([]);
   }, 30_000);
 
-  test('a fresh keyless brain (default source in a gbrain-owned content directory, no Git) registers without storage init', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
-      const content = join(home, '.gbrain', 'content', 'brain-a', 'default');
+  test('a fresh keyless brain (default source in a tenxbrain-owned content directory, no Git) registers without storage init', async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
+      const content = join(home, '.tenxbrain', 'content', 'brain-a', 'default');
       mkdirSync(content, { recursive: true });
       await engine.executeRaw("UPDATE sources SET local_path = $1 WHERE id = 'default'", [content]);
       const out = await call('storage_register', { card: card('keyless-item') });
@@ -347,7 +347,7 @@ describe('storage shelf on a repo-less brain', () => {
   test('storage init on a repo-less brain previews, then creates the database-only shelf once', async () => {
     const { initStorageSource } = await import('../src/core/storage-manifest/source.ts');
     const preview = await initStorageSource(engine, { dryRun: true });
-    expect(preview).toMatchObject({ action: 'create_database_source', dry_run: true, apply: ['gbrain', 'storage', 'init'] });
+    expect(preview).toMatchObject({ action: 'create_database_source', dry_run: true, apply: ['tenxbrain', 'storage', 'init'] });
     expect(await engine.executeRaw("SELECT 1 FROM sources WHERE id='storage'")).toEqual([]);
     expect(await initStorageSource(engine, { dryRun: false })).toMatchObject({ action: 'create_database_source', dry_run: false });
     expect(await initStorageSource(engine, { dryRun: false })).toMatchObject({ action: 'none' });

@@ -7,7 +7,7 @@
  *
  * Postgres: --url is what the CLI connects to (point it at a transaction-mode PgBouncer with
  * ?prepare=false to measure the pooled path); --admin-url (default --url) creates a scratch database
- * `gbrain_bench_doctor_<n>›, reached through --url's host with the same credentials, and drops it
+ * `tenxbrain_bench_doctor_<n>›, reached through --url's host with the same credentials, and drops it
  * afterwards. PGLite: a scratch data dir.
  *
  * Fixture (an unmanaged brain built with initSchema): --pages note pages (about 2 KB each, one source),
@@ -43,14 +43,14 @@ const url = flag('--url');
 const adminUrl = flag('--admin-url', url);
 if (engineKind === 'postgres' && !url) { console.error('--url <postgres-url> is required with --engine postgres'); process.exit(2); }
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-bench-doctor-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-doctor-'));
 const cleanups: Array<() => Promise<void>> = [async () => rmSync(home, { recursive: true, force: true })];
 
 async function cli(args: string[], timeoutMs = 300_000): Promise<{ ms: number; exit: number; stdout: string; stderr: string }> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
-  for (const k of [...PROVIDER_ENV_KEYS, 'DATABASE_URL', 'GBRAIN_DATABASE_URL']) delete env[k];
-  Object.assign(env, { HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1', NO_COLOR: '1' });
+  for (const k of [...PROVIDER_ENV_KEYS, 'DATABASE_URL', 'TENX_DATABASE_URL']) delete env[k];
+  Object.assign(env, { HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1', NO_COLOR: '1' });
   const started = performance.now();
   const proc = Bun.spawn(['bun', '--no-env-file', join(REPO, 'src/cli.ts'), ...args], { cwd: home, env, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore' });
   const killer = setTimeout(() => proc.kill('SIGKILL'), timeoutMs);
@@ -60,25 +60,25 @@ async function cli(args: string[], timeoutMs = 300_000): Promise<{ ms: number; e
 }
 
 async function fixtureUrl(): Promise<string> {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   if (engineKind === 'pglite') {
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite'), embedding_disabled: true }));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite'), embedding_disabled: true }));
     return '';
   }
-  const name = `gbrain_bench_doctor_${Date.now()}`;
+  const name = `tenxbrain_bench_doctor_${Date.now()}`;
   const admin = postgres(adminUrl!, { max: 1, prepare: false });
   await admin.unsafe(`CREATE DATABASE ${name}`);
   cleanups.push(async () => { await admin.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); await admin.end(); });
   const target = new URL(url!);
   target.pathname = `/${name}`;
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: target.toString(), embedding_disabled: true }));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: target.toString(), embedding_disabled: true }));
   return target.toString();
 }
 
 async function seed(brainUrl: string): Promise<void> {
   const { createEngine } = await import('../../src/core/engine-factory.ts');
   const engine = await createEngine({ engine: engineKind });
-  await engine.connect(engineKind === 'pglite' ? { database_path: join(home, '.gbrain', 'brain.pglite') } : { database_url: brainUrl });
+  await engine.connect(engineKind === 'pglite' ? { database_path: join(home, '.tenxbrain', 'brain.pglite') } : { database_url: brainUrl });
   try {
     await engine.initSchema();
     for (let from = 1; from <= pages; from += 10_000) {

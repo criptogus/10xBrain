@@ -34,7 +34,7 @@ for (const backend of testBackends()) {
     beforeAll(async () => {
       ({ engine, close } = await isolatedSharedSkillsEngine(backend === 'postgres' ? requirePostgresTestDatabase() : undefined));
       cli = await registerLocalWriter(engine, 'cli');
-      repo = mkdtempSync(join(tmpdir(), 'gbrain-takes-reserve-'));
+      repo = mkdtempSync(join(tmpdir(), 'tenxbrain-takes-reserve-'));
       await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [repo]);
       await claimWorktree(engine, 'default', repo);
     }, 120_000);

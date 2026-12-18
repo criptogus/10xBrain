@@ -7,7 +7,7 @@ export const v035: Migration = {
   // v0.26.7 — Postgres event trigger that auto-enables RLS on every new public.*
   // table, plus one-time backfill on every existing public.* table without it.
   //
-  // Problem: tables created outside gbrain migrations (Baku's face_detections,
+  // Problem: tables created outside tenxbrain migrations (Baku's face_detections,
   // manual SQL, other apps sharing the Supabase project) shipped without RLS.
   // doctor caught them after the fact; the gap window between create and next
   // doctor run was the silent vector.
@@ -18,14 +18,14 @@ export const v035: Migration = {
   //      LEVEL SECURITY for any new public.* table. Supabase-recommended
   //      approach (no dashboard toggle exists).
   //   2. One-time backfill — every existing public.* table whose RLS is off
-  //      and whose comment does NOT match the GBRAIN:RLS_EXEMPT contract
+  //      and whose comment does NOT match the TENX:RLS_EXEMPT contract
   //      (same regex doctor.ts uses) gets RLS enabled.
   //
   // Posture choices (vs PR-as-shipped):
   //   - ENABLE only, no FORCE — matches v24/v29/schema.sql. FORCE would lock
   //     out non-BYPASSRLS apps from their own newly-created tables (the
   //     trigger function inherits the caller's role, and the new table is
-  //     owned by that role). gbrain has BYPASSRLS so gbrain itself is unaffected.
+  //     owned by that role). tenxbrain has BYPASSRLS so tenxbrain itself is unaffected.
   //   - public-only schema scope — Supabase manages auth/storage/realtime/etc.
   //     and runs its own RLS posture there; we must not disturb those schemas.
   //   - No EXCEPTION wrap inside the trigger — ddl_command_end fires inside
@@ -45,7 +45,7 @@ export const v035: Migration = {
   //     of the raw permission error; anything else still fails loud.
   //
   // BREAKING CHANGE: the backfill is a one-time override of intentionally
-  // RLS-off public tables that don't carry the GBRAIN:RLS_EXEMPT comment.
+  // RLS-off public tables that don't carry the TENX:RLS_EXEMPT comment.
   // Operators with such tables MUST add the exempt comment BEFORE upgrading.
   //
   // PGLite: no-op — no RLS engine, no event triggers, single-tenant by design.
@@ -101,8 +101,8 @@ export const v035: Migration = {
         END $v35$;
 
         -- One-time backfill of every existing public.* base table without RLS.
-        -- Honors the same GBRAIN:RLS_EXEMPT regex doctor.ts uses
-        -- (^GBRAIN:RLS_EXEMPT\\s+reason=\\S.{3,}) so the two surfaces stay aligned.
+        -- Honors the same TENX:RLS_EXEMPT regex doctor.ts uses
+        -- (^TENX:RLS_EXEMPT\\s+reason=\\S.{3,}) so the two surfaces stay aligned.
         -- %I.%I quotes the schema and table names safely, including mixed-case.
         DO $$
         DECLARE
@@ -124,7 +124,7 @@ export const v035: Migration = {
             WHERE n.nspname = 'public'
               AND c.relkind = 'r'
               AND c.relrowsecurity = false
-              AND (d.description IS NULL OR d.description !~ '^GBRAIN:RLS_EXEMPT\\s+reason=\\S.{3,}')
+              AND (d.description IS NULL OR d.description !~ '^TENX:RLS_EXEMPT\\s+reason=\\S.{3,}')
           LOOP
             EXECUTE format('ALTER TABLE %I.%I ENABLE ROW LEVEL SECURITY', r.schema_name, r.table_name);
             RAISE NOTICE 'v35: backfilled RLS on %.%', r.schema_name, r.table_name;

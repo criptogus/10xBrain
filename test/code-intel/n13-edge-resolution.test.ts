@@ -1,5 +1,5 @@
 /**
- * gbrain-evals N13-2 / N13-3, on every backend (PGLite always; Postgres
+ * tenxbrain-evals N13-2 / N13-3, on every backend (PGLite always; Postgres
  * when a safe DATABASE_URL is set, and in the E2E lane through
  * test/e2e/code-intel-n13-postgres.test.ts).
  *

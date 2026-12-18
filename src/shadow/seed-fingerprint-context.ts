@@ -58,7 +58,7 @@ export async function probeSeedFingerprintContext(query: SeedQuery, opts: { tabl
 }
 
 /**
- * Code points in the store's `rust/crates/gbrain-store/src/trust/fingerprint.rs` `EN_US_LOWERED`: the ones glibc 2.39
+ * Code points in the store's `rust/crates/tenxbrain-store/src/trust/fingerprint.rs` `EN_US_LOWERED`: the ones glibc 2.39
  * `en_US.utf8` lowercases and PGLite (the native table) does not. Every other code point folds as the native table does,
  * and `[[:space:]]` is the native set without U+0085, with U+1680.
  */
@@ -69,7 +69,7 @@ const EN_US_LOWERED: ReadonlyArray<readonly [number, number]> = [
 
 /** The `lower()` and `[[:space:]]` table the store's fold for `context` assumes, built from the native fixture. */
 export async function foldReference(context: SeedFingerprintContext): Promise<Pick<Fixture, 'lower' | 'space'>> {
-  const ref = (await import('../../rust/crates/gbrain-store/tests/fixtures/fact_fingerprints.json', { with: { type: 'json' } })).default as unknown as Fixture;
+  const ref = (await import('../../rust/crates/tenxbrain-store/tests/fixtures/fact_fingerprints.json', { with: { type: 'json' } })).default as unknown as Fixture;
   if (context === 'native-v1') return ref;
   const lower = new Map(ref.lower);
   for (const [lo, hi] of EN_US_LOWERED) for (let cp = lo; cp <= hi; cp++) lower.set(cp, String.fromCodePoint(cp).toLowerCase().codePointAt(0)!);

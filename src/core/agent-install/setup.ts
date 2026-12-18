@@ -24,7 +24,7 @@ const SETUP_HELPER_URL = `${INSTALL_RAW_BASE}/scripts/setup-in-agent.sh`;
 export interface AgentSetupOptions {
   root: string;
   harness: AgentHarness;
-  /** Private bundle prepared by setup-in-agent.sh: bun + app/node_modules/gbrain. */
+  /** Private bundle prepared by setup-in-agent.sh: bun + app/node_modules/tenxbrain. */
   bundle: string;
   sourceRef: string;
   adopt?: boolean;
@@ -49,7 +49,7 @@ export interface AgentSetupResult {
 async function cli(root: string, artifact: InstallArtifact, args: string[]): Promise<void> {
   const commandArgs = args.includes('--migrate-only') || args[0] === 'apply-migrations' ? [...args, '--json'] : args;
   const child = bunSpawn([join(root, artifact.directory, 'bun'), '--no-env-file', join(root, artifact.cli), '--brain', 'host', ...commandArgs], {
-    cwd: root, env: { ...isolatedAgentEnv(root), DATABASE_URL: '', GBRAIN_DATABASE_URL: '', ...(args[0] === 'init' ? { GBRAIN_IN_AGENT_SETUP: '1' } : {}) },
+    cwd: root, env: { ...isolatedAgentEnv(root), DATABASE_URL: '', TENX_DATABASE_URL: '', ...(args[0] === 'init' ? { TENX_IN_AGENT_SETUP: '1' } : {}) },
     stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
   });
   const timer = setTimeout(() => child.kill('SIGTERM'), 120_000);
@@ -66,14 +66,14 @@ async function cli(root: string, artifact: InstallArtifact, args: string[]): Pro
         failure.next_action ?? 'The database is busy. Wait for its owner to finish and rerun setup; do not remove its lock.',
         failure.reason === 'live_serve' ? 'live_serve' : 'timeout',
       );
-      throw new AgentInstallError('setup_command_failed', `GBrain ${args[0]} failed (exit ${code}); rerun setup to resume. Existing data is preserved.`);
+      throw new AgentInstallError('setup_command_failed', `TenxBrain ${args[0]} failed (exit ${code}); rerun setup to resume. Existing data is preserved.`);
     }
   } finally { clearTimeout(timer); clearTimeout(killTimer); }
 }
 
 function verifyLocalState(root: string): void {
-  const state = readFileConfigState(join(root, '.gbrain', 'config.json'));
-  if (state.kind !== 'present' || state.config.remote_mcp || state.config.engine !== 'pglite' || state.config.database_url || state.config.database_path !== join(root, '.gbrain', 'brain.pglite')) {
+  const state = readFileConfigState(join(root, '.tenxbrain', 'config.json'));
+  if (state.kind !== 'present' || state.config.remote_mcp || state.config.engine !== 'pglite' || state.config.database_url || state.config.database_path !== join(root, '.tenxbrain', 'brain.pglite')) {
     throw new AgentInstallError('incompatible_installation', 'This root is not the expected local PGLite installation. Use a different root or an explicit migration.');
   }
 }
@@ -81,10 +81,10 @@ function verifyLocalState(root: string): void {
 function artifactFromBundle(bundle: string, sourceRef: string): Omit<InstallArtifact, 'directory' | 'cli' | 'setup_entry'> {
   const root = checkedRoot(bundle);
   const bun = join(root, 'bun');
-  const packageDir = join(root, 'app', 'node_modules', 'gbrain');
+  const packageDir = join(root, 'app', 'node_modules', 'tenxbrain');
   const pkg = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'));
-  if (pkg.name !== 'gbrain' || typeof pkg.version !== 'string' || !existsSync(join(packageDir, 'src', 'cli.ts')) || !existsSync(join(packageDir, 'scripts', 'setup-in-agent.sh'))) {
-    throw new AgentInstallError('invalid_artifact', 'Setup bundle does not contain the GBrain package and setup helper.');
+  if (pkg.name !== 'tenxbrain' || typeof pkg.version !== 'string' || !existsSync(join(packageDir, 'src', 'cli.ts')) || !existsSync(join(packageDir, 'scripts', 'setup-in-agent.sh'))) {
+    throw new AgentInstallError('invalid_artifact', 'Setup bundle does not contain the TenxBrain package and setup helper.');
   }
   if (!/^[a-f0-9]{40}$/.test(sourceRef)) throw new AgentInstallError('invalid_artifact_ref', 'A resolved 40-character source commit is required.');
   const version = bunSpawnSync([bun, '--version'], { stdout: 'pipe', stderr: 'pipe' });
@@ -103,21 +103,21 @@ function installArtifact(root: string, options: AgentSetupOptions, identity: Ret
     cpSync(options.bundle, stage, { recursive: true, dereference: true, errorOnExist: true, force: false });
     chmodSync(stage, 0o700); chmodSync(join(stage, 'bun'), 0o700);
     if (sha256(readFileSync(join(stage, 'bun'))) !== identity.bun_sha256) throw new AgentInstallError('artifact_checksum', 'Runtime copy did not match the staged checksum.');
-    const cliPath = join(stage, 'app', 'node_modules', 'gbrain', 'src', 'cli.ts');
+    const cliPath = join(stage, 'app', 'node_modules', 'tenxbrain', 'src', 'cli.ts');
     if (!realpathSync(cliPath).startsWith(realpathSync(stage) + '/')) throw new AgentInstallError('artifact_escape', 'Package entrypoint escapes the installed artifact.');
     renameSync(stage, target);
   } catch (error) {
     rmSync(stage, { recursive: true, force: true });
     throw error;
   }
-  return { ...identity, directory, cli: `${directory}/app/node_modules/gbrain/src/cli.ts`, setup_entry: `${directory}/app/node_modules/gbrain/src/core/agent-install/entry.ts` };
+  return { ...identity, directory, cli: `${directory}/app/node_modules/tenxbrain/src/cli.ts`, setup_entry: `${directory}/app/node_modules/tenxbrain/src/core/agent-install/entry.ts` };
 }
 
 function artifactUsable(root: string, artifact: InstallArtifact): boolean {
   try {
     if (!existsSync(confinedPath(root, artifact.cli)) || sha256(readFileSync(confinedPath(root, `${artifact.directory}/bun`))) !== artifact.bun_sha256) return false;
     const probe = bunSpawnSync([join(root, artifact.directory, 'bun'), '--no-env-file', join(root, artifact.cli), '--version'], {
-      cwd: root, env: { ...isolatedAgentEnv(root), DATABASE_URL: '', GBRAIN_DATABASE_URL: '' }, stdout: 'pipe', stderr: 'pipe', timeout: 15_000,
+      cwd: root, env: { ...isolatedAgentEnv(root), DATABASE_URL: '', TENX_DATABASE_URL: '' }, stdout: 'pipe', stderr: 'pipe', timeout: 15_000,
     });
     return probe.exitCode === 0;
   } catch { return false; }
@@ -160,12 +160,12 @@ function ownedFileHash(receipt: AgentInstallReceipt, path: string): string | nul
 }
 
 export function renderLocalInstructions(root: string, sourceId: string, sharedRouter = ''): string {
-  const launcher = join(root, 'bin', 'gbrain');
-  return `# GBrain memory
+  const launcher = join(root, 'bin', 'tenxbrain');
+  return `# TenxBrain memory
 
 Use the executable \`${launcher}\` for this installation. It selects the host brain and source \`${sourceId}\`; use this same absolute path from every conversation and native routine.
 
-Recall relevant memory before answering personal or continuing-work questions. Use \`gbrain recall --help\` through this launcher for the installed command schema. Explicitly remember user-requested durable facts, with their source and date. Preserve uncertainty and distinguish what the user said from an inference. Correct or forget outdated facts when asked; verify the change through a fresh recall. Forgetting withdraws active memory; history, source material, and private backups may remain. Never promise physical erasure. Never import connected-service history or enable automatic capture without the user's instruction.
+Recall relevant memory before answering personal or continuing-work questions. Use \`tenxbrain recall --help\` through this launcher for the installed command schema. Explicitly remember user-requested durable facts, with their source and date. Preserve uncertainty and distinguish what the user said from an inference. Correct or forget outdated facts when asked; verify the change through a fresh recall. Forgetting withdraws active memory; history, source material, and private backups may remain. Never promise physical erasure. Never import connected-service history or enable automatic capture without the user's instruction.
 
 Do not replace the agent's identity. This is one shared local installation, not a boundary between Bots. Memory calls are finite CLI processes. A busy database means another command is running: retry after it finishes; never remove its lock.
 
@@ -174,13 +174,13 @@ ${sharedRouter ? `\n${sharedRouter}\n` : ''}`;
 }
 
 export function renderLocalMaintenance(root: string, routineId: string): string {
-  return `# GBrain maintenance (${routineId})
+  return `# TenxBrain maintenance (${routineId})
 
-Create at most one native scheduled routine with this identifier for the shared installation. Use \`${join(root, 'bin', 'gbrain')}\` with absolute paths. First run \`doctor --fast --json\`; report failures. Run only configured maintenance that does not require missing provider credentials. Paid embedding/extraction is a separate user choice. Do not start serve, cron, or a daemon.
+Create at most one native scheduled routine with this identifier for the shared installation. Use \`${join(root, 'bin', 'tenxbrain')}\` with absolute paths. First run \`doctor --fast --json\`; report failures. Run only configured maintenance that does not require missing provider credentials. Paid embedding/extraction is a separate user choice. Do not start serve, cron, or a daemon.
 
-For a complete local backup, pause other memory/file writers and run \`backup create --output /absolute/private/path/unique.gbrain-backup\`. The parent directory must exist. Archives contain sensitive full database state, potentially including credentials; protect any explicitly chosen off-VM copy. Coverage checks and markdown exports are not full database backups.
+For a complete local backup, pause other memory/file writers and run \`backup create --output /absolute/private/path/unique.tenxbrain-backup\`. The parent directory must exist. Archives contain sensitive full database state, potentially including credentials; protect any explicitly chosen off-VM copy. Coverage checks and markdown exports are not full database backups.
 
-Restore with \`backup restore /absolute/path/archive.gbrain-backup --into /absolute/new-root\`. Restoration never replaces an existing root and quarantines unfinished jobs. Reinstall the runtime using the setup helper, reconnect excluded credentials/services, and reattach this routine only after verifying the restored brain. No automation starts on restore.
+Restore with \`backup restore /absolute/path/archive.tenxbrain-backup --into /absolute/new-root\`. Restoration never replaces an existing root and quarantines unfinished jobs. Reinstall the runtime using the setup helper, reconnect excluded credentials/services, and reattach this routine only after verifying the restored brain. No automation starts on restore.
 `;
 }
 
@@ -188,9 +188,9 @@ function refuseBelowFloor(identity: ReturnType<typeof artifactFromBundle>, optio
   if (bunVersionMeets(identity.bun_version, MINIMUM_BUN_VERSION)) return;
   const rerunArgs = ['--root', root, '--harness', options.harness, ...(options.adopt ? ['--adopt'] : []), ...(options.upgrade ? ['--upgrade'] : []),
     ...(options.skills ? ['--skills', options.skills] : []), ...(options.json ? ['--json'] : [])];
-  const rerun = `curl --fail --silent --show-error --location ${SETUP_HELPER_URL} --output /tmp/gbrain-setup.sh && bash /tmp/gbrain-setup.sh ${rerunArgs.map(shellQuote).join(' ')}`;
+  const rerun = `curl --fail --silent --show-error --location ${SETUP_HELPER_URL} --output /tmp/tenxbrain-setup.sh && bash /tmp/tenxbrain-setup.sh ${rerunArgs.map(shellQuote).join(' ')}`;
   const next = options.upgrade ? 'Make a verified backup first (docs/guides/in-agent-setup.md), then fetch' : 'Fetch';
-  throw new AgentInstallError('runtime_below_floor', `This GBrain release needs Bun ${MINIMUM_BUN_VERSION} or newer, but the setup bundle carries Bun ${identity.bun_version || 'of unknown version'}, so the helper that staged it is out of date. ${outcome} ${next} the current helper and rerun setup: ${rerun}`);
+  throw new AgentInstallError('runtime_below_floor', `This TenxBrain release needs Bun ${MINIMUM_BUN_VERSION} or newer, but the setup bundle carries Bun ${identity.bun_version || 'of unknown version'}, so the helper that staged it is out of date. ${outcome} ${next} the current helper and rerun setup: ${rerun}`);
 }
 
 export async function setupInAgent(options: AgentSetupOptions): Promise<AgentSetupResult> {
@@ -216,11 +216,11 @@ export async function setupInAgent(options: AgentSetupOptions): Promise<AgentSet
       if (state !== 'ready') throw new AgentInstallError('restore_incomplete', 'This destination has an incomplete restore. Preserve it for inspection and restore into a new absent root before setup.');
     }
     receipt = readInstallReceipt(root);
-    const configPath = join(root, '.gbrain', 'config.json');
+    const configPath = join(root, '.tenxbrain', 'config.json');
     const config = readFileConfigState(configPath);
-    const hasDb = existsSync(join(root, '.gbrain', 'brain.pglite'));
+    const hasDb = existsSync(join(root, '.tenxbrain', 'brain.pglite'));
     if (!receipt) {
-      const entries = readdirSync(root).filter(name => name !== '.gbrain-bootstrap.lock');
+      const entries = readdirSync(root).filter(name => name !== '.tenxbrain-bootstrap.lock');
       if (config.kind === 'invalid') throw new AgentInstallError('invalid_config', 'Existing config is malformed; it will not be replaced.');
       if ((config.kind === 'present' || hasDb || entries.length) && !options.adopt) throw new AgentInstallError('adoption_required', 'This root contains unowned state. Choose an empty root or explicitly --adopt a compatible local brain.');
       if (options.adopt) {
@@ -229,7 +229,7 @@ export async function setupInAgent(options: AgentSetupOptions): Promise<AgentSet
       }
       receipt = {
         format_version: 1, installation_id: randomUUID(), root, harness: options.harness,
-        source_id: 'default', database_path: join(root, '.gbrain', 'brain.pglite'), state: 'installing',
+        source_id: 'default', database_path: join(root, '.tenxbrain', 'brain.pglite'), state: 'installing',
         initialized: !!options.adopt, adopted: !!options.adopt, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
         managed_paths: options.adopt ? ['instructions'] : ['memory', 'instructions'], owned_files: {},
         native: { skill_id: '', routine_id: '', verification: 'unverified' }, search_mode_confirmation_required: !options.adopt,
@@ -238,8 +238,8 @@ export async function setupInAgent(options: AgentSetupOptions): Promise<AgentSet
       process.stderr.write(receipt.skills_policy === 'follow'
         ? 'Shared skills: this setup follows the source-scoped brain catalog through an owned router. No identity replacement, automatic capture, scripts, paid calls, or editor grant. Native loading remains manual and unverified. Opt out with --skills memory-only.\n'
         : 'Shared skills: memory remains available; existing/adopted roots require explicit --skills follow approval before enrollment.\n');
-      receipt.native.skill_id = `gbrain-${receipt.installation_id}`;
-      receipt.native.routine_id = `gbrain-maintenance-${receipt.installation_id}`;
+      receipt.native.skill_id = `tenxbrain-${receipt.installation_id}`;
+      receipt.native.routine_id = `tenxbrain-maintenance-${receipt.installation_id}`;
       writeInstallReceipt(receipt);
     } else {
       if (receipt.harness !== options.harness) throw new AgentInstallError('harness_mismatch', `This installation belongs to ${receipt.harness}; reuse its existing launcher.`);
@@ -254,7 +254,7 @@ export async function setupInAgent(options: AgentSetupOptions): Promise<AgentSet
       if (!receipt.initialized && hasDb && config.kind === 'absent') throw new AgentInstallError('partial_database', 'Initialization left a database without configuration. Preserve it and recover its configuration before continuing.');
     }
     if (options.skills) receipt.skills_policy = options.skills;
-    if (receipt.skills_policy === 'follow') ownedFileHash(receipt, 'instructions/gbrain-skill.md');
+    if (receipt.skills_policy === 'follow') ownedFileHash(receipt, 'instructions/tenxbrain-skill.md');
     writeInstallReceipt(receipt);
     delete receipt.last_failure;
     let changed = false;
@@ -309,18 +309,18 @@ export async function setupInAgent(options: AgentSetupOptions): Promise<AgentSet
       const target = confinedPath(root, path);
       if (!existsSync(target)) mkdirSync(target, { mode: 0o700 });
     }
-    const launcher = renderAgentLauncher({ root, bunPath: join(root, artifact.directory, 'bun'), cliPath: join(root, artifact.cli), sourceId: receipt.source_id, repairHint: `Run: bash ${shellQuote(join(root, 'bin', 'gbrain-setup'))}` });
-    changed = ownFile(receipt, 'bin/gbrain', launcher, 0o700) || changed;
-    const setupScript = readFileSync(join(root, artifact.directory, 'app', 'node_modules', 'gbrain', 'scripts', 'setup-in-agent.sh'), 'utf8');
-    changed = ownFile(receipt, 'bin/gbrain-setup', setupScript, 0o700) || changed;
-    changed = ownFile(receipt, 'instructions/gbrain-skill.md', renderLocalInstructions(root, receipt.source_id,
+    const launcher = renderAgentLauncher({ root, bunPath: join(root, artifact.directory, 'bun'), cliPath: join(root, artifact.cli), sourceId: receipt.source_id, repairHint: `Run: bash ${shellQuote(join(root, 'bin', 'tenxbrain-setup'))}` });
+    changed = ownFile(receipt, 'bin/tenxbrain', launcher, 0o700) || changed;
+    const setupScript = readFileSync(join(root, artifact.directory, 'app', 'node_modules', 'tenxbrain', 'scripts', 'setup-in-agent.sh'), 'utf8');
+    changed = ownFile(receipt, 'bin/tenxbrain-setup', setupScript, 0o700) || changed;
+    changed = ownFile(receipt, 'instructions/tenxbrain-skill.md', renderLocalInstructions(root, receipt.source_id,
       sharedSkills.router_path ? readFileSync(sharedSkills.router_path, 'utf8') : '')) || changed;
     changed = ownFile(receipt, 'instructions/maintenance.md', renderLocalMaintenance(root, receipt.native.routine_id)) || changed;
     receipt.state = 'ready'; writeInstallReceipt(receipt);
     return {
       status: !existed ? 'installed' : changed ? 'repaired' : 'unchanged', root,
-      launcher: join(root, 'bin', 'gbrain'), repair: join(root, 'bin', 'gbrain-setup'), receipt: installReceiptPath(root),
-      instructions: join(root, 'instructions', 'gbrain-skill.md'), maintenance: join(root, 'instructions', 'maintenance.md'),
+      launcher: join(root, 'bin', 'tenxbrain'), repair: join(root, 'bin', 'tenxbrain-setup'), receipt: installReceiptPath(root),
+      instructions: join(root, 'instructions', 'tenxbrain-skill.md'), maintenance: join(root, 'instructions', 'maintenance.md'),
       native_verification: 'unverified', search_mode_confirmation_required: receipt.search_mode_confirmation_required,
       shared_skills: sharedSkills,
     };

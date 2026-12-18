@@ -18,9 +18,9 @@ import { readHarnessConnectionStatus } from '../src/core/harness/status.ts';
 import { existsSync } from 'node:fs';
 
 for (const profile of ['memory-reader', 'coding-agent'] as const) test(`fresh packaged catalog delivers usable skills to the actual ${profile} profile`, async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-profile-delivery-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-delivery-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine(); const engine = isolated.engine;
       try {
         await engine.setConfig('mcp.publish_skills', 'true');
@@ -89,7 +89,7 @@ for (const profile of ['memory-reader', 'coding-agent'] as const) test(`fresh pa
         const before = readFileSync(join(root, 'active.json'), 'utf8');
         await engine.transaction(async tx => {
           await declarePersistenceProtocol(tx);
-          await tx.executeRaw("SELECT set_config('gbrain.write_sources',$1,true)", [JSON.stringify(['default'])]);
+          await tx.executeRaw("SELECT set_config('tenxbrain.write_sources',$1,true)", [JSON.stringify(['default'])]);
           await tx.executeRaw("UPDATE shared_skill_heads SET revision=$1::uuid WHERE name='memory-recall'", [randomUUID()]);
         });
         await expect(adapter.refresh()).rejects.toMatchObject({ code: 'catalog_unavailable' });

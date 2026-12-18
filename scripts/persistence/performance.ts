@@ -14,7 +14,7 @@ export async function runReadPerformance(options: ReadWorkloadOptions & { manife
   const requested = { pages: options.pages ?? 500, queries: options.queries ?? 200, writers: options.writers ?? 4,
     writesPerWriter: options.writesPerWriter ?? 25, runs: 3, thresholdPct: options.thresholdPct ?? 50 };
   for (const [key, value] of Object.entries(requested)) assert(Number.isSafeInteger(value) && value > 0, `Invalid ${key}`);
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-read-performance-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-read-performance-'));
   const runs: Record<string, any>[] = []; const databases: string[] = [];
   let admin: ReturnType<typeof postgres> | undefined;
   function sourceHashes() {
@@ -39,10 +39,10 @@ export async function runReadPerformance(options: ReadWorkloadOptions & { manife
       const home = join(scratch, `run-${i}`); mkdirSync(home);
       const env = { ...childEnvironment(home), BRAIN_PAGES: String(requested.pages), NUM_QUERIES: String(requested.queries),
         NUM_WRITERS: String(requested.writers), WRITES_PER_WRITER: String(requested.writesPerWriter),
-        GBRAIN_TEST_PERF_ENGINE: engine, STRICT: '0', THRESHOLD_PCT: String(requested.thresholdPct),
-        GBRAIN_PGLITE_CLOSE_WATCHDOG_MS: '20000', GBRAIN_PGLITE_CLOSE_WATCHDOG_GRACE_MS: '10000' };
+        TENX_TEST_PERF_ENGINE: engine, STRICT: '0', THRESHOLD_PCT: String(requested.thresholdPct),
+        TENX_PGLITE_CLOSE_WATCHDOG_MS: '20000', TENX_PGLITE_CLOSE_WATCHDOG_GRACE_MS: '10000' };
       if (admin) {
-        const name = `gbrain_persistence_test_${randomUUID().replaceAll('-', '')}`; await admin.unsafe(`CREATE DATABASE ${name}`); databases.push(name);
+        const name = `tenxbrain_persistence_test_${randomUUID().replaceAll('-', '')}`; await admin.unsafe(`CREATE DATABASE ${name}`); databases.push(name);
         const url = new URL(options.databaseUrl!); url.pathname = `/${name}`; Object.assign(env, { DATABASE_URL: url.toString() });
       }
       process.stderr.write(`[read performance] ${engine}: independent run ${i + 1}/3\n`);

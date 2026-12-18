@@ -44,8 +44,8 @@ describe('docs/guides/fence-format.md', () => {
 
   test('the facts and takes examples parse with no warnings', () => {
     const blocks = markdownBlocks(reference);
-    const facts = blocks.filter(b => b.includes('gbrain:facts:begin')).map(parseFactsFence);
-    const takes = blocks.filter(b => b.includes('gbrain:takes:begin')).map(parseTakesFence);
+    const facts = blocks.filter(b => b.includes('tenxbrain:facts:begin')).map(parseFactsFence);
+    const takes = blocks.filter(b => b.includes('tenxbrain:takes:begin')).map(parseTakesFence);
     expect(facts.map(r => ({ warnings: r.warnings, rows: r.facts.length > 0 }))).toEqual([{ warnings: [], rows: true }]);
     expect(takes.map(r => ({ warnings: r.warnings, rows: r.takes.length > 0 }))).toEqual([{ warnings: [], rows: true }]);
   });

@@ -15,7 +15,7 @@ import { currentSubmissionAuthority } from './submission-authority.ts';
 import { currentChatPhase } from '../ai/chat-usage.ts';
 import { jobOwnedSql, jobOwnerParams, type JobOwner, type MinionJob } from './types.ts';
 
-const HOLDER_ROW_QUEUE = 'gbrain-drain-lease';
+const HOLDER_ROW_QUEUE = 'tenxbrain-drain-lease';
 const LIST_CAP = 10;
 
 let labelOverride: string | null = null;
@@ -117,11 +117,11 @@ function sourceOf(job: MinionJob): string {
   return typeof s === 'string' && s.length > 0 ? s : 'default';
 }
 
-/** The DB-row locks a job that is not running takes when it runs: a sync takes gbrain-sync:<src>, a cycle also gbrain-cycle:<src>. */
+/** The DB-row locks a job that is not running takes when it runs: a sync takes tenxbrain-sync:<src>, a cycle also tenxbrain-cycle:<src>. */
 function locksFor(job: MinionJob): string[] {
   const src = sourceOf(job);
-  if (job.name === 'sync') return [`gbrain-sync:${src}`];
-  if (job.name === 'autopilot-cycle') return [`gbrain-cycle:${src}`, `gbrain-sync:${src}`];
+  if (job.name === 'sync') return [`tenxbrain-sync:${src}`];
+  if (job.name === 'autopilot-cycle') return [`tenxbrain-cycle:${src}`, `tenxbrain-sync:${src}`];
   return [];
 }
 
@@ -197,7 +197,7 @@ export async function describeJobs(engine: BrainEngine, jobs: MinionJob[], opts:
     const rows = await engine.executeRaw<LockRow & { id: string; beacon: unknown }>(
       `SELECT l.id, l.holder_pid, l.holder_host, l.acquired_at, l.ttl_expires_at, b.data->'drain_lease_beacon' AS beacon,
               ${owned('h', 3)} AS holder_owned
-         FROM gbrain_cycle_locks l
+         FROM tenxbrain_cycle_locks l
          LEFT JOIN minion_jobs b ON b.queue = $2 AND b.lock_token = l.acquisition_token::text
          LEFT JOIN minion_jobs h ON (b.data->'drain_lease_beacon'->>'kind') = 'job'
                                 AND h.id::text = (b.data->'drain_lease_beacon'->>'id')
@@ -283,7 +283,7 @@ function blockedBy(job: MinionJob, c: BlockCtx): BlockedBy[] | null {
     reasons.push({ kind: 'paused' });
   } else if (job.status === 'waiting') {
     if (!job.submission_authority) reasons.push({ kind: 'unreviewed_authority', fix: {
-      argv: ['gbrain', 'jobs', 'authorize-legacy', '--ids', String(job.id)], consent: [], actor: 'user', requires_exclusive: false,
+      argv: ['tenxbrain', 'jobs', 'authorize-legacy', '--ids', String(job.id)], consent: [], actor: 'user', requires_exclusive: false,
       why: 'This job was queued before submission authority existed; the host operator previews it here and then authorizes it to run.' } });
     const active = c.holders.get(job.queue) ?? [];
     const ahead = c.positions.get(job.id) ?? 0;

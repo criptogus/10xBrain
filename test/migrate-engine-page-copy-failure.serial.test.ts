@@ -1,5 +1,5 @@
 /**
- * #3194 — `gbrain migrate` must not silently drop pages while reporting
+ * #3194 — `tenxbrain migrate` must not silently drop pages while reporting
  * success.
  *
  * Two things are pinned here:
@@ -130,11 +130,11 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
   });
 
   test('a page whose target write throws is excluded from the resume manifest and flips the exit verdict', async () => {
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-migrate-home-'));
-    const targetDbPath = join(mkdtempSync(join(tmpdir(), 'gbrain-migrate-target-')), 'brain.pglite');
-    const prevGbrainHome = process.env.GBRAIN_HOME;
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-home-'));
+    const targetDbPath = join(mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-target-')), 'brain.pglite');
+    const prevtenxbrainHome = process.env.TENX_HOME;
     const prevDatabaseUrl = process.env.DATABASE_URL;
-    const prevGbrainDatabaseUrl = process.env.GBRAIN_DATABASE_URL;
+    const prevtenxbrainDatabaseUrl = process.env.TENX_DATABASE_URL;
     const prevExitCode = process.exitCode;
 
     let source: PGLiteEngine | null = null;
@@ -146,8 +146,8 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
       // config engine-inference logic (would force engine='postgres' with
       // database_path cleared, unrelated to what we're testing here).
       delete process.env.DATABASE_URL;
-      delete process.env.GBRAIN_DATABASE_URL;
-      process.env.GBRAIN_HOME = gbrainHome;
+      delete process.env.TENX_DATABASE_URL;
+      process.env.TENX_HOME = tenxbrainHome;
 
       // `runMigrateEngine`'s only use of the on-disk config is the
       // "already using this engine" guard + preserving unrelated file-plane
@@ -188,7 +188,7 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
 
       // 2. The resume manifest must exist (not cleared) and must exclude
       //    the failed page while including the successful one.
-      const manifestPath = join(gbrainHome, '.gbrain', 'migrate-manifest.json');
+      const manifestPath = join(tenxbrainHome, '.tenxbrain', 'migrate-manifest.json');
       expect(existsSync(manifestPath)).toBe(true);
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8')) as { completed_slugs: string[] };
       expect(manifest.completed_slugs).toContain('good-page');
@@ -205,7 +205,7 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
       verifyEngine = null;
 
       // 4. A partial run must NOT flip the active config onto the
-      //    incomplete target — otherwise every subsequent `gbrain`
+      //    incomplete target — otherwise every subsequent `tenxbrain`
       //    invocation would silently start using a brain missing pages,
       //    AND the natural retry below would hit the "already using X"
       //    guard instead of actually resuming.
@@ -234,20 +234,20 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
       if (verifyEngine) await verifyEngine.disconnect();
       _resetCliExitVerdictForTests();
       process.exitCode = prevExitCode ?? 0;
-      if (prevGbrainHome !== undefined) process.env.GBRAIN_HOME = prevGbrainHome; else delete process.env.GBRAIN_HOME;
+      if (prevtenxbrainHome !== undefined) process.env.TENX_HOME = prevtenxbrainHome; else delete process.env.TENX_HOME;
       if (prevDatabaseUrl !== undefined) process.env.DATABASE_URL = prevDatabaseUrl;
-      if (prevGbrainDatabaseUrl !== undefined) process.env.GBRAIN_DATABASE_URL = prevGbrainDatabaseUrl;
-      rmSync(gbrainHome, { recursive: true, force: true });
+      if (prevtenxbrainDatabaseUrl !== undefined) process.env.TENX_DATABASE_URL = prevtenxbrainDatabaseUrl;
+      rmSync(tenxbrainHome, { recursive: true, force: true });
       rmSync(join(targetDbPath, '..'), { recursive: true, force: true });
     }
   }, 30000);
 
   test('a run where every page fails AFTER putPage lands still writes a manifest — no --force needed to resume', async () => {
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-migrate-home-'));
-    const targetDbPath = join(mkdtempSync(join(tmpdir(), 'gbrain-migrate-target-')), 'brain.pglite');
-    const prevGbrainHome = process.env.GBRAIN_HOME;
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-home-'));
+    const targetDbPath = join(mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-target-')), 'brain.pglite');
+    const prevtenxbrainHome = process.env.TENX_HOME;
     const prevDatabaseUrl = process.env.DATABASE_URL;
-    const prevGbrainDatabaseUrl = process.env.GBRAIN_DATABASE_URL;
+    const prevtenxbrainDatabaseUrl = process.env.TENX_DATABASE_URL;
     const prevExitCode = process.exitCode;
 
     let source: PGLiteEngine | null = null;
@@ -256,8 +256,8 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
 
     try {
       delete process.env.DATABASE_URL;
-      delete process.env.GBRAIN_DATABASE_URL;
-      process.env.GBRAIN_HOME = gbrainHome;
+      delete process.env.TENX_DATABASE_URL;
+      process.env.TENX_HOME = tenxbrainHome;
       saveConfig({ engine: 'postgres', database_url: 'postgresql://unused/guard-only' });
 
       source = new PGLiteEngine();
@@ -296,7 +296,7 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
       // even though not a single page fully succeeded — otherwise the next
       // invocation can't tell this was a resumable in-progress migration
       // and would hit the non-empty guard demanding --force.
-      const manifestPath = join(gbrainHome, '.gbrain', 'migrate-manifest.json');
+      const manifestPath = join(tenxbrainHome, '.tenxbrain', 'migrate-manifest.json');
       expect(existsSync(manifestPath)).toBe(true);
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8')) as { completed_slugs: string[] };
       expect(manifest.completed_slugs).toEqual([]);
@@ -314,21 +314,21 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
       if (verifyEngine) await verifyEngine.disconnect();
       _resetCliExitVerdictForTests();
       process.exitCode = prevExitCode ?? 0;
-      if (prevGbrainHome !== undefined) process.env.GBRAIN_HOME = prevGbrainHome; else delete process.env.GBRAIN_HOME;
+      if (prevtenxbrainHome !== undefined) process.env.TENX_HOME = prevtenxbrainHome; else delete process.env.TENX_HOME;
       if (prevDatabaseUrl !== undefined) process.env.DATABASE_URL = prevDatabaseUrl;
-      if (prevGbrainDatabaseUrl !== undefined) process.env.GBRAIN_DATABASE_URL = prevGbrainDatabaseUrl;
-      rmSync(gbrainHome, { recursive: true, force: true });
+      if (prevtenxbrainDatabaseUrl !== undefined) process.env.TENX_DATABASE_URL = prevtenxbrainDatabaseUrl;
+      rmSync(tenxbrainHome, { recursive: true, force: true });
       rmSync(join(targetDbPath, '..'), { recursive: true, force: true });
     }
   }, 30000);
 
   test('--force always resets the manifest, even when the target looks empty (stale manifest from a recreated target)', async () => {
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-migrate-home-'));
-    const targetDir = mkdtempSync(join(tmpdir(), 'gbrain-migrate-target-'));
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-home-'));
+    const targetDir = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-target-'));
     const targetDbPath = join(targetDir, 'brain.pglite');
-    const prevGbrainHome = process.env.GBRAIN_HOME;
+    const prevtenxbrainHome = process.env.TENX_HOME;
     const prevDatabaseUrl = process.env.DATABASE_URL;
-    const prevGbrainDatabaseUrl = process.env.GBRAIN_DATABASE_URL;
+    const prevtenxbrainDatabaseUrl = process.env.TENX_DATABASE_URL;
     const prevExitCode = process.exitCode;
 
     let source: PGLiteEngine | null = null;
@@ -336,8 +336,8 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
 
     try {
       delete process.env.DATABASE_URL;
-      delete process.env.GBRAIN_DATABASE_URL;
-      process.env.GBRAIN_HOME = gbrainHome;
+      delete process.env.TENX_DATABASE_URL;
+      process.env.TENX_HOME = tenxbrainHome;
       saveConfig({ engine: 'postgres', database_url: 'postgresql://unused/guard-only' });
 
       source = new PGLiteEngine();
@@ -349,12 +349,12 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
 
       // Simulate a stale manifest surviving a target that was recreated
       // out-of-band (e.g. the operator deleted/rebuilt the target DB file
-      // but ~/.gbrain/migrate-manifest.json was left behind): a manifest
+      // but ~/.tenxbrain/migrate-manifest.json was left behind): a manifest
       // matching this exact target_id claims `real-page` is already done,
       // even though the target directory is otherwise fresh/empty.
       const { migrationTargetId } = await import('../src/commands/migrate-engine.ts');
       const targetId = migrationTargetId({ engine: 'pglite', database_path: targetDbPath });
-      const manifestPath = join(gbrainHome, '.gbrain', 'migrate-manifest.json');
+      const manifestPath = join(tenxbrainHome, '.tenxbrain', 'migrate-manifest.json');
       const fakeStaleManifest = {
         completed_slugs: ['real-page'],
         target_engine: 'pglite',
@@ -363,7 +363,7 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
         started_at: new Date().toISOString(),
       };
       const { mkdirSync, writeFileSync } = await import('fs');
-      mkdirSync(join(gbrainHome, '.gbrain'), { recursive: true });
+      mkdirSync(join(tenxbrainHome, '.tenxbrain'), { recursive: true });
       writeFileSync(manifestPath, JSON.stringify(fakeStaleManifest, null, 2));
 
       // --force on an empty target must NOT trust that stale manifest —
@@ -379,10 +379,10 @@ describe('runMigrateEngine — per-page failures are surfaced, not swallowed (#3
       if (verifyEngine) await verifyEngine.disconnect();
       _resetCliExitVerdictForTests();
       process.exitCode = prevExitCode ?? 0;
-      if (prevGbrainHome !== undefined) process.env.GBRAIN_HOME = prevGbrainHome; else delete process.env.GBRAIN_HOME;
+      if (prevtenxbrainHome !== undefined) process.env.TENX_HOME = prevtenxbrainHome; else delete process.env.TENX_HOME;
       if (prevDatabaseUrl !== undefined) process.env.DATABASE_URL = prevDatabaseUrl;
-      if (prevGbrainDatabaseUrl !== undefined) process.env.GBRAIN_DATABASE_URL = prevGbrainDatabaseUrl;
-      rmSync(gbrainHome, { recursive: true, force: true });
+      if (prevtenxbrainDatabaseUrl !== undefined) process.env.TENX_DATABASE_URL = prevtenxbrainDatabaseUrl;
+      rmSync(tenxbrainHome, { recursive: true, force: true });
       rmSync(targetDir, { recursive: true, force: true });
     }
   }, 30000);

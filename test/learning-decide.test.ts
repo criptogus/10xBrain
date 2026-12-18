@@ -7,7 +7,7 @@
  *    the version before enrich wrote it); undo refuses to overwrite an edit made after the enrich write; a local undo of
  *    a claim conflict rejects the newer fact while a remote caller gets the owner's command; a caller decides only what
  *    it can read, and a read-only token decides nothing; unseen items expire after seven days while shown ones stay;
- *    a conflict answered through gbrain decide is marked answered; a revert to an enriched version records no new
+ *    a conflict answered through tenxbrain decide is marked answered; a revert to an enriched version records no new
  *    filled-in page; the session-start pack carries one count line and no item text, not on a compaction and not when
  *    turned off; OpenClaw's lane adds the line once per run per session; a restricted caller's stats never say the
  *    ledger it cannot read is truncated; a group holding two pages of one source offers no confirm.
@@ -21,7 +21,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { runCycle } from '../src/core/cycle.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -51,9 +51,9 @@ const SRC = 'source-a';
 const OWNER = 'alice-example';
 const ENTITY = 'people/bob-example';
 
-const fence = (rows: string[]) => ['## Facts', '', '<!--- gbrain:facts:begin -->',
+const fence = (rows: string[]) => ['## Facts', '', '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
-  '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', ...rows, '<!--- gbrain:facts:end -->', ''].join('\n');
+  '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', ...rows, '<!--- tenxbrain:facts:end -->', ''].join('\n');
 const page = (type: string, title: string, body: string, fm: string[] = []) => ['---', `type: ${type}`, `title: ${title}`, ...fm, '---', `# ${title}`, '', body].join('\n');
 
 describe('learned keep/undo units', () => {
@@ -89,11 +89,11 @@ describe('learned keep/undo units', () => {
   test('the text form lists each item with its outcome and any command to run', () => {
     const text = formatDecisions({ action: 'undo', results: [
       { id: '4', kind: 'fact_added', status: 'undone' },
-      { id: '5', kind: 'duplicate_to_confirm', status: 'owner_command', reason: 'dedupe answers run on the brain host', command: ['gbrain', 'dedupe', 'reject', 'g1'] },
+      { id: '5', kind: 'duplicate_to_confirm', status: 'owner_command', reason: 'dedupe answers run on the brain host', command: ['tenxbrain', 'dedupe', 'reject', 'g1'] },
     ] });
-    expect(text).toBe('item 4 (fact_added): undone\nitem 5 (duplicate_to_confirm): run on the brain host - dedupe answers run on the brain host\n  gbrain dedupe reject g1\n');
-    expect(formatDecisions({ action: 'undo', results: [{ id: '6', kind: 'fact_added', status: 'pending', reason: 'accepted', command: ['gbrain', 'write-request', 'r1'] }] }))
-      .toBe('item 6 (fact_added): accepted, still being written - accepted\n  gbrain write-request r1\n');
+    expect(text).toBe('item 4 (fact_added): undone\nitem 5 (duplicate_to_confirm): run on the brain host - dedupe answers run on the brain host\n  tenxbrain dedupe reject g1\n');
+    expect(formatDecisions({ action: 'undo', results: [{ id: '6', kind: 'fact_added', status: 'pending', reason: 'accepted', command: ['tenxbrain', 'write-request', 'r1'] }] }))
+      .toBe('item 6 (fact_added): accepted, still being written - accepted\n  tenxbrain write-request r1\n');
   });
 });
 
@@ -102,7 +102,7 @@ for (const backend of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const text = (out: { content: Array<{ text: string }> }) => out.content.map(c => c.text).join('\n');
     const parse = (out: { isError?: boolean; content: Array<{ text: string }> }) => {
       if (out.isError) throw Object.assign(new Error(text(out)), { body: text(out) });
@@ -265,7 +265,7 @@ for (const backend of testBackends()) {
       const [refused] = await undo(fay.id);
       expect(refused).toMatchObject({ id: fay.id, status: 'refused' });
       expect(refused!.reason).toContain('the page changed after it was filled in');
-      expect(refused!.commands).toEqual([['gbrain', 'history', 'people/fay-example'], ['gbrain', 'revert', 'people/fay-example', fay.evidence[0]!.version_id!]]);
+      expect(refused!.commands).toEqual([['tenxbrain', 'history', 'people/fay-example'], ['tenxbrain', 'revert', 'people/fay-example', fay.evidence[0]!.version_id!]]);
       expect(await body('people/fay-example')).toContain('The owner added this line.');
       expect(await state(fay.id)).toBe('pending');
     });
@@ -314,7 +314,7 @@ for (const backend of testBackends()) {
 
       const remote = parse(await remoteRaw('owner-writer', 'learned_undo', { ids: first!.id }));
       expect(remote.results).toEqual([{ id: first!.id, kind: 'conflict_found', status: 'owner_command', reason: 'proposal review runs on the brain host',
-        command: ['gbrain', 'decide', 'proposals', 'reject', proposalOf(first)] }]);
+        command: ['tenxbrain', 'decide', 'proposals', 'reject', proposalOf(first)] }]);
       expect(await state(first!.id)).toBe('pending');
       expect(await keep(first!.id)).toEqual([{ id: first!.id, kind: 'conflict_found', status: 'refused', reason: 'a question: answer it (learned-undo, or the commands the note shows)' }]);
       expect(await state(first!.id)).toBe('pending');
@@ -404,7 +404,7 @@ for (const backend of testBackends()) {
       await derive();
       const handler = makeContextPackIpcHandler(engine, SRC);
       const pack = async (trigger: string) => (await handler({ trigger, sessionId: `session-${trigger}` } as never))!.text;
-      const line = '[gbrain] Nightly learning: the brain has 2 things to show the user. Say "I learned 2 things last night; want them?" and, if they say yes, call the learned tool.';
+      const line = '[tenxbrain] Nightly learning: the brain has 2 things to show the user. Say "I learned 2 things last night; want them?" and, if they say yes, call the learned tool.';
       const start = await pack('session-start:startup');
       expect(start.startsWith(line)).toBe(true);
       expect(start).not.toContain('canarypushtext');

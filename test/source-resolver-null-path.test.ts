@@ -12,7 +12,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { resolveRegisteredLocalPathSource, resolveSourceForRepoPath, resolveSourceId, resolveSourceWithTier } from '../src/core/source-resolver.ts';
 
-const work = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-null-path-')));
+const work = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-null-path-')));
 const checkout = join(work, 'source-a');
 const outside = join(work, 'elsewhere');
 const engines: Array<{ name: string; engine: BrainEngine }> = [];

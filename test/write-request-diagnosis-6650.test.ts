@@ -1,5 +1,5 @@
 /**
- * #6650 (L3 item 2): `gbrain write-request <id>` (get_write_request) returns the suggestion `writeFailureDiagnostic`
+ * #6650 (L3 item 2): `tenxbrain write-request <id>` (get_write_request) returns the suggestion `writeFailureDiagnostic`
  * already computes and the structured fix of the receipt's read-time classification, instead of dropping both.
  * A compacted receipt whose code covers several causes gets `diagnosis_required` with a read-only inspection,
  * never a guessed fix. PGLite in-memory.
@@ -47,18 +47,18 @@ test('a drift refusal returns the computed suggestion and the scoped file-drift 
   const receipt = await receiptFor('notes/drifted', { state: 'conflict', error_code: 'source_changed', error_message: 'The canonical file contains an uncoordinated local edit.' });
   expect(receipt.write_error).toBe('source_changed');
   expect(receipt.write_error_reason).toBe('file_database_drift');
-  expect(receipt.suggestion).toContain('gbrain sources reconcile <source> <slug>');
+  expect(receipt.suggestion).toContain('tenxbrain sources reconcile <source> <slug>');
   expect(receipt.diagnosis).toMatchObject({ category: 'file_conflict', class: 'page', safe_actions: ['reconcile'], needs_human: true });
   // #6712 PR 2 (L4): the scoped file-drift preview is the drift exit.
-  expect(receipt.diagnosis.fix.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', SOURCE, '--slug', 'notes/drifted', '--prefer', 'database']);
+  expect(receipt.diagnosis.fix.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', SOURCE, '--slug', 'notes/drifted', '--prefer', 'database']);
   expect(receipt.diagnosis.fix.next).toBe('run');
-  expect(receipt.diagnosis.fix.verify.argv.slice(0, 5)).toEqual(['gbrain', 'sources', 'writer', 'failures', SOURCE]);
+  expect(receipt.diagnosis.fix.verify.argv.slice(0, 5)).toEqual(['tenxbrain', 'sources', 'writer', 'failures', SOURCE]);
 });
 
 test('a compacted storage_error with no recorded origin is diagnosis_required, with a read-only inspection and no guessed fix', async () => {
   const receipt = await receiptFor('notes/opaque', { state: 'failed', error_code: 'storage_error', error_message: null, compacted: true });
   expect(receipt.diagnosis).toMatchObject({ category: 'diagnosis_required', code: 'storage_error', safe_actions: ['none'], needs_human: true });
-  expect(receipt.diagnosis.fix.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json']);
+  expect(receipt.diagnosis.fix.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json']);
   expect(receipt.diagnosis.human_reason).toContain('does not record enough to name a fix');
 });
 
@@ -75,7 +75,7 @@ test('a receipt parked recovering with its record is diagnosed as the blocked re
   const op = operations.find(operation => operation.name === 'get_write_request')!;
   const receipt = await withVerifiedLocalRegistration(engine, owner, () => op.handler(context(), { request_id: requestId })) as Record<string, any>;
   expect(receipt.diagnosis).toMatchObject({ category: 'recovery_blocked', needs_human: true });
-  expect(receipt.diagnosis.fix.argv.slice(0, 4)).toEqual(['gbrain', 'sources', 'writer', 'status']);
+  expect(receipt.diagnosis.fix.argv.slice(0, 4)).toEqual(['tenxbrain', 'sources', 'writer', 'status']);
 });
 
 test('a committed receipt carries no diagnosis', async () => {

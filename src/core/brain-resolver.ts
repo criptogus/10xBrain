@@ -8,10 +8,10 @@
  *
  * Resolution priority (highest first):
  *   1. Explicit --brain <id> flag (caller passes this as `explicit`).
- *   2. GBRAIN_BRAIN_ID env var.
- *   3. .gbrain-mount dotfile in CWD or any ancestor directory.
+ *   2. TENX_BRAIN_ID env var.
+ *   3. .tenxbrain-mount dotfile in CWD or any ancestor directory.
  *   4. Registered mount whose `path` contains CWD (longest-prefix match).
- *   5. Brain-level default (future: ~/.gbrain/config.json `brains.default`).
+ *   5. Brain-level default (future: ~/.tenxbrain/config.json `brains.default`).
  *   6. Literal 'host' fallback (backward compat for every pre-v0.19 brain).
  *
  * Consumed by src/cli.ts, src/mcp/server.ts, and any future command that
@@ -26,12 +26,12 @@ import { isTrustedDotfile, realpathOrResolve } from './path-confine.ts';
 import { getCliOptions } from './cli-options.ts';
 import { hookSessionCwd } from './session-cwd.ts';
 
-const DOTFILE = '.gbrain-mount';
+const DOTFILE = '.tenxbrain-mount';
 /** Same regex as brain-registry. Kept in sync. */
 const BRAIN_ID_RE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 
 /**
- * Walk up from startDir looking for a .gbrain-mount dotfile. Returns the
+ * Walk up from startDir looking for a .tenxbrain-mount dotfile. Returns the
  * first valid id found, or null if none. Guards against filesystem-root
  * infinite loops and malformed dotfiles (silent skip + continue walking).
  */
@@ -40,7 +40,7 @@ function readDotfileWalk(startDir: string): string | null {
   for (let i = 0; i < 50; i++) {
     const candidate = join(dir, DOTFILE);
     // lstatSync (NOT statSync) + isTrustedDotfile: refuse a symlink, foreign-
-    // owned, or world-writable `.gbrain-mount` planted by another user in a
+    // owned, or world-writable `.tenxbrain-mount` planted by another user in a
     // shared ancestor dir (same multi-user-host hijack as #418, applied to the
     // brain axis). Any stat error → skip and keep walking (fail-closed).
     let st: Stats | null = null;
@@ -85,9 +85,9 @@ function longestPathPrefixMount(mounts: MountEntry[], cwd: string): MountEntry |
  * targets exactly one brain, with 'host' as the guaranteed terminal fallback.
  *
  * @param explicit  The --brain <id> flag value, if the caller parsed one.
- * @param cwd  Working directory for .gbrain-mount walk. Defaults to process.cwd().
+ * @param cwd  Working directory for .tenxbrain-mount walk. Defaults to process.cwd().
  * @param mountsLoader  Override for testability. Returns the list of enabled
- *                      mounts. Defaults to reading ~/.gbrain/mounts.json.
+ *                      mounts. Defaults to reading ~/.tenxbrain/mounts.json.
  * @returns  The resolved brain id. Always truthy. Either 'host' or a valid mount id.
  *
  * Does NOT validate that the id points at a registered mount — that is
@@ -107,10 +107,10 @@ export function resolveBrainId(
   }
 
   // 2. Env var.
-  const env = process.env.GBRAIN_BRAIN_ID;
+  const env = process.env.TENX_BRAIN_ID;
   if (env && env.length > 0) {
     if (env === HOST_BRAIN_ID) return HOST_BRAIN_ID;
-    validateMountId(env, 'GBRAIN_BRAIN_ID');
+    validateMountId(env, 'TENX_BRAIN_ID');
     return env;
   }
 
@@ -140,7 +140,7 @@ export function resolveBrainId(
 /**
  * A1 explicit routing for a recovery command: `--brain <id>` naming the brain
  * this process resolved, so the fix acts on that brain when it is run later
- * from another directory or under a different GBRAIN_BRAIN_ID / .gbrain-mount.
+ * from another directory or under a different TENX_BRAIN_ID / .tenxbrain-mount.
  * Empty when resolution fails (the fix then keeps today's ambient routing).
  */
 export function brainRoutingArgs(): string[] {

@@ -46,7 +46,7 @@ export async function checkBrainAudience(engine: BrainEngine): Promise<Check> {
     return {
       name,
       status: 'warn',
-      message: `${reasonPrefix}${archiveNote}. Declare it with: gbrain config set brain.audience personal|shared`,
+      message: `${reasonPrefix}${archiveNote}. Declare it with: tenxbrain config set brain.audience personal|shared`,
       details: {
         declared: null,
         ...(declared.invalid ? { invalid_value: declared.invalid } : {}),
@@ -58,7 +58,7 @@ export async function checkBrainAudience(engine: BrainEngine): Promise<Check> {
         ? { fix_unavailable_reason: 'operator_judgement' as const }
         : {
             fix: agentFix(
-              ['gbrain', 'config', 'set', 'brain.audience', suggested],
+              ['tenxbrain', 'config', 'set', 'brain.audience', suggested],
               'Declares whether this brain is personal or shared so conversation archiving and writeback follow an explicit choice instead of the client-count heuristic. Ask the user before running.',
               name,
               { ask_user: true },

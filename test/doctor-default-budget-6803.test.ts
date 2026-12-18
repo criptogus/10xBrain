@@ -1,10 +1,10 @@
 /**
- * #6803 C5 (Decision 1): the non-interactive default budget of CLI `gbrain doctor --json›.
+ * #6803 C5 (Decision 1): the non-interactive default budget of CLI `tenxbrain doctor --json›.
  *
  * - Applies only to plain CLI `--json› with stderr not a terminal; `--budget-ms›, `--tier›, `--fix›,
  *   `--remediate› and `--remediation-plan› keep their own behavior.
  * - It starts with the check run (connect and migrations are not counted), and its stderr line prints then.
- * - `gbrain config set doctor.default_budget_ms 0› (file plane), read back through the pre-connect reader,
+ * - `tenxbrain config set doctor.default_budget_ms 0› (file plane), read back through the pre-connect reader,
  *   turns it off; `--budget-ms 0› turns it off for one run; `--tier ops› keeps its 4000 ms deadline.
  * - `doctor.entry_budget_ms› and `doctor.orphan_ratio.full_scan_max_pages› are accepted on the DB plane.
  * - Only the CLI doctor command applies it (MCP run_doctor and the remote paths never import it).
@@ -19,7 +19,7 @@ import { KNOWN_CONFIG_KEYS, loadConfigFileOnly } from '../src/core/config.ts';
 import { runCli } from './helpers/cli-spawn.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const NOTICE = '[gbrain doctor] non-interactive run';
+const NOTICE = '[tenxbrain doctor] non-interactive run';
 
 describe('nonInteractiveDefaultBudget', () => {
   test('only plain --json with a non-terminal stderr gets the default', () => {
@@ -68,7 +68,7 @@ describe('nonInteractiveDefaultBudget', () => {
 describe('CLI doctor --json on PGLite (non-terminal stderr)', () => {
   let home: string;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-6803-default-budget-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-6803-default-budget-'));
     const init = await runCli(['init', '--pglite', '--no-embedding', '--non-interactive'], { home, timeoutMs: 120_000 });
     expect(init.exitCode, init.stderr).toBe(0);
   }, 150_000);
@@ -101,13 +101,13 @@ describe('CLI doctor --json on PGLite (non-terminal stderr)', () => {
     expect(bad.exitCode).not.toBe(0);
     const set = await runCli(['config', 'set', 'doctor.default_budget_ms', '0'], { home });
     expect(set.exitCode, set.stderr).toBe(0);
-    await withEnv({ GBRAIN_HOME: home }, async () => { expect(readDefaultBudgetMs(loadConfigFileOnly())).toBe(0); });
+    await withEnv({ TENX_HOME: home }, async () => { expect(readDefaultBudgetMs(loadConfigFileOnly())).toBe(0); });
     const { run, report } = await doctor([]);
     expect(run.stderr).not.toContain(NOTICE);
     expect(report.budget_ms).toBeUndefined();
     const unset = await runCli(['config', 'unset', 'doctor.default_budget_ms'], { home });
     expect(unset.exitCode, unset.stderr).toBe(0);
-    await withEnv({ GBRAIN_HOME: home }, async () => { expect(readDefaultBudgetMs(loadConfigFileOnly())).toBe(DEFAULT_BUDGET_MS); });
+    await withEnv({ TENX_HOME: home }, async () => { expect(readDefaultBudgetMs(loadConfigFileOnly())).toBe(DEFAULT_BUDGET_MS); });
     const entry = await runCli(['config', 'set', 'doctor.entry_budget_ms', '20000'], { home });
     expect(entry.exitCode, entry.stderr).toBe(0);
   }, 200_000);

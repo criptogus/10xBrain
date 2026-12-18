@@ -8,7 +8,7 @@ successful extraction covered, the sha256 of the body up to it and the pipeline 
 reads only the new tail. The receipt (`input_truncated`) is the durable note that an extraction read only part of its input; doctor's
 `extraction_input_truncated` check lists it. `src/core/extraction-watermark.ts` owns the policy; the SQL copy is
 `src/core/engine-sql/page-extraction-state.ts`. The TypeScript side is `src/core/rust-engine/store-members/page-extraction-state.ts`;
-the store is `crates/gbrain-store/src/page_extraction_state.rs`.
+the store is `crates/10xbrain-store/src/page_extraction_state.rs`.
 
 | Key | Value | Mirrors |
 | --- | --- | --- |
@@ -34,5 +34,5 @@ a failed store call and warns once, as it does on PGLite.
 The doctor reads `listAmbiguousExtractionInputs` and `listExtractionInputReceipts` read these rows too
 ([cli-reads-doctor-derived.md](cli-reads-doctor-derived.md)).
 
-`crates/gbrain-store/tests/page_extraction_state.rs` covers each member and the delete cascade;
+`crates/10xbrain-store/tests/page_extraction_state.rs` covers each member and the delete cascade;
 `test/engine-parity/page-extraction-state.test.ts` compares the engines.

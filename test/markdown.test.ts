@@ -93,7 +93,7 @@ Content
 
   // v0.20: BrainBench / native inbox-chat-calendar Page types. These 5 directory
   // heuristics exercise PageType 'email | slack | calendar-event | note | meeting'
-  // which were added for amara-life-v1 ingest but are useful for any gbrain user
+  // which were added for amara-life-v1 ingest but are useful for any tenxbrain user
   // ingesting an inbox dump, Slack export, iCal, meeting transcript, or daily notes.
   test.each([
     ['emails/em-0001.md', 'email'],
@@ -146,7 +146,7 @@ describe('splitBody', () => {
   // merely STARTS with "Timeline"/"History" ("## History & Reach",
   // "## Timeline of Events"). That silently moved the rest of an ordinary
   // article into the timeline half. Rule 3 is a back-compat shim for pages
-  // gbrain itself wrote, so it takes the exact heading only.
+  // tenxbrain itself wrote, so it takes the exact heading only.
   test('does NOT split at --- when the heading only STARTS with History', () => {
     const body = 'Article content\n\n---\n\n## History & Reach\n\n- item';
     const { compiled_truth, timeline } = splitBody(body);
@@ -446,7 +446,7 @@ describe('issue #2446 — body H1 fallback for missing frontmatter title', () =>
   });
 });
 
-// github.com/garrytan/gbrain/issues/3708 — an unquoted `: ` inside a
+// github.com/garrytan/tenxbrain/issues/3708 — an unquoted `: ` inside a
 // frontmatter scalar (near-universal in "Re: ..." email/message subjects)
 // used to break gray-matter's parse of the whole leading frontmatter block:
 // it silently fell back to empty frontmatter + type 'concept' + a
@@ -585,7 +585,7 @@ describe('splitBody bare-heading fallback (#2225)', () => {
 
   test('ordinary wiki page: prose ## History + later unrelated H2 stays fully intact', () => {
     // The gate: '## History' whose section is prose (not dated bullets) is a
-    // normal wiki section, NOT a gbrain timeline. Pre-gate, EVERYTHING after
+    // normal wiki section, NOT a tenxbrain timeline. Pre-gate, EVERYTHING after
     // the heading — including '## Architecture' — was eaten into timeline.
     const body = 'Widget Co overview.\n\n## History\n\nFounded in a garage. Grew steadily.\n\n## Architecture\n\nThree services and a queue.';
     const { compiled_truth, timeline } = splitBody(body);
@@ -630,7 +630,7 @@ describe('splitBody bare-heading fallback (#2225)', () => {
   });
 
   test('naive get→edit→put reassembly round-trips the timeline', () => {
-    // 1. Canonical page as gbrain writes it.
+    // 1. Canonical page as tenxbrain writes it.
     const original = `---
 type: company
 title: Acme Example
@@ -686,7 +686,7 @@ describe('resolveSourceLocalFilePath — POSIX backslash-in-filename (undeclared
     // contain a `\` character in a note title, which lands verbatim in the
     // exported filename on a POSIX filesystem (where `\` is a normal
     // filename character, not a path separator).
-    repoRoot = mkdtempSync(join(tmpdir(), 'gbrain-backslash-'));
+    repoRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-backslash-'));
     mkdirSync(join(repoRoot, '.git'));
     mkdirSync(join(repoRoot, 'Archive', 'POL'), { recursive: true });
     const filename = '2019-10-03 \\event title-.md';
@@ -701,7 +701,7 @@ describe('resolveSourceLocalFilePath — POSIX backslash-in-filename (undeclared
 
   test('negative control: a genuinely missing file still resolves to null-equivalent (no such path)', () => {
     if (process.platform === 'win32') return; // relies on `\` staying a filename character (POSIX-only)
-    repoRoot = mkdtempSync(join(tmpdir(), 'gbrain-backslash-missing-'));
+    repoRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-backslash-missing-'));
     mkdirSync(join(repoRoot, '.git'));
     mkdirSync(join(repoRoot, 'Archive', 'POL'), { recursive: true });
     // No file written — the resolved path must point at a location that
@@ -714,7 +714,7 @@ describe('resolveSourceLocalFilePath — POSIX backslash-in-filename (undeclared
   });
 
   test('basename-relative source_path can resolve under the page slug directory', () => {
-    repoRoot = mkdtempSync(join(tmpdir(), 'gbrain-basename-source-path-'));
+    repoRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-basename-source-path-'));
     mkdirSync(join(repoRoot, '.git'));
     mkdirSync(join(repoRoot, 'journal'), { recursive: true });
     const filePath = join(repoRoot, 'journal', 'daily-note.md');
@@ -726,20 +726,20 @@ describe('resolveSourceLocalFilePath — POSIX backslash-in-filename (undeclared
   });
 
   test('path traversal via a real `/`-separated `..` segment is still rejected', () => {
-    repoRoot = mkdtempSync(join(tmpdir(), 'gbrain-backslash-traversal-'));
+    repoRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-backslash-traversal-'));
     mkdirSync(join(repoRoot, '.git'));
     expect(resolveSourceLocalFilePath(repoRoot, '../../etc/passwd.md')).toBeNull();
   });
 
   test('a Windows drive-letter absolute path is still rejected', () => {
-    repoRoot = mkdtempSync(join(tmpdir(), 'gbrain-backslash-drive-'));
+    repoRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-backslash-drive-'));
     mkdirSync(join(repoRoot, '.git'));
     expect(resolveSourceLocalFilePath(repoRoot, 'C:\\Windows\\evil.md')).toBeNull();
   });
 
   test('on Windows, `\\` stays a real separator and `..\\` traversal is still rejected', () => {
     if (process.platform !== 'win32') return; // the platform-aware split only changes POSIX behavior
-    repoRoot = mkdtempSync(join(tmpdir(), 'gbrain-backslash-win-'));
+    repoRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-backslash-win-'));
     mkdirSync(join(repoRoot, '.git'));
     expect(resolveSourceLocalFilePath(repoRoot, '..\\..\\evil.md')).toBeNull();
   });
@@ -747,7 +747,7 @@ describe('resolveSourceLocalFilePath — POSIX backslash-in-filename (undeclared
 
 describe('resolveSourceLocalFilePath — precomputed gitScope (GBRA-68)', () => {
   test('passing sourceGitScope(localPath) resolves every page exactly as the per-call walk', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-git-scope-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-git-scope-'));
     try {
       const repo = join(root, 'repo');
       mkdirSync(join(repo, '.git'), { recursive: true });

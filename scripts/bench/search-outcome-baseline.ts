@@ -79,18 +79,18 @@ function boolFlag(name: string): boolean {
 // Process-isolated background indexing worker mode (--job-worker)
 // ---------------------------------------------------------------------------
 async function runJobWorkerMode(): Promise<void> {
-  const dbUrl = process.env.GBRAIN_BENCH_WORKER_DB_URL ?? '';
+  const dbUrl = process.env.TENX_BENCH_WORKER_DB_URL ?? '';
   const workerId = numFlag('worker-id', 0);
   const dims = numFlag('dims', 1536);
   const seed = numFlag('seed', 281393);
   const stopFile = strFlag('stop-file', '');
   const sourceId = strFlag('worker-source', 'synth-src-0');
   const pauseMs = numFlag('worker-pause-ms', 35);
-  if (!dbUrl || !stopFile) throw new Error('--job-worker requires GBRAIN_BENCH_WORKER_DB_URL env and --stop-file');
+  if (!dbUrl || !stopFile) throw new Error('--job-worker requires TENX_BENCH_WORKER_DB_URL env and --stop-file');
 
   configureGateway({ embedding_model: MODEL, embedding_dimensions: dims, env: { OPENAI_API_KEY: 'synthetic-bench-no-network' } });
   const workerUrl = new URL(dbUrl);
-  workerUrl.searchParams.set('application_name', 'gbrain_bench_worker');
+  workerUrl.searchParams.set('application_name', 'tenxbrain_bench_worker');
   const engine = new PostgresEngine();
   await engine.connect({ database_url: workerUrl.toString(), poolSize: 1 });
   const rng = new SeededRng(hashSeed(404, seed, workerId));
@@ -189,7 +189,7 @@ async function runCmd(args: string[]): Promise<{ code: number; stdout: string; s
 }
 
 async function startDockerPg16(onStarted?: (name: string | null) => void): Promise<{ containerName: string; adminUrl: string }> {
-  const name = 'gbrain-oregon-baseline-' + randomBytes(4).toString('hex');
+  const name = 'tenxbrain-oregon-baseline-' + randomBytes(4).toString('hex');
   log('starting isolated PG16 container ' + name + ' (cpus=' + PG_CPUS + ', mem=' + PG_MEMORY + ')');
   const start = await runCmd([
     'docker', 'run', '-d', '--rm',
@@ -284,7 +284,7 @@ let dbName = '';
 let controlEngine: PostgresEngine | null = null;
 let searchEngine: PostgresEngine | null = null;
 const workerProcs: Array<ReturnType<typeof Bun.spawn>> = [];
-const stopFilePath = '/tmp/gbrain-baseline-stop-' + randomBytes(6).toString('hex');
+const stopFilePath = '/tmp/tenxbrain-baseline-stop-' + randomBytes(6).toString('hex');
 let cleanupPromise: Promise<void> | null = null;
 
 function cleanupResources(): Promise<void> {
@@ -334,7 +334,7 @@ try {
     throw new Error('Pass --manage-docker or set --postgres-url / DATABASE_URL');
   }
 
-  dbName = 'gbrain_oregon_baseline_' + randomBytes(4).toString('hex');
+  dbName = 'tenxbrain_oregon_baseline_' + randomBytes(4).toString('hex');
   admin = postgres(adminUrl, { max: 1, prepare: false });
   await admin.unsafe('CREATE DATABASE ' + dbName);
   const dbUrlObj = new URL(adminUrl);
@@ -618,7 +618,7 @@ try {
       '--seed', String(SEED),
       '--stop-file', stopFilePath,
       '--worker-source', sourceIds[w % sourceIds.length]!,
-    ], { stdout: 'pipe', stderr: 'ignore', env: { ...process.env, GBRAIN_BENCH_WORKER_DB_URL: directUrl } }));
+    ], { stdout: 'pipe', stderr: 'ignore', env: { ...process.env, TENX_BENCH_WORKER_DB_URL: directUrl } }));
   }
 
   // Start periodic Docker resource sampler

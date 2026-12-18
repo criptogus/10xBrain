@@ -10,7 +10,7 @@
  *
  * The effective tier of a write is computed once, here (`effectiveWriteTrust`),
  * by the writer or coordinator scope; it reaches the database through the
- * transaction-local `gbrain.write_trust_tier` / `gbrain.write_origin` settings
+ * transaction-local `tenxbrain.write_trust_tier` / `tenxbrain.write_origin` settings
  * (persistence/context.ts) and the BEFORE ROW trigger (trust/schema.ts) only
  * clamps it. The same value is what the write gate receives.
  */

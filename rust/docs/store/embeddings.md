@@ -3,7 +3,7 @@
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
 The vectors of chunks and takes, the embedding signature of each page, and the reads that tell the embed
-job what is stale. Code: `rust/crates/gbrain-store/src/embeddings.rs`; TypeScript members:
+job what is stale. Code: `rust/crates/10xbrain-store/src/embeddings.rs`; TypeScript members:
 `src/core/rust-engine/store-members/embeddings.ts`. Chunk writes (`upsertChunks`, `sealChunks`) store the
 vector a chunk carries (`chunks.rs`, `replace_chunks_at`).
 
@@ -85,7 +85,7 @@ and otherwise kept. `sealChunks` (replace) writes what it is given.
 
 ## Page embedding ledger
 
-The paid path meters each page's embedding spend on one ledger row (`gbrain_store::page_embedding_budget`;
+The paid path meters each page's embedding spend on one ledger row (`10xbrain_store::page_embedding_budget`;
 the policy is `src/core/page-embedding-budget.ts`, the SQL copy `src/core/engine-sql/page-embedding-budget.ts`).
 
 | JS | Resolves | Mirrors |
@@ -104,19 +104,19 @@ millisecond later than the one it replaces. An unlimited cap crosses the addon a
 Spent and reserved amounts keep every f64, as PGLite's DOUBLE PRECISION does: a settle can book Infinity or
 NaN (and -Infinity books 0, the caller's `Math.max(0, bookedUsd)`). The record stores each amount as its IEEE 754
 bits in hex (`"0x7ff0000000000000"`) and still reads a record holding plain numbers; across the addon a non-finite
-amount is its JavaScript name (`"Infinity"`, `"-Infinity"`, `"NaN"`). Tests: `rust/crates/gbrain-store/tests/page_embedding_budget.rs`
+amount is its JavaScript name (`"Infinity"`, `"-Infinity"`, `"NaN"`). Tests: `rust/crates/10xbrain-store/tests/page_embedding_budget.rs`
 and the non-finite case in `test/engine-parity/page-embedding-budget.test.ts`.
 
 A take vector counts only while its `B 'k'` row equals the take's `claim_rev`, so a claim edit makes it
 stale at once (PGLite compares `embedded_text_hash` with `md5(claim)`). `addTakesBatch` also deletes the
 vector when it changes a claim, as Postgres nulls the column; that raises the vector generation, so a warm
 vector index (vectors.rs) rebuilds and `searchTakesVector` stops ranking the old claim's vector. Test: `a_take_vector_is_current_only_at_the_claim_revision` in
-`rust/crates/gbrain-store/tests/embedding_catalog.rs`.
+`rust/crates/10xbrain-store/tests/embedding_catalog.rs`.
 
 
 ## Embedding install
 
-The embedding effect installs a page's vectors through four members (`gbrain_store::embedding_install`;
+The embedding effect installs a page's vectors through four members (`10xbrain_store::embedding_install`;
 the SQL copy is `src/core/engine-sql/embedding-install.ts`, the callers `src/core/persistence/effects.ts`
 and `src/core/page-state/projections.ts`).
 
@@ -146,7 +146,7 @@ text hash where PGLite keeps md5; both answer "the text has not changed since th
 | Brain method | Returns | Members |
 |---|---|---|
 | `brain.readChunkVectorColumn({ name })` | `{ exists, dims }` for `embedding`: the width of the first stored chunk vector, else the config `embedding_dimensions`; with neither, `{ exists: false, dims: null }`. `embedding_image` and `embedding_multimodal`: always `{ exists: true, dims: 1024 }`. Any other column: `{ exists: false, dims: null }` | `readChunkVectorColumn` |
-| `brain.readEmbeddingColumnTypmod(table)` / `readEmbeddingSignatureCensus()` / `countUnembeddedLiveFacts(excluded)` / `countSynopsisTierPages()` / `countEmbedSkipNullChunks()` / `readFalseStampedChunkCounts(signature, model)` | the `gbrain migrate embeddings --status` census: `[{ dim }]` with the one store width for `content_chunks`, `facts`, `query_cache` and `takes` (none for another table or before a width); live pages per stored signature, the five largest groups (ties by signature, none last); unexpired facts with no vector outside the excluded sources; live pages whose stored contextual mode is `per_chunk_synopsis`; chunks with no vector on `embed_skip` pages, deleted pages too; and the #4305 false stamps: live pages stamped `signature` (no `embed_skip`, no applying budget hold) with an embedded chunk of a set model that matches neither `model` nor its bare tail at the signature's width, with every embedded chunk of those pages and their text length in characters |
+| `brain.readEmbeddingColumnTypmod(table)` / `readEmbeddingSignatureCensus()` / `countUnembeddedLiveFacts(excluded)` / `countSynopsisTierPages()` / `countEmbedSkipNullChunks()` / `readFalseStampedChunkCounts(signature, model)` | the `10xbrain migrate embeddings --status` census: `[{ dim }]` with the one store width for `content_chunks`, `facts`, `query_cache` and `takes` (none for another table or before a width); live pages per stored signature, the five largest groups (ties by signature, none last); unexpired facts with no vector outside the excluded sources; live pages whose stored contextual mode is `per_chunk_synopsis`; chunks with no vector on `embed_skip` pages, deleted pages too; and the #4305 false stamps: live pages stamped `signature` (no `embed_skip`, no applying budget hold) with an embedded chunk of a set model that matches neither `model` nor its bare tail at the signature's width, with every embedded chunk of those pages and their text length in characters |
 | `brain.readEmbeddingIdentity()` | `{ model, dimensions }` with the same width; the model is the first chunk vector's, else the config `embedding_model`; null with no width | `readEmbeddingIdentity` |
 | `brain.hasStoredVectors({ name })` | whether `content_chunks`, `facts` or `takes` holds a vector (a take's only at its current claim revision); `query_cache` is always false | `hasStoredVectors` |
 | (no call) `invalidateQueryCacheRows(sourceId?)` | 0: the store keeps no query cache, so a schema-pack mutation's cache invalidation deletes nothing | `invalidateQueryCacheRows` |

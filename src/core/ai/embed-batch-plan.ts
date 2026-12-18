@@ -95,7 +95,7 @@ export function capBatchItems(texts: string[], maxItems: number): string[][] {
 /**
  * The provider requests `embed()` dispatches for already-truncated texts.
  * Pre-split is gated on `max_batch_tokens` (or the operator's
- * GBRAIN_EMBED_MAX_BATCH_TOKENS cap, #3622, for recipes that ship without
+ * TENX_EMBED_MAX_BATCH_TOKENS cap, #3622, for recipes that ship without
  * one); recipes without either ride one request. The hard COUNT cap
  * (e.g. llama-server's 32) then re-splits any oversized batch, and
  * `no_batch_cap` recipes default to NO_BATCH_CAP_SUB_BATCH_ITEMS (#3875).
@@ -140,8 +140,8 @@ export interface PartialEmbedProgress {
   refused?: EmbeddingZeroNormError;
 }
 
-const PARTIAL_SLICE_SYM = Symbol.for('gbrain.partialEmbedSlice');
-const PARTIAL_PROGRESS_SYM = Symbol.for('gbrain.partialEmbedProgress');
+const PARTIAL_SLICE_SYM = Symbol.for('tenxbrain.partialEmbedSlice');
+const PARTIAL_PROGRESS_SYM = Symbol.for('tenxbrain.partialEmbedProgress');
 
 function readPartialSlice<T>(error: unknown): T[] | undefined {
   return error && typeof error === 'object' ? ((error as Record<symbol, unknown>)[PARTIAL_SLICE_SYM] as T[] | undefined) : undefined;

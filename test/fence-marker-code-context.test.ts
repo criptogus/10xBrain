@@ -138,7 +138,7 @@ describe('takes fence markers quoted in code are documentation', () => {
   test('an inline-code mention of the marker is neither unbalanced nor a near miss', () => {
     const body = `The marker is \`${TAKES_FENCE_BEGIN}\` on its own line.\n\nTAIL`;
     expect(parseTakesFence(body).warnings).toEqual([]);
-    expect(parseTakesFence(`mention \`<!-- gbrain:takes:begin -->\``).warnings).toEqual([]);
+    expect(parseTakesFence(`mention \`<!-- tenxbrain:takes:begin -->\``).warnings).toEqual([]);
   });
 
   test('upsert leaves the example untouched and adds a real fence', () => {
@@ -461,8 +461,8 @@ describe('adversarial fence matrix (remote privacy)', () => {
 });
 
 describe('fence markers inside a cell are encoded, never live (#5395)', () => {
-  const rawBegin = '<!--- gbrain:facts:begin -->';
-  const rawEnd = '<!--- gbrain:facts:end -->';
+  const rawBegin = '<!--- tenxbrain:facts:begin -->';
+  const rawEnd = '<!--- tenxbrain:facts:end -->';
   const fact = (claim: string, extra: Partial<Parameters<typeof upsertFactRow>[1]> = {}) =>
     ({ claim, kind: 'fact' as const, confidence: 1, visibility: 'world' as const, notability: 'high' as const, ...extra });
 
@@ -487,7 +487,7 @@ describe('fence markers inside a cell are encoded, never live (#5395)', () => {
   });
 
   test('every cell position of the facts fence round-trips a raw marker', () => {
-    const m = 'gbrain:facts:end';
+    const m = 'tenxbrain:facts:end';
     const row = fact(`claim ${m}`, { validFrom: `from ${m}`, validUntil: `until ${m}`, source: `src ${m}`, context: `ctx ${m}`, claimMetric: `metric ${m}`, claimValue: 1, claimUnit: `unit ${m}`, claimPeriod: `period ${m}` });
     const body = upsertFactRow('', row).body;
     const [f] = parseFactsFence(body).facts;
@@ -520,18 +520,18 @@ describe('fence markers inside a cell are encoded, never live (#5395)', () => {
   });
 
   test('the codec is injective: a literal entity form and a nested form both survive', () => {
-    const literals = ['gbrain&#58;facts:begin', 'gbrain&amp;#58;takes:end', 'gbrain&amp;amp;#58;facts:end', 'gbrain:takes:begin'];
+    const literals = ['tenxbrain&#58;facts:begin', 'tenxbrain&amp;#58;takes:end', 'tenxbrain&amp;amp;#58;facts:end', 'tenxbrain:takes:begin'];
     for (const literal of literals) {
       const claim = `literal ${literal} here`;
       const body = upsertFactRow('', fact(claim)).body;
       expect(parseFactsFence(body).facts[0]!.claim).toBe(claim);
-      expect(body).not.toContain('gbrain:takes:begin');
+      expect(body).not.toContain('tenxbrain:takes:begin');
     }
     // All four distinct inputs render as four distinct cells.
     const rendered = literals.map(l => renderFactsTable([{ ...fact(l), rowNum: 1, active: true }]));
     expect(new Set(rendered).size).toBe(literals.length);
     // A `&#58;` not followed by the marker suffix is untouched.
-    const plain = 'colon &#58; entity and gbrain&#58;other:begin stay';
+    const plain = 'colon &#58; entity and tenxbrain&#58;other:begin stay';
     expect(parseFactsFence(upsertFactRow('', fact(plain)).body).facts[0]!.claim).toBe(plain);
     expect(upsertFactRow('', fact(plain)).body).toContain(plain);
   });
@@ -547,11 +547,11 @@ describe('fence markers inside a cell are encoded, never live (#5395)', () => {
       for (let j = 0; j < n; j++) {
         const level = rnd(4);
         const mid = level === 0 ? ':' : `&${'amp;'.repeat(level - 1)}#58;`;
-        parts.push(`x${rnd(10)} gbrain${mid}${kinds[rnd(2)]}:${edges[rnd(2)]}`);
+        parts.push(`x${rnd(10)} tenxbrain${mid}${kinds[rnd(2)]}:${edges[rnd(2)]}`);
       }
       const text = parts.join(rnd(2) ? ' ' : '');
       const encoded = escapeFenceCell(text);
-      expect(encoded).not.toMatch(/gbrain:(facts|takes):(begin|end)/);
+      expect(encoded).not.toMatch(/tenxbrain:(facts|takes):(begin|end)/);
       expect(parseRowCells(`| ${encoded} |`)).toEqual([text]);
       // decode∘encode = id on the encoded image: a second parse of the already-decoded text is a no-op only when it holds no bare form,
       // and encode∘decode = id on any encoded cell.
@@ -566,7 +566,7 @@ describe('fence markers inside a cell are encoded, never live (#5395)', () => {
     expect(parseFactsFence(twice).facts.map(f => f.claim)).toEqual([claim, 'another']);
     const reRendered = replaceOrInsertFactsFence(twice, renderFactsTable(parseFactsFence(twice).facts));
     expect(reRendered).toBe(twice);
-    const escaped = 'see gbrain\\:facts:begin in a transcript';
+    const escaped = 'see tenxbrain\\:facts:begin in a transcript';
     const body = upsertFactRow('', fact(escaped)).body;
     expect(parseFactsFence(body).facts[0]!.claim).toBe(escaped);
   });

@@ -1,7 +1,7 @@
 /**
  * Registered numeric knobs for dream-cycle phases that a phase reads through
  * `engine.getConfig` at run time. One spec per key carries the accepted
- * range, so `gbrain config set` refuses a value the phase would not apply, and
+ * range, so `tenxbrain config set` refuses a value the phase would not apply, and
  * the phase names the key when a stored value is invalid or out of range
  * instead of falling back silently. Neither the refusal nor the warning
  * echoes the stored or rejected value.
@@ -116,18 +116,18 @@ function invalidPhaseConfig(key: string, spec: PhaseConfigSpec): OperationError 
     {
       why: `The phase reads ${key} on every run and would not apply this value. Nothing was written.`,
       fix: {
-        argv: ['gbrain', 'config', 'set', key, '<VALUE>'],
+        argv: ['tenxbrain', 'config', 'set', key, '<VALUE>'],
         inputs: [{ name: 'VALUE', how: `${spec.expected[0]!.toUpperCase()}${spec.expected.slice(1)}; ask the user when the intended value is unclear.` }],
         consent: [], actor: 'agent', requires_exclusive: false,
         why: `A value in range is applied on the next run; unset the key to use the default (${spec.defaultText}).`,
-        verify: { argv: ['gbrain', 'config', 'get', key] },
+        verify: { argv: ['tenxbrain', 'config', 'get', key] },
       },
     });
 }
 
 function storedValueWarning(key: string, spec: PhaseConfigSpec, using: string): string {
   return `${key} is set to an invalid value (expected ${spec.expected}); using ${using}. ` +
-    `Fix: gbrain config set ${key} <value>, or gbrain config unset ${key}. Verify: gbrain config get ${key}`;
+    `Fix: tenxbrain config set ${key} <value>, or tenxbrain config unset ${key}. Verify: tenxbrain config get ${key}`;
 }
 
 /**

@@ -21,7 +21,7 @@ import { makeGitFixture } from './helpers/git-fixture.ts';
 import { withEnv } from './helpers/with-env.ts';
 import postgres from '#postgres';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-company-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-company-'));
 const stores: Array<{ engine: BrainEngine; close: () => Promise<void>; databaseUrl?: string }> = [];
 beforeAll(async () => {
   const engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
@@ -33,7 +33,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 const check = (name: string, run: (engine: BrainEngine) => Promise<void>) => test(name, () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined }, async () => {
     for (const { engine } of stores) await run(engine);
   }), 120_000);
 async function input(engine: BrainEngine, managed: boolean, extra: Record<string, string> = {}) {
@@ -124,7 +124,7 @@ check('legacy company consent retry preserves the approved manifest and original
 
 // #5493: the company inspection already lists an image as unsupported, so managed discovery neither refuses nor holds it.
 check('a company source with an image and multimodal embedding on syncs without an image hold', async engine => {
-  await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, async () => {
+  await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, async () => {
     const f = await input(engine, true, { 'customers/logo.png': 'not decoded' });
     expect(await connectCompanyBrain(engine, f)).toMatchObject({ ok: true, receipt: { outcome: 'complete' } });
     const result = await performSync(engine, { sourceId: f.sourceId, full: true });
@@ -183,8 +183,8 @@ for (const phase of ['admitted', 'complete']) for (const caller of ['explicit', 
 
 // #6188 (UC3): a company-profile source never holds a malformed fence; it fails closed with the typed refusal and the commit-upstream fix.
 check('a company source with a malformed fence blocks with the typed fence refusal and holds nothing', async engine => {
-  const fence = '<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n'
-    + '| 1 | Synthetic take | take | Sentinelholderzq7 Example | 0.7 | 2026-01 | chat |\n<!--- gbrain:takes:end -->\n';
+  const fence = '<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n'
+    + '| 1 | Synthetic take | take | Sentinelholderzq7 Example | 0.7 | 2026-01 | chat |\n<!--- tenxbrain:takes:end -->\n';
   const f = await input(engine, true, { 'customers/fenced.md': `---\ntype: customer\ntitle: Fenced Account\n---\n# Fenced Account\nA synthetic account.\n\n${fence}` });
   const connected = await connectCompanyBrain(engine, f);
   expect(connected.ok).toBe(false);
@@ -203,8 +203,8 @@ check('a company source with a malformed fence blocks with the typed fence refus
 // #6188 (UC3): a company-profile source never rewrites repository files, so a fence Tier 1 could fix refuses
 // source_writeback_required naming the fence location (never a value), and nothing is held or rewritten.
 check('a company source with a fixable fence refuses source_writeback_required naming the fence, and nothing is held or rewritten', async engine => {
-  const fence = '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n'
-    + '| 1 | Sentinelcompanyzq8 claim | partnership | 1.0 | private | medium | 2026-01-01 |  | chat |  |\n<!--- gbrain:facts:end -->\n';
+  const fence = '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n'
+    + '| 1 | Sentinelcompanyzq8 claim | partnership | 1.0 | private | medium | 2026-01-01 |  | chat |  |\n<!--- tenxbrain:facts:end -->\n';
   const f = await input(engine, true, { 'customers/fixable.md': `---\ntype: customer\ntitle: Fixable Account\n---\n# Fixable Account\nA synthetic account.\n\n${fence}` });
   const connected = await connectCompanyBrain(engine, f);
   expect(connected.ok).toBe(false);
@@ -226,7 +226,7 @@ check('a company source with a fixable fence refuses source_writeback_required n
 for (const abort of [true, false]) test.skipIf(!process.env.DATABASE_URL)(abort
   ? 'a real abort while the typed company-profile receipt read is blocked in Postgres ends the sync cancelled'
   : 'without the abort, the same blocked company-profile receipt read resumes and the sync completes', () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined }, async () => {
     const store = stores.find(s => s.databaseUrl)!, engine = store.engine;
     const f = await input(engine, true);
     expect(await connectCompanyBrain(engine, f)).toMatchObject({ ok: true, receipt: { outcome: 'complete' } });

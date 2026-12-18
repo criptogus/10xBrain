@@ -1,7 +1,7 @@
 /**
  * #5919, end to end on the keyword path (hermetic PGLite, no embedding
  * provider, the `query` op's retrieval meta): a fixture shaped like the
- * gbrain-evals A4 world. Every question below reaches only the OR-relaxed
+ * tenxbrain-evals A4 world. Every question below reaches only the OR-relaxed
  * keyword fallback. Answerable questions, whose answer row matches all but
  * one framing word ("city", "many"), grade moderate; a missing attribute, a
  * sibling company's attribute and an absent company grade weak.

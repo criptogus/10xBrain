@@ -6,7 +6,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 test('reindex tracing preserves query cancellation and successful transaction results', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-reindex-trace-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-reindex-trace-'));
   const originalFetch = globalThis.fetch;
   const originalTransaction = PGLiteEngine.prototype.transaction;
   const engine = new PGLiteEngine();

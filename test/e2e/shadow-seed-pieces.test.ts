@@ -13,13 +13,13 @@
  * `piece()` hands `fn` a transaction whose `executeRaw` passes the deadline `{ signal }`, so the driver fences each statement and a
  * client-deadline cancel is confirmed (the shrink and `one_row` paths). COMMIT is never fenced: a stalled COMMIT stops with
  * `cancel_unconfirmed`, and the COMMIT case pins that.
- * Needs DATABASE_URL and the addon; the pgbouncer arm needs GBRAIN_PGBOUNCER_URL, a transaction-mode pgbouncer in
+ * Needs DATABASE_URL and the addon; the pgbouncer arm needs TENX_PGBOUNCER_URL, a transaction-mode pgbouncer in
  * front of the same server (client: `postgresql://<user>@127.0.0.1:6543/postgres`, any database name is forwarded; its
  * ignore_startup_parameters must list statement_timeout and idle_in_transaction_session_timeout, as a managed pooler's does).
  * Also protects (moved from test/shadow-seed-pieces-owner-only.test.ts, which needs no Postgres): a row-level security
  * policy on the marks tightened between a piece's snapshot and its lock stops the seed with seed_marks_unreadable, and a
  * later run by a login that reads every mark copies them all.
- * In the evidence lane (GBRAIN_TEST_SEED_EVIDENCE=1 with GBRAIN_TEST_RUST_ADDON_REQUIRED=1) a missing prerequisite FAILS the case.
+ * In the evidence lane (TENX_TEST_SEED_EVIDENCE=1 with TENX_TEST_RUST_ADDON_REQUIRED=1) a missing prerequisite FAILS the case.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from 'bun:test';
 import { spawn, spawnSync } from 'node:child_process';
@@ -47,12 +47,12 @@ import { backendHoldsTransaction as holdsTransaction, Sampler, sleep } from '../
 import { fillSeedFixture } from '../helpers/shadow-seed-fixture.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1' || process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1')) {
-  throw new Error(`the Rust addon is required here (GBRAIN_TEST_RUST_ADDON_REQUIRED or GBRAIN_TEST_REQUIRE_RUST_ADDON is 1) but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && (process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1' || process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1')) {
+  throw new Error(`the Rust addon is required here (TENX_TEST_RUST_ADDON_REQUIRED or TENX_TEST_REQUIRE_RUST_ADDON is 1) but ${BUILT} does not exist; run bun run rust:build`);
 }
-const PGBOUNCER_URL = process.env.GBRAIN_PGBOUNCER_URL;
+const PGBOUNCER_URL = process.env.TENX_PGBOUNCER_URL;
 const DATA = new Set(['pages', 'links', 'tags', 'content_chunks']);
 const PAGES = 40; // 42 pages with the fixture: with a 4 kB piece budget and 3-row import calls, a few dozen pieces
 
@@ -92,7 +92,7 @@ async function canSignalBackends(url: string): Promise<boolean> {
  * The Docker container that runs the DATABASE_URL server, when it runs in one (CI sets it to the service container's id).
  * Its backend pids are pids in the container, so the test signals them with `docker exec`, never with process.kill on this host.
  */
-const PG_CONTAINER = process.env.GBRAIN_TEST_SEED_PG_CONTAINER || '';
+const PG_CONTAINER = process.env.TENX_TEST_SEED_PG_CONTAINER || '';
 
 /** Sends `signal` to a backend: inside its container when PG_CONTAINER is set, else as a local process. */
 function signalBackend(pid: number, signal: 'SIGSTOP' | 'SIGCONT'): void {
@@ -118,7 +118,7 @@ async function canSignalContainerBackends(url: string): Promise<boolean> {
 const LOCAL_BACKENDS = !hasDatabase() ? false
   : PG_CONTAINER ? await canSignalContainerBackends(process.env.DATABASE_URL!)
   : await canSignalBackends(process.env.DATABASE_URL!);
-const tempDir = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-seed-pieces-pg-')); dirs.push(d); return d; };
+const tempDir = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-seed-pieces-pg-')); dirs.push(d); return d; };
 
 async function fillPages(db: BrainEngine, n = PAGES): Promise<void> {
   await fillSeedFixture(db);
@@ -206,14 +206,14 @@ async function storeHasAllPages(dir: string): Promise<void> {
 
 const arms: Array<{ arm: Arm; needs: ReadonlyArray<readonly [boolean, string]> }> = [
   { arm: 'direct', needs: [[hasDatabase(), 'DATABASE_URL'], [HAVE_ADDON, 'the Rust addon (bun run rust:build)']] },
-  { arm: 'pgbouncer', needs: [[hasDatabase(), 'DATABASE_URL'], [HAVE_ADDON, 'the Rust addon (bun run rust:build)'], [!!PGBOUNCER_URL, 'GBRAIN_PGBOUNCER_URL (a transaction-mode pgbouncer)']] },
+  { arm: 'pgbouncer', needs: [[hasDatabase(), 'DATABASE_URL'], [HAVE_ADDON, 'the Rust addon (bun run rust:build)'], [!!PGBOUNCER_URL, 'TENX_PGBOUNCER_URL (a transaction-mode pgbouncer)']] },
 ];
 
 for (const { arm, needs } of arms) {
   evidenceSuite(`shadow seed piece cap on Postgres, ${arm === 'direct' ? 'read directly' : 'through a transaction-mode pgbouncer'}`, needs, () => {
     beforeAll(async () => {
       template = await persistencePostgresTemplate(process.env.DATABASE_URL!);
-      addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+      addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     }, 120_000);
     afterAll(async () => { await template.dispose(); });
     beforeEach(async () => {
@@ -389,8 +389,8 @@ for (const { arm, needs } of arms) {
     }, 120_000);
 
     // A stalled COMMIT is made with SIGSTOP on the backend, so it needs a server this OS user runs (the local setup) or the
-    // server's container named by GBRAIN_TEST_SEED_PG_CONTAINER (CI), where the signal goes through docker exec.
-    evTestNeeds('a COMMIT that stalls on a stopped backend: the seed stops with seed_piece_timeout (cancel_unconfirmed) and never starts the next piece on it; freed, a rerun finishes', [[LOCAL_BACKENDS, 'a PostgreSQL server run by this OS user, or its container in GBRAIN_TEST_SEED_PG_CONTAINER (the test sends SIGSTOP to one backend)']], async () => {
+    // server's container named by TENX_TEST_SEED_PG_CONTAINER (CI), where the signal goes through docker exec.
+    evTestNeeds('a COMMIT that stalls on a stopped backend: the seed stops with seed_piece_timeout (cancel_unconfirmed) and never starts the next piece on it; freed, a rerun finishes', [[LOCAL_BACKENDS, 'a PostgreSQL server run by this OS user, or its container in TENX_TEST_SEED_PG_CONTAINER (the test sends SIGSTOP to one backend)']], async () => {
       await fillPages(engine, 10);
       const dir = tempDir();
       let pid = 0;
@@ -439,14 +439,14 @@ for (const { arm, needs } of arms) {
 
 /**
  * A policy committed between a piece's snapshot and its lock of the marks. With repeatable read as the login's default,
- * the snapshot is fixed by the piece's first non-utility statement: `gbrain_owner_only_marks_denied` then reads the old
+ * the snapshot is fixed by the piece's first non-utility statement: `tenxbrain_owner_only_marks_denied` then reads the old
  * policy while row-level security filters the marks read by the new one, so the piece records the marks as copied with
  * rows missing, and a later run by a login that reads them all publishes that store. The lock comes first, so the policy
  * change commits before the snapshot (the check sees it) or waits for the piece.
  */
 evidenceSuite('piece seed: a policy tightened between the snapshot and the lock (Postgres)', [[hasDatabase(), 'DATABASE_URL'], [HAVE_ADDON, 'the Rust addon (bun run rust:build)']], () => {
   const DATABASE_URL = process.env.DATABASE_URL;
-  const READER = `gbrain_seed_reader_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+  const READER = `tenxbrain_seed_reader_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
   const POLICY = `${READER}_marks`;
   // The piece locks every table it reads in one statement, the marks among them (seed-reads.ts).
   const LOCK = /^LOCK TABLE .*\bowner_only_marks\b/;
@@ -515,7 +515,7 @@ evidenceSuite('piece seed: a policy tightened between the snapshot and the lock 
       },
     });
     const dir = tempDir();
-    const store = await openRustStore(await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } }), join(dir, 'store'));
+    const store = await openRustStore(await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } }), join(dir, 'store'));
     try {
       const run: PieceSeedOptions = { dir, storePath: join(dir, 'store'), brain: 'host', primaryEngine: 'postgres', seedId: 'seed-member', addonBuild: 'test-build', batchRows: 3, budgetMs: null };
       let error: unknown = null;
@@ -562,7 +562,7 @@ evidenceSuite('piece seed: a policy tightened between the snapshot and the lock 
       },
     });
     const dir = tempDir();
-    const store = await openRustStore(await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } }), join(dir, 'store'));
+    const store = await openRustStore(await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } }), join(dir, 'store'));
     try {
       const run: PieceSeedOptions = { dir, storePath: join(dir, 'store'), brain: 'host', primaryEngine: 'postgres', seedId: 'seed-race', addonBuild: 'test-build', batchRows: 3, budgetMs: null };
       await expect(runPieceSeed(limited, store as unknown as PieceTarget, run)).rejects.toMatchObject({ code: 'seed_marks_unreadable' });
@@ -595,7 +595,7 @@ evidenceSuite('piece seed: a policy tightened between the snapshot and the lock 
 
   async function pieceSeed(primary: BrainEngine, extra: Partial<PieceSeedOptions> = {}, faults: PieceFaults = {}): Promise<{ error: unknown; dir: string; store: Store }> {
     const dir = tempDir();
-    const store = await openRustStore(await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } }), join(dir, 'store')) as unknown as Store;
+    const store = await openRustStore(await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } }), join(dir, 'store')) as unknown as Store;
     try {
       await runPieceSeed(primary, store, { dir, storePath: join(dir, 'store'), brain: 'host', primaryEngine: 'postgres', addonBuild: 'test-build', batchRows: 3, budgetMs: null, faults, ...extra });
       return { error: null, dir, store };

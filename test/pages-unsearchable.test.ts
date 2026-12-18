@@ -1,5 +1,5 @@
 /**
- * `gbrain pages unsearchable` (#6696 B3): the read-only listing of embedding
+ * `tenxbrain pages unsearchable` (#6696 B3): the read-only listing of embedding
  * state rows for one source. JSON shape (rows with slug/state/reason/chunks/
  * bytes and a rendered protocol fix, completeness flag, per-source counts),
  * `--state` filtering, bounded `--limit`, and `--state` validation
@@ -16,7 +16,7 @@ import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { runPages } from '../src/commands/pages.ts';
 import { OperationError } from '../src/core/ops/contract.ts';
 import { EMBEDDING_STATES } from '../src/core/embedding-state.ts';
-import { makeDoctorHome, runGbrain } from './helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain } from './helpers/doctor-json-golden.ts';
 
 let engine: PGLiteEngine;
 
@@ -75,7 +75,7 @@ interface Listing {
     fix: { next: string; command?: string; argv?: string[]; consent: string[]; actor: string; why: string; requires_exclusive: boolean; docs?: string; verify?: { argv?: string[] } } | null }>;
 }
 
-describe('gbrain pages unsearchable', () => {
+describe('tenxbrain pages unsearchable', () => {
   test('--json lists every non-embedded state in the source with reason, bytes and a protocol fix', async () => {
     const out = JSON.parse(await run(['--source', 'default', '--json'])) as Listing;
     expect(out).toMatchObject({ source_id: 'default', state: null, limit: 50, complete: true, active_column: 'embedding', unsearchable: 3 + 1 });
@@ -91,18 +91,18 @@ describe('gbrain pages unsearchable', () => {
       expect(row.source_id).toBe('default');
       expect(row.fix).toMatchObject({ actor: expect.any(String), consent: expect.any(Array), why: expect.any(String), requires_exclusive: false });
       expect(row.fix!.docs).toContain('troubleshooting.md#embedding-state');
-      expect(row.fix!.verify?.argv).toEqual(['gbrain', 'pages', 'unsearchable', '--source', 'default', '--state', row.state, '--json']);
+      expect(row.fix!.verify?.argv).toEqual(['tenxbrain', 'pages', 'unsearchable', '--source', 'default', '--state', row.state, '--json']);
     }
-    expect(out.rows.find(r => r.state === 'pending')!.fix).toMatchObject({ argv: ['gbrain', 'embed', '--stale', '--catch-up', '--source', 'default', '--yes'], consent: ['paid'] });
+    expect(out.rows.find(r => r.state === 'pending')!.fix).toMatchObject({ argv: ['tenxbrain', 'embed', '--stale', '--catch-up', '--source', 'default', '--yes'], consent: ['paid'] });
     // A marker under the current bytes_block (the 24 MiB default) predates it: the free backfill clears it, never a lowered limit.
-    expect(out.rows.find(r => r.state === 'keyword_only')!.fix).toMatchObject({ next: 'run', argv: ['gbrain', 'reindex', '--oversized', '--source', 'default'], consent: [] });
+    expect(out.rows.find(r => r.state === 'keyword_only')!.fix).toMatchObject({ next: 'run', argv: ['tenxbrain', 'reindex', '--oversized', '--source', 'default'], consent: [] });
   });
 
   test('a page over the operator\'s bytes_block is asked about raising the limit to just above its marker', async () => {
     await engine.setConfig('content_sanity.bytes_block', '500000');
     try {
       const out = JSON.parse(await run(['--source', 'default', '--state', 'keyword_only', '--json'])) as Listing;
-      expect(out.rows[0]!.fix).toMatchObject({ next: 'ask_user', argv: ['gbrain', 'config', 'set', 'content_sanity.bytes_block', '600001'] });
+      expect(out.rows[0]!.fix).toMatchObject({ next: 'ask_user', argv: ['tenxbrain', 'config', 'set', 'content_sanity.bytes_block', '600001'] });
     } finally {
       await engine.unsetConfig('content_sanity.bytes_block');
     }
@@ -155,28 +155,28 @@ describe('gbrain pages unsearchable', () => {
     await engine.executeRaw("INSERT INTO sources(id,name) VALUES('notes-brain','notes-brain') ON CONFLICT DO NOTHING");
     await expect(run(['--source', 'notes'])).rejects.toThrow('Did you mean "notes-brain"?');
     await expect(run(['--source', 'defalt'])).rejects.toThrow('Did you mean "default"?');
-    await expect(run(['--source', 'zzzzzzzz'])).rejects.toThrow(/not found or is archived\. Available active sources: run `gbrain sources list` to see registered sources, or create\/restore "zzzzzzzz" before retrying\.$/);
+    await expect(run(['--source', 'zzzzzzzz'])).rejects.toThrow(/not found or is archived\. Available active sources: run `tenxbrain sources list` to see registered sources, or create\/restore "zzzzzzzz" before retrying\.$/);
   });
 
   test('human output names each row and its fix', async () => {
     const out = await run(['--source', 'default']);
     expect(out).toContain('pending');
     expect(out).toContain('notes/acme-example');
-    expect(out).toContain('fix (ask user): gbrain embed --stale --catch-up --source default --yes');
+    expect(out).toContain('fix (ask user): tenxbrain embed --stale --catch-up --source default --yes');
   });
 });
 
-describe('gbrain pages unsearchable (CLI)', () => {
+describe('tenxbrain pages unsearchable (CLI)', () => {
   test('an unknown --state exits 2 with one invalid_params envelope', async () => {
     const h = makeDoctorHome('pages-unsearchable');
     try {
-      const init = await runGbrain(h, ['init', '--pglite', '--no-embedding']);
+      const init = await runtenxbrain(h, ['init', '--pglite', '--no-embedding']);
       expect(init.exitCode).toBe(0);
-      const run = await runGbrain(h, ['pages', 'unsearchable', '--state', 'stale', '--json']);
+      const run = await runtenxbrain(h, ['pages', 'unsearchable', '--state', 'stale', '--json']);
       expect(run.exitCode).toBe(2);
       expect(run.json).toMatchObject({ code: 'invalid_params' });
       expect(String((run.json as { message: string }).message)).toContain('chunkless_healable');
-      const ok = await runGbrain(h, ['pages', 'unsearchable', '--json']);
+      const ok = await runtenxbrain(h, ['pages', 'unsearchable', '--json']);
       expect(ok.exitCode).toBe(0);
       expect(ok.json).toMatchObject({ source_id: 'default', complete: true, rows: [] });
     } finally {

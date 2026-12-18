@@ -46,12 +46,12 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
-/** Everything runs under a private GBRAIN_HOME so the host identity, the credential store and the file-transport flag are the test's own. */
+/** Everything runs under a private TENX_HOME so the host identity, the credential store and the file-transport flag are the test's own. */
 async function isolated<T>(run: (home: string) => Promise<T>): Promise<T> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-git-durability-')); roots.push(home);
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-git-durability-')); roots.push(home);
   try {
-    return await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' }, async () => { await registerLocalWriter(engine, 'cli'); return run(home); });
+    return await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_GIT_ALLOW_FILE_TRANSPORT: '1' }, async () => { await registerLocalWriter(engine, 'cli'); return run(home); });
   } finally { await disposePersistenceConsumer(engine); }
 }
 
@@ -265,7 +265,7 @@ describe('[R7ii] writer git-durability verb', () => {
   test('--disable wins over a legacy hook: the next Git effect completes as skipped; --pat-file refuses a readable token file first', () => isolated(async home => {
     const root = await gitRoot(home);
     const hook = join(root, '.git', 'hooks', 'post-commit');
-    writeFileSync(hook, '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(hook, 0o755);
+    writeFileSync(hook, '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(hook, 0o755);
     const { sourceId } = await claimedSource(root);
     expect(await gitDurabilityPolicy(await getWorktreeBinding(engine, sourceId, localHostId()), root)).toEqual({ durable: true, source: 'legacy_hook' });
     const disabled = await runPersistenceAdministration(engine, 'writer_git_durability', { source_id: sourceId, disable: true, ...await reviewedWriterIntent(engine, 'writer_git_durability') });
@@ -291,14 +291,14 @@ describe('GST-2767 the durability block the verb writes is never left untracked 
   test('enable names the door command for the AGENTS.md it writes and for an untracked copy an earlier run left; the command commits it', () => isolated(async home => {
     const root = await gitRoot(home, { remote: true });
     const { sourceId } = await claimedSource(root);
-    const argv = ['gbrain', 'git', 'commit-push', '--path', root, '-m', `gbrain: durability rules for source ${sourceId}`, '--', 'AGENTS.md'];
+    const argv = ['tenxbrain', 'git', 'commit-push', '--path', root, '-m', `tenxbrain: durability rules for source ${sourceId}`, '--', 'AGENTS.md'];
     const head = (await gitAsync(root, 'rev-parse', 'HEAD')).trim();
     const applied = await runPersistenceAdministration(engine, 'writer_git_durability', { source_id: sourceId, enable: true, ...await reviewedWriterIntent(engine, 'writer_git_durability') }) as Record<string, any>;
     expect(applied.agents).toMatchObject({ status: 'fixed', file: 'AGENTS.md', commit_argv: argv });
     expect((await gitAsync(root, 'rev-parse', 'HEAD')).trim()).toBe(head);
     // The block is already current on the next run, and the untracked file still gets the command (it used to get nothing).
     const again = await runPersistenceAdministration(engine, 'writer_git_durability', { source_id: sourceId, enable: true, ...await reviewedWriterIntent(engine, 'writer_git_durability') }) as Record<string, any>;
-    expect(again.agents).toMatchObject({ status: 'ok', commit_argv: argv, commit: expect.stringContaining('gbrain git commit-push') });
+    expect(again.agents).toMatchObject({ status: 'ok', commit_argv: argv, commit: expect.stringContaining('tenxbrain git commit-push') });
     const run = await runCli(argv.slice(1), { home, cwd: root, timeoutMs: 120_000 });
     expect(run.exitCode).toBe(0);
     expect((await gitAsync(root, 'status', '--porcelain', '--untracked-files=all', '--', 'AGENTS.md')).trim()).toBe('');

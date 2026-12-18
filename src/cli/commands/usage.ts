@@ -1,5 +1,5 @@
 /**
- * `gbrain usage`: pre-connect dispatch (engine-free). Logic lives in
+ * `tenxbrain usage`: pre-connect dispatch (engine-free). Logic lives in
  * src/commands/usage.ts; the record lives in src/cli/command-table.ts.
  */
 import { setCliExitVerdict, writeStdoutFinal } from '../../core/cli-force-exit.ts';

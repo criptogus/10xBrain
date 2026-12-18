@@ -55,7 +55,7 @@ async function updateBurst(ctx: OperationContext, count: number): Promise<void> 
   }
 }
 
-const PAGES = Number(process.env.GBRAIN_TEST_COALESCE_PAGES ?? 250);
+const PAGES = Number(process.env.TENX_TEST_COALESCE_PAGES ?? 250);
 // Six full groups whose commits each take a second: on master the write waits out about six seconds of them.
 const BACKLOG = 600, COMMIT_SLEEP_S = 1;
 /** Two full Git groups and one settle pass: the mixed-backlog probe needs a commit in flight, not the full-group depth. */
@@ -64,7 +64,7 @@ const MIXED_BACKLOG = 200;
 const SEED_EQUALITY_PAGES = 55;
 
 for (const kind of testBackends()) describe(`#5530 Git effect coalescing (${kind})`, () => {
-  if (kind === 'postgres') process.env.GBRAIN_TEST_COALESCE_PG ??= process.env.DATABASE_URL;
+  if (kind === 'postgres') process.env.TENX_TEST_COALESCE_PG ??= process.env.DATABASE_URL;
 
   // Fix wave 16: setup seeds go through put_pages. The batch seed must leave the brain as the per-page
   // seed did: the same Git effect rows (payload, state, id order), the same page hashes, nothing committed.

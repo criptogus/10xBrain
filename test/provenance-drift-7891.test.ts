@@ -1,5 +1,5 @@
 /**
- * #7891 / #7918 part 1: doctor `provenance_stamp_drift` and `gbrain repair provenance`.
+ * #7891 / #7918 part 1: doctor `provenance_stamp_drift` and `tenxbrain repair provenance`.
  *
  * 1. Protects: a page whose provenance stamps and lowering marker a remote write removed before #7892 is reported
  *    read-only by doctor; the repair previews it without writing anything, and `--apply --expect <hash> --yes` puts the
@@ -62,7 +62,7 @@ for (const kind of testBackends()) {
         if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
         else { await disposePersistenceConsumer(engine); await resetPgliteState(engine as PGLiteEngine); }
         resetGateway();
-        tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-7891-'));
+        tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-7891-'));
         brainDir = path.join(tmpRoot, 'brain');
         fs.mkdirSync(brainDir, { recursive: true });
         if (repo) await engine.setConfig('sync.repo_path', brainDir);
@@ -74,7 +74,7 @@ for (const kind of testBackends()) {
         fs.rmSync(tmpRoot, { recursive: true, force: true });
       });
 
-      const inHome = <T>(run: () => Promise<T>) => withEnv({ GBRAIN_HOME: path.join(tmpRoot, 'home') }, run);
+      const inHome = <T>(run: () => Promise<T>) => withEnv({ TENX_HOME: path.join(tmpRoot, 'home') }, run);
       const page = async (slug: string) => (await engine.readPageSnapshot(slug, { sourceId: 'default' }))!;
       const fileOf = (slug: string) => path.join(brainDir, `${slug}.md`);
       const writeFile = async (slug: string) => {
@@ -126,7 +126,7 @@ for (const kind of testBackends()) {
         const check = await doctor();
         expect(check.status).toBe('warn');
         expect(check.details.sources[0]).toMatchObject({ source_id: 'default', marker_lost: { remote: 1 }, stamps_rewritten: { remote: 1 }, pages: 1 });
-        expect(check.fix.argv).toEqual(['gbrain', 'repair', 'provenance', '--source', 'default', '--json']);
+        expect(check.fix.argv).toEqual(['tenxbrain', 'repair', 'provenance', '--source', 'default', '--json']);
         expect(AUTO_REPAIR_REGISTRY.map(spec => spec.kind)).not.toContain('provenance');
 
         const before = { revision: (await page(slug)).revision, tier: await tierOf(slug), file: repo ? fs.readFileSync(fileOf(slug), 'utf8') : null };
@@ -134,7 +134,7 @@ for (const kind of testBackends()) {
         expect(dry.affected).toBe(1);
         expect(dry.listing.map((entry: Record<string, string>) => [entry.class, entry.item.split(' ')[0]])).toEqual([['remote', `default:${slug}`]]);
         expect(dry.listing[0].detail).toContain('ingested_via (none) -> webhook');
-        expect(dry.apply_command).toBe(`gbrain repair provenance --source default --apply --expect ${dry.preview_hash} --yes`);
+        expect(dry.apply_command).toBe(`tenxbrain repair provenance --source default --apply --expect ${dry.preview_hash} --yes`);
         expect({ revision: (await page(slug)).revision, tier: await tierOf(slug), file: repo ? fs.readFileSync(fileOf(slug), 'utf8') : null }).toEqual(before);
         expect(await proposals(slug)).toEqual([]);
       }, 120_000);
@@ -184,7 +184,7 @@ for (const kind of testBackends()) {
         expect(mixed.status).toBe('warn');
         expect(mixed.message).toContain('3 page(s) need manual review');
         expect(mixed.message).toMatch(/^1 page\(s\)/);
-        expect(mixed.fix.argv).toEqual(['gbrain', 'repair', 'provenance', '--source', 'default', '--json']);
+        expect(mixed.fix.argv).toEqual(['tenxbrain', 'repair', 'provenance', '--source', 'default', '--json']);
         expect(mixed.fix.user_message).toContain(`1 page(s) (for example ${remote})`);
       }, 120_000);
 
@@ -283,7 +283,7 @@ for (const kind of testBackends()) {
         expect(fs.readFileSync(fileOf(slug), 'utf8')).toBe(edited);
         const dry = await run(false);
         expect(dry.affected).toBe(0);
-        expect(dry.listing.map((entry: Record<string, string>) => [entry.class, entry.detail])).toEqual([['needs_review', expect.stringContaining('gbrain sync first')]]);
+        expect(dry.listing.map((entry: Record<string, string>) => [entry.class, entry.detail])).toEqual([['needs_review', expect.stringContaining('tenxbrain sync first')]]);
         expect(fs.readFileSync(fileOf(slug), 'utf8')).toBe(edited);
         expect(await proposals(slug)).toEqual([]);
       }, 120_000);
@@ -298,7 +298,7 @@ for (const kind of testBackends()) {
         expect(dry.listing.map((entry: Record<string, string>) => entry.class)).toEqual(['needs_review']);
       }, 120_000);
 
-      test.skipIf(!repo)('a page of a clone gbrain pulls is listed needs_review, not repaired in the database alone', async () => {
+      test.skipIf(!repo)('a page of a clone tenxbrain pulls is listed needs_review, not repaired in the database alone', async () => {
         const slug = 'inbox/owned-clone';
         await seed(slug, STORED);
         await rewrite(slug, {}, 'oauth_client');

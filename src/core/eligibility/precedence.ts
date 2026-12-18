@@ -3,7 +3,7 @@
  * record above a chat log when two rows disagree. It is a label only: it never raises a row's trust tier, never turns
  * text into instructions and, until the precedence ranking prior passes its eval, never changes ordering.
  *
- * The class is set per source with `gbrain sources set-precedence` (sources.config.precedence, trusted local). Without
+ * The class is set per source with `tenxbrain sources set-precedence` (sources.config.precedence, trusted local). Without
  * it a guest source is external, the conversation archive, meeting and Google sources are chat, and everything else is
  * curated. A rule page (type: rule) or an allowed-claims page (type: facts with claims: allowed) counts as approved,
  * unless its source is set to record or external, or the page itself is external_untrusted or was written by an agent
@@ -21,7 +21,7 @@ const CHAT_SOURCE_KINDS = ['meetings', 'google'];
 const quoted = (values: readonly string[]) => values.map(v => `'${v}'`).join(', ');
 /**
  * A page whose own front matter cannot approve it: an outside sender's page, or one an agent wrote over MCP. A trusted
- * local writer (a server-stamped `cli:` channel, such as setup's `gbrain put` of me/facts) can approve its page.
+ * local writer (a server-stamped `cli:` channel, such as setup's `tenxbrain put` of me/facts) can approve its page.
  */
 export const selfApprovalBlockedSql = (page: string) =>
   `(${page}.trust_tier = 'external_untrusted' OR (${page}.trust_tier = 'agent_written' AND COALESCE(${page}.write_origin->>'channel', '') NOT LIKE 'cli:%'))`;

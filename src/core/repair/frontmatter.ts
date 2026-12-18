@@ -1,5 +1,5 @@
 /**
- * `gbrain repair frontmatter` (#5988): finds every file and page a broken
+ * `tenxbrain repair frontmatter` (#5988): finds every file and page a broken
  * frontmatter block left behind and fixes what it can without guessing.
  *
  * Scope: the Git-visible `.md`/`.mdx` files of each source plus every Git
@@ -88,7 +88,7 @@ export interface NeedsReview {
   source_id: string; path: string; code: string; reason?: string; key?: string; line?: number;
   /** The exact manual fix: the line to edit, or what to do with the file. */
   resolution: string;
-  /** `imported_before_hold`: a page exists from a gbrain that imported this file before it was held. */
+  /** `imported_before_hold`: a page exists from a tenxbrain that imported this file before it was held. */
   flag?: string;
 }
 interface FileDiff { source_id: string; path: string; class: RepairClass; fixes: string[]; diff: string; selected: boolean }
@@ -123,7 +123,7 @@ function heldElsewhere(hold: GitHoldRecord): string {
 const RESCUE_KEYS = new Set(['title', 'name', 'description', 'summary']);
 
 function previewArgv(scope: RepairScope, selection: Pick<Selection, 'only' | 'skip'>, includeAmbiguous: boolean): string[] {
-  return ['gbrain', 'repair', 'frontmatter', ...(scope.source_ids.length === 1 ? ['--source', scope.source_ids[0]!] : []),
+  return ['tenxbrain', 'repair', 'frontmatter', ...(scope.source_ids.length === 1 ? ['--source', scope.source_ids[0]!] : []),
     ...selection.only.flatMap(path => ['--only', path]), ...selection.skip.flatMap(path => ['--skip', path]), ...(includeAmbiguous ? ['--include-ambiguous'] : [])];
 }
 
@@ -200,20 +200,20 @@ function resolution(hold: Pick<ContentRefusal, 'code' | 'reason' | 'key' | 'line
   switch (hold.code) {
     // #6188: frontmatter repair never rewrites a fence; the fence repair does.
     case 'invalid_fence': return `${path}: ${fenceWhere(hold.fence)} is malformed (${hold.fence?.reason ?? hold.reason ?? 'invalid_fence'}), and frontmatter repair does not change fences. `
-      + `Preview its repair with gbrain repair fences --source ${sourceId} --only ${path} (read-only; it names the exact edit when gbrain will not repair it).`;
+      + `Preview its repair with tenxbrain repair fences --source ${sourceId} --only ${path} (read-only; it names the exact edit when tenxbrain will not repair it).`;
     case 'file_too_large': return `${path} is over the ${MAX_FILE_SIZE}-byte page limit, which no repair changes; every page under it imports and is searchable. Leave it out of the source with sync.exclude, or split it into files under the limit and commit.`;
     case 'frontmatter_slug_conflict': return `Remove the slug: line of ${path} (the path decides the slug), or move the file to the path its slug names.`;
     case 'content_rejected': return `Remove the junk the content-sanity gate matched in ${path}, or ask the user whether junk_disposition should stay reject.`;
-    case 'purged_content': return `${path} carries purged page content; delete or edit it and commit, or the owner clears the tombstone with gbrain pages unpurge.`;
-    case 'write_gate_rejected': return `The write gate refused ${path} as external instruction-like content; ask the user whether to edit it, to allow it (gbrain trust allow --source ${sourceId} --uri-prefix ${path}), or whether write_gate.external_mode should stay reject.`;
+    case 'purged_content': return `${path} carries purged page content; delete or edit it and commit, or the owner clears the tombstone with tenxbrain pages unpurge.`;
+    case 'write_gate_rejected': return `The write gate refused ${path} as external instruction-like content; ask the user whether to edit it, to allow it (tenxbrain trust allow --source ${sourceId} --uri-prefix ${path}), or whether write_gate.external_mode should stay reject.`;
     case 'rename_held': return `Re-run the preview with --include-ambiguous to re-bind the rename of ${path} to the current page, or restore the old file name.`;
     case 'tag_too_long': return `${path} has a frontmatter tag over the tag size limit, which no repair shortens; shorten it or split it into shorter tags and commit.`;
     case 'slug_too_long': return `${path} gives its page a slug over 255 characters, which no repair shortens; move it to a shorter path (or give it a shorter slug: line) and commit.`;
     case 'visibility_noncanonical': return `${path} asks for visibility: private in a spelling page privacy does not read, which no repair rewrites; write visibility: private on its own frontmatter line (lowercase) and commit.`;
     case 'readers_noncanonical': return `${path} names its readers with a key page access does not read, which no repair rewrites; write the key as readable_by (lowercase, with an underscore) on its own frontmatter line and commit.`;
-    case 'parser_regression': return `This is a gbrain bug: report the gbrain version, ${path} and the code; upgrade, or keep GBRAIN_SYNC_PARSER_REGRESSION=hold set for the process that syncs; never pin a release older than 0.60.305.0.`;
-    default: return hold.reason === 'ambiguous_protected_key' ? `Write ${where} on one line with one quoted value; gbrain never guesses who may read a page or where it came from.`
-      : hold.reason === 'ambiguous_identity_key' ? `Keep exactly one line for ${where}; gbrain never guesses which page a file is.`
+    case 'parser_regression': return `This is a tenxbrain bug: report the tenxbrain version, ${path} and the code; upgrade, or keep TENX_SYNC_PARSER_REGRESSION=hold set for the process that syncs; never pin a release older than 0.60.305.0.`;
+    default: return hold.reason === 'ambiguous_protected_key' ? `Write ${where} on one line with one quoted value; tenxbrain never guesses who may read a page or where it came from.`
+      : hold.reason === 'ambiguous_identity_key' ? `Keep exactly one line for ${where}; tenxbrain never guesses which page a file is.`
       : `Fix ${where} by hand: one line per key, the whole value quoted on that line.`;
   }
 }
@@ -230,7 +230,7 @@ async function sourceRoots(engine: BrainEngine, scope: RepairScope, residuals: R
       catch (error) {
         if (!(error instanceof OperationError)) throw error;
         residuals.owner_elsewhere = (residuals.owner_elsewhere ?? 0) + 1;
-        warnings.push(`Source ${row.id}: this host is not its active canonical owner; run the preview on the owner host (gbrain sources writer status --source ${row.id}).`);
+        warnings.push(`Source ${row.id}: this host is not its active canonical owner; run the preview on the owner host (tenxbrain sources writer status --source ${row.id}).`);
       }
       continue;
     }
@@ -305,7 +305,7 @@ function pageDamage(page: PageRow | undefined, content: string): string | null {
 }
 
 /**
- * #5966 (W14 P1.7): a file an earlier gbrain rendered for a slug its path
+ * #5966 (W14 P1.7): a file an earlier tenxbrain rendered for a slug its path
  * cannot derive (a doubled hyphen the path collapses to one) carries no `slug:`
  * stamp, so every path-derived reader loses the page. The stamp is a SAFE
  * candidate only when the file is the page's recorded `source_path` (one page
@@ -365,16 +365,16 @@ async function analyzeFile(ctx: FileContext, path: string, hold: GitHoldRecord |
   const abs = join(src.root, path);
   const review = (code: string, text: string, extra: Partial<NeedsReview> = {}): Analysis => ({ review: { source_id: src.sourceId, path, code, resolution: text, ...extra } });
   if (hold && !FRONTMATTER_HOLD_CODES.has(hold.code)) return review(hold.code, heldElsewhere(hold), hold.meta.reason ? { reason: hold.meta.reason } : {});
-  if (!existsSync(abs)) return hold ? review(hold.code, `${path} is gone; the next gbrain sync --source ${src.sourceId} --no-pull clears its hold.`) : null;
+  if (!existsSync(abs)) return hold ? review(hold.code, `${path} is gone; the next tenxbrain sync --source ${src.sourceId} --no-pull clears its hold.`) : null;
   try { confinedRepairTarget(src.root, path, src.sourceId); } catch (error) {
     if (!(error instanceof OperationError)) throw error;
-    return hold ? review(hold.code, `${path} is a symlink, sits under one, or resolves outside the source root; gbrain never writes through one. Replace it with the real file, then preview again.`) : null;
+    return hold ? review(hold.code, `${path} is a symlink, sits under one, or resolves outside the source root; tenxbrain never writes through one. Replace it with the real file, then preview again.`) : null;
   }
   const size = lstatSync(abs).size;
   if (size > MAX_FILE_SIZE) return review('file_too_large', resolution({ code: 'file_too_large' }, path, src.sourceId));
   const bytes = readFileSync(abs);
   const content = bytes.toString('utf8');
-  if (!Buffer.from(content, 'utf8').equals(bytes)) return review(hold?.code ?? 'invalid_frontmatter', `${path} is not valid UTF-8, so gbrain will not rewrite it; re-save it as UTF-8, then preview again.`);
+  if (!Buffer.from(content, 'utf8').equals(bytes)) return review(hold?.code ?? 'invalid_frontmatter', `${path} is not valid UTF-8, so tenxbrain will not rewrite it; re-save it as UTF-8, then preview again.`);
   const sourcePath = hold?.source_path ?? path;
   const page = ctx.pages.get(sourcePath);
   if (page && 'ambiguous' in page) return review('origin_conflict', originConflictMessage(src.sourceId, sourcePath, page.ambiguous));
@@ -431,7 +431,7 @@ async function bindProposal(ctx: FileContext, path: string, hold: GitHoldRecord 
   const twins = ctx.twins.get(path);
   if (twins) {
     return { source_id: src.sourceId, path, code: 'page_identity_changed', reason: 'spelling', resolution: `${path} and ${twins.join(', ')} differ only by case and name one page, so importing one would pick a spelling, `
-      + `which frontmatter repair never does. Keep one spelling, rename or remove the others and commit, then run gbrain sync --source ${src.sourceId} --no-pull.` };
+      + `which frontmatter repair never does. Keep one spelling, rename or remove the others and commit, then run tenxbrain sync --source ${src.sourceId} --no-pull.` };
   }
   if (page && 'ambiguous' in page) return { source_id: src.sourceId, path, code: 'origin_conflict', resolution: originConflictMessage(src.sourceId, sourcePath, page.ambiguous) };
   const slug = page?.slug ?? (proposal.rename_from ? resolveSlugForPath(sourcePath) : hold?.slug ?? resolveSlugForPath(sourcePath));
@@ -440,7 +440,7 @@ async function bindProposal(ctx: FileContext, path: string, hold: GitHoldRecord 
   if (revives) return revives;
   // Wave B decision #1: the re-import compares the stored body whole, which a page stored in segments allows up to 24 MiB.
   if (proposal.reimport && snapshot && segmentedOverCeiling(snapshot.page)) {
-    const refusal = pageBodyOverCeilingError(snapshot.page, `gbrain repair frontmatter (re-import of ${path})`);
+    const refusal = pageBodyOverCeilingError(snapshot.page, `tenxbrain repair frontmatter (re-import of ${path})`);
     return { source_id: src.sourceId, path, code: refusal.code, resolution: `${refusal.message} ${refusal.suggestion}` };
   }
   const base: PageSnapshot | null = proposal.rename_from ? await engine.readPageSnapshot(proposal.rename_from.slug, { sourceId: src.sourceId, includeDeleted: true }) : snapshot;
@@ -449,7 +449,7 @@ async function bindProposal(ctx: FileContext, path: string, hold: GitHoldRecord 
   if (publication.status === 'refused') return { source_id: src.sourceId, path, code: publication.refusal.code, ...(publication.refusal.reason ? { reason: publication.refusal.reason } : {}),
     ...(publication.refusal.line !== undefined ? { line: publication.refusal.line } : {}), resolution: resolution(publication.refusal, path, src.sourceId) };
   if (publication.status === 'overlay') return { source_id: src.sourceId, path, code: 'canonical_overlay',
-    resolution: `Importing the repaired ${path} would keep page data the file does not carry (tags added outside the file, a withdrawal or sanitized text), so it is not written. Edit the file by hand to carry them (gbrain get --source ${src.sourceId} -- ${slug} shows the page), then preview again.` };
+    resolution: `Importing the repaired ${path} would keep page data the file does not carry (tags added outside the file, a withdrawal or sanitized text), so it is not written. Edit the file by hand to carry them (tenxbrain get --source ${src.sourceId} -- ${slug} shows the page), then preview again.` };
   const stored = proposal.reimport ? await materializedSnapshot(engine, snapshot) : null;
   if (stored && digest(canonicalRepairFields(stored.page, stored.tags)) === publication.digest) {
     return { source_id: src.sourceId, path, code: 'embedded_frontmatter', resolution: `The page of ${path} already matches its file; nothing to re-import.` };
@@ -463,7 +463,7 @@ async function bindProposal(ctx: FileContext, path: string, hold: GitHoldRecord 
 /**
  * LC-2 (decision E1): an import that would bring a deleted page back. A soft-deleted page at the slug would be restored,
  * and on a managed source a deletion marker at the origin (its page was purged) would come back as a new page. Either is
- * the user's decision, made through the file-drift consent step (or `gbrain restore`), never by a frontmatter repair.
+ * the user's decision, made through the file-drift consent step (or `tenxbrain restore`), never by a frontmatter repair.
  */
 async function revivesDeletedPage(ctx: FileContext,
   target: { path: string; sourcePath: string; slug: string; snapshot: PageSnapshot | null; content: string; bound: boolean }): Promise<NeedsReview | null> {
@@ -477,14 +477,14 @@ async function revivesDeletedPage(ctx: FileContext,
   // Legacy apply runs importFromFile, which writes the file's own `slug:` when it is a spelling of the path's, bound page or not.
   const slugs = [...new Set([slug, ...(target.bound ? [] : origins.flatMap(origin => [resolveSlugForPath(origin), ...ctx.deleted.get(origin) ?? []])),
     ...(target.bound && managed ? [] : declaredImportSlug(target.content, path))])];
-  const drift = (state: 'tombstone_edited' | 'purged_differs') => `gbrain sync --source ${src.sourceId} --no-pull holds the file file_drift when it differs from the deleted page, and `
-    + `${shellQuote(['gbrain', 'repair', 'file-drift', '--source', src.sourceId, '--held', '--side', 'deleted', '--state', state, '--only', path, '--prefer', 'file'])} previews `
+  const drift = (state: 'tombstone_edited' | 'purged_differs') => `tenxbrain sync --source ${src.sourceId} --no-pull holds the file file_drift when it differs from the deleted page, and `
+    + `${shellQuote(['tenxbrain', 'repair', 'file-drift', '--source', src.sourceId, '--held', '--side', 'deleted', '--state', state, '--only', path, '--prefer', 'file'])} previews `
     + `${state === 'tombstone_edited' ? 'restoring the page' : 'importing it as a new page'} (--prefer database keeps the deletion and removes the file); decide with the user.`;
   for (const candidate of slugs) {
     const found = candidate === slug ? snapshot : await engine.readPageSnapshot(candidate, { sourceId: src.sourceId, includeDeleted: true });
     if (!found?.page.deleted_at) continue;
     return { source_id: src.sourceId, path, code: 'page_deleted', resolution: `Page ${candidate} is deleted, so importing ${path} would restore it, and that is the user's decision, which frontmatter repair never makes. `
-      + `${managed ? `${drift('tombstone_edited')} ` : ''}If the user wants the page back, restore it with gbrain restore ${candidate} --source-id ${src.sourceId} --force, then preview again; to keep the deletion, remove ${path}.` };
+      + `${managed ? `${drift('tombstone_edited')} ` : ''}If the user wants the page back, restore it with tenxbrain restore ${candidate} --source-id ${src.sourceId} --force, then preview again; to keep the deletion, remove ${path}.` };
   }
   if (snapshot || !managed) return null;
   for (const origin of origins) {
@@ -561,7 +561,7 @@ export const frontmatterRepair: RepairHandler = {
     const preview = previewArgv(scope, selection, selection.include_ambiguous);
     if (opts?.apply) {
       if (!opts.expect) {
-        throw opError('invalid_params', 'gbrain repair frontmatter --apply writes only the set a preview printed.',
+        throw opError('invalid_params', 'tenxbrain repair frontmatter --apply writes only the set a preview printed.',
           `Preview first: ${shellQuote(preview)} — show the user the per-file diffs, then run the apply command it prints (with --yes --expect <preview-hash>).`);
       }
       const approved = await loadApprovedSet<ApprovedSetItem>(engine, { command: 'frontmatter', hash: opts.expect, previewCommand: shellQuote(preview),
@@ -571,8 +571,8 @@ export const frontmatterRepair: RepairHandler = {
         const named = await busySyncPath(engine, sourceId, approved.items.filter(entry => entry.source_id === sourceId));
         if (named) throw opError('sync_in_progress', named.busy.unknown !== null ? `${repairBusyMessage(named.busy, sourceId, named.path)} The repair wrote nothing.`
           : `Source ${sourceId} has an unfinished managed sync or write that still names ${named.path}, so the repair wrote nothing.`,
-          `Finish that sync first: gbrain sync --source ${sourceId} --no-pull — then preview the repair again (${shellQuote(preview)}) and approve its new hash.`,
-          { fix: { argv: ['gbrain', 'sync', '--source', sourceId, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false,
+          `Finish that sync first: tenxbrain sync --source ${sourceId} --no-pull — then preview the repair again (${shellQuote(preview)}) and approve its new hash.`,
+          { fix: { argv: ['tenxbrain', 'sync', '--source', sourceId, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false,
             why: `Finishes source ${sourceId}'s unfinished sync cursor, which would otherwise race the repair of a file it still names.` } });
       }
       const items = approved.items.map(({ selection: chosen, ...repair }, index) => item(repair, chosen, opts.expect!, index, index === approved.items.length - 1));
@@ -608,7 +608,7 @@ export const frontmatterRepair: RepairHandler = {
     if (approvedItems.length) next_actions.push({ argv: applyArgv, consent: ['destructive'], actor: 'agent', requires_exclusive: false, plan_hash: hash, preview_argv: preview,
       why: `Writes exactly the ${approvedItems.length} previewed file change(s) (${counts.safe} safe, ${counts.interpretive} interpretive) and imports them; a file that changed since this preview is skipped.`,
       user_message: `Repair the frontmatter of ${approvedItems.length} file(s) exactly as the preview showed? Each file is rewritten on disk (only the lines shown change) and imported again.`,
-      verify: { argv: ['gbrain', 'sources', 'status', ...(scope.source_ids.length === 1 ? [scope.source_ids[0]!] : []), '--json'] } });
+      verify: { argv: ['tenxbrain', 'sources', 'status', ...(scope.source_ids.length === 1 ? [scope.source_ids[0]!] : []), '--json'] } });
     if (!selection.include_ambiguous && counts.interpretive_pending) next_actions.push({ argv: previewArgv(scope, selection, true), consent: [], actor: 'agent', requires_exclusive: false,
       why: `${counts.interpretive_pending} file(s) need an interpretation (folded lines, duplicate keys, a #-leading title, a slug line, a re-import or a rename re-bind); this preview shows each exact proposal for approval and writes nothing.` });
     const details: FrontmatterPreviewDetails = { counts, samples: Object.fromEntries((['safe', 'interpretive'] as const).flatMap(cls => {

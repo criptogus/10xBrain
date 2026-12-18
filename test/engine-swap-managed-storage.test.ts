@@ -3,7 +3,7 @@
  *
  * Authoring gate (docs/TESTING.md): (1) protects a managed brain from a swap the Rust engine cannot finish: Rust never
  * holds managed storage, and the cutover writes `persistence_brain.enabled` with raw SQL Rust refuses, so the swap
- * would fail after the write fence is up. (2) Fails when `gbrain engine swap --to rust --plan` shows a plan, reads a
+ * would fail after the write fence is up. (2) Fails when `tenxbrain engine swap --to rust --plan` shows a plan, reads a
  * readiness criterion or writes anything for a brain whose `persistence_brain.enabled` is true, or when the refusal
  * loses its reason, exit code, next step or guide anchor. (3) No existing test sets managed storage on a swap. (4) No
  * seam: a real PGLite brain (Postgres too when DATABASE_URL is set) and the real command; only the shadow status
@@ -157,9 +157,9 @@ describe(`engine swap refuses a brain that uses managed storage (${kind})`, () =
     expect(env.code).toBe('engine_swap_refused');
     expect(env.reason).toBe('managed_storage');
     expect(env.class).toBe('consent');
-    expect(env.docs).toBe('https://github.com/garrytan/gbrain/blob/master/docs/guides/engine-swap.md#managed_storage');
+    expect(env.docs).toBe('https://github.com/garrytan/tenxbrain/blob/master/docs/guides/engine-swap.md#managed_storage');
     expect(env.fix.next).toBe('ask_user');
-    expect(env.fix.verify.argv).toEqual(['gbrain', 'engine', 'swap', '--to', 'rust', '--plan', '--json']);
+    expect(env.fix.verify.argv).toEqual(['tenxbrain', 'engine', 'swap', '--to', 'rust', '--plan', '--json']);
     expect(String(env.fix.user_message)).toContain('managed storage');
     expect(String(env.detail)).toContain('The current engine keeps authority; nothing was written.');
     expect(await persistenceSnapshot(engine)).toBe(before);
@@ -183,7 +183,7 @@ describe(`engine swap refuses a brain that uses managed storage (${kind})`, () =
     expect(run.code).toBe(3);
     expect(run.stdout).toBe('');
     expect(run.error).toContain('Error [engine_swap_refused]: The swap is refused: this brain uses managed storage');
-    expect(run.error).toContain('Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/engine-swap.md#managed_storage');
+    expect(run.error).toContain('Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/engine-swap.md#managed_storage');
   });
 
   test('an unmanaged brain still gets its plan', async () => {
@@ -215,9 +215,9 @@ describe(`engine swap refuses a brain that uses managed storage (${kind})`, () =
     expect(env.code).toBe('engine_swap_refused');
     expect(env.reason).toBe('evidence_epoch_changed');
     expect(env.class).toBe('retryable');
-    expect(env.docs).toBe('https://github.com/garrytan/gbrain/blob/master/docs/guides/engine-swap.md#evidence_epoch_changed');
+    expect(env.docs).toBe('https://github.com/garrytan/tenxbrain/blob/master/docs/guides/engine-swap.md#evidence_epoch_changed');
     expect(env.fix.next).toBe('run');
-    expect(env.fix.argv).toEqual(['gbrain', 'engine', 'swap', '--to', 'rust', '--plan', '--json']);
+    expect(env.fix.argv).toEqual(['tenxbrain', 'engine', 'swap', '--to', 'rust', '--plan', '--json']);
     expect(String(env.detail)).toContain('epoch before: e1; epoch after: e2');
     expect(await persistenceSnapshot(engine)).toBe(before);
   });

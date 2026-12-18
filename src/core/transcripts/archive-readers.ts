@@ -3,9 +3,9 @@
  *
  * One reader per harness root from harnessRoots() (Claude Code, Codex, OpenClaw files including the archived
  * .jsonl.reset.* / .jsonl.deleted.* variants, Hermes, Grok), parsed by the existing adapters, plus the OpenClaw
- * Gateway reader when the openclaw CLI is on PATH (or GBRAIN_OPENCLAW_GATEWAY_URL names a Gateway). A harness with
+ * Gateway reader when the openclaw CLI is on PATH (or TENX_OPENCLAW_GATEWAY_URL names a Gateway). A harness with
  * nothing on this machine is an informational line, never an error. Consumer chat apps have no local store: their
- * history arrives through gbrain connectors or an export.
+ * history arrives through tenxbrain connectors or an export.
  */
 
 import { existsSync, lstatSync } from 'node:fs';
@@ -19,7 +19,7 @@ import { effectiveArchiveMaxBytes, isSqliteTranscriptFormat } from './byte-cap.t
 import type { HermesSnapshotPool } from './hermes-snapshot.ts';
 import type { ParsedSession, ParseSessionsOpts, TranscriptFormat, TranscriptMessage } from './types.ts';
 
-const NO_SESSIONS = (harness: string) => 'no readable sessions for ' + harness + '; use gbrain connectors or an export with gbrain transcripts ingest';
+const NO_SESSIONS = (harness: string) => 'no readable sessions for ' + harness + '; use tenxbrain connectors or an export with tenxbrain transcripts ingest';
 
 export function fileReader(root: HarnessRoot): ArchiveReader {
   const present = existsSync(root.root);
@@ -167,7 +167,7 @@ export async function loadSession(
 export function fileArchiveReaders(roots?: HarnessRoot[]): ArchiveReader[] {
   const readers = harnessRoots(roots).map(fileReader);
   const bun = (globalThis as { Bun?: { which?: (bin: string) => string | null } }).Bun;
-  const gateway = !!process.env.GBRAIN_OPENCLAW_GATEWAY_URL || !!bun?.which?.('openclaw');
+  const gateway = !!process.env.TENX_OPENCLAW_GATEWAY_URL || !!bun?.which?.('openclaw');
   readers.push(gateway ? openclawGatewayReader() : {
     harness: 'openclaw', name: 'openclaw-gateway', list: async () => [],
     unavailable: 'no OpenClaw Gateway on this machine (openclaw is not on PATH); OpenClaw conversations come only from its session files',

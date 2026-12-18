@@ -8,7 +8,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { readClientGrant, rescopeClientGrant, resolveGrantProfile } from '../src/core/grants/service.ts';
 import { parseClientRescopeArgs, splitRescopeTarget } from '../src/core/grants/cli.ts';
@@ -21,14 +21,14 @@ import { categorizeCheck } from '../src/core/doctor-categories.ts';
 import { cliRenderContext, deriveNext, type Action } from '../src/core/agent-output.ts';
 
 let engine: PGLiteEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 const cfg = { engine: 'pglite' } as any;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 }, 60_000);
 afterAll(async () => { await engine?.disconnect(); }, 15_000);
 beforeEach(async () => {
@@ -84,7 +84,7 @@ describe('grant_new_ops_available', () => {
     const snapshot = (await readClientGrant(engine, clientId)).allowedOperations!;
     const [f] = grants((await checkGrantNewOps(engine, { cfg })).details);
     const list = [...snapshot, 'put_pages'].sort().join(',');
-    expect(f.preview_argv).toEqual(['gbrain', 'auth', 'rescope', '--client', clientId, '--operations', list, '--surface', 'full', '--dry-run']);
+    expect(f.preview_argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', clientId, '--operations', list, '--surface', 'full', '--dry-run']);
     expect(f.argv).toEqual(f.preview_argv.slice(0, -1));
     const target = splitRescopeTarget(f.preview_argv.slice(3));
     expect(target).toMatchObject({ kind: 'client', clientId });
@@ -101,8 +101,8 @@ describe('grant_new_ops_available', () => {
     const found = grants((await checkGrantNewOps(engine, { cfg })).details);
     const token = found.find(f => f.kind === 'legacy_token')!;
     const client = found.find(f => f.id === clientId)!;
-    expect(token.preview_argv).toEqual(['gbrain', 'auth', 'rescope', '--token', 'old-token', '--refresh-operations', '--add', 'put_pages', '--dry-run']);
-    expect(token.argv).toEqual(['gbrain', 'auth', 'rescope', '--token', 'old-token', '--refresh-operations', '--add', 'put_pages']);
+    expect(token.preview_argv).toEqual(['tenxbrain', 'auth', 'rescope', '--token', 'old-token', '--refresh-operations', '--add', 'put_pages', '--dry-run']);
+    expect(token.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--token', 'old-token', '--refresh-operations', '--add', 'put_pages']);
     expect(token.argv).not.toContain('--client');
     expect(client.argv).not.toContain('--refresh-operations');
     expect(token.blockers).toEqual([{ blocker: 'operation_snapshot', excluded_count: 1 }]);
@@ -117,7 +117,7 @@ describe('grant_new_ops_available', () => {
     const first = await mintLegacyToken(engine, { name: 'twin-token', scopes: ['read', 'write'], takesHolders: ['world'], allowedOperations: ops });
     await mintLegacyToken(engine, { name: 'twin-token', scopes: ['read', 'write'], takesHolders: ['world'], allowedOperations: ops });
     const found = grants((await checkGrantNewOps(engine, { cfg })).details);
-    expect(found.find(f => f.id === first.id)!.preview_argv).toEqual(['gbrain', 'auth', 'rescope', '--id', first.id, '--refresh-operations', '--add', 'put_pages', '--dry-run']);
+    expect(found.find(f => f.id === first.id)!.preview_argv).toEqual(['tenxbrain', 'auth', 'rescope', '--id', first.id, '--refresh-operations', '--add', 'put_pages', '--dry-run']);
   });
 
   test('the fix asks the user, previews first, and never defaults to --operations all', async () => {
@@ -129,7 +129,7 @@ describe('grant_new_ops_available', () => {
     expect(fix.argv).not.toContain('all');
     expect(fix.preview_argv).not.toContain('all');
     const [f] = grants(check.details);
-    expect(f.all_operations_argv).toEqual(['gbrain', 'auth', 'rescope', '--client', f.id, '--operations', 'all', '--surface', 'full', '--dry-run']);
+    expect(f.all_operations_argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', f.id, '--operations', 'all', '--surface', 'full', '--dry-run']);
     expect(fix.user_message).toContain('including ones later upgrades add');
     expect(check.message).toContain('not the default repair');
   });

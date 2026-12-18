@@ -17,7 +17,7 @@
  * (src/core/op-checkpoint.ts). The stall watchdog runs on real timers with a
  * 1s budget and is observed through its stderr line.
  *
- * Serial: spawns git, mutates GBRAIN_SYNC_* env, drives the process-cleanup
+ * Serial: spawns git, mutates TENX_SYNC_* env, drives the process-cleanup
  * SIGTERM handler, and shares one on-disk PGLite brain.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
@@ -33,9 +33,9 @@ import { performSync } from '../src/commands/sync.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 
 const ENV_KEYS = [
-  'GBRAIN_SYNC_STALL_ABORT_SECONDS',
-  'GBRAIN_SYNC_CHECKPOINT_EVERY',
-  'GBRAIN_SYNC_CHECKPOINT_SECONDS',
+  'TENX_SYNC_STALL_ABORT_SECONDS',
+  'TENX_SYNC_CHECKPOINT_EVERY',
+  'TENX_SYNC_CHECKPOINT_SECONDS',
 ] as const;
 
 let brainDir: string;
@@ -126,7 +126,7 @@ function watchStderr(pattern: RegExp): { seen: Promise<void>; lines: string[]; r
 
 describe('SyncRun controlled-order interleavings (W4 sync, A17)', () => {
   beforeAll(async () => {
-    brainDir = mkdtempSync(join(tmpdir(), 'gbrain-syncrun-order-'));
+    brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-syncrun-order-'));
     engine = await openEngine(true);
   }, 120_000);
 
@@ -138,7 +138,7 @@ describe('SyncRun controlled-order interleavings (W4 sync, A17)', () => {
   let c0: string;
   beforeEach(async () => {
     await resetPgliteState(engine);
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-syncrun-repo-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-syncrun-repo-'));
     execSync('git init -q', { cwd: repoPath });
     git('config user.email "test@example.com"');
     git('config user.name "Test"');
@@ -146,7 +146,7 @@ describe('SyncRun controlled-order interleavings (W4 sync, A17)', () => {
     const first = await performSync(engine, { repoPath, full: true, noPull: true, noEmbed: true });
     expect(first.status).toBe('first_sync');
     c0 = (await bookmark())!;
-    process.env.GBRAIN_SYNC_CHECKPOINT_EVERY = '1';
+    process.env.TENX_SYNC_CHECKPOINT_EVERY = '1';
   }, 60_000);
 
   afterEach(() => {
@@ -155,7 +155,7 @@ describe('SyncRun controlled-order interleavings (W4 sync, A17)', () => {
   });
 
   test('watchdog fires while an import is in flight: the file completes, partial stall_timeout, banked work survives restart', async () => {
-    process.env.GBRAIN_SYNC_STALL_ABORT_SECONDS = '1';
+    process.env.TENX_SYNC_STALL_ABORT_SECONDS = '1';
     const c1 = commitPages(['a', 'b', 'c'], 'three');
     const { gate, imported, restore } = latchImport(engine, 2);
     const stderr = watchStderr(/no import progress for 1s — aborting \(stall watchdog\)/);
@@ -177,7 +177,7 @@ describe('SyncRun controlled-order interleavings (W4 sync, A17)', () => {
     expect((await banked(c0)).length).toBe(2);
     expect(await pinned(c0)).toEqual([c1]);
 
-    delete process.env.GBRAIN_SYNC_STALL_ABORT_SECONDS;
+    delete process.env.TENX_SYNC_STALL_ABORT_SECONDS;
     const resumed = await countImports(() => performSync(engine, { repoPath, noPull: true, noEmbed: true }));
     expect(resumed.value.status).toBe('synced');
     expect(resumed.imports.length).toBe(1); // only the unbanked file re-enters the drain
@@ -187,7 +187,7 @@ describe('SyncRun controlled-order interleavings (W4 sync, A17)', () => {
   }, 60_000);
 
   test('the in-flight import completes before the watchdog budget: progress resets and the run converges', async () => {
-    process.env.GBRAIN_SYNC_STALL_ABORT_SECONDS = '1';
+    process.env.TENX_SYNC_STALL_ABORT_SECONDS = '1';
     const c1 = commitPages(['a', 'b', 'c'], 'three');
     const { gate, restore } = latchImport(engine, 2);
     const stderr = watchStderr(/stall watchdog/);
@@ -260,7 +260,7 @@ describe('SyncRun controlled-order interleavings (W4 sync, A17)', () => {
   }, 60_000);
 
   test('watchdog fires during a checkpoint write: the write lands, the banked count matches the durable rows', async () => {
-    process.env.GBRAIN_SYNC_STALL_ABORT_SECONDS = '1';
+    process.env.TENX_SYNC_STALL_ABORT_SECONDS = '1';
     const c1 = commitPages(['a', 'b', 'c'], 'three');
     const orig = engine.executeRawDirect;
     let release!: () => void;
@@ -295,8 +295,8 @@ describe('SyncRun controlled-order interleavings (W4 sync, A17)', () => {
   }, 60_000);
 
   test('SIGTERM cleanup banks the unflushed delta while an import is in flight', async () => {
-    process.env.GBRAIN_SYNC_CHECKPOINT_EVERY = '1000'; // only the first-file flush fires on its own
-    process.env.GBRAIN_SYNC_CHECKPOINT_SECONDS = '3600';
+    process.env.TENX_SYNC_CHECKPOINT_EVERY = '1000'; // only the first-file flush fires on its own
+    process.env.TENX_SYNC_CHECKPOINT_SECONDS = '3600';
     const c1 = commitPages(['a', 'b', 'c', 'd'], 'four');
     const ac = new AbortController();
     const { gate, restore } = latchImport(engine, 4);
@@ -327,8 +327,8 @@ describe('SyncRun controlled-order interleavings (W4 sync, A17)', () => {
     await restart();
     expect(await bookmark()).toBe(c0);
     expect(await pinned(c0)).toEqual([c1]);
-    delete process.env.GBRAIN_SYNC_CHECKPOINT_EVERY;
-    delete process.env.GBRAIN_SYNC_CHECKPOINT_SECONDS;
+    delete process.env.TENX_SYNC_CHECKPOINT_EVERY;
+    delete process.env.TENX_SYNC_CHECKPOINT_SECONDS;
     const resumed = await countImports(() => performSync(engine, { repoPath, noPull: true, noEmbed: true }));
     expect(resumed.value.status).toBe('synced');
     expect(resumed.imports).toEqual([]); // partial() banked the last file too

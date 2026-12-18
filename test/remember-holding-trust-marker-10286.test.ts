@@ -30,7 +30,7 @@ for (const kind of testBackends()) {
 
     test('a first remember with no entity leaves provenance drift clean', async () => {
       expect((await scanProvenanceDrift(engine, 'default')).marker_missing).toBe(0);
-      const res = await dispatchToolCall(engine, 'remember', { fact: 'gbrain install check', provenance: 'install-check' }, { remote: false });
+      const res = await dispatchToolCall(engine, 'remember', { fact: 'tenxbrain install check', provenance: 'install-check' }, { remote: false });
       expect(res.isError).not.toBe(true);
       const [stored] = await engine.executeRaw<{ tier: string; marker: string | null }>(
         "SELECT trust_tier AS tier, frontmatter->>'trust_tier' AS marker FROM pages WHERE source_id = 'default' AND slug = $1", [UNATTRIBUTED_MEMORY_SLUG]);

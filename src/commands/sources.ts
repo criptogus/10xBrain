@@ -1,5 +1,5 @@
 /**
- * gbrain sources — manage multi-source brain configuration (v0.18.0).
+ * tenxbrain sources — manage multi-source brain configuration (v0.18.0).
  *
  * A source is a logical brain-within-the-DB: wiki, gstack, yc-media, etc.
  * Every page/file/ingest_log row is scoped to a sources(id) row. Slugs
@@ -7,24 +7,24 @@
  * full story.
  *
  * Subcommands:
- *   gbrain sources add <id> --path <path> [--name <display>] [--federated|--no-federated] [--force]
+ *   tenxbrain sources add <id> --path <path> [--name <display>] [--federated|--no-federated] [--force]
  *                               --path must be a git-initialized repo (files committed,
  *                               not just present) — #2707. --force skips the check.
- *   gbrain sources list [--json]
- *   gbrain sources remove <id> [--yes] [--dry-run] [--keep-storage]
- *   gbrain sources rename <id> <new-name>
- *   gbrain sources default <id>
- *   gbrain sources attach <id>   — write .gbrain-source in CWD
- *   gbrain sources detach        — remove .gbrain-source from CWD
- *   gbrain sources federate <id>   — sources.config.federated = true
- *   gbrain sources unfederate <id> — sources.config.federated = false
- *   gbrain sources mirror-readonly|mirror-writable <id> — sources.config.mirror_read_only (#5409)
- *   gbrain sources refresh <id> — drained worktree-wide ff-only refresh on a managed brain (F0)
- *   gbrain sources git-reconcile [<id>...] — idempotent publish/fast-forward of every source checkout (sources-git-reconcile.ts)
- *   gbrain sources git-gap <id> — read-only census of the database against the commit at HEAD (sources-git-gap.ts)
- *   gbrain sources reindex <id> --from-git — a strict source's re-derive from Git, preview then apply (sources-reindex.ts)
- *   gbrain sources canonical <id> --to git|mixed — convert a source to git-canonical or back, preview then apply (sources-canonical.ts)
- *   gbrain sources push [<id>|--path <dir>] — scan-gated add→commit→pull→push
+ *   tenxbrain sources list [--json]
+ *   tenxbrain sources remove <id> [--yes] [--dry-run] [--keep-storage]
+ *   tenxbrain sources rename <id> <new-name>
+ *   tenxbrain sources default <id>
+ *   tenxbrain sources attach <id>   — write .tenxbrain-source in CWD
+ *   tenxbrain sources detach        — remove .tenxbrain-source from CWD
+ *   tenxbrain sources federate <id>   — sources.config.federated = true
+ *   tenxbrain sources unfederate <id> — sources.config.federated = false
+ *   tenxbrain sources mirror-readonly|mirror-writable <id> — sources.config.mirror_read_only (#5409)
+ *   tenxbrain sources refresh <id> — drained worktree-wide ff-only refresh on a managed brain (F0)
+ *   tenxbrain sources git-reconcile [<id>...] — idempotent publish/fast-forward of every source checkout (sources-git-reconcile.ts)
+ *   tenxbrain sources git-gap <id> — read-only census of the database against the commit at HEAD (sources-git-gap.ts)
+ *   tenxbrain sources reindex <id> --from-git — a strict source's re-derive from Git, preview then apply (sources-reindex.ts)
+ *   tenxbrain sources canonical <id> --to git|mixed — convert a source to git-canonical or back, preview then apply (sources-canonical.ts)
+ *   tenxbrain sources push [<id>|--path <dir>] — scan-gated add→commit→pull→push
  *                               (agent-bootstrap; core in src/core/workspace-push.ts)
  *
  * NOT in scope for Step 6 (deferred per plan):
@@ -91,8 +91,8 @@ function validateSourceId(id: string): void {
     throw opError(
       'invalid_params',
       `Invalid source id "${id}". Must be 1-32 lowercase alnum chars with optional interior hyphens (e.g. "wiki", "yc-media").`,
-      'Use 1-32 lowercase letters, digits and interior hyphens, for example: gbrain sources attach wiki. gbrain sources list shows the existing ids.',
-      { fix: { argv: ['gbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the existing source ids to attach to.' } },
+      'Use 1-32 lowercase letters, digits and interior hyphens, for example: tenxbrain sources attach wiki. tenxbrain sources list shows the existing ids.',
+      { fix: { argv: ['tenxbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the existing source ids to attach to.' } },
     );
   }
 }
@@ -154,17 +154,17 @@ async function runAdd(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   if (!id) {
     console.error(
-      'Usage: gbrain sources add <id> [--path <path> | --url <https-url> | --kind github|google|meetings|slack|imessage|apple-contacts|published-works] ' +
+      'Usage: tenxbrain sources add <id> [--path <path> | --url <https-url> | --kind github|google|meetings|slack|imessage|apple-contacts|published-works] ' +
         '[--name <display>] [--federated|--no-federated] [--clone-dir <path>] [--force] [--json]\n' +
         '       github kind: [--token-env <env>] [--scope auto|repos] ' +
         '[--repos owner/name,...] [--dir <path>] ' +
         '[--app-id <n> --app-pem <path>] [--app-install <n>]\n' +
         '       google kind: --account <email> [--services gmail,calendar,contacts] ' +
-        '[--history-days <n>] [--future-days <n>] [--loops-exclude-labels <a,b>] [--contacts-dir <dir>] [--calendar-id <id>] [--dir <path>]   (connect first: gbrain google connect)\n' +
+        '[--history-days <n>] [--future-days <n>] [--loops-exclude-labels <a,b>] [--contacts-dir <dir>] [--calendar-id <id>] [--dir <path>]   (connect first: tenxbrain google connect)\n' +
         '                    [--access vault|command|env] [--token-command "<cmd>"] [--token-env <VAR>]   (non-vault Google access: gog/gcloud/gateway)\n' +
-        '                    [--access gbrainio] [--gbrainio-command <path>]   (Gmail read through a gbrain.io terminal)\n' +
+        '                    [--access tenxbrainio] [--tenxbrainio-command <path>]   (Gmail read through a tenxbrain.io terminal)\n' +
         '                    [--private-senders-file <path>]   (threads with these addresses or @domains become owner-only pages)\n' +
-        '                    [--ingest-tiers | --no-ingest-tiers]   (sort Gmail threads into tiers before import; default on for gbrainio only)\n' +
+        '                    [--ingest-tiers | --no-ingest-tiers]   (sort Gmail threads into tiers before import; default on for tenxbrainio only)\n' +
         '       apple-contacts kind: --helper-host <host> --token-file <0600 json> [--helper-port <port>] [--proxy socks5h://host:port] [--contacts-dir <dir>] [--record git|database] [--dir <path>]\n' +
         '       published-works kind: [--owner-slug <slug>] [--youtube-channel <X> | --youtube-playlist <X> | --podcast-feed <X> | --blog-feed <X>] [--ownership solo|shared|third_party] [--role host|author|guest] [--record git|database] [--dir <path>]',
     );
@@ -302,7 +302,7 @@ async function runAdd(engine: BrainEngine, args: string[]): Promise<void> {
   if (gKind && !gAccount) {
     console.error(
       'Error: --kind google requires --account <email> (a connected Google account).\n' +
-        'Connect one first: gbrain google connect',
+        'Connect one first: tenxbrain google connect',
     );
     process.exit(2);
   }
@@ -399,10 +399,10 @@ async function runAdd(engine: BrainEngine, args: string[]): Promise<void> {
       ? {
           google: {
             account: gAccount!,
-            services: gAccess === 'gbrainio' ? ['gmail'] : gServices,
+            services: gAccess === 'tenxbrainio' ? ['gmail'] : gServices,
             ...gTuning,
             dir: ghDir ?? defaultCloneDir(`${id}-google`),
-            access: (gAccess ?? 'vault') as 'vault' | 'command' | 'env' | 'gbrainio',
+            access: (gAccess ?? 'vault') as 'vault' | 'command' | 'env' | 'tenxbrainio',
             tokenCommand: gTokenCommand,
             tokenEnv: gTokenEnv,
           },
@@ -441,42 +441,42 @@ async function runAdd(engine: BrainEngine, args: string[]): Promise<void> {
       if (duplicateImport.length > 0) say(dupMod.formatDuplicateImportWarning(id, duplicateImport));
     } catch (err) {
       (await import('../core/engine-capability-refusal.ts')).rethrowCapabilityRefusal(err);
-      console.error(`[gbrain] Warning: could not check for prior duplicate imports: ${err instanceof Error ? err.message : String(err)}`);
+      console.error(`[tenxbrain] Warning: could not check for prior duplicate imports: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   const next = !fed && federated === null ? await noGrantFloorNext(engine, id).catch(() => null) : null;
   if (next) say(`  next: ${next.command} — ${next.why}`);
   if (ghKind || gKind) {
-    say(`  sync: run \`gbrain sync --source ${id}\` once; after its first sync, autopilot keeps it synced on the autopilot interval.`);
+    say(`  sync: run \`tenxbrain sync --source ${id}\` once; after its first sync, autopilot keeps it synced on the autopilot interval.`);
   }
 
   // v0.42.44 — auto-harden managed clones for git durability the moment a brain
   // repo is added with a PAT. Best-effort: NEVER fail `add` if hardening fails.
-  // Only managed clones (gbrain owns the working tree); --path repos are unowned.
+  // Only managed clones (tenxbrain owns the working tree); --path repos are unowned.
   if (finalRemoteUrl && created.local_path && !noHarden) {
     try {
       const { hardenBrainRepo, acceptPat } = await import('../core/brain-repo-durability.ts');
       const pat = acceptPat({ patFile });
-      for (const w of pat?.warnings ?? []) console.error(`[gbrain] ${w}`);
+      for (const w of pat?.warnings ?? []) console.error(`[tenxbrain] ${w}`);
       if (!pat) {
-        console.error('[gbrain] No PAT provided (--pat-file or GBRAIN_GITHUB_PAT) — skipping durability hardening.');
-        console.error(`         Run \`gbrain sources harden ${id} --pat-file <p>\` later to enable auto-push.`);
+        console.error('[tenxbrain] No PAT provided (--pat-file or TENX_GITHUB_PAT) — skipping durability hardening.');
+        console.error(`         Run \`tenxbrain sources harden ${id} --pat-file <p>\` later to enable auto-push.`);
       } else {
-        console.error('[gbrain] Hardening brain repo for durability…');
+        console.error('[tenxbrain] Hardening brain repo for durability…');
         const report = await hardenBrainRepo({
           repoPath: created.local_path, sourceId: id, pat: pat.token,
           logger: (l) => console.error(`  ${l}`),
         });
         if (report.needs_attention.length) {
-          console.error('[gbrain] Durability hardened with warnings:');
+          console.error('[tenxbrain] Durability hardened with warnings:');
           for (const n of report.needs_attention) console.error(`  - ${n}`);
         } else {
-          console.error('[gbrain] Durability hardened ✓');
+          console.error('[tenxbrain] Durability hardened ✓');
         }
       }
     } catch (e) {
-      console.error(`[gbrain] Durability hardening skipped (non-fatal): ${(e as Error).message}`);
-      console.error(`         Run \`gbrain sources harden ${id}\` to retry.`);
+      console.error(`[tenxbrain] Durability hardening skipped (non-fatal): ${(e as Error).message}`);
+      console.error(`         Run \`tenxbrain sources harden ${id}\` to retry.`);
     }
   }
   if (json) console.log(JSON.stringify({ id, name: created.name, local_path: created.local_path, remote_url: finalRemoteUrl ?? null, federated: fed, ...(next ? { next } : {}), ...(notices ? { notices } : {}), ...(duplicateImport.length ? { duplicate_import: duplicateImport } : {}) }));
@@ -523,7 +523,7 @@ async function maybeAnnounceBrainPack(engine: BrainEngine, created: OpsSourceRow
       activeSchemaPack = null;
     }
 
-    const noNagFlag = process.env.GBRAIN_NO_SKILL_NAG === '1';
+    const noNagFlag = process.env.TENX_NO_SKILL_NAG === '1';
     const brainId = deriveBrainId(created, localPath);
     const key = { brain_id: brainId, source_id: created.id, pack_name: manifest.name };
     const nagState = loadNagState();
@@ -583,7 +583,7 @@ function deriveBrainId(created: OpsSourceRow, localPath: string): string {
 
 // ── Subcommand: push (agent-bootstrap D6/G6/G8/G14) ─────────
 //
-// `gbrain sources push [<id>|--path <dir>]` — scan-gated add→commit→pull→push
+// `tenxbrain sources push [<id>|--path <dir>]` — scan-gated add→commit→pull→push
 // of a workspace repo. The heavy lifting (single-flight lock, deny-glob
 // backstop, secret scan, commit-first-then-pull ordering, remote-privacy
 // refusal, push-status.json) lives in src/core/workspace-push.ts; this
@@ -616,7 +616,7 @@ async function runPush(engine: BrainEngine, args: string[]): Promise<void> {
   }
 
   if ((!id && !path) || (id && path) || (scanTimeout !== undefined && !/^[1-9]\d{0,5}$/.test(scanTimeout))) {
-    console.error('Usage: gbrain sources push [<id> | --path <dir>] [--branch <b>] [--message <m>] [--allow-unverified-remote] [--scan-timeout <seconds>] [--json]');
+    console.error('Usage: tenxbrain sources push [<id> | --path <dir>] [--branch <b>] [--message <m>] [--allow-unverified-remote] [--scan-timeout <seconds>] [--json]');
     process.exit(2);
   }
 
@@ -645,7 +645,7 @@ async function runPush(engine: BrainEngine, args: string[]): Promise<void> {
     commitMessage: message,
     allowUnverifiedRemote: allowUnverified,
     ...(scanTimeout ? { scanTimeoutMs: Number(scanTimeout) * 1000 } : {}),
-    logger: (l) => console.error(`[gbrain] ${l}`),
+    logger: (l) => console.error(`[tenxbrain] ${l}`),
   });
 
   if (json) console.log(JSON.stringify(res, null, 2));
@@ -766,7 +766,7 @@ async function runList(engine: BrainEngine, args: string[]): Promise<void> {
 async function runRemove(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   if (!id) {
-    console.error('Usage: gbrain sources remove <id> [--yes] [--confirm-destructive] [--dry-run] [--keep-storage]');
+    console.error('Usage: tenxbrain sources remove <id> [--yes] [--confirm-destructive] [--dry-run] [--keep-storage]');
     process.exit(2);
   }
   const yes = args.includes('--yes');
@@ -792,7 +792,7 @@ async function runRemove(engine: BrainEngine, args: string[]): Promise<void> {
     console.log(formatImpact(impact));
     if (appleContacts) console.log(`  ${await (await import('../core/apple-contacts/person-facts.ts')).countPersonFacts(engine, id)} company, job title and group row(s) on person pages are retired first.`);
     const ownedFiles = await (await import('../core/owned-folder/remove.ts')).previewOwnedRemoval(engine, id);
-    if (ownedFiles) console.log(`  ${ownedFiles} chat-day file(s) in .gbrain-owned/${id}/ ${keepStorage ? 'stay (--keep-storage)' : 'are removed in one commit; the remote history still holds what was pushed'}.`);
+    if (ownedFiles) console.log(`  ${ownedFiles} chat-day file(s) in .tenxbrain-owned/${id}/ ${keepStorage ? 'stay (--keep-storage)' : 'are removed in one commit; the remote history still holds what was pushed'}.`);
 
     if (dryRun) {
       console.log('(dry-run; no side effects)');
@@ -866,8 +866,8 @@ async function runRemove(engine: BrainEngine, args: string[]): Promise<void> {
     await unhardenBrainRepo({ repoPath: src.local_path ?? '', sourceId: id, logger: (l) => console.error(l) });
   } catch (e) {
     console.error(
-      `[gbrain] source row "${id}" is deleted, but durability teardown failed (non-fatal): ${(e as Error).message}. ` +
-      `Residue may remain${src.local_path ? ` at ${src.local_path}` : ''} (git hardening / cron entry / stored credential) — \`gbrain doctor\` surfaces it.`,
+      `[tenxbrain] source row "${id}" is deleted, but durability teardown failed (non-fatal): ${(e as Error).message}. ` +
+      `Residue may remain${src.local_path ? ` at ${src.local_path}` : ''} (git hardening / cron entry / stored credential) — \`tenxbrain doctor\` surfaces it.`,
     );
   }
 }
@@ -876,7 +876,7 @@ async function runRemove(engine: BrainEngine, args: string[]): Promise<void> {
 
 // ── Subcommand: set-cr-mode (v0.40.3.0 — D5) ────────────────
 //
-// `gbrain sources set-cr-mode <id> <none|title|per_chunk_synopsis>`
+// `tenxbrain sources set-cr-mode <id> <none|title|per_chunk_synopsis>`
 // writes sources.contextual_retrieval_mode for the per-source override
 // resolver. Empty value / "unset" / "default" clears the column (NULL
 // falls through to the global mode).
@@ -898,7 +898,7 @@ export async function runSetCrMode(engine: BrainEngine, args: string[]): Promise
   const mode = args[1];
 
   if (!id || !mode) {
-    console.error('Usage: gbrain sources set-cr-mode <id> <none|title|per_chunk_synopsis>');
+    console.error('Usage: tenxbrain sources set-cr-mode <id> <none|title|per_chunk_synopsis>');
     console.error('  Pass "unset" or "default" to clear the override (NULL falls through).');
     process.exit(2);
   }
@@ -923,7 +923,7 @@ export async function runSetCrMode(engine: BrainEngine, args: string[]): Promise
   );
   if (exists.length === 0) {
     console.error(`Error: source "${id}" not found.`);
-    console.error(`  Run 'gbrain sources list' to see registered sources.`);
+    console.error(`  Run 'tenxbrain sources list' to see registered sources.`);
     process.exit(4);
   }
 
@@ -943,7 +943,7 @@ export async function runSetCrMode(engine: BrainEngine, args: string[]): Promise
 async function runArchive(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   if (!id) {
-    console.error('Usage: gbrain sources archive <id>');
+    console.error('Usage: tenxbrain sources archive <id>');
     process.exit(2);
   }
 
@@ -971,7 +971,7 @@ async function runArchive(engine: BrainEngine, args: string[]): Promise<void> {
     );
     if (rows[0]?.archived) {
       console.log(`Source "${id}" is already archived — nothing to do.`);
-      console.log(`  'gbrain sources archived' shows its purge expiry; 'gbrain sources restore ${id}' un-archives it.`);
+      console.log(`  'tenxbrain sources archived' shows its purge expiry; 'tenxbrain sources restore ${id}' un-archives it.`);
       return;
     }
     console.error(`Failed to archive source "${id}".`);
@@ -987,7 +987,7 @@ async function runRestore(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   const noFederate = args.includes('--no-federate');
   if (!id) {
-    console.error('Usage: gbrain sources restore <id> [--no-federate]');
+    console.error('Usage: tenxbrain sources restore <id> [--no-federate]');
     process.exit(2);
   }
 
@@ -1004,7 +1004,7 @@ async function runRestore(engine: BrainEngine, args: string[]): Promise<void> {
   if (exposed) console.error(exposure.pagesExposedLines(id, exposed).join('\n'));
 
   // T4 (eng-review): if the source has a remote_url AND its clone dir was
-  // autopurged (e.g. operator rm -rf'd $GBRAIN_HOME/clones/), re-clone
+  // autopurged (e.g. operator rm -rf'd $TENX_HOME/clones/), re-clone
   // before declaring restore success. Without this, restore returns green
   // but the source is unsyncable until a later sync path discovers the gap.
   try {
@@ -1014,16 +1014,16 @@ async function runRestore(engine: BrainEngine, args: string[]): Promise<void> {
     }
   } catch (e) {
     if (e instanceof SourceOpError && e.code === 'unmanaged_path') {
-      // #1881: local_path is the user's own working tree, not a clone gbrain
-      // created. gbrain won't re-clone over it, and `gbrain sync` will refuse it
+      // #1881: local_path is the user's own working tree, not a clone tenxbrain
+      // created. tenxbrain won't re-clone over it, and `tenxbrain sync` will refuse it
       // too — so the generic "missing clone, try sync to recover" guidance below
       // would be actively misleading. Surface the real situation instead.
       console.error(`  WARN: ${e.message}`);
-      console.error(`  The DB row is restored; gbrain syncs this path read-only.`);
+      console.error(`  The DB row is restored; tenxbrain syncs this path read-only.`);
     } else if (e instanceof SourceOpError) {
       console.error(`  WARN: could not re-clone: ${e.message}`);
       console.error(`  The DB row is restored but the on-disk clone is missing.`);
-      console.error(`  Try \`gbrain sync --source ${id}\` to recover, or remove + re-add.`);
+      console.error(`  Try \`tenxbrain sync --source ${id}\` to recover, or remove + re-add.`);
     } else {
       throw e;
     }
@@ -1098,7 +1098,7 @@ async function runListArchived(engine: BrainEngine, args: string[]): Promise<voi
   console.log('───────────────────────────────');
   for (const a of archived) {
     const hours = Math.max(0, Math.round((a.expiresAt.getTime() - Date.now()) / (1000 * 60 * 60)));
-    console.log(`  ${a.id.padEnd(20)}  ${String(a.pageCount).padStart(6)} pages  expires in ${hours}h  (restore: gbrain sources restore ${a.id})`);
+    console.log(`  ${a.id.padEnd(20)}  ${String(a.pageCount).padStart(6)} pages  expires in ${hours}h  (restore: tenxbrain sources restore ${a.id})`);
   }
 }
 
@@ -1108,7 +1108,7 @@ async function runRename(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   const newName = args[1];
   if (!id || !newName) {
-    console.error('Usage: gbrain sources rename <id> <new-display-name>');
+    console.error('Usage: tenxbrain sources rename <id> <new-display-name>');
     process.exit(2);
   }
   const src = await engine.getSource(id);
@@ -1125,7 +1125,7 @@ async function runRename(engine: BrainEngine, args: string[]): Promise<void> {
 async function runDefault(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   if (!id) {
-    console.error('Usage: gbrain sources default <id>');
+    console.error('Usage: tenxbrain sources default <id>');
     process.exit(2);
   }
   const src = await fetchSource(engine, id);
@@ -1144,26 +1144,26 @@ async function runDefault(engine: BrainEngine, args: string[]): Promise<void> {
 function runAttach(args: string[]): void {
   const id = args[0];
   if (!id) {
-    console.error('Usage: gbrain sources attach <id>');
+    console.error('Usage: tenxbrain sources attach <id>');
     process.exit(2);
   }
   validateSourceId(id);
   const cwd = process.cwd();
-  const dotfile = join(cwd, '.gbrain-source');
+  const dotfile = join(cwd, '.tenxbrain-source');
   writeFileSync(dotfile, id + '\n', 'utf8');
   ensureLocalGitExclude(cwd, [dotfile]);
-  console.log(`Attached ${cwd} to source "${id}" via .gbrain-source.`);
+  console.log(`Attached ${cwd} to source "${id}" via .tenxbrain-source.`);
   console.log(`Commands run from this directory (or any subdirectory) will default to this source.`);
 }
 
 function runDetach(): void {
-  const dotfile = join(process.cwd(), '.gbrain-source');
+  const dotfile = join(process.cwd(), '.tenxbrain-source');
   if (!existsSync(dotfile)) {
-    console.log(`No .gbrain-source file in ${process.cwd()}.`);
+    console.log(`No .tenxbrain-source file in ${process.cwd()}.`);
     return;
   }
   unlinkSync(dotfile);
-  console.log(`Detached ${process.cwd()} (removed .gbrain-source).`);
+  console.log(`Detached ${process.cwd()} (removed .tenxbrain-source).`);
 }
 
 // ── Subcommand: federate / unfederate ───────────────────────
@@ -1171,7 +1171,7 @@ function runDetach(): void {
 async function runFederate(engine: BrainEngine, args: string[], value: boolean): Promise<void> {
   const id = args.find(a => !a.startsWith('-')), json = args.includes('--json'), say = json ? console.error : console.log;
   if (!id) {
-    console.error(`Usage: gbrain sources ${value ? 'federate' : 'unfederate'} <id>`);
+    console.error(`Usage: tenxbrain sources ${value ? 'federate' : 'unfederate'} <id>`);
     process.exit(2);
   }
   const src = await fetchSource(engine, id);
@@ -1220,13 +1220,13 @@ async function runFederate(engine: BrainEngine, args: string[], value: boolean):
       const missing = m.total_chunks - m.embedded_chunks;
       say(`  → embed-backfill job ${sub.jobId} queued for missing ${missing} chunks.`);
     } else if (sub.status === 'cooldown') {
-      say(`  → embed-backfill skipped (cooldown). Manually trigger with: gbrain jobs submit embed-backfill --params '{"sourceId":"${id}"}'`);
+      say(`  → embed-backfill skipped (cooldown). Manually trigger with: tenxbrain jobs submit embed-backfill --params '{"sourceId":"${id}"}'`);
     } else if (sub.status === 'spend_capped') {
       say(`  → embed-backfill skipped (24h spend cap $${sub.spendCapUsd} reached for this source).`);
     } else if (sub.status === 'no_worker_surface') {
-      if (await (await import('../core/embedding-disabled.ts')).embeddingsDisabled(engine)) say('  → embed-backfill not queued: embedding is disabled on this brain (keyless by choice; keyword search works).'); else say(`  → embed-backfill not queued (${sub.engineKind} has no recognized persistent worker); run: gbrain embed --stale --source ${id}`);
+      if (await (await import('../core/embedding-disabled.ts')).embeddingsDisabled(engine)) say('  → embed-backfill not queued: embedding is disabled on this brain (keyless by choice; keyword search works).'); else say(`  → embed-backfill not queued (${sub.engineKind} has no recognized persistent worker); run: tenxbrain embed --stale --source ${id}`);
     } else if (sub.status === 'stalled') {
-      say(`  → embed-backfill not queued: the last ${sub.failures} runs failed on the same blocked pages with nothing embedded. See: gbrain doctor --only embed_backfill_stalled`);
+      say(`  → embed-backfill not queued: the last ${sub.failures} runs failed on the same blocked pages with nothing embedded. See: tenxbrain doctor --only embed_backfill_stalled`);
     } else if (sub.status === 'embedding_disabled') {
       say('  → embed-backfill not queued: embedding is disabled on this brain (keyless by choice; keyword search works).');
     } else { sub satisfies never; }
@@ -1239,7 +1239,7 @@ async function runFederate(engine: BrainEngine, args: string[], value: boolean):
 // ── v0.40 sources status (D12) ──────────────────────────────
 async function runStatus(engine: BrainEngine, rawArgs: string[]): Promise<void> {
   const { parseListingFlags } = await import('../core/bounded-listing-cli.ts');
-  const { request, rest: args } = parseListingFlags(rawArgs.filter(arg => arg !== '--holds'), 'gbrain sources status');
+  const { request, rest: args } = parseListingFlags(rawArgs.filter(arg => arg !== '--holds'), 'tenxbrain sources status');
   const paged = rawArgs.some(arg => /^--(limit|cursor)(=|$)/.test(arg));
   const json = args.includes('--json'), only = args.find((arg, i) => !arg.startsWith('-') && args[i - 1] !== '--limit');
   if (request.cursor !== undefined && !only) {
@@ -1255,7 +1255,7 @@ async function runStatus(engine: BrainEngine, rawArgs: string[]): Promise<void> 
     if (json) {
       console.log(JSON.stringify({ schema_version: 1, sources: [] }, null, 2));
     } else {
-      console.log('No sources registered. Use `gbrain sources add <id> --path <path>` first.');
+      console.log('No sources registered. Use `tenxbrain sources add <id> --path <path>` first.');
     }
     return;
   }
@@ -1269,7 +1269,7 @@ async function runStatus(engine: BrainEngine, rawArgs: string[]): Promise<void> 
 
   // #1950: a source holding a live (non-TTL-expired) per-source sync lock is
   // actively syncing RIGHT NOW. Without this it printed "idle" while a sync
-  // proc was live (the bug reported). Read the SAME live-lock signal `gbrain
+  // proc was live (the bug reported). Read the SAME live-lock signal `tenxbrain
   // doctor` uses, via the shared helper, so the two surfaces never disagree.
   const { liveSyncStatus } = await import('../core/db-lock.ts');
   const syncRunning = new Map<string, { holder_pid: number; holder_host: string }>();
@@ -1360,13 +1360,13 @@ async function runStatus(engine: BrainEngine, rawArgs: string[]): Promise<void> 
     if (m.lag_seconds === null && !syncRunning.has(m.source_id)) {
       const { syncContentDirectory } = await import('../core/sync-applicability.ts');
       const owned = await syncContentDirectory(engine, { sourceId: m.source_id }).catch(() => null);
-      if (!owned) warns.push(`never synced — run \`gbrain sync --source ${m.source_id}\``);
+      if (!owned) warns.push(`never synced — run \`tenxbrain sync --source ${m.source_id}\``);
     }
     if (m.embed_coverage_pct < 95 && m.total_chunks > 100) {
-      warns.push(`${(100 - m.embed_coverage_pct).toFixed(1)}% un-embedded — run \`gbrain embed --stale --source ${m.source_id}\``);
+      warns.push(`${(100 - m.embed_coverage_pct).toFixed(1)}% un-embedded — run \`tenxbrain embed --stale --source ${m.source_id}\``);
     }
     if (m.failed_jobs_24h >= 3) {
-      warns.push(`${m.failed_jobs_24h} failures in 24h — check \`gbrain jobs list --status failed\``);
+      warns.push(`${m.failed_jobs_24h} failures in 24h — check \`tenxbrain jobs list --status failed\``);
     }
     if (warns.length > 0) {
       console.log(`  ⚠ ${m.source_id}: ${warns.join('; ')}`);
@@ -1385,7 +1385,7 @@ function formatLag(seconds: number): string {
 // Hoisted so both runWebhook's `case '--help'` and the top-level nested-help
 // guard in runSources (`sources webhook --help`, `sources webhook <sub>
 // --help`) print the identical text without dispatching into runWebhook.
-const SOURCES_WEBHOOK_HELP = `Usage: gbrain sources webhook <subcommand> <source-id> [options]
+const SOURCES_WEBHOOK_HELP = `Usage: tenxbrain sources webhook <subcommand> <source-id> [options]
 
 Subcommands:
   set <id>    [--secret VAL] [--github-repo owner/name]   One-time reveal
@@ -1415,7 +1415,7 @@ async function runWebhook(engine: BrainEngine, args: string[]): Promise<void> {
 async function runWebhookSet(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   if (!id) {
-    console.error('Usage: gbrain sources webhook set <id> [--secret VAL] [--github-repo owner/name]');
+    console.error('Usage: tenxbrain sources webhook set <id> [--secret VAL] [--github-repo owner/name]');
     process.exit(2);
   }
   const src = await fetchSource(engine, id);
@@ -1453,7 +1453,7 @@ async function runWebhookSet(engine: BrainEngine, args: string[]): Promise<void>
   console.log('  webhook_secret: (shown once below)');
   console.log('');
   console.log('--- Paste this into GitHub repo settings → Webhooks → Add webhook ---');
-  console.log('  Payload URL:  <your gbrain serve --http URL>/webhooks/github');
+  console.log('  Payload URL:  <your tenxbrain serve --http URL>/webhooks/github');
   console.log('  Content type: application/json');
   console.log(`  Secret:       ${secret}`);
   console.log(
@@ -1465,13 +1465,13 @@ async function runWebhookSet(engine: BrainEngine, args: string[]): Promise<void>
   );
   console.log('  Active:       checked');
   console.log('');
-  console.log('⚠ This secret is shown ONCE. Save it now; subsequent `gbrain sources webhook show` will NOT display it.');
+  console.log('⚠ This secret is shown ONCE. Save it now; subsequent `tenxbrain sources webhook show` will NOT display it.');
 }
 
 async function runWebhookShow(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   if (!id) {
-    console.error('Usage: gbrain sources webhook show <id>');
+    console.error('Usage: tenxbrain sources webhook show <id>');
     process.exit(2);
   }
   const src = await fetchSource(engine, id);
@@ -1493,7 +1493,7 @@ async function runWebhookShow(engine: BrainEngine, args: string[]): Promise<void
 async function runWebhookRotate(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   if (!id) {
-    console.error('Usage: gbrain sources webhook rotate <id>');
+    console.error('Usage: tenxbrain sources webhook rotate <id>');
     process.exit(2);
   }
   const src = await fetchSource(engine, id);
@@ -1518,7 +1518,7 @@ async function runWebhookRotate(engine: BrainEngine, args: string[]): Promise<vo
 async function runWebhookClear(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   if (!id) {
-    console.error('Usage: gbrain sources webhook clear <id>');
+    console.error('Usage: tenxbrain sources webhook clear <id>');
     process.exit(2);
   }
   const src = await fetchSource(engine, id);
@@ -1540,7 +1540,7 @@ async function runWebhookClear(engine: BrainEngine, args: string[]): Promise<voi
 async function runTrackedBranch(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[0];
   if (!id) {
-    console.error('Usage: gbrain sources tracked-branch <id> [--set <branch>] [--detect]');
+    console.error('Usage: tenxbrain sources tracked-branch <id> [--set <branch>] [--detect]');
     process.exit(2);
   }
   const src = await fetchSource(engine, id);
@@ -1633,7 +1633,7 @@ async function runCurrent(engine: BrainEngine, args: string[]): Promise<void> {
 }
 
 /**
- * v0.41 — `gbrain sources audit <id>` dry-run scan.
+ * v0.41 — `tenxbrain sources audit <id>` dry-run scan.
  *
  * Walks the source's `local_path` on disk, runs `assessContentSanity`
  * per `.md` file, and reports:
@@ -1656,14 +1656,14 @@ async function runAudit(engine: BrainEngine, args: string[]): Promise<void> {
   const includeWarns = args.includes('--include-warns');
 
   if (!sourceId) {
-    console.error('Usage: gbrain sources audit <source-id> [--json] [--include-warns]');
+    console.error('Usage: tenxbrain sources audit <source-id> [--json] [--include-warns]');
     process.exit(2);
   }
 
   const { fetchSource } = await import('../core/sources-load.ts');
   const src = await fetchSource(engine, sourceId);
   if (!src) {
-    console.error(`Source not found: ${sourceId} (run \`gbrain sources list\` to see registered sources)`);
+    console.error(`Source not found: ${sourceId} (run \`tenxbrain sources list\` to see registered sources)`);
     process.exit(1);
   }
   if (!src.local_path) {
@@ -1686,7 +1686,7 @@ async function runAudit(engine: BrainEngine, args: string[]): Promise<void> {
     process.exit(1);
   }
 
-  // Walk recursively. Mirror gbrain sync's descent rules so the file set
+  // Walk recursively. Mirror tenxbrain sync's descent rules so the file set
   // we audit matches the file set that would actually be ingested.
   const files: string[] = [];
   function walk(dir: string): void {
@@ -1848,7 +1848,7 @@ async function runAudit(engine: BrainEngine, args: string[]): Promise<void> {
     console.log(
       `Facts backfill estimate: ${factsBackfillEstimate.pages} eligible page(s), ` +
       `~${factsBackfillEstimate.est_segments} segments, ~$${factsBackfillEstimate.est_cost_usd}. ` +
-      `Run: gbrain extract-conversation-facts --source-id ${sourceId} --max-cost-usd ${Math.max(factsBackfillEstimate.est_cost_usd, 1)}`,
+      `Run: tenxbrain extract-conversation-facts --source-id ${sourceId} --max-cost-usd ${Math.max(factsBackfillEstimate.est_cost_usd, 1)}`,
     );
   }
   if (wouldHardBlock.length > 0) {
@@ -1899,7 +1899,7 @@ export async function runSources(engine: BrainEngine, args: string[]): Promise<v
   // would fall through to <sub>'s own handler instead of printing help,
   // which crashes for engine-touching subcommands (the placeholder engine
   // is not a real one) and, for engine-free subcommands like `detach`
-  // (unlinks .gbrain-source with no engine involved at all), would silently
+  // (unlinks .tenxbrain-source with no engine involved at all), would silently
   // perform the destructive action instead of showing usage.
   if (!sub || sub === '--help' || sub === '-h') {
     printHelp();
@@ -2000,7 +2000,7 @@ export async function runSources(engine: BrainEngine, args: string[]): Promise<v
 }
 
 function printHelp(): void {
-  console.log(`gbrain sources — manage multi-source brain configuration
+  console.log(`tenxbrain sources — manage multi-source brain configuration
 
 Subcommands:
   inspect <path> [--profile company-brain] [--json] [--out <file>]
@@ -2038,8 +2038,8 @@ Subcommands:
                                     With <id>: force-purge (requires --confirm-destructive).
   rename <id> <new-name>            Rename display name (id is immutable).
   default <id>                      Set the brain-level default source.
-  attach <id>                       Write .gbrain-source in CWD (like kubectl context).
-  detach                            Remove .gbrain-source from CWD.
+  attach <id>                       Write .tenxbrain-source in CWD (like kubectl context).
+  detach                            Remove .tenxbrain-source from CWD.
   current [--source <id>] [--json]  Echo the resolved source id + which tier
                                     won (flag/env/dotfile/local_path/
                                     brain_default/seed_default). Run this
@@ -2063,7 +2063,7 @@ Subcommands:
                                     Include or keep the source out of provider-based atom extraction (config.extract_atoms); pages stay searchable.
   rebind <id> [--yes]                                     Record a changed push destination for an iMessage source's folder (preview first).
   host-repo <id> --dir <path> [--push-remote <url>] [--dry-run | --expect <plan_hash>]
-                                    Managed brains: host an empty source in a new bare repository with a gbrain-owned worktree; it becomes git-canonical.
+                                    Managed brains: host an empty source in a new bare repository with a tenxbrain-owned worktree; it becomes git-canonical.
   guard <id> [--install [--mode enforce] | --uninstall | --status] [--json]
                                     Managed brains, owner host: the commit guard on the source's worktree only.
   refresh <id> [--dry-run] [--wait-drain <s>] [--fetch-timeout-ms <ms>] [--resume|--abandon] [--json]
@@ -2085,24 +2085,24 @@ Subcommands:
                                     override (v0.40.3.0). Pass "unset" or
                                     "default" to clear (NULL falls through
                                     to the global search.mode bundle).
-  set-calendar <id> <calendar-id> [--yes]  Point a Google source at another calendar (ids: gbrain google calendars).
-  set-access <id> vault [--yes] [--json]  Move a Google source off the shared gbrain.io relay onto its own OAuth client.
+  set-calendar <id> <calendar-id> [--yes]  Point a Google source at another calendar (ids: tenxbrain google calendars).
+  set-access <id> vault [--yes] [--json]  Move a Google source off the shared tenxbrain.io relay onto its own OAuth client.
   set-trust <id> <tier>|--clear     Trust default for this source's sync and import (operator_curated or lower).
   set-precedence <id> <class>|--clear  Label rows from this source record, approved, curated, doc, chat or external.
-  writers <id> [--add|--remove <w>] [--clear] [--json]  Who may write a guest source (set one up: gbrain guests init).
+  writers <id> [--add|--remove <w>] [--clear] [--json]  Who may write a guest source (set one up: tenxbrain guests init).
   set-path <id> <path> [--force]    Repair a source's local_path pointer
                                     (DB column only, never touches disk).
                                     --force skips the overlapping-path guard.
                                     Rejects a missing source or a path that
-                                    doesn't exist. See gbrain doctor's
+                                    doesn't exist. See tenxbrain doctor's
                                     default_source_local_path check.
   retry-held <id> [--unindexed] [--dry-run] [--json]
                                     Re-attempt a connector source's held items, or re-screen a Git source's held files, on its next sync.
-                                    Runs nothing now. Most Git holds re-screen by themselves (file changed or deleted, newer gbrain); fix
-                                    frontmatter holds with gbrain repair frontmatter --source <id>; preview fence holds (invalid_fence) with gbrain repair fences --source <id>.
+                                    Runs nothing now. Most Git holds re-screen by themselves (file changed or deleted, newer tenxbrain); fix
+                                    frontmatter holds with tenxbrain repair frontmatter --source <id>; preview fence holds (invalid_fence) with tenxbrain repair fences --source <id>.
                                     --unindexed instead schedules committed files with no page and no hold (doctor unindexed_files).
   resolve-path <id> <path...> [--stdin] [--json]
-                                    Read-only: the slug, skip, hold, page and search state gbrain gives each file path (for landing checks).
+                                    Read-only: the slug, skip, hold, page and search state tenxbrain gives each file path (for landing checks).
   reset-upstream <id> --expect-local <sha> --expect-upstream <sha> [--dry-run] [--json]  After an upstream force-push (upstream_rewritten): back up HEAD, reset to upstream.
   shared-skills <id> on|off|status [--json]
                                     Opt a source out of (or back into) shared-skills adoption; status explains its effective policy.
@@ -2125,21 +2125,21 @@ Subcommands:
                                     repo; every commit it pushes is scanned
                                     (--scan-timeout: the scan's budget, default
                                     300 s). Blocks on secret-scan findings (override
-                                    per finding via .gbrain-scan-allow) and on
+                                    per finding via .tenxbrain-scan-allow) and on
                                     tracked deny-list files (*.pglite, .env*,
-                                    *.pem, *.key, .gbrain/**). Refuses remotes not
+                                    *.pem, *.key, .tenxbrain/**). Refuses remotes not
                                     verifiably private — verified via REST, falling
                                     back to pure git protocol where gh is blocked
                                     (cloud proxies); private verdicts cached 1h.
                                     Unverified-remote overrides (self-hosted git
                                     you trust; every use warns loudly): the flag
-                                    above, GBRAIN_ALLOW_UNVERIFIED_REMOTE=1, or
-                                    "gbrain config set push.allow_unverified_remote
+                                    above, TENX_ALLOW_UNVERIFIED_REMOTE=1, or
+                                    "tenxbrain config set push.allow_unverified_remote
                                     true" (file-plane — reaches detached hook
                                     children). Single-flight (a concurrent push
                                     exits 0 as "skipped"); pushes even on a clean
                                     tree. Writes per-root status under
-                                    ~/.gbrain/bootstrap/.
+                                    ~/.tenxbrain/bootstrap/.
   unharden <id>                     Remove durability cron/hook/credential wiring.
 
 Source id: [a-z0-9-]{1,32}. Immutable citation key.

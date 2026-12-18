@@ -1,5 +1,5 @@
 /**
- * #9888 / #10236: a per-source atom opt-out. `sources.config.extract_atoms = false` (`gbrain sources set-extract-atoms <id> off`)
+ * #9888 / #10236: a per-source atom opt-out. `sources.config.extract_atoms = false` (`tenxbrain sources set-extract-atoms <id> off`)
  * keeps one source's pages and transcripts away from provider-based atom extraction while another, otherwise identical
  * source stays eligible. The pages stay searchable; doctor counts the opted-out pages apart and never asks to drain them.
  * Real in-memory PGLite (a repo-less brain), no provider: the chat seam counts calls.
@@ -17,7 +17,7 @@ import { runSources } from '../src/commands/sources.ts';
 import { _resetCliExitVerdictForTests, currentExitCode } from '../src/core/cli-force-exit.ts';
 
 let engine: PGLiteEngine;
-const EMPTY_HOME = mkdtempSync(join(tmpdir(), 'gbrain-xa-source-opt-out-'));
+const EMPTY_HOME = mkdtempSync(join(tmpdir(), 'tenxbrain-xa-source-opt-out-'));
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
@@ -49,7 +49,7 @@ describe('per-source extract_atoms opt-out (#9888)', () => {
     await engine.executeRaw(`UPDATE sources SET config='{"strategy":"markdown"}' WHERE id='source-a'`);
     const preview = await cli(['set-extract-atoms', 'source-a', 'off', '--dry-run', '--json']);
     expect(JSON.parse(preview.out)).toEqual({ source_id: 'source-a', dry_run: true, current: 'on', target: 'off', changed: true,
-      apply: ['gbrain', 'sources', 'set-extract-atoms', 'source-a', 'off', '--expect', 'on'] });
+      apply: ['tenxbrain', 'sources', 'set-extract-atoms', 'source-a', 'off', '--expect', 'on'] });
     expect(await config('source-a')).toEqual({ strategy: 'markdown' });
     const stale = await cli(['set-extract-atoms', 'source-a', 'off', '--expect', 'off', '--json']);
     expect(stale.verdict).toBe(1);
@@ -117,14 +117,14 @@ describe('per-source extract_atoms opt-out (#9888)', () => {
   test('doctor counts opted-out pages apart and never asks to drain them', async () => {
     for (let i = 0; i < 12; i++) await seed(`article/a-${i}`, 'source-a');
     await optOut('source-a');
-    const check = await withEnv({ GBRAIN_HOME: EMPTY_HOME }, () => computeExtractAtomsBacklogCheck(engine));
+    const check = await withEnv({ TENX_HOME: EMPTY_HOME }, () => computeExtractAtomsBacklogCheck(engine));
     expect(check.status).toBe('ok');
     expect(check.message).not.toContain('--drain');
     expect(check.message).toContain('12 page(s) in a source with extract_atoms off');
     expect(check.details).toMatchObject({ backlog: 0, policy_excluded: 12, policy_excluded_by_source: [{ source_id: 'source-a', backlog: 12 }] });
 
     await seed('article/default-1', 'default');
-    const scoped = await withEnv({ GBRAIN_HOME: EMPTY_HOME }, () => computeExtractAtomsBacklogCheck(engine, { sourceIds: ['default'] }));
+    const scoped = await withEnv({ TENX_HOME: EMPTY_HOME }, () => computeExtractAtomsBacklogCheck(engine, { sourceIds: ['default'] }));
     expect(scoped.details).toMatchObject({ backlog: 1 });
     expect((scoped.details as Record<string, unknown>).policy_excluded).toBeUndefined();
   });

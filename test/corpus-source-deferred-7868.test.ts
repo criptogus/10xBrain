@@ -6,7 +6,7 @@
  * non-default convenience and finally `default`, and froze the answer: a
  * session captured anywhere else on a multi-source brain was pinned to the
  * fallback for good. A session with no tier-4 evidence now stays held as
- * `corpus_source_unresolved` (nothing frozen) until `gbrain sweep
+ * `corpus_source_unresolved` (nothing frozen) until `tenxbrain sweep
  * --assign-corpus <source>` maps it. A single-source brain still resolves its
  * only source, without freezing, so a second source added later holds the
  * session instead of inheriting a stale pin.
@@ -27,7 +27,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { runPhaseExtractAtoms } from '../src/core/cycle/extract-atoms.ts';
 import { CORPUS_UNRESOLVED_STAMP, corpusSpoolDir, ensureCorpusSpoolDir, sessionCorpusFileName } from '../src/core/context/corpus-segments.ts';
 import { assignCorpusSessions, freezeSessionSource, listCorpusSourceHolds, openSessionSource, readSessionSource, resolveCorpusFileSource } from '../src/core/context/corpus-source.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { ChatResult } from '../src/core/ai/gateway.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
@@ -39,7 +39,7 @@ const engines: BrainEngine[] = [];
 let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-deferred-source-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-deferred-source-db-'));
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
     await engine.connect({ database_path: dataDir });
@@ -62,12 +62,12 @@ interface Brain { engine: BrainEngine; dir: string; corpus: string; a: string; b
 
 async function brain(run: (b: Brain) => Promise<void>): Promise<void> {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-deferred-source-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-deferred-source-'));
     const corpus = join(dir, 'corpus');
     mkdirSync(corpus);
     const tag = randomUUID().slice(0, 8);
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_SOURCE: undefined }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await run({ engine, dir, corpus, a: `source-a-${tag}`, b: `source-b-${tag}` });
       });
@@ -187,7 +187,7 @@ describe('#7850 the read-only resolver writes no session record', () => {
       await unresolvedSession(corpus, 'sess-dry', join(dir, 'ws', 'task'));
       const result = await runPhaseExtractAtoms(engine, {
         sourceId: a, brainDir, dryRun: true, _pages: [],
-        _loadConfig: () => ({ dream: { synthesize: { session_corpus_dir: corpus } } }) as unknown as GBrainConfig,
+        _loadConfig: () => ({ dream: { synthesize: { session_corpus_dir: corpus } } }) as unknown as TenxBrainConfig,
         _chat: async (): Promise<ChatResult> => ({ text: '[]', blocks: [{ type: 'text', text: '[]' }], stopReason: 'end',
           usage: { input_tokens: 1, output_tokens: 1, cache_read_tokens: 0, cache_creation_tokens: 0 }, model: 'anthropic:claude-haiku-4-5', providerId: 'anthropic' }),
       });

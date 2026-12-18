@@ -1,7 +1,7 @@
 /**
  * GST-6066 (GST-6023 PR 1B): Red-first security & contract tests for:
  *  1. Unified pre-advertisement callable-ops filter across serve-http-mcp,
- *     resolveAuthCapabilities (gbrain://capabilities), whoami, and sharedSkillToolAccess
+ *     resolveAuthCapabilities (tenxbrain://capabilities), whoami, and sharedSkillToolAccess
  *     (cliOnly exclusion, attested actor narrowing, hidden-but-callable ops under
  *     narrowed advertised_surface, publish gates, search_stats/search_tune admin scope).
  *  2. Legacy bearer whoami populating available_operations + shared_skills while
@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { AuthInfo, OperationContext } from '../src/core/ops/contract.ts';
 import { operations, operationsByName } from '../src/core/operations.ts';
 import { filterCallableOperations, resolveAuthCapabilities } from '../src/core/harness/capabilities.ts';
@@ -52,7 +52,7 @@ const CLI_ONLY_NON_LOCAL_OPS = [
 describe('PR 1B.1 & 1B.2: unified callable-ops filter & legacy whoami', () => {
   let engine: BrainEngine;
   let cleanupEngine: () => Promise<void>;
-  const cfg: GBrainConfig = { engine: 'pglite' };
+  const cfg: TenxBrainConfig = { engine: 'pglite' };
 
   beforeAll(async () => {
     const e = new PGLiteEngine();
@@ -86,8 +86,8 @@ describe('PR 1B.1 & 1B.2: unified callable-ops filter & legacy whoami', () => {
 
     const writerAuth: AuthInfo = {
       token: 'test-only',
-      clientId: 'gbrain_cl_writer',
-      principal: { kind: 'oauth_client', id: 'gbrain_cl_writer' },
+      clientId: 'tenxbrain_cl_writer',
+      principal: { kind: 'oauth_client', id: 'tenxbrain_cl_writer' },
       scopes: ['read', 'write'],
       sourceId: 'default',
       allowedSources: ['default'],
@@ -108,8 +108,8 @@ describe('PR 1B.1 & 1B.2: unified callable-ops filter & legacy whoami', () => {
   test('cliOnly ops are excluded from resolveAuthCapabilities, OAuth whoami, legacy whoami, sharedSkillToolAccess, and filterCallableOperations', async () => {
     const adminOAuth: AuthInfo = {
       token: 'test-only',
-      clientId: 'gbrain_cl_admin',
-      principal: { kind: 'oauth_client', id: 'gbrain_cl_admin' },
+      clientId: 'tenxbrain_cl_admin',
+      principal: { kind: 'oauth_client', id: 'tenxbrain_cl_admin' },
       scopes: ['read', 'write', 'admin', 'sources_admin', 'users_admin'],
       sourceId: 'default',
       allowedSources: ['default'],
@@ -205,8 +205,8 @@ describe('PR 1B.1 & 1B.2: unified callable-ops filter & legacy whoami', () => {
   test('attested actor narrows available_operations and sharedSkillToolAccess identically to serve-http-mcp', async () => {
     const attestedAuth: AuthInfo = {
       token: 'test-only',
-      clientId: 'gbrain_cl_qm',
-      principal: { kind: 'oauth_client', id: 'gbrain_cl_qm' },
+      clientId: 'tenxbrain_cl_qm',
+      principal: { kind: 'oauth_client', id: 'tenxbrain_cl_qm' },
       scopes: ['read', 'write', 'admin'],
       sourceId: 'default',
       allowedSources: ['default'],
@@ -236,8 +236,8 @@ describe('PR 1B.1 & 1B.2: unified callable-ops filter & legacy whoami', () => {
   test('hidden-but-callable ops stay in available_operations even when advertisedOps narrows tools/list', async () => {
     const writerAuth: AuthInfo = {
       token: 'test-only',
-      clientId: 'gbrain_cl_adv',
-      principal: { kind: 'oauth_client', id: 'gbrain_cl_adv' },
+      clientId: 'tenxbrain_cl_adv',
+      principal: { kind: 'oauth_client', id: 'tenxbrain_cl_adv' },
       scopes: ['read', 'write'],
       sourceId: 'default',
       allowedSources: ['default'],
@@ -269,9 +269,9 @@ describe('PR 1B.3: host-only structured Agent Operator v1 refusals', () => {
   let launcherRoot: string;
 
   beforeAll(() => {
-    thinHome = mkdtempSync(join(tmpdir(), 'gbrain-pr1b-thin-'));
-    mkdirSync(join(thinHome, '.gbrain'), { recursive: true });
-    writeFileSync(join(thinHome, '.gbrain', 'config.json'), JSON.stringify({
+    thinHome = mkdtempSync(join(tmpdir(), 'tenxbrain-pr1b-thin-'));
+    mkdirSync(join(thinHome, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(thinHome, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'postgres',
       remote_mcp: {
         issuer_url: 'http://127.0.0.1:1',
@@ -281,9 +281,9 @@ describe('PR 1B.3: host-only structured Agent Operator v1 refusals', () => {
       },
     }, null, 2));
 
-    launcherRoot = mkdtempSync(join(tmpdir(), 'gbrain-pr1b-launcher-'));
-    mkdirSync(join(launcherRoot, '.gbrain'), { recursive: true });
-    writeFileSync(join(launcherRoot, '.gbrain', 'config.json'), JSON.stringify({
+    launcherRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-pr1b-launcher-'));
+    mkdirSync(join(launcherRoot, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(launcherRoot, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'postgres',
       remote_mcp: {
         issuer_url: 'http://127.0.0.1:1',
@@ -292,7 +292,7 @@ describe('PR 1B.3: host-only structured Agent Operator v1 refusals', () => {
         oauth_client_secret: 'fixture',
       },
     }, null, 2));
-    writeFileSync(join(launcherRoot, '.gbrain', 'harness-connection.json'), JSON.stringify({
+    writeFileSync(join(launcherRoot, '.tenxbrain', 'harness-connection.json'), JSON.stringify({
       harness: 'grok-bot',
       client_id: 'cid-launcher',
       mcp_url: 'http://127.0.0.1:1/mcp',
@@ -307,7 +307,7 @@ describe('PR 1B.3: host-only structured Agent Operator v1 refusals', () => {
     rmSync(launcherRoot, { recursive: true, force: true });
   });
 
-  const env = { GBRAIN_REMOTE_CLIENT_SECRET: undefined };
+  const env = { TENX_REMOTE_CLIENT_SECRET: undefined };
 
   test('host-only commands emit v1 requires_local_engine with fix.next=tell_user_to_run and accurate hints', async () => {
     const cmds: string[][] = [
@@ -352,16 +352,16 @@ describe('PR 1B.3: host-only structured Agent Operator v1 refusals', () => {
     expect(googleStatus.doc.ok).toBe(false);
     const googleConnect = byCmd(3);
     expect(googleConnect.doc.ok).toBe(false);
-    expect(existsSync(join(thinHome, '.gbrain', 'creds'))).toBe(false);
+    expect(existsSync(join(thinHome, '.tenxbrain', 'creds'))).toBe(false);
 
-    // init (client-side recovery; NEVER prescribes bare gbrain init on host!) & init --migrate-only (host_admin)
+    // init (client-side recovery; NEVER prescribes bare tenxbrain init on host!) & init --migrate-only (host_admin)
     const initPlain = byCmd(4, 'user');
     expect(initPlain.doc.reason).toBe('thin_client_config_present');
     expect(initPlain.doc.suggestion).not.toContain('Pass --force to overwrite');
-    expect(initPlain.doc.fix?.argv).toEqual(['gbrain', 'init', '--mcp-only', '--force']);
+    expect(initPlain.doc.fix?.argv).toEqual(['tenxbrain', 'init', '--mcp-only', '--force']);
     const initMigrate = byCmd(5, 'host_admin');
     expect(initMigrate.doc.reason).toBe('thin_client_config_present');
-    expect(initMigrate.doc.fix?.argv).toEqual(['gbrain', 'init', '--migrate-only']);
+    expect(initMigrate.doc.fix?.argv).toEqual(['tenxbrain', 'init', '--migrate-only']);
 
     // agent register: v1 requires_local_engine + preserves legacy ok/reason
     const agentReg = byCmd(6);
@@ -381,8 +381,8 @@ describe('PR 1B.3: host-only structured Agent Operator v1 refusals', () => {
     expect(byCmd(10).doc.why ?? byCmd(10).doc.suggestion).toContain('submit_agent');
   }, 120_000);
 
-  test('gbrain init --force inside a harness launcher root (incl. prepared-only receipt) is hard-refused', async () => {
-    const before = readFileSync(join(launcherRoot, '.gbrain', 'config.json'), 'utf8');
+  test('tenxbrain init --force inside a harness launcher root (incl. prepared-only receipt) is hard-refused', async () => {
+    const before = readFileSync(join(launcherRoot, '.tenxbrain', 'config.json'), 'utf8');
     const r = await runCli(['init', '--force', '--pglite', '--no-embedding', '--non-interactive', '--json'], {
       home: launcherRoot,
       env,
@@ -392,15 +392,15 @@ describe('PR 1B.3: host-only structured Agent Operator v1 refusals', () => {
     const doc = JSON.parse(r.stdout.trim());
     expect(doc.code).toBe('requires_local_engine');
     expect(doc.fix?.actor).toBe('user');
-    expect(doc.fix?.argv).toEqual(['gbrain', 'connect', '--harness', 'grok-bot', '--root', launcherRoot, '--status']);
+    expect(doc.fix?.argv).toEqual(['tenxbrain', 'connect', '--harness', 'grok-bot', '--root', launcherRoot, '--status']);
     expect(doc.suggestion).not.toContain('--replace');
-    expect(readFileSync(join(launcherRoot, '.gbrain', 'config.json'), 'utf8')).toBe(before);
+    expect(readFileSync(join(launcherRoot, '.tenxbrain', 'config.json'), 'utf8')).toBe(before);
 
     // Prepared-only receipt (interrupted install before config.json existed) must STILL refuse init --force
-    const preparedRoot = mkdtempSync(join(tmpdir(), 'gbrain-pr1b-prepared-'));
+    const preparedRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-pr1b-prepared-'));
     try {
-      mkdirSync(join(preparedRoot, '.gbrain'), { recursive: true });
-      writeFileSync(join(preparedRoot, '.gbrain', 'harness-connection.json'), JSON.stringify({ status: 'prepared', mcp_url: 'http://127.0.0.1:1/mcp' }));
+      mkdirSync(join(preparedRoot, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(preparedRoot, '.tenxbrain', 'harness-connection.json'), JSON.stringify({ status: 'prepared', mcp_url: 'http://127.0.0.1:1/mcp' }));
       const rp = await runCli(['init', '--force', '--pglite', '--no-embedding', '--non-interactive', '--json'], {
         home: preparedRoot,
         env,
@@ -409,8 +409,8 @@ describe('PR 1B.3: host-only structured Agent Operator v1 refusals', () => {
       expect(rp.exitCode).toBe(1);
       const pdoc = JSON.parse(rp.stdout.trim());
       expect(pdoc.code).toBe('requires_local_engine');
-      expect(pdoc.fix?.argv).toEqual(['gbrain', 'remote', 'ping']);
-      expect(existsSync(join(preparedRoot, '.gbrain', 'config.json'))).toBe(false);
+      expect(pdoc.fix?.argv).toEqual(['tenxbrain', 'remote', 'ping']);
+      expect(existsSync(join(preparedRoot, '.tenxbrain', 'config.json'))).toBe(false);
     } finally {
       rmSync(preparedRoot, { recursive: true, force: true });
     }
@@ -442,12 +442,12 @@ describe('PR 1B.3: host-only structured Agent Operator v1 refusals', () => {
     expect(JSON.parse(badDelay!.stdout.trim()).code).toBe('invalid_params');
 
     expect(googleHelp!.exitCode).toBe(0);
-    expect(googleHelp!.stdout).toContain('gbrain google');
+    expect(googleHelp!.stdout).toContain('tenxbrain google');
   }, 60_000);
 });
 
 describe('PR 1B.4: thin-client jobs submit|cancel|retry & submit_job security clamp', () => {
-  const cfg: GBrainConfig = {
+  const cfg: TenxBrainConfig = {
     engine: 'pglite',
     remote_mcp: {
       mcp_url: 'http://127.0.0.1:1/mcp',
@@ -584,7 +584,7 @@ describe('PR 1B.4: thin-client jobs submit|cancel|retry & submit_job security cl
     expect(await routeThinClientCommand(cfg, 'jobs', ['submit', 'sync', '--follow', '--json'])).toBe(true);
     expect(cliForceExit.currentExitCode()).toBe(1);
     const outDoc = JSON.parse(logs.join('\n'));
-    expect(outDoc).toMatchObject({ id: 88, follow_failed: true, check_command: 'gbrain jobs wait 88' });
+    expect(outDoc).toMatchObject({ id: 88, follow_failed: true, check_command: 'tenxbrain jobs wait 88' });
   });
 
   test('jobs submit refuses local-only flags BEFORE calling MCP with v1 requires_local_engine', async () => {
@@ -609,7 +609,7 @@ describe('PR 1B.4: thin-client jobs submit|cancel|retry & submit_job security cl
       const doc = JSON.parse(stdoutDocs.join(''));
       expect(doc.code, argv.join(' ')).toBe('requires_local_engine');
       expect(doc.fix?.next, argv.join(' ')).toBe('tell_user_to_run');
-      expect(doc.fix?.argv, argv.join(' ')).toEqual(['gbrain', 'jobs', 'submit', 'sync']);
+      expect(doc.fix?.argv, argv.join(' ')).toEqual(['tenxbrain', 'jobs', 'submit', 'sync']);
     }
   });
 
@@ -619,7 +619,7 @@ describe('PR 1B.4: thin-client jobs submit|cancel|retry & submit_job security cl
     callSpy.mockImplementationOnce(async () => ({
       content: [
         { type: 'text', text: JSON.stringify({ id: 91, name: 'sync', status: 'waiting' }) },
-        { type: 'text', text: '[gbrain notice no_worker kind=warning]\nwhy: No worker is running for queue default.\nfix: gbrain jobs work --once' },
+        { type: 'text', text: '[tenxbrain notice no_worker kind=warning]\nwhy: No worker is running for queue default.\nfix: tenxbrain jobs work --once' },
       ],
     }) as never);
     expect(await routeThinClientCommand(cfg, 'jobs', ['submit', 'sync', '--json'])).toBe(true);
@@ -665,11 +665,11 @@ describe('PR 1B.4b: real PGLite submit_job remote queue/priority clamp & zero-wr
     jobEngine = new PGLiteEngine();
     await jobEngine.connect({ engine: 'pglite' });
     await jobEngine.initSchema();
-    repoDir = mkdtempSync(join(tmpdir(), 'gbrain-pr1b-repo-'));
+    repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pr1b-repo-'));
     Bun.spawnSync(['git', 'init', '-q'], { cwd: repoDir });
     await jobEngine.executeRaw('UPDATE sources SET local_path = $1 WHERE id = $2', [repoDir, 'default']);
     await jobEngine.executeRaw(
-      "INSERT INTO oauth_clients (client_id, client_secret_hash, client_name, scope, source_id) VALUES ('gbrain_cl_admin', 'hash-fixture', 'example-admin', 'read write admin', 'default')",
+      "INSERT INTO oauth_clients (client_id, client_secret_hash, client_name, scope, source_id) VALUES ('tenxbrain_cl_admin', 'hash-fixture', 'example-admin', 'read write admin', 'default')",
     );
   }, 60_000);
 
@@ -682,8 +682,8 @@ describe('PR 1B.4b: real PGLite submit_job remote queue/priority clamp & zero-wr
     const submitOp = operationsByName['submit_job']!;
     const remoteAuth: AuthInfo = {
       token: 'test-only',
-      clientId: 'gbrain_cl_admin',
-      principal: { kind: 'oauth_client', id: 'gbrain_cl_admin' },
+      clientId: 'tenxbrain_cl_admin',
+      principal: { kind: 'oauth_client', id: 'tenxbrain_cl_admin' },
       scopes: ['read', 'write', 'admin'],
       sourceId: 'default',
       allowedSources: ['default'],
@@ -752,7 +752,7 @@ describe('PR 1B.5: remote ping defaults to read-only whoami (--sync opt-in)', ()
         res.statusCode = 200;
         res.setHeader('Content-Type', 'application/json');
         if (body.method === 'initialize') {
-          res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: { protocolVersion: '2025-03-26', capabilities: {}, serverInfo: { name: 'gbrain', version: '0.0.0' } } }));
+          res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: { protocolVersion: '2025-03-26', capabilities: {}, serverInfo: { name: 'tenxbrain', version: '0.0.0' } } }));
           return;
         }
         if (body.method === 'tools/list') {
@@ -779,9 +779,9 @@ describe('PR 1B.5: remote ping defaults to read-only whoami (--sync opt-in)', ()
         resolve();
       });
     });
-    thinHome = mkdtempSync(join(tmpdir(), 'gbrain-pr1b-ping-'));
-    mkdirSync(join(thinHome, '.gbrain'), { recursive: true });
-    writeFileSync(join(thinHome, '.gbrain', 'config.json'), JSON.stringify({
+    thinHome = mkdtempSync(join(tmpdir(), 'tenxbrain-pr1b-ping-'));
+    mkdirSync(join(thinHome, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(thinHome, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'postgres',
       remote_mcp: {
         issuer_url: `http://127.0.0.1:${port}`,
@@ -813,7 +813,7 @@ describe('PR 1B.5: remote ping defaults to read-only whoami (--sync opt-in)', ()
     console.error = (...a: unknown[]) => { err.push(a.map(String).join(' ')); };
     (process.exit as unknown) = ((code?: number) => { exitCode = code ?? 0; throw new Error('__EXIT__'); }) as never;
     try {
-      await withEnv({ GBRAIN_HOME: thinHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined }, () => runRemote(args));
+      await withEnv({ TENX_HOME: thinHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined }, () => runRemote(args));
     } catch (e) {
       if (!(e instanceof Error) || e.message !== '__EXIT__') throw e;
     } finally {
@@ -876,7 +876,7 @@ describe('PR 1B.5: remote ping defaults to read-only whoami (--sync opt-in)', ()
     toolHandler = (name) => { throw new Error(`unexpected tool ${name}`); };
     const helpRes = await invokeRemote(['ping', '--sync', '--help']);
     expect(helpRes.exitCode).toBe(0);
-    expect(helpRes.stdout).toContain('Usage: gbrain remote');
+    expect(helpRes.stdout).toContain('Usage: tenxbrain remote');
     expect(toolCalls).toEqual([]);
 
     const sourceRes = await invokeRemote(['ping', '--sync', '--source', 'other', '--json']);

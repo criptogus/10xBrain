@@ -51,7 +51,7 @@ import {
   writeSync,
 } from 'node:fs';
 import { extname, join } from 'node:path';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { computeManifestSha8, parseSchemaPackManifest } from './manifest-v1.ts';
 import type {
   PackLinkType,
@@ -130,7 +130,7 @@ export interface MutateOpts extends PackLockOpts {
 
 /**
  * SECURITY: shared pack-name guard for every caller-supplied pack name that
- * gets joined into a filesystem path under $GBRAIN_HOME/schema-packs/ — the
+ * gets joined into a filesystem path under $TENX_HOME/schema-packs/ — the
  * mutate path below (locateMutablePackFile, remote-reachable via the admin
  * schema_apply_mutations op) AND the read path (schema_lint in
  * ops/schema-packs.ts, remote-reachable at read scope). A traversal-shaped
@@ -140,15 +140,15 @@ export interface MutateOpts extends PackLockOpts {
  * by construction.
  *
  * Dots and underscores are deliberately ADMITTED: the manifest schema itself
- * blesses /^[a-z0-9._-]+$/ (manifest-v1.ts), and `gbrain schema init`/`fork`
+ * blesses /^[a-z0-9._-]+$/ (manifest-v1.ts), and `tenxbrain schema init`/`fork`
  * never validated names — so packs like 'my_pack' / 'notes.v2' exist legally
  * and refusing them here would permanently brick their mutation/lint.
  */
 export { isValidPackName };
 
 /**
- * Locate a user-mutable pack file. Bundled packs (gbrain-base,
- * gbrain-recommended) are explicitly refused per D6 — they live inside
+ * Locate a user-mutable pack file. Bundled packs (tenxbrain-base,
+ * tenxbrain-recommended) are explicitly refused per D6 — they live inside
  * the installed module and edits would be lost on upgrade.
  */
 export function locateMutablePackFile(name: string): { path: string; format: PackFileFormat } {
@@ -164,11 +164,11 @@ export function locateMutablePackFile(name: string): { path: string; format: Pac
   if (BUNDLED_PACK_NAMES.has(name)) {
     throw new SchemaPackMutationError(
       'PACK_READONLY',
-      `pack '${name}' is bundled and read-only. Use 'gbrain schema fork ${name} <new-name>' to create a writable copy.`,
+      `pack '${name}' is bundled and read-only. Use 'tenxbrain schema fork ${name} <new-name>' to create a writable copy.`,
       { pack: name },
     );
   }
-  const baseDir = gbrainPath('schema-packs', name);
+  const baseDir = tenxbrainPath('schema-packs', name);
   const candidates: Array<{ file: string; format: PackFileFormat }> = [
     { file: 'pack.json', format: 'json' },
     { file: 'pack.yaml', format: 'yaml' },
@@ -180,7 +180,7 @@ export function locateMutablePackFile(name: string): { path: string; format: Pac
   }
   throw new SchemaPackMutationError(
     'PACK_NOT_FOUND',
-    `no pack file at ${baseDir}. Run 'gbrain schema init ${name}' or 'gbrain schema fork <source> ${name}' first.`,
+    `no pack file at ${baseDir}. Run 'tenxbrain schema init ${name}' or 'tenxbrain schema fork <source> ${name}' first.`,
     { pack: name, baseDir },
   );
 }
@@ -359,7 +359,7 @@ export function writePackManifest(
       const key = firstDivergingKey(expected, reparsed) ?? '(unknown)';
       throw new SchemaPackMutationError(
         'EMIT_MISMATCH',
-        `refusing to write ${path}: the emitted YAML does not read back as the manifest (first difference under \`${key}\`). The file on disk is unchanged. Run \`gbrain errors schema_pack_emit_mismatch\` for the recovery steps.`,
+        `refusing to write ${path}: the emitted YAML does not read back as the manifest (first difference under \`${key}\`). The file on disk is unchanged. Run \`tenxbrain errors schema_pack_emit_mismatch\` for the recovery steps.`,
         { path, key },
       );
     }

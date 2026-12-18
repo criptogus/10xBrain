@@ -199,7 +199,7 @@ export function applyLocalCheckoutRebind(snapshot: LivePhysicalRootRebindSnapsho
   assertPhysicalRoot(root, { worktreeId: target.worktreeId, coordinationPath: target.coordinationPath });
 }
 
-const LEGACY_DURABILITY_HOOK_BANNER = '# gbrain brain-durability post-commit hook (v0.42.44+)';
+const LEGACY_DURABILITY_HOOK_BANNER = '# tenxbrain brain-durability post-commit hook (v0.42.44+)';
 const MAX_HOOK_PROBE_BYTES = 64 * 1024;
 
 function readBoundedRegularUtf8(filePath: string): { status: 'missing' } | { status: 'ok'; text: string } | { status: 'unreadable' } {

@@ -1,6 +1,6 @@
 /**
- * What `gbrain backup restore` of a Rust brain needs before it publishes: the refusal table, the quarantine plan, and
- * the check that the archive's store identity is the restored store's (rust/crates/gbrain-store/src/restore.rs).
+ * What `tenxbrain backup restore` of a Rust brain needs before it publishes: the refusal table, the quarantine plan, and
+ * the check that the archive's store identity is the restored store's (rust/crates/tenxbrain-store/src/restore.rs).
  *
  * PGLite repairs a restore in one SQL transaction (`restorePgliteBackup`). A Rust store takes no raw SQL, so the same
  * safety is `restoreCensus` (one read) and `restoreQuarantine` (one transaction). Work the Rust store cannot cancel with
@@ -25,8 +25,8 @@ const NOT_PUBLISHED = 'Nothing was published: the archive and the original brain
 /** These two refusals come before a folder is reserved, so the same --into is still free. */
 const NOT_RESERVED = 'Nothing was reserved or published: the archive and the original brain are untouched, and the same --into can be used again once this is fixed.';
 const BEFORE_RESERVING: readonly RestoreRefusalReason[] = ['recovery_mode', 'restore_addon_too_old'];
-const NEW_BACKUP = ['gbrain', 'backup', 'create', '--output', '<NEW_ARCHIVE>'];
-const NEW_RESTORE = ['gbrain', 'backup', 'restore', '<ARCHIVE>', '--into', '<NEW_ABSENT_ROOT>'];
+const NEW_BACKUP = ['tenxbrain', 'backup', 'create', '--output', '<NEW_ARCHIVE>'];
+const NEW_RESTORE = ['tenxbrain', 'backup', 'restore', '<ARCHIVE>', '--into', '<NEW_ABSENT_ROOT>'];
 const RESTORE_WITH_MIRROR = [...NEW_RESTORE, '--purge-mirror', '<MIRROR_COPY>'];
 
 interface RefusalText { what: (count: number, detail?: string) => string; why: string; remedy: string; argv: string[] }
@@ -51,7 +51,7 @@ const TEXT: Record<RestoreRefusalReason, RefusalText> = {
     argv: NEW_BACKUP,
   },
   purge_mirror_unreadable: {
-    what: () => 'The purge mirror (.gbrain/purge-events.jsonl) is unreadable, so the purges made after the archive cannot be checked.',
+    what: () => 'The purge mirror (.tenxbrain/purge-events.jsonl) is unreadable, so the purges made after the archive cannot be checked.',
     why: 'Treating an unreadable mirror as empty would hide purges that must not come back.',
     remedy: 'Restore a good copy of the mirror and name it with --purge-mirror <absolute path>, into a new absent --into.',
     argv: RESTORE_WITH_MIRROR,
@@ -81,10 +81,10 @@ const TEXT: Record<RestoreRefusalReason, RefusalText> = {
     argv: NEW_RESTORE,
   },
   restore_addon_too_old: {
-    what: () => "This gbrain's Rust addon is older than the restore step, so it cannot make a restored brain safe.",
+    what: () => "This tenxbrain's Rust addon is older than the restore step, so it cannot make a restored brain safe.",
     why: 'Restore runs in a fresh process and checks the addon before it reserves a target; an older addon would have to skip the safety steps.',
     remedy: 'Install the current release and its Rust addon, then run the restore again into a new absent --into.',
-    argv: ['gbrain', 'upgrade'],
+    argv: ['tenxbrain', 'upgrade'],
   },
 };
 

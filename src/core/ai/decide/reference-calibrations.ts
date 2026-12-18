@@ -11,7 +11,7 @@
  * (docs/eval/system-one/README.md).
  *
  * `recommendedSlots` is the one place that turns these rows into a slot set:
- * `gbrain decide enable --recommended` turns it on, and with a TypeSafe key
+ * `tenxbrain decide enable --recommended` turns it on, and with a TypeSafe key
  * present it is the key-aware default-on set (readDecideConfig), so the two
  * can never disagree.
  */
@@ -61,7 +61,7 @@ export const REFERENCE_CALIBRATIONS: readonly ReferenceCalibration[] = [
   },
   {
     // P8 withdrawal review (conflict slot, review_withdraw call site): held-out qualification by the custodian,
-    // gbrain-evals docs/benchmarks/2026-10-05-heldout-verdicts/p8-withdraw-heldout-2026-10-05.json. 240 families
+    // tenxbrain-evals docs/benchmarks/2026-10-05-heldout-verdicts/p8-withdraw-heldout-2026-10-05.json. 240 families
     // (66 custodian-checked model-written paraphrase pairs per the 2026-10-05 amendment); threshold calibrated on the
     // 116-family calibrate half (precision and recall 1.0); 124/124 eval families correct over 248 withdraw actions.
     // The record reports no retest/repack spread (dev seed A measured 0.000) and no dataset hashes: the ids name it.

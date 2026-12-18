@@ -32,7 +32,7 @@ export const RELAY_L1_MAX_PARTICIPANTS_PER_GRANT = 256;
 export const RELAY_L1_MAX_REASON_BYTES = 512;
 export const RELAY_L1_MAX_SCAN_DEPTH = 64;
 export const RELAY_L1_MAX_SCAN_NODES = 20_000;
-export const RELAY_L1_TOKEN_RE = /gbrain_l1_[0-9a-f]{16,}/i;
+export const RELAY_L1_TOKEN_RE = /tenxbrain_l1_[0-9a-f]{16,}/i;
 
 export type RelayStoreErrorCode =
   | 'INVALID_INPUT'
@@ -449,7 +449,7 @@ export function openHardenedRelayL1Db(
 }
 
 /**
- * Iterative, cycle-safe, fail-closed scanner for Level 1 tokens (`gbrain_l1_`).
+ * Iterative, cycle-safe, fail-closed scanner for Level 1 tokens (`tenxbrain_l1_`).
  * Returns `true` if a token is detected OR if nesting depth, node count,
  * cyclic/shared object graphs, non-plain/symbol containers, or getter errors
  * prevent proving the value clean.

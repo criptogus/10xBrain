@@ -1,10 +1,10 @@
 /**
- * GBRA-585 A: `gbrain sources unfederate <id>` names the member keys that still read the source.
+ * GBRA-585 A: `tenxbrain sources unfederate <id>` names the member keys that still read the source.
  *
  * 1. Protects: a member key setup mints holds a fixed read list (its write source, `company` and every source federated
  *    at mint time), so unfederating a source no longer takes it away from that key the way it did for an unscoped
  *    key. The unfederate output names each live member-bound key whose list still holds the source, with the
- *    `gbrain auth rescope` command that drops it, on stdout and under --json as keys_still_reading.
+ *    `tenxbrain auth rescope` command that drops it, on stdout and under --json as keys_still_reading.
  * 2. Fails when: unfederate stays silent about those keys, names a key that no longer holds the source, or prints a
  *    command that keeps the source or loses the key's write source.
  * 3. Existing coverage: setup-company-access.test.ts covers what the minted lists hold, never unfederate.
@@ -36,9 +36,9 @@ async function sources(args: string[]): Promise<{ stdout: string; stderr: string
 
 beforeAll(async () => {
   engine = await memoryBrain();
-  home = tempDir('gbrain-unfederate-keys-');
+  home = tempDir('tenxbrain-unfederate-keys-');
   await engine.executeRaw(`INSERT INTO sources (id, name, config) VALUES ('team-b', 'team-b', '{"federated": true}'::jsonb) ON CONFLICT (id) DO NOTHING`);
-  await withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(engine, ['alice-example', 'bob-example'], 'default', true, true));
+  await withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(engine, ['alice-example', 'bob-example'], 'default', true, true));
 }, 120_000);
 
 afterAll(async () => {
@@ -53,15 +53,15 @@ describe('sources unfederate and the member keys setup minted', () => {
     const { stdout } = await sources(['unfederate', 'team-b']);
     expect(stdout).toContain('isolated');
     expect(stdout).toContain('2 member keys still read source team-b');
-    expect(stdout).toContain('gbrain auth rescope --token member-alice-example --sources default');
-    expect(stdout).toContain('gbrain auth rescope --token member-bob-example --sources default');
+    expect(stdout).toContain('tenxbrain auth rescope --token member-alice-example --sources default');
+    expect(stdout).toContain('tenxbrain auth rescope --token member-bob-example --sources default');
   });
 
   test('--json carries keys_still_reading, and a key rescoped off the source drops out', async () => {
     await engine.executeRaw("UPDATE access_tokens SET federated_read = ARRAY['default']::text[] WHERE name = 'member-bob-example'");
     const { stdout } = await sources(['unfederate', 'team-b', '--json']);
     const doc = JSON.parse(stdout.split('\n').filter(Boolean).pop()!);
-    expect(doc.keys_still_reading).toEqual([{ token: 'member-alice-example', member: 'alice-example', command: 'gbrain auth rescope --token member-alice-example --sources default' }]);
+    expect(doc.keys_still_reading).toEqual([{ token: 'member-alice-example', member: 'alice-example', command: 'tenxbrain auth rescope --token member-alice-example --sources default' }]);
   });
 
   test('federating prints no key list', async () => {

@@ -66,7 +66,7 @@ function notice(reason: RerankFailedReason, calls = 1) {
 }
 
 function noticeBlock(out: { content: Array<{ text: string }> }): string | undefined {
-  return out.content.map(c => c.text).find(t => t.startsWith('[gbrain notice degraded_recall'));
+  return out.content.map(c => c.text).find(t => t.startsWith('[tenxbrain notice degraded_recall'));
 }
 
 describe('rerank_failed notice per reason', () => {
@@ -103,7 +103,7 @@ describe('rerank_failed notice per reason', () => {
       const fix = renderNotice(notice(r), callable).fix!;
       expect(fix.next).toBe('run');
       expect(fix.mcp?.tool).toBe('run_doctor');
-      expect(fix.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'reranker_health', '--json']);
+      expect(fix.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'reranker_health', '--json']);
     }
     expect(notice('unreachable').fix!.why).toContain('provider_base_urls');
     expect(notice('budget').fix!.why).toContain("the user's call");
@@ -120,7 +120,7 @@ describe('rerank_failed notice per reason', () => {
   test('a missing or unknown reason reads as provider_error; another stage that needs a fix keeps its fix', () => {
     expect(degradedRecallNotice([{ stage: 'rerank_failed' }], { transport: 'stdio' })!.why).toContain('rerank_failed: provider_error');
     const both = degradedRecallNotice([{ stage: 'expansion_failed', reason: 'timeout' }, { stage: 'rerank_failed', reason: 'timeout' }], { transport: 'stdio', retry: { op: 'search', args: {} } })!;
-    expect(both.fix?.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(both.fix?.argv).toEqual(['tenxbrain', 'doctor', '--json']);
     expect(both.why).toContain('expansion_failed, rerank_failed: timeout');
   });
 });

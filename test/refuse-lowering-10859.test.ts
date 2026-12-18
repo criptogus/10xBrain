@@ -40,7 +40,7 @@ for (const backend of testBackends()) describe(`[${backend}] #10859 refuse_lower
   let home: string;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-10859-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-10859-'));
     if (backend === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { const pg = new PGLiteEngine(); await pg.connect({ engine: 'pglite' } as never); await pg.initSchema(); engine = pg; close = () => pg.disconnect(); }
     await engine.executeRaw("INSERT INTO config (key, value) VALUES ('write_gate.agent_mode', 'off') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value");
@@ -56,7 +56,7 @@ for (const backend of testBackends()) describe(`[${backend}] #10859 refuse_lower
   beforeEach(() => { resetGateway(); });
 
   async function callOp(op: string, params: Record<string, unknown>, remote = true): Promise<{ isError: boolean; body: Record<string, any> }> {
-    return withEnv({ GBRAIN_HOME: home }, async () => {
+    return withEnv({ TENX_HOME: home }, async () => {
       if (remote) {
         const reg = await registerLocalWriter(engine, 'stdio', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: null } as never);
         const ctx = { remote: true, config: { engine: engine.kind }, sourceId: 'default', logger: { info() {}, warn() {}, error() {} },

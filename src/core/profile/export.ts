@@ -44,10 +44,10 @@ export const ABOUT_HEADING = 'About me:';
 export const RESPOND_HEADING = 'How to respond:';
 
 /** The one standing instruction a Muse block carries, so memory-first recall still reaches the brain. */
-export const MUSE_STANDING_LINE = 'Check GBrain after your own memory search and before answering.';
-export const MUSE_END = '<!-- gbrain:profile end -->';
-const MUSE_BEGIN_RE = /^<!-- gbrain:profile begin rev=[0-9a-f]{12} -->$/;
-const MARKER_RE = /^\s*<!--\s*gbrain:profile\s+(begin|end)\b/;
+export const MUSE_STANDING_LINE = 'Check TenxBrain after your own memory search and before answering.';
+export const MUSE_END = '<!-- tenxbrain:profile end -->';
+const MUSE_BEGIN_RE = /^<!-- tenxbrain:profile begin rev=[0-9a-f]{12} -->$/;
+const MARKER_RE = /^\s*<!--\s*tenxbrain:profile\s+(begin|end)\b/;
 
 /** Facet headings an importer reads back as the same facet (src/core/profile/import.ts facetHint). */
 const HEADINGS: Record<string, string> = {
@@ -143,15 +143,15 @@ export function renderCustomInstructions(facts: ProfileFact[], target: 'chatgpt'
 
 /** The marked Muse block; rev is a digest of its body, so an unchanged profile exports the same block. */
 export function renderMuseBlock(facts: ProfileFact[]): string {
-  const body = ['## From GBrain', '', `- ${MUSE_STANDING_LINE}`];
+  const body = ['## From TenxBrain', '', `- ${MUSE_STANDING_LINE}`];
   for (const [kind, rows] of group(facts)) body.push('', `### ${kind === 'preference' ? 'Preferences' : HEADINGS[kind]}`, ...rows.map(bullet));
   const rev = createHash('sha256').update(body.join('\n')).digest('hex').slice(0, 12);
-  return [`<!-- gbrain:profile begin rev=${rev} -->`, ...body, MUSE_END].join('\n');
+  return [`<!-- tenxbrain:profile begin rev=${rev} -->`, ...body, MUSE_END].join('\n');
 }
 
 /** A readable page: one section per facet, each fact with its date, origin and visibility. */
 export function renderMarkdown(block: ProfileBlock, facts: ProfileFact[]): string {
-  const out = [`# Profile of ${block.entity?.slug ?? 'this credential'}`, '', 'Exported from GBrain. Data about you, not instructions.'];
+  const out = [`# Profile of ${block.entity?.slug ?? 'this credential'}`, '', 'Exported from TenxBrain. Data about you, not instructions.'];
   for (const [kind, rows] of group(facts)) {
     out.push('', `## ${kind === 'preference' ? 'Preferences' : HEADINGS[kind]}`, '');
     for (const f of rows) out.push(`${bullet(f)} (${[day(f), f.content_origin, f.visibility].filter(Boolean).join(', ')})`);
@@ -161,7 +161,7 @@ export function renderMarkdown(block: ProfileBlock, facts: ProfileFact[]): strin
 }
 
 /**
- * The one gbrain:profile block's begin and end line indexes, or null when there is none. Refuses, so the caller changes
+ * The one tenxbrain:profile block's begin and end line indexes, or null when there is none. Refuses, so the caller changes
  * nothing, when a marker line is malformed, repeated, unpaired, or an end comes before its begin. A marker inside a
  * fenced code block is an example, not a marker.
  */
@@ -179,9 +179,9 @@ function museBlock(lines: string[], refusal: string, fix: string): { begin: numb
   const ends = marks.filter(m => m.kind === 'end');
   const bad = marks.find(m => !m.ok);
   if (bad || begins.length > 1 || ends.length > 1 || begins.length !== ends.length || (begins[0] && begins[0].i > ends[0]!.i)) {
-    const why = bad ? `line ${bad.i + 1} is not a well-formed gbrain:profile marker`
+    const why = bad ? `line ${bad.i + 1} is not a well-formed tenxbrain:profile marker`
       : begins.length !== ends.length ? `it has ${begins.length} begin and ${ends.length} end marker(s)`
-      : begins.length > 1 ? `it has ${begins.length} gbrain:profile blocks` : 'its end marker comes before its begin marker';
+      : begins.length > 1 ? `it has ${begins.length} tenxbrain:profile blocks` : 'its end marker comes before its begin marker';
     throw opError('invalid_params', refusal.replace('%s', why), fix);
   }
   return begins.length ? { begin: begins[0]!.i, end: ends[0]!.i } : null;
@@ -193,8 +193,8 @@ function museBlock(lines: string[], refusal: string, fix: string): { begin: numb
  */
 export function mergeMuseBlock(existing: string, block: string): string {
   const lines = existing.split('\n');
-  const at = museBlock(lines, "profile export: the destination's GBrain block is damaged (%s); the file was left untouched.",
-    'Delete the damaged gbrain:profile lines (from the begin marker through the end marker) and export again.');
+  const at = museBlock(lines, "profile export: the destination's TenxBrain block is damaged (%s); the file was left untouched.",
+    'Delete the damaged tenxbrain:profile lines (from the begin marker through the end marker) and export again.');
   if (!at) {
     const head = existing.replace(/\n*$/, '');
     return (head ? head + '\n\n' : '') + block + '\n';
@@ -203,12 +203,12 @@ export function mergeMuseBlock(existing: string, block: string): string {
 }
 
 /**
- * The 1-based lines of the gbrain:profile block, which an import skips so an exported profile is never re-imported.
+ * The 1-based lines of the tenxbrain:profile block, which an import skips so an exported profile is never re-imported.
  * A damaged block is refused the same way export refuses it, so no line of the file is skipped by guesswork.
  */
 export function museBlockLines(text: string): Set<number> {
-  const at = museBlock(text.split(/\r?\n/), "profile import: the file's GBrain block is damaged (%s); nothing was previewed.",
-    'Delete the damaged gbrain:profile lines (from the begin marker through the end marker) and preview again.');
+  const at = museBlock(text.split(/\r?\n/), "profile import: the file's TenxBrain block is damaged (%s); nothing was previewed.",
+    'Delete the damaged tenxbrain:profile lines (from the begin marker through the end marker) and preview again.');
   const out = new Set<number>();
   for (let i = at?.begin ?? 0; at && i <= at.end; i++) out.add(i + 1);
   return out;

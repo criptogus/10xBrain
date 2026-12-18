@@ -1,5 +1,5 @@
 /**
- * #5988 producer checks: `gbrain frontmatter validate` keeps its strict
+ * #5988 producer checks: `tenxbrain frontmatter validate` keeps its strict
  * exit-1-on-any-error contract (YAML that ingestion recovers by quoting still
  * fails), `--importable` reports the ingestion (hold-code) view, `--stdin` /
  * `-` validate piped content with an optional `--path` slug check,
@@ -58,7 +58,7 @@ describe('validate --stdin', () => {
     const strict = await runFm(['validate', '--stdin'], stdin(RECOVERABLE));
     expect(strict.verdict).toBe(1);
     expect(strict.out).toContain('[YAML_PARSE]');
-    expect(strict.out).toContain('importable but not canonical; run gbrain frontmatter validate <file> --fix (quoting only)');
+    expect(strict.out).toContain('importable but not canonical; run tenxbrain frontmatter validate <file> --fix (quoting only)');
 
     const importable = await runFm(['validate', '--stdin', '--importable', '--json'], stdin(RECOVERABLE));
     expect(importable.verdict).toBe(0);
@@ -108,7 +108,7 @@ describe('validate --stdin', () => {
   test('--fix on stdin is refused with the file command', async () => {
     const r = await runFm(['validate', '--stdin', '--fix'], stdin(RECOVERABLE));
     expect(r.verdict).toBe(1);
-    expect(r.err).toContain('gbrain frontmatter validate <file> --fix');
+    expect(r.err).toContain('tenxbrain frontmatter validate <file> --fix');
   });
 });
 
@@ -169,7 +169,7 @@ describe('validate --fix', () => {
   test('the old invocation still fixes MISSING_CLOSE and exits 0 once clean', async () => {
     const f = join(tmp, 'note.md');
     writeFileSync(f, '---\ntitle: fine\ntype: note\n# Heading\n\nbody\n');
-    const r = await withEnv({ GBRAIN_HOME: home() }, () => runFm(['validate', f, '--fix']));
+    const r = await withEnv({ TENX_HOME: home() }, () => runFm(['validate', f, '--fix']));
     expect(r.verdict).toBe(0);
     expect(readFileSync(f, 'utf8')).toContain('---\n\n# Heading');
   });
@@ -178,7 +178,7 @@ describe('validate --fix', () => {
     const f = join(tmp, 'note.md');
     const original = '\uFEFF---\r\ntitle: a: b\r\ntype: note\r\ntags: [x]\r\n---\r\n\r\nbody\r\n';
     writeFileSync(f, original);
-    const r = await withEnv({ GBRAIN_HOME: home() }, () => runFm(['validate', f, '--fix']));
+    const r = await withEnv({ TENX_HOME: home() }, () => runFm(['validate', f, '--fix']));
     expect(r.verdict).toBe(0);
     expect(r.out).toContain('fixed: Quoted the value of "title" at line 2');
     expect(readFileSync(f, 'utf8')).toBe(original.replace('title: a: b', 'title: "a: b"'));
@@ -188,7 +188,7 @@ describe('validate --fix', () => {
   test('an error the fix cannot repair exits 1 and leaves the file unchanged', async () => {
     const f = join(tmp, 'note.md');
     writeFileSync(f, FOLDED);
-    const r = await withEnv({ GBRAIN_HOME: home() }, () => runFm(['validate', f, '--fix']));
+    const r = await withEnv({ TENX_HOME: home() }, () => runFm(['validate', f, '--fix']));
     expect(r.verdict).toBe(1);
     expect(r.out).toContain('still failing: [YAML_PARSE]');
     expect(r.out).toContain('--fix --include-ambiguous --dry-run');
@@ -198,12 +198,12 @@ describe('validate --fix', () => {
   test('interpretations apply only with --include-ambiguous (dry-run first, then write)', async () => {
     const f = join(tmp, 'note.md');
     writeFileSync(f, FOLDED);
-    const preview = await withEnv({ GBRAIN_HOME: home() }, () => runFm(['validate', f, '--fix', '--include-ambiguous', '--dry-run']));
+    const preview = await withEnv({ TENX_HOME: home() }, () => runFm(['validate', f, '--fix', '--include-ambiguous', '--dry-run']));
     expect(preview.verdict).toBe(0);
     expect(preview.out).toContain('would fix: Folded the unquoted lines after "title" (line 2)');
     expect(readFileSync(f, 'utf8')).toBe(FOLDED);
 
-    const applied = await withEnv({ GBRAIN_HOME: home() }, () => runFm(['validate', f, '--fix', '--include-ambiguous']));
+    const applied = await withEnv({ TENX_HOME: home() }, () => runFm(['validate', f, '--fix', '--include-ambiguous']));
     expect(applied.verdict).toBe(0);
     expect(readFileSync(f, 'utf8')).toBe('---\ntitle: "first line of a post\\nsecond line of the post"\ntype: note\n---\n\nbody\n');
   });
@@ -212,9 +212,9 @@ describe('validate --fix', () => {
     const f = join(tmp, 'note.md');
     const page = '---\ntitle: #1 thing\ntype: note\n---\n\nbody\n';
     writeFileSync(f, page);
-    await withEnv({ GBRAIN_HOME: home() }, () => runFm(['validate', f, '--fix']));
+    await withEnv({ TENX_HOME: home() }, () => runFm(['validate', f, '--fix']));
     expect(readFileSync(f, 'utf8')).toBe(page);
-    const r = await withEnv({ GBRAIN_HOME: home() }, () => runFm(['validate', f, '--fix', '--include-ambiguous']));
+    const r = await withEnv({ TENX_HOME: home() }, () => runFm(['validate', f, '--fix', '--include-ambiguous']));
     expect(r.verdict).toBe(0);
     expect(readFileSync(f, 'utf8')).toBe('---\ntitle: "#1 thing"\ntype: note\n---\n\nbody\n');
   });
@@ -225,7 +225,7 @@ describe('validate --fix', () => {
     execFileSync('git', ['init', '-q', dir]);
     const f = join(dir, 'note.md');
     writeFileSync(f, RECOVERABLE);
-    const r = await withEnv({ GBRAIN_HOME: home() }, () => runFm(['validate', f, '--fix']));
+    const r = await withEnv({ TENX_HOME: home() }, () => runFm(['validate', f, '--fix']));
     expect(r.verdict).toBe(0);
     expect(r.out).toContain('restage them: git add -- note.md');
   });
@@ -233,22 +233,22 @@ describe('validate --fix', () => {
   test('on a managed root it refuses with the coordinated repair command and writes nothing', async () => {
     const dir = join(tmp, 'managed');
     mkdirSync(dir);
-    writeFileSync(join(dir, '.gbrain-managed'), '{}');
+    writeFileSync(join(dir, '.tenxbrain-managed'), '{}');
     const f = join(dir, 'note.md');
     writeFileSync(f, RECOVERABLE);
     let thrown: unknown;
     try {
-      await withEnv({ GBRAIN_HOME: home() }, () => runFm(['validate', f, '--fix']));
+      await withEnv({ TENX_HOME: home() }, () => runFm(['validate', f, '--fix']));
     } catch (error) {
       thrown = error;
     }
     expect(thrown).toBeInstanceOf(OperationError);
     const error = thrown as OperationError;
     expect(error.code).toBe('writer_coordinator_required');
-    expect(error.suggestion).toContain('gbrain repair frontmatter');
-    expect(error.fix?.argv?.slice(0, 3)).toEqual(['gbrain', 'repair', 'frontmatter']);
+    expect(error.suggestion).toContain('tenxbrain repair frontmatter');
+    expect(error.fix?.argv?.slice(0, 3)).toEqual(['tenxbrain', 'repair', 'frontmatter']);
     expect(readFileSync(f, 'utf8')).toBe(RECOVERABLE);
-    expect(existsSync(join(home(), '.gbrain', 'backups'))).toBe(false);
+    expect(existsSync(join(home(), '.tenxbrain', 'backups'))).toBe(false);
     expect((await runFm(['validate', f, '--fix', '--dry-run'])).out).toContain('would fix');
   });
 });

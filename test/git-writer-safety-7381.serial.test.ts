@@ -1,11 +1,11 @@
 /**
  * #7381 (GBRA-180): writer safety in a brain checkout several writers share.
  * Real git against local bare remotes. Pins: integrate never re-applies a
- * change the remote already took (and maybe reverted); gbrain never commits
+ * change the remote already took (and maybe reverted); tenxbrain never commits
  * without the lock and never leaves a failed commit's paths staged; commit-push
  * never sweeps another writer's staged files or files outside the source root;
- * the opt-in guard hook refuses branch updates made around gbrain; the helper's
- * no-gbrain fallback releases the commit lock before it pushes.
+ * the opt-in guard hook refuses branch updates made around tenxbrain; the helper's
+ * no-tenxbrain fallback releases the commit lock before it pushes.
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
 import { execFileSync, spawn, spawnSync } from 'child_process';
@@ -66,15 +66,15 @@ function cli(cwd: string, args: string[], env: Record<string, string> = {}) {
   return spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
 }
 
-beforeAll(() => { process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1'; });
-afterAll(() => { delete process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT; });
+beforeAll(() => { process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1'; });
+afterAll(() => { delete process.env.TENX_GIT_ALLOW_FILE_TRANSPORT; });
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'cp7381-')); });
-afterEach(() => { delete process.env.GBRAIN_GIT_NO_MERGE_TREE; rmSync(root, { recursive: true, force: true }); });
+afterEach(() => { delete process.env.TENX_GIT_NO_MERGE_TREE; rmSync(root, { recursive: true, force: true }); });
 
 describe('integrate leaves out local commits the remote already has', () => {
   for (const fallback of [false, true]) {
     test(`a change the remote took and then reverted stays reverted${fallback ? ' (git < 2.38 fallback)' : ''}`, () => {
-      if (fallback) process.env.GBRAIN_GIT_NO_MERGE_TREE = '1';
+      if (fallback) process.env.TENX_GIT_NO_MERGE_TREE = '1';
       const { bare, a, x } = copyUpstream(b => git(b, 'revert', '--no-edit', 'HEAD'));
       expect(line3(git(bare, 'show', 'main:page.md') + '\n')).toBe('line 3');
       const r = commitAndPush({ repo: a, pushOnly: true, cwd: a });
@@ -141,20 +141,20 @@ describe('opt-in quarantine', () => {
     const { bare, a } = bothChanged();
     expect(() => commitAndPush({ repo: a, paths: ['x.md', 'y.md'], message: 'local', cwd: a })).toThrow(expect.objectContaining({ code: 'integrate_conflict' }));
     expect(git(bare, 'show', 'main:y.md')).toBe('y.md v1');
-    expect(git(a, 'for-each-ref', 'refs/gbrain/quarantine/')).toBe('');
+    expect(git(a, 'for-each-ref', 'refs/tenxbrain/quarantine/')).toBe('');
     expect(readQuarantine(a)).toEqual([]);
   });
 
   test('when enabled, publishes the rest, parks this machine\'s version under a ref, and never drops it', () => {
     const { bare, a } = bothChanged();
-    git(a, 'config', 'gbrain.quarantine', 'true');
+    git(a, 'config', 'tenxbrain.quarantine', 'true');
     const r = commitAndPush({ repo: a, paths: ['x.md', 'y.md'], message: 'local', cwd: a });
     expect(r.outcome).toBe('pushed');
     expect(r.quarantined?.paths).toEqual(['x.md']);
     expect(git(bare, 'show', 'main:x.md')).toBe('remote x');
     expect(git(bare, 'show', 'main:y.md')).toBe('local y');
     const ref = r.quarantined!.ref;
-    expect(ref.startsWith('refs/gbrain/quarantine/')).toBe(true);
+    expect(ref.startsWith('refs/tenxbrain/quarantine/')).toBe(true);
     expect(git(a, 'show', `${ref}:x.md`)).toBe('local x');
     expect(git(bare, 'cat-file', '-t', r.quarantined!.local)).toBe('commit');
     expect(git(bare, 'log', '-1', '--format=%B', 'main')).toContain(`under ${ref}: x.md`);
@@ -167,7 +167,7 @@ describe('opt-in quarantine', () => {
     const { bare, a, b } = setup();
     rmSync(join(b, 'x.md')); mkdirSync(join(b, 'x.md')); writeFileSync(join(b, 'x.md', 'inner.md'), 'dir\n');
     git(b, 'add', '-A'); git(b, 'commit', '-qm', 'x as dir'); git(b, 'push', '-q', 'origin', 'main');
-    git(a, 'config', 'gbrain.quarantine', 'true');
+    git(a, 'config', 'tenxbrain.quarantine', 'true');
     writeFileSync(join(a, 'x.md'), 'local x\n');
     expect(() => commitAndPush({ repo: a, paths: ['x.md'], message: 'local', cwd: a })).toThrow(expect.objectContaining({ code: 'integrate_conflict' }));
     expect(readQuarantine(a)).toEqual([]);
@@ -201,7 +201,7 @@ describe('a commit that does not land leaves nothing staged', () => {
     const { a } = setup();
     refuseCommits(a);
     writeFileSync(join(a, 'x.md'), 'page write\n');
-    expect(() => commitPathsLocked(a, [join(a, 'x.md')], 'gbrain: write-through x', { lockWaitMs: 1000 })).toThrow(expect.objectContaining({ code: 'git_unavailable' }));
+    expect(() => commitPathsLocked(a, [join(a, 'x.md')], 'tenxbrain: write-through x', { lockWaitMs: 1000 })).toThrow(expect.objectContaining({ code: 'git_unavailable' }));
     expect(status(a)).toBe(' M x.md');
     expect(readPendingWriteThrough(a).map(e => e.path)).toEqual(['x.md']);
   });
@@ -236,14 +236,14 @@ describe('commit scope: staged files and source roots', () => {
     expect(status(a)).toBe('A  daily/theirs.md');
   });
 
-  test('with gbrain.sourceRoot set, commits and publishes that change files outside it are refused until the user agrees', () => {
+  test('with tenxbrain.sourceRoot set, commits and publishes that change files outside it are refused until the user agrees', () => {
     const { bare, a } = setup();
     mkdirSync(join(a, 'brain'), { recursive: true });
-    git(a, 'config', '--add', 'gbrain.sourceRoot', 'brain');
+    git(a, 'config', '--add', 'tenxbrain.sourceRoot', 'brain');
     writeFileSync(join(a, 'x.md'), 'outside the brain\n');
     expect(() => commitAndPush({ repo: a, paths: ['x.md'], message: 'm', cwd: a })).toThrow(expect.objectContaining({ code: 'commit_outside_source_root' }));
     expect(status(a)).toBe(' M x.md');
-    // A cron commits the outside file around gbrain; the next publish of a brain page refuses to carry it.
+    // A cron commits the outside file around tenxbrain; the next publish of a brain page refuses to carry it.
     git(a, 'commit', '-q', '-am', 'cron: swept');
     const before = git(bare, 'rev-parse', 'main');
     writeFileSync(join(a, 'brain', 'page.md'), 'brain page\n');
@@ -262,8 +262,8 @@ describe('commit scope: staged files and source roots', () => {
     mkdirSync(join(a, 'brain'), { recursive: true });
     writeFileSync(join(a, 'brain', 'p.md'), 'page\n');
     writeFileSync(join(a, 'x.md'), 'outside\n');
-    expect(() => commitPathsLocked(join(a, 'brain'), [join(a, 'x.md')], 'gbrain: write-through x', { lockWaitMs: 1000 })).toThrow(expect.objectContaining({ code: 'commit_outside_source_root' }));
-    expect(commitPathsLocked(join(a, 'brain'), [join(a, 'brain', 'p.md')], 'gbrain: write-through p', { lockWaitMs: 1000 })).not.toBeNull();
+    expect(() => commitPathsLocked(join(a, 'brain'), [join(a, 'x.md')], 'tenxbrain: write-through x', { lockWaitMs: 1000 })).toThrow(expect.objectContaining({ code: 'commit_outside_source_root' }));
+    expect(commitPathsLocked(join(a, 'brain'), [join(a, 'brain', 'p.md')], 'tenxbrain: write-through p', { lockWaitMs: 1000 })).not.toBeNull();
     expect(status(a)).toBe(' M x.md');
   });
 
@@ -275,7 +275,7 @@ describe('commit scope: staged files and source roots', () => {
     try {
       await new Promise(r => setTimeout(r, 300));
       writeFileSync(join(a, 'x.md'), 'page write\n');
-      expect(() => commitPathsLocked(a, [join(a, 'x.md')], 'gbrain: write-through x', { lockWaitMs: 100 })).toThrow(expect.objectContaining({ code: 'commit_lock_busy' }));
+      expect(() => commitPathsLocked(a, [join(a, 'x.md')], 'tenxbrain: write-through x', { lockWaitMs: 100 })).toThrow(expect.objectContaining({ code: 'commit_lock_busy' }));
     } finally { holder.kill('SIGKILL'); }
     await new Promise(r => setTimeout(r, 200));
     writeFileSync(join(a, 'y.md'), 'another writer, not pending\n');
@@ -289,7 +289,7 @@ describe('commit scope: staged files and source roots', () => {
 });
 
 describe('opt-in commit guard', () => {
-  test('refuses commits made around gbrain (--no-verify and -a included); gbrain\'s own commits, pulls and the bypass pass', () => {
+  test('refuses commits made around tenxbrain (--no-verify and -a included); tenxbrain\'s own commits, pulls and the bypass pass', () => {
     const { bare, a, b } = setup();
     expect(cli(a, ['git', 'guard', '--json']).stdout).toContain('"installed":false');
     const install = cli(a, ['git', 'guard', '--install', '--json']);
@@ -299,12 +299,12 @@ describe('opt-in commit guard', () => {
     git(a, 'add', 'x.md');
     const plain = spawnSync('git', ['-C', a, 'commit', '-q', '--no-verify', '-m', 'cron'], { encoding: 'utf8', env: process.env });
     expect(plain.status).not.toBe(0);
-    expect(plain.stderr).toContain('gbrain commit guard: refused');
+    expect(plain.stderr).toContain('tenxbrain commit guard: refused');
     git(a, 'restore', '--staged', 'x.md');
-    expect(cli(a, ['git', 'commit-push', '-m', 'via gbrain', '--', 'x.md']).status).toBe(0);
+    expect(cli(a, ['git', 'commit-push', '-m', 'via tenxbrain', '--', 'x.md']).status).toBe(0);
     expect(git(bare, 'show', 'main:x.md')).toBe('cron edit');
     writeFileSync(join(a, 'y.md'), 'page write\n');
-    expect(commitPathsLocked(a, [join(a, 'y.md')], 'gbrain: write-through y', { lockWaitMs: 1000 })).not.toBeNull();
+    expect(commitPathsLocked(a, [join(a, 'y.md')], 'tenxbrain: write-through y', { lockWaitMs: 1000 })).not.toBeNull();
     writeFileSync(join(a, 'x.md'), 'swept by -a\n');
     const all = spawnSync('git', ['-C', a, 'commit', '-q', '-a', '-m', 'sweep'], { encoding: 'utf8', env: process.env });
     expect(all.status).not.toBe(0);
@@ -316,7 +316,7 @@ describe('opt-in commit guard', () => {
     expect(pullShared(a).status).toBe('advanced');
     expect(read(a, 'page.md')).toBe('remote\n');
     writeFileSync(join(a, 'x.md'), 'a person, deliberately\n');
-    execFileSync('git', ['-C', a, 'commit', '-qam', 'by hand'], { env: { ...process.env, GBRAIN_COMMIT_GUARD: 'off' } });
+    execFileSync('git', ['-C', a, 'commit', '-qam', 'by hand'], { env: { ...process.env, TENX_COMMIT_GUARD: 'off' } });
     expect(JSON.parse(cli(a, ['git', 'guard', '--uninstall', '--json']).stdout)).toMatchObject({ installed: false, changed: true });
     writeFileSync(join(a, 'x.md'), 'after uninstall\n');
     git(a, 'commit', '-qam', 'plain again');
@@ -331,7 +331,7 @@ describe('opt-in commit guard', () => {
   });
 });
 
-describe('the helper\'s no-gbrain fallback', () => {
+describe('the helper\'s no-tenxbrain fallback', () => {
   test('marks its children with the real lock path, commits under it, releases it and pushes nothing (GST-2456)', () => {
     const { bare, a } = setup();
     mkdirSync(join(a, 'scripts'), { recursive: true });

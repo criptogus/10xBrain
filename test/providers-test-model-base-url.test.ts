@@ -1,14 +1,14 @@
 /**
- * #2863 regression — `gbrain providers test --model` must resolve
+ * #2863 regression — `tenxbrain providers test --model` must resolve
  * `provider_base_urls` the same way the production embed/chat path does.
  *
  * Before the fix, the `--model` override branch in `runTest`
  * (src/commands/providers.ts) forwarded only `embedding_model`/`chat_model`
  * + `env` into `configureGateway`, dropping `config.provider_base_urls`
  * entirely. A brain configured with a custom (e.g. China-region DashScope)
- * endpoint would pass `gbrain providers test --touchpoint embedding` (no
+ * endpoint would pass `tenxbrain providers test --touchpoint embedding` (no
  * `--model`, uses configureFromEnv() which DOES forward base_urls) but fail
- * `gbrain providers test --touchpoint embedding --model
+ * `tenxbrain providers test --touchpoint embedding --model
  * dashscope:text-embedding-v3` with a misleading "Incorrect API key" error
  * — the probe silently fell back to the recipe's hardcoded default endpoint
  * (dashscope-intl.aliyuncs.com) instead of the configured one.
@@ -51,10 +51,10 @@ beforeEach(() => {
     return fetchHandler(typeof url === 'string' ? url : url.toString(), init ?? {});
   }) as typeof fetch;
 
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-providers-test-base-url-'));
-  mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-providers-test-base-url-'));
+  mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
   writeFileSync(
-    join(tmpHome, '.gbrain', 'config.json'),
+    join(tmpHome, '.tenxbrain', 'config.json'),
     JSON.stringify({
       embedding_model: 'dashscope:text-embedding-v3',
       embedding_dimensions: 1024,
@@ -78,7 +78,7 @@ describe('providers test --model — provider_base_urls (#2863)', () => {
     };
 
     await withEnv(
-      { GBRAIN_HOME: tmpHome, DASHSCOPE_API_KEY: 'test-dashscope-key' },
+      { TENX_HOME: tmpHome, DASHSCOPE_API_KEY: 'test-dashscope-key' },
       async () => {
         await runProviders('test', ['--touchpoint', 'embedding', '--model', 'dashscope:text-embedding-v3']);
       },
@@ -96,7 +96,7 @@ describe('providers test --model — provider_base_urls (#2863)', () => {
     };
 
     await withEnv(
-      { GBRAIN_HOME: tmpHome, DASHSCOPE_API_KEY: 'test-dashscope-key' },
+      { TENX_HOME: tmpHome, DASHSCOPE_API_KEY: 'test-dashscope-key' },
       async () => {
         await runProviders('test', ['--touchpoint', 'embedding']);
       },

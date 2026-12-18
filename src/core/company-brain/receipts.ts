@@ -84,10 +84,10 @@ type ReceiptRow = Omit<SourceIngestionReceipt, 'createdAt' | 'updatedAt' | 'comp
 
 function fail(code: RegistryCode, message: string, suggestion: string, opts: OpErrorOpts = {}): never { throw opError(code, message, suggestion, opts); }
 const RESUME_DOCS = 'docs/guides/company-brain-ingestion.md#resume-and-verify';
-const statusFix = (sourceId: string) => readFix(`Shows source ${sourceId}'s ingestion receipt and its outstanding phase, read-only.`, { argv: ['gbrain', 'sources', 'status', sourceId, '--json'] });
-const ownerFix = (sourceId: string) => readFix(`Shows which host owns source ${sourceId}'s worktree and its topology, read-only.`, { argv: ['gbrain', 'sources', 'writer', 'status', sourceId, '--json'] });
-const resume = (sourceId: string) => `gbrain sync --source ${sourceId} --no-embed --no-pull`;
-const internal = 'This is a gbrain bug in the ingestion caller, not a problem with the source; nothing was written. Report it with gbrain --version and the source status.';
+const statusFix = (sourceId: string) => readFix(`Shows source ${sourceId}'s ingestion receipt and its outstanding phase, read-only.`, { argv: ['tenxbrain', 'sources', 'status', sourceId, '--json'] });
+const ownerFix = (sourceId: string) => readFix(`Shows which host owns source ${sourceId}'s worktree and its topology, read-only.`, { argv: ['tenxbrain', 'sources', 'writer', 'status', sourceId, '--json'] });
+const resume = (sourceId: string) => `tenxbrain sync --source ${sourceId} --no-embed --no-pull`;
+const internal = 'This is a tenxbrain bug in the ingestion caller, not a problem with the source; nothing was written. Report it with tenxbrain --version and the source status.';
 function iso(value: string | Date): string { return new Date(value).toISOString(); }
 function receipt(row: ReceiptRow): SourceIngestionReceipt {
   return { ...row, counts: { ...emptyCounts, ...row.counts }, createdAt: iso(row.createdAt), updatedAt: iso(row.updatedAt),
@@ -137,7 +137,7 @@ async function lockScope(tx: BrainEngine, input: SourceIngestionScope & { fence:
   const [source] = await tx.executeRaw('SELECT id FROM sources WHERE id=$1 AND incarnation=$2::uuid AND NOT archived FOR SHARE', [input.sourceId, input.sourceIncarnation]);
   if (!source) fail('source_changed', 'The source is missing, archived, or has a different incarnation.',
     `Source ${input.sourceId} was removed, archived or recreated after this ingestion started. A recreated source needs a new inspect and connect; restore an archived one first with the user's approval.`,
-    { fix: readFix('Lists the active source ids and incarnations, read-only.', { argv: ['gbrain', 'sources', 'list', '--json'] }), docs: RESUME_DOCS });
+    { fix: readFix('Lists the active source ids and incarnations, read-only.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }), docs: RESUME_DOCS });
   const [binding] = await tx.executeRaw<{ worktree_id: string; source_incarnation: string; topology_generation: string | number }>(
     'SELECT worktree_id, source_incarnation, topology_generation FROM persistence_source_bindings WHERE source_id=$1 FOR SHARE', [input.sourceId]);
   if (input.fence.mode === 'unmanaged') {

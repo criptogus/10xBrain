@@ -1,5 +1,5 @@
 /**
- * `gbrain serve --source-guard` (EV1, plugin lanes) — fail-closed write
+ * `tenxbrain serve --source-guard` (EV1, plugin lanes) — fail-closed write
  * routing for user-global serves whose cwd is meaningless (plugin snapshots).
  *
  * Three layers under test:
@@ -140,7 +140,7 @@ describe('dispatch gate', () => {
     });
     expect(result.isError).toBe(true);
     expect(parsed(result).error).toBe('source_binding_required');
-    expect(parsed(result).suggestion).toContain('GBRAIN_SOURCE');
+    expect(parsed(result).suggestion).toContain('TENX_SOURCE');
   });
 
   test('write VERB envelope carries protocol_version', async () => {
@@ -191,21 +191,21 @@ describe('dispatch gate', () => {
 });
 
 describe('resolveMcpStdioSourceScope tier passthrough', () => {
-  const savedEnv = process.env.GBRAIN_SOURCE;
+  const savedEnv = process.env.TENX_SOURCE;
   afterEach(() => {
-    if (savedEnv === undefined) delete process.env.GBRAIN_SOURCE;
-    else process.env.GBRAIN_SOURCE = savedEnv;
+    if (savedEnv === undefined) delete process.env.TENX_SOURCE;
+    else process.env.TENX_SOURCE = savedEnv;
   });
 
   test('ambient fallback reports seed_default (cwd outside any source)', async () => {
-    delete process.env.GBRAIN_SOURCE;
+    delete process.env.TENX_SOURCE;
     const scope = await resolveMcpStdioSourceScope(engineWithSources([]), '/nonexistent/plugin-snapshot');
     expect(scope.sourceId).toBe('default');
     expect(scope.tier).toBe('seed_default');
   });
 
-  test('GBRAIN_SOURCE reports the env tier even on resolver failure', async () => {
-    process.env.GBRAIN_SOURCE = 'wiki';
+  test('TENX_SOURCE reports the env tier even on resolver failure', async () => {
+    process.env.TENX_SOURCE = 'wiki';
     const scope = await resolveMcpStdioSourceScope(throwingEngine, '/nonexistent/plugin-snapshot');
     expect(scope.sourceId).toBe('wiki');
     expect(scope.tier).toBe('env');

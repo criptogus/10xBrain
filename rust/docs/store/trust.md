@@ -8,11 +8,11 @@ withdrawals, the write gate (holds and receipts), trust review and the belief le
 
 ## The tier stamp (`trust::stamp`)
 
-`crate::trust::stamp(ctx, table, row)` (crate-only) applies the rules of PGLite's `gbrain_stamp_trust_tier` BEFORE ROW
+`crate::trust::stamp(ctx, table, row)` (crate-only) applies the rules of PGLite's `10xbrain_stamp_trust_tier` BEFORE ROW
 trigger (src/core/trust/schema.ts) to one row and returns the tier and origin to store. It reads and writes
 nothing. The writer of the row calls it; the write context (`WriteTrust`) belongs to the caller, as PGLite's
-transaction-local `gbrain.write_trust_tier`, `gbrain.write_origin`, `gbrain.write_trust_promotion`,
-`gbrain.write_trust_backfill` and `gbrain.write_trust_keep` settings do.
+transaction-local `10xbrain.write_trust_tier`, `10xbrain.write_origin`, `10xbrain.write_trust_promotion`,
+`10xbrain.write_trust_backfill` and `10xbrain.write_trust_keep` settings do.
 
 | Case | PGLite trigger | `stamp` |
 | --- | --- | --- |
@@ -26,10 +26,10 @@ transaction-local `gbrain.write_trust_tier`, `gbrain.write_origin`, `gbrain.writ
 | UPDATE changing content, table not kept | owner writer stamps its tier; a lower writer takes min(old, writer); a lowering in the same write also counts; origin replaced unless the write set it | same; `origin_set` tells `stamp` the write set it |
 
 `TrustTier::from_setting` reads a setting as PGLite does: empty or absent is no tier, other text that names no
-tier is refused with `invalid_argument` ("gbrain trust setting names no tier"; PGLite raises SQLSTATE 22023).
+tier is refused with `invalid_argument` ("10xbrain trust setting names no tier"; PGLite raises SQLSTATE 22023).
 `TrustTable::content_columns` is `TRUST_CONTENT_COLUMNS`; a page's frontmatter counts without
 `TRUST_EPHEMERAL_FRONTMATTER_KEYS` (`page_frontmatter_content`). `snapshot_version` is
-`gbrain_snapshot_version_trust`: a new version row takes the page's tier and origin, and keeps a supplied one
+`10xbrain_snapshot_version_trust`: a new version row takes the page's tier and origin, and keeps a supplied one
 only under backfill.
 
 The caller decides `content_changed` by comparing the content columns of the old and new row; `stamp` does not
@@ -75,7 +75,7 @@ withdrawal subjects in its own transaction through `move_subject_in`.
 
 | Member | Store method | PGLite statement |
 | --- | --- | --- |
-| `hasCoveringFactWithdrawal` | `has_covering_fact_withdrawal`: point reads under `*` and the subject for the validated matcher's current/v1 hashes when claim text is nonempty; only the supplied hash when text is empty | `SELECT 1 … fact_hash IN ($3, gbrain_fact_fingerprint($5), gbrain_fact_fingerprint_v1($5)) AND (subject='*' OR subject=$4)` |
+| `hasCoveringFactWithdrawal` | `has_covering_fact_withdrawal`: point reads under `*` and the subject for the validated matcher's current/v1 hashes when claim text is nonempty; only the supplied hash when text is empty | `SELECT 1 … fact_hash IN ($3, 10xbrain_fact_fingerprint($5), 10xbrain_fact_fingerprint_v1($5)) AND (subject='*' OR subject=$4)` |
 | `isFactWithdrawn` | `is_fact_withdrawn`: point reads for each visibility (the given one, or both when null), the validated matcher's hashes of the claim, and subject `*`, the entity and the member page; then the purge tombstones (hash only; `*` and the entity). A null entity or member page matches nothing | `SELECT 1 FROM fact_withdrawals … UNION ALL SELECT 1 FROM fact_purges … LIMIT 1` |
 | `isFactPurged` | `is_fact_purged` (facts/purge_ledger.rs): point reads for subject `*` and the entity; a visibility outside the CHECK matches nothing | `SELECT 1 FROM fact_purges … AND (subject='*' OR subject=$4) LIMIT 1` |
 | `insertFactWithdrawal` | `insert_fact_withdrawal`: false when the key exists, which keeps its time | `INSERT … COALESCE($5::timestamptz, now()) ON CONFLICT DO NOTHING RETURNING` |
@@ -150,7 +150,7 @@ through `cascade::remove_source_rows`).
 Rust guesses and gaps (1x parity):
 
 - `proposer_principal_kind`, `proposer_principal_id` and `write_request_id` read NULL. PGLite fills them from the
-  transaction's `gbrain.write_principal_kind`, `gbrain.write_principal_id` and `gbrain.write_request` settings. The
+  transaction's `10xbrain.write_principal_kind`, `10xbrain.write_principal_id` and `10xbrain.write_request` settings. The
   store's write context carries them ([write_trust.md](write_trust.md)); the proposal writer does not read them yet.
 - A move back to `pending` that another pending proposal already holds refuses with `constraint_violation`, where
   Postgres raises a unique violation; a status, action or table the CHECK constraints refuse refuses with
@@ -161,7 +161,7 @@ Not built (they still run through `executeRaw`, which the Rust engine refuses): 
 (the store keeps that table now, rust/docs/store/facts.md "The fact purge ledger", but these reads do not read it yet:
 the ambiguous-fence check, the export snapshot), the reads that join `facts` (the effect-target
 request, the single-fact prepare, the repair and review lanes) and the meta-hook watermark. The `facts` guard
-`gbrain_preserve_fact_withdrawal` is built (`facts/withdrawal_guard.rs`): every fact write (`write_fact`) saves a row
+`10xbrain_preserve_fact_withdrawal` is built (`facts/withdrawal_guard.rs`): every fact write (`write_fact`) saves a row
 that is not expired and matches a withdrawal of its claim under the validated matcher's current or v1 hash as expired at the earliest such withdrawal, with
 `valid_until` no later than it (`facts::purge::earliest_withdrawal`; a member-page row matches only its page's
 withdrawals, an unbacked name key any subject but an owned memory page). Every update member that sets a watched
@@ -201,7 +201,7 @@ inputs"): `recordDerivationEdges` writes them and `listDerivedRows` reads one ho
 
 Rust guesses and gaps (1x parity):
 
-- A frontmatter stamp that changes a page moves its revision, as the `gbrain_advance_page_revision` trigger does; a
+- A frontmatter stamp that changes a page moves its revision, as the `10xbrain_advance_page_revision` trigger does; a
   stamp that changes nothing keeps it (Postgres runs the `UPDATE` and the trigger sees no content change either). A stamp
   that changes only a number's scale writes its digits and keeps the revision, as jsonb `=` sees no change.
 - `propagateTierLowering` (src/core/trust/propagation.ts) walks the rows derived from a lowered row through
@@ -237,7 +237,7 @@ Postgres, so a source or page delete leaves these rows, and the Rust store does 
 | `getWriteGateHoldRow` | `get_write_gate_hold_row`: a point read | `… WHERE id = $1` |
 | `decideWriteGateHold` | `decide_write_gate_hold`: only a `held` hold moves to `released` or `dropped` | `UPDATE … WHERE id = $1 AND status = 'held'` |
 
-The owner's allow rules (`trust_allow_rules`, `trust/allow_rules.rs`; `gbrain trust allow add|remove|list`):
+The owner's allow rules (`trust_allow_rules`, `trust/allow_rules.rs`; `10xbrain trust allow add|remove|list`):
 
 | Member | Store | Mirrors |
 | --- | --- | --- |
@@ -290,7 +290,7 @@ the family adds no key prefix. Versions have no by-id index: the version reads s
 | `readCursorEdition` | `read_cursor_edition` (`trust/valid_time.rs`): whether the page record (deleted or not) is still at the revision, and the newest `V` version record at it; null when the page is gone | `SELECT (p.knowledge_revision::text = $2) AS current, (SELECT max(v.id) …) FROM pages p WHERE p.id = $1` |
 | `pageAwaitsRederive` | `page_awaits_rederive` (`generations/needs_rederive.rs`): checks whether a page exists and is marked in `needs_rederive` | `SELECT count(*)::int AS n FROM pages p WHERE p.id = $1 AND NOT NOT EXISTS (… needs_rederive …)` |
 | `listHeldRows` | `list_held_rows` (`trust/held_rows.rs`): the page's take or timeline records among the ids whose stored tier ranks above the writer (the named `writer`, else the declared tier of the write trust context; a name that is no tier ranks 0) or, with `pending`, that a pending `forget` proposal targets; `{ id, trust_tier }` by id. A take or timeline record stored before its tier reads `unknown`; any other table refuses with `invalid_argument`. The `FOR UPDATE` lock adds nothing under the store's one writer | `SELECT x.id, x.trust_tier FROM takes|timeline_entries x WHERE x.page_id = $1 AND x.id = ANY($2) AND (rank > writer OR OPEN_CONTEST) ORDER BY x.id FOR UPDATE` |
-| `listGuardedTakeRows` | `list_guarded_take_rows` (`trust/held_rows.rs`): the batch guard of `gbrain extract takes` (`guardTakeRows`). The stored takes on the batch's pages that a `gone` entry deletes or an incoming row of the same page and number changes (another claim, kind or holder, or deactivates an active take), and that rank above the declared tier of the write trust context or, with `pending`, that a pending `forget` proposal targets; `{ id, page_id, row_num, trust_tier, change }` by page then row, once per matching entry, `change` `removed`, `replaced` or `deactivated`. An empty batch reads nothing | `SELECT x.id, … CASE … END AS change FROM takes x LEFT JOIN jsonb_to_recordset($1) n … LEFT JOIN jsonb_to_recordset($2) g … WHERE x.page_id = ANY($3) AND (rank > writer OR OPEN_CONTEST) … ORDER BY x.page_id, x.row_num FOR UPDATE OF x` |
+| `listGuardedTakeRows` | `list_guarded_take_rows` (`trust/held_rows.rs`): the batch guard of `10xbrain extract takes` (`guardTakeRows`). The stored takes on the batch's pages that a `gone` entry deletes or an incoming row of the same page and number changes (another claim, kind or holder, or deactivates an active take), and that rank above the declared tier of the write trust context or, with `pending`, that a pending `forget` proposal targets; `{ id, page_id, row_num, trust_tier, change }` by page then row, once per matching entry, `change` `removed`, `replaced` or `deactivated`. An empty batch reads nothing | `SELECT x.id, … CASE … END AS change FROM takes x LEFT JOIN jsonb_to_recordset($1) n … LEFT JOIN jsonb_to_recordset($2) g … WHERE x.page_id = ANY($3) AND (rank > writer OR OPEN_CONTEST) … ORDER BY x.page_id, x.row_num FOR UPDATE OF x` |
 
 - `beginSnapshotRead` needs a store transaction, which a Rust brain does not serve in this landing (a later landing adds
   it). It sets no isolation level: a store transaction holds the one writer from its start, so its reads
@@ -328,7 +328,7 @@ the family adds no key prefix. Versions have no by-id index: the version reads s
 ## The belief ledger (`trust::belief_events`, `trust::belief_lifetimes`, `trust::belief_redactions`, `trust::belief_history`, `trust::belief_coverage`, `trust::belief_state`)
 ## Trust scan state (`trust::scan_state`, `persistence::trust_scan_cursor`)
 
-The statements `gbrain trust scan` (src/core/eligibility/scan.ts) ran through `executeRaw`, now typed members in
+The statements `10xbrain trust scan` (src/core/eligibility/scan.ts) ran through `executeRaw`, now typed members in
 src/core/engine-sql/trust-scan.ts. A scan on a Rust brain saves its cursor, stops after `maxBatches` and resumes where
 it stopped, as on PGLite; doctor `trust_scan` reads the same cursor. No new key prefix.
 
@@ -443,7 +443,7 @@ because enable refused on this engine before it, so no store could hold a baseli
   and those rows' endpoint pages with their source incarnation. A page's `visible` is judged by the no-caller page
   policy and `large` is a segmented body or an inline body over the creation limit. The store keeps no
   per-transaction write counters, so `counts` and `entity_pages` are null and every part is read, as on a database
-  with `track_counts` off. The member adds the transaction's `gbrain.write_trust_tier` and restores the plan mode the
+  with `track_counts` off. The member adds the transaction's `10xbrain.write_trust_tier` and restores the plan mode the
   batch probe replaced. Transitions are found by a scan of every transition record (no owner index), as
   `links_touching_page` does. `readBeliefFactsById` answers the listed fact rows that exist.
 - No table has a foreign key, so a source delete keeps the ledger's rows, as Postgres does; a source created again

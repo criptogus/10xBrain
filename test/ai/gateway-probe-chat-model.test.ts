@@ -3,12 +3,12 @@
  *
  * validateModelId reads the recipe REGISTRY (not gateway _config), so it works without
  * configureGateway — that's the property makeJudgeClient + tryBuildGatewayClient rely on
- * (C1 #6). probeChatModel adds the key layer via hasAnthropicKey (env OR gbrain config
+ * (C1 #6). probeChatModel adds the key layer via hasAnthropicKey (env OR tenxbrain config
  * file — also gateway-config-independent). Non-Anthropic providers pass the probe (lazy
  * key check deferred to gateway.chat).
  *
- * Hermetic: key-sensitive cases isolate env + GBRAIN_HOME via withEnv (R1) so the dev
- * machine's real ~/.gbrain/config.json never leaks in.
+ * Hermetic: key-sensitive cases isolate env + TENX_HOME via withEnv (R1) so the dev
+ * machine's real ~/.tenxbrain/config.json never leaks in.
  */
 
 import { describe, test, expect, afterEach } from 'bun:test';
@@ -24,7 +24,7 @@ const REAL = 'anthropic:claude-sonnet-4-6';
 
 const tmpDirs: string[] = [];
 function emptyHome(): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-probe-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-probe-'));
   tmpDirs.push(d);
   return d;
 }
@@ -34,10 +34,10 @@ afterEach(() => {
   }
 });
 
-// No-key env: ANTHROPIC_API_KEY unset + GBRAIN_HOME pointed at an empty dir so the
+// No-key env: ANTHROPIC_API_KEY unset + TENX_HOME pointed at an empty dir so the
 // config-file branch of hasAnthropicKey finds nothing.
-const noKeyEnv = () => ({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: emptyHome() });
-const withKeyEnv = () => ({ ANTHROPIC_API_KEY: 'sk-test', GBRAIN_HOME: emptyHome() });
+const noKeyEnv = () => ({ ANTHROPIC_API_KEY: undefined, TENX_HOME: emptyHome() });
+const withKeyEnv = () => ({ ANTHROPIC_API_KEY: 'sk-test', TENX_HOME: emptyHome() });
 
 describe('validateModelId (#1698 C1 core)', () => {
   test('ok for a real model id, returns parsed + recipe', () => {
@@ -141,7 +141,7 @@ describe('probeChatModel gateway-env snapshot (#2119)', () => {
 
   test('env-verbatim keys are NOT stashed — a hermetic env scrub still wins', async () => {
     try {
-      await withEnv({ ANTHROPIC_API_KEY: 'sk-proc', GBRAIN_HOME: emptyHome() }, async () => {
+      await withEnv({ ANTHROPIC_API_KEY: 'sk-proc', TENX_HOME: emptyHome() }, async () => {
         // Preload-shaped fold: env captured wholesale. The key came verbatim
         // from process.env, so the snapshot must stay empty.
         configureGateway({ env: { ...process.env } });
@@ -161,30 +161,30 @@ describe('probeChatModel gateway-env snapshot (#2119)', () => {
 });
 
 describe('probeChatModelWithKey (provider-agnostic key check, #6705)', () => {
-  const noOpenAiKey = () => ({ OPENAI_API_KEY: undefined, GBRAIN_HOME: emptyHome() });
+  const noOpenAiKey = () => ({ OPENAI_API_KEY: undefined, TENX_HOME: emptyHome() });
 
   test('unavailable: keyed non-Anthropic provider with no key names the env var and its config key', async () => {
     await withEnv(noOpenAiKey(), async () => {
       expect(probeChatModelWithKey('openai:gpt-5.6')).toEqual({
         ok: false, reason: 'unavailable',
-        detail: 'no OpenAI API key configured (set OPENAI_API_KEY or run: gbrain config set openai_api_key ...)',
+        detail: 'no OpenAI API key configured (set OPENAI_API_KEY or run: tenxbrain config set openai_api_key ...)',
       });
     });
   });
 
   test('a provider with no config-file key names only the env var', async () => {
-    await withEnv({ MINIMAX_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ MINIMAX_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       const p = probeChatModelWithKey('minimax:MiniMax-M2.7');
       expect(p.ok).toBe(false);
       if (!p.ok) {
         expect(p.detail).toContain('set MINIMAX_API_KEY)');
-        expect(p.detail).not.toContain('gbrain config set');
+        expect(p.detail).not.toContain('tenxbrain config set');
       }
     });
   });
 
   test('ok: keyed non-Anthropic provider with the key in env', async () => {
-    await withEnv({ OPENAI_API_KEY: 'sk-test', GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ OPENAI_API_KEY: 'sk-test', TENX_HOME: emptyHome() }, async () => {
       expect(probeChatModelWithKey('openai:gpt-5.6').ok).toBe(true);
     });
   });

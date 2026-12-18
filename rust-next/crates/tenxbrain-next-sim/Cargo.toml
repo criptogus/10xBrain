@@ -1,0 +1,18 @@
+[package]
+name = "tenxbrain-next-sim"
+description = "Deterministic crash simulator, fsyncgate page-cache fault injector, and SIGKILL recovery harness for tenxbrain-next-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+tenxbrain-next-storage.workspace = true
+redb.workspace = true
+
+[dev-dependencies]
+tenxbrain-next-domain.workspace = true
+
+[lints]
+workspace = true

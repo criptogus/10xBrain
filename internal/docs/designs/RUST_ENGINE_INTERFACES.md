@@ -28,10 +28,10 @@ else.
 
 | Layer | File | What goes in it |
 |---|---|---|
-| Store | `rust/crates/gbrain-store/src/<module>.rs` | `impl Store { pub fn ... }` methods, the family's record structs, key builders for the bytes after its tag, and its unit tests. |
+| Store | `rust/crates/10xbrain-store/src/<module>.rs` | `impl Store { pub fn ... }` methods, the family's record structs, key builders for the bytes after its tag, and its unit tests. |
 | Page delete | the same file, `remove_page_rows` | Only for families that keep records under a page (the "Cascade" column below). Deletes those records when a page is hard deleted. |
 | Core hooks | the same file, the hook functions core put there | Only for families that core's hooks call ("Core hooks" below). Fill in the body; never change the signature. |
-| Binding | `rust/crates/gbrain-napi/src/families/<module>.rs` | One `#[napi] impl Brain { ... }` block. Each method decodes its arguments and calls one `Store` method through `self.run`. |
+| Binding | `rust/crates/10xbrain-napi/src/families/<module>.rs` | One `#[napi] impl Brain { ... }` block. Each method decodes its arguments and calls one `Store` method through `self.run`. |
 | TypeScript | `src/core/rust-engine/store-members/<file>.ts` | One exported `StoreMember` per BrainEngine member the family serves, named after the member. Row decoders and helpers stay unexported. |
 | Expected differences | `test/rust-expected-divergence/<family>.tsv` | Only if a parity case may differ from PGLite. Create the file; never edit another family's file. |
 | Store docs | `rust/docs/store/<family>.md` | The family's methods, arguments and results, in the style of the existing files there. |
@@ -44,7 +44,7 @@ on when the last of them lands.
 
 After a family lands members, regenerate the parity coverage file with `bun test/engine-parity/coverage.ts --write`
 (never hand-merge `test/engine-parity/coverage.tsv`), and run the parity suite on the Rust arm
-(`GBRAIN_TEST_RUST_ARM=1`). A case whose members are all served must now match PGLite; a case that still reaches a
+(`TENX_TEST_RUST_ARM=1`). A case whose members are all served must now match PGLite; a case that still reaches a
 refused member must still end on that refusal.
 
 ### Shared files no family edits
@@ -52,10 +52,10 @@ refused member must still end on that refusal.
 These files belong to core. If a family needs a change in one of them, it asks core for the change in a separate,
 small commit. Every other file in the table at the end belongs to exactly one family.
 
-- `rust/crates/gbrain-store/src/{lib.rs,keys.rs,kv.rs,redb_kv.rs,env.rs,error.rs,format.rs,cascade.rs,page_columns.rs,page_index.rs,test_support.rs}`
-- `rust/crates/gbrain-store/src/{pages.rs,sources.rs,config.rs,chunks.rs,search.rs,links.rs,timeline.rs,journal.rs}`
+- `rust/crates/10xbrain-store/src/{lib.rs,keys.rs,kv.rs,redb_kv.rs,env.rs,error.rs,format.rs,cascade.rs,page_columns.rs,page_index.rs,test_support.rs}`
+- `rust/crates/10xbrain-store/src/{pages.rs,sources.rs,config.rs,chunks.rs,search.rs,links.rs,timeline.rs,journal.rs}`
   (the families core already built)
-- `rust/crates/gbrain-napi/src/{lib.rs,store_binding.rs,binding.rs,error.rs,pool.rs}` and `families/mod.rs`
+- `rust/crates/10xbrain-napi/src/{lib.rs,store_binding.rs,binding.rs,error.rs,pool.rs}` and `families/mod.rs`
 - `src/core/rust-engine/{members.ts,store.ts,store-codec.ts,store-errors.ts,store-capabilities.ts,errors.ts}`,
   `store-members/{index.ts,common.ts}` and the store-member files of the families core built
 - `src/core/error-registry.ts`, `docs/guides/error-codes.md`, `rust/README.md`
@@ -74,13 +74,13 @@ The list files (`lib.rs`, `families/mod.rs`, `index.ts`, `cascade.rs`, `page_col
   the helpers in `store-members/common.ts`: `takeOptions` refuses an option the store does not read,
   `refuseMember` refuses an input. A refused call writes no store data: refuse before the first write, or let the
   single store transaction roll back.
-- **Store codes** (Rust `gbrain-store/src/error.rs`, passed to JavaScript unchanged): `store_locked`,
+- **Store codes** (Rust `10xbrain-store/src/error.rs`, passed to JavaScript unchanged): `store_locked`,
   `format_unknown`, `store_io`, `store_corrupt`, `store_closed`, `invalid_argument`, `invalid_slug`,
   `source_not_found`, `revision_conflict`, `revision_required`, `page_not_found`, `constraint_violation`,
   `empty_overwrite`, `idempotency_conflict`, `admission_refused`, `writer_not_initialized`, `writer_rejected`,
   `source_changed`, `invalid_state`.
-- **Binding codes** (`gbrain-napi/src/error.rs`): `cancelled`, `internal_error`, `engine_shutdown`.
-- **gbrain codes** for store failures: `rust_store_locked` (from `store_locked`), `rust_store_unreadable` (from
+- **Binding codes** (`10xbrain-napi/src/error.rs`): `cancelled`, `internal_error`, `engine_shutdown`.
+- **10xbrain codes** for store failures: `rust_store_locked` (from `store_locked`), `rust_store_unreadable` (from
   `format_unknown`, `store_corrupt`, `store_io`). `store_closed` maps to `engine_closed`.
 - **No new codes from families.** A family uses the codes above. A table CHECK or unique key PGLite enforces is
   `constraint_violation`; a malformed argument is `invalid_argument`. If PGLite throws a member-specific error (a
@@ -309,7 +309,7 @@ separator; source deletion scans those records and removes rows whose nested `ro
 Free one-byte tags: the digit `0` (released: the guest-source claim of rust-engine/collate-equal did not land, and guest sources stay refused on Rust), the digits `5` to `9` (approved rows only) and punctuation other than `~`, which stays unclaimed
 unless a reviewed change to this table names it.
 
-`rust/crates/gbrain-store/tests/keys_registry.rs` fails when two constants of `keys.rs` take one tag byte (or one
+`rust/crates/10xbrain-store/tests/keys_registry.rs` fails when two constants of `keys.rs` take one tag byte (or one
 sub-tag of a family), when these tag tables and `keys.rs` disagree, when a Tag registry row takes a byte another
 constant or row holds, when a digit `4`-`9` tag has no approved row, when a constant other than `FAMILY_ESCAPE` takes
 `~`, and when two two-byte family tags share a byte or one has no row.
@@ -609,7 +609,7 @@ pub(crate) fn queue_page_projection(
 ```
 
 The persistence family keeps the page projection queue (Postgres `page_projection_jobs`) in step with page writes,
-in the same transaction, as PGLite's `gbrain_queue_page_projection` trigger does on every `pages` insert, update and
+in the same transaction, as PGLite's `10xbrain_queue_page_projection` trigger does on every `pages` insert, update and
 delete.
 
 - It gets the same `(before, after)` forms as the page index hook, from the same two callers: `pages::write_page`
@@ -866,7 +866,7 @@ family may change before it lands; once records are on disk it is frozen like an
 Every member follows the same three-layer shape:
 
 ```rust
-// gbrain-store/src/facts.rs
+// 10xbrain-store/src/facts.rs
 impl Store {
     pub fn list_facts_by_entity(&self, source_id: &str, entity: &str, opts: &FactListOptions) -> Result<Vec<Value>> {
         let read = self.read()?;
@@ -874,7 +874,7 @@ impl Store {
     }
 }
 
-// gbrain-napi/src/families/facts.rs
+// 10xbrain-napi/src/families/facts.rs
 #[napi]
 impl Brain {
     /// `listFactsByEntity(sourceId, entitySlug, options?)`: resolves the fact rows.
@@ -910,7 +910,7 @@ example `families/timeline.rs` and `store-members/timeline.ts`) for the details.
 
 Batch page reads and writes of the `pages` and `page_versions` capabilities (served; `pages` stays unreported while its other members refuse).
 
-- **Files:** `gbrain-store/src/page_ops.rs`, `gbrain-napi/src/families/page_ops.rs`, `store-members/page-ops.ts`.
+- **Files:** `10xbrain-store/src/page_ops.rs`, `10xbrain-napi/src/families/page_ops.rs`, `store-members/page-ops.ts`.
 - **Tag:** `p` (`PAGE_OPS`). Cascade on page delete: no.
 - **Members (18), capability:** `pages` (17), `page_versions` (1).
 - **Store and binding:** `readPageSnapshotsBatch` (`read_page_snapshots_batch`), `findDuplicatePage` (`find_duplicate_page`), `findDuplicatePages` (`find_duplicate_pages`), `deletePages` (`delete_pages`), `resolveSlugsByPaths` (`resolve_slugs_by_paths`), `softDeletePages` (`soft_delete_pages`), `purgeDeletedPages` (`purge_deleted_pages`), `findPages` (`find_pages`), `countPagesBy` (`count_pages_by`), `getAllSlugs` (`get_all_slugs`), `listAllPageRefs` (`list_all_page_refs`), `listPrefixSampledPages` (`list_prefix_sampled_pages`), `listCorpusSample` (`list_corpus_sample`), `getContentFlagsByPageIds` (`get_content_flags_by_page_ids`), `getUnverifiedExtractionPageIds` (`get_unverified_extraction_page_ids`), `getPageTimestamps` (`get_page_timestamps`), `getEffectiveDates` (`get_effective_dates`), `readAdmittedPageRefs` (`read_admitted_page_refs`), `readPageSynopses` (`read_page_synopses`), `readSeedTitleSlugs` (`read_seed_title_slugs`), `readLiveSlugs` (`read_live_slugs`), `readLivePageTypes` (`read_live_page_types`), `readTrigramCandidates` (`read_trigram_candidates`), `readPrefixCandidates` (`read_prefix_candidates`), `readPrefixDirs` (`read_prefix_dirs`), `readPrefixTitleMatches` (`read_prefix_title_matches`), `readNamedEntitySlugs` (`read_named_entity_slugs`), `revertToVersion` (`revert_to_version`).
@@ -941,7 +941,7 @@ Batch page reads and writes of the `pages` and `page_versions` capabilities (ser
 
 Extraction state of pages.
 
-- **Files:** `gbrain-store/src/extraction.rs`, `gbrain-napi/src/families/extraction.rs`, `store-members/extraction.ts`.
+- **Files:** `10xbrain-store/src/extraction.rs`, `10xbrain-napi/src/families/extraction.rs`, `store-members/extraction.ts`.
 - **Tag:** `e` (`EXTRACTION`). Cascade on page delete: yes.
 - **Members (8), capability:** `pages` (8).
 - **Store and binding:** `countStalePagesForExtraction` (`count_stale_pages_for_extraction`), `listStalePagesForExtraction` (`list_stale_pages_for_extraction`), `readExtractionLagCounts` (`read_extraction_lag_counts`, the `links_extraction_lag` doctor row), `markPagesExtractedBatch` (`mark_pages_extracted_batch`), `markPagesAttendanceBlocked` (`mark_pages_attendance_blocked`), `countStaleFrontmatterKeyPages` (`count_stale_frontmatter_key_pages`), `listStaleFrontmatterKeyPages` (`list_stale_frontmatter_key_pages`), `stripStaleFrontmatterKeys` (`strip_stale_frontmatter_keys`).
@@ -962,7 +962,7 @@ Extraction state of pages.
 
 Slug renames and page aliases.
 
-- **Files:** `gbrain-store/src/aliases.rs`, `gbrain-napi/src/families/aliases.rs`, `store-members/aliases.ts`.
+- **Files:** `10xbrain-store/src/aliases.rs`, `10xbrain-napi/src/families/aliases.rs`, `store-members/aliases.ts`.
 - **Tag:** `k` (`ALIAS`). Cascade on page delete: yes.
 - **Members (6), capability:** `pages` (6).
 - **Store and binding:** `updateSlug` (`update_slug`), `resolveSlugWithAlias` (`resolve_slug_with_alias`), `resolveSlugWithAliasDetailed` (`resolve_slug_with_alias_detailed`), `resolveAliases` (`resolve_aliases`), `setPageAliases` (`set_page_aliases`), `updatePageContextualRetrievalState` (`update_page_contextual_retrieval_state`).
@@ -989,7 +989,7 @@ Slug renames and page aliases.
 
 Segmented page bodies: segment texts, manifests, staging and derivations.
 
-- **Files:** `gbrain-store/src/page_body.rs`, `gbrain-napi/src/families/page_body.rs`, `store-members/page-body.ts`.
+- **Files:** `10xbrain-store/src/page_body.rs`, `10xbrain-napi/src/families/page_body.rs`, `store-members/page-body.ts`.
 - **Tag:** `b` (`PAGE_BODY`). Cascade on page delete: yes.
 - **Members (16), capability:** `page_body` (16).
 - **Store and binding:** `allocateBodyOccurrenceIds` (`allocate_body_occurrence_ids`), `stageSegmentTexts` (`stage_segment_texts`), `readSegmentTexts` (`read_segment_texts`), `stageManifestRows` (`stage_manifest_rows`), `readManifest` (`read_manifest`), `stageSegmentChunks` (`stage_segment_chunks`), `createSegmentedPageShell` (`create_segmented_page_shell`), `flipBodyGeneration` (`flip_body_generation`), `sealSegmentedPage` (`read_segmented_seal_lead`, `seal_segmented_page`), `openBodyStaging` (`open_body_staging`), `setBodyStagingState` (`set_body_staging_state`), `sweepSegments` (`sweep_segments`), `readSegmentDerivations` (`read_segment_derivations`), `upsertSegmentDerivations` (`upsert_segment_derivations`), `retireSegmentDerivations` (`retire_segment_derivations`), `refreshPageBody` (`refresh_page_body`).
@@ -1017,7 +1017,7 @@ Segmented page bodies: segment texts, manifests, staging and derivations.
 
 Facts and their supersession chains.
 
-- **Files:** `gbrain-store/src/facts.rs`, `gbrain-napi/src/families/facts.rs`, `store-members/facts.ts`.
+- **Files:** `10xbrain-store/src/facts.rs`, `10xbrain-napi/src/families/facts.rs`, `store-members/facts.ts`.
 - **Tag:** `F` (`FACT`). Cascade on page delete: no.
 - **Members (15), capability:** `facts` (15).
 - **Store and binding:** `insertFact` (`insert_fact`), `insertFacts` (`insert_facts`), `deleteFactsForPage` (`delete_facts_for_page`), `expireFact` (`expire_fact`), `listFactsByEntity` (`list_facts_by_entity`), `listFactsSince` (`list_facts_since`), `listFactsKeyset` (`list_facts_keyset`), `listFactsBySession` (`list_facts_by_session`), `listSupersessions` (`list_supersessions`), `countUnconsolidatedFacts` (`count_unconsolidated_facts`), `findCandidateDuplicates` (`find_candidate_duplicates`), `consolidateFact` (`consolidate_fact`), `findTrajectory` (`find_trajectory`), `getFactsHealth` (`get_facts_health`), `migrateFactsToCanonical` (`migrate_facts_to_canonical`).
@@ -1086,7 +1086,7 @@ Facts and their supersession chains.
     FTS language and the `CORRECTION_CUE` cue only. Pinned by `test/engine-parity/facts-trust-owner.test.ts`.
     `listExtractorFactsForClassification` (`store-members/facts-repair.ts`, `facts/extractor_classify.rs`) reads its
     receipts from the write journal's committed requests. Pinned by `test/engine-parity/facts-repair.test.ts`.
-    The four repair previews that list facts (`gbrain repair consolidate-ties`, `facts-rehome`, `ontology-facts` and `duplicate-facts`)
+    The four repair previews that list facts (`10xbrain repair consolidate-ties`, `facts-rehome`, `ontology-facts` and `duplicate-facts`)
     read through `listClosedConsolidationTies`, `listPagelessEntityFacts`, `listOntologyFactCandidates` and `listDuplicateFactRows`
     (`facts/repair_previews.rs`). The applies of `facts-rehome`, `ontology-facts` and `duplicate-facts` write through typed
     members (`rehomeEntityFacts`, `restoreOntologyFact`, `supersedeDuplicateFacts`, `linkStruckDuplicateFacts`), but their
@@ -1148,11 +1148,11 @@ caller. They no longer map such a caller to the full form. This note records why
   no folder rule or pending folder prefix exists: Postgres sets the flag in the same transaction as the first of each
   (triggers of v282 and v283), and the flag is sticky. Under the premise, `readersAllowedSql`, `folderRulesAllowedSql`
   and `originAllowedSql` pass every page, so the short form skips them, the lineage read included.
-- **Derived `page_readers`.** No new store state. The column is `gbrain_access_readers(frontmatter)`, recomputed by a
+- **Derived `page_readers`.** No new store state. The column is `10xbrain_access_readers(frontmatter)`, recomputed by a
   trigger on every write of `frontmatter` or `page_readers`, so it is NULL exactly when the frontmatter has no
   top-level `readable_by` key. The store already reads that as `names_readers` (`facts/privacy.rs`); an invalid value
   derives `['!nobody']`, which is not NULL, so the page stays hidden in both.
-- **Derived `folder_rule_ids`.** The column is `gbrain_access_folder_rules(source_id, slug)` from the applied rulebook
+- **Derived `folder_rule_ids`.** The column is `10xbrain_access_folder_rules(source_id, slug)` from the applied rulebook
   (`access_rules`, `access_policy_state`), stamped at insert, rename and policy apply. The store keeps no access tables,
   so the value is NULL on every Rust page by construction. A later rulebook family must stamp it on the same writes and
   set the flag as v283 does, or the short form would show a folder-restricted page.
@@ -1185,7 +1185,7 @@ caller. They no longer map such a caller to the full form. This note records why
 
 Ontology dimensions over facts.
 
-- **Files:** `gbrain-store/src/ontology.rs`, `gbrain-napi/src/families/ontology.rs`, `store-members/ontology.ts`.
+- **Files:** `10xbrain-store/src/ontology.rs`, `10xbrain-napi/src/families/ontology.rs`, `store-members/ontology.ts`.
 - **Tag:** `N` (`ONTOLOGY`). Cascade on page delete: no.
 - **Members (4), capability:** `ontology` (4).
 - **Store and binding:** `mergeOntologyFact` (`merge_ontology_fact`), `getOntology` (`get_ontology`), `discoverOntologyDimensions` (`discover_ontology_dimensions`), `findOntologyConflicts` (`find_ontology_conflicts`).
@@ -1204,7 +1204,7 @@ Ontology dimensions over facts.
 
 Takes and synthesis evidence.
 
-- **Files:** `gbrain-store/src/takes.rs`, `gbrain-napi/src/families/takes.rs`, `store-members/takes.ts`.
+- **Files:** `10xbrain-store/src/takes.rs`, `10xbrain-napi/src/families/takes.rs`, `store-members/takes.ts`.
 - **Tag:** `A` (`TAKE`). Cascade on page delete: yes.
 - **Members (12), capability:** `takes` (12).
 - **Store and binding:** `addTakesBatch` (`add_takes_batch`), `listTakes` (`list_takes`), `searchTakes` (`search_takes`), `updateTake` (`update_take`), `supersedeTake` (`supersede_take`), `resolveTake` (`resolve_take`), `getScorecard` (`get_scorecard`), `getCalibrationCurve` (`get_calibration_curve`), `addSynthesisEvidence` (`add_synthesis_evidence`), `listActiveTakesForPages` (`list_active_takes_for_pages`), `matchTakeRows` (`match_take_rows`), `deleteTakeRows` (`delete_take_rows`).
@@ -1240,7 +1240,7 @@ Takes and synthesis evidence.
 
 Contradiction runs and the contradiction cache.
 
-- **Files:** `gbrain-store/src/contradictions.rs`, `gbrain-napi/src/families/contradictions.rs`, `store-members/contradictions.ts`.
+- **Files:** `10xbrain-store/src/contradictions.rs`, `10xbrain-napi/src/families/contradictions.rs`, `store-members/contradictions.ts`.
 - **Tag:** `Q` (`CONTRADICTIONS`). Cascade on page delete: no.
 - **Members (5), capability:** `contradictions` (5).
 - **Store and binding:** `writeContradictionsRun` (`write_contradictions_run`), `loadContradictionsTrend` (`load_contradictions_trend`), `getContradictionCacheEntry` (`get_contradiction_cache_entry`), `putContradictionCacheEntry` (`put_contradiction_cache_entry`), `sweepContradictionCache` (`sweep_contradiction_cache`).
@@ -1257,7 +1257,7 @@ Contradiction runs and the contradiction cache.
 
 Dream verdicts.
 
-- **Files:** `gbrain-store/src/dream.rs`, `gbrain-napi/src/families/dream.rs`, `store-members/dream.ts`.
+- **Files:** `10xbrain-store/src/dream.rs`, `10xbrain-napi/src/families/dream.rs`, `store-members/dream.ts`.
 - **Tag:** `Y` (`DREAM_VERDICT`). Cascade on page delete: no.
 - **Members (3), capability:** `dream_verdicts` (3).
 - **Store and binding:** `getDreamVerdict` (`get_dream_verdict`), `putDreamVerdict` (`put_dream_verdict`), `sweepDreamVerdicts` (`sweep_dream_verdicts`).
@@ -1273,7 +1273,7 @@ Dream verdicts.
 
 Captured eval candidates and capture failures.
 
-- **Files:** `gbrain-store/src/eval_capture.rs`, `gbrain-napi/src/families/eval_capture.rs`, `store-members/eval-capture.ts`.
+- **Files:** `10xbrain-store/src/eval_capture.rs`, `10xbrain-napi/src/families/eval_capture.rs`, `store-members/eval-capture.ts`.
 - **Tag:** `Z` (`EVAL_CAPTURE`). Cascade on page delete: no.
 - **Members (5), capability:** `eval_capture` (5).
 - **Store and binding:** `logEvalCandidate` (`log_eval_candidate`), `listEvalCandidates` (`list_eval_candidates`), `deleteEvalCandidatesBefore` (`delete_eval_candidates_before`), `logEvalCaptureFailure` (`log_eval_capture_failure`), `listEvalCaptureFailures` (`list_eval_capture_failures`).
@@ -1292,7 +1292,7 @@ Captured eval candidates and capture failures.
 
 Generated calibration profiles per holder and source (decide family, group B). Shares the eval_capture tag and capability.
 
-- **Files:** `gbrain-store/src/eval_capture/calibration_profiles.rs`, `gbrain-napi/src/families/calibration_profiles.rs`, `store-members/calibration-profiles.ts`; the SQL is `src/core/engine-sql/calibration-profiles.ts`. Detail: `rust/docs/store/calibration-profiles.md`.
+- **Files:** `10xbrain-store/src/eval_capture/calibration_profiles.rs`, `10xbrain-napi/src/families/calibration_profiles.rs`, `store-members/calibration-profiles.ts`; the SQL is `src/core/engine-sql/calibration-profiles.ts`. Detail: `rust/docs/store/calibration-profiles.md`.
 - **Tag:** `Z` (`EVAL_CAPTURE`), sub-tags `0x20` (record) and `0x21` (newest-first index). Cascade on source delete: the store removes the source's rows (`remove_source_rows`, unit-tested only: the Rust store serves no source delete yet).
 - **Members (5), capability:** `eval_capture` (5): `getLatestCalibrationProfile`, `isCalibrationProfileUnchanged`, `insertCalibrationProfile`, `readVoiceGateHealth`, `purgeCalibrationProfilesByWave`.
 - **Postgres tables:** `calibration_profiles`.
@@ -1303,7 +1303,7 @@ Generated calibration profiles per holder and source (decide family, group B). S
 
 The decide loop's four proposal tables (group C). All members use the `eval_capture` capability and its key tag.
 
-- **Files:** `gbrain-store/src/eval_capture/decide_proposals.rs`, `gbrain-napi/src/families/decide_proposals.rs`, `store-members/decide-proposals.ts`, `src/core/engine-sql/decide-proposals.ts`.
+- **Files:** `10xbrain-store/src/eval_capture/decide_proposals.rs`, `10xbrain-napi/src/families/decide_proposals.rs`, `store-members/decide-proposals.ts`, `src/core/engine-sql/decide-proposals.ts`.
 - **Tag:** `Z` (`EVAL_CAPTURE`), sub-tags `0x30..=0x3D`. Cascade on page delete: no.
 - **Members (16), capability:** `eval_capture` (16): `insertDecideProposal`, `getDecideProposal`, `listDecideProposalIds`, `listDecideProposals`, `transitionDecideProposal`, `listDecideProposedPairs`, `insertDecideReviewProposal`, `listDecideReviewProposals`, `getDecideReviewProposal`, `transitionDecideReviewProposal`, `listDecideReviewProposalIds`, `readProposalReviewRates`, `listDueDecideReviewQueue`, `applyDecideReviewQueue`, `listDueDecideSweepDeferred`, `applyDecideSweepDeferred`.
 - **Postgres tables:** `decide_proposals`, `decide_review_proposals`, `decide_review_queue`, `decide_sweep_deferred`.
@@ -1314,11 +1314,11 @@ The decide loop's four proposal tables (group C). All members use the `eval_capt
 
 Code call edges between chunks and symbols.
 
-- **Files:** `gbrain-store/src/code_edges.rs`, `gbrain-napi/src/families/code_edges.rs`, `store-members/code-edges.ts`.
+- **Files:** `10xbrain-store/src/code_edges.rs`, `10xbrain-napi/src/families/code_edges.rs`, `store-members/code-edges.ts`.
 - **Tag:** `H` (`CODE_EDGE`). Cascade on page delete: yes.
 - **Members (5), capability:** `code_edges` (5).
 - **Store and binding:** `addCodeEdges` (`add_code_edges`), `deleteCodeEdgesForChunks` (`delete_code_edges_for_chunks`), `getCallersOf` (`get_callers_of`), `getCalleesOf` (`get_callees_of`), `getEdgesByChunk` (`get_edges_by_chunk`).
-- **Traversal cache (group D):** `getCodeTraversalCache` (`get_code_traversal_cache`), `putCodeTraversalCache` (`put_code_traversal_cache`), `clearCodeTraversalCache` (`clear_code_traversal_cache`), in `gbrain-store/src/code_edges/traversal_cache.rs` and `store-members/code-traversal-cache.ts`, under tag `g` (`CODE_TRAVERSAL_CACHE`, no cascade: the table has no foreign key). See `rust/docs/store/code-traversal-cache.md`.
+- **Traversal cache (group D):** `getCodeTraversalCache` (`get_code_traversal_cache`), `putCodeTraversalCache` (`put_code_traversal_cache`), `clearCodeTraversalCache` (`clear_code_traversal_cache`), in `10xbrain-store/src/code_edges/traversal_cache.rs` and `store-members/code-traversal-cache.ts`, under tag `g` (`CODE_TRAVERSAL_CACHE`, no cascade: the table has no foreign key). See `rust/docs/store/code-traversal-cache.md`.
 - **Postgres tables:** `code_edges_chunk`, `code_edges_symbol`, `code_traversal_cache`.
 - **Keys:** `H 0x01 <edge id>` row; `H 0x02 <from chunk id> <edge id>`; `H 0x03 <to chunk id> <edge id>`; `H 0x04 <source> 0x00 <to symbol> 0x00 <edge id>`.
 - **Depends on:** Core chunk ids. Postgres deletes edges when their chunk is deleted. Fill in this family's `remove_chunk_rows` hook (built; "Core hooks"): it gets the ids of every chunk that is gone, on a chunk replace, `deleteChunks` and a hard page delete.
@@ -1333,7 +1333,7 @@ Code call edges between chunks and symbols.
 
 Emotional weight and salience of pages.
 
-- **Files:** `gbrain-store/src/salience.rs`, `gbrain-napi/src/families/salience.rs`, `store-members/salience.ts`.
+- **Files:** `10xbrain-store/src/salience.rs`, `10xbrain-napi/src/families/salience.rs`, `store-members/salience.ts`.
 - **Tag:** `s` (`SALIENCE`). Cascade on page delete: yes.
 - **Members (4), capability:** `salience` (4).
 - **Store and binding:** `batchLoadEmotionalInputs` (`batch_load_emotional_inputs`), `setEmotionalWeightBatch` (`set_emotional_weight_batch`), `getRecentSalience` (`get_recent_salience`), `getSalienceScores` (`get_salience_scores`).
@@ -1351,7 +1351,7 @@ Emotional weight and salience of pages.
 
 Brain statistics, health and the ingest log.
 
-- **Files:** `gbrain-store/src/stats.rs`, `gbrain-napi/src/families/stats.rs`, `store-members/stats.ts`.
+- **Files:** `10xbrain-store/src/stats.rs`, `10xbrain-napi/src/families/stats.rs`, `store-members/stats.ts`.
 - **Tag:** `n` (`INGEST_LOG`). Cascade on page delete: no.
 - **Members (7), capability:** `health` (5), `ingest_log` (2).
 - **Store and binding:** `getStats` (`get_stats`), `getHealth` (`get_health`), `countOnboardSignal` (`count_onboard_signal`), `logIngest` (`log_ingest`), `getIngestLog` (`get_ingest_log`), `listEnrichCandidates` (`list_enrich_candidates`), `findAnomalies` (`find_anomalies`).
@@ -1373,7 +1373,7 @@ Brain statistics, health and the ingest log.
 
 Raw source data and files attached to pages.
 
-- **Files:** `gbrain-store/src/raw_files.rs`, `gbrain-napi/src/families/raw_files.rs`, `store-members/raw-files.ts`.
+- **Files:** `10xbrain-store/src/raw_files.rs`, `10xbrain-napi/src/families/raw_files.rs`, `store-members/raw-files.ts`.
 - **Tag:** `r` (`RAW_FILES`). Cascade on page delete: yes.
 - **Members (5), capability:** `raw_data` (2), `files` (3).
 - **Store and binding:** `putRawData` (`put_raw_data`), `getRawData` (`get_raw_data`), `upsertFile` (`upsert_file`), `getFile` (`get_file`), `listFilesForPage` (`list_files_for_page`).
@@ -1392,7 +1392,7 @@ Raw source data and files attached to pages.
 
 Link and graph members the links and graph capabilities still refuse.
 
-- **Files:** `gbrain-store/src/link_queries.rs`, `gbrain-napi/src/families/link_queries.rs`, `store-members/link-queries.ts`.
+- **Files:** `10xbrain-store/src/link_queries.rs`, `10xbrain-napi/src/families/link_queries.rs`, `store-members/link-queries.ts`.
 - **Tag:** `q` (`LINK_QUERIES`). Cascade on page delete: no.
 - **Members (10), capability:** `links` (6), `graph` (4).
 - **Store and binding:** `replaceDerivedLinks` (`replace_derived_links`), `replaceDerivedLinksBatch` (`replace_derived_links_batch`), `removeLinksByPagesAndSource` (`remove_links_by_pages_and_source`), `listLinkSources` (`list_link_sources`), `getBacklinkCounts` (`get_backlink_counts`), `rewriteLinks` (`rewrite_links`), `relationalFanout` (`relational_fanout`), `relationalChainHop` (`relational_chain_hop`), `getAdjacencyBoosts` (`get_adjacency_boosts`), `findOrphanPages` (`find_orphan_pages`).
@@ -1419,7 +1419,7 @@ The `wanted_links` table reads and writes that `listWantedPages` needs: authored
 exist (`src/core/wanted-links-store.ts`). TypeScript reaches the table through `executeRaw` today, which the Rust
 engine refuses.
 
-- **Files:** `gbrain-store/src/wanted_links.rs` (stub, with an empty `remove_page_rows`).
+- **Files:** `10xbrain-store/src/wanted_links.rs` (stub, with an empty `remove_page_rows`).
 - **Tag:** `q` (`LINK_QUERIES`), sub-tag `W`, shared with link_queries. Cascade on page delete: yes
   (`wanted_links.origin_page_id` is `ON DELETE CASCADE`).
 - **Keys:** `q <origin source id> 0x00 W <origin page id BE8> ...`. `wanted_links.rs` defines the bytes after `W`.
@@ -1432,7 +1432,7 @@ engine refuses.
 Link temporal state: the `link_transitions` and `link_relationships` rows of temporal link types, the keyword index
 rebuild counts and the retrieval coverage counts. Detail: `rust/docs/store/link_temporal.md`.
 
-- **Files:** `gbrain-store/src/link_queries/link_temporal.rs`, `gbrain-store/src/link_queries/retrieval_coverage.rs`, `gbrain-napi/src/families/link_temporal.rs`, `store-members/link-temporal.ts`, `store-members/link-refresh.ts`.
+- **Files:** `10xbrain-store/src/link_queries/link_temporal.rs`, `10xbrain-store/src/link_queries/retrieval_coverage.rs`, `10xbrain-napi/src/families/link_temporal.rs`, `store-members/link-temporal.ts`, `store-members/link-refresh.ts`.
 - **Tag:** `q` (`LINK_QUERIES`), sub-tags `R` and `T`, shared with link_queries. Cascade on page delete: yes (`remove_page_rows` drops the rows whose from, to or origin page it is).
 - **Keys:** `q <source> 0x00 R <from BE8> <to BE8> <link_type> 0x00 <scope>` (state row) and `q <source> 0x00 T <from BE8> <to BE8> <link_type> 0x00 <id BE8>` (transition); counter `M link_transition_id`.
 - **Members (20), capability:** `links` (12), `keyword_search` (4, a no-op under `english`), `health` (4: `countPendingProjectionPages`, `projectionRebuildProgress`, `readProjectionReadinessGeneration`, `readProjectionReadiness`).
@@ -1446,7 +1446,7 @@ rebuild counts and the retrieval coverage counts. Detail: `rust/docs/store/link_
 
 Cross-source identity groups (migration v137): manual links, lookups, the canonical twin. Detail: `rust/docs/store/entity_identities.md`.
 
-- **Files:** `gbrain-store/src/entity_identities.rs`, `gbrain-napi/src/families/entity_identities.rs`, `store-members/entity-identities.ts`.
+- **Files:** `10xbrain-store/src/entity_identities.rs`, `10xbrain-napi/src/families/entity_identities.rs`, `store-members/entity-identities.ts`.
 - **Tag:** `i` (`ENTITY_IDENTITY`). Cascade on page delete: yes (`remove_page_rows` drops the page's membership and its group key).
 - **Keys:** `i 0x01 <page id BE8>` to the membership JSON; `i 0x02 <entity_id> 0x00 <page id BE8>` (empty, the group index).
 - **Members (5), capability:** `entity_identities` (5): `linkEntityIdentityRow`, `unlinkEntityIdentityRow`, `listEntityIdentityRows`, `readEntityIdentityIdsForPages`, `readCanonicalTwin`.
@@ -1456,9 +1456,9 @@ Cross-source identity groups (migration v137): manual links, lookups, the canoni
 
 ### secret_store
 
-The secret store (GST-2988) and the page-store reads and writes of `gbrain repair secret-spans`. Detail: `rust/docs/store/secret-store.md`.
+The secret store (GST-2988) and the page-store reads and writes of `10xbrain repair secret-spans`. Detail: `rust/docs/store/secret-store.md`.
 
-- **Files:** `gbrain-store/src/secret_store.rs`, `gbrain-store/src/repair_secret_spans.rs`, `gbrain-store/src/timeline_queries/redaction.rs`, `gbrain-napi/src/families/secret_store.rs`, `store-members/secret-store.ts`.
+- **Files:** `10xbrain-store/src/secret_store.rs`, `10xbrain-store/src/repair_secret_spans.rs`, `10xbrain-store/src/timeline_queries/redaction.rs`, `10xbrain-napi/src/families/secret_store.rs`, `store-members/secret-store.ts`.
 - **Tag:** `3` (`SECRET_STORE`). Cascade on page delete: yes (see the tag table).
 - **Keys:** `3 0x01 <entry id>` the entry; `3 0x02 <source> 0x00 <value mac>` the entry id; `3 0x03 <entry id> 0x00 <occurrence id BE8>` and `3 0x05 <source> 0x00 <slug> 0x00 <occurrence id BE8>` and `3 0x06 <page id BE8> <occurrence id BE8>` (empty, the occurrence indexes); `3 0x04 <occurrence id BE8>` the occurrence. `M next_secret_occurrence_id`.
 - **Members (31), capability:** `persistence_journal`: `findSecretEntryByMac`, `secretEntryExists`, `insertSecretEntry`, `insertSecretOccurrence`, `readSecretEntry`, `listSecretOccurrences`, `listSecretEntrySummaries`, `countSecretsByRule`, `listAllowedSecretMacs`, `listSecretKeysInUse`, `readSecretStoreSnapshot`, `insertBackupSecretEntry`, `readBackupEntryHold`, `insertBackupSecretOccurrence`, `deleteUnreferencedSecretEntry`, `listSecretHoldingPages`, `countUnreferencedSecretEntries`, `readRestorePageHit`, `markSecretEntryAllowed`, `readPageRedactionRow`, `readPageRedactionRows`, `listTimelineDedupRows`, `listVersionBodiesForRedaction`, `countPageVersionRows`, `setRetainedVersionBody`, `listChunkTextsForRedaction`, `deleteChunksByIds`, `setRedactedPageFields`, `readRawDataValue`, `setRawDataValue`, `setRedactedRowText`; the queue row after a rewrite is main's `queuePageProjectionJob`. `deletePageViewDigests` (capability `facts`) is served with no rows.
@@ -1470,7 +1470,7 @@ The secret store (GST-2988) and the page-store reads and writes of `gbrain repai
 
 Timeline reads by date and event projections.
 
-- **Files:** `gbrain-store/src/timeline_queries.rs`, `gbrain-napi/src/families/timeline_queries.rs`, `store-members/timeline-queries.ts`.
+- **Files:** `10xbrain-store/src/timeline_queries.rs`, `10xbrain-napi/src/families/timeline_queries.rs`, `store-members/timeline-queries.ts`.
 - **Tag:** `u` (`TIMELINE_QUERIES`). Cascade on page delete: no.
 - **Members (7), capability:** `timeline` (7).
 - **Store and binding:** `getTimelineForDate` (`get_timeline_for_date`), `getSince` (`get_since`), `getOnThisDay` (`get_on_this_day`), `getLastSeen` (`get_last_seen`), `upsertEventProjection` (`upsert_event_projection`), `removeTimelineRows` (`remove_timeline_rows`), `updateTimelineDetails` (`update_timeline_details`).
@@ -1499,7 +1499,7 @@ Timeline reads by date and event projections.
 
 Keyword search members of the keyword_search capability (all served), and title trigrams.
 
-- **Files:** `gbrain-store/src/keyword.rs`, `gbrain-napi/src/families/keyword.rs`, `store-members/keyword.ts`.
+- **Files:** `10xbrain-store/src/keyword.rs`, `10xbrain-napi/src/families/keyword.rs`, `store-members/keyword.ts`.
 - **Tag:** `R` (`TRIGRAM`). Cascade on page delete: no.
 - **Members (6), capability:** `keyword_search` (6).
 - **Store and binding:** `searchKeyword` (`search_keyword`; the hybrid arm is in `keyword/arm.rs`), `countKeywordPages` (`count_keyword_pages`), `searchKeywordPages` (`search_keyword_pages`), `searchTitles` (`search_titles`), `searchKeywordChunks` (`search_keyword_chunks`), `findByTitleFuzzy` (`find_by_title_fuzzy`).
@@ -1518,7 +1518,7 @@ Keyword search members of the keyword_search capability (all served), and title 
 
 Chunk reads of the chunks capability (served; the capability stays unreported while other chunk members refuse).
 
-- **Files:** `gbrain-store/src/chunk_queries.rs`, `gbrain-napi/src/families/chunk_queries.rs`, `store-members/chunk-queries.ts`.
+- **Files:** `10xbrain-store/src/chunk_queries.rs`, `10xbrain-napi/src/families/chunk_queries.rs`, `store-members/chunk-queries.ts`.
 - **Tag:** `c` (`CHUNK_QUERIES`). Cascade on page delete: no.
 - **Members (4), capability:** `chunks` (4).
 - **Store and binding:** `getChunkPage` (`get_chunk_page`), `getChunkWindows` (`get_chunk_windows`), `countChunklessPagesWithContent` (`count_chunkless_pages_with_content`), `listChunklessPagesWithContent` (`list_chunkless_pages_with_content`).
@@ -1539,10 +1539,10 @@ Chunk reads of the chunks capability (served; the capability stays unreported wh
 
 Chunk vectors and vector search.
 
-- **Files:** `gbrain-store/src/vectors.rs`, `gbrain-napi/src/families/vectors.rs`, `store-members/vectors.ts`.
+- **Files:** `10xbrain-store/src/vectors.rs`, `10xbrain-napi/src/families/vectors.rs`, `store-members/vectors.ts`.
 - **Tag:** `X` (`VECTOR`). Cascade on page delete: yes.
 - **Members (2), capability:** `vector_search` (1), `takes` (1).
-- **Store and binding:** `searchVector` (`search_vector`), `searchTakesVector` (`search_takes_vector`). `searchTakesVector` is built in the takes files: `gbrain-store/src/takes/vector_search.rs`, `gbrain-napi/src/families/takes.rs` and `store-members/takes.ts`.
+- **Store and binding:** `searchVector` (`search_vector`), `searchTakesVector` (`search_takes_vector`). `searchTakesVector` is built in the takes files: `10xbrain-store/src/takes/vector_search.rs`, `10xbrain-napi/src/families/takes.rs` and `store-members/takes.ts`.
 - **Postgres tables:** Chunk and take vectors (`embedding` columns), the vector index.
 - **Keys:** `X` (core sub-layout).
 - **Depends on:** Nothing. The store serves both members with an exact scan over the stored vectors (`rust/docs/store/vectors.md`).
@@ -1564,7 +1564,7 @@ Chunk vectors and vector search.
 
 Embedding state of chunks and pages.
 
-- **Files:** `gbrain-store/src/embeddings.rs`, `gbrain-napi/src/families/embeddings.rs`, `store-members/embeddings.ts`.
+- **Files:** `10xbrain-store/src/embeddings.rs`, `10xbrain-napi/src/families/embeddings.rs`, `store-members/embeddings.ts`.
 - **Tag:** `B` (`EMBEDDING_STATE`). Cascade on page delete: yes.
 - **Members (14), capability:** `embeddings` (10), `takes` (4).
 - **Store and binding:** `getEmbeddingsByChunkIds` (`get_embeddings_by_chunk_ids`), `countStaleChunks` (`count_stale_chunks`), `sumStaleChunkChars` (`sum_stale_chunk_chars`), `setPageEmbeddingSignature` (`set_page_embedding_signature`), `invalidateStaleSignatureEmbeddings` (`invalidate_stale_signature_embeddings`), `invalidateContentDriftEmbeddings` (`invalidate_content_drift_embeddings`), `listStaleChunks` (`list_stale_chunks`), `readEmbeddingStateCounts` (`read_embedding_state_counts`), `listEmbeddingStateRows` (`list_embedding_state_rows`), `getChunksWithEmbeddings` (`get_chunks_with_embeddings`), `updateTakeEmbeddings` (`update_take_embeddings`), `getTakeEmbeddings` (`get_take_embeddings`), `countStaleTakes` (`count_stale_takes`), `listStaleTakes` (`list_stale_takes`).
@@ -1588,7 +1588,7 @@ Embedding state of chunks and pages.
 
 Transactions and the page-key lock queue.
 
-- **Files:** `gbrain-store/src/transactions.rs`, `gbrain-napi/src/families/transactions.rs`, `store-members/transactions.ts`.
+- **Files:** `10xbrain-store/src/transactions.rs`, `10xbrain-napi/src/families/transactions.rs`, `store-members/transactions.ts`.
 - **Tag:** `w` (`LOCK_QUEUE`). Cascade on page delete: no.
 - **Members (3), capability:** `transactions` (3).
 - **Store and binding:** `transaction` (`transaction`), `transactionDirect` (`transaction_direct`), `lockPageKeys` (`lock_page_keys`).
@@ -1613,7 +1613,7 @@ Transactions and the page-key lock queue.
 
 The relation API that replaces raw SQL.
 
-- **Files:** `gbrain-store/src/relations.rs`, `gbrain-napi/src/families/relations.rs`, `store-members/relations.ts`.
+- **Files:** `10xbrain-store/src/relations.rs`, `10xbrain-napi/src/families/relations.rs`, `store-members/relations.ts`.
 - **Tag:** `v` (`RELATION_CATALOG`). Cascade on page delete: no.
 - **Members (5), capability:** `raw_sql` (5).
 - **Store and binding:** `runMigration` (`run_migration`), `executeRaw` (`execute_raw`), `executeRawDirect` (`execute_raw_direct`), `keywordBoundedRead` (`keyword_bounded_read`), `withReservedConnection` (`with_reserved_connection`).
@@ -1655,7 +1655,7 @@ Transaction rules shared by all four:
   `RUST_ENGINE.md`). TypeScript never holds a store lock across two calls. A member that PGLite runs as
   `SELECT ... FOR UPDATE` followed by an `UPDATE` is one member here, not two.
 - **Same results, not same mechanism.** A store write transaction is serializable: today the store runs one write
-  transaction at a time by default. With concurrent writes on (`GBRAIN_RUST_CONCURRENT_WRITES=1`), the store
+  transaction at a time by default. With concurrent writes on (`TENX_RUST_CONCURRENT_WRITES=1`), the store
   detects the conflict and runs the losing transaction again; it never commits both
   (`tests/jobs.rs` and `test/engine-parity/jobs.test.ts` race claimers against each other). So "read the first eligible row in PGLite's order, then change it" inside one
   write gives the result `FOR UPDATE SKIP LOCKED` gives: no row is claimed twice, and a second caller gets the next
@@ -1672,8 +1672,8 @@ Transaction rules shared by all four:
 The write journal, its effects and recoveries, the operation checkpoints, the page projection queue and the sync
 holds: the tables the TypeScript persistence coordinator reads and writes.
 
-- **Files:** `gbrain-store/src/persistence.rs` (new), `gbrain-store/src/journal.rs` (exists),
-  `gbrain-napi/src/families/persistence.rs`, `store-members/persistence.ts`.
+- **Files:** `10xbrain-store/src/persistence.rs` (new), `10xbrain-store/src/journal.rs` (exists),
+  `10xbrain-napi/src/families/persistence.rs`, `store-members/persistence.ts`.
 - **Tag:** `d` (`PERSISTENCE`, proposed), next to the existing journal tags `J` / `j` (requests) and `W` (local
   writers). Cascade on page delete: no. The projection queue entry for a deleted page goes through the projection
   hook below, not the cascade list.
@@ -1757,7 +1757,7 @@ holds: the tables the TypeScript persistence coordinator reads and writes.
   - `admitWrite` checks the idempotency key, the source, the capacity and the writer, then writes the request and its
     index, in one write. A retry with the same key returns the same request (`idempotency_conflict` when the payload
     differs), as the existing `admit_write` does.
-- **Projection hook (core):** PGLite fills `page_projection_jobs` from the `gbrain_queue_page_projection` trigger
+- **Projection hook (core):** PGLite fills `page_projection_jobs` from the `10xbrain_queue_page_projection` trigger
   on every page insert, update and delete. On Rust, core calls a projection hook from `write_page` and `remove_page`,
   like `page_index::reindex_page`. The hook deletes the job when the page is deleted, soft deleted, moved to another
   slug or source, or when `text_projection_revision` equals `knowledge_revision`, and writes the job when the page
@@ -1816,7 +1816,7 @@ work, so they do not move Dec 1 unless Dec 1 includes CLI writes on a Rust brain
 
 The Minion job queue, cycle locks, spend and rate leases, and wake subscriptions.
 
-- **Files:** `gbrain-store/src/jobs.rs`, `gbrain-napi/src/families/jobs.rs`, `store-members/jobs.ts`.
+- **Files:** `10xbrain-store/src/jobs.rs`, `10xbrain-napi/src/families/jobs.rs`, `store-members/jobs.ts`.
 - **Tag:** `m` (`JOBS`, proposed). Cascade on page delete: no.
 - **Members (about 40 after merging 60 sites, plus the queue members the sites do not reach), capability:**
   `minion_queue`.
@@ -1841,7 +1841,7 @@ The Minion job queue, cycle locks, spend and rate leases, and wake subscriptions
     `readCycleLocks`, `deleteCycleLock` and `deleteCycleLockIfStale` keep their names and call these.
   - Wake: `countWakeSubscriptions`, `countPendingWakeForgets`.
 - **Postgres tables:** `minion_jobs`, `minion_inbox`, `minion_attachments`, `subagent_messages`,
-  `subagent_tool_executions`, `subagent_rate_leases`, `gbrain_cycle_locks`, `mcp_spend_reservations` (read with
+  `subagent_tool_executions`, `subagent_rate_leases`, `10xbrain_cycle_locks`, `mcp_spend_reservations` (read with
   `mcp_spend_log` and `oauth_clients`), `wake_subscriptions`, `wake_forgets`.
 - **Keys:**
   - `m 0x01 <job id BE8>`: a job; ids from `M next_job_id`.
@@ -1936,7 +1936,7 @@ The Minion job queue, cycle locks, spend and rate leases, and wake subscriptions
 
 Trust tiers, the write gate, trust review, fact withdrawal and the belief ledger.
 
-- **Files:** `gbrain-store/src/trust.rs`, `gbrain-napi/src/families/trust.rs`, `store-members/trust.ts`.
+- **Files:** `10xbrain-store/src/trust.rs`, `10xbrain-napi/src/families/trust.rs`, `store-members/trust.ts`.
 - **Tag:** `t` (`TRUST`, proposed). Cascade on page delete: yes (per-page tier and gate receipt records).
 - **Members (about 35 after merging 64 sites), capability:** `trust` (proposed; core adds it to
   `ENGINE_CAPABILITIES`) for the policy, tier, gate, withdrawal and review members, and the existing
@@ -2003,14 +2003,14 @@ Trust tiers, the write gate, trust review, fact withdrawal and the belief ledger
 The design above is the whole family. This part is built on the trust family's branch (caa958bbd3): trust tiers
 and write provenance on content rows, and the trust records.
 
-- **Files:** `gbrain-store/src/trust.rs` and `gbrain-store/src/trust/stamp.rs`, then the napi and TypeScript files of
+- **Files:** `10xbrain-store/src/trust.rs` and `10xbrain-store/src/trust/stamp.rs`, then the napi and TypeScript files of
   each trust member.
 - **Tag:** `t` (`TRUST`). Cascade on page delete: not yet. The design above asks for it; the trust family asks core
   for the page-delete hook when it needs one.
 - **Build order:** page `trust_tier` and `write_origin` first (returned through the page-columns hook), then
   `fact_withdrawals`, then `write_gate_holds` and `write_gate_receipts`.
 - **`trust::stamp`:** `stamp(ctx: &WriteTrust, table: TrustTable, row: StampRow) -> Result<Stamped>` gives the
-  tier and origin of one row, with the rules of the PGLite trigger `gbrain_stamp_trust_tier`
+  tier and origin of one row, with the rules of the PGLite trigger `10xbrain_stamp_trust_tier`
   (`src/core/trust/schema.ts`):
   - an insert gets the writer's tier, or `unknown` without one; a supplied tier counts only under backfill;
   - a content change by an owner-tier writer restamps the row; a lower writer sets the minimum of the stored tier
@@ -2030,10 +2030,10 @@ and write provenance on content rows, and the trust records.
   `trust::stamp`. A page version snapshot copies the page's tier and origin. The takes and timeline families call
   `stamp` when they write their rows. The statements are in
   [the put write path map](../research/rust-put-write-path.md#trust-hook).
-- **Write trust context (built, store side):** `gbrain_store::write_trust` holds the six trust settings
-  (`gbrain.write_trust_tier`, `gbrain.write_origin`, `gbrain.write_trust_promotion`, `gbrain.write_trust_backfill`,
-  `gbrain.write_trust_keep`, `gbrain.write_open_facts`), the three attribution settings, `gbrain.guest_note` and the
-  three managed writer scope settings (`gbrain.write_sources`, `gbrain.git_protocol`, `gbrain.topology_change`) on the
+- **Write trust context (built, store side):** `10xbrain_store::write_trust` holds the six trust settings
+  (`10xbrain.write_trust_tier`, `10xbrain.write_origin`, `10xbrain.write_trust_promotion`, `10xbrain.write_trust_backfill`,
+  `10xbrain.write_trust_keep`, `10xbrain.write_open_facts`), the three attribution settings, `10xbrain.guest_note` and the
+  three managed writer scope settings (`10xbrain.write_sources`, `10xbrain.git_protocol`, `10xbrain.topology_change`) on the
   open store, as text, with `set_config` / `current_setting(name, true)` semantics. Every `Store::write` run reads the
   scope settings and the drain lease fences the transaction passed, and refuses a write outside them as the
   `managed_writer_guard` trigger does (`write_scope.rs`). Brain methods: `applyWriteTrust(names, values)`,
@@ -2044,18 +2044,18 @@ and write provenance on content rows, and the trust records.
 - **Hook (built, nine of the thirteen):** the store holds all thirteen names, but the Rust engine's
   `applyTransactionSettings` and `readTransactionSettings` (`store-members/transactions.ts`) route only nine to
   `applyWriteTrust` / `readWriteTrust` on the transaction's store: the six trust settings and the three attribution
-  settings (`TRUST_SETTINGS`). The source and protocol settings (`gbrain.write_sources`, `gbrain.git_protocol`,
-  `gbrain.persistence_protocol`, `gbrain.writer_quiesced`) stay on the transaction in TypeScript
-  (`SCOPE_SETTINGS`), so the store's managed writer guard does not see them through this hook. `gbrain.guest_note` and
-  `gbrain.topology_change` are native store settings the hook does not forward: they refuse with
-  `engine_capability_missing` (`SCHEMA_READ_SETTINGS`), as do `gbrain.materializing_revision`,
-  `gbrain.refresh_barrier`, `gbrain.trust_generation_bumped` and `gbrain.graduation_run`. The transaction calls
+  settings (`TRUST_SETTINGS`). The source and protocol settings (`10xbrain.write_sources`, `10xbrain.git_protocol`,
+  `10xbrain.persistence_protocol`, `10xbrain.writer_quiesced`) stay on the transaction in TypeScript
+  (`SCOPE_SETTINGS`), so the store's managed writer guard does not see them through this hook. `10xbrain.guest_note` and
+  `10xbrain.topology_change` are native store settings the hook does not forward: they refuse with
+  `engine_capability_missing` (`SCHEMA_READ_SETTINGS`), as do `10xbrain.materializing_revision`,
+  `10xbrain.refresh_barrier`, `10xbrain.trust_generation_bumped` and `10xbrain.graduation_run`. The transaction calls
   `clearWriteTrust()` when it ends, at commit and at rollback; a savepoint rollback restores both halves. Any other
-  custom `gbrain.*` name that no schema SQL reads, and `plan_cache_mode`, stay on the transaction; the other names
+  custom `10xbrain.*` name that no schema SQL reads, and `plan_cache_mode`, stay on the transaction; the other names
   refuse with `engine_capability_missing` (`setting=<name>` in the detail). Contract:
   [`rust/docs/store/transactions.md`](../../rust/docs/store/transactions.md), item 12. On this checkout
   `store-members` has no `markTopologyChange` or `setWriteContext`, so nothing yet sets the scope settings or
-  `gbrain.topology_change` on the store through the hook.
+  `10xbrain.topology_change` on the store through the hook.
 - **One writer rule:** the store admits one write transaction at a time (`kv.begin_write()` holds the writer), and
   each transaction's handle has its own context, which starts empty. Two transactions opened together run one after
   the other and never read each other's settings; the shared store never reads a transaction's settings. Pinned by
@@ -2064,7 +2064,7 @@ and write provenance on content rows, and the trust records.
 - **Depends on:** nothing more for the settings of an open store write. A write outside a transaction stamps with no
   writer, which is `unknown`, as on PGLite.
 - **Trust reads (built):** the read members that a production caller sends `minTrust` or `suppressFlagged` apply
-  them on Rust through `TrustPolicy` (`rust/crates/gbrain-store/src/trust/eligibility.rs`), the twin of the
+  them on Rust through `TrustPolicy` (`rust/crates/10xbrain-store/src/trust/eligibility.rs`), the twin of the
   trust floor and suppression clauses of `pageEligibleSql`. A name that is no tier refuses with `invalid_argument`.
   - Lifted, each with a caller: the page reads of `page-ops.ts` (which also take `excludePrivate`),
     `aliasCanonicalRefs`, `getSalienceScores`, `countWorldFacts`, `listFactsForRelevance`, `countUncomparableFacts`,
@@ -2183,7 +2183,7 @@ until then it must still end on the refusal of the first refused member it reach
 | Files | Owner |
 |---|---|
 | The shared files listed in "Shared files no family edits" | core |
-| `gbrain-store/src/<module>.rs`, `gbrain-napi/src/families/<module>.rs`, `store-members/<file>.ts` | the family named by the file |
+| `10xbrain-store/src/<module>.rs`, `10xbrain-napi/src/families/<module>.rs`, `store-members/<file>.ts` | the family named by the file |
 | `test/rust-expected-divergence/<family>.tsv`, `rust/docs/store/<family>.md` | the family named by the file |
 | `test/engine-parity/<area>.test.ts` | shared, append-only: a family may add a case for its own members, and never changes another family's case |
 | `test/engine-parity/coverage.tsv` | generated (`bun test/engine-parity/coverage.ts --write`); never hand-merged |
@@ -2249,6 +2249,6 @@ brain; then the first persistence slice (about 4 days, core) comes first.
 | Chunk-write hook (`chunks::write_chunk` calls `code_edges::put_chunk_index(tx, id, page_id, symbol_name)` for every chunk record it writes) | built on code_edges' branch (`rust-lane-code-edges-index`, in its own commit); arrives with that merge | code_edges (chunk index `H 0x07`, `H 0x08`) |
 | Open-time index build (`Store::open` calls `code_edges::build_chunk_index(&*kv)`, which indexes a brain written before the index once; `seed` calls `code_edges::seed_chunk_index(tx)`, which marks a new brain's empty index complete) | built on code_edges' branch (`rust-lane-code-edges-index`, in its own commit); arrives with that merge | code_edges (`H 0x09`) |
 | Proposed tags `d`, `m`, `t` and constants `PERSISTENCE`, `JOBS`, `TRUST` in the reserved block of `keys.rs` | a yes on the new families | persistence, jobs, trust |
-| Projection hook (`write_page` and `remove_page` keep `page_projection_jobs` as PGLite's `gbrain_queue_page_projection` trigger does) | the persistence family | persistence (projection queue) |
+| Projection hook (`write_page` and `remove_page` keep `page_projection_jobs` as PGLite's `10xbrain_queue_page_projection` trigger does) | the persistence family | persistence (projection queue) |
 | `trust.rs` on the page-columns list (one line) | the trust family | trust (`trust_tier` and write provenance on `getPage`) |
 | `trust` capability in `ENGINE_CAPABILITIES` | the trust family | trust |

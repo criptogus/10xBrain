@@ -5,7 +5,7 @@
  * `last_run_at` (>7d by default; configurable). Per-skill cap $0.50;
  * brain-wide cap $2.00 (both configurable). Bundled-skill safety
  * (D16): bundled skills never auto-mutate — proposed.md is written
- * to `~/.gbrain/skillopt-proposed-bundled/<skill>.md` for review.
+ * to `~/.tenxbrain/skillopt-proposed-bundled/<skill>.md` for review.
  *
  * Per-skill last-run state lives in `config` table keyed
  * `cycle.skillopt.last_run.<skill>` so the cycle is cheap to re-enter
@@ -21,14 +21,14 @@
  * `cycle.skillopt.last_skip.<skill>` stores a fingerprint of everything the
  * reservation check prices: the resolved optimizer, target and judge models,
  * `cycle.skillopt.per_skill_cap_usd`, `skillopt.reflect_max_tokens`,
- * `pricing.overrides`, the gbrain version (built-in prices and default caps)
+ * `pricing.overrides`, the tenxbrain version (built-in prices and default caps)
  * and the skill's benchmark (per-task judge models); the skill is not retried
  * until one of them changes. Models resolve once per cycle through `resolveSkillOptModels`; the
  * models banner prints once and each run prints only rows that differ.
  *
  * Each per-skill invocation runs with epochs=1 (incremental nightly
  * improvement, not full optimization). Users who want a full multi-epoch
- * run invoke `gbrain skillopt <name> --epochs N` directly.
+ * run invoke `tenxbrain skillopt <name> --epochs N` directly.
  */
 
 import * as fs from 'node:fs';
@@ -51,7 +51,7 @@ export interface SkilloptPhaseOpts {
   dryRun?: boolean;
   signal?: AbortSignal;
   /**
-   * issue #2860 — `gbrain dream --phase skillopt --once`. Bypasses the
+   * issue #2860 — `tenxbrain dream --phase skillopt --once`. Bypasses the
    * `cycle.skillopt.enabled` feature flag for THIS call only; never reads
    * or writes config. Per-skill + brain-wide cost caps still apply.
    */
@@ -108,7 +108,7 @@ export async function runPhaseSkillopt(opts: SkilloptPhaseOpts): Promise<Skillop
         phase: 'skillopt',
         status: 'skipped',
         duration_ms: Date.now() - start,
-        summary: 'feature flag off (gbrain config set cycle.skillopt.enabled true to enable)',
+        summary: 'feature flag off (tenxbrain config set cycle.skillopt.enabled true to enable)',
         details: { reason: 'feature_flag_off' },
       };
     }
@@ -152,7 +152,7 @@ export async function runPhaseSkillopt(opts: SkilloptPhaseOpts): Promise<Skillop
     reflect_max_tokens: await engine.getConfig(REFLECT_MAX_TOKENS_CONFIG_KEY).catch(() => null) ?? null,
     pricing_overrides: await engine.getConfig('pricing.overrides').catch(() => null) ?? null,
     // Built-in prices and default caps move with releases.
-    gbrain_version: VERSION,
+    tenxbrain_version: VERSION,
   };
   // An unreadable benchmark hashes as null (never matches a stored skip), so the
   // skill is re-admitted and fails on its own instead of throwing the phase.

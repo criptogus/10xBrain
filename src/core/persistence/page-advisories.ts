@@ -105,8 +105,8 @@ export interface DanglingLinksAdvisory {
 interface ResponseAdvisoryMarkers { replayed?: true; skipped?: true; }
 interface AdvisoryInternalMeta { fullFindings: readonly DanglingLinkFinding[]; canReadSource?: (sourceId: string) => boolean; }
 export interface AdvisoryCallSidecar { responses: WeakMap<object, ResponseAdvisoryMarkers>; advisories: WeakMap<object, AdvisoryInternalMeta>; }
-const CTX_ADVISORY_SIDECAR_SYMBOL = Symbol('gbrain.ctx_advisory_sidecar');
-const ENGINE_ADVISORY_INFLIGHT_SYMBOL = Symbol('gbrain.advisory_inflight');
+const CTX_ADVISORY_SIDECAR_SYMBOL = Symbol('tenxbrain.ctx_advisory_sidecar');
+const ENGINE_ADVISORY_INFLIGHT_SYMBOL = Symbol('tenxbrain.advisory_inflight');
 export const MAX_INFLIGHT_ADVISORIES_PER_ENGINE = 4;
 export function createAdvisoryCallSidecar(): AdvisoryCallSidecar { return { responses: new WeakMap(), advisories: new WeakMap() }; }
 /** Attach a lifecycle-owned sidecar on a dispatch-owned OperationContext (enumerable symbol so { ...ctx } copies it by reference without changing Object.keys or .d.ts). */
@@ -284,7 +284,7 @@ function buildDanglingFix(
   const findFix = readFix(
     `Searches readable pages matching "${target}" in source "${fixSource}", read-only.`,
     {
-      argv: ['gbrain', 'find', '--source', fixSource, '--', target],
+      argv: ['tenxbrain', 'find', '--source', fixSource, '--', target],
       mcp: {
         tool: 'find_pages',
         arguments: { pattern: target, source_id: fixSource },
@@ -298,7 +298,7 @@ function buildDanglingFix(
     const searchFix = readFix(
       `Searches readable pages matching "${target}" in source "${fixSource}", read-only.`,
       {
-        argv: ['gbrain', 'search', '--match', 'keyword', '--source', fixSource, '--', target],
+        argv: ['tenxbrain', 'search', '--match', 'keyword', '--source', fixSource, '--', target],
         mcp: { tool: 'search', arguments: searchArgs },
       },
     );
@@ -1391,7 +1391,7 @@ async function similarPagesAdvisory(engine: BrainEngine, row: WriteRequest, page
     semantic: 'not_checked',
     message: `This new page looks like ${found.candidates.length === 1 ? 'an existing page' : 'existing pages'} (${found.candidates.map(c => `${c.slug}: ${c.evidence}`).join(', ')}). If it is the same thing, move this content into that page with edit_page and delete this one; if it is different, keep both.`,
     fix: readFix(`Shows existing page ${first.slug} in source ${first.source_id} so you can compare it with the new page, read-only.`,
-      { argv: ['gbrain', 'get', '--source', first.source_id, '--', first.slug], mcp: { tool: 'get_page', arguments: { slug: first.slug, source_id: first.source_id } } }),
+      { argv: ['tenxbrain', 'get', '--source', first.source_id, '--', first.slug], mcp: { tool: 'get_page', arguments: { slug: first.slug, source_id: first.source_id } } }),
   };
 }
 
@@ -1450,7 +1450,7 @@ export function privateRowsKeptAdvisory(row: WriteRequest, kept: { count: number
 
 export function remoteLinkHint(row: WriteRequest): Record<string, unknown> {
   return row.authority.remote && !row.authority.autoLinkTrusted ? { auto_links: { skipped: 'remote',
-    hint: 'Body wikilinks are saved as text but NOT reconciled into the graph inline. With mention_links: queued, a post-commit `links` effect (listed by get_write_request) adds plain mention edges to existing pages this connection can read; typed and frontmatter edges are not added. A stdio `gbrain serve` sweeps them at startup + on idle; `gbrain serve --http` does not self-sweep — run `gbrain sweep --once` (delegates to a live serve over IPC), use trusted local capture/put_page for inline link extraction, or add_link for edges needed now.' } } : {};
+    hint: 'Body wikilinks are saved as text but NOT reconciled into the graph inline. With mention_links: queued, a post-commit `links` effect (listed by get_write_request) adds plain mention edges to existing pages this connection can read; typed and frontmatter edges are not added. A stdio `tenxbrain serve` sweeps them at startup + on idle; `tenxbrain serve --http` does not self-sweep — run `tenxbrain sweep --once` (delegates to a live serve over IPC), use trusted local capture/put_page for inline link extraction, or add_link for edges needed now.' } } : {};
 }
 export function pageNoopAdvisories(row: WriteRequest): Record<string, unknown> {
   return { ...remoteLinkHint(row), ...(['put_page', 'capture', 'edit_page', 'append_page'].includes(row.operation) ? { facts_backstop: { skipped: 'not_imported' } } : {}) };
@@ -1485,7 +1485,7 @@ export async function preparePageAdvisories(engine: BrainEngine, row: WriteReque
     ? await prepareFactsBackstop(engine, row, page, before).catch(() => ({ skipped: 'backstop_error' })) : undefined;
   const grammar = await lineGrammarAdvisory(engine, row, visible).catch((e: unknown): Record<string, unknown> => ({ state: 'diagnostics_failed',
     message: `Line-grammar diagnostics failed (${e instanceof Error ? e.message : String(e)}); the page was saved, but nothing is known about its typed lines.`,
-    fix: readFix('Checks the brain configuration and schema pack, read-only.', { argv: ['gbrain', 'doctor', '--json'] }) }));
+    fix: readFix('Checks the brain configuration and schema pack, read-only.', { argv: ['tenxbrain', 'doctor', '--json'] }) }));
   const similar = await similarPagesAdvisory(engine, row, page).catch(() => undefined);
   return { ...remoteLinkHint(row), ...(sanitized ? { writer_lint: sanitized } : {}), ...(facts ? { facts_backstop: facts } : {}),
     ...(grammar ? { line_grammar: grammar } : {}), ...(similar ? { similar_pages: similar } : {}) };

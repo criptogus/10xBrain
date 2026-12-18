@@ -1,5 +1,5 @@
 /**
- * #7679: an orphaned `gbrain sources refresh` (its process killed while the row
+ * #7679: an orphaned `tenxbrain sources refresh` (its process killed while the row
  * is `syncing`, for example a container replaced mid-refresh) recovers without
  * an operator, and a live refresh is never stolen.
  *
@@ -25,7 +25,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { printRefreshOutcome, runSourcesRefresh } from '../src/commands/sources-refresh.ts';
 import { _resetCliExitVerdictForTests } from '../src/core/cli-force-exit.ts';
@@ -44,19 +44,19 @@ import { withEnv } from './helpers/with-env.ts';
 import { commitFile, git, page, setupRefreshFixture, type RefreshFixture } from './helpers/worktree-refresh-fixture.ts';
 
 const backends = testBackends();
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-refresh-orphan-'));
-const cases: Array<{ engine: BrainEngine; database: GBrainConfig; close: () => Promise<void> }> = [];
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-refresh-orphan-'));
+const cases: Array<{ engine: BrainEngine; database: TenxBrainConfig; close: () => Promise<void> }> = [];
 
 beforeAll(async () => {
   if (backends.includes('pglite')) {
-    const database = { engine: 'pglite', database_path: join(dir, 'brain.pglite') } as GBrainConfig;
+    const database = { engine: 'pglite', database_path: join(dir, 'brain.pglite') } as TenxBrainConfig;
     const engine = new PGLiteEngine();
     await engine.connect(database); await engine.initSchema();
     cases.push({ engine, database, close: () => engine.disconnect() });
   }
   if (backends.includes('postgres')) {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
-    cases.push({ engine: pg.engine, database: { engine: 'postgres', database_url: pg.databaseUrl } as GBrainConfig, close: pg.close });
+    cases.push({ engine: pg.engine, database: { engine: 'postgres', database_url: pg.databaseUrl } as TenxBrainConfig, close: pg.close });
   }
 }, 120_000);
 afterAll(async () => {
@@ -75,18 +75,18 @@ const refusedWith = async (promise: Promise<unknown>, code: string) => {
 const writerRefreshes = async (f: RefreshFixture, sourceId: string) =>
   (await runPersistenceAdministration(f.engine, 'writer_status', { source_id: sourceId }) as { worktree_refreshes: Array<Record<string, any>> }).worktree_refreshes;
 
-/** A fixture whose refresh process was SIGKILLed at `syncing`: HEAD is at `target`, the members still at `old`. Runs `fn` with GBRAIN_HOME set. */
+/** A fixture whose refresh process was SIGKILLed at `syncing`: HEAD is at `target`, the members still at `old`. Runs `fn` with TENX_HOME set. */
 async function withKilledRefresh(item: Case, fn: (k: { f: RefreshFixture; target: string; old: string; pid: number; orphan: Row }) => Promise<void>): Promise<void> {
   const caseDir = mkdtempSync(join(dir, 'case-'));
   const home = join(caseDir, 'home');
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const f = await setupRefreshFixture(item.engine, caseDir);
     await disposePersistenceConsumer(item.engine);
     const old = f.head();
     const target = f.push('alpha/two.md', page('Alpha two', 'An observation whose refresh was killed.'));
     if (item.engine.kind === 'pglite') await item.engine.disconnect();
     const run = spawnSync(process.execPath, [join(import.meta.dir, 'helpers/worktree-refresh-child.ts')], { encoding: 'utf8', timeout: 90_000,
-      env: { ...process.env, GBRAIN_HOME: home, GBRAIN_TEST_REFRESH_CHILD: JSON.stringify({ database: item.database, sourceId: f.alpha, worktreeId: f.worktreeId, mode: 'kill-syncing' }) } });
+      env: { ...process.env, TENX_HOME: home, TENX_TEST_REFRESH_CHILD: JSON.stringify({ database: item.database, sourceId: f.alpha, worktreeId: f.worktreeId, mode: 'kill-syncing' }) } });
     if (item.engine.kind === 'pglite') await item.engine.connect(item.database);
     const line = run.stdout.split('\n').find(row => row.startsWith('REFRESH_KILLED_IN_SYNCING '));
     expect(line, `${run.stdout}\n${run.stderr}`).toBeDefined();
@@ -104,7 +104,7 @@ async function withKilledRefresh(item: Case, fn: (k: { f: RefreshFixture; target
 
 test('#7679: a refresh killed mid-syncing is reported orphaned with its holder, and the next scheduled refresh finishes it, then refreshes', async () => {
   for (const item of cases) await withKilledRefresh(item, async ({ f, target, pid, orphan }) => {
-    const resume = ['gbrain', 'sources', 'refresh', f.alpha, '--resume'];
+    const resume = ['tenxbrain', 'sources', 'refresh', f.alpha, '--resume'];
     const [status] = await writerRefreshes(f, f.beta);
     expect(status).toMatchObject({ refresh_id: orphan.id, state: 'syncing', liveness: 'orphaned', orphaned: true, auto_recovery: 'next_refresh',
       holder: { pid }, fix: { argv: resume, actor: 'agent' }, next: resume.join(' ') });
@@ -138,7 +138,7 @@ test('#7679: a refresh killed mid-syncing is reported orphaned with its holder, 
 
 test('PR B: a write deferred behind a refresh whose process was killed commits once the next refresh finishes the orphan', async () => {
   for (const item of cases) await withKilledRefresh(item, async ({ f, orphan }) => {
-    await withEnv({ GBRAIN_REFRESH_BARRIER: '1' }, async () => {
+    await withEnv({ TENX_REFRESH_BARRIER: '1' }, async () => {
       resetWriteSwitches();
       try {
         const result = await dispatchToolCall(f.engine, 'put_page', { slug: 'notes/deferred-past-kill', content: page('Deferred past a kill', 'admitted while the refresh was orphaned') },
@@ -180,7 +180,7 @@ test('#7679: owner recovery completes an orphaned syncing refresh once every mem
 test('#7679: a live refresh is never stolen: owner recovery, a plain refresh and --resume leave it to its holder, and status reports it live', async () => {
   for (const item of cases) {
     const caseDir = mkdtempSync(join(dir, 'live-'));
-    await withEnv({ GBRAIN_HOME: join(caseDir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(caseDir, 'home') }, async () => {
       const f = await setupRefreshFixture(item.engine, caseDir);
       try {
         const target = f.push('alpha/two.md', page('Alpha two', 'Upstream while a refresh is live.'));
@@ -208,7 +208,7 @@ test('#7679: a live refresh is never stolen: owner recovery, a plain refresh and
           console.log = (line: string) => { printed.push(line); };
           try { await runSourcesRefresh(f.engine, [f.alpha, '--json']); } finally { console.log = log; _resetCliExitVerdictForTests(); process.exitCode = 0; }
           expect(JSON.parse(printed.join('\n'))).toMatchObject({ status: 'refused', code: 'refresh_in_progress',
-            fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', f.alpha, '--json'], next: 'run', actor: 'agent' } });
+            fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', f.alpha, '--json'], next: 'run', actor: 'agent' } });
           const [row] = await f.refreshRows() as Row[];
           expect(row).toMatchObject({ id: held.id, state: 'syncing' });
           expect(row.outcome.holder).toEqual(held.outcome.holder);
@@ -236,7 +236,7 @@ test('#7679: an orphan written before holders were recorded is reported orphaned
     await f.engine.executeRaw(`UPDATE persistence_worktree_refreshes SET outcome=outcome-'holder' WHERE id=$1::uuid`, [orphan.id]);
     const [status] = await writerRefreshes(f, f.alpha);
     expect(status).toMatchObject({ refresh_id: orphan.id, holder: null, liveness: 'orphaned', orphaned: true, auto_recovery: 'next_refresh',
-      fix: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
+      fix: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
     expect(status.fix.why).toContain('a process that recorded no holder');
     const result = await refreshWorktree(f.engine, f.alpha);
     expect(result).toMatchObject({ status: 'already_current', recovered: { refresh_id: orphan.id, state: 'completed', status: 'completed', previous_holder: null } });
@@ -265,7 +265,7 @@ test('#7679: an orphan whose recorded holder is on another host is reported unkn
     expect(status.fix.why).toContain('--resume');
     const sync = await readSyncStatus(f.engine, f.alpha, { detail: false });
     expect(sync.worktree_refresh).toMatchObject({ refresh_id: orphan.id, liveness: 'unknown', orphaned: null });
-    expect(sync.next).toMatchObject({ actor: 'host_admin', argv: ['gbrain', 'sources', 'writer', 'status', '--source', f.alpha, '--json'] });
+    expect(sync.next).toMatchObject({ actor: 'host_admin', argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', f.alpha, '--json'] });
     await refusedWith(refreshWorktree(f.engine, f.alpha), 'refresh_in_progress');
     expect((await f.refreshRows()).map(row => row.state)).toEqual(['syncing']);
     expect(await refreshWorktree(f.engine, f.alpha, { resume: true })).toMatchObject({ status: 'completed', refresh_id: orphan.id, target_head: target });

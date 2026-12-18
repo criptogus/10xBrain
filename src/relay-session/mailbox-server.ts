@@ -1,5 +1,5 @@
 /**
- * HTTP & real-time SSE handler for GBrain Agent Relay v2 Peer Mailbox:
+ * HTTP & real-time SSE handler for TenxBrain Agent Relay v2 Peer Mailbox:
  *   - POST /relay/v2/mailbox/send
  *   - POST /relay/v2/mailbox/reply
  *   - POST /relay/v2/mailbox/poll

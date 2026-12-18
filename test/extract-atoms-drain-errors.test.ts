@@ -141,7 +141,7 @@ describe('extract_atoms drain failure inputs are normalized + sanitized', () => 
 
   it('an API key and a DSN password in a reason appear in neither records nor last_error', async () => {
     const key = 'sk-' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0';
-    const dsn = 'postgres://gbrain:hunter2secret@db.example.internal:5432/brain';
+    const dsn = 'postgres://tenxbrain:hunter2secret@db.example.internal:5432/brain';
     const result = await oneBatch({
       extracted: 1,
       skipped: 0,
@@ -159,7 +159,7 @@ describe('extract_atoms drain failure inputs are normalized + sanitized', () => 
   it('the count-only fallback (#4539 shape) sanitizes firstError before it becomes last_error', async () => {
     // Pre-fix `r.firstError` was copied verbatim, bypassing sanitizeFailureText.
     const key = 'sk-' + 'Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2H1g0';
-    const dsn = 'postgres://gbrain:hunter2secret@db.example.internal:5432/brain';
+    const dsn = 'postgres://tenxbrain:hunter2secret@db.example.internal:5432/brain';
     const result = await oneBatch({
       extracted: 0,
       skipped: 0,

@@ -1,13 +1,13 @@
 /**
  * Public skillopt surface for downstream eval harnesses (audit finding
- * skillopt-cats-11, closed by the 2026-08 fix wave): gbrain-evals cat30–33
+ * skillopt-cats-11, closed by the 2026-08 fix wave): tenxbrain-evals cat30–33
  * consume these entry points and previously reached them via physical
- * `node_modules/gbrain/src/...` deep imports, which break under non-hoisting
+ * `node_modules/tenxbrain/src/...` deep imports, which break under non-hoisting
  * installs (Yarn PnP, relocated runners). The `./core/skillopt` package
  * export maps here; keep this barrel to the externally-consumed surface —
  * internal skillopt modules stay internal. B1.1 adds the rollout and scoring
  * primitives a method benchmark's rollout server runs, so every optimizer arm
- * runs the target with gbrain's own rollout.
+ * runs the target with tenxbrain's own rollout.
  */
 
 export { runSkillOpt } from './orchestrator.ts';

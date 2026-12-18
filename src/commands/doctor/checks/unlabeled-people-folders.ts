@@ -2,7 +2,7 @@
  * GST-363 (PR 1): unlabeled_people_folders. On a brain that serves several people (config access.serves, else two or
  * more enabled members: core/access/serves.ts), a top-level people/<x>/ folder that holds pages and that no folder
  * rule covers (a rule on people/<x>/ or on people/) is read by every caller entitled to the source, so one person's
- * bot can read another person's notes. Fails per folder; the fix previews the rule `gbrain setup --serves several`
+ * bot can read another person's notes. Fails per folder; the fix previews the rule `tenxbrain setup --serves several`
  * would have added, and the user decides who reads it. Not applicable on a brain that serves one person.
  */
 import type { Check } from '../../doctor.ts';
@@ -34,7 +34,7 @@ async function runUnlabeledPeopleFolders(ctx: DoctorContext): Promise<Check[]> {
     checks.push({ name: 'unlabeled_people_folders', status: 'fail', details: { serves: view, folders: unlabeled },
       message: `This brain serves several people (${why}), but ${unlabeled.length} people folder(s) hold pages with no folder rule naming their readers: `
         + `${unlabeled.map(u => `${u.source}:${u.prefix} (${u.pages} page(s))`).join(', ')}. Every caller entitled to the source reads them, so one person's bot can read another person's notes.`,
-      fix: agentFix(['gbrain', 'access', 'rule', 'add', '--prefix', first.prefix, '--readers', readers, '--source', first.source],
+      fix: agentFix(['tenxbrain', 'access', 'rule', 'add', '--prefix', first.prefix, '--readers', readers, '--source', first.source],
         `Previews a rule keeping ${first.prefix} to ${readers.split(',').join(', ')} (writes nothing without --yes). Ask the user who should read each folder; a folder that is not one person's goes to its own readers or a group.`, NAME,
         { ask_user: true, docs: 'docs/guides/setup.md#a-brain-that-serves-several-people' }) });
   } catch (error) {

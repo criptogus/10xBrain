@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow seed`: copies the brain into the shadow's Rust store in short, capped, resumable pieces
+ * `tenxbrain engine shadow seed`: copies the brain into the shadow's Rust store in short, capped, resumable pieces
  * (src/shadow/seed-pieces.ts). This file is the command: flags, the lifecycle lock, the disk check that runs before
  * anything is opened or deleted, `--restart` (a partial generation), `--reseed` (a finished one, moved aside, never
  * deleted), Ctrl-C, and the rendering of a finished seed or a typed stop (stderr ends with the fix; `--json` prints one
@@ -86,7 +86,7 @@ const BUDGET_USAGE = 'must be a number of minutes (decimals allowed), or 0 or no
 /** After the first Ctrl-C, the import call in flight gets this long to finish before the process exits. */
 export const SEED_INTERRUPT_GRACE_MS = 30_000;
 
-/** `seed`'s flags. `--budget-minutes` wins over GBRAIN_SHADOW_SEED_BUDGET_MINUTES. No raw value is ever echoed. */
+/** `seed`'s flags. `--budget-minutes` wins over TENX_SHADOW_SEED_BUDGET_MINUTES. No raw value is ever echoed. */
 export function parseSeedArgs(args: string[], env: Record<string, string | undefined>): SeedArgs {
   const o: SeedArgs = { json: false, reseed: false, yes: false, restart: false, skipDiskCheck: false, budgetMs: DEFAULT_SEED_BUDGET_MS, budgetSource: 'default', batchRows: null };
   for (let i = 0; i < args.length; i++) {
@@ -184,7 +184,7 @@ class SeedRun {
   private budgetDue(relation: string): void {
     if (this.a.budgetMs === null || this.spentMs() < this.a.budgetMs) return;
     throw new SeedStop('seed_budget', `the seed reached its ${Number((this.a.budgetMs / 60_000).toFixed(2))}-minute budget while sizing ${relation}; every run sizes the brain first, so no run with this budget can copy a row`,
-      'The budget ended before the brain was sized. Raise the budget (--budget-minutes <n>), then run gbrain engine shadow seed again.',
+      'The budget ended before the brain was sized. Raise the budget (--budget-minutes <n>), then run tenxbrain engine shadow seed again.',
       { phase: 'sizing', relation, budget_ms: this.a.budgetMs }, 'no_progress');
   }
 
@@ -271,7 +271,7 @@ class SeedRun {
     const code = typeof c === 'string' && /^[a-z0-9_]{1,64}$/i.test(c) ? c : 'error';
     return this.fail({
       code: 'seed_checkpoint_failed', reason: null, message: `the seed stopped on an unexpected error (${code})${kept ? `; its text is kept as trace ${trace} in seed-error-traces.jsonl in the shadow directory` : ''}`,
-      fix: `Run ${shellQuote(['gbrain', 'engine', 'shadow', 'seed'])} again: it resumes from the last checkpoint. If it stops the same way, report it with the trace id.`,
+      fix: `Run ${shellQuote(['tenxbrain', 'engine', 'shadow', 'seed'])} again: it resumes from the last checkpoint. If it stops the same way, report it with the trace id.`,
       detail: { error_code: code, trace: kept ? trace : null }, effects: { confirmed: ['nothing in the brain changed'], unknown: ['whether the last import call committed (the next run settles it)'] },
     });
   }
@@ -296,30 +296,30 @@ class SeedRun {
     const finished = seedRecordEntryExists(dir);
     const record = readSeedRecord(dir);
     if (readShadowState(dir)?.enabled) {
-      this.err('engine shadow: stop shadow mode first (gbrain engine shadow stop): its child holds the Rust store. Nothing was written.');
-      return this.refuse('shadow_running', 'Run gbrain engine shadow stop, then run the seed again.');
+      this.err('engine shadow: stop shadow mode first (tenxbrain engine shadow stop): its child holds the Rust store. Nothing was written.');
+      return this.refuse('shadow_running', 'Run tenxbrain engine shadow stop, then run the seed again.');
     }
     if (this.a.restart && finished && !record) {
       // A seed.json this build cannot read is not a finished seed: say so, and keep the store (the way out is the user's).
-      this.err('engine shadow: seed.json exists in the shadow directory and cannot be read, so --restart keeps the store. Restore seed.json from a backup, or replace that seed with gbrain engine shadow seed --reseed (a preview; it moves the store and seed.json aside and deletes nothing). Nothing was changed.');
-      return this.refuse('restart_finished', 'Restore seed.json from a backup, or replace that seed with gbrain engine shadow seed --reseed (a preview).');
+      this.err('engine shadow: seed.json exists in the shadow directory and cannot be read, so --restart keeps the store. Restore seed.json from a backup, or replace that seed with tenxbrain engine shadow seed --reseed (a preview; it moves the store and seed.json aside and deletes nothing). Nothing was changed.');
+      return this.refuse('restart_finished', 'Restore seed.json from a backup, or replace that seed with tenxbrain engine shadow seed --reseed (a preview).');
     }
     if (this.a.restart && finished) {
-      this.err(`engine shadow: --restart only clears a partial store that a stopped seed left; this seed finished (seed.json exists). To replace it, run gbrain engine shadow seed --reseed (a preview).`);
-      return this.refuse('restart_finished', 'To replace a finished seed, run gbrain engine shadow seed --reseed (a preview).');
+      this.err(`engine shadow: --restart only clears a partial store that a stopped seed left; this seed finished (seed.json exists). To replace it, run tenxbrain engine shadow seed --reseed (a preview).`);
+      return this.refuse('restart_finished', 'To replace a finished seed, run tenxbrain engine shadow seed --reseed (a preview).');
     }
     if (finished && !this.a.reseed) {
-      this.err(`engine shadow: already seeded${record ? ` (${record.seed_id}, finished ${record.finished_at})` : ''}. To replace this seed, run gbrain engine shadow seed --reseed (a preview; it moves the old store aside and deletes nothing). Nothing was written.`);
-      return this.refuse('already_seeded', 'To replace this seed, run gbrain engine shadow seed --reseed (a preview; it moves the old store aside and deletes nothing).', { seed_id: record?.seed_id ?? null, finished_at: record?.finished_at ?? null });
+      this.err(`engine shadow: already seeded${record ? ` (${record.seed_id}, finished ${record.finished_at})` : ''}. To replace this seed, run tenxbrain engine shadow seed --reseed (a preview; it moves the old store aside and deletes nothing). Nothing was written.`);
+      return this.refuse('already_seeded', 'To replace this seed, run tenxbrain engine shadow seed --reseed (a preview; it moves the old store aside and deletes nothing).', { seed_id: record?.seed_id ?? null, finished_at: record?.finished_at ?? null });
     }
     const retiring = finished ? null : this.interruptedRetirement();
     if (retiring && !this.a.reseed) {
-      this.err('engine shadow: an earlier --reseed --yes stopped after it moved seed.json and before it moved the store, so the store here is the old seed. Run gbrain engine shadow seed --reseed --yes to finish moving it aside and seed again. Nothing was written.');
-      return this.refuse('reseed_interrupted', 'Run gbrain engine shadow seed --reseed --yes to finish moving the old store aside and seed again.');
+      this.err('engine shadow: an earlier --reseed --yes stopped after it moved seed.json and before it moved the store, so the store here is the old seed. Run tenxbrain engine shadow seed --reseed --yes to finish moving it aside and seed again. Nothing was written.');
+      return this.refuse('reseed_interrupted', 'Run tenxbrain engine shadow seed --reseed --yes to finish moving the old store aside and seed again.');
     }
     if (this.a.reseed && !finished && !retiring) {
-      this.err('engine shadow: --reseed replaces a finished seed, and there is none. Run gbrain engine shadow seed (it resumes a partial seed). Nothing was written.');
-      return this.refuse('nothing_to_reseed', 'Run gbrain engine shadow seed: it resumes a partial seed.');
+      this.err('engine shadow: --reseed replaces a finished seed, and there is none. Run tenxbrain engine shadow seed (it resumes a partial seed). Nothing was written.');
+      return this.refuse('nothing_to_reseed', 'Run tenxbrain engine shadow seed: it resumes a partial seed.');
     }
     if (this.a.reseed && !this.a.yes) return this.reseedPreview();
     let primary: BrainEngine;
@@ -327,8 +327,8 @@ class SeedRun {
       primary = await this.deps.openPrimary();
     } catch (e) {
       const code = (e as { code?: unknown } | null)?.code;
-      this.err(`engine shadow: could not open the brain (${typeof code === 'string' && /^[a-z0-9_]{1,64}$/i.test(code) ? code : 'open_failed'}). ${code === 'pglite_busy' ? 'Stop `gbrain serve` and any other process holding this brain, then run the command again. ' : ''}Nothing was written.`);
-      return this.refuse('brain_unavailable', code === 'pglite_busy' ? 'Stop gbrain serve and any other process holding this brain, then run the command again.' : 'Check that the brain opens (gbrain doctor), then run the command again.', { error_code: typeof code === 'string' && /^[a-z0-9_]{1,64}$/i.test(code) ? code : 'open_failed' });
+      this.err(`engine shadow: could not open the brain (${typeof code === 'string' && /^[a-z0-9_]{1,64}$/i.test(code) ? code : 'open_failed'}). ${code === 'pglite_busy' ? 'Stop `tenxbrain serve` and any other process holding this brain, then run the command again. ' : ''}Nothing was written.`);
+      return this.refuse('brain_unavailable', code === 'pglite_busy' ? 'Stop tenxbrain serve and any other process holding this brain, then run the command again.' : 'Check that the brain opens (tenxbrain doctor), then run the command again.', { error_code: typeof code === 'string' && /^[a-z0-9_]{1,64}$/i.test(code) ? code : 'open_failed' });
     }
     try {
       return await this.withPrimary(primary);
@@ -344,13 +344,13 @@ class SeedRun {
       keeps: 'the ledger, reconcile records, reports and drills',
       then: 'seeds a fresh generation; the disk check covers the whole new store, because the retired one stays on disk',
     };
-    if (this.a.json) this.deps.out(JSON.stringify({ reseed_plan: plan, confirm: 'gbrain engine shadow seed --reseed --yes' }, null, 2));
+    if (this.a.json) this.deps.out(JSON.stringify({ reseed_plan: plan, confirm: 'tenxbrain engine shadow seed --reseed --yes' }, null, 2));
     else {
       this.deps.out(`Reseed plan for brain ${this.brain.key}:`);
       this.deps.out(`  moves ${plan.moves.join(' and ')} to ${plan.to}/ (nothing is deleted; ${plan.keeps} stay where they are)`);
       this.deps.out(`  then ${plan.then}`);
-      this.deps.out('To go ahead: gbrain engine shadow seed --reseed --yes');
-      this.deps.out('With shadow mode on, or to bind the run to a plan hash: gbrain engine shadow reseed --plan');
+      this.deps.out('To go ahead: tenxbrain engine shadow seed --reseed --yes');
+      this.deps.out('With shadow mode on, or to bind the run to a plan hash: tenxbrain engine shadow reseed --plan');
     }
     return 3;
   }
@@ -387,9 +387,9 @@ class SeedRun {
       const check = checkSeedDisk({ estimate: sized.estimate, free: this.free(this.storePath), skipDiskCheck: false });
       if (check.status !== 'ok') return this.diskFailure(check, sized.estimate);
     }
-    if (this.a.reseed && !(await this.retireFinished(load.addon, seedRecordEntryExists(this.brain.dir) ? null : this.interruptedRetirement()))) return this.refuse('reseed_refused', 'Read the message, fix what it names, then run gbrain engine shadow seed --reseed --yes again.');
+    if (this.a.reseed && !(await this.retireFinished(load.addon, seedRecordEntryExists(this.brain.dir) ? null : this.interruptedRetirement()))) return this.refuse('reseed_refused', 'Read the message, fix what it names, then run tenxbrain engine shadow seed --reseed --yes again.');
     if (this.a.restart) {
-      if (!(await clearPartialStore(this.brain.dir, load.addon, retireHoldOf(this.deps), l => this.err(l)))) return this.refuse('restart_refused', 'Read the message, fix what it names, then run gbrain engine shadow seed --restart again.');
+      if (!(await clearPartialStore(this.brain.dir, load.addon, retireHoldOf(this.deps), l => this.err(l)))) return this.refuse('restart_refused', 'Read the message, fix what it names, then run tenxbrain engine shadow seed --restart again.');
       removeSeedProgress(this.brain.dir);
       removeSeedIncomplete(this.brain.dir);
     }
@@ -403,20 +403,20 @@ class SeedRun {
       store = await this.deps.openStore(load.addon, this.storePath, { keepSeedFormat: true });
     } catch (e) {
       if ((e as { code?: unknown }).code === 'rust_store_locked') {
-        this.err('engine shadow: stop shadow mode first (gbrain engine shadow stop, then wait 30 seconds): another process holds the Rust store. Nothing was written.');
-        return this.refuse('shadow_running', 'Run gbrain engine shadow stop, wait 30 seconds, then run the seed again.');
+        this.err('engine shadow: stop shadow mode first (tenxbrain engine shadow stop, then wait 30 seconds): another process holds the Rust store. Nothing was written.');
+        return this.refuse('shadow_running', 'Run tenxbrain engine shadow stop, wait 30 seconds, then run the seed again.');
       }
       if ((e as { code?: unknown }).code === 'shadow_reseed_required') {
         return this.stopFailure(new SeedStop('seed_progress_mismatch',
           'the partial Rust store has no verified fingerprint context, so this build did not resume it and wrote no record to it',
-          'Ask the owner, then run gbrain engine shadow seed --restart: it deletes only this partial copy under the store\'s own lock (nothing in the brain changes) and the seed starts again.',
+          'Ask the owner, then run tenxbrain engine shadow seed --restart: it deletes only this partial copy under the store\'s own lock (nothing in the brain changes) and the seed starts again.',
           {}, 'fingerprint_context_missing'));
       }
       if ((e as { code?: unknown }).code === 'format_upgrade_refused') {
         const formats = refusedFormats(e);
         return this.stopFailure(new SeedStop('seed_progress_mismatch',
-          `the partial Rust store was written by an older gbrain build${formats ? ` (store format ${formats.store_format}; this build writes ${formats.build_format})` : ''}, so this build did not resume it and wrote no record to it`,
-          'Resume with the same release that started the seed, or ask the owner whether to start over with gbrain engine shadow seed --restart (it deletes only the partial store; nothing in the brain changes).',
+          `the partial Rust store was written by an older tenxbrain build${formats ? ` (store format ${formats.store_format}; this build writes ${formats.build_format})` : ''}, so this build did not resume it and wrote no record to it`,
+          'Resume with the same release that started the seed, or ask the owner whether to start over with tenxbrain engine shadow seed --restart (it deletes only the partial store; nothing in the brain changes).',
           formats ?? {}, 'incompatible_build'));
       }
       throw e;
@@ -492,7 +492,7 @@ class SeedRun {
   private floor(): void {
     const c = checkRuntimeFloor(this.free(this.storePath));
     if (c.status === 'ok') return;
-    const lines = diskRefusalLines(c, { path: this.storePath, gbrainHome: configDir() });
+    const lines = diskRefusalLines(c, { path: this.storePath, tenxbrainHome: configDir() });
     throw new SeedStop(c.status === 'short' ? 'seed_disk_short' : 'seed_disk_unknown', lines[2] ?? 'the free space fell below the 1 GiB floor',
       `${lines[0]} ${lines[1]}`, { phase: 'copying' }, c.status === 'short' ? 'runtime_floor' : c.cause);
   }
@@ -504,7 +504,7 @@ class SeedRun {
   }
 
   private diskFailure(check: Exclude<ReturnType<typeof checkSeedDisk>, { status: 'ok' }>, estimate: SeedEstimate): number {
-    const ctx = { path: this.storePath, gbrainHome: configDir(), estimate };
+    const ctx = { path: this.storePath, tenxbrainHome: configDir(), estimate };
     const lines = diskRefusalLines(check, ctx);
     const obj = diskFailureObject(check, ctx)!;
     return this.fail({
@@ -642,7 +642,7 @@ class SeedRun {
       }
       try {
         if (readShadowState(dir)?.enabled) {
-          this.err('engine shadow: --reseed moved nothing: shadow mode was turned on while it waited. Stop it first (gbrain engine shadow stop).');
+          this.err('engine shadow: --reseed moved nothing: shadow mode was turned on while it waited. Stop it first (tenxbrain engine shadow stop).');
           return false;
         }
         begin();
@@ -673,17 +673,17 @@ export function retireHoldOf(deps: Pick<SeedCommandDeps, 'holdToRetire' | 'openS
 
 /** The addon refusal by reason, never the loader's text (it can carry an override path or a loader message). */
 const ADDON_REFUSALS: Record<string, string> = {
-  override_not_found: 'GBRAIN_RUST_ENGINE_ADDON does not name an existing absolute path to an addon file (its value is not shown). Unset it, or point it at a build from bun run rust:build.',
-  not_installed: 'no Rust engine addon is installed for this gbrain version. Run gbrain engine install rust.',
+  override_not_found: 'TENX_RUST_ENGINE_ADDON does not name an existing absolute path to an addon file (its value is not shown). Unset it, or point it at a build from bun run rust:build.',
+  not_installed: 'no Rust engine addon is installed for this tenxbrain version. Run tenxbrain engine install rust.',
   unsupported_target: 'no Rust engine addon is published for this platform.',
-  digest: 'the installed addon does not match the SHA-256 its release names. Run gbrain engine install rust again.',
-  load_failed: 'the addon file did not load (an incompatible binary). Run gbrain engine install rust, or rebuild the GBRAIN_RUST_ENGINE_ADDON build.',
-  target: 'the addon was built for another platform. Run gbrain engine install rust, or rebuild the GBRAIN_RUST_ENGINE_ADDON build.',
-  engine_abi: 'the addon speaks another engine interface version than this gbrain. Run gbrain engine install rust, or rebuild the GBRAIN_RUST_ENGINE_ADDON build.',
-  engine_build: 'the addon is a stale build for this gbrain version. Run gbrain engine install rust, or rebuild the GBRAIN_RUST_ENGINE_ADDON build.',
+  digest: 'the installed addon does not match the SHA-256 its release names. Run tenxbrain engine install rust again.',
+  load_failed: 'the addon file did not load (an incompatible binary). Run tenxbrain engine install rust, or rebuild the TENX_RUST_ENGINE_ADDON build.',
+  target: 'the addon was built for another platform. Run tenxbrain engine install rust, or rebuild the TENX_RUST_ENGINE_ADDON build.',
+  engine_abi: 'the addon speaks another engine interface version than this tenxbrain. Run tenxbrain engine install rust, or rebuild the TENX_RUST_ENGINE_ADDON build.',
+  engine_build: 'the addon is a stale build for this tenxbrain version. Run tenxbrain engine install rust, or rebuild the TENX_RUST_ENGINE_ADDON build.',
 };
 export function addonRefusalText(reason: string): string {
-  return ADDON_REFUSALS[reason] ?? 'the Rust engine addon did not load. Run gbrain doctor.';
+  return ADDON_REFUSALS[reason] ?? 'the Rust engine addon did not load. Run tenxbrain doctor.';
 }
 
 function defaultOnSignal(handler: () => void): () => void {
@@ -761,7 +761,7 @@ export async function runSeedCommand(brain: Brain, a: SeedArgs, deps: SeedComman
 /**
  * The two format numbers a `format_upgrade_refused` names, for the JSON refusal: the store's records and this build's
  * native number. The store error carries only a code and a message, so they are read from the message the store writes
- * (`refuse_kept_upgrade` in rust/crates/gbrain-store/src/lib.rs); null when it does not name them.
+ * (`refuse_kept_upgrade` in rust/crates/tenxbrain-store/src/lib.rs); null when it does not name them.
  */
 function refusedFormats(error: unknown): { store_format: number; build_format: number } | null {
   const match = /store is at format (\d+)\b[\s\S]*?\bto format (\d+)\b/.exec(String((error as { message?: unknown })?.message ?? ''));
@@ -789,18 +789,18 @@ export async function clearPartialStore(
   } catch (e) {
     const code = (e as { code?: unknown } | null)?.code;
     err(code === 'rust_store_locked'
-      ? 'engine shadow: --restart deleted nothing: another process holds the Rust store (stop shadow mode with gbrain engine shadow stop and wait 30 seconds, or let a running seed, reconcile or drill finish, then run --restart again).'
-      : `engine shadow: --restart deleted nothing: the Rust store did not open (${typeof code === 'string' && /^[a-z0-9_]{1,64}$/i.test(code) ? code : 'open_failed'}). To delete every shadow file instead, run gbrain engine shadow stop --delete.`);
+      ? 'engine shadow: --restart deleted nothing: another process holds the Rust store (stop shadow mode with tenxbrain engine shadow stop and wait 30 seconds, or let a running seed, reconcile or drill finish, then run --restart again).'
+      : `engine shadow: --restart deleted nothing: the Rust store did not open (${typeof code === 'string' && /^[a-z0-9_]{1,64}$/i.test(code) ? code : 'open_failed'}). To delete every shadow file instead, run tenxbrain engine shadow stop --delete.`);
     return false;
   }
   let removed: string | null = null;
   try {
     if (seedRecordEntryExists(dir)) {
-      err('engine shadow: --restart deleted nothing: a seed finished while it waited (seed.json exists). To replace it, run gbrain engine shadow seed --reseed (a preview).');
+      err('engine shadow: --restart deleted nothing: a seed finished while it waited (seed.json exists). To replace it, run tenxbrain engine shadow seed --reseed (a preview).');
       return false;
     }
     if (readShadowState(dir)?.enabled) {
-      err('engine shadow: --restart deleted nothing: shadow mode was turned on while it waited. Stop it first (gbrain engine shadow stop).');
+      err('engine shadow: --restart deleted nothing: shadow mode was turned on while it waited. Stop it first (tenxbrain engine shadow stop).');
       return false;
     }
     removed = `${storePath}.deleting-${process.pid}-${Date.now()}`;
@@ -824,12 +824,12 @@ export function partialSeedRefusal(dir: string): { reason: string; message: stri
   const what = s ? `a seed that did not finish (${s.tables_done}/${s.tables} tables, ${s.rows_copied} rows copied, last progress ${s.last_progress})` : `a seed that did not finish (${view.reason})`;
   const retiring = view.state === 'orphaned' && isInterruptedRetirement(dir);
   const fix = retiring
-    ? 'An earlier --reseed --yes stopped before it moved the store: run gbrain engine shadow seed --reseed --yes to finish it.'
+    ? 'An earlier --reseed --yes stopped before it moved the store: run tenxbrain engine shadow seed --reseed --yes to finish it.'
     : view.state === 'damaged_final'
-    ? 'seed.json cannot be read: to replace that seed, run gbrain engine shadow seed --reseed (a preview).'
+    ? 'seed.json cannot be read: to replace that seed, run tenxbrain engine shadow seed --reseed (a preview).'
     : view.state === 'partial'
-      ? 'Run gbrain engine shadow seed to finish it (it resumes), then start again.'
-      : 'Run gbrain engine shadow seed: it says what it needs (a --restart of the partial generation, at the owner\'s choice).';
+      ? 'Run tenxbrain engine shadow seed to finish it (it resumes), then start again.'
+      : 'Run tenxbrain engine shadow seed: it says what it needs (a --restart of the partial generation, at the owner\'s choice).';
   return { reason: view.state, message: `the shadow store holds ${what}, so shadow mode was not started on it`, fix };
 }
 

@@ -31,6 +31,6 @@ for (const backend of testBackends()) describe(`[${backend}] GBRA-130 A-59: writ
     expect(Array.isArray(ok.movement)).toBe(true);
     spy = spyOn(movement, 'readSourceMovement').mockImplementation(async () => { throw Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' }); });
     const status = await runPersistenceAdministration(engine, 'writer_status', { source_id: 'default' });
-    expect(status.movement).toMatchObject({ status: 'not_read', code: '57014', fix: { argv: ['gbrain', 'sources', 'writer', 'movement', 'default', '--json'] } });
+    expect(status.movement).toMatchObject({ status: 'not_read', code: '57014', fix: { argv: ['tenxbrain', 'sources', 'writer', 'movement', 'default', '--json'] } });
   }, { databaseUrl, setup }), 120_000);
 });

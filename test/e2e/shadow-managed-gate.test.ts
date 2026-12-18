@@ -1,5 +1,5 @@
 /**
- * Postgres twin of test/rust-engine-shadow-managed-gate.serial.test.ts: `gbrain engine shadow start` on a managed-storage
+ * Postgres twin of test/rust-engine-shadow-managed-gate.serial.test.ts: `tenxbrain engine shadow start` on a managed-storage
  * Postgres brain, through the real default open path (the configured database_url, no injected engine).
  *
  * Protects: a Postgres brain with persistence_brain.enabled = true gets --plan, the bare preview and --yes --expect
@@ -8,7 +8,7 @@
  * `engine_swap_refused`, and leaves the primary untouched: every persistence_* table and the content root beside the brain are
  * byte-identical before and after.
  * Regression it catches: start that refuses over the storage mode only on Postgres, or that writes to the primary.
- * Needs DATABASE_URL (GBRAIN_TEST_ALLOW_DATABASE_URL=1); skips without it.
+ * Needs DATABASE_URL (TENX_TEST_ALLOW_DATABASE_URL=1); skips without it.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -63,14 +63,14 @@ d('engine shadow start on a Postgres brain', () => {
     url.pathname = `/${db}`;
     cloneUrl = url.toString();
     config = { engine: 'postgres', database_url: cloneUrl };
-    home = mkdtempSync(join(tmpdir(), 'gbrain-shadow-managed-pg-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-managed-pg-'));
     contentRoot = join(home, 'content-root');
     mkdirSync(join(contentRoot, 'people'), { recursive: true });
     writeFileSync(join(contentRoot, 'people', 'a.md'), '# a\n');
-    for (const k of ['GBRAIN_HOME', 'GBRAIN_SHADOW_CHILD', 'GBRAIN_RUST_ENGINE_ADDON']) saved[k] = process.env[k];
-    process.env.GBRAIN_HOME = home;
-    delete process.env.GBRAIN_SHADOW_CHILD;
-    delete process.env.GBRAIN_RUST_ENGINE_ADDON;
+    for (const k of ['TENX_HOME', 'TENX_SHADOW_CHILD', 'TENX_RUST_ENGINE_ADDON']) saved[k] = process.env[k];
+    process.env.TENX_HOME = home;
+    delete process.env.TENX_SHADOW_CHILD;
+    delete process.env.TENX_RUST_ENGINE_ADDON;
   }, 60_000);
   afterEach(async () => {
     for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
@@ -99,7 +99,7 @@ d('engine shadow start on a Postgres brain', () => {
     expect(go.out).toContain(`storage: ${LINE}`);
     expect(go.text).not.toContain('engine_swap_refused');
     expect(readShadowState(dir())?.storage).toEqual({ managed: true, checked_at: NOW.toISOString() });
-    const [hooked] = await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgrelid = 'pages'::regclass AND tgname LIKE 'gbrain_shadow_capture%'`);
+    const [hooked] = await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgrelid = 'pages'::regclass AND tgname LIKE 'tenxbrain_shadow_capture%'`);
     // The Rust store is not seeded here, so start installs no write capture on this brain and says why (a seeded start hooks it).
     expect(hooked!.n).toBe(0);
     expect(go.out.join('\n')).toContain('Writes are not captured or compared until the Rust store is seeded');

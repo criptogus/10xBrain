@@ -21,7 +21,7 @@ export async function recordDerivationPurgeRow(tx: Raw, row: DerivationPurgeReco
 export async function listDerivationClaimForms(tx: Raw, claims: readonly string[]): Promise<string[]> {
   const list = [...new Set(claims.filter(Boolean))];
   if (!list.length) return [];
-  const { text, params } = renderFragment(sqlFragment`SELECT DISTINCT f COLLATE "C" AS f FROM (SELECT ${trustedSql(foldSql('gbrain_fact_normalize(c)'))} AS f
+  const { text, params } = renderFragment(sqlFragment`SELECT DISTINCT f COLLATE "C" AS f FROM (SELECT ${trustedSql(foldSql('tenxbrain_fact_normalize(c)'))} AS f
     FROM unnest(${list}::text[]) c) x WHERE f <> '' ORDER BY f`);
   const rows = await tx.executeRaw<{ f: string }>(text, params);
   return rows.map(row => row.f);

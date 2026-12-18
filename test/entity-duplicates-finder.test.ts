@@ -2,7 +2,7 @@
  * Duplicate finder (plan autoplan-20261117192252, PR 1): read-only groups of
  * person and company pages that are likely one entity, with evidence and a
  * class. This file is the executable form of the finder contract that
- * gbrain-evals scores (research/entity-resolution/finder-contract.md).
+ * tenxbrain-evals scores (research/entity-resolution/finder-contract.md).
  *
  * Protects: rule A (owner's choice): a shared exclusive key (LinkedIn, GitHub,
  * declared id) plus the same strict name across sources is "clean", and a group
@@ -27,7 +27,7 @@
  * LinkedIn page); in a company name a run of single letters folds as one
  * word (L.L.C. = LLC), while a person's initials stay apart; role and
  * household addresses are tagged; free-mail domains are never company keys;
- * a union of clean groups that share a page is checked as a whole; \`gbrain dedupe --preview --json\` keeps
+ * a union of clean groups that share a page is checked as a whole; \`tenxbrain dedupe --preview --json\` keeps
  * an exact versioned key set; matchers are pluggable. PGLite, no repository,
  * no API key. Made-up names only. PGLite always; Postgres too with DATABASE_URL
  * (test/postgres-unit-arms.txt).
@@ -592,7 +592,7 @@ describe('preview only', () => {
 describe('schema pack declares identity keys', () => {
   test('a page type may carry identity_keys', () => {
     const m = parseSchemaPackManifest({
-      api_version: 'gbrain-schema-pack-v1', name: 'example-pack', version: '1.0.0',
+      api_version: 'tenxbrain-schema-pack-v1', name: 'example-pack', version: '1.0.0',
       page_types: [{ name: 'person', primitive: 'entity', identity_keys: ['external_id'] }],
     } as never);
     expect(m.page_types[0]!.identity_keys).toEqual(['external_id']);
@@ -634,7 +634,7 @@ describe('matchers are pluggable', () => {
   });
 });
 
-describe('gbrain dedupe --preview --json', () => {
+describe('tenxbrain dedupe --preview --json', () => {
   async function run(args: string[]) {
     const out: string[] = [];
     const log = console.log;

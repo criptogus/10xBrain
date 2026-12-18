@@ -8,11 +8,11 @@ import { recordFailures } from '../src/core/sync-failure-ledger.ts';
 import { recordManagedSyncFailure } from '../src/core/persistence/sync-failures.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-// gbrain#5452 — failures on an archived source cannot be cleared (sync
+// tenxbrain#5452 — failures on an archived source cannot be cleared (sync
 // refuses archived sources) and carry no live signal; doctor's
 // sync_failures check must exclude them and say so.
-const home = mkdtempSync(join(tmpdir(), 'gbrain-5452-'));
-const env = { GBRAIN_SYNC_FAILURES_DIR: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-5452-'));
+const env = { TENX_SYNC_FAILURES_DIR: home };
 
 let engine: PGLiteEngine;
 

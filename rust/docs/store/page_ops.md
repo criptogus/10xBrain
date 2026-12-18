@@ -94,7 +94,7 @@ outer catch of the retrieval reflex in `src/core/context/reflex.ts`.
 | --- | --- | --- |
 | `p 0x01 page_id` (u64 big-endian) | microseconds since the epoch (JSON integer) | `page_retrievals.last_retrieved_at` |
 
-`gbrain search`, `query`, `get` and `fetch` bump the retrieval time after they answer with `bumpLastRetrievedAt`
+`10xbrain search`, `query`, `get` and `fetch` bump the retrieval time after they answer with `bumpLastRetrievedAt`
 (`src/core/last-retrieved.ts`), which calls the engine member `bumpPageRetrievals`, so on a Rust brain the record is
 written by `brain.bumpPageRetrievals`. A hard delete drops the page's record in the same transaction, as the
 `pages_forget_retrievals` trigger does on Postgres.
@@ -184,6 +184,6 @@ Other differences:
   PGLite does (see [page_body.md](page_body.md)).
 - The parity cases cannot stand a tombstone days in the past (the Rust arm reads the system clock),
   so every stamped page there is inside its window. The store unit tests in
-  `crates/gbrain-store/src/page_ops.rs` set `deleted_at` directly and cover the windows closing,
+  `crates/10xbrain-store/src/page_ops.rs` set `deleted_at` directly and cover the windows closing,
   the restore-days fallback and each restorable rule. A one-off script ran the same scenarios
   on PGLite with `deleted_at` moved back by SQL and got the same answers.

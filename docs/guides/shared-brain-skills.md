@@ -11,12 +11,12 @@ agent's identity. Those permissions remain separate.
 
 ## Where the content lives
 
-For a fresh local brain, `gbrain init` creates the default source under
+For a fresh local brain, `10xbrain init` creates the default source under
 `configDir()/content/<persistent-brain-id>/default`. Normally this is
-`~/.gbrain/content/<persistent-brain-id>/default`. **`GBRAIN_HOME` is the parent
+`~/.tenxbrain/content/<persistent-brain-id>/default`. **`TENX_HOME` is the parent
 of the config directory**, not the config directory itself: setting it to
 `/absolute/brain-home` puts content under
-`/absolute/brain-home/.gbrain/content/<persistent-brain-id>/default`.
+`/absolute/brain-home/.tenxbrain/content/<persistent-brain-id>/default`.
 
 ```text
 content-root/
@@ -28,9 +28,9 @@ content-root/
   people/, topics/, ...       your existing knowledge layout
 ```
 
-The release-pinned `gbrain-memory` pack contains those three self-contained,
+The release-pinned `10xbrain-memory` pack contains those three self-contained,
 prose-only skills, with provenance and licensing. It needs no development
-checkout or helper scripts. The upstream GBrain application repository is not
+checkout or helper scripts. The upstream 10xBrain application repository is not
 your content repository.
 
 Fresh owned-root setup also approves following this packaged prose and its
@@ -71,7 +71,7 @@ doctor does not inspect or execute commands against stored filesystem paths.
 Use `list_skills` with `{"schema_version":2}` over MCP, or:
 
 ```bash
-gbrain skills --schema-version 2 --json
+10xbrain skills --schema-version 2 --json
 ```
 
 The result contains compact descriptions and triggers, qualified identities,
@@ -99,9 +99,9 @@ unqualified names require a qualified selection. Before activation, the legacy
 host-directory/resident-pack paths remain. A legacy `installed` field is not
 evidence that the calling harness installed or used a skill.
 
-Resource clients can read **`gbrain://skills`** for catalog and revision-bound
+Resource clients can read **`10xbrain://skills`** for catalog and revision-bound
 body/manifest/asset links. Resources use the same operation, source, surface,
-publication, and grant checks as tools. This is GBrain's resource binding, not
+publication, and grant checks as tools. This is 10xBrain's resource binding, not
 a claim of conformance to a draft Skills-over-MCP extension.
 
 Shared skills are an [opt-in pack](../mcp/TOOL_REFERENCE.md#opt-in-packs),
@@ -119,7 +119,7 @@ first publication, the owner must stop writers, review the roots and
 [activate shared skills again](../../skills/migrations/v0.53.0.0.md#2-stop-old-writers-and-activate-the-host-protocol).
 This is not a reader setup step. To inspect the policy of a non-default source
 from the host, select the same source for the CLI and the operation:
-`gbrain call --source project-a get_skill_policy '{"source_id":"project-a"}'`.
+`10xbrain call --source project-a get_skill_policy '{"source_id":"project-a"}'`.
 
 The [isolated package check](../../scripts/shared-skills-package/proof.mjs)
 uses two synthetic sources, not your brain. Run it from the repository root on
@@ -213,12 +213,12 @@ limited packaged policy is not permission to expand disclosure later.
 
 Use `get_skill_policy` with publisher authority to inspect the current policy
 and CAS epoch, including when sharing is disabled. The trusted host can call
-these operations through `gbrain call`; a remote memory grant cannot self-approve.
+these operations through `10xbrain call`; a remote memory grant cannot self-approve.
 
 ## Connect each installation
 
 Follow [hosted access](hosted-harness-access.md) to provision on the host and
-install the private handoff inside the intended harness. New `gbrain mcp grant`
+install the private handoff inside the intended harness. New `10xbrain mcp grant`
 connections default to `--skills follow`; `--skills memory-only` opts out of
 membership, not necessarily catalog reads. Existing grants are unchanged when
 the follow choice is omitted. Reapplying a profile preserves previously
@@ -236,7 +236,7 @@ For an existing client, preview only the follow change without resetting its
 profile, finite spending cap, or write fences:
 
 ```bash
-gbrain mcp grant agent-example --client CLIENT_ID --if-version REVISION \
+10xbrain mcp grant agent-example --client CLIENT_ID --if-version REVISION \
   --harness codex --skills follow --url https://brain.example.com/mcp \
   --dry-run --json
 ```
@@ -251,7 +251,7 @@ For a **dedicated editor**, the trusted host's advanced grant parser accepts
 the named scope and explicit operation snapshot:
 
 ```bash
-gbrain auth rescope-client EDITOR_CLIENT_ID --if-version REVISION \
+10xbrain auth rescope-client EDITOR_CLIENT_ID --if-version REVISION \
   --scopes read,write,skill_editor \
   --allowed-operations list_skills,get_skill,get_skill_asset,put_skill,delete_skill \
   --dry-run --json
@@ -266,7 +266,7 @@ its own reviewed `admin,skill_publisher` and policy-operation permissions;
 do not silently turn a memory client into that principal.
 
 The [generated adapter reference](harness-adapters.md) lists all 13 registry IDs;
-`gbrain mcp adapters` returns their current metadata. Do not infer native skill
+`10xbrain mcp adapters` returns their current metadata. Do not infer native skill
 support from a name or supported transport.
 
 - Claude Code, Codex, and opencode managed connections install an owned,
@@ -299,9 +299,9 @@ Isolated Grok Bot/Muse local setup uses the recorded installation's private CLI
 registration and absolute launcher, not a credential from another brain. Fresh
 non-adopted setup defaults to following; existing/adopted roots need an explicit
 choice. After upgrading the recorded setup helper, approve with
-`bash /absolute/installation/bin/gbrain-setup --skills follow --json`, or choose
+`bash /absolute/installation/bin/tenxbrain-setup --skills follow --json`, or choose
 `--skills memory-only` to stop local following. It writes the owned router and
-includes it in `instructions/gbrain-skill.md`; native saved-skill loading stays
+includes it in `instructions/10xbrain-skill.md`; native saved-skill loading stays
 manual with `pending` / `native_registration_required`. Inspect the setup
 result's `shared_skills` and the installation's receipts, not `connect --status`
 for a different connection. The local installation is still not an isolation
@@ -317,7 +317,7 @@ modified or unowned copies require conflict resolution. No legacy body or
 native shadow copy is automatically deleted or converted by this plan.
 
 After resolving that inventory, a local bridge can approve following with
-`gbrain skillpack scaffold --harness codex --dest /absolute/native/skills --skills follow`.
+`10xbrain skillpack scaffold --harness codex --dest /absolute/native/skills --skills follow`.
 Use the actual supported harness and native destination, and `--skills memory-only`
 on that same target for cleanup. The bridge reserves one source/destination per
 verified local CLI principal and harness. Reuse that target for repair or rejoin;
@@ -336,7 +336,7 @@ running harness unloaded or used those instructions.
 They refuse `dry_run: true` and the CLI `--dry-run` flag. Older releases can
 publish or delete despite those options. Inspect the current revision with
 `get_skill` before deciding to delete. To check a staged folder without publishing,
-use `gbrain skills check <folder> --target local --json`. For a team proposal,
+use `10xbrain skills check <folder> --target local --json`. For a team proposal,
 use [the share preview](skill-development.md#team-skill-sharing). Neither
 check verifies that the canonical publisher will accept the write.
 
@@ -391,7 +391,7 @@ Human/Git edits to canonical files are proposals, not live catalog revisions.
 The trusted host can publish a reviewed proposal through the same coordinator:
 
 ```bash
-gbrain call --source default import_skill_proposal \
+10xbrain call --source default import_skill_proposal \
   "$(cat /absolute/private/reviewed-skill-proposal.json)"
 ```
 
@@ -408,8 +408,8 @@ Do not simply regenerate hashes to dismiss an unreviewed conflict.
 Retention administration is local-only, not an MCP editor permission:
 
 ```bash
-gbrain call --source default get_skill_retention '{}'
-gbrain call --source default prune_skill_revisions '{}'
+10xbrain call --source default get_skill_retention '{}'
+10xbrain call --source default prune_skill_revisions '{}'
 ```
 
 Inspect status before pruning. A prune handles at most 128 eligible revisions;
@@ -419,7 +419,7 @@ references, and permanent write receipts. Source and brain storage budgets can
 block new publications with `skill_retention_capacity`; wait for protections to
 expire or prune eligible history rather than deleting active records manually.
 
-`retain_skill_revision`, also through trusted-local `gbrain call`, pins an exact
+`retain_skill_revision`, also through trusted-local `10xbrain call`, pins an exact
 source/incarnation/pack/name/revision for `hours` greater than zero and at most
 24, under bounded quotas. A pin preserves storage, not read or execution
 authority. Unpinned old revisions can become `revision_unavailable`; retain
@@ -429,7 +429,7 @@ downloaded files, other history, or backups.
 ## Migrate an existing brain
 
 Use the mechanical [v0.53.0.0 migration checklist](../../skills/migrations/v0.53.0.0.md).
-Start on the host with `gbrain apply-migrations --dry-run --json`. It inventories
+Start on the host with `10xbrain apply-migrations --dry-run --json`. It inventories
 registered roots and reports stage-specific conflicts, not arbitrary home
 directories or disconnected devices. Keep operational DB and content backups
 before applying changes. DB-only export requires an explicit absent destination,
@@ -451,27 +451,27 @@ per-source `action_required` as completion even if the migration ledger says
 the mechanical checkpoint completed.
 
 While a source's inventory, ownership (writer), projection or policy stage, or
-a brain-level pending action, is still open, `gbrain apply-migrations --list` shows 0.53.0 as
+a brain-level pending action, is still open, `10xbrain apply-migrations --list` shows 0.53.0 as
 `applied_pending_host_work` (not `applied`), `--list --json` adds an
 `applied_pending_host_work` array whose `fix.argv` is the read-only
-inventory, and `gbrain doctor` warns on `minions_migration` with
+inventory, and `10xbrain doctor` warns on `minions_migration` with
 `details.code: migration_host_work_pending`:
 
 ```bash
-gbrain apply-migrations --migration 0.53.0 --dry-run --json   # each source's next step; changes nothing
-gbrain apply-migrations --yes                                  # after the work: the re-check records it done
+10xbrain apply-migrations --migration 0.53.0 --dry-run --json   # each source's next step; changes nothing
+10xbrain apply-migrations --yes                                  # after the work: the re-check records it done
 ```
 
 The `members` stage alone (no installation enrolled yet, as on every new
 brain) is not host work, and neither is a source that opted out with
-`gbrain sources shared-skills <id> off`; a brain that declines the migration
+`10xbrain sources shared-skills <id> off`; a brain that declines the migration
 (below) never reports it. A source with no content root that holds no page,
 such as the conversation archive's source before its first archived day, has
 nothing to export either: the migration records its inventory stage as
 `no_pages`. Once that source holds a page or gains a root, doctor warns again
 until that work is done: the database-only export for a source with no root,
-or a `gbrain apply-migrations --yes` run for one that gained a root.
-`gbrain doctor --only minions_migration` reads the brain like the full run, so
+or a `10xbrain apply-migrations --yes` run for one that gained a root.
+`10xbrain doctor --only minions_migration` reads the brain like the full run, so
 the two agree.
 
 The host report's `member_installations` inventories known members per source,
@@ -486,25 +486,25 @@ installations are not proven migrated by that inventory.
 the v0.53.0 migration from running on every upgrade."* The agent runs
 
 ```bash
-gbrain config set shared_skills.migration.enabled false
+10xbrain config set shared_skills.migration.enabled false
 ```
 
 The key is brain-level database config, so it applies to every machine that
-uses that database. From then on `gbrain apply-migrations` (including
-`gbrain upgrade` and `gbrain post-upgrade`) skips
+uses that database. From then on `10xbrain apply-migrations` (including
+`10xbrain upgrade` and `10xbrain post-upgrade`) skips
 v0.53.0 entirely: no inventory, no `shared_skills.migration.v1*` config
-writes, and the applied-migration re-check does not run. `gbrain
+writes, and the applied-migration re-check does not run. `10xbrain
 apply-migrations --list` and `--dry-run` show it as `declined` with the key,
-`gbrain doctor` reports `minions_migration` ok with `declined: ['0.53.0']`
-(`gbrain doctor --fast` cannot read the key and never lists v0.53.0 as not run),
-and `get_health.migrations.declined` lists it. An explicit `gbrain
+`10xbrain doctor` reports `minions_migration` ok with `declined: ['0.53.0']`
+(`10xbrain doctor --fast` cannot read the key and never lists v0.53.0 as not run),
+and `get_health.migrations.declined` lists it. An explicit `10xbrain
 apply-migrations --migration 0.53.0` refuses with `migration_declined` (exit
 3) and the command that turns it back on instead of overriding the owner's
 choice from one machine. To adopt shared skills later:
 
 ```bash
-gbrain config set shared_skills.migration.enabled true
-gbrain apply-migrations --yes
+10xbrain config set shared_skills.migration.enabled true
+10xbrain apply-migrations --yes
 ```
 
 Per-source opt-outs (next section) still apply once the migration runs.
@@ -513,7 +513,7 @@ Per-source opt-outs (next section) still apply once the migration runs.
 
 **Say to your agent:** *"Stop the shared-skills migration from touching the
 acme-example source; it already serves its own skills."* The agent runs
-`gbrain sources shared-skills acme-example off` on the brain host.
+`10xbrain sources shared-skills acme-example off` on the brain host.
 
 The 0.53.0 migration adopts the skillpack of every owned content source. A
 source that already delivers skills another way (its own brain-resident pack
@@ -523,18 +523,18 @@ the migration preserves the source's files and reports
 `source_shared_skills_disabled`.
 
 Prerequisites: a shell on the brain host (the command reads and writes the
-host's source configuration) and the source id from `gbrain sources list`.
+host's source configuration) and the source id from `10xbrain sources list`.
 
 ```bash
-gbrain sources shared-skills acme-example status --json   # read-only
-gbrain sources shared-skills acme-example off             # opt out
-gbrain sources shared-skills acme-example on              # back to the default
+10xbrain sources shared-skills acme-example status --json   # read-only
+10xbrain sources shared-skills acme-example off             # opt out
+10xbrain sources shared-skills acme-example on              # back to the default
 ```
 
 Expected result: every form prints `config.shared_skills` (`false`, or unset,
 which means on), the effective policy mode (`content`, `preserve_files` or
 `explicit_pack_required`) with its reason code, an explanation, and any parked
-inventory. After `off`, the next `gbrain apply-migrations --migration 0.53.0 --yes`
+inventory. After `off`, the next `10xbrain apply-migrations --migration 0.53.0 --yes`
 reports the source as `source_shared_skills_disabled` and changes none of its
 files or grants. `on` deletes the key; the default is on.
 
@@ -550,14 +550,14 @@ is the read-only `status --json` form. On a hosted brain, ask the host's
 operator to run it there. An unknown action exits with `invalid_params` and
 names the `status` form.
 
-Verify: `gbrain sources shared-skills <id> status --json`, the `shared_skills`
-object in `gbrain sources status <id> --json`, or
-`gbrain doctor --only shared_skills_sources`, which lists opted-out sources.
+Verify: `10xbrain sources shared-skills <id> status --json`, the `shared_skills`
+object in `10xbrain sources status <id> --json`, or
+`10xbrain doctor --only shared_skills_sources`, which lists opted-out sources.
 
 ### Oversized skill packs
 
 The migration inventories a pack within bounded limits. These database config
-keys hold today's defaults; `gbrain config set` refuses a value above the
+keys hold today's defaults; `10xbrain config set` refuses a value above the
 ceiling. Only the brain host's CLI writes them.
 
 | Key | Default | Ceiling |
@@ -575,13 +575,13 @@ holds `parked` (the bound, the limits in force and when it parked), the stage
 reports `payload_too_large` with the next step, and the rest of the migration
 completes instead of recording a partial run. Later runs skip the source
 without re-reading the pack. Resume it in one of three ways, then run
-`gbrain apply-migrations --migration 0.53.0 --yes`:
+`10xbrain apply-migrations --migration 0.53.0 --yes`:
 
-1. Raise the named bound: `gbrain config set shared_skills.inventory.max_file_bytes 524288`.
-2. Opt the source out: `gbrain sources shared-skills <id> off`.
-3. Shrink the pack, then release it: `gbrain sources shared-skills <id> on`.
+1. Raise the named bound: `10xbrain config set shared_skills.inventory.max_file_bytes 524288`.
+2. Opt the source out: `10xbrain sources shared-skills <id> off`.
+3. Shrink the pack, then release it: `10xbrain sources shared-skills <id> on`.
 
-`gbrain doctor` warns `shared_skills_sources` while a source is parked.
+`10xbrain doctor` warns `shared_skills_sources` while a source is parked.
 
 A pack whose adoption could never publish is refused at inventory instead of
 after it: one canonical adoption writes one `SKILL.md` per declared skill plus
@@ -596,7 +596,7 @@ When skill files change after the migration inventory, the inventory stage
 reports a conflict that lists the changed paths and the exact acceptance
 command with a digest of the current files. Review the changes with the user;
 only after they agree run
-`gbrain apply-migrations --migration 0.53.0 --accept-reviewed-inventory <source>=<digest> --yes`.
+`10xbrain apply-migrations --migration 0.53.0 --accept-reviewed-inventory <source>=<digest> --yes`.
 A later edit changes the digest, so the old command is refused again. Hashes
 are byte-exact, so a checkout that rewrites line endings (CRLF on Windows)
 counts as a change: pin `*.md text eol=lf` in `.gitattributes` before
@@ -606,20 +606,20 @@ completed inventory whose root moved still refuses (#5569).
 
 An install whose 0.53.0 migration already shows as wedged (three partial runs
 before parking existed) resumes with
-`gbrain apply-migrations --force-retry 0.53.0`, then
-`gbrain apply-migrations --migration 0.53.0 --yes`; the oversized source parks
+`10xbrain apply-migrations --force-retry 0.53.0`, then
+`10xbrain apply-migrations --migration 0.53.0 --yes`; the oversized source parks
 and the migration completes.
 
-A 0.53.0 migration wedged on a source conflict is reported by `gbrain doctor`,
-`gbrain apply-migrations --dry-run` and `post-upgrade`, each naming the sources
+A 0.53.0 migration wedged on a source conflict is reported by `10xbrain doctor`,
+`10xbrain apply-migrations --dry-run` and `post-upgrade`, each naming the sources
 in conflict, the code and the next step; ordinary commands say nothing about it
 once a newer migration has completed. Run
-`gbrain apply-migrations --migration 0.53.0 --dry-run --json` (it changes
+`10xbrain apply-migrations --migration 0.53.0 --dry-run --json` (it changes
 nothing) to see each source's state, then settle each conflict with the user.
 For `shared_skills_unmanifested` (skills in the source's `skills/` folder that no
 `skillpack.json` declares), declare the ones to share in a `skillpack.json` at
 the source's root, or keep the source out with
-`gbrain sources shared-skills <id> off`. Doctor stops warning once the preview
+`10xbrain sources shared-skills <id> off`. Doctor stops warning once the preview
 has inspected every source and finds none in conflict; a source whose policy it
 could not read (a dropped database connection, for example) keeps the warning.
 Don't clear the wedge with `--force-retry` for this:
@@ -631,7 +631,7 @@ content.
 Inspect this installation's local receipt without credentials or a live host:
 
 ```bash
-gbrain connect --harness codex --status --json
+10xbrain connect --harness codex --status --json
 ```
 
 Use the installation's actual harness and connection `--name`; thin CLI
@@ -647,7 +647,7 @@ rather than assuming it shares a `connect` installation's receipt path.
 | `writer_not_quiesced` | Stop and exclude old filesystem writers and direct-file skill servers; claim exact roots and activate the shared writer protocol on the host. A confirmation flag cannot stop those processes for you. |
 | `catalog_unavailable` / `stale_unavailable` | Keep installed files and cursor state; retry the current authorized view. Do not treat failure as an empty catalog or activate a stale cached skill. |
 | `full_resync_required` | Discard the pagination cursor and enumerate again under current authority. |
-| `requirements_changed` / `approval_required` | When the source's policy only moved its epoch and asks for no new tool, file class or audience, run `gbrain bootstrap harness --refresh-skills` (an approved `join_brain` on an active enrollment renews it). For a new tool, a new source or a recreated source, have the owner review the changed disclosure, tools, source, or follow policy. Do not self-grant permissions. |
+| `requirements_changed` / `approval_required` | When the source's policy only moved its epoch and asks for no new tool, file class or audience, run `10xbrain bootstrap harness --refresh-skills` (an approved `join_brain` on an active enrollment renews it). For a new tool, a new source or a recreated source, have the owner review the changed disclosure, tools, source, or follow policy. Do not self-grant permissions. |
 | `revision_conflict` / `local_conflict` | Preserve both edits and inspect current revisions/ownership receipts before retrying. |
 | `restart_required` | Restart the harness and record actual new-conversation evidence. Files alone do not clear this check. |
 | `left_with_retained_files` | Preserve the reported edits, disable native cached instructions through the harness controls, and restart. |
@@ -656,7 +656,7 @@ rather than assuming it shares a `connect` installation's receipt path.
 ### Membership inactive after a re-enrollment
 
 **Say to your agent:** *"My shared skills say membership inactive; refresh them."*
-The agent runs `gbrain bootstrap harness --refresh-skills` on the harness host.
+The agent runs `10xbrain bootstrap harness --refresh-skills` on the harness host.
 
 A `leave_brain` then `join_brain` by the same principal (for example to bind a
 follow policy the owner approved later) moves the server's enrollment epoch
@@ -665,18 +665,18 @@ on, while the receipt and native router keep the old one, so the router's
 bootstrap-managed installation:
 
 ```bash
-gbrain bootstrap harness --refresh-skills
-gbrain bootstrap harness --status
+10xbrain bootstrap harness --refresh-skills
+10xbrain bootstrap harness --status
 ```
 
 `--refresh-skills` re-joins each live entry under its recorded credential
 and follow policy, so the receipt and router adopt the current epoch; no
 token is minted or revoked. `--status` prints each entry's receipt epoch, and
-`gbrain doctor` warns `bootstrap_harness_health` (code
+`10xbrain doctor` warns `bootstrap_harness_health` (code
 `shared_skills_epoch_superseded`) when the receipt epoch differs from the
 brain's membership row. A refresh whose recorded policy is wider than the
 active membership answers `follow_approval_required`: leave and re-run
-`gbrain bootstrap harness` after owner approval. A refresh after a source's
+`10xbrain bootstrap harness` after owner approval. A refresh after a source's
 skill policy moved its epoch renews the enrollment's pin and moves the
 enrollment epoch on, so its skills deliver again; a policy that now asks for
 a tool, file class or audience the enrollment never approved, a recreated
@@ -697,7 +697,7 @@ Managed removal disables local following and attempts owned-file cleanup even
 when offline or already revoked. `remote_membership_pending: true` means the
 host has not acknowledged leave; retry remote cleanup when possible. A
 bootstrap-managed enrollment whose credential is already revoked cannot leave
-remotely; `gbrain bootstrap harness` finishes its local cleanup and records it
+remotely; `10xbrain bootstrap harness` finishes its local cleanup and records it
 as left with reason `credential_revoked`, because a revoked principal's
 membership is inert ([cleanup pending](bootstrap.md#cleanup-pending)). Do not
 claim a server-side departure from successful local deletion, or delete edited
@@ -724,7 +724,7 @@ operational database and present both copies as independent brains.
 ### Restore a local archive as a new brain
 
 For supported local PGLite installations, create a private archive with
-`gbrain backup create --output /absolute/private/brain.gbrain-backup` after
+`10xbrain backup create --output /absolute/private/brain.tenxbrain-backup` after
 pausing writers. It contains sensitive full DB state and installer-managed
 files, **not every canonical content root**, even on the same disk. Inspect the
 archive's `omitted` inventory and back up excluded canonical files separately.
@@ -734,7 +734,7 @@ archive.
 Restore only into a new, absent root whose parent already exists:
 
 ```bash
-gbrain backup restore /absolute/private/brain.gbrain-backup \
+10xbrain backup restore /absolute/private/brain.tenxbrain-backup \
   --into /absolute/restored-brain --json
 ```
 
@@ -747,7 +747,7 @@ unfinished work is quarantined, not automatically restarted. The original
 installation is not overwritten.
 
 Read `restore-receipt.json`, `reconnect_required`, and
-`.gbrain/restore-detached.json`. Restore does not publish a launcher or start
+`.tenxbrain/restore-detached.json`. Restore does not publish a launcher or start
 automation. Repair the runtime through the recorded in-agent setup path when
 applicable, review restored content, claim the correct restored roots, recheck
 writer quiescence, establish publication policy, and issue new credentials
@@ -762,7 +762,7 @@ the brain ID while still rotating the serving epoch/key, revoking archived
 credentials and memberships, detaching owners, and disabling publication:
 
 ```bash
-gbrain backup restore /absolute/private/brain.gbrain-backup \
+10xbrain backup restore /absolute/private/brain.tenxbrain-backup \
   --into /absolute/recovered-brain --mode recovery \
   --confirm-quiesced --confirm-backup-compatible --confirm-authority-reviewed \
   --json

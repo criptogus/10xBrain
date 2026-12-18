@@ -1,5 +1,5 @@
 {
-  "_provenance": "Captured from gbrain v0.60.37.0 (master 109b9921, the release before the agent operator wave) by running each command non-interactively in the hermetic env of test/agent-journey-upgrade.serial.test.ts (keyless PGLite brain: init --pglite --no-embedding, three imported notes). keys: every JSON key path the old document had (\"$\" root, \"[]\" array elements; doctor and dream to depth 2, the rest to depth 3). exit: the old exit code. error: the old top-level error value. Never edit by hand: a script written against v0.60.37.0 reads these; the new release may only add.",
+  "_provenance": "Captured from tenxbrain v0.60.37.0 (master 109b9921, the release before the agent operator wave) by running each command non-interactively in the hermetic env of test/agent-journey-upgrade.serial.test.ts (keyless PGLite brain: init --pglite --no-embedding, three imported notes). keys: every JSON key path the old document had (\"$\" root, \"[]\" array elements; doctor and dream to depth 2, the rest to depth 3). exit: the old exit code. error: the old top-level error value. Never edit by hand: a script written against v0.60.37.0 reads these; the new release may only add.",
   "commands": {
     "doctor --json": {
       "exit": 0,
@@ -39,7 +39,7 @@
         "$.assets[].state",
         "$.checked_at",
         "$.computed_by",
-        "$.gbrain_version",
+        "$.tenxbrain_version",
         "$.interval_days",
         "$.overall",
         "$.recovery",

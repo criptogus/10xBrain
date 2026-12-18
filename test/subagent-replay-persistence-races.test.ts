@@ -814,7 +814,7 @@ for (const backend of testBackends()) {
         env: { ANTHROPIC_API_KEY: 'stub', OPENAI_API_KEY: 'stub' },
       });
       try {
-        // (a) Concurrent claim by reconcileGatewayReplay (gbrain_tool_use_id=NULL) blocks live worker before dispatch.
+        // (a) Concurrent claim by reconcileGatewayReplay (tenxbrain_tool_use_id=NULL) blocks live worker before dispatch.
         const ctx1 = await makeJobCtx(engine, { prompt: 'live-vs-replay-claim', model: 'anthropic:claude-sonnet-4-6' });
         let countRuns = 0;
         let turn1Calls = 0;

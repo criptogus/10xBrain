@@ -250,7 +250,7 @@ export async function cancelRequestsHoldingStagings(tx: BrainEngine, targets: re
   if (blocked) {
     throw opError('purge_blocked_pending_recovery', 'A pending write is publishing a staged body that holds this content, so nothing was purged.',
       `Request ${blocked.request_id} (${blocked.operation} on ${blocked.slug}, state ${blocked.state}) is publishing the staged body. Wait for it to finish, then retry the purge with the same request id.`,
-      { fix: { argv: ['gbrain', 'write-request', '--', blocked.request_id], consent: [], actor: 'agent', requires_exclusive: false,
+      { fix: { argv: ['tenxbrain', 'write-request', '--', blocked.request_id], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Shows the blocking write\'s state, read-only; retry the purge once it is final.' } });
   }
   let cancelled = 0;
@@ -284,7 +284,7 @@ export async function redactRequestIntents(tx: BrainEngine, targets: readonly In
     throw opError('purge_blocked_pending_recovery', 'A pending write still carries this content, so nothing was purged.',
       `Request ${blocked.request_id} (${blocked.operation} on ${blocked.slug}, state ${blocked.state}${blocked.recovery ? ', with a recovery record' : ''}) still needs its stored intent. `
       + 'Wait for it to finish or recover, then retry the purge with the same request id.',
-      { fix: { argv: ['gbrain', 'write-request', '--', blocked.request_id], consent: [], actor: 'agent', requires_exclusive: false,
+      { fix: { argv: ['tenxbrain', 'write-request', '--', blocked.request_id], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Shows the blocking write\'s state, read-only; retry the purge once it is final.' } });
   }
   let redacted = 0;

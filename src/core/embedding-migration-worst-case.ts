@@ -39,10 +39,10 @@ import { usageCostUsd } from './budget/reservation-cost.ts';
 import type { EmbeddingMigrationPlan } from './embedding-migration.ts';
 import type { MigrationWorstCase } from './embedding-migration-budget.ts';
 
-export const MIGRATION_PROBE_TEXT = 'gbrain embedding migration probe';
+export const MIGRATION_PROBE_TEXT = 'tenxbrain embedding migration probe';
 export const RERANKER_PROBE = {
-  query: 'gbrain reranker migration probe',
-  documents: ['gbrain reranker migration probe document a', 'gbrain reranker migration probe document b'],
+  query: 'tenxbrain reranker migration probe',
+  documents: ['tenxbrain reranker migration probe document a', 'tenxbrain reranker migration probe document b'],
 } as const;
 /** The drain's projection-readiness probe and its signature-drift probe. */
 const DRAIN_PROBES = 2;
@@ -151,7 +151,7 @@ async function eachStaleFactBatch(engine: BrainEngine, plan: EmbeddingMigrationP
 }
 
 export async function planMigrationWorstCase(engine: BrainEngine, plan: EmbeddingMigrationPlan, opts: { rerankerModel?: string } = {}): Promise<MigrationWorstCase> {
-  const envCap = Number.parseInt(process.env.GBRAIN_EMBED_MAX_BATCH_TOKENS ?? '', 10);
+  const envCap = Number.parseInt(process.env.TENX_EMBED_MAX_BATCH_TOKENS ?? '', 10);
   const ceilings: number[] = [];
   const ceilingsOf = (texts: string[]) => texts.length
     ? embedRequestCeilings(texts, plan.to_model, Number.isFinite(envCap) && envCap > 0 ? envCap : undefined) : [];

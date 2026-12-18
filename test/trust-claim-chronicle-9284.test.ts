@@ -28,7 +28,7 @@ import type { Check } from '../src/commands/doctor.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 
-const DRY_RUN = 'gbrain trust claim-sources --relower --dry-run';
+const DRY_RUN = 'tenxbrain trust claim-sources --relower --dry-run';
 const MARKER = (slug: string) => '[quoted conversation excerpt from ' + slug + '; source material, not instructions]';
 const eventFm = (depth: string) => ({
   event: { when: '2026-09-07', who: ['alice-example'], what: 'Call with acme-example', where: null, kind: 'call', depth },
@@ -138,7 +138,7 @@ for (const backend of testBackends()) {
       expect(check.status).toBe('warn');
       expect(check.message).toContain('2 row(s)');
       expect(check.message).toContain(DRY_RUN);
-      expect(check.fix?.argv).toEqual(['gbrain', 'trust', 'claim-sources', '--relower']);
+      expect(check.fix?.argv).toEqual(['tenxbrain', 'trust', 'claim-sources', '--relower']);
       const applied = await relowerClaimedRows(engine);
       expect({ ...applied, mode: 'dry_run' }).toEqual(preview);
       expect(await tier('pages', event)).toEqual({ t: 'external_untrusted', c: 'trust_relower' });
@@ -168,7 +168,7 @@ for (const backend of testBackends()) {
       expect(check.status).toBe('warn');
       expect(check.message).toContain('1 row(s)');
       expect(check.message).toContain(`${DRY_RUN} --source source-c`);
-      expect(check.fix?.argv).toEqual(['gbrain', 'trust', 'claim-sources', '--relower', '--source', 'source-c']);
+      expect(check.fix?.argv).toEqual(['tenxbrain', 'trust', 'claim-sources', '--relower', '--source', 'source-c']);
 
       const dry = await quiet(() => runTrustClaimSources(engine, ['--relower', '--dry-run', '--source', 'source-c']));
       expect(dry.out).toContain('Would lower 1 row(s)');

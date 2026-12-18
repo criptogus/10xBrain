@@ -213,7 +213,7 @@ describe('projection readiness cache', () => {
     expect(c.probes()).toBe(2);
   });
 
-  test('an unknown answer is never reused, and GBRAIN_PROJECTION_READINESS_CACHE=0 always probes', async () => {
+  test('an unknown answer is never reused, and TENX_PROJECTION_READINESS_CACHE=0 always probes', async () => {
     let fail = true;
     const flakyRaw: EngineRawRead = async <R = Record<string, unknown>>(sql: string, params?: unknown[], _opts?: RawReadOptions) => {
       if (sql.includes('ORDER BY p.source_id, p.page_kind, p.slug LIMIT 1') && fail) throw new Error('transient');
@@ -224,7 +224,7 @@ describe('projection readiness cache', () => {
     fail = false;
     expect((await probeProjectionReadiness(flaky)).status).toBe('ready');
     const c = counted();
-    await withEnv({ GBRAIN_PROJECTION_READINESS_CACHE: '0' }, async () => {
+    await withEnv({ TENX_PROJECTION_READINESS_CACHE: '0' }, async () => {
       await probeProjectionReadiness(c.engine);
       await probeProjectionReadiness(c.engine);
     });
@@ -255,7 +255,7 @@ describe('a pending brain skips the by_design half (#8000)', () => {
       return engine.executeRaw<R>(sql, params);
     };
     const recording = readinessBridge(recordingRaw);
-    const result = await withEnv({ GBRAIN_PROJECTION_READINESS_CACHE: '0' }, () => probeProjectionReadiness(recording, { sourceId: 'source-a' }));
+    const result = await withEnv({ TENX_PROJECTION_READINESS_CACHE: '0' }, () => probeProjectionReadiness(recording, { sourceId: 'source-a' }));
     expect(result.status).toBe('projection_pending');
     const probe = captured.find(call => call.sql.includes('IS DISTINCT FROM'))!;
     const plan = (await engine.executeRaw<Record<string, string>>(`EXPLAIN (ANALYZE, COSTS OFF) ${probe.sql}`, probe.params)).map(row => Object.values(row)[0]);

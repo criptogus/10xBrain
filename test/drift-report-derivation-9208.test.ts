@@ -58,7 +58,7 @@ async function seed(engine: BrainEngine, tier: TrustTier, rowsTier: TrustTier = 
 
 async function drift(engine: BrainEngine) {
   _resetBudgetMeterWarningsForTest();
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-9208-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-9208-'));
   dirs.push(dir);
   const result = await runPhaseDrift(engine, {
     dryRun: false, forceEnabled: true, cycleDate: CYCLE_DATE, auditPath: join(dir, 'drift-audit.jsonl'),

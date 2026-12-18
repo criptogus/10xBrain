@@ -99,7 +99,7 @@ export class StdioMcp {
 
   /** initialize + initialized; returns serverInfo.version. */
   async initialize(): Promise<string> {
-    const result = await this.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'gbrain-upgrade-matrix', version: '1' } }, 120_000);
+    const result = await this.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'tenxbrain-upgrade-matrix', version: '1' } }, 120_000);
     this.proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
     this.proc.stdin.flush();
     return String(result?.serverInfo?.version ?? '');

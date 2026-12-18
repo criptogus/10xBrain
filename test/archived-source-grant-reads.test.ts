@@ -1,6 +1,6 @@
 /**
  * GST-3163: an archived source reads as absent for every legacy bearer token whose grant names it. Before the fix a
- * token granted [default, source-a] still read source-a's pages after `gbrain sources archive source-a` whenever the
+ * token granted [default, source-a] still read source-a's pages after `tenxbrain sources archive source-a` whenever the
  * call named no source: get_page by bare slug returned the body and list_pages listed the page, while naming the source
  * answered unknown_source and search hid it. The grant's source set is now resolved against live sources at token
  * verification (grants/read-shared.ts tokenReadSources), for both HTTP paths that verify a legacy token: the
@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { importFromContent } from '../src/core/import-file.ts';
@@ -87,7 +87,7 @@ for (const kind of testBackends()) {
     const control: Record<string, Record<string, boolean>> = {};
     const ownerLive: Record<string, boolean> = {};
     let deltaBefore = '';
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     /** The `serve` HTTP transport, over the wire. */
     async function overHttp(who: string, op: string, params: Record<string, unknown>): Promise<string> {

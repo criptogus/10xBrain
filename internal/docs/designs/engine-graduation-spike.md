@@ -1,6 +1,6 @@
 # Engine graduation spike: PGLite to Postgres copy route
 
-Day-1 spike for verified engine graduation (plan §5.1 and the day-1 items of §13). It measures two logical copy routes from a PGLite brain into a Postgres target, the target triggers that rewrite or refuse a verbatim copy, which trigger-bypass mechanism each target role permits, which `gbrain doctor --no-migrate --json` checks write, how released binaries treat a tombstoned data dir, and time to value.
+Day-1 spike for verified engine graduation (plan §5.1 and the day-1 items of §13). It measures two logical copy routes from a PGLite brain into a Postgres target, the target triggers that rewrite or refuse a verbatim copy, which trigger-bypass mechanism each target role permits, which `10xbrain doctor --no-migrate --json` checks write, how released binaries treat a tombstoned data dir, and time to value.
 
 **Recommendation: Route B, the inventory-driven in-process copier, streaming `COPY ... FROM STDIN` in primary-key keyset batches.** Each table copies in its own target transaction under `SET LOCAL session_replication_role = replica` when the role permits it, otherwise under `ALTER TABLE ... DISABLE TRIGGER USER`. It passes verify on every fixture and target tested, adds no dependency, needs no superuser, works through transaction-mode PgBouncer, and is 3x faster with a fifth of the peak memory of Route A at 10k pages. Route A also passes verify, but only after five workarounds. It needs `psql` and a new dependency, and through a transaction-mode pooler it leaves `search_path = ''` on every pooled server connection.
 
@@ -81,8 +81,8 @@ Copying each table with its triggers firing, `persistence_brain.enabled=false`, 
 | `tags` | rewrites `pages.knowledge_revision` and the revision attribution columns of the tagged pages, and `page_projection_jobs.revision` (`tags_knowledge_revision`) |
 | `page_versions` | fills `write_request_id`, `write_principal_kind` and `write_principal_id` into legacy unattributed rows (`page_versions_write_attribution`) |
 | `minion_jobs` | refuses any row with `claim_generation <> 0` or NULL `submission_authority` (`minion_queue_protocol`: "Minion queue protocol 1 required") |
-| `shared_skill_packs`, `_heads`, `_revisions` | refuses every row while `enabled=false` (`gbrain_skill_publication`: "writer_upgrade_required") |
-| `persistence_brain` | an INSERT passes; an UPDATE that raises `writer_protocol_floor` or turns on `skill_bundles_enabled` is refused (`gbrain_protocol_activation`), so an in-place rebind needs the bypass |
+| `shared_skill_packs`, `_heads`, `_revisions` | refuses every row while `enabled=false` (`10xbrain_skill_publication`: "writer_upgrade_required") |
+| `persistence_brain` | an INSERT passes; an UPDATE that raises `writer_protocol_floor` or turns on `skill_bundles_enabled` is refused (`10xbrain_protocol_activation`), so an in-place rebind needs the bypass |
 | `content_chunks`, `facts`, `takes`, `timeline_entries`, `page_aliases`, `slug_aliases`, `sources`, `persistence_requests`, `persistence_effects`, `shared_skill_delivery_batches` | verbatim |
 
 `managed_writer_guard` is inert at `enabled=false`. A verbatim copy therefore requires the bypass; the copy itself cannot leave these triggers firing.
@@ -111,25 +111,25 @@ Under `replica` neither ordering nor self-FKs matter, and nothing outlives the t
 
 1. `vector` is untrusted on the pgvector image: `permission denied to create extension "vector"`. It has to be installed beforehand. `pg_trgm` and `pgcrypto` are trusted.
 2. The v24 RLS backfill requires `BYPASSRLS` on the role.
-3. The v35 auto-RLS event trigger needs a superuser. When a superuser pre-creates it, `auto_enable_rls()` must be owned by the gbrain role, or `initSchema` fails with `must be owner of function public.auto_enable_rls`.
+3. The v35 auto-RLS event trigger needs a superuser. When a superuser pre-creates it, `auto_enable_rls()` must be owned by the 10xbrain role, or `initSchema` fails with `must be owner of function public.auto_enable_rls`.
 
 On `supabase/postgres` the `postgres` role passes all three with no preparation (`initSchema` took 1.1 s).
 
-Through PgBouncer, gbrain's client sends `statement_timeout` and `idle_in_transaction_session_timeout` as startup parameters. A stock PgBouncer refuses the connection (`unsupported startup parameter: statement_timeout`) unless `ignore_startup_parameters` lists them, as the CI compose file does. With that, `initSchema` itself succeeds through transaction-mode PgBouncer.
+Through PgBouncer, 10xbrain's client sends `statement_timeout` and `idle_in_transaction_session_timeout` as startup parameters. A stock PgBouncer refuses the connection (`unsupported startup parameter: statement_timeout`) unless `ignore_startup_parameters` lists them, as the CI compose file does. With that, `initSchema` itself succeeds through transaction-mode PgBouncer.
 
 ## Doctor checks that write
 
-`gbrain doctor --no-migrate --json` ran against copied Postgres targets under a statement-level `BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE` fence on every table (`ENABLE ALWAYS`, raising), and with `log_statement=all`. It also ran against the PGLite sources with a per-table and per-sequence digest taken before and after.
+`10xbrain doctor --no-migrate --json` ran against copied Postgres targets under a statement-level `BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE` fence on every table (`ENABLE ALWAYS`, raising), and with `log_statement=all`. It also ran against the PGLite sources with a per-table and per-sequence digest taken before and after.
 
 | Check or path | Write | Where | Behaviour under the fence |
 |---|---|---|---|
 | `timeline_history` | `engine.setConfig('doctor.timeline_history.scan:<sources>', ...)`, an `INSERT INTO config ... ON CONFLICT DO UPDATE`, when a previous scan state exists or the scan truncates (page cap or time budget) | `src/commands/doctor/checks/timeline-history.ts:46` (`saveState`), called at `:72` and `:87` | refused; the error is swallowed and the check still reports its result. It writes a carried table (`config`) on the source at plan time. |
 | PGLite planner-sensitive reads | first-read ANALYZE that folds `planner_stats_deltas` into `planner_stats_state` (1k source: 15,157 to 611 delta rows on the first doctor run, unchanged on the second) | `src/core/planner-stats.ts:273` `beforePlannerRead`, reached from `src/core/pglite-engine.ts:1279,1329,1624,1863,1886,1900,1944,2613` | PGLite only; errors are caught. It touches discard tables only, but it is a source mutation during `--plan`. |
-| Local files (not the database) | `audit/skill-brain-first-snapshot.json`, `audit/db-disconnect-<week>.jsonl`, `last-update-check`, `backup-status.json` under `GBRAIN_HOME` | `src/commands/doctor/skill-checks.ts:375,382,384`, backup coverage, update check | unaffected by the database fence |
+| Local files (not the database) | `audit/skill-brain-first-snapshot.json`, `audit/db-disconnect-<week>.jsonl`, `last-update-check`, `backup-status.json` under `TENX_HOME` | `src/commands/doctor/skill-checks.ts:375,382,384`, backup coverage, update check | unaffected by the database fence |
 
 No other statement in either log modified data: 855 statements on the 1k target and 151 checks, no DDL, no advisory locks, no `set_config`. Two failing checks matter for the cutover gate:
 
-- `sync_freshness` fails on both the source and the target of every generator brain, because the fixture never runs `gbrain sync`. The gate "no failing check on the target" cannot pass on these fixtures unless they sync, or unless the gate compares against the source doctor.
+- `sync_freshness` fails on both the source and the target of every generator brain, because the fixture never runs `10xbrain sync`. The gate "no failing check on the target" cannot pass on these fixtures unless they sync, or unless the gate compares against the source doctor.
 - `wedged_queue` fails on the Postgres target and never on PGLite (`src/commands/doctor/checks/queue-jobs.ts:341` returns ok for every non-Postgres engine). It fires when a queue has waiting jobs, no healthy active job, no live worker, and a last completion older than 15 minutes. That is exactly the quiesced state of a graduating brain that carries waiting jobs, as the legacy brain does. Unless the verify-step doctor exempts it with its reason, it blocks every cutover of such a brain.
 
 ## Older binaries against a tombstoned path
@@ -138,8 +138,8 @@ No other statement in either log modified data: 855 statements on the 1k target 
 
 | Case | Every binary, every command |
 |---|---|
-| Tombstone file | Fails with `internal_error: EEXIST: file already exists, mkdir '<path>'`, exit 1. The file is untouched and no data dir is created. Each attempt leaves a sibling `<path>.gbrain-owner.lock` (the native kernel lock file is taken before the `mkdir`). `doctor` falls back to filesystem-only checks. `serve` exits 1 at startup. |
-| Missing path | `search` and `put` exit 0 after creating a fresh empty brain at the old path (`PG_VERSION`, `base`, `global`, ... plus `<path>.gbrain-owner.json` and `.lock`); `doctor` creates it and exits 1. |
+| Tombstone file | Fails with `internal_error: EEXIST: file already exists, mkdir '<path>'`, exit 1. The file is untouched and no data dir is created. Each attempt leaves a sibling `<path>.tenxbrain-owner.lock` (the native kernel lock file is taken before the `mkdir`). `doctor` falls back to filesystem-only checks. `serve` exits 1 at startup. |
+| Missing path | `search` and `put` exit 0 after creating a fresh empty brain at the old path (`PG_VERSION`, `base`, `global`, ... plus `<path>.tenxbrain-owner.json` and `.lock`); `doctor` creates it and exits 1. |
 
 The tombstone design holds against released binaries, and the missing-path case is the stated residual (a crash between rename and tombstone followed by an older binary), which reconciliation has to detect as `graduation_split_brain`. New binaries need their own tombstone check before `acquireLock`: today they report the same opaque `internal_error` with a doctor fix, not `engine_graduated`.
 

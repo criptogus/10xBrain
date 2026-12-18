@@ -81,7 +81,7 @@ describe('macos-validation.yml: which events start the macOS jobs', () => {
 
 describe('macos-validation.yml: the dispatch gate step', () => {
   const step = workflow.jobs.changes!.steps!.find(s => s.id === 'macos')!;
-  const fixture = mkdtempSync(join(tmpdir(), 'gbrain-macos-validation-gate-'));
+  const fixture = mkdtempSync(join(tmpdir(), 'tenxbrain-macos-validation-gate-'));
   afterAll(() => rmSync(fixture, { recursive: true, force: true }));
   const git = (cwd: string, ...args: string[]) => {
     const r = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd, encoding: 'utf8' });
@@ -100,7 +100,7 @@ describe('macos-validation.yml: the dispatch gate step', () => {
   const pr = (changed: number, head = 'abc', base = 'master') => `echo '${JSON.stringify({ head: { sha: head }, changed_files: changed, base: { ref: base } })}'`;
 
   const exec = (env: Record<string, string>, gh: { pulls?: string; pullsJson?: unknown; pr?: string; files?: string; compare?: unknown; compareCmd?: string } = {}) => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-macos-validation-gh-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-macos-validation-gh-'));
     try {
       let pullsHandler = gh.pulls ?? 'echo 7';
       if (gh.pullsJson !== undefined) {
@@ -164,8 +164,8 @@ describe('macos-validation.yml: the dispatch gate step', () => {
     expect(exec({}).output).toBe('macos=skip');
   });
 
-  test('a PR-less gbrain-train/* shadow dispatch diffs master...HEAD via compare API with --validation, and fails closed on macOS/validation paths, errors, truncation, or non-train refs (GST-6963)', () => {
-    const trainRef = 'gbrain-train/slot-2-pr-11493';
+  test('a PR-less tenxbrain-train/* shadow dispatch diffs master...HEAD via compare API with --validation, and fails closed on macOS/validation paths, errors, truncation, or non-train refs (GST-6963)', () => {
+    const trainRef = 'tenxbrain-train/slot-2-pr-11493';
     const trainEnv = (overrides: Record<string, string> = {}) => ({
       REF_NAME: trainRef,
       GITHUB_REF: `refs/heads/${trainRef}`,
@@ -182,12 +182,12 @@ describe('macos-validation.yml: the dispatch gate step', () => {
     const skipped = { output: 'macos=skip', skips: profile.skippable.jobs.map(job => `GSTACK_SKIP ${job}`) };
     const ran = { output: 'macos=run', skips: [] };
 
-    // (a) PR-less gbrain-train/* touching only non-macOS, non-validation files resolves macos=skip and prints GSTACK_SKIP.
+    // (a) PR-less tenxbrain-train/* touching only non-macOS, non-validation files resolves macos=skip and prints GSTACK_SKIP.
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload([{ filename: 'docs/a.md' }, { filename: 'src/core/search/hybrid.ts' }]) })).toEqual(skipped);
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload([{ filename: 'docs/new.md', previous_filename: 'docs/old.md' }], { status: 'diverged', behind_by: 2 }) })).toEqual(skipped);
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload(Array.from({ length: 299 }, (_, i) => ({ filename: `docs/page-${i}.md` }))) })).toEqual(skipped);
 
-    // (b) PR-less gbrain-train/* touching a macOS or --validation path (including .sh bash 3.2 scripts or renames) or forced resolves macos=run.
+    // (b) PR-less tenxbrain-train/* touching a macOS or --validation path (including .sh bash 3.2 scripts or renames) or forced resolves macos=run.
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload([{ filename: 'docs/a.md' }, { filename: 'src/core/backup/archive.ts' }]) })).toEqual(ran);
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload([{ filename: 'scripts/check-trailing-newline.sh' }]) })).toEqual(ran);
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload([{ filename: 'docs/moved.md', previous_filename: 'scripts/check-trailing-newline.sh' }]) })).toEqual(ran);
@@ -216,19 +216,19 @@ describe('macos-validation.yml: the dispatch gate step', () => {
     expect(exec(trainEnv(), { pullsJson: [{ number: 7 }], pr: pr(1, base, 'rust-engine/main'), compare: skipCompare })).toEqual(ran);
     expect(exec(trainEnv(), { pullsJson: [{ number: 7 }], pr: pr(1, base, 'master'), files: files(['docs/a.md']) })).toEqual(skipped);
 
-    // (d) Non-gbrain-train/* PR-less refs, tags, empty suffixes, mismatched GITHUB_REF, and query-unsafe names fail closed without calling compare.
+    // (d) Non-tenxbrain-train/* PR-less refs, tags, empty suffixes, mismatched GITHUB_REF, and query-unsafe names fail closed without calling compare.
     for (const bad of [
       { REF_NAME: 'branch', GITHUB_REF: 'refs/heads/branch' },
       { REF_NAME: 'master', GITHUB_REF: 'refs/heads/master' },
-      { REF_NAME: 'gbrain-train', GITHUB_REF: 'refs/heads/gbrain-train' },
-      { REF_NAME: 'gbrain-train/', GITHUB_REF: 'refs/heads/gbrain-train/' },
-      { REF_NAME: 'gbrain-train-other', GITHUB_REF: 'refs/heads/gbrain-train-other' },
+      { REF_NAME: 'tenxbrain-train', GITHUB_REF: 'refs/heads/tenxbrain-train' },
+      { REF_NAME: 'tenxbrain-train/', GITHUB_REF: 'refs/heads/tenxbrain-train/' },
+      { REF_NAME: 'tenxbrain-train-other', GITHUB_REF: 'refs/heads/tenxbrain-train-other' },
       { REF_NAME: trainRef, GITHUB_REF: `refs/tags/${trainRef}` },
       { REF_NAME: trainRef, GITHUB_REF: '' },
-      { REF_NAME: 'gbrain-train/slot-1/', GITHUB_REF: 'refs/heads/gbrain-train/slot-1/' },
-      { REF_NAME: 'gbrain-train//slot-1', GITHUB_REF: 'refs/heads/gbrain-train//slot-1' },
-      { REF_NAME: 'gbrain-train/slot&state=closed', GITHUB_REF: 'refs/heads/gbrain-train/slot&state=closed' },
-      { REF_NAME: 'gbrain-train/slot..escape', GITHUB_REF: 'refs/heads/gbrain-train/slot..escape' },
+      { REF_NAME: 'tenxbrain-train/slot-1/', GITHUB_REF: 'refs/heads/tenxbrain-train/slot-1/' },
+      { REF_NAME: 'tenxbrain-train//slot-1', GITHUB_REF: 'refs/heads/tenxbrain-train//slot-1' },
+      { REF_NAME: 'tenxbrain-train/slot&state=closed', GITHUB_REF: 'refs/heads/tenxbrain-train/slot&state=closed' },
+      { REF_NAME: 'tenxbrain-train/slot..escape', GITHUB_REF: 'refs/heads/tenxbrain-train/slot..escape' },
     ]) {
       expect(exec(trainEnv(bad), { pullsJson: [] }), JSON.stringify(bad)).toEqual(ran);
     }

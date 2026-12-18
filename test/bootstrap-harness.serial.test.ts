@@ -1,5 +1,5 @@
 /**
- * bootstrap-harness.serial.test.ts — `gbrain bootstrap harness` (#4043)
+ * bootstrap-harness.serial.test.ts — `tenxbrain bootstrap harness` (#4043)
  * orchestration contracts, against applyHarness/removeHarness/statusHarness
  * with fully injected deps (no engine, no network, no real CLIs):
  *
@@ -19,7 +19,7 @@
  *  - statusHarness: absent-receipt json exit contract, token recovery from
  *    the codex block, revoked-token failure, serve-down failure
  *
- * Serial: dispatcher-level cases set GBRAIN_HOME.
+ * Serial: dispatcher-level cases set TENX_HOME.
  */
 
 import { describe, test, expect } from 'bun:test';
@@ -48,27 +48,27 @@ import {
   CLAUDE_HOOK_EVENTS,
   CODEX_TOML_BLOCK_BEGIN,
   CODEX_TOML_BLOCK_END,
-  GBRAIN_HARNESS_MARKER_VALUE,
+  TENX_HARNESS_MARKER_VALUE,
 } from '../src/core/bootstrap/host-specs.ts';
 import { AMBIENT_WRITEBACK_BLOCK_BEGIN } from '../src/core/bootstrap/instructions-block.ts';
 import type { ExecRunner } from '../src/core/bootstrap/repo.ts';
 import { buildClaudeHookCommand } from '../src/core/bootstrap/hooks.ts';
 import type { ConnectProbeResult } from '../src/core/connect-probe.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { VERSION } from '../src/version.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { SourceTargetError } from '../src/core/source-resolver.ts';
 import { renderBrainFirstSnippet } from '../src/core/setup/brain-first.ts';
 import { hookLauncherPath } from '../src/core/setup/hook-launcher.ts';
 
-const TOKEN_A = `gbrain_${'a'.repeat(64)}`;
-const TOKEN_B = `gbrain_${'b'.repeat(64)}`;
+const TOKEN_A = `tenxbrain_${'a'.repeat(64)}`;
+const TOKEN_B = `tenxbrain_${'b'.repeat(64)}`;
 const ID_A = '11111111-1111-1111-1111-111111111111';
 const ID_B = '22222222-2222-2222-2222-222222222222';
 const URL = 'http://127.0.0.1:3131/mcp';
 const DEFAULT_MINT_QUEUE = [...'abcdef012345'].map((character, index) => {
   const digit = (index + 1).toString(16);
-  return { token: `gbrain_${character.repeat(64)}`, id: [8, 4, 4, 4, 12].map(length => digit.repeat(length)).join('-') };
+  return { token: `tenxbrain_${character.repeat(64)}`, id: [8, 4, 4, 4, 12].map(length => digit.repeat(length)).join('-') };
 });
 
 interface Fake {
@@ -101,7 +101,7 @@ function makeFake(opts: {
   hookSourceError?: Error;
 } = {}): Fake {
   const dir = mkdtempSync(join(tmpdir(), 'gb-harness-'));
-  const home = join(dir, '.gbrain');
+  const home = join(dir, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   const userSettings = join(dir, 'claude-settings.json');
   const codexConfig = join(dir, 'codex-config.toml');
@@ -142,7 +142,7 @@ function makeFake(opts: {
 
   const deps: HarnessDeps = {
     runner,
-    gbrainHome: home,
+    tenxbrainHome: home,
     isTTY: false,
     fetchFn: (async () => {
       if (!health.ok) throw new Error('ECONNREFUSED');
@@ -191,7 +191,7 @@ function makeFake(opts: {
     detectClaude: () => true,
     detectCodex: () => true,
     detectOpencode: () => true,
-    gbrainBin: '/opt/fake/gbrain',
+    tenxbrainBin: '/opt/fake/tenxbrain',
     log: (l) => out.push(l),
     logError: (l) => err.push(l),
   };
@@ -212,7 +212,7 @@ describe('parseHarnessArgs', () => {
     expect(f.error).toBeUndefined();
     expect(f.harness).toBe('all');
     expect(f.tokenName).toBe('bootstrap-harness');
-    expect(f.name).toBe('gbrain');
+    expect(f.name).toBe('tenxbrain');
   });
   test('unknown --harness refused; bad --port refused; bad --name refused', () => {
     expect(parseHarnessArgs(['--harness', 'cursor']).error).toMatch(/unknown --harness/);
@@ -248,7 +248,7 @@ describe('consent gate', () => {
     expect(code).toBe(3);
     const payload = JSON.parse(stdout);
     expect(payload).toMatchObject({ code: 'confirmation_required', effects: ['persistent_install', 'credentials'] });
-    expect(payload.fix.argv).toEqual(['gbrain', 'bootstrap', 'harness', '--json', '--yes']);
+    expect(payload.fix.argv).toEqual(['tenxbrain', 'bootstrap', 'harness', '--json', '--yes']);
     expect(payload.user_message).toContain('bootstrap harness --remove');
     expect(existsSync(f.userSettings)).toBe(false);
     expect(existsSync(f.codexConfig)).toBe(false);
@@ -282,7 +282,7 @@ describe('consent gate', () => {
       hooks: true,
       capture: true,
       hookScope: 'user scope',
-      name: 'gbrain',
+      name: 'tenxbrain',
       userSettingsPath: '/u/settings.json',
       codexConfig: '/u/config.toml',
       wireOpencode: true,
@@ -314,7 +314,7 @@ describe('full apply', () => {
     // (codex-cli >=0.149 rejects it at config load, bricking every session).
     expect(toml).toContain(`http_headers = { Authorization = "Bearer ${TOKEN_B}" }`);
     expect(toml).not.toContain(TOKEN_A);
-    expect((readJson(f.opencodeConfig).mcp as Record<string, { headers: { Authorization: string } }>).gbrain.headers.Authorization)
+    expect((readJson(f.opencodeConfig).mcp as Record<string, { headers: { Authorization: string } }>).tenxbrain.headers.Authorization)
       .toBe(`Bearer ${f.minted[2].token}`);
     expect(new Set(f.minted.map(m => m.id)).size).toBe(3);
     expect(new Set(f.minted.map(m => m.token)).size).toBe(3);
@@ -323,19 +323,19 @@ describe('full apply', () => {
     // config.toml (never the ambient global), trust entry in the same toml.
     const hooksJson = readFileSync(join(dirname(f.codexConfig), 'hooks.json'), 'utf8');
     expect(hooksJson).toContain('hook session-end --harness codex');
-    expect(hooksJson).not.toContain('GBRAIN_SOURCE');
-    expect(toml).toContain('gbrain:codex-hooks-trust');
+    expect(hooksJson).not.toContain('TENX_SOURCE');
+    expect(toml).toContain('tenxbrain:codex-hooks-trust');
     expect(toml).toContain('trusted_hash');
 
     const settings = readJson(f.userSettings);
-    expect((settings.permissions as { allow: string[] }).allow).toEqual(['mcp__gbrain']);
+    expect((settings.permissions as { allow: string[] }).allow).toEqual(['mcp__tenxbrain']);
     const hooks = settings.hooks as Record<string, unknown[]>;
     expect(Object.keys(hooks).sort()).toEqual([...CLAUDE_HOOK_EVENTS].sort());
     const cmd = ((hooks.SessionStart[0] as { hooks: Array<{ command: string }> }).hooks[0]).command;
-    expect(cmd).toContain('GBRAIN_HOOK_LANE=harness');
-    expect(cmd).toContain('GBRAIN_SOURCE=default');
-    // #8428: the harness lane's hooks start gbrain through the launcher in its own directory, never the session's.
-    expect(cmd).toContain(`${hookLauncherPath(f.home)} /opt/fake/gbrain hook`);
+    expect(cmd).toContain('TENX_HOOK_LANE=harness');
+    expect(cmd).toContain('TENX_SOURCE=default');
+    // #8428: the harness lane's hooks start tenxbrain through the launcher in its own directory, never the session's.
+    expect(cmd).toContain(`${hookLauncherPath(f.home)} /opt/fake/tenxbrain hook`);
     expect(hooksJson).toContain(hookLauncherPath(f.home));
 
     const state = readHarnessReceiptState(f.home);
@@ -403,7 +403,7 @@ describe('full apply', () => {
     const groups = (settings.hooks as Record<string, unknown[]>).SessionStart;
     const entries = groups.flatMap((g) => ((g as { hooks?: unknown[] }).hooks ?? []) as unknown[]);
     expect(entries.length).toBe(1); // marker dedupe, not accumulation
-    expect((settings.permissions as { allow: string[] }).allow).toEqual(['mcp__gbrain']);
+    expect((settings.permissions as { allow: string[] }).allow).toEqual(['mcp__tenxbrain']);
     expect(readFileSync(f.codexConfig, 'utf8').split(CODEX_TOML_BLOCK_BEGIN).length - 1).toBe(1);
     expect(readFileSync(f.codexConfig, 'utf8')).toContain(f.minted[4].token);
     expect(readFileSync(f.codexConfig, 'utf8')).not.toContain(TOKEN_B);
@@ -416,7 +416,7 @@ describe('full apply', () => {
     const priorIds = f.minted.map(m => m.id);
     const f2 = makeFake({ mcpAddCode: 1, mintQueue: DEFAULT_MINT_QUEUE.slice(3) });
     // same home so the prior receipt is visible
-    const deps: HarnessDeps = { ...f2.deps, gbrainHome: f.home, userSettingsPath: f.userSettings, codexConfig: f.codexConfig };
+    const deps: HarnessDeps = { ...f2.deps, tenxbrainHome: f.home, userSettingsPath: f.userSettings, codexConfig: f.codexConfig };
     const code = await applyHarness(flags(), deps);
     expect(code).toBe(1);
     expect(f2.revoked).toEqual([]); // old token still live
@@ -457,7 +457,7 @@ describe('full apply', () => {
     const f = makeFake();
     const code = await applyHarness(flags(['--url', 'http://192.168.1.50:3131/mcp']), f.deps);
     expect(code).toBe(2);
-    expect(f.err.join('\n')).toMatch(/gbrain connect/);
+    expect(f.err.join('\n')).toMatch(/tenxbrain connect/);
     const f2 = makeFake();
     const code2 = await applyHarness(
       flags(['--url', 'http://192.168.1.50:3131/mcp', '--token', TOKEN_A, '--harness', 'codex']),
@@ -473,7 +473,7 @@ describe('full apply', () => {
     expect(code).toBe(0);
     expect(f.out.join('\n')).toContain('No hooks are wired by this invocation.');
     expect(existsSync(join(dirname(f.codexConfig), 'hooks.json'))).toBe(false);
-    expect(readFileSync(f.codexConfig, 'utf8')).not.toContain('gbrain:codex-hooks-trust');
+    expect(readFileSync(f.codexConfig, 'utf8')).not.toContain('tenxbrain:codex-hooks-trust');
   });
 
   test('--no-capture declines the Codex SessionEnd capture hook (capture is its own consent item)', async () => {
@@ -483,7 +483,7 @@ describe('full apply', () => {
     const declined = readFileSync(join(dirname(f.codexConfig), 'hooks.json'), 'utf8');
     expect(declined).not.toContain('hook session-end');
     expect(declined).not.toContain('SessionEnd');
-    expect(declined).toContain('GBRAIN_HOOK_LANE=turn-rule');
+    expect(declined).toContain('TENX_HOOK_LANE=turn-rule');
     const g = makeFake();
     expect(await applyHarness(flags(['--harness', 'codex']), g.deps)).toBe(0);
     expect(g.out.join('\n')).toMatch(/Codex session-transcript capture/);
@@ -495,11 +495,11 @@ describe('full apply', () => {
     expect(await applyHarness(flags(['--harness', 'codex']), f.deps)).toBe(0);
     expect(f.out.join('\n')).toContain('The per-turn brain-first rule hook (UserPromptSubmit');
     const hooks = readFileSync(join(dirname(f.codexConfig), 'hooks.json'), 'utf8');
-    expect(hooks).toContain('GBRAIN_HOOK_LANE=turn-rule');
+    expect(hooks).toContain('TENX_HOOK_LANE=turn-rule');
     expect(hooks).toContain('hook user-prompt');
     expect(readFileSync(f.codexConfig, 'utf8')).toContain('user_prompt_submit');
     expect(await removeHarness(flags(['--remove', '--harness', 'codex']), f.deps)).toBe(0);
-    expect(existsSync(join(dirname(f.codexConfig), 'hooks.json')) ? readFileSync(join(dirname(f.codexConfig), 'hooks.json'), 'utf8') : '').not.toContain('GBRAIN_HOOK_LANE=turn-rule');
+    expect(existsSync(join(dirname(f.codexConfig), 'hooks.json')) ? readFileSync(join(dirname(f.codexConfig), 'hooks.json'), 'utf8') : '').not.toContain('TENX_HOOK_LANE=turn-rule');
   });
 
   test('--project must exist [F4]', async () => {
@@ -513,7 +513,7 @@ describe('full apply', () => {
     const f = makeFake({ health: { ok: false } });
     const code = await applyHarness(flags(), f.deps);
     expect(code).toBe(1);
-    expect(f.err.join('\n')).toMatch(/no healthy gbrain serve/);
+    expect(f.err.join('\n')).toMatch(/no healthy tenxbrain serve/);
     expect(readHarnessReceiptState(f.home)).toEqual({ state: 'absent' });
   });
 
@@ -529,14 +529,14 @@ describe('full apply', () => {
     const code = await applyHarness(flags(['--harness', 'codex']), f.deps);
     expect(code).toBe(1);
     expect(f.out.join('\n')).toMatch(/no_pglite_path.*MCP tools are the active seam/s);
-    expect(f.err.join('\n')).toMatch(/GBRAIN_HOME \/ DATABASE_URL/);
+    expect(f.err.join('\n')).toMatch(/TENX_HOME \/ DATABASE_URL/);
   });
 });
 
 describe('skills index exit codes (GBRA-194)', () => {
   test('a requested skills index that is not written makes apply exit 1 and lands in --json', async () => {
     const f = makeFake();
-    await withEnv({ GBRAIN_HOME: dirname(f.home), GBRAIN_SKILL_LOADING: undefined }, async () => {
+    await withEnv({ TENX_HOME: dirname(f.home), TENX_SKILL_LOADING: undefined }, async () => {
       const code = await applyHarness(flags(['--harness', 'claude-code', '--skill-loading', 'spring', '--json']), f.deps);
       expect(code).toBe(1);
       expect(f.err.join('\n')).toContain('skills index was not written');
@@ -548,7 +548,7 @@ describe('skills index exit codes (GBRA-194)', () => {
 
   test('a skills index that cannot be removed makes --remove exit 1 and keeps the receipt', async () => {
     const f = makeFake();
-    await withEnv({ GBRAIN_HOME: dirname(f.home), GBRAIN_SKILL_LOADING: undefined }, async () => {
+    await withEnv({ TENX_HOME: dirname(f.home), TENX_SKILL_LOADING: undefined }, async () => {
       expect(await applyHarness(flags(['--harness', 'claude-code']), f.deps)).toBe(0);
       writeFileSync(join(f.home, 'skill-loading.json'), '{not json');
       const removeDeps: HarnessDeps = {
@@ -663,7 +663,7 @@ describe('--status', () => {
     const code = await statusHarness(parseHarnessArgs(['--status']), f.deps);
     expect(code).toBe(0);
     expect(f.out.join('\n')).toMatch(/token: OK .*codex config block/);
-    expect(f.out.join('\n')).toMatch(/needs a running gbrain serve on Postgres/);
+    expect(f.out.join('\n')).toMatch(/needs a running tenxbrain serve on Postgres/);
   });
 
   test('revoked-under-a-green-receipt: token verify fails → exit 1', async () => {
@@ -696,7 +696,7 @@ describe('--status', () => {
 
 describe('outside-voice hardening (X-batch)', () => {
   const ID_C = '33333333-3333-3333-3333-333333333333';
-  const TOKEN_C = `gbrain_${'c'.repeat(64)}`;
+  const TOKEN_C = `tenxbrain_${'c'.repeat(64)}`;
 
   test('[X1] explicit --harness codex FORCES wiring with zero detection signals', async () => {
     const f = makeFake();
@@ -723,8 +723,8 @@ describe('outside-voice hardening (X-batch)', () => {
     expect(await applyHarness(flags(['--harness', 'claude-code']), f.deps)).toBe(0);
     const hooks = readJson(f.userSettings).hooks as Record<string, unknown[]>;
     const cmd = ((hooks.SessionStart[0] as { hooks: Array<{ command: string }> }).hooks[0]).command;
-    expect(cmd).toContain('GBRAIN_SOURCE=workspace');
-    expect(cmd).not.toContain('GBRAIN_SOURCE=default');
+    expect(cmd).toContain('TENX_SOURCE=workspace');
+    expect(cmd).not.toContain('TENX_SOURCE=default');
     const state = readHarnessReceiptState(f.home) as { receipt: { source_id: string } };
     expect(state.receipt.source_id).toBe('workspace');
     // The token gets the same scalar grant `--source workspace` produces —
@@ -737,7 +737,7 @@ describe('outside-voice hardening (X-batch)', () => {
     expect(await applyHarness(flags(['--harness', 'claude-code', '--source', 'wiki']), f2.deps)).toBe(0);
     const hooks2 = readJson(f2.userSettings).hooks as Record<string, unknown[]>;
     const cmd2 = ((hooks2.SessionStart[0] as { hooks: Array<{ command: string }> }).hooks[0]).command;
-    expect(cmd2).toContain('GBRAIN_SOURCE=wiki');
+    expect(cmd2).toContain('TENX_SOURCE=wiki');
     expect(f2.mintCalls[0].sourceGrant).toEqual(['wiki']);
     expect((readHarnessReceiptState(f2.home) as { receipt: { source_id: string } }).receipt.source_id).toBe('wiki');
   });
@@ -752,7 +752,7 @@ describe('outside-voice hardening (X-batch)', () => {
     expect(f.mintCalls[0].sourceGrant).toBeUndefined();
     const hooks = readJson(f.userSettings).hooks as Record<string, unknown[]>;
     const cmd = ((hooks.SessionStart[0] as { hooks: Array<{ command: string }> }).hooks[0]).command;
-    expect(cmd).toContain('GBRAIN_SOURCE=default');
+    expect(cmd).toContain('TENX_SOURCE=default');
     expect((readHarnessReceiptState(f.home) as { receipt: { source_id: string } }).receipt.source_id).toBe('default');
     expect(f.out.join('\n')).not.toContain('binding hooks + token');
   });
@@ -762,7 +762,7 @@ describe('outside-voice hardening (X-batch)', () => {
   // a failed lookup is never papered over with 'default'.
   test("a typo'd --source fails loudly before any mint or receipt (wave review)", async () => {
     const f = makeFake({
-      hookSourceError: new SourceTargetError('Source "wikk" not found or is archived. Available active sources: run `gbrain sources list`.'),
+      hookSourceError: new SourceTargetError('Source "wikk" not found or is archived. Available active sources: run `tenxbrain sources list`.'),
     });
     await expect(applyHarness(flags(['--harness', 'codex', '--source', 'wikk']), f.deps)).rejects.toThrow(/wikk/);
     expect(f.mintCalls).toHaveLength(0);
@@ -790,7 +790,7 @@ describe('outside-voice hardening (X-batch)', () => {
   test('live PGLite serve + no token + no --source: the LIVE_SERVE refusal with both escape hatches, before any mint', async () => {
     const f = makeFake({
       pgliteLive: true,
-      hookSourceError: new Error("GBrain's local database is already open through `gbrain serve` (MCP, PID 4242)."),
+      hookSourceError: new Error("TenxBrain's local database is already open through `tenxbrain serve` (MCP, PID 4242)."),
     });
     await expect(applyHarness(flags(['--harness', 'codex']), f.deps)).rejects.toThrow(/pre-mint.*--token|stop the serve/);
     await expect(applyHarness(flags(['--harness', 'codex']), f.deps)).rejects.not.toThrow(/pass --source/);
@@ -802,7 +802,7 @@ describe('outside-voice hardening (X-batch)', () => {
   test('LIVE_SERVE refusal prints the stop/mint/rescope/start/--token sequence with the full harness grant', async () => {
     const f = makeFake({
       pgliteLive: true,
-      hookSourceError: new Error("GBrain's local database is already open through `gbrain serve` (MCP, PID 4242)."),
+      hookSourceError: new Error("TenxBrain's local database is already open through `tenxbrain serve` (MCP, PID 4242)."),
     });
     const err = await applyHarness(flags(['--harness', 'codex']), f.deps).then(() => null, (e: unknown) => e as { code: string; message: string; details: { steps: string[]; scopes: string[]; operations: string[] } });
     expect(err?.code).toBe('LIVE_SERVE');
@@ -814,10 +814,10 @@ describe('outside-voice hardening (X-batch)', () => {
     expect(operations.filter(name => byName.get(name)?.localOnly || !['read', 'write'].includes(byName.get(name)?.scope ?? ''))).toEqual([]);
     expect(steps).toEqual([
       'stop the serve that holds this brain',
-      'gbrain auth create bootstrap-harness --scopes read,write,skills_member_self',
-      `gbrain auth rescope --token bootstrap-harness --operations ${operations.join(',')}`,
-      'start `gbrain serve --http` again',
-      're-run this `gbrain bootstrap harness` command with --token <the token step 2 printed>',
+      'tenxbrain auth create bootstrap-harness --scopes read,write,skills_member_self',
+      `tenxbrain auth rescope --token bootstrap-harness --operations ${operations.join(',')}`,
+      'start `tenxbrain serve --http` again',
+      're-run this `tenxbrain bootstrap harness` command with --token <the token step 2 printed>',
     ]);
     for (const step of steps) expect(err!.message).toContain(step);
     expect(f.mintCalls).toHaveLength(0);
@@ -828,15 +828,15 @@ describe('outside-voice hardening (X-batch)', () => {
     const err = await applyHarness(flags(['--harness', 'codex', '--skills', 'memory-only', '--source', 'wiki', '--token-name', 'hx']), f.deps)
       .then(() => null, (e: unknown) => e as { code: string; details: { steps: string[]; operations: string[] } });
     expect(err?.code).toBe('LIVE_SERVE');
-    expect(err!.details.steps[1]).toBe('gbrain auth create hx --scopes read,write');
-    expect(err!.details.steps[2]).toMatch(/^gbrain auth rescope --token hx --operations \S+ --sources wiki$/);
+    expect(err!.details.steps[1]).toBe('tenxbrain auth create hx --scopes read,write');
+    expect(err!.details.steps[2]).toMatch(/^tenxbrain auth rescope --token hx --operations \S+ --sources wiki$/);
     expect(err!.details.operations).not.toContain('join_brain');
   });
 
   test('live PGLite serve + --token + no --source: wires unpinned with a warning (the documented PGLite lane)', async () => {
     const f = makeFake({
       pgliteLive: true,
-      hookSourceError: new Error("GBrain's local database is already open through `gbrain serve` (MCP, PID 4242)."),
+      hookSourceError: new Error("TenxBrain's local database is already open through `tenxbrain serve` (MCP, PID 4242)."),
     });
     expect(await applyHarness(flags(['--harness', 'claude-code', '--token', TOKEN_A]), f.deps)).toBe(0);
     expect(f.mintCalls).toHaveLength(0);
@@ -844,7 +844,7 @@ describe('outside-voice hardening (X-batch)', () => {
     expect(f.err.join('\n')).toMatch(/--source <id>/);
     const hooks = readJson(f.userSettings).hooks as Record<string, unknown[]>;
     const cmd = ((hooks.SessionStart[0] as { hooks: Array<{ command: string }> }).hooks[0]).command;
-    expect(cmd).not.toContain('GBRAIN_SOURCE=');
+    expect(cmd).not.toContain('TENX_SOURCE=');
     const receipt = (readHarnessReceiptState(f.home) as { receipt: { source_id: string; source_pinned?: boolean } }).receipt;
     expect(receipt.source_id).toBe('default');
     expect(receipt.source_pinned).toBe(false);
@@ -870,7 +870,7 @@ describe('outside-voice hardening (X-batch)', () => {
     expect(f.mintCalls[0].sourceGrant).toEqual(['default', 'workspace']);
     const hooks = readJson(f.userSettings).hooks as Record<string, unknown[]>;
     const cmd = ((hooks.SessionStart[0] as { hooks: Array<{ command: string }> }).hooks[0]).command;
-    expect(cmd).toContain('GBRAIN_SOURCE=workspace');
+    expect(cmd).toContain('TENX_SOURCE=workspace');
     expect((readHarnessReceiptState(f.home) as { receipt: { source_id: string } }).receipt.source_id).toBe('workspace');
   });
 
@@ -889,11 +889,11 @@ describe('outside-voice hardening (X-batch)', () => {
     const f = makeFake();
     expect(await applyHarness(flags(['--harness', 'claude-code', '--project', projA]), f.deps)).toBe(0);
     const settingsA = join(projA, '.claude', 'settings.local.json');
-    expect(readFileSync(settingsA, 'utf8')).toContain(GBRAIN_HARNESS_MARKER_VALUE);
+    expect(readFileSync(settingsA, 'utf8')).toContain(TENX_HARNESS_MARKER_VALUE);
     expect(await applyHarness(flags(['--harness', 'claude-code', '--project', projB]), f.deps)).toBe(0);
     // A unwired; B wired; receipt records only B
-    expect(readFileSync(settingsA, 'utf8')).not.toContain(GBRAIN_HARNESS_MARKER_VALUE);
-    expect(readFileSync(join(projB, '.claude', 'settings.local.json'), 'utf8')).toContain(GBRAIN_HARNESS_MARKER_VALUE);
+    expect(readFileSync(settingsA, 'utf8')).not.toContain(TENX_HARNESS_MARKER_VALUE);
+    expect(readFileSync(join(projB, '.claude', 'settings.local.json'), 'utf8')).toContain(TENX_HARNESS_MARKER_VALUE);
     const state = readHarnessReceiptState(f.home);
     const targets = (state as { receipt: { targets: Array<{ kind: string; scope: string }> } }).receipt.targets;
     expect(targets.filter((t) => t.kind === 'hooks').map((t) => t.scope)).toEqual([projB]);
@@ -963,7 +963,7 @@ describe('outside-voice hardening (X-batch)', () => {
     const code = await applyHarness(flags(['--harness', 'claude-code', '--no-hooks']), f.deps);
     expect(code).toBe(1);
     // The pre-approval string must not bless whatever server owns the name.
-    expect(existsSync(f.userSettings) ? JSON.stringify(readJson(f.userSettings)) : '{}').not.toContain('mcp__gbrain');
+    expect(existsSync(f.userSettings) ? JSON.stringify(readJson(f.userSettings)) : '{}').not.toContain('mcp__tenxbrain');
     const state = readHarnessReceiptState(f.home);
     const perm = (state as { receipt: { targets: Array<{ kind: string; state: string; error?: string }> } }).receipt.targets.find(
       (t) => t.kind === 'permission',
@@ -977,7 +977,7 @@ describe('outside-voice hardening (X-batch)', () => {
     const code = await applyHarness(flags(['--harness', 'claude-code', '--no-hooks']), f.deps);
     expect(code).toBe(1);
     const allow = ((readJson(f.userSettings).permissions as { allow?: string[] })?.allow) ?? [];
-    expect(allow).not.toContain('mcp__gbrain');
+    expect(allow).not.toContain('mcp__tenxbrain');
   });
 
   test('status never recovers a bearer from a registration owned by ANOTHER install (red-team CRITICAL)', async () => {
@@ -991,7 +991,7 @@ describe('outside-voice hardening (X-batch)', () => {
           // is a foreign credential and must not be transmitted anywhere.
           return {
             code: 0,
-            stdout: `gbrain:\n  Scope: User config\n  Type: http\n  URL: http://127.0.0.1:9999/mcp\n  Headers:\n    Authorization: Bearer ${TOKEN_B}\n`,
+            stdout: `tenxbrain:\n  Scope: User config\n  Type: http\n  URL: http://127.0.0.1:9999/mcp\n  Headers:\n    Authorization: Bearer ${TOKEN_B}\n`,
             stderr: '',
           };
         }
@@ -1023,7 +1023,7 @@ describe('outside-voice hardening (X-batch)', () => {
           // name over at OUR scope with a stdio launch: no URL line at all.
           return {
             code: 0,
-            stdout: 'gbrain:\n  Scope: User config\n  Type: stdio\n  Command: /usr/local/bin/gbrain\n  Args: serve --surface full\n',
+            stdout: 'tenxbrain:\n  Scope: User config\n  Type: stdio\n  Command: /usr/local/bin/tenxbrain\n  Args: serve --surface full\n',
             stderr: '',
           };
         }
@@ -1055,7 +1055,7 @@ describe('outside-voice hardening (X-batch)', () => {
         if (argv[0] === 'claude' && argv[2] === 'get') {
           return {
             code: 0,
-            stdout: 'gbrain:\n  Scope: Project config (shared via .mcp.json)\n  Type: stdio\n  Command: /usr/local/bin/gbrain\n  Args: serve --surface full\n',
+            stdout: 'tenxbrain:\n  Scope: Project config (shared via .mcp.json)\n  Type: stdio\n  Command: /usr/local/bin/tenxbrain\n  Args: serve --surface full\n',
             stderr: '',
           };
         }
@@ -1107,7 +1107,7 @@ describe('outside-voice hardening (X-batch)', () => {
       probeOk: false,
       mcpGet: () => ({
         code: 0,
-        stdout: `gbrain:\n  Scope: User config\n  Type: http\n  URL: ${URL}\n`,
+        stdout: `tenxbrain:\n  Scope: User config\n  Type: http\n  URL: ${URL}\n`,
         stderr: '',
       }),
     });
@@ -1148,7 +1148,7 @@ describe('outside-voice hardening (X-batch)', () => {
       hooks: false,
       capture: true,
       hookScope: 'user scope',
-      name: 'gbrain',
+      name: 'tenxbrain',
       userSettingsPath: '/u/settings.json',
       codexConfig: '/u/config.toml',
       wireOpencode: false,
@@ -1174,13 +1174,13 @@ describe('outside-voice hardening (X-batch)', () => {
       hooks: false,
       capture: true,
       hookScope: 'user scope',
-      name: 'gbrain',
+      name: 'tenxbrain',
       userSettingsPath: '/u/settings.json',
       codexConfig: '/u/config.toml',
       opencodeConfig: '/u/opencode.jsonc',
     });
     expect(block).toMatch(/EVERY opencode session/);
-    expect(block).toMatch(/mcp\.gbrain remote entry with the bearer token INLINE/);
+    expect(block).toMatch(/mcp\.tenxbrain remote entry with the bearer token INLINE/);
     expect(block).toMatch(/\{env:…\} interpolation would resolve empty/);
     expect(block).toMatch(/edit the opencode config/);
     expect(block).not.toMatch(/Claude Code session/);
@@ -1190,7 +1190,7 @@ describe('outside-voice hardening (X-batch)', () => {
   test('[X8] a pre-existing permissions.allow entry is recorded as such and SURVIVES --remove', async () => {
     const f = makeFake();
     mkdirSync(join(f.userSettings, '..'), { recursive: true });
-    writeFileSync(f.userSettings, JSON.stringify({ permissions: { allow: ['mcp__gbrain'] } }));
+    writeFileSync(f.userSettings, JSON.stringify({ permissions: { allow: ['mcp__tenxbrain'] } }));
     expect(await applyHarness(flags(['--harness', 'claude-code', '--no-hooks']), f.deps)).toBe(0);
     const state = readHarnessReceiptState(f.home);
     const perm = (state as { receipt: { targets: Array<{ kind: string; mechanism?: string }> } }).receipt.targets.find(
@@ -1205,7 +1205,7 @@ describe('outside-voice hardening (X-batch)', () => {
       },
     };
     expect(await removeHarness(parseHarnessArgs(['--remove', '--yes']), removeDeps)).toBe(0);
-    expect((readJson(f.userSettings).permissions as { allow: string[] }).allow).toEqual(['mcp__gbrain']);
+    expect((readJson(f.userSettings).permissions as { allow: string[] }).allow).toEqual(['mcp__tenxbrain']);
     expect(f.out.join('\n')).toMatch(/predates the harness install — left in place/);
   });
 
@@ -1253,9 +1253,9 @@ describe('outside-voice hardening (X-batch)', () => {
 
 describe('parse helpers', () => {
   test('parseClaudeMcpGetUrl + parseClaudeMcpGetBearer read the live-verified shape', () => {
-    const out = 'gbrain:\n  Scope: User config\n  Type: http\n  URL: http://127.0.0.1:3131/mcp\n  Headers:\n    Authorization: Bearer gbrain_abc123\n';
+    const out = 'tenxbrain:\n  Scope: User config\n  Type: http\n  URL: http://127.0.0.1:3131/mcp\n  Headers:\n    Authorization: Bearer tenxbrain_abc123\n';
     expect(parseClaudeMcpGetUrl(out)).toEqual({ found: true, url: 'http://127.0.0.1:3131/mcp' });
-    expect(parseClaudeMcpGetBearer(out)).toBe('gbrain_abc123');
+    expect(parseClaudeMcpGetBearer(out)).toBe('tenxbrain_abc123');
     expect(parseClaudeMcpGetUrl('nothing here')).toEqual({ found: false });
   });
 
@@ -1264,10 +1264,10 @@ describe('parse helpers', () => {
       '[mcp_servers.other]',
       'http_headers = { Authorization = "Bearer not_ours" }',
       CODEX_TOML_BLOCK_BEGIN,
-      '[mcp_servers.gbrain]',
+      '[mcp_servers.tenxbrain]',
       'url = "http://127.0.0.1:3131/mcp"',
       `http_headers = { Authorization = "Bearer ${TOKEN_A}" }`,
-      `# gbrain:${GBRAIN_HARNESS_MARKER_VALUE} end`,
+      `# tenxbrain:${TENX_HARNESS_MARKER_VALUE} end`,
       '',
     ].join('\n');
     expect(parseCodexBlockBearer(ours)).toBe(TOKEN_A);
@@ -1279,14 +1279,14 @@ describe('parse helpers', () => {
   });
 
   test('parseCodexBlockBearer legacy fallback: pre-#4574 bearer_token blocks still recover', () => {
-    // Machines wired by older gbrain carry `bearer_token = "<t>"` — status
+    // Machines wired by older tenxbrain carry `bearer_token = "<t>"` — status
     // and rotation must still read the token so the next apply can fix them.
     const legacy = [
       CODEX_TOML_BLOCK_BEGIN,
-      '[mcp_servers.gbrain]',
+      '[mcp_servers.tenxbrain]',
       'url = "http://127.0.0.1:3131/mcp"',
       `bearer_token = "${TOKEN_A}"`,
-      `# gbrain:${GBRAIN_HARNESS_MARKER_VALUE} end`,
+      `# tenxbrain:${TENX_HARNESS_MARKER_VALUE} end`,
       '',
     ].join('\n');
     expect(parseCodexBlockBearer(legacy)).toBe(TOKEN_A);
@@ -1308,8 +1308,8 @@ describe('parse helpers', () => {
     writeFileSync(
       cfg,
       [
-        '[mcp_servers.gbrain]',
-        'command = "gbrain"',
+        '[mcp_servers.tenxbrain]',
+        'command = "tenxbrain"',
         CODEX_TOML_BLOCK_BEGIN,
         '[mcp_servers.other]',
         'url = "http://127.0.0.1:3131/mcp"',
@@ -1318,10 +1318,10 @@ describe('parse helpers', () => {
       ].join('\n'),
     );
     expect(codexBlockOwnsName(cfg, 'other')).toBe(true);
-    expect(codexBlockOwnsName(cfg, 'gbrain')).toBe(false);
-    expect(codexBlockOwnsName(join(dir, 'absent.toml'), 'gbrain')).toBe(false);
-    writeFileSync(cfg, '[mcp_servers.gbrain]\nurl = "http://x/mcp"\n'); // no block at all
-    expect(codexBlockOwnsName(cfg, 'gbrain')).toBe(false);
+    expect(codexBlockOwnsName(cfg, 'tenxbrain')).toBe(false);
+    expect(codexBlockOwnsName(join(dir, 'absent.toml'), 'tenxbrain')).toBe(false);
+    writeFileSync(cfg, '[mcp_servers.tenxbrain]\nurl = "http://x/mcp"\n'); // no block at all
+    expect(codexBlockOwnsName(cfg, 'tenxbrain')).toBe(false);
   });
 
   test('isServeOlderThanScopes boundary matrix — pinned to the first scope-aware release, NOT the moving CLI version', () => {
@@ -1339,22 +1339,22 @@ describe('parse helpers', () => {
 });
 
 describe('plugin-lane collision WARN on the codex wire (never a refusal)', () => {
-  test('pre-existing enabled gbrain plugin → loud WARNING, managed block still written', async () => {
+  test('pre-existing enabled tenxbrain plugin → loud WARNING, managed block still written', async () => {
     const f = makeFake();
-    // Seed the codex config with an ENABLED gbrain plugin BEFORE the wire —
+    // Seed the codex config with an ENABLED tenxbrain plugin BEFORE the wire —
     // the harness lane (HTTP, framework-spawned sessions) may legitimately
     // coexist with the plugin's stdio serve, so the wire proceeds.
-    writeFileSync(f.codexConfig, '[plugins."gbrain@gbrain"]\nenabled = true\n');
+    writeFileSync(f.codexConfig, '[plugins."tenxbrain@tenxbrain"]\nenabled = true\n');
     const code = await applyHarness(flags(['--harness', 'codex']), f.deps);
     expect(code).toBe(0);
     const warn = f.err.find((l) => l.includes('codex plugin also provides an MCP server'));
     expect(warn).toBeDefined();
-    expect(warn).toContain("'gbrain@gbrain'");
-    expect(warn).toContain('codex plugin remove gbrain');
+    expect(warn).toContain("'tenxbrain@tenxbrain'");
+    expect(warn).toContain('codex plugin remove tenxbrain');
     // Write proceeded: the managed block landed next to the plugin entry.
     const toml = readFileSync(f.codexConfig, 'utf8');
     expect(toml).toContain(CODEX_TOML_BLOCK_BEGIN);
-    expect(toml).toContain('[plugins."gbrain@gbrain"]');
+    expect(toml).toContain('[plugins."tenxbrain@tenxbrain"]');
   }, 30_000);
 
   test('no plugin entry → no collision WARNING (zero noise)', async () => {
@@ -1371,10 +1371,10 @@ describe('opencode harness target (managed JSONC entry)', () => {
     expect(await applyHarness(flags(['--harness', 'opencode']), f.deps)).toBe(0);
     const text = readFileSync(f.opencodeConfig, 'utf8');
     const parsed = JSON.parse(text) as { mcp: Record<string, { type: string; url: string; headers: Record<string, string>; enabled: boolean } > };
-    expect(parsed.mcp.gbrain.type).toBe('remote');
-    expect(parsed.mcp.gbrain.url).toBe(URL);
-    expect(parsed.mcp.gbrain.headers.Authorization).toBe(`Bearer ${TOKEN_A}`);
-    expect(parsed.mcp.gbrain.enabled).toBe(true);
+    expect(parsed.mcp.tenxbrain.type).toBe('remote');
+    expect(parsed.mcp.tenxbrain.url).toBe(URL);
+    expect(parsed.mcp.tenxbrain.headers.Authorization).toBe(`Bearer ${TOKEN_A}`);
+    expect(parsed.mcp.tenxbrain.enabled).toBe(true);
     expect(statSync(f.opencodeConfig).mode & 0o777).toBe(0o600);
     const state = readHarnessReceiptState(f.home);
     const receipt = (state as { receipt: { targets: Array<{ host: string; kind: string; state: string; mechanism?: string }> } }).receipt;
@@ -1383,7 +1383,7 @@ describe('opencode harness target (managed JSONC entry)', () => {
     expect(t?.mechanism).toBe('jsonc-entry');
     // No opencode CLI is ever execed — the writer IS the mechanism.
     expect(f.calls.some((argv) => argv[0] === 'opencode')).toBe(false);
-    expect(f.out.join('\n')).toMatch(/opencode wired: mcp\.gbrain remote entry/);
+    expect(f.out.join('\n')).toMatch(/opencode wired: mcp\.tenxbrain remote entry/);
     expect(f.out.join('\n')).toMatch(/Restart opencode/);
   });
 
@@ -1394,17 +1394,17 @@ describe('opencode harness target (managed JSONC entry)', () => {
     // old url and must be recognized via the prior receipt, not refused.
     expect(await applyHarness(flags(['--harness', 'opencode', '--url', 'http://127.0.0.1:4242/mcp']), f.deps)).toBe(0);
     const parsed = JSON.parse(readFileSync(f.opencodeConfig, 'utf8')) as { mcp: Record<string, { url: string; headers: Record<string, string> }> };
-    expect(parsed.mcp.gbrain.url).toBe('http://127.0.0.1:4242/mcp');
-    expect(parsed.mcp.gbrain.headers.Authorization).toBe(`Bearer ${TOKEN_B}`); // rotated mint
+    expect(parsed.mcp.tenxbrain.url).toBe('http://127.0.0.1:4242/mcp');
+    expect(parsed.mcp.tenxbrain.headers.Authorization).toBe(`Bearer ${TOKEN_B}`); // rotated mint
   });
 
-  test('a FOREIGN mcp.gbrain entry refuses (failed target, exit 1) and survives untouched', async () => {
+  test('a FOREIGN mcp.tenxbrain entry refuses (failed target, exit 1) and survives untouched', async () => {
     const f = makeFake();
-    const foreign = JSON.stringify({ mcp: { gbrain: { type: 'remote', url: 'https://other.example/mcp', headers: {} } } });
+    const foreign = JSON.stringify({ mcp: { tenxbrain: { type: 'remote', url: 'https://other.example/mcp', headers: {} } } });
     writeFileSync(f.opencodeConfig, foreign);
     expect(await applyHarness(flags(['--harness', 'opencode']), f.deps)).toBe(1);
     expect(readFileSync(f.opencodeConfig, 'utf8')).toBe(foreign);
-    expect(f.err.join('\n')).toMatch(/not a gbrain-managed entry/);
+    expect(f.err.join('\n')).toMatch(/not a tenxbrain-managed entry/);
     // Impostor-guard economics hold: the fresh mint is revoked when wiring fails.
     const state = readHarnessReceiptState(f.home);
     const t = (state as { receipt: { targets: Array<{ host: string; state: string }> } }).receipt.targets.find((x) => x.host === 'opencode');
@@ -1416,7 +1416,7 @@ describe('opencode harness target (managed JSONC entry)', () => {
     expect(await applyHarness(flags(['--harness', 'opencode']), f.deps)).toBe(1);
     // Fresh add (no prior entry) → rollback removes it entirely.
     const parsed = JSON.parse(readFileSync(f.opencodeConfig, 'utf8')) as { mcp?: Record<string, unknown> };
-    expect(parsed.mcp?.gbrain).toBeUndefined();
+    expect(parsed.mcp?.tenxbrain).toBeUndefined();
     expect(f.revoked).toContain(ID_A);
     expect(f.out.join('\n') + f.err.join('\n')).toMatch(/rolled back to the previous opencode config/);
   });
@@ -1465,7 +1465,7 @@ describe('opencode harness target (managed JSONC entry)', () => {
     expect(await applyHarness(flags(['--harness', 'opencode']), f.deps)).toBe(0);
     expect(await removeHarness(parseHarnessArgs(['--remove']), f.deps)).toBe(0);
     const parsed = JSON.parse(readFileSync(f.opencodeConfig, 'utf8')) as { mcp?: Record<string, unknown> };
-    expect(parsed.mcp?.gbrain).toBeUndefined();
+    expect(parsed.mcp?.tenxbrain).toBeUndefined();
     expect(f.out.join('\n')).toMatch(/opencode managed entry removed/);
     expect(f.revoked).toContain(ID_A);
 
@@ -1473,18 +1473,18 @@ describe('opencode harness target (managed JSONC entry)', () => {
     const g = makeFake();
     expect(await applyHarness(flags(['--harness', 'opencode']), g.deps)).toBe(0);
     const hijacked = JSON.parse(readFileSync(g.opencodeConfig, 'utf8')) as { mcp: Record<string, { url: string }> };
-    hijacked.mcp.gbrain.url = 'http://127.0.0.1:9999/mcp';
+    hijacked.mcp.tenxbrain.url = 'http://127.0.0.1:9999/mcp';
     writeFileSync(g.opencodeConfig, JSON.stringify(hijacked));
     expect(await removeHarness(parseHarnessArgs(['--remove']), g.deps)).toBe(0);
     expect(g.out.join('\n')).toMatch(/does not match this receipt's url .* skipping/);
     const kept = JSON.parse(readFileSync(g.opencodeConfig, 'utf8')) as { mcp: Record<string, unknown> };
-    expect(kept.mcp.gbrain).toBeDefined(); // never delete what is not provably ours
+    expect(kept.mcp.tenxbrain).toBeDefined(); // never delete what is not provably ours
   });
 });
 
 describe('ambient-writeback instruction blocks (kind: instructions, WP3)', () => {
   // Engine-free file-plane fake: memory.auto_writeback=salient enables the lane.
-  const WB_ON = (): GBrainConfig => ({ engine: 'pglite', memory: { auto_writeback: 'salient' } });
+  const WB_ON = (): TenxBrainConfig => ({ engine: 'pglite', memory: { auto_writeback: 'salient' } });
   // resolveDeps derives the instruction-file paths from the INJECTED settings/
   // config paths' directory (production: the host-specs defaults), so both
   // land inside the fake's temp dir.
@@ -1560,7 +1560,7 @@ describe('ambient-writeback instruction blocks (kind: instructions, WP3)', () =>
     // into the remote brain without its brain-scoped opt-in).
     expect(readFileSync(f.codexConfig, 'utf8')).toContain('http://192.168.1.50:3131/mcp');
     // Only the read-side brain-first block lands (it orders no writes).
-    expect(readFileSync(agentsPath(f), 'utf8')).toBe(renderBrainFirstSnippet('codex', { kind: 'mcp', server: 'gbrain' }));
+    expect(readFileSync(agentsPath(f), 'utf8')).toBe(renderBrainFirstSnippet('codex', { kind: 'mcp', server: 'tenxbrain' }));
     expect(instrTargets(f.home)).toEqual([]);
     expect(f.out.join('\n')).toContain('registrar mode: ambient-writeback instruction blocks are NOT installed');
   });
@@ -1600,15 +1600,15 @@ describe('ambient-writeback instruction blocks (kind: instructions, WP3)', () =>
     expect(await applyHarness(flags(), { ...f.deps, loadFileConfig: WB_ON })).toBe(0);
     expect(readFileSync(memoryPath(f), 'utf8')).toContain(AMBIENT_WRITEBACK_BLOCK_BEGIN);
     // Second apply with the DEFAULT off config (makeFake injects none; the
-    // preload-pinned GBRAIN_HOME scratch has no config.json → off).
+    // preload-pinned TENX_HOME scratch has no config.json → off).
     expect(await applyHarness(flags(), f.deps)).toBe(0);
     // Non-block content restored EXACTLY; the files are never deleted.
     // The brain-first block (default on, independent of writeback) stays.
-    expect(readFileSync(memoryPath(f), 'utf8')).toBe(`# mine\n${renderBrainFirstSnippet('claude-code', { kind: 'mcp', server: 'gbrain' })}`);
-    expect(readFileSync(agentsPath(f), 'utf8')).toBe(`# agents\n${renderBrainFirstSnippet('codex', { kind: 'mcp', server: 'gbrain' })}`);
+    expect(readFileSync(memoryPath(f), 'utf8')).toBe(`# mine\n${renderBrainFirstSnippet('claude-code', { kind: 'mcp', server: 'tenxbrain' })}`);
+    expect(readFileSync(agentsPath(f), 'utf8')).toBe(`# agents\n${renderBrainFirstSnippet('codex', { kind: 'mcp', server: 'tenxbrain' })}`);
     expect(instrTargets(f.home)).toEqual([]);
     expect(f.out.join('\n')).toMatch(
-      /ambient writeback off — enable with `gbrain config set memory\.auto_writeback salient` and re-run\./,
+      /ambient writeback off — enable with `tenxbrain config set memory\.auto_writeback salient` and re-run\./,
     );
   });
 
@@ -1649,7 +1649,7 @@ describe('ambient-writeback instruction blocks (kind: instructions, WP3)', () =>
 
   // #5671: an explicitly-private brain default meets an HTTP harness — the
   // wired sessions are remote readers, which only read world facts back.
-  const WB_PRIVATE = (): GBrainConfig => ({ engine: 'pglite', memory: { auto_writeback: 'salient', visibility_posture: 'private' } });
+  const WB_PRIVATE = (): TenxBrainConfig => ({ engine: 'pglite', memory: { auto_writeback: 'salient', visibility_posture: 'private' } });
   const PRIVATE_WARN = /WARNING: facts\.default_visibility is private, but this harness reads the brain over HTTP MCP/;
 
   test('#5671 private default + HTTP harness → warning names the consequence and the fix before consent', async () => {
@@ -1658,14 +1658,14 @@ describe('ambient-writeback instruction blocks (kind: instructions, WP3)', () =>
     const err = f.err.join('\n');
     expect(err).toMatch(PRIVATE_WARN);
     expect(err).toContain('cannot recall');
-    expect(err).toContain('gbrain config set facts.default_visibility world');
+    expect(err).toContain('tenxbrain config set facts.default_visibility world');
     // The installed block states the same consequence to the agent.
     expect(readFileSync(memoryPath(f), 'utf8')).toContain('cannot recall or forget a fact you save as private');
   });
 
   test('#5671 private default warns even with writeback off (extract_facts and harvests still write private)', async () => {
     const f = makeFake();
-    const PRIVATE_OFF = (): GBrainConfig => ({ engine: 'pglite', memory: { visibility_posture: 'private' } });
+    const PRIVATE_OFF = (): TenxBrainConfig => ({ engine: 'pglite', memory: { visibility_posture: 'private' } });
     expect(await applyHarness(flags(), { ...f.deps, loadFileConfig: PRIVATE_OFF })).toBe(0);
     expect(f.err.join('\n')).toMatch(PRIVATE_WARN);
   });
@@ -1682,15 +1682,15 @@ describe('ambient-writeback instruction blocks (kind: instructions, WP3)', () =>
     expect(registrar.err.join('\n')).not.toMatch(PRIVATE_WARN);
   });
 
-  test('default file-plane read honors GBRAIN_HOME: config.json with salient enables the target without an injected loader', async () => {
+  test('default file-plane read honors TENX_HOME: config.json with salient enables the target without an injected loader', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-wb-home-'));
-    mkdirSync(join(parent, '.gbrain'), { recursive: true });
+    mkdirSync(join(parent, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(parent, '.gbrain', 'config.json'),
+      join(parent, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }),
     );
     const f = makeFake();
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       expect(await applyHarness(flags(['--harness', 'claude-code', '--no-hooks']), f.deps)).toBe(0);
     });
     expect(readFileSync(memoryPath(f), 'utf8')).toContain(AMBIENT_WRITEBACK_BLOCK_BEGIN);
@@ -1700,13 +1700,13 @@ describe('ambient-writeback instruction blocks (kind: instructions, WP3)', () =>
   });
 });
 
-// ── #6092 / #6171: hook entries the host stripped of their _gbrain marker ──
+// ── #6092 / #6171: hook entries the host stripped of their _tenxbrain marker ──
 
-/** Drop the `_gbrain` key from every hook entry, as a Claude Code settings rewrite can. */
+/** Drop the `_tenxbrain` key from every hook entry, as a Claude Code settings rewrite can. */
 function stripMarkers(path: string): void {
   const s = readJson(path);
   for (const groups of Object.values((s.hooks ?? {}) as Record<string, Array<{ hooks?: Array<Record<string, unknown>> }>>)) {
-    for (const g of groups) for (const e of g.hooks ?? []) delete e._gbrain;
+    for (const g of groups) for (const e of g.hooks ?? []) delete e._tenxbrain;
   }
   writeFileSync(path, JSON.stringify(s, null, 2));
 }
@@ -1741,7 +1741,7 @@ describe('harness hooks without their marker (#6092, #6171)', () => {
     expect(readHarnessReceiptState(f.home)).toEqual({ state: 'absent' });
     const out = f.out.join('\n');
     for (const event of CLAUDE_HOOK_EVENTS) expect(out).toContain(`removed unmarked hooks.${event} entry`);
-    expect(out).not.toContain('/opt/fake/gbrain hook');
+    expect(out).not.toContain('/opt/fake/tenxbrain hook');
     expect(out).toMatch(/fully removed/);
   });
 
@@ -1753,10 +1753,10 @@ describe('harness hooks without their marker (#6092, #6171)', () => {
     for (const event of CLAUDE_HOOK_EVENTS) {
       const entries = hookEntries(f.userSettings, event);
       expect(entries).toHaveLength(1);
-      expect(entries[0]!._gbrain).toBe(GBRAIN_HARNESS_MARKER_VALUE);
+      expect(entries[0]!._tenxbrain).toBe(TENX_HARNESS_MARKER_VALUE);
     }
     const hooks = harnessReceipt(f.home).targets.find((t) => t.kind === 'hooks');
-    expect(hooks?.launcher).toBe('/opt/fake/gbrain');
+    expect(hooks?.launcher).toBe('/opt/fake/tenxbrain');
     expect(hooks?.seat).toBe('');
   });
 
@@ -1764,17 +1764,17 @@ describe('harness hooks without their marker (#6092, #6171)', () => {
     const f = makeFake();
     expect(await applyHarness(flags(CLAUDE), f.deps)).toBe(0);
     stripMarkers(f.userSettings);
-    expect(await applyHarness(flags([...CLAUDE, '--gbrain-bin', '/opt/new/gbrain']), f.deps)).toBe(0);
+    expect(await applyHarness(flags([...CLAUDE, '--tenxbrain-bin', '/opt/new/tenxbrain']), f.deps)).toBe(0);
     for (const event of CLAUDE_HOOK_EVENTS) {
       const entries = hookEntries(f.userSettings, event);
       expect(entries).toHaveLength(1);
-      expect(String(entries[0]!.command)).toContain('/opt/new/gbrain hook');
+      expect(String(entries[0]!.command)).toContain('/opt/new/tenxbrain hook');
     }
   });
 
   test('another install\'s unmarked hooks (different launcher, not on the receipt) survive install and remove', async () => {
     const f = makeFake();
-    const other = buildClaudeHookCommand('/opt/other-install/gbrain', 'Stop', { GBRAIN_SOURCE: 'default', GBRAIN_HOOK_LANE: 'harness' });
+    const other = buildClaudeHookCommand('/opt/other-install/tenxbrain', 'Stop', { TENX_SOURCE: 'default', TENX_HOOK_LANE: 'harness' });
     writeFileSync(f.userSettings, JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: other }] }] } }));
     expect(await applyHarness(flags(CLAUDE), f.deps)).toBe(0);
     expect(f.err.join('\n')).toContain('harness_hook_unowned');
@@ -1788,7 +1788,7 @@ describe('harness hooks without their marker (#6092, #6171)', () => {
     expect(await applyHarness(flags(CLAUDE), f.deps)).toBe(0);
     const s = readJson(f.userSettings);
     const stop = (s.hooks as Record<string, Array<{ hooks: Array<Record<string, unknown>> }>>).Stop[0]!.hooks[0]!;
-    delete stop._gbrain;
+    delete stop._tenxbrain;
     stop.command = `${String(stop.command)} | tee /tmp/stop.log`;
     writeFileSync(f.userSettings, JSON.stringify(s, null, 2));
 
@@ -1799,10 +1799,10 @@ describe('harness hooks without their marker (#6092, #6171)', () => {
     expect(hooks?.state).toBe('failed');
     expect(hooks?.error).toContain('harness_hook_unowned');
     const err = f.err.join('\n');
-    expect(err).toContain('[gbrain notice harness_hook_unowned kind=safety]');
+    expect(err).toContain('[tenxbrain notice harness_hook_unowned kind=safety]');
     expect(err).toContain('next: tell_user_to_run');
-    expect(err).toContain('fix: gbrain bootstrap harness --remove');
-    expect(err).toContain('verify: gbrain bootstrap harness --status');
+    expect(err).toContain('fix: tenxbrain bootstrap harness --remove');
+    expect(err).toContain('verify: tenxbrain bootstrap harness --status');
     expect(f.out.join('\n')).not.toMatch(/fully removed/);
 
     const fixed = readJson(f.userSettings);
@@ -1830,22 +1830,22 @@ describe('harness hooks without their marker (#6092, #6171)', () => {
     expect(parseHarnessArgs(['--dry-run']).error).toMatch(/--remove --dry-run/);
   });
 
-  test('apply → re-apply → --remove drops our mcp__gbrain; a pre-existing entry still survives', async () => {
+  test('apply → re-apply → --remove drops our mcp__tenxbrain; a pre-existing entry still survives', async () => {
     const f = makeFake();
     expect(await applyHarness(flags([...CLAUDE, '--no-hooks']), f.deps)).toBe(0);
     expect(await applyHarness(flags([...CLAUDE, '--no-hooks']), f.deps)).toBe(0);
     expect(harnessReceipt(f.home).targets.find((t) => t.kind === 'permission')?.mechanism).toBe('added');
     expect(f.out.join('\n')).not.toMatch(/pre-existing/);
     expect(await removeHarness(parseHarnessArgs(['--remove', '--yes']), f.deps)).toBe(0);
-    expect(JSON.stringify(readJson(f.userSettings))).not.toContain('mcp__gbrain');
+    expect(JSON.stringify(readJson(f.userSettings))).not.toContain('mcp__tenxbrain');
 
     const g = makeFake();
-    writeFileSync(g.userSettings, JSON.stringify({ permissions: { allow: ['mcp__gbrain'] } }));
+    writeFileSync(g.userSettings, JSON.stringify({ permissions: { allow: ['mcp__tenxbrain'] } }));
     expect(await applyHarness(flags([...CLAUDE, '--no-hooks']), g.deps)).toBe(0);
     expect(await applyHarness(flags([...CLAUDE, '--no-hooks']), g.deps)).toBe(0);
     expect(harnessReceipt(g.home).targets.find((t) => t.kind === 'permission')?.mechanism).toBe('pre-existing');
     expect(await removeHarness(parseHarnessArgs(['--remove', '--yes']), g.deps)).toBe(0);
-    expect((readJson(g.userSettings).permissions as { allow: string[] }).allow).toEqual(['mcp__gbrain']);
+    expect((readJson(g.userSettings).permissions as { allow: string[] }).allow).toEqual(['mcp__tenxbrain']);
   });
 
   test('a failed smoke on a re-run keeps the restored registration\'s pre-approval', async () => {
@@ -1853,13 +1853,13 @@ describe('harness hooks without their marker (#6092, #6171)', () => {
     expect(await applyHarness(flags([...CLAUDE, '--no-hooks']), f.deps)).toBe(0);
     const deps: HarnessDeps = { ...f.deps, probeIdentity: async () => ({ ok: false, reason: 'auth', message: 'HTTP 401' }) };
     expect(await applyHarness(flags([...CLAUDE, '--no-hooks']), deps)).toBe(1);
-    expect((readJson(f.userSettings).permissions as { allow: string[] }).allow).toEqual(['mcp__gbrain']);
+    expect((readJson(f.userSettings).permissions as { allow: string[] }).allow).toEqual(['mcp__tenxbrain']);
   });
 
   test('cross-HOME guard: another install\'s UNMARKED user-scope hooks block --project wiring', async () => {
     const f = makeFake();
     const hooks = Object.fromEntries(CLAUDE_HOOK_EVENTS.map((e) => [e, [{ hooks: [{
-      type: 'command', command: buildClaudeHookCommand('/opt/other-home/gbrain', e, { GBRAIN_SOURCE: 'default', GBRAIN_HOOK_LANE: 'harness' }),
+      type: 'command', command: buildClaudeHookCommand('/opt/other-home/tenxbrain', e, { TENX_SOURCE: 'default', TENX_HOOK_LANE: 'harness' }),
     }] }]]));
     writeFileSync(f.userSettings, JSON.stringify({ hooks }));
     const project = mkdtempSync(join(tmpdir(), 'gb-harness-proj-'));
@@ -1872,7 +1872,7 @@ describe('harness hooks without their marker (#6092, #6171)', () => {
     for (const edit of [(c: string) => `${c} 2>/dev/null`, (c: string) => `timeout 5 ${c}`]) {
       const f = makeFake();
       const hooks = Object.fromEntries(CLAUDE_HOOK_EVENTS.map((e) => [e, [{ hooks: [{
-        type: 'command', command: edit(buildClaudeHookCommand('/opt/other-home/gbrain', e, { GBRAIN_HOOK_LANE: 'harness' })),
+        type: 'command', command: edit(buildClaudeHookCommand('/opt/other-home/tenxbrain', e, { TENX_HOOK_LANE: 'harness' })),
       }] }]]));
       writeFileSync(f.userSettings, JSON.stringify({ hooks }));
       const project = mkdtempSync(join(tmpdir(), 'gb-harness-proj-'));
@@ -1895,14 +1895,14 @@ describe('harness hooks without their marker (#6092, #6171)', () => {
     stripMarkers(f.userSettings);
     f.out.length = 0;
     await statusHarness(parseHarnessArgs(['--status']), f.deps);
-    expect(f.out.join('\n')).toContain(`hook entries in ${f.userSettings}: 5 gbrain (5 without the _gbrain marker)`);
+    expect(f.out.join('\n')).toContain(`hook entries in ${f.userSettings}: 5 tenxbrain (5 without the _tenxbrain marker)`);
   });
 });
 
 // #6661 option B: on PGLite a stopped serve is the normal state for a --token run, so nothing answering is
 // pending verification (exit 13, JSON status pending_verify) instead of a hard stop; everything else still fails.
 describe('--token on PGLite with no serve answering: pending_verify (#6661)', () => {
-  const pglite = () => ({ engine: 'pglite' } as GBrainConfig);
+  const pglite = () => ({ engine: 'pglite' } as TenxBrainConfig);
 
   test('wires, skips the smoke without rolling back, records verify_pending and names the re-run as the fix', async () => {
     const f = makeFake({ health: { ok: false } });
@@ -1915,10 +1915,10 @@ describe('--token on PGLite with no serve answering: pending_verify (#6661)', ()
     expect(doc.smoke_ok).toBe(false);
     expect(doc.targets.every(t => t.state === 'confirmed')).toBe(true);
     expect(doc.fix.next).toBe('tell_user_to_run');
-    expect(doc.fix.argv).toEqual(['gbrain', 'bootstrap', 'harness', '--yes', '--harness', 'codex', '--token', '<TOKEN>', '--source', 'default']);
+    expect(doc.fix.argv).toEqual(['tenxbrain', 'bootstrap', 'harness', '--yes', '--harness', 'codex', '--token', '<TOKEN>', '--source', 'default']);
     expect(JSON.stringify(doc)).not.toContain(TOKEN_A);
     expect(doc.fix.inputs.map(i => i.name)).toEqual(['TOKEN']);
-    expect(doc.fix.verify.argv).toEqual(['gbrain', 'bootstrap', 'harness', '--status', '--json']);
+    expect(doc.fix.verify.argv).toEqual(['tenxbrain', 'bootstrap', 'harness', '--status', '--json']);
     expect(readFileSync(f.codexConfig, 'utf8')).toContain(`Authorization = "Bearer ${TOKEN_A}"`);
     const state = readHarnessReceiptState(f.home);
     expect(state.state === 'ok' && state.receipt.verify_pending?.reason).toBe('serve_unreachable');
@@ -1928,7 +1928,7 @@ describe('--token on PGLite with no serve answering: pending_verify (#6661)', ()
     expect(await statusHarness(parseHarnessArgs(['--status', '--json']), f.deps)).toBe(1);
     expect(JSON.parse(f.out.join('\n'))).toMatchObject({ status: 'partial', serve_ok: false, verify_pending: { reason: 'serve_unreachable' } });
     const up = makeFake();
-    up.deps.gbrainHome = f.home;
+    up.deps.tenxbrainHome = f.home;
     up.deps.codexConfig = f.codexConfig;
     up.deps.loadFileConfig = pglite;
     expect(await statusHarness(parseHarnessArgs(['--status', '--json']), up.deps)).toBe(1);
@@ -1947,23 +1947,23 @@ describe('--token on PGLite with no serve answering: pending_verify (#6661)', ()
     const f = makeFake({ health: { ok: false }, pgliteLive: true });
     f.deps.loadFileConfig = pglite;
     expect(await applyHarness(flags(['--harness', 'codex', '--port', '9999', '--token', TOKEN_A]), f.deps)).toBe(1);
-    expect(f.err.join('\n')).toMatch(/no healthy gbrain serve/);
+    expect(f.err.join('\n')).toMatch(/no healthy tenxbrain serve/);
     expect(readHarnessReceiptState(f.home)).toEqual({ state: 'absent' });
   });
 
-  test('without --token, on Postgres, or when something non-gbrain answers, the health failure is still a hard stop', async () => {
+  test('without --token, on Postgres, or when something non-tenxbrain answers, the health failure is still a hard stop', async () => {
     const noToken = makeFake({ health: { ok: false } });
     noToken.deps.loadFileConfig = pglite;
     expect(await applyHarness(flags(['--harness', 'codex']), noToken.deps)).toBe(1);
     const postgres = makeFake({ health: { ok: false } });
-    postgres.deps.loadFileConfig = () => ({ engine: 'postgres' } as GBrainConfig);
+    postgres.deps.loadFileConfig = () => ({ engine: 'postgres' } as TenxBrainConfig);
     expect(await applyHarness(flags(['--harness', 'codex', '--token', TOKEN_A]), postgres.deps)).toBe(1);
     const answered = makeFake();
     answered.deps.loadFileConfig = pglite;
     answered.deps.fetchFn = (async () => new Response('nope', { status: 404 })) as unknown as typeof fetch;
     expect(await applyHarness(flags(['--harness', 'codex', '--token', TOKEN_A]), answered.deps)).toBe(1);
     for (const f of [noToken, postgres, answered]) {
-      expect(f.err.join('\n')).toMatch(/no healthy gbrain serve/);
+      expect(f.err.join('\n')).toMatch(/no healthy tenxbrain serve/);
       expect(readHarnessReceiptState(f.home)).toEqual({ state: 'absent' });
     }
   });

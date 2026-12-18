@@ -34,7 +34,7 @@ export interface ProvisionalReport {
   child_shed: number;
   children: number;
   recent_faults: ShadowFault[];
-  /** The seed the Rust store holds (`seed.json`), or null before `gbrain engine shadow seed`. */
+  /** The seed the Rust store holds (`seed.json`), or null before `tenxbrain engine shadow seed`. */
   seed: ReportSeed | null;
   /** The swap-readiness evidence of the current epoch: reads, search arms, child health and the rules behind them (evidence.ts). */
   evidence: EvidenceStatus;
@@ -73,7 +73,7 @@ function reportSeed(record: SeedRecord | null, now: Date): ReportSeed | null {
 function whyNotReady(seed: ReportSeed | null): string[] {
   const why = ['Provisional report: shadow mode compares reads only (plan S1 and the read half of S2).'];
   if (!seed) {
-    why.push('The Rust store is not seeded: run gbrain engine shadow seed. Until then most Rust reads differ or miss; a diff here is expected.');
+    why.push('The Rust store is not seeded: run tenxbrain engine shadow seed. Until then most Rust reads differ or miss; a diff here is expected.');
   } else {
     why.push(`The Rust store holds the seed of ${seed.finished_at} and does not follow later writes yet, so reads of anything written since differ.`);
     if (seed.unseeded_gap_rows_total > 0) {
@@ -159,7 +159,7 @@ export function renderProvisionalMarkdown(r: ProvisionalReport): string {
 }
 
 function renderSeedLine(seed: ReportSeed | null): string {
-  if (!seed) return 'Seed: none (run gbrain engine shadow seed).';
+  if (!seed) return 'Seed: none (run tenxbrain engine shadow seed).';
   const gaps = Object.entries(seed.unseeded_gap_rows).sort(([a], [b]) => a.localeCompare(b)).map(([k, n]) => `${k} ${n}`);
   return `Seed: ${seed.seed_id}, finished ${seed.finished_at} (${seed.age_hours} hours ago). `
     + `Segmented pages read as shells: ${seed.segmented_pages}. Unfinished jobs not copied: ${seed.non_terminal_jobs}. `

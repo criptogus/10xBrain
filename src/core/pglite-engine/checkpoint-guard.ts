@@ -11,7 +11,7 @@
  * same guard (`writesWal`).
  */
 import type { PGlite } from '@electric-sql/pglite';
-import { GBrainError } from '../types.ts';
+import { TenxBrainError } from '../types.ts';
 
 export const CHECKPOINT_GUARD_MAX_BYTES = 256 * 1024 * 1024;
 
@@ -107,9 +107,9 @@ export class PgliteCheckpointGuard {
       await query('CHECKPOINT');
       this.lastProbe = undefined;
     } catch (error) {
-      throw new GBrainError('PGLite checkpoint failed',
+      throw new TenxBrainError('PGLite checkpoint failed',
         `a top-level CHECKPOINT before the next write transaction failed (${error instanceof Error ? error.message : String(error)}); the transaction was not started`,
-        'stop other gbrain processes, restart the command, and run `gbrain pglite-repair --dry-run` if it fails again');
+        'stop other tenxbrain processes, restart the command, and run `tenxbrain pglite-repair --dry-run` if it fails again');
     }
   }
 

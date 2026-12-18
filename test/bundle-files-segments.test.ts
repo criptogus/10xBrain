@@ -37,7 +37,7 @@ describe('#5776 bundle paths are checked per segment', () => {
   });
 
   test('readBundleFile reads a nested file on this platform', () => {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-5776-')));
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-5776-')));
     try {
       mkdirSync(join(root, 'sub'), { recursive: true });
       writeFileSync(join(root, 'sub', 'nested.md'), 'nested body');

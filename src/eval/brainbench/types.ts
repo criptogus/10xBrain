@@ -4,12 +4,12 @@
  * Type layer for the fixture corpus, harness adapters, and result documents.
  * The fixture + result shapes are PUBLISHED interchange formats (mirrored as
  * JSON Schemas in evals/brainbench/schema/) so foreign runners — notably the
- * sibling gbrain-evals repo — can drive `gbrain eval brainbench --fixtures DIR
+ * sibling tenxbrain-evals repo — can drive `tenxbrain eval brainbench --fixtures DIR
  * --gold DIR --json --out FILE` against their own corpora. Breaking changes
  * bump FIXTURE_SCHEMA_VERSION / RESULT_SCHEMA_VERSION; additive-only within a
  * version.
  *
- * Sealed-gold discipline (gbrain-evals convention): fixture files carry ONLY
+ * Sealed-gold discipline (tenxbrain-evals convention): fixture files carry ONLY
  * what an adapter may see (turns, seed content). Gold annotations live in a
  * separate gold dir, joined by the loader, and the harness hands adapters a
  * sanitized PublicTurn. A `gold` key inside a fixture turn is a VALIDATION
@@ -48,7 +48,7 @@ export type HarnessName = (typeof ALL_HARNESSES)[number];
 
 /**
  * 'production' — exercises a shipped integration seam byte-for-byte.
- * 'contract'  — grades gbrain primitives through a harness-shaped injection
+ * 'contract'  — grades tenxbrain primitives through a harness-shaped injection
  *               contract a later PR will wire to the real harness. Printed on
  *               every scoreboard row; see docs/eval/BRAINBENCH.md.
  */

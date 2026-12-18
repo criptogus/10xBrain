@@ -1,8 +1,8 @@
 /**
- * #5988 prevention: every gbrain frontmatter writer serializes caller strings
+ * #5988 prevention: every tenxbrain frontmatter writer serializes caller strings
  * through a YAML-safe scalar, so a hostile value (`: `, `#`, `[x]`, quotes,
  * newlines, `---`, YAML keywords) strict-parses back to exactly the string it
- * was given. A strict parse (js-yaml with gbrain's FRONTMATTER_SCHEMA, no
+ * was given. A strict parse (js-yaml with tenxbrain's FRONTMATTER_SCHEMA, no
  * pre-quoting, no recovery) is the bar: what an external YAML reader sees.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -71,8 +71,8 @@ describe('schema init pack.yaml', () => {
     console.log = () => {};
     try {
       for (const name of ['a: b #c', '[x]', '"q" tail', '---', 'yes']) {
-        await withEnv({ GBRAIN_HOME: home }, () => runSchema(['init', name, '--json']));
-        const yaml = readFileSync(join(home, '.gbrain', 'schema-packs', name, 'pack.yaml'), 'utf8');
+        await withEnv({ TENX_HOME: home }, () => runSchema(['init', name, '--json']));
+        const yaml = readFileSync(join(home, '.tenxbrain', 'schema-packs', name, 'pack.yaml'), 'utf8');
         expect((load(yaml, { schema: FRONTMATTER_SCHEMA }) as { name: unknown }).name).toBe(name);
       }
     } finally {

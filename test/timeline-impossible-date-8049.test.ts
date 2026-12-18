@@ -17,7 +17,7 @@ import { performManagedSync } from '../src/core/persistence/sync-run.ts';
 import { extractTimelineFromContent } from '../src/core/timeline-extract.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'gbrain-8049-'));
+const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'tenxbrain-8049-'));
 let engine: PGLiteEngine;
 function git(root: string, ...args: string[]): string {
   return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -25,7 +25,7 @@ function git(root: string, ...args: string[]): string {
 
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+  await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
   await engine.disconnect();
   rmSync(home, { recursive: true, force: true });
 });
@@ -41,7 +41,7 @@ test('the extractor skips bullet and heading dates that are not calendar dates a
 // why_new=no test fed an impossible date through the canonical projection insert; seam=performManagedSync on PGLite;
 // no_claim=engine-level add_timeline_entry callers that pass their own date.
 test('a managed sync imports a page whose timeline holds an impossible date, and the page beside it', async () =>
-  withEnv({ GBRAIN_HOME: home }, async () => {
+  withEnv({ TENX_HOME: home }, async () => {
     const sourceId = `t${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const root = join(home, sourceId);
     mkdirSync(join(root, 'notes'), { recursive: true });

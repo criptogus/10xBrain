@@ -122,7 +122,7 @@ export function parseGHomeResolvedEntry(raw: unknown): GHomeResolvedEntry | null
 }
 
 /**
- * Strict validation for single-entry push payloads (`gbrain relay sync-decision --file`).
+ * Strict validation for single-entry push payloads (`tenxbrain relay sync-decision --file`).
  * Refuses missing `queue_id` or unrecognized explicit `decision` / `bobochang_decision` values loudly.
  */
 export function parseStrictPushDecisionEntry(raw: unknown): GHomeResolvedEntry {

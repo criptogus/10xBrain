@@ -3,7 +3,7 @@
  * resolution tier, not just as a per-call `source_id` param.
  *
  * The bug: SOURCE_ID_RE forbids underscores, so `--source __all__` and
- * `GBRAIN_SOURCE=__all__` threw in the resolver; the CLI's makeContext
+ * `TENX_SOURCE=__all__` threw in the resolver; the CLI's makeContext
  * blanket-caught that and silently fell back to `sourceId: 'default'` —
  * making the documented span-everything flag STRICTLY NARROWER than passing
  * no flag at all (the catch also discarded the #2561/#3242 federated
@@ -59,8 +59,8 @@ describe('source-resolver — __all__ sentinel pass-through', () => {
     expect(id).toBe('__all__');
   });
 
-  test('resolveSourceId: GBRAIN_SOURCE=__all__ resolves (#2140)', async () => {
-    await withEnv({ GBRAIN_SOURCE: '__all__' }, async () => {
+  test('resolveSourceId: TENX_SOURCE=__all__ resolves (#2140)', async () => {
+    await withEnv({ TENX_SOURCE: '__all__' }, async () => {
       const id = await resolveSourceId(makeStub(['default']), null, '/nonexistent');
       expect(id).toBe('__all__');
     });
@@ -68,7 +68,7 @@ describe('source-resolver — __all__ sentinel pass-through', () => {
 
   test('resolveSourceIdEngineFree: explicit + env __all__ (thin-client path)', async () => {
     expect(resolveSourceIdEngineFree('__all__', '/nonexistent')).toBe('__all__');
-    await withEnv({ GBRAIN_SOURCE: '__all__' }, () => {
+    await withEnv({ TENX_SOURCE: '__all__' }, () => {
       expect(resolveSourceIdEngineFree(null, '/nonexistent')).toBe('__all__');
     });
   });
@@ -76,7 +76,7 @@ describe('source-resolver — __all__ sentinel pass-through', () => {
   test('resolveSourceWithTier: flag and env tiers carry the sentinel', async () => {
     const flag = await resolveSourceWithTier(makeStub(['default']), '__all__', '/nonexistent');
     expect(flag).toMatchObject({ source_id: '__all__', tier: 'flag' });
-    await withEnv({ GBRAIN_SOURCE: '__all__' }, async () => {
+    await withEnv({ TENX_SOURCE: '__all__' }, async () => {
       const env = await resolveSourceWithTier(makeStub(['default']), null, '/nonexistent');
       expect(env).toMatchObject({ source_id: '__all__', tier: 'env' });
     });

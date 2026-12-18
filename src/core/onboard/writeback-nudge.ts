@@ -2,7 +2,7 @@
  * Ambient-writeback consent nudge (WP8): the ONE-TIME relayed ASK that fires
  * on PERSONAL brains only — company/team/shared brains stay silent, and
  * nothing is EVER auto-enabled (the only writes here are the fire-once
- * sentinel; enabling is the human's explicit `gbrain config set`, relayed by
+ * sentinel; enabling is the human's explicit `tenxbrain config set`, relayed by
  * the agent).
  *
  * Discipline copied from the two proven one-shot surfaces:
@@ -18,7 +18,7 @@
  *
  * Suppression (silence, not classification): consumer of a mounted team
  * brain (`resolveBrainId() !== HOST_BRAIN_ID`), thin clients, the
- * GBRAIN_NO_ONBOARD_NUDGE=1 bypass, and any classifier/config read failure
+ * TENX_NO_ONBOARD_NUDGE=1 bypass, and any classifier/config read failure
  * (fail-quiet). Audience comes from classifyBrainAudience — declaration
  * beats heuristics; only `personal` gets the ask.
  */
@@ -79,22 +79,22 @@ export async function runWritebackNudge(
     const line = console.log;
     line('');
     line('═══════════════════════════════════════════════════════════════');
-    line('[gbrain] Ambient memory writeback is available for this brain (off by default).');
-    line('[gbrain] What it does, mechanically, once enabled:');
-    line('[gbrain]   - agents connected to this brain are instructed to save durable facts');
-    line('[gbrain]     you state directly (preferences, decisions, commitments) via the');
-    line(`[gbrain]     remember tool, with provenance; transient facts (health, travel,`);
-    line(`[gbrain]     mood, near-term schedule) expire after ${DEFAULT_TRANSIENT_TTL} by default.`);
-    line('[gbrain]   - on Claude Code, a Stop-hook backstop banks missed turns locally for');
-    line('[gbrain]     extraction; greetings, questions, tool output and pastes are skipped.');
-    line('[gbrain]     (Backstop-extracted facts carry no expiry yet — only agent-saved');
-    line('[gbrain]     transient facts do.)');
-    line('[gbrain]   - saved facts are readable by agents authorized on THIS brain — not the');
-    line('[gbrain]     public internet. Nothing new leaves your machine beyond your');
-    line('[gbrain]     configured model provider calls.');
-    line('[gbrain] Off switch (anytime): gbrain config set memory.auto_writeback off');
-    line('[gbrain]   (it also stops the compaction harvest and SessionEnd transcript extraction),');
-    line('[gbrain]   then gbrain bootstrap harness --yes to remove installed instruction blocks.');
+    line('[tenxbrain] Ambient memory writeback is available for this brain (off by default).');
+    line('[tenxbrain] What it does, mechanically, once enabled:');
+    line('[tenxbrain]   - agents connected to this brain are instructed to save durable facts');
+    line('[tenxbrain]     you state directly (preferences, decisions, commitments) via the');
+    line(`[tenxbrain]     remember tool, with provenance; transient facts (health, travel,`);
+    line(`[tenxbrain]     mood, near-term schedule) expire after ${DEFAULT_TRANSIENT_TTL} by default.`);
+    line('[tenxbrain]   - on Claude Code, a Stop-hook backstop banks missed turns locally for');
+    line('[tenxbrain]     extraction; greetings, questions, tool output and pastes are skipped.');
+    line('[tenxbrain]     (Backstop-extracted facts carry no expiry yet — only agent-saved');
+    line('[tenxbrain]     transient facts do.)');
+    line('[tenxbrain]   - saved facts are readable by agents authorized on THIS brain — not the');
+    line('[tenxbrain]     public internet. Nothing new leaves your machine beyond your');
+    line('[tenxbrain]     configured model provider calls.');
+    line('[tenxbrain] Off switch (anytime): tenxbrain config set memory.auto_writeback off');
+    line('[tenxbrain]   (it also stops the compaction harvest and SessionEnd transcript extraction),');
+    line('[tenxbrain]   then tenxbrain bootstrap harness --yes to remove installed instruction blocks.');
     line('═══════════════════════════════════════════════════════════════');
     // Agent contract v1 (F7): the ask is a decision for the user; the
     // sentinel is stamped on their ANSWER (any memory.auto_writeback value,
@@ -105,9 +105,9 @@ export async function runWritebackNudge(
       why: 'Agents would save durable facts the user states directly, with provenance; nothing is enabled until the user agrees.',
       consent: 'persistent_install',
       actor: 'user',
-      if_yes: 'gbrain config set memory.auto_writeback salient, then gbrain bootstrap harness --yes',
-      if_no: 'gbrain config set memory.auto_writeback off (records the answer; this ask then stops)',
-      verify: 'gbrain config get memory.auto_writeback',
+      if_yes: 'tenxbrain config set memory.auto_writeback salient, then tenxbrain bootstrap harness --yes',
+      if_no: 'tenxbrain config set memory.auto_writeback off (records the answer; this ask then stops)',
+      verify: 'tenxbrain config get memory.auto_writeback',
     }, { showUser: 'Should I save important facts from our conversations automatically (ambient writeback, "salient" mode)? You can turn it off any time.', human: isHumanStdout() }));
   } catch {
     /* Nudge is cosmetic — init/upgrade MUST succeed even if it crashes. */

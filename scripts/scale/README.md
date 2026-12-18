@@ -7,11 +7,11 @@ The nightly and label-gated scale tier (`.github/workflows/scale-tier.yml`) runs
 (`scripts/scale/run.ts`) generates a deterministic two-source brain from the
 seed (`scripts/scale/fixture.ts`: links, timeline bullets, `## Facts` and
 `## Takes` fences, partly overlapping bodies, island pages, a seeded dense vector in 16 dimensions
-per page), and imports it into a fresh brain under a temporary `GBRAIN_HOME`:
+per page), and imports it into a fresh brain under a temporary `TENX_HOME`:
 PGLite in a fresh data dir, or Postgres in a fresh database created from
 `DATABASE_URL` and dropped afterwards. The default `--import-mode cli` writes
 the Markdown corpus once into `--corpus-dir` (reused while its manifest
-matches) and runs the real `gbrain import` per source, timing each file from
+matches) and runs the real `10xbrain import` per source, timing each file from
 its progress events; `--import-mode content` keeps the per-page
 `importFromContent` loop. It then extracts links, timeline, facts and takes,
 writes the vectors onto every chunk so the vector arm runs keylessly through
@@ -26,13 +26,13 @@ captures every statement each op sends and replays the reads under
 `EXPLAIN ANALYZE` for the planner check. With the brain closed, it then runs
 the large-brain operational ceilings through the real CLI
 (`scripts/scale/f4d.ts`), each an enforced data check with its measurement in
-the report's `f4d` section: a `gbrain sync` of a fresh source (1,000 files at 10k and up) past a 1 s
-progress-aware deadline completes (`f4d_sync_deadline`); `gbrain embed
+the report's `f4d` section: a `10xbrain sync` of a fresh source (1,000 files at 10k and up) past a 1 s
+progress-aware deadline completes (`f4d_sync_deadline`); `10xbrain embed
 --stale` against a local stub embedding endpoint stops at its time budget with
 exit 11, the remaining count and the resume command (`f4d_embed_budget_stop`;
-nothing leaves the machine); `gbrain serve` answers initialize and a search
+nothing leaves the machine); `10xbrain serve` answers initialize and a search
 without hitting its boot deadline (`f4d_serve_boot`); and at 20,000 pages and
-up, `gbrain sources add` registers a 20,000-file checkout on a fresh managed
+up, `10xbrain sources add` registers a 20,000-file checkout on a fresh managed
 brain (`f4d_sources_add_20k`). Each phase logs its start and end, so a run
 stopped by a job timeout shows where it was. The report leads with the headline
 metric, MCP search p50 at the run's size as shipped (no manual ANALYZE).
@@ -77,7 +77,7 @@ Interactive ceilings and calibrated budgets (`scripts/scale/budgets.json`,
 written by `--calibrate`) stay report-only until
 `bun scripts/scale/trend.ts` prints "ceilings stable" over the last five
 nightly runs; a reviewer then sets the repo variable
-`GBRAIN_SCALE_ENFORCE_CEILINGS=1`. The same script picks the nightly sizes.
+`TENX_SCALE_ENFORCE_CEILINGS=1`. The same script picks the nightly sizes.
 Reproduce any report with the command it prints. The fixture's determinism
 is pinned by `test/scripts/scale-fixture.test.ts`, the gate policy by
 `test/scripts/scale-gates.test.ts` and `scale-trend.test.ts`, the
@@ -92,8 +92,8 @@ kills the child's process group at 1.5x the phase's gate ceiling (extract and
 vectors get 1.5x of half and a quarter of the import ceiling). The diagnostic names the phase, elapsed
 time against the limit and the last progress line; the supervisor then removes
 the brain home and scale database. Override one limit for a local
-investigation with `GBRAIN_SCALE_PHASE_LIMIT_MS_<PHASE>` (for example
-`GBRAIN_SCALE_PHASE_LIMIT_MS_VECTORS=3600000`). The vectors phase prints one
+investigation with `TENX_SCALE_PHASE_LIMIT_MS_<PHASE>` (for example
+`TENX_SCALE_PHASE_LIMIT_MS_VECTORS=3600000`). The vectors phase prints one
 line per batch with its time, dimension and RSS. 20k cells run under a
 130-minute job cap, and `scripts/scale/trend.ts` promotes the nightly size to
 50k only when both engines wrote a 20k report. The nightly plan job runs

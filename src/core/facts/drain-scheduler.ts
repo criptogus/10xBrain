@@ -1,6 +1,6 @@
 /**
  * The one in-process scheduler for the automatic facts drain (drain.ts), used
- * by stdio `gbrain serve` and `gbrain serve --http`. Its own unref'd timer
+ * by stdio `tenxbrain serve` and `tenxbrain serve --http`. Its own unref'd timer
  * (never the 3-second idle maintenance sweep) ticks every 10 minutes; a tick
  * runs one bounded drain when the owner saw no foreground activity since the
  * previous tick, or when 30 minutes passed since the last run, so sustained
@@ -8,7 +8,7 @@
  * in flight; `stop()` aborts it (the signal reaches the job handler) and
  * waits a bounded time for it to settle. A tick the owner vetoes (`canRun`,
  * e.g. while a delegated sync owns the event loop) is skipped, so the
- * 30-minute bound excludes an uninterrupted delegated sync. `GBRAIN_SWEEP=0`
+ * 30-minute bound excludes an uninterrupted delegated sync. `TENX_SWEEP=0`
  * turns the scheduler off (no timer registered and ticks no-op).
  */
 import type { BrainEngine } from '../engine.ts';
@@ -20,7 +20,7 @@ const STOP_SETTLE_MS = 5_000;
 
 export interface FactsDrainSchedulerOpts {
   owner: FactsDrainOwner;
-  /** Optional host env for the GBRAIN_SWEEP=0 kill switch (callers in src/commands pass process.env or skip starting). */
+  /** Optional host env for the TENX_SWEEP=0 kill switch (callers in src/commands pass process.env or skip starting). */
   env?: Record<string, string | undefined>;
   tickMs?: number;
   maxGapMs?: number;
@@ -49,7 +49,7 @@ export function startFactsDrainScheduler(engine: BrainEngine, opts: FactsDrainSc
   const maxGapMs = opts.maxGapMs ?? FACTS_DRAIN_MAX_GAP_MS;
   const now = opts.now ?? Date.now;
   const run = opts.run ?? runFactsDrain;
-  const enabled = engine.kind === 'pglite' && opts.env?.GBRAIN_SWEEP !== '0';
+  const enabled = engine.kind === 'pglite' && opts.env?.TENX_SWEEP !== '0';
   const abort = new AbortController();
   let lastRunAt = now();
   let lastTickAt = now();

@@ -182,7 +182,7 @@ describe('engines without raw SQL', () => {
 
 describe('known_names fails closed instead of answering a partial list', () => {
   const bound = (extra: Record<string, unknown> = {}) => ctx({ remote: true, transport: 'stdio', sourceId: 'source-a',
-    explicitReadBinding: { sourceId: 'source-a', via: '.gbrain-source', sourceIds: ['source-a'], optedOut: [] }, ...extra } as never);
+    explicitReadBinding: { sourceId: 'source-a', via: '.tenxbrain-source', sourceIds: ['source-a'], optedOut: [] }, ...extra } as never);
 
   test('a stdio connection pinned to one source refuses source_bound while another live source is out of its reach', async () => {
     await engine.executeRaw("DELETE FROM pages WHERE source_id = 'source-a'");
@@ -209,7 +209,7 @@ describe('known_names fails closed instead of answering a partial list', () => {
 
   test('a pinned stdio connection whose binding admits every source holding pages answers the whole list', async () => {
     const r = await withCallerAccess(singlePerson, () => run(ctx({ remote: true, transport: 'stdio', sourceId: 'source-a',
-      explicitReadBinding: { sourceId: 'source-a', via: '.gbrain-source', sourceIds: ['source-b'], optedOut: [] } } as never)));
+      explicitReadBinding: { sourceId: 'source-a', via: '.tenxbrain-source', sourceIds: ['source-b'], optedOut: [] } } as never)));
     expect(r.complete).toBe(true);
     expect([...new Set(r.people!.map(p => p.source_id))]).toEqual(['source-a', 'source-b']);
   });

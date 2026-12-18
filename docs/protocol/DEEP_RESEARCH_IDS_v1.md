@@ -7,13 +7,13 @@ inside the currently selected brain, not to a database or an immutable revision.
 
 ## Wire encoding
 
-The format is `gbrain-page:v1:` followed by unpadded base64url of the UTF-8
+The format is `10xbrain-page:v1:` followed by unpadded base64url of the UTF-8
 bytes of `JSON.stringify([source_id, slug])`. The array has exactly two
-strings. Source IDs follow GBrain's canonical source-ID validator; slugs
+strings. Source IDs follow 10xBrain's canonical source-ID validator; slugs
 must already be canonical lowercase valid page slugs. JSON escapes delimiters
 inside fields; the decoder never splits the source and slug on a delimiter.
 
-The namespace `gbrain-page:` is reserved. Unknown versions, invalid UTF-8,
+The namespace `10xbrain-page:` is reserved. Unknown versions, invalid UTF-8,
 invalid JSON, invalid source IDs/slugs, extra fields, padded base64, and
 noncanonical encodings fail with `invalid_params`. They never fall back to
 legacy lookup. A literal page slug starting with the reserved namespace can
@@ -54,7 +54,7 @@ particular content revision matters.
 
 ## Citations
 
-`fetch.url` is `gbrain://page/<source>/<slug path>`, with the source and each
+`fetch.url` is `10xbrain://page/<source>/<slug path>`, with the source and each
 slug path segment percent-encoded separately. Slashes preserve the page's
 hierarchy; question marks, hashes, percent signs, spaces and Unicode remain
 data, not URL query/fragment syntax. These are brain-local citations, not

@@ -1,5 +1,5 @@
 /**
- * `gbrain sources canonical <source-id> --to git|mixed` (git-canonical memory, G8a, docs/designs/GIT_CANONICAL_MEMORY.md#conversion):
+ * `tenxbrain sources canonical <source-id> --to git|mixed` (git-canonical memory, G8a, docs/designs/GIT_CANONICAL_MEMORY.md#conversion):
  * the one verb that makes a source strict (`config.canonical = "git"`) or returns it to mixed. The default `--dry-run`
  * prints the plan, by category with counts and a capped sample of paths, and its hash; `--apply --expect <hash>` runs it
  * (persistence/git-conversion.ts). Trusted local CLI on a managed brain only; not an MCP operation, since it prints paths.
@@ -15,7 +15,7 @@ import { applyApprovedConversion, applyGitConversion, applyMixedConversion, asse
   conversionReviewList, planGitConversion, planMixedConversion, readConversionApproval, readConversionDecisions, writeConversionFile,
   type ConversionProgress, type ConversionRecovery, type GitConversionPreview, type GitConversionResult, type MixedConversionPreview } from '../core/persistence/git-conversion.ts';
 
-const USAGE = 'Usage: gbrain sources canonical <source-id> --to git|mixed [--dry-run [--list-out <file>] [--approval-out <file>] | --apply (--expect <hash> | --approved <file>) [--no-embed] [--no-extract]] [--decisions <file>] [--json]';
+const USAGE = 'Usage: tenxbrain sources canonical <source-id> --to git|mixed [--dry-run [--list-out <file>] [--approval-out <file>] | --apply (--expect <hash> | --approved <file>) [--no-embed] [--no-extract]] [--decisions <file>] [--json]';
 const DOCS = 'docs/designs/GIT_CANONICAL_MEMORY.md#conversion';
 /** How often a running apply says where it stands (stderr), besides each change of phase. */
 export const PROGRESS_EVERY_MS = 10_000;
@@ -117,7 +117,7 @@ async function canonicalState(engine: BrainEngine, sourceId: string): Promise<'g
  * #7644: runs an apply that reports where it stands: a stderr line (a JSON line with --json) at each phase and every
  * PROGRESS_EVERY_MS. SIGTERM, SIGINT or SIGHUP prints a partial report on stdout (its phase, groups committed, items
  * scanned of the phase's total and the source's canonical state) and exits 128 + the signal. The conversion is crash-safe
- * on its own; the report only tells the operator where it stopped. GBRAIN_MEMORY_TRACE adds the memory trace (memory-trace.ts).
+ * on its own; the report only tells the operator where it stopped. TENX_MEMORY_TRACE adds the memory trace (memory-trace.ts).
  */
 async function withConversionReport<T>(engine: BrainEngine, sourceId: string, json: boolean, apply: (onProgress: (progress: ConversionProgress) => void) => Promise<T>): Promise<T> {
   let progress: ConversionProgress | null = null, stopping = false;
@@ -134,7 +134,7 @@ async function withConversionReport<T>(engine: BrainEngine, sourceId: string, js
       const canonical = await canonicalState(engine, sourceId);
       const at = progress ?? { phase: 'adopt', groups_committed: 0, scanned: 0, total: 0 };
       const error = opError('git_conversion_incomplete', `The conversion of source ${sourceId} was interrupted by ${signal} during ${at.phase}; the source is ${canonical === 'git' ? 'git-canonical' : canonical === 'mixed' ? 'still mixed' : 'in an unknown state'}.`,
-        `Preview again with gbrain sources canonical ${sourceId} --to git --dry-run once gbrain sync status --source ${sourceId} --json shows the source idle, then apply the new hash; the groups already committed read equal.`,
+        `Preview again with tenxbrain sources canonical ${sourceId} --to git --dry-run once tenxbrain sync status --source ${sourceId} --json shows the source idle, then apply the new hash; the groups already committed read equal.`,
         { docs: DOCS, detail: 'interrupted', fix: conversionIncompleteFix(sourceId) });
       const report = { status: 'interrupted', signal, source_id: sourceId, ...at, canonical };
       process.stdout.write(`${json ? JSON.stringify({ ...report, ...toAgentError(error, { transport: 'cli', command: 'sources canonical', render: cliRenderContext() }) })
@@ -182,7 +182,7 @@ export async function runSourcesCanonical(engine: BrainEngine, args: string[]): 
     if (result.status === 'delta') {
       const error = opError('git_conversion_delta', `Source ${parsed.sourceId} is still mixed: ${result.delta!.count} item(s) changed since the approval or were not approved (${counts(result.delta!.by)}); only the unchanged approved pages were committed.`,
         'Relay the delta list and its counts to the owner; once they decide, preview again with --approval-out and apply the new approval.',
-        { docs: 'docs/guides/git-canonical.md#approval-across-time', detail: Object.keys(result.delta!.by).join(','), fix: { argv: ['gbrain', 'sources', 'canonical', parsed.sourceId, '--to', 'git', '--dry-run', '--json'],
+        { docs: 'docs/guides/git-canonical.md#approval-across-time', detail: Object.keys(result.delta!.by).join(','), fix: { argv: ['tenxbrain', 'sources', 'canonical', parsed.sourceId, '--to', 'git', '--dry-run', '--json'],
           consent: [], actor: 'user', requires_exclusive: false, why: 'Lists what is left; read-only.',
           user_message: `${result.delta!.count} item(s) of ${parsed.sourceId} changed since you approved the conversion or were never approved, so they were not applied. Which should apply?` } });
       print({ status: 'delta', result, ...toAgentError(error, { transport: 'cli', command: 'sources canonical', render: cliRenderContext() }) }, describeResult(result));
@@ -193,10 +193,10 @@ export async function runSourcesCanonical(engine: BrainEngine, args: string[]): 
       const closing = result.closing_passes ? ` and ${result.closing_passes} closing pass(es), with Git still ahead at ${result.after.git_wins.count} path(s)` : '';
       const error = result.after.strict
         ? opError('git_conversion_incomplete', `Source ${parsed.sourceId} is git-canonical, and ${result.after.remaining} item(s) were still open after its strict passes${closing}.`,
-          `Writes landed during the conversion. Git wins on the source now; preview again with gbrain sources canonical ${parsed.sourceId} --to git --dry-run and apply the new hash.`,
+          `Writes landed during the conversion. Git wins on the source now; preview again with tenxbrain sources canonical ${parsed.sourceId} --to git --dry-run and apply the new hash.`,
           { docs: DOCS, detail: 'work_left', fix: conversionIncompleteFix(parsed.sourceId) })
         : opError('git_conversion_incomplete', `Source ${parsed.sourceId} is mixed: its canonical: git flag was removed (a --to mixed apply) while the conversion ran, so it did not convert.`,
-          `Nothing is undone: the door commits stay in Git and the source syncs as a mixed source. If it should be git-canonical, preview again with gbrain sources canonical ${parsed.sourceId} --to git --dry-run and apply the new hash.`,
+          `Nothing is undone: the door commits stay in Git and the source syncs as a mixed source. If it should be git-canonical, preview again with tenxbrain sources canonical ${parsed.sourceId} --to git --dry-run and apply the new hash.`,
           { docs: DOCS, detail: 'flag_removed', fix: conversionIncompleteFix(parsed.sourceId) });
       print({ status: 'incomplete', result, ...toAgentError(error, { transport: 'cli', command: 'sources canonical', render: cliRenderContext() }) }, describeResult(result));
       setCliExitVerdict(1);

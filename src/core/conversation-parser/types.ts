@@ -23,7 +23,7 @@
  * Per D19: every PatternEntry declares `timezone_policy`.
  *
  * Per D16: arbitrary user regex is OUT. v1 only supports user-declared
- * `simple_pattern` (a structured spec compiled by gbrain to a known-
+ * `simple_pattern` (a structured spec compiled by tenxbrain to a known-
  * safe regex). The simple_pattern shape lives in `simple-pattern.ts`.
  */
 
@@ -54,7 +54,7 @@ export type ParsePhase = 'regex_match' | 'polish' | 'llm_fallback' | 'no_match';
 
 /**
  * Verdict from the orchestrator. Surfaced in audit JSONL and the
- * `gbrain conversation-parser scan` debug command.
+ * `tenxbrain conversation-parser scan` debug command.
  */
 export interface ParseResult {
   messages: MatchedMessage[];
@@ -246,7 +246,7 @@ export interface PatternEntry {
   score_full_body?: boolean;
   /**
    * Conversational-structure gate for broad label-shaped patterns
-   * (gbrain-evals N12-1). When the parsed body has at least this many
+   * (tenxbrain-evals N12-1). When the parsed body has at least this many
    * turns and no speaker ever speaks twice, the page is a list of one-off
    * labels (`**Status:** … **Owner:** … **Next step:** …`), not an
    * exchange, and the orchestrator returns no_match. Density scoring

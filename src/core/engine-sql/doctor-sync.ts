@@ -1,5 +1,5 @@
 /**
- * Doctor sync reads: the statements `gbrain doctor`'s sync checks (and the readers they share) ran through `executeRaw`
+ * Doctor sync reads: the statements `tenxbrain doctor`'s sync checks (and the readers they share) ran through `executeRaw`
  * over `op_checkpoints`, `sources` and `persistence_requests`, each with the same text and parameters, on the engine's
  * own `executeRaw`; only their home moved. PGLite and Postgres run these exact statements. Nothing here is composed:
  * the fragments `managed-sync-orphans.ts` splices into its retirement re-check (`checkpointMovedSql`,

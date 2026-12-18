@@ -199,7 +199,7 @@ export function planImport(text: string, format: ImportFormat | 'auto'): ImportP
   });
   const items: ImportItem[] = [];
   const dropped: ImportDrop[] = [];
-  if (own.size) dropped.push({ line: Math.min(...own), reason: `GBrain's own exported block (${own.size} lines) skipped: it came from this brain` });
+  if (own.size) dropped.push({ line: Math.min(...own), reason: `TenxBrain's own exported block (${own.size} lines) skipped: it came from this brain` });
   const seen = new Set<string>();
   for (const r of raw) {
     if ('skip' in r) { dropped.push({ line: r.line, reason: r.skip }); continue; }

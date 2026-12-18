@@ -6,7 +6,7 @@ import { MARKDOWN_CHUNKER_VERSION } from '../src/core/chunkers/recursive.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import type { ChunkInput } from '../src/core/types.ts';
 
-const protectedBody = 'Public version fixture.\n<!--- gbrain:takes:begin -->\nPRIVATE_VERSION_CANARY\n<!--- gbrain:takes:end -->';
+const protectedBody = 'Public version fixture.\n<!--- tenxbrain:takes:begin -->\nPRIVATE_VERSION_CANARY\n<!--- tenxbrain:takes:end -->';
 
 describe('verified chunk safety versions', () => {
   let engine: PGLiteEngine;

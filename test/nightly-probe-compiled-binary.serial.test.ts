@@ -2,9 +2,9 @@
  * #5187 / C-N6: the nightly probes run on a compiled binary install.
  *
  * Builds test/helpers/nightly-probe-compiled-harness.ts with
- * `bun build --compile`, copies the binary into an empty directory (no gbrain
+ * `bun build --compile`, copies the binary into an empty directory (no tenxbrain
  * checkout), and runs both autopilot probe steps with an isolated
- * GBRAIN_HOME and audit dir and the gateway's test transports as a hermetic
+ * TENX_HOME and audit dir and the gateway's test transports as a hermetic
  * provider (fake keys, no network). The same harness also runs from source
  * with its cwd outside the repo.
  *
@@ -48,10 +48,10 @@ function runHarness(label: string, argv: string[]): { rows: ProbeRows | null; ou
     env: {
       PATH: process.env.PATH ?? '/usr/bin:/bin',
       HOME: join(dir, 'home'),
-      GBRAIN_HOME: join(dir, 'home'),
-      GBRAIN_AUDIT_DIR: join(dir, 'audit'),
-      GBRAIN_MODEL_DISCOVERY: 'off',
-      GBRAIN_SKIP_STARTUP_HOOKS: '1',
+      TENX_HOME: join(dir, 'home'),
+      TENX_AUDIT_DIR: join(dir, 'audit'),
+      TENX_MODEL_DISCOVERY: 'off',
+      TENX_SKIP_STARTUP_HOOKS: '1',
       OPENAI_API_KEY: 'sk-fake-hermetic',
       ANTHROPIC_API_KEY: 'sk-ant-fake-hermetic',
     },

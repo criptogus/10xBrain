@@ -24,7 +24,7 @@ const BATCH_FIELDS = ['from_slug', 'to_slug', 'link_type', 'context', 'link_sour
 export const addLinksBatch: StoreMember<[links: LinkBatchInput[], opts?: { auditSite?: unknown; signal?: AbortSignal }], number> = async (brain, links, opts) => {
   takeOptions('addLinksBatch', opts, [], ['auditSite', 'signal']);
   throwIfAborted(opts?.signal);
-  // The store keeps `link_kind` and `resolution_type` on the link record (gbrain-store links.rs `LinkRecord`) and
+  // The store keeps `link_kind` and `resolution_type` on the link record (tenxbrain-store links.rs `LinkRecord`) and
   // rejects a value outside their allowed sets with the same check-violation PGLite raises.
   for (const link of links) takeOptions('addLinksBatch', link, BATCH_FIELDS);
   const refresh = await relationshipRefreshContext(brain);

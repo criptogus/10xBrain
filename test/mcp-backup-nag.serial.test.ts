@@ -94,14 +94,14 @@ function warnStatus(): BackupStatus {
   return {
     schema_version: BACKUP_STATUS_SCHEMA_VERSION,
     checked_at: new Date().toISOString(),
-    gbrain_version: '0.0.0-test',
+    tenxbrain_version: '0.0.0-test',
     interval_days: 30,
     computed_by: 'cli',
     overall: 'warn',
     totals: { assets: 3, no_remote: 2, unpushed: 0, failing: 0, recoverable_repos: 1, pages_at_risk: 0 },
     assets: [
       { kind: 'source_repo', id: SECRET_PATH, state: 'no_remote', detail: 'fix: add a remote', fix_argv: null },
-      { kind: 'bootstrap_workspace', id: SECRET_SOURCE, state: 'no_remote', fix_argv: ['gbrain', 'bootstrap', 'repo'] },
+      { kind: 'bootstrap_workspace', id: SECRET_SOURCE, state: 'no_remote', fix_argv: ['tenxbrain', 'bootstrap', 'repo'] },
       { kind: 'source_repo', id: OK_SOURCE, state: 'ok' },
     ],
   };
@@ -147,7 +147,7 @@ async function callSearch(opts: CallOpts = {}) {
   // orthogonal to the backup block under test; it is pinned in
   // test/mcp-notice-channels.test.ts. So is F2's keyword count line (test/search-keyword-paging.test.ts),
   // and the GBRA-200 degraded stamp (test/degraded-stamp-paths.serial.test.ts).
-  return { ...out, content: out.content.filter(c => !c.text.startsWith('[gbrain notice degraded_recall ') && !c.text.startsWith('[gbrain search] ') && !c.text.startsWith('[gbrain degraded: ')) };
+  return { ...out, content: out.content.filter(c => !c.text.startsWith('[tenxbrain notice degraded_recall ') && !c.text.startsWith('[tenxbrain search] ') && !c.text.startsWith('[tenxbrain degraded: ')) };
 }
 
 async function waitFor(pred: () => boolean, ms = 2000): Promise<boolean> {
@@ -161,7 +161,7 @@ async function waitFor(pred: () => boolean, ms = 2000): Promise<boolean> {
 
 // ── isolation (hook-command.serial.test.ts idiom) ───────────────────────────
 
-const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_BACKUP_CHECK', 'GBRAIN_BACKUP_CHECK_DAYS'] as const;
+const ENV_KEYS = ['TENX_HOME', 'TENX_BACKUP_CHECK', 'TENX_BACKUP_CHECK_DAYS'] as const;
 
 let tmp: string;
 let saved: Record<string, string | undefined>;
@@ -173,7 +173,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp; // status/nag files land under tmp/.gbrain
+  process.env.TENX_HOME = tmp; // status/nag files land under tmp/.tenxbrain
   // Kill any path overrides another serial file may have left behind.
   __setBackupStatusPathForTests(null);
   __setBackupNagStatePathForTests(null);
@@ -261,14 +261,14 @@ describe('maybeAttachBackupNotice (stdio aggregate block)', () => {
     await waitFor(() => existsSync(backupStatusPath()), 2000);
   });
 
-  test('GBRAIN_BACKUP_CHECK=0 kill switch silences a warn cache', async () => {
+  test('TENX_BACKUP_CHECK=0 kill switch silences a warn cache', async () => {
     saveBackupStatus(warnStatus());
-    process.env.GBRAIN_BACKUP_CHECK = '0';
+    process.env.TENX_BACKUP_CHECK = '0';
     const out = await callSearch();
     expect(out.content.length).toBe(1);
   });
 
-  test('opts.remote:false (local gbrain call) → no backup block even with warn cache on stdio', async () => {
+  test('opts.remote:false (local tenxbrain call) → no backup block even with warn cache on stdio', async () => {
     saveBackupStatus(warnStatus());
     const out = await callSearch({ remote: false, transport: 'stdio' });
     expect(out.content.length).toBe(1);

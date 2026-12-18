@@ -4,7 +4,7 @@
  * Pins the ownership + confinement contract: receipt-keyed removal (exactly
  * created_paths, containment-checked), foreign files + global config survive,
  * refuse-without-receipt, the deleteBrain gate on brain_created_by_bootstrap,
- * the GBRAIN_HOME guard, symlinked-home rejection (lstat), and the read-only
+ * the TENX_HOME guard, symlinked-home rejection (lstat), and the read-only
  * live-serve lock probe (the engine is never opened).
  */
 
@@ -24,23 +24,23 @@ import { readReceipt, writeReceipt, type InstallReceipt } from '../src/core/boot
 
 let ws: string;
 let home: string;
-let savedGbrainHome: string | undefined;
+let savedtenxbrainHome: string | undefined;
 
 beforeEach(() => {
-  ws = mkdtempSync(join(tmpdir(), 'gbrain-uninstall-ws-'));
-  home = mkdtempSync(join(tmpdir(), 'gbrain-uninstall-home-'));
-  savedGbrainHome = process.env.GBRAIN_HOME;
-  delete process.env.GBRAIN_HOME;
+  ws = mkdtempSync(join(tmpdir(), 'tenxbrain-uninstall-ws-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-uninstall-home-'));
+  savedtenxbrainHome = process.env.TENX_HOME;
+  delete process.env.TENX_HOME;
 });
 
 afterEach(() => {
-  if (savedGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedGbrainHome;
+  if (savedtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedtenxbrainHome;
   rmSync(ws, { recursive: true, force: true });
   rmSync(home, { recursive: true, force: true });
 });
 
-/** A realistic gbrain home: global config, a brain, clones, foreign files,
+/** A realistic tenxbrain home: global config, a brain, clones, foreign files,
  * bootstrap telemetry, and one bootstrap-created path (hook wiring). */
 function seedHome(receiptOverrides: Partial<InstallReceipt> = {}): { hooksDir: string; receipt: InstallReceipt } {
   writeFileSync(join(home, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }), 'utf8');
@@ -63,7 +63,7 @@ function seedHome(receiptOverrides: Partial<InstallReceipt> = {}): { hooksDir: s
     created_by: '0.0.0-test',
     brain_created_by_bootstrap: false,
     created_paths: [hooksDir],
-    registrations: [{ host: 'claude-code', scope: 'project', detail: 'mcp gbrain' }],
+    registrations: [{ host: 'claude-code', scope: 'project', detail: 'mcp tenxbrain' }],
     ...receiptOverrides,
   };
   writeReceipt(home, receipt);
@@ -84,7 +84,7 @@ async function expectRefusal(p: Promise<unknown>, code: string): Promise<Bootstr
 describe('uninstallWorkspace', () => {
   test('removes exactly receipt.created_paths; config.json, clones, foreign files, and the brain survive', async () => {
     const { hooksDir } = seedHome();
-    const result = await uninstallWorkspace(ws, { gbrainHomeDir: home });
+    const result = await uninstallWorkspace(ws, { tenxbrainHomeDir: home });
 
     expect(result.removed_paths).toEqual([hooksDir]);
     expect(existsSync(hooksDir)).toBe(false);
@@ -99,29 +99,29 @@ describe('uninstallWorkspace', () => {
     expect(result.receipt_removed).toBe(true);
     expect(result.brain_deleted).toBe(false);
     // Host registrations come back as structured removal requests.
-    expect(result.registration_removals).toEqual([{ host: 'claude-code', scope: 'project', detail: 'mcp gbrain' }]);
+    expect(result.registration_removals).toEqual([{ host: 'claude-code', scope: 'project', detail: 'mcp tenxbrain' }]);
   });
 
   test('no receipt → NO_RECEIPT refusal ("nothing bootstrap-created on this machine")', async () => {
     // Home exists but was never bootstrapped.
     writeFileSync(join(home, 'config.json'), '{}', 'utf8');
-    const err = await expectRefusal(uninstallWorkspace(ws, { gbrainHomeDir: home }), 'NO_RECEIPT');
+    const err = await expectRefusal(uninstallWorkspace(ws, { tenxbrainHomeDir: home }), 'NO_RECEIPT');
     expect(err.message).toContain('nothing bootstrap-created');
   });
 
   test('missing home entirely → NO_RECEIPT refusal', async () => {
-    await expectRefusal(uninstallWorkspace(ws, { gbrainHomeDir: join(home, 'nope') }), 'NO_RECEIPT');
+    await expectRefusal(uninstallWorkspace(ws, { tenxbrainHomeDir: join(home, 'nope') }), 'NO_RECEIPT');
   });
 
   test('receipt for a different workspace → RECEIPT_MISMATCH, nothing removed', async () => {
     const { hooksDir } = seedHome({ workspace_dir: join(tmpdir(), 'some-other-ws') });
-    await expectRefusal(uninstallWorkspace(ws, { gbrainHomeDir: home }), 'RECEIPT_MISMATCH');
+    await expectRefusal(uninstallWorkspace(ws, { tenxbrainHomeDir: home }), 'RECEIPT_MISMATCH');
     expect(existsSync(hooksDir)).toBe(true);
   });
 
   test('deleteBrain on brain_created_by_bootstrap:false → DELETE_BRAIN_REFUSED, nothing removed [G2]', async () => {
     const { hooksDir } = seedHome({ brain_created_by_bootstrap: false });
-    await expectRefusal(uninstallWorkspace(ws, { gbrainHomeDir: home, deleteBrain: true }), 'DELETE_BRAIN_REFUSED');
+    await expectRefusal(uninstallWorkspace(ws, { tenxbrainHomeDir: home, deleteBrain: true }), 'DELETE_BRAIN_REFUSED');
     // The gate fires BEFORE any removal.
     expect(existsSync(hooksDir)).toBe(true);
     expect(readReceipt(home)).not.toBeNull();
@@ -131,7 +131,7 @@ describe('uninstallWorkspace', () => {
     seedHome({ brain_created_by_bootstrap: true });
     const messages: string[] = [];
     const result = await uninstallWorkspace(ws, {
-      gbrainHomeDir: home,
+      tenxbrainHomeDir: home,
       deleteBrain: true,
       confirm: async (msg) => {
         messages.push(msg);
@@ -155,7 +155,7 @@ describe('uninstallWorkspace', () => {
   test('deleteBrain + confirm(false): brain survives, rest of the uninstall proceeds', async () => {
     const { hooksDir } = seedHome({ brain_created_by_bootstrap: true });
     const result = await uninstallWorkspace(ws, {
-      gbrainHomeDir: home,
+      tenxbrainHomeDir: home,
       deleteBrain: true,
       confirm: async () => false,
     });
@@ -176,7 +176,7 @@ describe('uninstallWorkspace', () => {
     chmodSync(protectedDir, 0o555);
     try {
       const result = await uninstallWorkspace(ws, {
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         deleteBrain: true,
         confirm: async () => true,
       });
@@ -194,7 +194,7 @@ describe('uninstallWorkspace', () => {
   });
 
   test('deleteBrain containment FAILURE (data dir symlinks out): refused with reason, target survives, receipt kept', async () => {
-    const outside = mkdtempSync(join(tmpdir(), 'gbrain-uninstall-braintarget-'));
+    const outside = mkdtempSync(join(tmpdir(), 'tenxbrain-uninstall-braintarget-'));
     try {
       writeFileSync(join(outside, 'victim.txt'), 'precious', 'utf8');
       seedHome({ brain_created_by_bootstrap: true });
@@ -203,7 +203,7 @@ describe('uninstallWorkspace', () => {
       symlinkSync(outside, join(home, 'brain.pglite'));
 
       const result = await uninstallWorkspace(ws, {
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         deleteBrain: true,
         confirm: async () => true,
       });
@@ -220,7 +220,7 @@ describe('uninstallWorkspace', () => {
 
   test('deleteBrain without a confirm fn is fail-closed: brain survives', async () => {
     seedHome({ brain_created_by_bootstrap: true });
-    const result = await uninstallWorkspace(ws, { gbrainHomeDir: home, deleteBrain: true });
+    const result = await uninstallWorkspace(ws, { tenxbrainHomeDir: home, deleteBrain: true });
     expect(result.brain_deleted).toBe(false);
     expect(existsSync(join(home, 'brain.pglite'))).toBe(true);
   });
@@ -229,7 +229,7 @@ describe('uninstallWorkspace', () => {
     seedHome({ brain_created_by_bootstrap: true });
     let msg = '';
     await uninstallWorkspace(ws, {
-      gbrainHomeDir: home,
+      tenxbrainHomeDir: home,
       deleteBrain: true,
       brainStats: async () => ({ sources: ['workspace', 'wiki'], pages: 42 }),
       confirm: async (m) => {
@@ -242,7 +242,7 @@ describe('uninstallWorkspace', () => {
   });
 
   test('created_path outside home AND workspace → skipped with reason, file survives', async () => {
-    const outside = mkdtempSync(join(tmpdir(), 'gbrain-uninstall-outside-'));
+    const outside = mkdtempSync(join(tmpdir(), 'tenxbrain-uninstall-outside-'));
     try {
       const victim = join(outside, 'victim.txt');
       writeFileSync(victim, 'precious', 'utf8');
@@ -250,7 +250,7 @@ describe('uninstallWorkspace', () => {
       const receipt = readReceipt(home)!;
       writeReceipt(home, { ...receipt, created_paths: [hooksDir, victim] });
 
-      const result = await uninstallWorkspace(ws, { gbrainHomeDir: home });
+      const result = await uninstallWorkspace(ws, { tenxbrainHomeDir: home });
       expect(result.removed_paths).toEqual([hooksDir]);
       expect(result.skipped_paths).toEqual([{ path: victim, reason: expect.stringContaining('outside') }]);
       expect(existsSync(victim)).toBe(true);
@@ -260,7 +260,7 @@ describe('uninstallWorkspace', () => {
   });
 
   test('created_path symlinked out of the home → skipped, target survives', async () => {
-    const outside = mkdtempSync(join(tmpdir(), 'gbrain-uninstall-outside-'));
+    const outside = mkdtempSync(join(tmpdir(), 'tenxbrain-uninstall-outside-'));
     try {
       const victim = join(outside, 'victim.txt');
       writeFileSync(victim, 'precious', 'utf8');
@@ -270,7 +270,7 @@ describe('uninstallWorkspace', () => {
       const receipt = readReceipt(home)!;
       writeReceipt(home, { ...receipt, created_paths: [link] });
 
-      const result = await uninstallWorkspace(ws, { gbrainHomeDir: home });
+      const result = await uninstallWorkspace(ws, { tenxbrainHomeDir: home });
       expect(result.removed_paths).toEqual([]);
       expect(result.skipped_paths[0]?.reason).toContain('outside');
       expect(existsSync(victim)).toBe(true);
@@ -282,27 +282,27 @@ describe('uninstallWorkspace', () => {
   test('absent created_path → skipped as already absent (idempotent re-run)', async () => {
     const { hooksDir } = seedHome();
     rmSync(hooksDir, { recursive: true, force: true });
-    const result = await uninstallWorkspace(ws, { gbrainHomeDir: home });
+    const result = await uninstallWorkspace(ws, { tenxbrainHomeDir: home });
     expect(result.removed_paths).toEqual([]);
     expect(result.skipped_paths).toEqual([{ path: hooksDir, reason: 'already absent' }]);
   });
 
-  test('GBRAIN_HOME set without homeExplicit → HOME_GUARD [S3#5]', async () => {
+  test('TENX_HOME set without homeExplicit → HOME_GUARD [S3#5]', async () => {
     seedHome();
-    process.env.GBRAIN_HOME = ws;
-    const err = await expectRefusal(uninstallWorkspace(ws, { gbrainHomeDir: home }), 'HOME_GUARD');
-    expect(err.message).toContain('GBRAIN_HOME');
+    process.env.TENX_HOME = ws;
+    const err = await expectRefusal(uninstallWorkspace(ws, { tenxbrainHomeDir: home }), 'HOME_GUARD');
+    expect(err.message).toContain('TENX_HOME');
   });
 
-  test('GBRAIN_HOME + homeExplicit but home outside the workspace → HOME_GUARD', async () => {
+  test('TENX_HOME + homeExplicit but home outside the workspace → HOME_GUARD', async () => {
     seedHome();
-    process.env.GBRAIN_HOME = ws;
-    await expectRefusal(uninstallWorkspace(ws, { gbrainHomeDir: home, homeExplicit: true }), 'HOME_GUARD');
+    process.env.TENX_HOME = ws;
+    await expectRefusal(uninstallWorkspace(ws, { tenxbrainHomeDir: home, homeExplicit: true }), 'HOME_GUARD');
   });
 
-  test('GBRAIN_HOME + homeExplicit but missing gbrain-home signature → HOME_GUARD', async () => {
+  test('TENX_HOME + homeExplicit but missing tenxbrain-home signature → HOME_GUARD', async () => {
     // Isolated-style home inside the workspace, but with no config.json/brain.
-    const isolated = join(ws, '.gbrain');
+    const isolated = join(ws, '.tenxbrain');
     mkdirSync(join(isolated, 'bootstrap'), { recursive: true });
     writeReceipt(isolated, {
       receipt_version: 1,
@@ -315,12 +315,12 @@ describe('uninstallWorkspace', () => {
       created_paths: [],
       registrations: [],
     });
-    process.env.GBRAIN_HOME = ws;
-    await expectRefusal(uninstallWorkspace(ws, { gbrainHomeDir: isolated, homeExplicit: true }), 'HOME_GUARD');
+    process.env.TENX_HOME = ws;
+    await expectRefusal(uninstallWorkspace(ws, { tenxbrainHomeDir: isolated, homeExplicit: true }), 'HOME_GUARD');
   });
 
-  test('GBRAIN_HOME + homeExplicit + contained + signature → proceeds', async () => {
-    const isolated = join(ws, '.gbrain');
+  test('TENX_HOME + homeExplicit + contained + signature → proceeds', async () => {
+    const isolated = join(ws, '.tenxbrain');
     mkdirSync(join(isolated, 'brain.pglite'), { recursive: true });
     mkdirSync(join(isolated, 'bootstrap'), { recursive: true });
     writeFileSync(join(isolated, 'config.json'), '{"engine":"pglite"}', 'utf8');
@@ -335,17 +335,17 @@ describe('uninstallWorkspace', () => {
       created_paths: [],
       registrations: [],
     });
-    process.env.GBRAIN_HOME = ws;
-    const result = await uninstallWorkspace(ws, { gbrainHomeDir: isolated, homeExplicit: true });
+    process.env.TENX_HOME = ws;
+    const result = await uninstallWorkspace(ws, { tenxbrainHomeDir: isolated, homeExplicit: true });
     expect(result.receipt_removed).toBe(true);
   });
 
   test('symlinked home rejected via lstat', async () => {
     seedHome();
-    const linkHome = join(mkdtempSync(join(tmpdir(), 'gbrain-uninstall-link-')), 'home-link');
+    const linkHome = join(mkdtempSync(join(tmpdir(), 'tenxbrain-uninstall-link-')), 'home-link');
     symlinkSync(home, linkHome);
     try {
-      const err = await expectRefusal(uninstallWorkspace(ws, { gbrainHomeDir: linkHome }), 'HOME_GUARD');
+      const err = await expectRefusal(uninstallWorkspace(ws, { tenxbrainHomeDir: linkHome }), 'HOME_GUARD');
       expect(err.message).toContain('symlink');
     } finally {
       rmSync(join(linkHome, '..'), { recursive: true, force: true });
@@ -354,14 +354,14 @@ describe('uninstallWorkspace', () => {
 
   test('live serve holding the PGLite lock → LIVE_SERVE, "close your agent sessions first"', async () => {
     seedHome();
-    const lockDir = join(home, 'brain.pglite', '.gbrain-lock');
+    const lockDir = join(home, 'brain.pglite', '.tenxbrain-lock');
     mkdirSync(lockDir, { recursive: true });
     writeFileSync(
       join(lockDir, 'lock'),
       JSON.stringify({ pid: process.pid, acquired_at: Date.now(), refreshed_at: Date.now(), command: 'serve', subcommand: 'serve' }),
       'utf8',
     );
-    const err = await expectRefusal(uninstallWorkspace(ws, { gbrainHomeDir: home }), 'LIVE_SERVE');
+    const err = await expectRefusal(uninstallWorkspace(ws, { tenxbrainHomeDir: home }), 'LIVE_SERVE');
     expect(err.message).toContain('close your agent sessions first');
     expect(err.details.pid).toBe(process.pid);
   });
@@ -370,14 +370,14 @@ describe('uninstallWorkspace', () => {
     seedHome();
     const proc = Bun.spawn(['true'], { stdout: 'ignore', stderr: 'ignore' });
     await proc.exited;
-    const lockDir = join(home, 'brain.pglite', '.gbrain-lock');
+    const lockDir = join(home, 'brain.pglite', '.tenxbrain-lock');
     mkdirSync(lockDir, { recursive: true });
     writeFileSync(
       join(lockDir, 'lock'),
       JSON.stringify({ pid: proc.pid, acquired_at: Date.now(), command: 'serve', subcommand: 'serve' }),
       'utf8',
     );
-    const result = await uninstallWorkspace(ws, { gbrainHomeDir: home });
+    const result = await uninstallWorkspace(ws, { tenxbrainHomeDir: home });
     expect(result.receipt_removed).toBe(true);
   });
 });
@@ -385,9 +385,9 @@ describe('uninstallWorkspace', () => {
 describe('probeLivePgliteHolder', () => {
   test('classifies a live non-serve holder as live but not serve', () => {
     const dataDir = join(home, 'brain.pglite');
-    mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+    mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
     writeFileSync(
-      join(dataDir, '.gbrain-lock', 'lock'),
+      join(dataDir, '.tenxbrain-lock', 'lock'),
       JSON.stringify({
         pid: process.pid,
         command: 'embed --stale',
@@ -402,10 +402,10 @@ describe('probeLivePgliteHolder', () => {
 
   test('legacy lock without subcommand falls back to command-string parsing', () => {
     const dataDir = join(home, 'brain.pglite');
-    mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+    mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
     writeFileSync(
-      join(dataDir, '.gbrain-lock', 'lock'),
-      JSON.stringify({ pid: process.pid, command: 'gbrain serve', pid_ns: readPidNs(), boot_id: readBootId() }),
+      join(dataDir, '.tenxbrain-lock', 'lock'),
+      JSON.stringify({ pid: process.pid, command: 'tenxbrain serve', pid_ns: readPidNs(), boot_id: readBootId() }),
       'utf8',
     );
     expect(probeLivePgliteHolder(dataDir)).toEqual({ pid: process.pid, serve: true, isSelf: true });
@@ -414,8 +414,8 @@ describe('probeLivePgliteHolder', () => {
   test('absent or unreadable lock → null', () => {
     expect(probeLivePgliteHolder(join(home, 'brain.pglite'))).toBeNull();
     const dataDir = join(home, 'brain.pglite');
-    mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
-    writeFileSync(join(dataDir, '.gbrain-lock', 'lock'), 'not json', 'utf8');
+    mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
+    writeFileSync(join(dataDir, '.tenxbrain-lock', 'lock'), 'not json', 'utf8');
     expect(probeLivePgliteHolder(dataDir)).toBeNull();
   });
 
@@ -430,9 +430,9 @@ describe('probeLivePgliteHolder', () => {
   // pid/namespace evidence.
   test('lock acquired before THIS process started → not self even with matching pid and namespace evidence (stale legacy lock, recycled pid)', () => {
     const dataDir = join(home, 'brain.pglite');
-    mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+    mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
     writeFileSync(
-      join(dataDir, '.gbrain-lock', 'lock'),
+      join(dataDir, '.tenxbrain-lock', 'lock'),
       JSON.stringify({
         pid: process.pid,
         subcommand: 'serve',
@@ -448,9 +448,9 @@ describe('probeLivePgliteHolder', () => {
 
   test('lock acquired AFTER this process started (or acquired_at absent) → matching pid/namespace still reads as self', () => {
     const dataDir = join(home, 'brain.pglite');
-    mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+    mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
     writeFileSync(
-      join(dataDir, '.gbrain-lock', 'lock'),
+      join(dataDir, '.tenxbrain-lock', 'lock'),
       JSON.stringify({ pid: process.pid, subcommand: 'serve', pid_ns: readPidNs(), boot_id: readBootId(), acquired_at: Date.now() }),
       'utf8',
     );
@@ -467,11 +467,11 @@ describe('probeLivePgliteHolder', () => {
   // estimate later and false-flag a genuinely-self lock as foreign.
   test('a wall-clock jump between module load and the probe call does not flip a genuinely-self lock to non-self', () => {
     const dataDir = join(home, 'brain.pglite');
-    mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+    mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
     // This process's own lock, written at (simulated) true process start.
     const trueAcquiredAt = Date.now();
     writeFileSync(
-      join(dataDir, '.gbrain-lock', 'lock'),
+      join(dataDir, '.tenxbrain-lock', 'lock'),
       JSON.stringify({ pid: process.pid, subcommand: 'serve', pid_ns: readPidNs(), boot_id: readBootId(), acquired_at: trueAcquiredAt }),
       'utf8',
     );
@@ -522,9 +522,9 @@ describe('probeLivePgliteHolder', () => {
     test('our own namespace markers unreadable + matching (null) stored markers → fails closed, still warns', () => {
       withLinuxPlatform(() => {
         const dataDir = join(home, 'brain.pglite');
-        mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+        mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
         writeFileSync(
-          join(dataDir, '.gbrain-lock', 'lock'),
+          join(dataDir, '.tenxbrain-lock', 'lock'),
           JSON.stringify({ pid: process.pid, subcommand: 'embed', pid_ns: null, boot_id: null }),
           'utf8',
         );
@@ -536,9 +536,9 @@ describe('probeLivePgliteHolder', () => {
     test('our own namespace markers ARE readable + stored markers foreign → still warns (no silent regression)', () => {
       withLinuxPlatform(() => {
         const dataDir = join(home, 'brain.pglite');
-        mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+        mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
         writeFileSync(
-          join(dataDir, '.gbrain-lock', 'lock'),
+          join(dataDir, '.tenxbrain-lock', 'lock'),
           JSON.stringify({
             pid: process.pid,
             subcommand: 'embed',
@@ -560,9 +560,9 @@ describe('probeLivePgliteHolder', () => {
     test('pid_ns unreadable on our side, boot_id readable and foreign → still warns', () => {
       withLinuxPlatform(() => {
         const dataDir = join(home, 'brain.pglite');
-        mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+        mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
         writeFileSync(
-          join(dataDir, '.gbrain-lock', 'lock'),
+          join(dataDir, '.tenxbrain-lock', 'lock'),
           JSON.stringify({ pid: process.pid, subcommand: 'embed', pid_ns: 'pid:[99999999]', boot_id: 'foreign-boot' }),
           'utf8',
         );
@@ -574,9 +574,9 @@ describe('probeLivePgliteHolder', () => {
     test('boot_id unreadable on our side, pid_ns readable and foreign → still warns', () => {
       withLinuxPlatform(() => {
         const dataDir = join(home, 'brain.pglite');
-        mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+        mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
         writeFileSync(
-          join(dataDir, '.gbrain-lock', 'lock'),
+          join(dataDir, '.tenxbrain-lock', 'lock'),
           JSON.stringify({ pid: process.pid, subcommand: 'embed', pid_ns: 'foreign-ns', boot_id: '00000000-0000-0000-0000-000000000000' }),
           'utf8',
         );
@@ -595,9 +595,9 @@ describe('probeLivePgliteHolder', () => {
     test('lock markers null/missing but OUR readers succeed → still warns (asymmetric availability is never self)', () => {
       withLinuxPlatform(() => {
         const dataDir = join(home, 'brain.pglite');
-        mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+        mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
         writeFileSync(
-          join(dataDir, '.gbrain-lock', 'lock'),
+          join(dataDir, '.tenxbrain-lock', 'lock'),
           JSON.stringify({ pid: process.pid, subcommand: 'embed', pid_ns: null, boot_id: null }),
           'utf8',
         );

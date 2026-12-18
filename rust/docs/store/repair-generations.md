@@ -2,7 +2,7 @@
 
 The typed members the generation repair kinds read through, so their previews run on a Rust brain. Each has one SQL
 copy in `src/core/engine-sql/` and a store function here; the parity cases are in
-`test/engine-parity/repair-generation-kinds.test.ts`. `gbrain repair generations` reads through lane 7's generation
+`test/engine-parity/repair-generation-kinds.test.ts`. `10xbrain repair generations` reads through lane 7's generation
 members (`generations.md`).
 
 | Members | Repair kind | SQL | Store | Contract |

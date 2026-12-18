@@ -2,13 +2,13 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-`gbrain forget <id> --purge` plans what it rewrites (`planFactPurge`, `src/core/facts/purge.ts`), reports what would
+`10xbrain forget <id> --purge` plans what it rewrites (`planFactPurge`, `src/core/facts/purge.ts`), reports what would
 still carry the claim in a dry run (`verifyFactPurge`, `src/core/facts/purge-verify.ts`), finds the requests that
 carry it (`findRequestsCarrying` and `findRequestsHoldingStagings`, `src/core/persistence/intent-redaction.ts`) and walks
 derivations (`derivedRowsFrom`, `src/core/facts/derivation-inputs.ts`); `--match` lists candidate facts. PGLite and
 Postgres run the SQL in `src/core/engine-sql/facts-purge.ts` and `src/core/engine-sql/facts-purge-plan.ts` (statement
 texts of the latter in `src/core/facts/purge-plan-statements.ts`); the Mirrors column names the engine member. The store answers from the page, version, body, fact, request, link,
-timeline and raw-data records the other families write (`crates/gbrain-store/src/facts/purge_plan.rs`, with the body
+timeline and raw-data records the other families write (`crates/10xbrain-store/src/facts/purge_plan.rs`, with the body
 scans in `page_body/purge_scan.rs`). It keeps no records of its own and adds no key prefix.
 
 A claim matches as the SQL does: `strpos(lower(text), needle) > 0`, with `lower` the Postgres lowering
@@ -78,7 +78,7 @@ engine keeps is read, and a store it keeps no rows of is answered 0 by the membe
 
 `core_edit_notices` is the absent slug-store receipt case. The retained retrieval, volunteer and gazetteer stores use
 their native scrub/count paths described above; `query_cache` is a typed `clearQueryCache` refusal, not a zero-count
-success. A segment text that is not UTF-8 refuses, as `convert_from` does. Pinned by `rust/crates/gbrain-store/tests/purge_store_probe.rs` and
+success. A segment text that is not UTF-8 refuses, as `convert_from` does. Pinned by `rust/crates/10xbrain-store/tests/purge_store_probe.rs` and
 `test/engine-parity/page-purge-probes.test.ts`.
 
 ## A fact purge receipt's probes
@@ -121,7 +121,7 @@ Still stopped on Rust, each naming its owner and due date in the refusal's messa
 `listBeliefEventsForPurgeProbe` (lane 3, rust-belief-purge e211982aba, due 5 PM PST Nov 24) and `listFactContextsForPurgeProbe`
 (lane 4, rust-5a 90e7bea933, due 5 PM PST Nov 24), the two reads of the ledger report; the page receipt's `listPageProseHits`,
 `readPurgeReceiptSourcePath`, `readDeletePageRequest` and `listPurgeEffects` (lane 4, rust-5a 90e7bea933) and recall's
-`listSlotRows` (lane 4), due 5 PM PST Nov 25. Pinned by `rust/crates/gbrain-store/tests/purge_table_probe.rs`, `test/engine-parity/fact-purge-inventory-probes.test.ts`
+`listSlotRows` (lane 4), due 5 PM PST Nov 25. Pinned by `rust/crates/10xbrain-store/tests/purge_table_probe.rs`, `test/engine-parity/fact-purge-inventory-probes.test.ts`
 and `test/engine-parity/fact-purge-probes.test.ts`.
 
 ## Not modeled

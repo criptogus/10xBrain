@@ -1,5 +1,5 @@
 /**
- * `gbrain extract mentions --explain <name|slug> [--page <slug>] [--source-id <id>] [--json]`
+ * `tenxbrain extract mentions --explain <name|slug> [--page <slug>] [--source-id <id>] [--json]`
  *
  * Says why a name does or does not link: the gazetteer entry it matches (with
  * its origin: title, frontmatter, declared, subject) or the guard that dropped
@@ -51,15 +51,15 @@ const DROP_REASON: Record<DroppedName['reason'], ExplainReason> = {
 const MESSAGES: Record<ExplainReason, string> = {
   ambiguous_first_word: 'This single word is the first word of a longer entity name in this source, so it never links alone; write the full name.',
   below_min_length: 'Names shorter than 4 characters never link (too many false matches), except a 2-3 character code the entity page declares for itself ("Also called JOF", "Account code: JOF"); write the full name or declare the code on the entity\'s own page.',
-  generic_token: 'This is a generic word (role, document or placeholder), so it never links as a single-word name; opt in with `gbrain config set mentions.allow <word>` or link it explicitly.',
-  common_word: 'This is a common English word, stopword, number, or punctuation-only title, so it never auto-links as a single-word name; opt in with `gbrain config set mentions.allow <word>` or link it with [[wikilinks]].',
+  generic_token: 'This is a generic word (role, document or placeholder), so it never links as a single-word name; opt in with `tenxbrain config set mentions.allow <word>` or link it explicitly.',
+  common_word: 'This is a common English word, stopword, number, or punctuation-only title, so it never auto-links as a single-word name; opt in with `tenxbrain config set mentions.allow <word>` or link it with [[wikilinks]].',
   alias_collision: 'Another page in this source claims the same name (or it is another page\'s exact title), so the alias is dropped as ambiguous.',
   case_mismatch: 'This alias is case-sensitive (a single-word declared code) and the text uses a different case.',
-  type_not_linkable: 'This page type is not a linkable entity type; add it with `gbrain config set mentions.entity_types +<type>`.',
+  type_not_linkable: 'This page type is not a linkable entity type; add it with `tenxbrain config set mentions.entity_types +<type>`.',
   linking_disabled: 'Mention linking is off (auto_link or mentions.auto_link is false).',
   pending: 'The page changed or was never scanned since the last mention pass.',
   ignored_by_page: 'The page lists this name in its frontmatter `mention_ignore`.',
-  ignored_by_config: 'The name is on an ignore list (`mentions.ignore` or the built-in ambiguous-brand list); built-in brands can be opted in with `gbrain config set mentions.allow <name>`.',
+  ignored_by_config: 'The name is on an ignore list (`mentions.ignore` or the built-in ambiguous-brand list); built-in brands can be opted in with `tenxbrain config set mentions.allow <name>`.',
   excluded_by_config: 'The page is listed in `mentions.exclude_slugs`, so none of its names link.',
   denied_by_config: 'The name is on `mentions.alias_deny` or the page\'s frontmatter `alias_deny`, so it is never derived as an alias.',
   not_a_known_name: 'No linkable entity page has this title, title subject or alias in this source.',
@@ -120,11 +120,11 @@ export async function explainMention(engine: BrainEngine, query: string, opts: {
       WHERE l.from_page_id = $1 AND l.link_source = 'mentions' AND t.source_id = $2 AND t.slug = ANY($3::text[])`, [page.id, sourceId, [...targets]]);
   const linked = Number(link?.n ?? 0) > 0;
   const withPage = (r: ExplainReason | null, message?: string) => ({ ...done(base, r, message), page: { slug: page.slug, linked } });
-  if (found && !linked) return { ...withPage('pending'), next: 'gbrain extract --stale' };
+  if (found && !linked) return { ...withPage('pending'), next: 'tenxbrain extract --stale' };
   if (found) return withPage(null, 'The page names this entity with this name and links to it.');
   const cased = entries.find(e => e.caseTokens);
   if (cased && text.toLowerCase().includes(cased.caseTokens!.join(' ').toLowerCase())) return withPage('case_mismatch');
-  if (page.due && linked) return { ...withPage('pending'), next: 'gbrain extract --stale' };
+  if (page.due && linked) return { ...withPage('pending'), next: 'tenxbrain extract --stale' };
   return withPage('not_a_known_name', linked ? 'The page links to this entity through another of its names, not this one.'
     : 'The page text does not contain this name.');
 }
@@ -165,7 +165,7 @@ export async function runExtractMentionsExplain(engine: BrainEngine, args: strin
   const explainAt = args.indexOf('--explain');
   const query = explainAt >= 0 ? args[explainAt + 1] : undefined;
   if (!query || query.startsWith('--')) {
-    console.error('Usage: gbrain extract mentions --explain <name|slug> [--page <slug>] [--source-id <id>] [--json]');
+    console.error('Usage: tenxbrain extract mentions --explain <name|slug> [--page <slug>] [--source-id <id>] [--json]');
     process.exit(2);
   }
   const r = await explainMention(engine, query, { sourceId: value('--source-id'), page: value('--page') });

@@ -8,7 +8,7 @@
  *
  * #7165: an escalating coverage notice, and the `projection_pending` part of
  * search/query's `Retrieval incomplete:` line, show once per
- * COVERAGE_NOTICE_WINDOW_MS across CLI calls under GBRAIN_HOME (per brain),
+ * COVERAGE_NOTICE_WINDOW_MS across CLI calls under TENX_HOME (per brain),
  * until the count worsens or a new source or kind appears.
  */
 import { createHash } from 'node:crypto';
@@ -48,7 +48,7 @@ export async function captureCapacityNotices(engine: import('../core/engine.ts')
  */
 export function captureRetrievalNotices(
   op: string, result: unknown, retrieval: Record<string, unknown> | null, params: Record<string, unknown>,
-  config: import('../core/config.ts').GBrainConfig | null | undefined,
+  config: import('../core/config.ts').TenxBrainConfig | null | undefined,
 ): void {
   if (op !== 'search' && op !== 'query') return;
   const { recallInteropNotices } = require('../core/interop-notices.ts') as typeof import('../core/interop-notices.ts');
@@ -70,7 +70,7 @@ export function withExplainTargetJson(params: Record<string, unknown>, meta: Rec
 
 /**
  * GBRA-200: the degraded stamp on CLI output: a `--json` object gets a `degraded` key, everything else (human
- * output, a bare `--json` array) the one-line `[gbrain degraded: …]` marker on stderr. A clean result is unchanged.
+ * output, a bare `--json` array) the one-line `[tenxbrain degraded: …]` marker on stderr. A clean result is unchanged.
  */
 export function withDegradedStamp(result: unknown, json: boolean, stamp: DegradedStamp | null | undefined): { result: unknown; stderr?: string } {
   if (!stamp?.reasons?.length) return { result };
@@ -86,7 +86,7 @@ export function withRoutedDegradedStamp(op: string, result: unknown, meta: Recor
 /** G8: a read the live serve answered gets its degraded stamp and notices where a cold run puts them (applyCliOpNotices). */
 export function withDelegatedMeta(op: string, result: unknown, meta: Record<string, unknown>, json: boolean): { result: unknown; stderr?: string } {
   const stamped = withRoutedDegradedStamp(op, result, meta, json);
-  const rendered = Array.isArray(meta.gbrain_notices) ? meta.gbrain_notices as RenderedNotice[] : [];
+  const rendered = Array.isArray(meta.tenxbrain_notices) ? meta.tenxbrain_notices as RenderedNotice[] : [];
   if (rendered.length === 0) return stamped;
   const isObject = typeof stamped.result === 'object' && stamped.result !== null && !Array.isArray(stamped.result);
   if (json && isObject) return { ...stamped, result: { ...(stamped.result as Record<string, unknown>), notices: rendered } };
@@ -124,7 +124,7 @@ function applyAdmittedNotices(result: unknown, json: boolean, captured: Notice[]
 function cliBrainKey(): string {
   let location = '';
   try { const cfg = loadConfig(); location = cfg?.database_url ?? cfg?.database_path ?? ''; } catch { /* unreadable config: one key for the home */ }
-  return `${getCliOptions().brain ?? process.env.GBRAIN_BRAIN_ID ?? 'host'}-${createHash('sha256').update(location).digest('hex').slice(0, 12)}`;
+  return `${getCliOptions().brain ?? process.env.TENX_BRAIN_ID ?? 'host'}-${createHash('sha256').update(location).digest('hex').slice(0, 12)}`;
 }
 
 const INCOMPLETE_STAGES: ReadonlySet<string> = new Set(['vector_candidates_incomplete', 'projection_pending', 'projection_status_unknown']);

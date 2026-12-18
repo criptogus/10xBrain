@@ -259,7 +259,7 @@ describe('Agent Relay v2 Dual-Era MCP wire goldens (2025-* + 2026-07-28 GA)', ()
     expect(discRes.protocolVersion).toBe('2026-07-28');
     expect(discRes.ttlMs).toBe(300000);
     expect(discRes.cacheScope).toBe('private');
-    expect((discRes._meta as Record<string, unknown>)['io.modelcontextprotocol/serverInfo']).toEqual({ name: 'gbrain-relay-v2', version: '2' });
+    expect((discRes._meta as Record<string, unknown>)['io.modelcontextprotocol/serverInfo']).toEqual({ name: 'tenxbrain-relay-v2', version: '2' });
     const toolsEra2 = discRes.tools as Array<{ name: string; annotations: Record<string, boolean>; inputSchema: { properties: Record<string, Record<string, unknown>> } }>;
     expect(toolsEra2.length).toBe(10);
     for (const t of toolsEra2) {
@@ -357,7 +357,7 @@ describe('Real @modelcontextprotocol/sdk client interop & end-to-end MockDriver 
     const transport = new StreamableHTTPClientTransport(new URL(srv.mcpUrl), {
       requestInit: { headers: { authorization: 'Bearer ' + issued.token! } },
     });
-    const client = new Client({ name: 'gbrain-test-sdk-client', version: '1.0.0' });
+    const client = new Client({ name: 'tenxbrain-test-sdk-client', version: '1.0.0' });
     await client.connect(transport);
     cleanupFns.push(() => client.close());
 
@@ -567,7 +567,7 @@ describe('Approvals, compact message.in_progress upsert, RBAC, and AGENT_OPERATO
     // Secret in steer text is blocked with relay_secret_blocked and zero write
     const secretSteer = await callRelayV2McpTool(agentCfg, 'session_steer', {
       session_id: sid1,
-      text: 'use gbrain_rs_' + 'a'.repeat(64),
+      text: 'use tenxbrain_rs_' + 'a'.repeat(64),
       idempotency_key: 'idem_secret_steer',
     });
     expect(secretSteer.ok).toBe(false);
@@ -691,7 +691,7 @@ describe('Dedicated SSE + Long-Poll Endpoint, Live Revocation & Secret Redaction
       nonce: randomBytes(16).toString('hex'),
       body: '',
     });
-    expect(edHeaders['x-gbrain-body-sha256']).toBe(RELAY_V2_EMPTY_SHA256);
+    expect(edHeaders['x-tenxbrain-body-sha256']).toBe(RELAY_V2_EMPTY_SHA256);
     // Last-Event-ID=2 takes strict precedence over ?after_seq=1
     const sseRes = await readSseEvents(eventsBase + '?after_seq=1', { ...edHeaders, 'last-event-id': '2' }, 2);
     expect(sseRes.status).toBe(200);
@@ -717,7 +717,7 @@ describe('Dedicated SSE + Long-Poll Endpoint, Live Revocation & Secret Redaction
     expect(pollJson.events.map((e) => e.event_id)).toEqual(['ev_poll_wake']);
 
     // Outbound secret redaction over SSE: even if a raw secret row existed in SQLite, SSE emits redacted=true, payload=null
-    const rawLeak = 'gbrain_rs_' + 'f'.repeat(64);
+    const rawLeak = 'tenxbrain_rs_' + 'f'.repeat(64);
     const nextSeq = store.getSession(sid)!.last_seq + 1;
     store.db.prepare(
       "INSERT INTO relay_v2_session_events (session_id, seq, event_id, payload_sha256, lease_epoch, ts, kind, redacted, payload_json, bytes) VALUES (?, ?, 'ev_injected_secret', ?, 1, ?, 'notice', 0, ?, 96)",
@@ -830,7 +830,7 @@ describe('--surface both coexistence, pre-auth 32 KiB v1 cap, WAL isolation & st
     cleanupFns.push(() => combined.stop());
     expect(v1Handler.port).toBe(combined.port);
 
-    // Mint disjoint v1 (gbrain_rl_) and v2 (gbrain_rs_) tokens
+    // Mint disjoint v1 (tenxbrain_rl_) and v2 (tenxbrain_rs_) tokens
     const v1Tok = v1Store.mintToken({ device_id: 'dev-a', child_id: 'child-a', role: 'kid_agent' });
     const v2Grant = issueRelayV2Grant(v2Store, { principal_id: 'alice-example', role: 'admin', require_route: 'loopback' });
 
@@ -1091,7 +1091,7 @@ describe('Handoff, tree stop cascade, SSE compact interrupt flush, pagination, t
     expect(JSON.parse(compactSse.events[0]!.data).payload.text).toBe('partial answer');
   });
 
-  test('runs gbrain relay session and gbrain relay attach CLI end-to-end against live v2 server', async () => {
+  test('runs tenxbrain relay session and tenxbrain relay attach CLI end-to-end against live v2 server', async () => {
     const dir = makeTempDir('relay-v2-cli-e2e-');
     const { store } = makeStore(dir);
     const pubsub = new RelayV2PubSub();
@@ -1107,7 +1107,7 @@ describe('Handoff, tree stop cascade, SSE compact interrupt flush, pagination, t
     const runCli = async (args: string[]) => {
       const proc = Bun.spawn([process.execPath, '--no-env-file', 'src/cli.ts', ...args], {
         cwd: process.cwd(),
-        env: { ...process.env, GBRAIN_HOME: dir, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+        env: { ...process.env, TENX_HOME: dir, TENX_SKIP_STARTUP_HOOKS: '1' },
         stdout: 'pipe',
         stderr: 'pipe',
       });

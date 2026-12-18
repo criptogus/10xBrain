@@ -1,5 +1,5 @@
 /**
- * #4673 — `gbrain doctor --skills-dir <path>` must be HONORED, not silently
+ * #4673 — `tenxbrain doctor --skills-dir <path>` must be HONORED, not silently
  * ignored. Pre-fix, doctor accepted the flag (the registry declares it legal)
  * and then unconditionally auto-detected, so every skill check graded whatever
  * workspace auto-detect landed on — and `--fix` could write SKILL.md edits
@@ -26,7 +26,7 @@ import { runDoctor } from '../src/commands/doctor.ts';
 let scratch: string;
 
 beforeEach(() => {
-  scratch = join(tmpdir(), `gbrain-doctor-sd-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  scratch = join(tmpdir(), `tenxbrain-doctor-sd-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   mkdirSync(scratch, { recursive: true });
 });
 
@@ -94,7 +94,7 @@ async function runDoctorJson(args: string[], env: Record<string, string | undefi
   throw new Error(`No doctor JSON envelope found; saw: ${captured.join('').slice(-500)}`);
 }
 
-const NO_ENV_SKILLS = { GBRAIN_SKILLS_DIR: undefined, OPENCLAW_WORKSPACE: undefined };
+const NO_ENV_SKILLS = { TENX_SKILLS_DIR: undefined, OPENCLAW_WORKSPACE: undefined };
 
 describe('doctor --skills-dir (#4673)', () => {
   test('skill checks grade the flagged dir, not the auto-detected workspace', async () => {
@@ -139,7 +139,7 @@ describe('doctor --skills-dir (#4673)', () => {
 
     // Run from a NEUTRAL cwd (sibling of the fixture, no skills/ anywhere on
     // its walk-up path). Without the flag being honored, auto-detect falls
-    // through to the gbrain install tree (source install_path) and --fix is
+    // through to the tenxbrain install tree (source install_path) and --fix is
     // refused — the fixture stays untouched. With the fix, the explicit flag
     // targets the fixture (source 'explicit' bypasses the install-path
     // refusal, which is exactly the operator signal that gate wants).

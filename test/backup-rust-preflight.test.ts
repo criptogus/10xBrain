@@ -1,10 +1,10 @@
 /**
- * `gbrain backup create` of a Rust brain refuses what its archive cannot hold before it takes a lock or opens the brain,
+ * `tenxbrain backup create` of a Rust brain refuses what its archive cannot hold before it takes a lock or opens the brain,
  * and the quiesced physical-copy runbook (docs/guides/in-agent-setup.md) works end to end on the Rust layout: copy FORMAT
  * and records.redb of a stopped brain, `backup verify-store` reads the copy without changing it, an isolated home opens it.
  *
  * Oversize inputs are sparse files (apparent size, no disk use). The runbook drill and the verify-store cases need the
- * addon (`bun run rust:build`; GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error). Fails on: a refusal that
+ * addon (`bun run rust:build`; TENX_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error). Fails on: a refusal that
  * names doctor instead of verify-store, a refusal that writes a lock or a work folder, a verify that changes a byte of the
  * copy, a verify that calls an unclean, unknown or damaged copy fine, a runbook copy the isolated home cannot read.
  */
@@ -22,10 +22,10 @@ import { detectAddonTarget } from '../src/core/rust-engine/addon-target.ts';
 import { brainDir, makeHome, seedBrain } from './helpers/rust-backup-fixture.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
@@ -35,7 +35,7 @@ const fresh = (name: string): string => join(temporary, `${name}-${++count}`);
 const failure = async (promise: Promise<unknown>): Promise<Record<string, any>> => promise.then(() => { throw new Error('unexpectedly succeeded'); }, (error: Error) => error as never);
 const filesOf = (dir: string): Record<string, string> => Object.fromEntries(readdirSync(dir).sort().map(name => [name, hashFile(join(dir, name)).sha256]));
 
-beforeAll(() => { temporary = mkdtempSync(join(tmpdir(), 'gbrain-rust-preflight-')); });
+beforeAll(() => { temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-preflight-')); });
 afterAll(() => { rmSync(temporary, { recursive: true, force: true }); });
 
 describe('layout and size preflight (no addon needed)', () => {
@@ -46,11 +46,11 @@ describe('layout and size preflight (no addon needed)', () => {
     expect(flat).toMatchObject({ code: 'unmanaged_database_path' });
     const linked = fresh('linked'); makeHome(linked);
     const physical = join(temporary, `volume-${count}`); mkdirSync(physical);
-    rmSync(join(linked, '.gbrain'), { recursive: true }); symlinkSync(physical, join(linked, '.gbrain'), 'dir');
+    rmSync(join(linked, '.tenxbrain'), { recursive: true }); symlinkSync(physical, join(linked, '.tenxbrain'), 'dir');
     expect(managedLayout(linked, brainDir(linked), 'brain.rust')).toBe('symlinked');
     for (const refusal of [flat, rustBackupPreflight(linked, brainDir(linked), () => 0)!]) {
-      expect((refusal as any).fix.argv).toEqual(['gbrain', 'backup', 'verify-store', '<COPY_DIR>', '--json']);
-      expect((refusal as any).fix.user_message).toContain('never .gbrain-owner.sock');
+      expect((refusal as any).fix.argv).toEqual(['tenxbrain', 'backup', 'verify-store', '<COPY_DIR>', '--json']);
+      expect((refusal as any).fix.user_message).toContain('never .tenxbrain-owner.sock');
       expect((refusal as any).fix.user_message).not.toContain('doctor');
     }
   });
@@ -63,7 +63,7 @@ describe('layout and size preflight (no addon needed)', () => {
     truncateSync(join(brainDir(root), 'records.redb'), BACKUP_ARCHIVE_MAX_BYTES - 2 * 1024 * 1024);
     expect(rustBackupPreflight(root, brainDir(root), () => 0)).toBeNull();
     truncateSync(join(brainDir(root), 'records.redb'), BACKUP_ARCHIVE_MAX_BYTES + 1);
-    const output = `${root}.gbrain-backup`;
+    const output = `${root}.tenxbrain-backup`;
     const error = await failure(createBackup({ output, root, addon: { Brain: class {} } as never }));
     expect(error.code).toBe('backup_too_large');
     expect(error.message).toContain('Rust brain');
@@ -71,22 +71,22 @@ describe('layout and size preflight (no addon needed)', () => {
     expect(error.fix.docs).toContain('quiesced-physical-copy');
     expect(error.fix.verify.argv).toEqual(rustPhysicalCopyFix().verify!.argv);
     expect(existsSync(output)).toBe(false);
-    expect(readdirSync(root).filter(name => name.startsWith('.gbrain-backup-'))).toEqual([]);
-    expect(readdirSync(join(root, '.gbrain')).filter(name => name.endsWith('.lock') || name.includes('bootstrap'))).toEqual([]);
+    expect(readdirSync(root).filter(name => name.startsWith('.tenxbrain-backup-'))).toEqual([]);
+    expect(readdirSync(join(root, '.tenxbrain')).filter(name => name.endsWith('.lock') || name.includes('bootstrap'))).toEqual([]);
   });
 });
 
 describe('the physical-copy runbook on the Rust layout', () => {
   let addon: RustAddon;
-  beforeAll(async () => { if (HAVE_ADDON) addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } }); });
+  beforeAll(async () => { if (HAVE_ADDON) addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } }); });
 
-  /** Steps 2-3 of the runbook: copy FORMAT and records.redb of the stopped brain into <new-home>/.gbrain/brain.rust, point config.json at the copy. */
+  /** Steps 2-3 of the runbook: copy FORMAT and records.redb of the stopped brain into <new-home>/.tenxbrain/brain.rust, point config.json at the copy. */
   function physicalCopy(root: string): string {
     const home = fresh('copy');
-    mkdirSync(join(home, '.gbrain', 'brain.rust'), { recursive: true });
-    for (const name of ['FORMAT', 'records.redb']) copyFileSync(join(brainDir(root), name), join(home, '.gbrain', 'brain.rust', name));
-    privateWrite(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'rust', database_path: join(home, '.gbrain', 'brain.rust') }));
-    return join(home, '.gbrain', 'brain.rust');
+    mkdirSync(join(home, '.tenxbrain', 'brain.rust'), { recursive: true });
+    for (const name of ['FORMAT', 'records.redb']) copyFileSync(join(brainDir(root), name), join(home, '.tenxbrain', 'brain.rust', name));
+    privateWrite(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'rust', database_path: join(home, '.tenxbrain', 'brain.rust') }));
+    return join(home, '.tenxbrain', 'brain.rust');
   }
 
   withAddon('copy, verify-store (which changes nothing), and an isolated home that reads the copy; the snapshot primitive is never called', async () => {
@@ -142,16 +142,16 @@ describe('the large-brain proof script', () => {
     expect(source).toContain('--smoke');
   });
   test('a --scratch directory the caller names is never deleted: the drill works in a child it created, and removes only that', () => {
-    const parent = mkdtempSync(join(tmpdir(), 'gbrain-scratch-parent-'));
+    const parent = mkdtempSync(join(tmpdir(), 'tenxbrain-scratch-parent-'));
     try {
       writeFileSync(join(parent, 'keep.txt'), 'caller data');
       // A file that is not an addon stops the drill inside its run, after its child directory exists: the clean-up path runs.
       writeFileSync(join(parent, 'not-an-addon.node'), 'not an addon');
       const run = spawnSync(process.execPath, [join(import.meta.dir, '..', 'scripts', 'rust', 'large-store-fixture.ts'), '--smoke', '--target-gib', '0.01',
-        '--receipt', join(parent, 'receipt.md'), '--scratch', parent], { env: { ...process.env, GBRAIN_RUST_ENGINE_ADDON: join(parent, 'not-an-addon.node') }, encoding: 'utf8' });
+        '--receipt', join(parent, 'receipt.md'), '--scratch', parent], { env: { ...process.env, TENX_RUST_ENGINE_ADDON: join(parent, 'not-an-addon.node') }, encoding: 'utf8' });
       expect(run.status).not.toBe(0);
       expect(readFileSync(join(parent, 'keep.txt'), 'utf8')).toBe('caller data');
-      expect(readdirSync(parent).filter(name => name.startsWith('gbrain-large-store-'))).toEqual([]);
+      expect(readdirSync(parent).filter(name => name.startsWith('tenxbrain-large-store-'))).toEqual([]);
     } finally { rmSync(parent, { recursive: true, force: true }); }
   });
 });

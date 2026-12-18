@@ -16,7 +16,7 @@
  *     rewrite nor the FTS/index policies, so its end state is
  *     config-independent on master: one golden, plus an assertion that the
  *     other two configs produce the identical catalog.
- *   - optional PgBouncer arm (GBRAIN_PGBOUNCER_URL + GBRAIN_PGBOUNCER_DIRECT_URL):
+ *   - optional PgBouncer arm (TENX_PGBOUNCER_URL + TENX_PGBOUNCER_DIRECT_URL):
  *     engine init through the transaction-mode pooler reaches the same
  *     catalog as direct Postgres.
  * T-G13: the cross-engine PG <-> PGLite column comparison stays name-based
@@ -30,7 +30,7 @@
  * are deliberately not captured (the pg16 tag floats pgvector minors).
  *
  * Regenerate deliberately:
- *   GBRAIN_TEST_UPDATE_GOLDENS=1 DATABASE_URL=... bun test test/e2e/schema-catalog-golden.test.ts
+ *   TENX_TEST_UPDATE_GOLDENS=1 DATABASE_URL=... bun test test/e2e/schema-catalog-golden.test.ts
  */
 
 import { describe, test, expect } from 'bun:test';
@@ -62,8 +62,8 @@ import {
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const skip = !DATABASE_URL;
-const POOLED_URL = process.env.GBRAIN_PGBOUNCER_URL;
-const POOLED_DIRECT_URL = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
+const POOLED_URL = process.env.TENX_PGBOUNCER_URL;
+const POOLED_DIRECT_URL = process.env.TENX_PGBOUNCER_DIRECT_URL;
 const skipPooled = !POOLED_URL || !POOLED_DIRECT_URL;
 
 if (skip) console.log('Skipping E2E schema catalog goldens (DATABASE_URL not set)');
@@ -83,7 +83,7 @@ function withDatabase(url: string, name: string): string {
 /** Create a throwaway database on `adminUrl`'s server, run fn, drop it. */
 async function withFreshDatabase<T>(adminUrl: string, fn: (name: string) => Promise<T>): Promise<T> {
   assertSafeE2eDatabaseUrl(adminUrl);
-  const name = `gbrain_test_catalog_${randomUUID().replace(/-/g, '')}`;
+  const name = `tenxbrain_test_catalog_${randomUUID().replace(/-/g, '')}`;
   const admin = postgres(adminUrl, { max: 1, prepare: false, onnotice: () => {} });
   try {
     await admin.unsafe(`CREATE DATABASE ${name}`);

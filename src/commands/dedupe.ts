@@ -1,10 +1,10 @@
 /**
- * gbrain dedupe: duplicate person and company pages (plan autoplan-20261117192252).
+ * tenxbrain dedupe: duplicate person and company pages (plan autoplan-20261117192252).
  *
  * --preview lists groups that are likely one entity, with the evidence and a class; read-only, no API key. `--json` prints
- * the versioned contract gbrain-evals scores (core/entities/duplicates.ts, research/entity-resolution/finder-contract.md).
+ * the versioned contract tenxbrain-evals scores (core/entities/duplicates.ts, research/entity-resolution/finder-contract.md).
  * A group the owner decided is left out: a rejected pair never shows again, and a confirmed group is listed by
- * gbrain entity-identity-list instead.
+ * tenxbrain entity-identity-list instead.
  *
  * confirm and reject record the owner's decisions (core/entities/identity-decisions.ts): in git first on a brain with a
  * repository, in the database otherwise. confirm links cross-source groups as one identity, which rank_entities and
@@ -42,20 +42,20 @@ import { EXA_SWITCH_KEY, exaSettings } from '../core/entities/evidence/exa.ts';
 
 const CONTACT_LINK_ORIGINS: string[] = [APPLE_CONTACTS_LINK_ORIGIN, GOOGLE_CONTACTS_LINK_ORIGIN];
 
-const HELP = `Usage: gbrain dedupe --preview [--json] [--kind cross-source|in-source|conflict|thin] [--source <id>]
-       gbrain dedupe confirm [--json]
-       gbrain dedupe confirm --clean [--expect <hash>] [--json]
-       gbrain dedupe confirm <group-id>... [--join <entity_id>] [--json]
-       gbrain dedupe reject <group-id>... [--json]
-       gbrain dedupe reconcile [--json]
-       gbrain dedupe link-contacts --source <id> [--apply | --unlink] [--json]
-       gbrain dedupe decide --source <id> --file <choices.json> [--dry-run] [--json]
-       gbrain dedupe undo <decision-id | collapse-id>... [--json]
-       gbrain dedupe classes [--source <id>] [--exa [--dry-run]] [--json]
-       gbrain dedupe sample --class <class> [--n 100] [--seed <n>] [--source <id>] [--exa [--dry-run]] [--json]
-       gbrain dedupe sample --class <class> --since <7d> [--n 20] [--seed <n>] [--json]
-       gbrain dedupe auto [--apply] [--source <id>] [--json]
-       gbrain dedupe auto --off <class> | --on <class> [--json]
+const HELP = `Usage: tenxbrain dedupe --preview [--json] [--kind cross-source|in-source|conflict|thin] [--source <id>]
+       tenxbrain dedupe confirm [--json]
+       tenxbrain dedupe confirm --clean [--expect <hash>] [--json]
+       tenxbrain dedupe confirm <group-id>... [--join <entity_id>] [--json]
+       tenxbrain dedupe reject <group-id>... [--json]
+       tenxbrain dedupe reconcile [--json]
+       tenxbrain dedupe link-contacts --source <id> [--apply | --unlink] [--json]
+       tenxbrain dedupe decide --source <id> --file <choices.json> [--dry-run] [--json]
+       tenxbrain dedupe undo <decision-id | collapse-id>... [--json]
+       tenxbrain dedupe classes [--source <id>] [--exa [--dry-run]] [--json]
+       tenxbrain dedupe sample --class <class> [--n 100] [--seed <n>] [--source <id>] [--exa [--dry-run]] [--json]
+       tenxbrain dedupe sample --class <class> --since <7d> [--n 20] [--seed <n>] [--json]
+       tenxbrain dedupe auto [--apply] [--source <id>] [--json]
+       tenxbrain dedupe auto --off <class> | --on <class> [--json]
 
 List groups of person and company pages that are likely the same person or company, with the evidence
 (shared keys by type, never their values) and a class: clean, likely, weak, thin or conflict.
@@ -90,7 +90,7 @@ link-contacts       count how the contact pages of a Google Contacts source woul
                     the contacts each sync changes linked (sets google_contacts.identity_links on)
   --unlink          remove every link the source made and stop linking (sets google_contacts.identity_links off)
                     a contact whose email or phone matches two or more people, or one person whose page has another
-                    name, stays unlinked and waits for you in gbrain sync status; nothing matches by name alone; gbrain dedupe reject on a contact and person pair
+                    name, stays unlinked and waits for you in tenxbrain sync status; nothing matches by name alone; tenxbrain dedupe reject on a contact and person pair
                     removes its link for good; --json without --apply also lists each waiting contact with its
                     candidates and what matched (email or phone, never the value)
 decide              record your choice for each waiting contact of a Google Contacts source, from a JSON file of
@@ -102,7 +102,7 @@ decide              record your choice for each waiting contact of a Google Cont
   --source <id>     the Google Contacts source (required)
   --file <path>     the choices file (required)
   --dry-run         print what each line would do; changes nothing
-undo <id>...        remove the decisions with these ids (gbrain dedupe decide prints them): a link is unlinked, and a
+undo <id>...        remove the decisions with these ids (tenxbrain dedupe decide prints them): a link is unlinked, and a
                     rejected or ignored contact waits for you again; a collapse id takes the collapse back (the page
                     loses its merged_into and the kept page the aliases the collapse added)
 classes             count the pairs of person pages by class and by what would happen to them, from the evidence:
@@ -126,18 +126,18 @@ auto                list the pairs of person pages joined automatically, in the 
                     non-person page, names that disagree unless one is a handle, transliteration or recorded former name, a contradiction, a page in two such
                     pairs (in any source), or a page already in an identity group is set aside; changes nothing
   --apply           do it: one "same" decision per C2 pair (decided_by dedupe:auto:<class>) and one write per
-                    collapse, each printed with the gbrain dedupe undo command that takes it back (a later --apply
-                    can do it again) and the gbrain dedupe reject command that keeps a wrong pair apart for good
+                    collapse, each printed with the tenxbrain dedupe undo command that takes it back (a later --apply
+                    can do it again) and the tenxbrain dedupe reject command that keeps a wrong pair apart for good
   --off <class>     stop the class and take back everything it did
   --on <class>      do the class again from the next --apply
 
 Companies link automatically: each sync links the cross-source company groups its changed pages belong to when
 they are clean, share a LinkedIn company page or their own site's domain, and name no different countries
-(identity rows established_by dedupe:auto, in the database only). gbrain dedupe reject undoes one.
-People are linked automatically only by gbrain dedupe auto --apply, and contact pages by exactly the same email or
+(identity rows established_by dedupe:auto, in the database only). tenxbrain dedupe reject undoes one.
+People are linked automatically only by tenxbrain dedupe auto --apply, and contact pages by exactly the same email or
 phone (Apple Contacts, and Google Contacts by default; link-contacts --unlink turns Google Contacts linking off).
 
-Decisions are kept in .gbrain/identity/ in the brain's repository (committed through gbrain git commit-push),
+Decisions are kept in .tenxbrain/identity/ in the brain's repository (committed through tenxbrain git commit-push),
 or in the database on a brain with no repository. Nothing renames or deletes a page; only auto collapses one.
 `;
 
@@ -175,7 +175,7 @@ export async function scan(engine: BrainEngine, opts: { kind?: DuplicateKind; so
   return { result, read, kindOf, pages };
 }
 
-/** Whether `gbrain dedupe confirm <id>` takes this group; every current group takes reject. */
+/** Whether `tenxbrain dedupe confirm <id>` takes this group; every current group takes reject. */
 export const confirmable = (g: DuplicateGroup) => g.kind === 'cross_source' && CONFIRMABLE.has(g.class) && !sharesSource(g);
 
 export async function runDedupe(engine: BrainEngine, args: string[]): Promise<void> {
@@ -198,14 +198,14 @@ export async function runDedupe(engine: BrainEngine, args: string[]): Promise<vo
     if (a === '--json') { json = true; continue; }
     if (a === '--kind' || a === '--source') {
       const v = args[++i];
-      if (!v) { console.error(`gbrain dedupe: ${a} needs a value.\n\n${HELP}`); setCliExitVerdict(2); return; }
+      if (!v) { console.error(`tenxbrain dedupe: ${a} needs a value.\n\n${HELP}`); setCliExitVerdict(2); return; }
       if (a === '--source') { sourceId = v; continue; }
       const k = v.replace(/-/g, '_').replace(/^conflicts$/, 'conflict') as DuplicateKind;
-      if (!DUPLICATE_KINDS.includes(k)) { console.error(`gbrain dedupe: unknown --kind ${v}; use cross-source, in-source, conflict or thin.`); setCliExitVerdict(2); return; }
+      if (!DUPLICATE_KINDS.includes(k)) { console.error(`tenxbrain dedupe: unknown --kind ${v}; use cross-source, in-source, conflict or thin.`); setCliExitVerdict(2); return; }
       kind = k;
       continue;
     }
-    console.error(`gbrain dedupe: unknown argument ${a}.\n\n${HELP}`);
+    console.error(`tenxbrain dedupe: unknown argument ${a}.\n\n${HELP}`);
     setCliExitVerdict(2);
     return;
   }
@@ -231,11 +231,11 @@ function parseFlags(cmd: string, args: string[], allowed: Set<string>): Flags | 
     if (a === '--clean' && allowed.has(a)) { f.clean = true; continue; }
     if ((a === '--expect' || a === '--join') && allowed.has(a)) {
       const v = args[++i];
-      if (!v) { console.error(`gbrain dedupe ${cmd}: ${a} needs a value.\n\n${HELP}`); setCliExitVerdict(2); return null; }
+      if (!v) { console.error(`tenxbrain dedupe ${cmd}: ${a} needs a value.\n\n${HELP}`); setCliExitVerdict(2); return null; }
       if (a === '--expect') f.expect = v; else f.join = validateEntityId(v);
       continue;
     }
-    if (a.startsWith('-')) { console.error(`gbrain dedupe ${cmd}: unknown argument ${a}.\n\n${HELP}`); setCliExitVerdict(2); return null; }
+    if (a.startsWith('-')) { console.error(`tenxbrain dedupe ${cmd}: unknown argument ${a}.\n\n${HELP}`); setCliExitVerdict(2); return null; }
     f.ids.push(a);
   }
   return f;
@@ -316,7 +316,7 @@ async function confirmList(engine: BrainEngine, s: Scan, json: boolean): Promise
     }, null, 2));
     return;
   }
-  console.log(`${rows.length} group(s) you can confirm (${bulk.size} clean company group(s), covered by gbrain dedupe confirm --clean; person groups are confirmed one at a time). Nothing was changed.`);
+  console.log(`${rows.length} group(s) you can confirm (${bulk.size} clean company group(s), covered by tenxbrain dedupe confirm --clean; person groups are confirmed one at a time). Nothing was changed.`);
   for (const { g, fields, identities } of rows) {
     const how = bulk.has(g.id) ? 'clean' : contactOnly(g) ? 'contact keys only: confirm on its own' : confirmAlone(s, g) ? `${g.class} person, shares an id: confirm on its own` : g.class;
     console.log(`\n${g.id}  ${how}`);
@@ -328,27 +328,27 @@ async function confirmList(engine: BrainEngine, s: Scan, json: boolean): Promise
 }
 
 function notConfirmable(g: DuplicateGroup, reason: string, why: string): OperationError {
-  return opError('dedupe_group_not_confirmable', `gbrain dedupe confirm: ${g.id} (${g.kind}, ${g.class}) ${why}; nothing was written.`,
-    'Run gbrain dedupe confirm to see the groups you can confirm and how.', { reason,
-      fix: { argv: ['gbrain', 'dedupe', 'confirm'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Prints the confirm list with a hint line per entry; changes nothing.' } });
+  return opError('dedupe_group_not_confirmable', `tenxbrain dedupe confirm: ${g.id} (${g.kind}, ${g.class}) ${why}; nothing was written.`,
+    'Run tenxbrain dedupe confirm to see the groups you can confirm and how.', { reason,
+      fix: { argv: ['tenxbrain', 'dedupe', 'confirm'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Prints the confirm list with a hint line per entry; changes nothing.' } });
 }
 
 function unknownGroup(id: string): OperationError {
-  return opError('dedupe_group_unknown', `gbrain dedupe: no current group or recorded decision has the id ${id}; nothing was written.`,
-    'Read the current groups with gbrain dedupe --preview and use an id it prints.',
-    { fix: { argv: ['gbrain', 'dedupe', '--preview'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the current groups and their ids; changes nothing.' } });
+  return opError('dedupe_group_unknown', `tenxbrain dedupe: no current group or recorded decision has the id ${id}; nothing was written.`,
+    'Read the current groups with tenxbrain dedupe --preview and use an id it prints.',
+    { fix: { argv: ['tenxbrain', 'dedupe', '--preview'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the current groups and their ids; changes nothing.' } });
 }
 
 function storedText(r: RecordResult): string {
   if (r.store === 'database') return 'Recorded in the database (this brain has no repository).';
   const commit = r.receipt?.commit ? `commit ${r.receipt.commit.slice(0, 12)}` : 'git';
-  return `Recorded in ${r.home!.sourceId}:.gbrain/identity/ (${commit}, ${r.receipt?.outcome}).${r.receipt?.note ? ' ' + r.receipt.note : ''}`;
+  return `Recorded in ${r.home!.sourceId}:.tenxbrain/identity/ (${commit}, ${r.receipt?.outcome}).${r.receipt?.note ? ' ' + r.receipt.note : ''}`;
 }
 
 async function runConfirm(engine: BrainEngine, args: string[]): Promise<void> {
   const f = parseFlags('confirm', args, new Set(['--clean', '--expect', '--join']));
   if (!f) return;
-  if (f.clean && f.ids.length) { console.error('gbrain dedupe confirm: --clean takes no group ids.'); setCliExitVerdict(2); return; }
+  if (f.clean && f.ids.length) { console.error('tenxbrain dedupe confirm: --clean takes no group ids.'); setCliExitVerdict(2); return; }
   const s = await scan(engine);
   const { result, read } = s;
   if (!f.clean && !f.ids.length) return confirmList(engine, s, f.json);
@@ -363,13 +363,13 @@ async function runConfirm(engine: BrainEngine, args: string[]): Promise<void> {
       if (f.json) { console.log(JSON.stringify({ preview_hash: hash, groups: chosen.map(g => ({ id: g.id, members: g.members })) }, null, 2)); return; }
       console.log(`${chosen.length} clean company group(s) a bulk confirm covers (hash ${hash}). Person groups are confirmed one at a time. Nothing was changed.`);
       for (const g of chosen) console.log(`  ${g.id}  ${g.members.map(memberText).join(', ')}`);
-      if (chosen.length) console.log(`\nConfirm exactly these with: gbrain dedupe confirm --clean --expect ${hash}`);
+      if (chosen.length) console.log(`\nConfirm exactly these with: tenxbrain dedupe confirm --clean --expect ${hash}`);
       return;
     }
     if (f.expect !== hash) {
-      throw opError('preview_changed', `gbrain dedupe confirm --clean: the clean groups changed since the preview you read (hash ${f.expect}, now ${hash}); nothing was written.`,
-        'Read the list again with gbrain dedupe confirm --clean and confirm with the hash it prints.',
-        { fix: { argv: ['gbrain', 'dedupe', 'confirm', '--clean'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Prints the current clean groups and their hash; changes nothing.' } });
+      throw opError('preview_changed', `tenxbrain dedupe confirm --clean: the clean groups changed since the preview you read (hash ${f.expect}, now ${hash}); nothing was written.`,
+        'Read the list again with tenxbrain dedupe confirm --clean and confirm with the hash it prints.',
+        { fix: { argv: ['tenxbrain', 'dedupe', 'confirm', '--clean'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Prints the current clean groups and their hash; changes nothing.' } });
     }
   } else {
     chosen = [];
@@ -382,7 +382,7 @@ async function runConfirm(engine: BrainEngine, args: string[]): Promise<void> {
       if (g.class === 'conflict') throw notConfirmable(g, 'conflict', 'is a conflict: an account or registry id disagrees, so it is never confirmed');
       if (g.kind === 'thin') throw notConfirmable(g, 'thin', 'is a thin page beside a fuller page; it is collapsed, not confirmed');
       if (g.kind !== 'cross_source') throw notConfirmable(g, 'in_source', 'has its pages in one source; same-source duplicates are collapsed, not linked');
-      if (sharesSource(g)) throw notConfirmable(g, 'same_source_members', 'holds two pages of one source; collapse them if they are one page, or record them as different with gbrain dedupe reject <their in_source group id> if they are not, then confirm the group the next preview shows');
+      if (sharesSource(g)) throw notConfirmable(g, 'same_source_members', 'holds two pages of one source; collapse them if they are one page, or record them as different with tenxbrain dedupe reject <their in_source group id> if they are not, then confirm the group the next preview shows');
       if (!CONFIRMABLE.has(g.class)) throw notConfirmable(g, 'conflict', 'is not a confirmable class');
       if (contactOnly(g) && f.ids.length > 1) throw notConfirmable(g, 'contact_key_only_batch', 'shares only contact or handle keys, so it is confirmed on its own, after reading its hint line');
       if (confirmAlone(s, g) && f.ids.length > 1) throw notConfirmable(g, 'person_id_batch', 'is a person group that shares an account or registry id, so it is confirmed on its own, after reading its hint line');
@@ -395,10 +395,10 @@ async function runConfirm(engine: BrainEngine, args: string[]): Promise<void> {
       if (held.length && !(held.length === 1 && held[0] === f.join)) {
         const member = g.members.find(m => inIdentity.has(memberText(m)))!;
         throw opError('identity_member_in_other_group',
-          `gbrain dedupe confirm: ${memberText(member)} of ${g.id} is already in identity group ${held.join(', ')}; nothing was written.`,
-          held.length === 1 ? `Add the other pages to that group with gbrain dedupe confirm ${g.id} --join ${held[0]}, or remove the page from it first.`
+          `tenxbrain dedupe confirm: ${memberText(member)} of ${g.id} is already in identity group ${held.join(', ')}; nothing was written.`,
+          held.length === 1 ? `Add the other pages to that group with tenxbrain dedupe confirm ${g.id} --join ${held[0]}, or remove the page from it first.`
             : 'The pages sit in several identity groups; remove them from the groups you do not want first.',
-          { fix: { argv: ['gbrain', 'entity-identity-list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists identity groups and their members; changes nothing.' } });
+          { fix: { argv: ['tenxbrain', 'entity-identity-list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists identity groups and their members; changes nothing.' } });
       }
     }
     if (f.join && chosen.length) {
@@ -431,13 +431,13 @@ async function runConfirm(engine: BrainEngine, args: string[]): Promise<void> {
   }
   for (const d of decisions) console.log(`Confirmed ${d.group_id} as one: ${d.members.map(memberText).join(', ')} (identity ${d.entity_id}, canonical ${memberText(canonicalFor(d))}).`);
   console.log(storedText(r));
-  if (pending.length) console.log(`${pending.length} member page(s) are not linked yet (page missing or in another group); gbrain doctor lists them.`);
+  if (pending.length) console.log(`${pending.length} member page(s) are not linked yet (page missing or in another group); tenxbrain doctor lists them.`);
 }
 
 async function runReject(engine: BrainEngine, args: string[]): Promise<void> {
   const f = parseFlags('reject', args, new Set());
   if (!f) return;
-  if (!f.ids.length) { console.error(`gbrain dedupe reject: name at least one group id.\n\n${HELP}`); setCliExitVerdict(2); return; }
+  if (!f.ids.length) { console.error(`tenxbrain dedupe reject: name at least one group id.\n\n${HELP}`); setCliExitVerdict(2); return; }
   const { result, read } = await scan(engine);
   const same = read.decisions.filter(d => d.verdict === 'same');
   const decisions: DecisionInput[] = [];
@@ -472,12 +472,12 @@ async function runReject(engine: BrainEngine, args: string[]): Promise<void> {
     const member = other.members.find(m => keys.has(memberText(m)))!;
     const both = [...new Set([...f.ids, other.entity_id!])];
     throw opError('identity_member_in_other_group',
-      `gbrain dedupe reject: ${memberText(member)} of ${d.group_id} is in the group you confirmed as one person (${other.entity_id}); nothing was written.`,
-      `To undo that confirm too, reject them together: gbrain dedupe reject ${both.join(' ')}.`,
-      { fix: { ask_user: true, argv: ['gbrain', 'dedupe', 'reject', ...both], consent: [], actor: 'user', requires_exclusive: false,
+      `tenxbrain dedupe reject: ${memberText(member)} of ${d.group_id} is in the group you confirmed as one person (${other.entity_id}); nothing was written.`,
+      `To undo that confirm too, reject them together: tenxbrain dedupe reject ${both.join(' ')}.`,
+      { fix: { ask_user: true, argv: ['tenxbrain', 'dedupe', 'reject', ...both], consent: [], actor: 'user', requires_exclusive: false,
         why: 'Records the groups as different people or companies in one command and removes the confirmed links.',
         user_message: `${memberText(member)} is in the group you confirmed as one person (${other.entity_id}). Should I undo that confirm as well?`,
-        verify: { argv: ['gbrain', 'doctor', '--only', 'entity_duplicates', '--json'] } } });
+        verify: { argv: ['tenxbrain', 'doctor', '--only', 'entity_duplicates', '--json'] } } });
   }
   const r = await recordDecisions(engine, decisions, `dedupe: record ${decisions.length} group(s) as different people or companies`);
   const uncollapsed: CollapseOutcome[] = [];
@@ -498,9 +498,9 @@ async function runReject(engine: BrainEngine, args: string[]): Promise<void> {
   if (uncollapsed.some(c => c.status !== 'undone')) setCliExitVerdict(1);
   const changed = sameSource.filter(s => s.status === 'changed');
   if (changed.length) {
-    throw opError('dedupe_page_changed', `gbrain dedupe reject: the decision is recorded, but ${changed.map(s => `${s.source_id}:${s.slug}`).join(', ')} changed while its distinct_from line was written, so it was not edited.`,
-      `Run the same command again (gbrain dedupe reject ${f.ids.join(' ')}); only the page edit is retried.`,
-      { fix: { argv: ['gbrain', 'dedupe', '--preview'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the current groups; changes nothing.' } });
+    throw opError('dedupe_page_changed', `tenxbrain dedupe reject: the decision is recorded, but ${changed.map(s => `${s.source_id}:${s.slug}`).join(', ')} changed while its distinct_from line was written, so it was not edited.`,
+      `Run the same command again (tenxbrain dedupe reject ${f.ids.join(' ')}); only the page edit is retried.`,
+      { fix: { argv: ['tenxbrain', 'dedupe', '--preview'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the current groups; changes nothing.' } });
   }
 }
 
@@ -525,9 +525,9 @@ async function runLinkContacts(engine: BrainEngine, args: string[]): Promise<voi
     else if (a === '--apply') apply = true;
     else if (a === '--unlink') unlink = true;
     else if (a === '--source' && args[i + 1]) sourceId = args[++i];
-    else { console.error(`gbrain dedupe link-contacts: unknown argument ${a}.\n\n${HELP}`); setCliExitVerdict(2); return; }
+    else { console.error(`tenxbrain dedupe link-contacts: unknown argument ${a}.\n\n${HELP}`); setCliExitVerdict(2); return; }
   }
-  if (!sourceId || (apply && unlink)) { console.error(`gbrain dedupe link-contacts: pass --source <id>, with at most one of --apply and --unlink.\n\n${HELP}`); setCliExitVerdict(2); return; }
+  if (!sourceId || (apply && unlink)) { console.error(`tenxbrain dedupe link-contacts: pass --source <id>, with at most one of --apply and --unlink.\n\n${HELP}`); setCliExitVerdict(2); return; }
   await assertGoogleSource(engine, 'link-contacts', sourceId);
   if (unlink) {
     const unlinked = await withRefreshingLock(engine, syncLockId(sourceId), async (signal) => {
@@ -551,15 +551,15 @@ async function runLinkContacts(engine: BrainEngine, args: string[]): Promise<voi
     `${counts.contacts} contact page(s) in ${sourceId}${apply ? '' : ' (dry run: nothing was written)'}:`,
     `  ${counts.linked} ${would}linked to the one person page with exactly the same email or phone`,
     `  ${counts.already_linked} already linked`,
-    `  ${counts.waiting} match two or more people and wait for you (gbrain sync status --source ${sourceId})`,
+    `  ${counts.waiting} match two or more people and wait for you (tenxbrain sync status --source ${sourceId})`,
     `  ${counts.name_disagrees} match one person whose page has another name and wait for you`,
     `  ${counts.no_match} match no person page`,
     `  ${counts.rejected} match only people you recorded as different people`,
     `  ${counts.ignored} marked as not a person`,
     `  ${counts.other_writer} sit in an identity group another writer made and are left as they are`,
     `  ${counts.unlinked} earlier link(s) ${would}removed`,
-    apply ? `Set ${IDENTITY_LINKS_CONFIG_KEY} on: each sync links the contacts it changes. Undo one link with gbrain dedupe reject, all of them with --unlink.`
-      : `Link them with gbrain dedupe link-contacts --source ${sourceId} --apply.`,
+    apply ? `Set ${IDENTITY_LINKS_CONFIG_KEY} on: each sync links the contacts it changes. Undo one link with tenxbrain dedupe reject, all of them with --unlink.`
+      : `Link them with tenxbrain dedupe link-contacts --source ${sourceId} --apply.`,
   ].join('\n'));
 }
 
@@ -567,14 +567,14 @@ async function assertGoogleSource(engine: BrainEngine, cmd: string, sourceId: st
   const source = (await engine.listAllSources()).find(s => s.id === sourceId);
   if (!source) {
     const archived = (await engine.listAllSources({ includeArchived: true })).some(s => s.id === sourceId);
-    throw opError('unknown_source', `gbrain dedupe ${cmd}: source ${sourceId} is ${archived ? 'archived' : 'not registered'}; nothing was written.`,
+    throw opError('unknown_source', `tenxbrain dedupe ${cmd}: source ${sourceId} is ${archived ? 'archived' : 'not registered'}; nothing was written.`,
       'Pass the id of an active Google Contacts source.',
-      { fix: { argv: ['gbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the source ids, read-only.' } });
+      { fix: { argv: ['tenxbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the source ids, read-only.' } });
   }
   if (parseSourceConfig(source.config).kind !== 'google') {
-    throw opError('invalid_source', `gbrain dedupe ${cmd}: source ${sourceId} is not a Google source, so it has no Google Contacts pages; nothing was written.`,
+    throw opError('invalid_source', `tenxbrain dedupe ${cmd}: source ${sourceId} is not a Google source, so it has no Google Contacts pages; nothing was written.`,
       'Pass the id of a Google source that syncs contacts. Apple Contacts sources link their contact pages on every sync already.',
-      { fix: { argv: ['gbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the sources and their kinds, read-only.' } });
+      { fix: { argv: ['tenxbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the sources and their kinds, read-only.' } });
   }
 }
 
@@ -586,17 +586,17 @@ async function runDecide(engine: BrainEngine, args: string[]): Promise<void> {
     else if (a === '--dry-run') dryRun = true;
     else if (a === '--source' && args[i + 1]) sourceId = args[++i];
     else if (a === '--file' && args[i + 1]) file = args[++i];
-    else { console.error(`gbrain dedupe decide: unknown argument ${a}.\n\n${HELP}`); setCliExitVerdict(2); return; }
+    else { console.error(`tenxbrain dedupe decide: unknown argument ${a}.\n\n${HELP}`); setCliExitVerdict(2); return; }
   }
-  if (!sourceId || !file) { console.error(`gbrain dedupe decide: pass --source <id> and --file <choices.json>.\n\n${HELP}`); setCliExitVerdict(2); return; }
+  if (!sourceId || !file) { console.error(`tenxbrain dedupe decide: pass --source <id> and --file <choices.json>.\n\n${HELP}`); setCliExitVerdict(2); return; }
   await assertGoogleSource(engine, 'decide', sourceId);
   let choices: unknown;
   try { choices = JSON.parse(readFileSync(file, 'utf8')); } catch (e) {
-    throw opError('invalid_params', `gbrain dedupe decide: ${file} is not a readable JSON file (${e instanceof Error ? e.message : String(e)}); nothing was written.`,
+    throw opError('invalid_params', `tenxbrain dedupe decide: ${file} is not a readable JSON file (${e instanceof Error ? e.message : String(e)}); nothing was written.`,
       'Write the choices as a JSON array of {"contact_slug", "action", "candidate"} lines.');
   }
   if (!Array.isArray(choices)) {
-    throw opError('invalid_params', `gbrain dedupe decide: ${file} holds no JSON array; nothing was written.`, 'Write the choices as a JSON array of {"contact_slug", "action", "candidate"} lines.');
+    throw opError('invalid_params', `tenxbrain dedupe decide: ${file} holds no JSON array; nothing was written.`, 'Write the choices as a JSON array of {"contact_slug", "action", "candidate"} lines.');
   }
   const r = await decideContacts(engine, sourceId, choices, { dryRun });
   if (r.refused) setCliExitVerdict(1);
@@ -619,7 +619,7 @@ async function runDecide(engine: BrainEngine, args: string[]): Promise<void> {
 async function runUndo(engine: BrainEngine, args: string[]): Promise<void> {
   const f = parseFlags('undo', args, new Set());
   if (!f) return;
-  if (!f.ids.length) { console.error(`gbrain dedupe undo: pass the decision ids to remove.\n\n${HELP}`); setCliExitVerdict(2); return; }
+  if (!f.ids.length) { console.error(`tenxbrain dedupe undo: pass the decision ids to remove.\n\n${HELP}`); setCliExitVerdict(2); return; }
   const collapsed = new Map((await listCollapses(engine)).map(c => [c.collapse, c]));
   const ids = f.ids.filter(id => !collapsed.has(id));
   const undone: CollapseOutcome[] = [];
@@ -645,7 +645,7 @@ async function runUndo(engine: BrainEngine, args: string[]): Promise<void> {
   for (const c of undone) console.log(collapseText(c));
   console.log(`Removed ${r.removed.length} decision(s): ${r.removed.join(', ')}.`);
   console.log(r.store === 'database' ? 'Removed from the database (this brain has no repository).'
-    : r.receipt ? `Removed from ${r.home!.sourceId}:.gbrain/identity/ (commit ${r.receipt.commit?.slice(0, 12) ?? 'none'}, ${r.receipt.outcome}).${r.receipt.note ? ' ' + r.receipt.note : ''}`
+    : r.receipt ? `Removed from ${r.home!.sourceId}:.tenxbrain/identity/ (commit ${r.receipt.commit?.slice(0, 12) ?? 'none'}, ${r.receipt.outcome}).${r.receipt.note ? ' ' + r.receipt.note : ''}`
       : 'Removed from the database; none of them was in git.');
 }
 
@@ -689,10 +689,10 @@ async function runReconcile(engine: BrainEngine, args: string[]): Promise<void> 
     : `Companies that share an id: linked ${auto.linked} group(s), unlinked ${auto.unlinked}${auto.skipped ? `, ${auto.skipped} changed while they were linked and wait for the next sync` : ''}.`);
 }
 
-/** gbrain dedupe classes and gbrain dedupe sample (GST-3609): read-only counts and labelling samples of candidate person pairs. */
+/** tenxbrain dedupe classes and tenxbrain dedupe sample (GST-3609): read-only counts and labelling samples of candidate person pairs. */
 async function runClasses(engine: BrainEngine, cmd: 'classes' | 'sample', args: string[]): Promise<void> {
   let json = false, exa = false, dryRun = false, sourceId: string | undefined, cls: string | undefined, n: number | undefined, seed = 1, since: number | undefined;
-  const usage = (why: string) => { console.error(`gbrain dedupe ${cmd}: ${why}.\n\n${HELP}`); setCliExitVerdict(2); };
+  const usage = (why: string) => { console.error(`tenxbrain dedupe ${cmd}: ${why}.\n\n${HELP}`); setCliExitVerdict(2); };
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
     if (a === '--json') { json = true; continue; }
@@ -724,8 +724,8 @@ async function runClasses(engine: BrainEngine, cmd: 'classes' | 'sample', args: 
     const read = await engine.listIdentityDecisions();
     const live = autoClass === 'C7'
       ? (await collapsesSince(engine, from)).map(c => ({ decision: c.collapse, members: [{ source_id: c.source_id, slug: c.retired }, { source_id: c.source_id, slug: c.canonical }],
-        decided_at: c.at, reject: `gbrain dedupe reject ${c.collapse}` }))
-      : autoLinksSince(read, from, autoClass).map(d => ({ decision: d.decision_id, members: d.members, entity_id: d.entity_id, decided_at: d.decided_at, reject: `gbrain dedupe reject ${d.entity_id}` }));
+        decided_at: c.at, reject: `tenxbrain dedupe reject ${c.collapse}` }))
+      : autoLinksSince(read, from, autoClass).map(d => ({ decision: d.decision_id, members: d.members, entity_id: d.entity_id, decided_at: d.decided_at, reject: `tenxbrain dedupe reject ${d.entity_id}` }));
     const corrected = correctionsSince(read, from, autoClass).map(d => ({ decision: d.decision_id, members: d.members, decided_at: d.decided_at, corrected: true as const }));
     const recent = [...live, ...corrected].sort((a, b) => (a.decision < b.decision ? -1 : a.decision > b.decision ? 1 : 0));
     const links = seededPick(recent, n ?? 20, seed);
@@ -743,9 +743,9 @@ async function runClasses(engine: BrainEngine, cmd: 'classes' | 'sample', args: 
   if (exa) {
     const settings = await exaSettings(engine, process.env);
     if (!dryRun && (!settings.enabled || !settings.hasKey)) {
-      throw opError('dedupe_exa_off', `gbrain dedupe ${cmd} --exa: web search is off on this brain (${[!settings.hasKey ? 'EXA_API_KEY is not set' : '', !settings.enabled ? `${EXA_SWITCH_KEY} is not on` : ''].filter(Boolean).join(', ')}); nothing was sent.`,
-        `Count the queries and their cost first with gbrain dedupe ${cmd} --exa --dry-run, then set EXA_API_KEY and run gbrain config set ${EXA_SWITCH_KEY} on.`,
-        { fix: { argv: ['gbrain', 'dedupe', 'classes', '--exa', '--dry-run', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+      throw opError('dedupe_exa_off', `tenxbrain dedupe ${cmd} --exa: web search is off on this brain (${[!settings.hasKey ? 'EXA_API_KEY is not set' : '', !settings.enabled ? `${EXA_SWITCH_KEY} is not on` : ''].filter(Boolean).join(', ')}); nothing was sent.`,
+        `Count the queries and their cost first with tenxbrain dedupe ${cmd} --exa --dry-run, then set EXA_API_KEY and run tenxbrain config set ${EXA_SWITCH_KEY} on.`,
+        { fix: { argv: ['tenxbrain', 'dedupe', 'classes', '--exa', '--dry-run', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
           why: 'Counts the queries a web search would send and what they would cost; sends nothing.' } });
     }
     opts.exa = dryRun ? { mode: 'dry_run', settings } : { mode: 'live', settings, apiKey: process.env.EXA_API_KEY!.trim() };
@@ -768,7 +768,7 @@ async function runClasses(engine: BrainEngine, cmd: 'classes' | 'sample', args: 
 
 async function runAuto(engine: BrainEngine, args: string[]): Promise<void> {
   let json = false, apply = false, sourceId: string | undefined, off: string | undefined, on: string | undefined;
-  const usage = (why: string) => { console.error(`gbrain dedupe auto: ${why}.\n\n${HELP}`); setCliExitVerdict(2); };
+  const usage = (why: string) => { console.error(`tenxbrain dedupe auto: ${why}.\n\n${HELP}`); setCliExitVerdict(2); };
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
     if (a === '--json') { json = true; continue; }
@@ -785,15 +785,15 @@ async function runAuto(engine: BrainEngine, args: string[]): Promise<void> {
     if (on !== undefined) {
       await engine.setConfig(autoSwitchKey(cls), 'on');
       if (json) console.log(JSON.stringify({ class: cls, switch: 'on', removed: [] }, null, 2));
-      else console.log(`Automatic ${cls} links are on; gbrain dedupe auto --apply links the pairs that qualify.`);
+      else console.log(`Automatic ${cls} links are on; tenxbrain dedupe auto --apply links the pairs that qualify.`);
       return;
     }
     const { removed, left } = await switchAutoClassOff(engine, cls, loadConfig());
     if (left.length) setCliExitVerdict(1);
     if (json) console.log(JSON.stringify({ class: cls, switch: 'off', removed, ...(left.length ? { left } : {}) }, null, 2));
     else {
-      console.log(`Automatic ${cls} ${cls === 'C7' ? 'collapses' : 'links'} are off; removed ${removed.length}. gbrain dedupe auto --on ${cls} switches the class back on.`);
-      if (left.length) console.log(`${left.length} collapse(s) were not undone because a page changed since: ${left.join(', ')} (run gbrain dedupe undo <id> for each)`);
+      console.log(`Automatic ${cls} ${cls === 'C7' ? 'collapses' : 'links'} are off; removed ${removed.length}. tenxbrain dedupe auto --on ${cls} switches the class back on.`);
+      if (left.length) console.log(`${left.length} collapse(s) were not undone because a page changed since: ${left.join(', ')} (run tenxbrain dedupe undo <id> for each)`);
     }
     return;
   }
@@ -810,10 +810,10 @@ async function runAuto(engine: BrainEngine, args: string[]): Promise<void> {
   const linked = r ? r.linked.length : plan.links.length;
   const collapsed = r ? r.collapses.filter(c => c.status === 'collapsed').length : plan.collapses.length;
   console.log(`${apply ? 'Linked' : 'Would link'} ${linked} pair(s) of person pages and ${apply ? 'collapsed' : 'collapse'} ${collapsed} automatically (${switches}); ${plan.set_aside.length} set aside.`
-    + (apply ? '' : ' Nothing was changed; do it with gbrain dedupe auto --apply.'));
+    + (apply ? '' : ' Nothing was changed; do it with tenxbrain dedupe auto --apply.'));
   for (const l of plan.links) {
     const done = !r || r.linked.includes(l.decision);
-    console.log(`  ${l.decision}  ${l.members.map(memberText).join('  +  ')}  (${l.class}${r ? (done ? `; a wrong one for good: gbrain dedupe reject ${l.entity_id}; undo: gbrain dedupe undo ${l.decision}` : '; not linked: its pages were rejected, linked or switched off since the plan') : ''})`);
+    console.log(`  ${l.decision}  ${l.members.map(memberText).join('  +  ')}  (${l.class}${r ? (done ? `; a wrong one for good: tenxbrain dedupe reject ${l.entity_id}; undo: tenxbrain dedupe undo ${l.decision}` : '; not linked: its pages were rejected, linked or switched off since the plan') : ''})`);
   }
   for (const c of plan.collapses) {
     const out = r?.collapses.find(x => x.collapse === c.collapse);
@@ -827,9 +827,9 @@ function collapseText(c: CollapseOutcome): string {
   if (c.status === 'skipped') {
     return `  ${c.collapse} not written: ${c.reason === 'frontmatter_not_editable' ? 'a page\'s frontmatter cannot be edited line by line without touching other keys; edit it by hand' : 'a page changed since it was read; run the command again'}`;
   }
-  const where = c.store === 'git' ? `commit ${c.commit?.slice(0, 12) ?? 'none'}${c.outcome ? `, ${c.outcome}` : ''}${c.note ? `. ${c.note}` : ''}` : 'through the page door; each page keeps its earlier version (gbrain revert)';
+  const where = c.store === 'git' ? `commit ${c.commit?.slice(0, 12) ?? 'none'}${c.outcome ? `, ${c.outcome}` : ''}${c.note ? `. ${c.note}` : ''}` : 'through the page door; each page keeps its earlier version (tenxbrain revert)';
   return c.status === 'undone' ? `  undid collapse ${c.collapse} (${where})`
-    : `  collapsed ${c.collapse} (${where}); a wrong one for good: gbrain dedupe reject ${c.collapse}; undo: gbrain dedupe undo ${c.collapse}`;
+    : `  collapsed ${c.collapse} (${where}); a wrong one for good: tenxbrain dedupe reject ${c.collapse}; undo: tenxbrain dedupe undo ${c.collapse}`;
 }
 
 function classesText(r: ClassesReport): string {

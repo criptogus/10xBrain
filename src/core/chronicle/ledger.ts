@@ -96,7 +96,7 @@ export async function chronicleDailyRemaining(engine: BrainEngine, limit: number
 export async function reserveChronicleSlot(engine: BrainEngine, limit: number,
   key: { sourceId: string; pageId: number; contentHash: string }): Promise<boolean> {
   return engine.transaction(async (tx) => {
-    await tx.executeRaw("SELECT pg_advisory_xact_lock(hashtext('gbrain:chronicle:daily_reservation'))");
+    await tx.executeRaw("SELECT pg_advisory_xact_lock(hashtext('tenxbrain:chronicle:daily_reservation'))");
     const [row] = await tx.executeRaw<{ n: number | string }>(
       "SELECT count(*) AS n FROM chronicle_judge_reservations WHERE reserved_at > now() - interval '24 hours'");
     if (Number(row?.n ?? 0) >= limit) return false;

@@ -51,14 +51,14 @@ afterEach(() => {
   }
 });
 
-describe('read-only GBRAIN_SKILLS_DIR detection', () => {
+describe('read-only TENX_SKILLS_DIR detection', () => {
   test('honors an explicit trigger-only catalog over cwd fallback', () => {
     const explicit = scratch('explicit-skills-');
     writeTriggerOnlySkillsDir(explicit);
     const host = scratch('host-with-skills-');
     writeResolverSkillsDir(join(host, 'skills'));
 
-    const found = autoDetectSkillsDirReadOnly(host, { GBRAIN_SKILLS_DIR: explicit });
+    const found = autoDetectSkillsDirReadOnly(host, { TENX_SKILLS_DIR: explicit });
 
     expect(found.dir).toBe(explicit);
     expect(found.source).toBe('env_explicit');
@@ -69,7 +69,7 @@ describe('read-only GBRAIN_SKILLS_DIR detection', () => {
     const host = scratch('host-with-skills-');
     writeResolverSkillsDir(join(host, 'skills'));
 
-    const found = autoDetectSkillsDirReadOnly(host, { GBRAIN_SKILLS_DIR: invalid });
+    const found = autoDetectSkillsDirReadOnly(host, { TENX_SKILLS_DIR: invalid });
 
     expect(found.dir).toBeNull();
     expect(found.source).toBe('env_explicit');
@@ -82,7 +82,7 @@ describe('read-only GBRAIN_SKILLS_DIR detection', () => {
     const res = spawnSync('bun', [CLI, 'check-resolvable', '--json'], {
       cwd: REPO_ROOT,
       encoding: 'utf-8',
-      env: { ...process.env, GBRAIN_SKILLS_DIR: explicit },
+      env: { ...process.env, TENX_SKILLS_DIR: explicit },
       maxBuffer: 10 * 1024 * 1024,
     });
 
@@ -98,7 +98,7 @@ describe('read-only GBRAIN_SKILLS_DIR detection', () => {
     const res = spawnSync('bun', [CLI, 'check-resolvable', '--json'], {
       cwd: REPO_ROOT,
       encoding: 'utf-8',
-      env: { ...process.env, GBRAIN_SKILLS_DIR: invalid },
+      env: { ...process.env, TENX_SKILLS_DIR: invalid },
       maxBuffer: 10 * 1024 * 1024,
     });
 

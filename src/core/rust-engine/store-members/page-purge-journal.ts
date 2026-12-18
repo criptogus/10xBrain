@@ -1,7 +1,7 @@
 /**
  * The journal statements of a page purge's sweep and intent redaction (BrainEngine listRequestsForSlugs, readJournalCeiling,
  * sweepJournalChunk, readEffectBytes, redactWriteRequestRow and releaseTerminalBytes; SQL in
- * engine-sql/page-purge-journal.ts), served from the store's request, effect and counter records (gbrain-store
+ * engine-sql/page-purge-journal.ts), served from the store's request, effect and counter records (tenxbrain-store
  * `persistence/journal_redaction.rs`; rust/docs/store/persistence.md, "The page purge's journal statements").
  *
  * Each member sends the arguments of its BrainEngine member; the store call keeps its own name (snake case in the store).

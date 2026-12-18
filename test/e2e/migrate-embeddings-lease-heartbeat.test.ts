@@ -82,11 +82,11 @@ describe.skipIf(skip)('migration lease transactions (#6587)', () => {
     try {
       await expect(withMigrationLeaseTransaction(engine, owned(lock), async tx => {
         await tx.executeRaw(`INSERT INTO config(key,value) VALUES('w17.6587.marker','written') ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value`);
-        await engine.executeRaw(`UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1`, [lock.id]);
+        await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1`, [lock.id]);
       })).rejects.toThrow('Migration lease lost');
       expect(await engine.executeRaw(`SELECT value FROM config WHERE key=$1`, ['w17.6587.marker'])).toEqual([]);
     } finally {
-      await engine.executeRaw(`DELETE FROM gbrain_cycle_locks WHERE id=$1`, [lock.id]);
+      await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks WHERE id=$1`, [lock.id]);
     }
   }, 30_000);
 
@@ -149,7 +149,7 @@ describe.skipIf(skip)('migration lease transactions (#6587)', () => {
           if (stolen || !(await readMigrationState(engine)).state?.companion_vectors_invalidated) return;
           await engine.transaction(async t => {
             await t.executeRaw("SET LOCAL lock_timeout = '1500ms'");
-            await t.executeRaw(`UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1`, [lock.id]);
+            await t.executeRaw(`UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1`, [lock.id]);
           });
           stolen = true;
         };
@@ -162,7 +162,7 @@ describe.skipIf(skip)('migration lease transactions (#6587)', () => {
         expect(result).toEqual({ status: 'failed', reason: expect.stringContaining('Migration lease lost') });
         expect(persisted).toEqual([]);
       } finally {
-        await engine.executeRaw(`DELETE FROM gbrain_cycle_locks WHERE id=$1`, [lock.id]);
+        await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks WHERE id=$1`, [lock.id]);
         await restore();
       }
     }, 60_000);

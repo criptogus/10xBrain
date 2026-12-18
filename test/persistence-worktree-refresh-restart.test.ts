@@ -1,5 +1,5 @@
 /**
- * F0 `gbrain sources refresh`, spec test 1.8.2 (O-ENG-9, "restart converges").
+ * F0 `tenxbrain sources refresh`, spec test 1.8.2 (O-ENG-9, "restart converges").
  *
  * Protects: a process killed after `git merge --ff-only` and before the merged
  * bookkeeping commits leaves the worktree fenced; the next owner start moves
@@ -23,7 +23,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { disposePersistenceConsumer, waitForWrite } from '../src/core/persistence/service.ts';
 import { getWriteRequestById } from '../src/core/persistence/journal.ts';
@@ -37,19 +37,19 @@ import { withEnv } from './helpers/with-env.ts';
 import { git, page, setupRefreshFixture, type RefreshFixture } from './helpers/worktree-refresh-fixture.ts';
 
 const backends = testBackends();
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-refresh-restart-'));
-const cases: Array<{ engine: BrainEngine; database: GBrainConfig; close: () => Promise<void> }> = [];
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-refresh-restart-'));
+const cases: Array<{ engine: BrainEngine; database: TenxBrainConfig; close: () => Promise<void> }> = [];
 
 beforeAll(async () => {
   if (backends.includes('pglite')) {
-    const database = { engine: 'pglite', database_path: join(dir, 'brain.pglite') } as GBrainConfig;
+    const database = { engine: 'pglite', database_path: join(dir, 'brain.pglite') } as TenxBrainConfig;
     const engine = new PGLiteEngine();
     await engine.connect(database); await engine.initSchema();
     cases.push({ engine, database, close: () => engine.disconnect() });
   }
   if (backends.includes('postgres')) {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
-    cases.push({ engine: pg.engine, database: { engine: 'postgres', database_url: pg.databaseUrl } as GBrainConfig, close: pg.close });
+    cases.push({ engine: pg.engine, database: { engine: 'postgres', database_url: pg.databaseUrl } as TenxBrainConfig, close: pg.close });
   }
 }, 120_000);
 afterAll(async () => {
@@ -59,7 +59,7 @@ afterAll(async () => {
 
 function child(env: Record<string, string>, payload: Record<string, unknown>): { status: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string } {
   const run = spawnSync(process.execPath, [join(import.meta.dir, 'helpers/worktree-refresh-child.ts')],
-    { env: { ...process.env, ...env, GBRAIN_TEST_REFRESH_CHILD: JSON.stringify(payload) }, encoding: 'utf8', timeout: 90_000 });
+    { env: { ...process.env, ...env, TENX_TEST_REFRESH_CHILD: JSON.stringify(payload) }, encoding: 'utf8', timeout: 90_000 });
   return { status: run.status, signal: run.signal, stdout: run.stdout, stderr: run.stderr };
 }
 
@@ -68,7 +68,7 @@ test('2. O-ENG-9: a crash after git merge and before bookkeeping converges after
     const caseDir = mkdtempSync(join(dir, `case-${index}-`));
     const home = join(caseDir, 'home');
     let f!: Awaited<ReturnType<typeof setupRefreshFixture>>;
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       f = await setupRefreshFixture(item.engine, caseDir);
       await disposePersistenceConsumer(item.engine);
     });
@@ -77,13 +77,13 @@ test('2. O-ENG-9: a crash after git merge and before bookkeeping converges after
     if (item.engine.kind === 'pglite') await item.engine.disconnect();
     const payload = { database: item.database, sourceId: f.alpha, worktreeId: f.worktreeId };
 
-    const crashed = child({ GBRAIN_HOME: home }, { ...payload, mode: 'crash' });
+    const crashed = child({ TENX_HOME: home }, { ...payload, mode: 'crash' });
     expect(crashed.stdout, crashed.stderr).toContain('REFRESH_CRASH_AFTER_MERGE');
     expect(crashed.status).toBe(137);
     expect(git(f.root, 'rev-parse', 'HEAD')).toBe(target);
     expect(target).not.toBe(old);
 
-    const restarted = child({ GBRAIN_HOME: home }, { ...payload, mode: 'restart' });
+    const restarted = child({ TENX_HOME: home }, { ...payload, mode: 'restart' });
     const line = restarted.stdout.split('\n').find(row => row.startsWith('REFRESH_RESULT '));
     expect(line, `${restarted.stdout}\n${restarted.stderr}`).toBeDefined();
     const report = JSON.parse(line!.slice('REFRESH_RESULT '.length)) as { seen: string[]; result: { status: string; synced: Array<{ last_commit: string }> };
@@ -105,13 +105,13 @@ type Row = { id: string; state: string; outcome: Record<string, any> };
 /**
  * GST-1674: a refresh process SIGKILLed after git refused its fast-forward and before it aborted. The `git` on PATH commits on the start
  * commit right before the refresh's own `git merge --ff-only`, runs that merge (git refuses it), then kills the refresh process.
- * Runs `fn` with GBRAIN_HOME set and the barrier on, the row left `fenced` with merge_started true and HEAD on the plain-git commit.
+ * Runs `fn` with TENX_HOME set and the barrier on, the row left `fenced` with merge_started true and HEAD on the plain-git commit.
  */
 async function withRefusedMergeKill(index: number, fn: (k: { f: RefreshFixture; old: string; target: string; foreign: string; orphan: Row }) => Promise<void>): Promise<void> {
   const item = cases[index]!;
   const caseDir = mkdtempSync(join(dir, `refused-${index}-`));
   const home = join(caseDir, 'home');
-  await withEnv({ GBRAIN_HOME: home, GBRAIN_REFRESH_BARRIER: '1' }, async () => {
+  await withEnv({ TENX_HOME: home, TENX_REFRESH_BARRIER: '1' }, async () => {
     resetWriteSwitches();
     if (item.engine.kind === 'pglite') await item.engine.connect(item.database);
     const f = await setupRefreshFixture(item.engine, caseDir);
@@ -124,7 +124,7 @@ async function withRefusedMergeKill(index: number, fn: (k: { f: RefreshFixture; 
     writeFileSync(join(bin, 'git'), `#!/bin/sh\ncase " $* " in *" merge --ff-only "*) if [ -f '${armed}' ]; then rm -f '${armed}'; PATH='${process.env.PATH}' sh '${script}' >/dev/null 2>&1; PATH='${process.env.PATH}' git "$@"; kill -9 $PPID; exit 1; fi;; esac\nPATH='${process.env.PATH}' exec git "$@"\n`, { mode: 0o755 });
     writeFileSync(armed, '');
     if (item.engine.kind === 'pglite') await item.engine.disconnect();
-    const run = child({ GBRAIN_HOME: home, GBRAIN_REFRESH_BARRIER: '1', PATH: `${bin}:${process.env.PATH}` },
+    const run = child({ TENX_HOME: home, TENX_REFRESH_BARRIER: '1', PATH: `${bin}:${process.env.PATH}` },
       { database: item.database, sourceId: f.alpha, worktreeId: f.worktreeId, mode: 'kill-refused-merge' });
     if (item.engine.kind === 'pglite') await item.engine.connect(item.database);
     try {

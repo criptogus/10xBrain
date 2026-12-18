@@ -714,7 +714,7 @@ function buildBridgeEventSink(rt: LocalBridgeRuntime, session: RelayV2SessionRec
             sanitizer: new RelayV2StreamSanitizer({
               env: sanOpts.env,
               extraNeedles: sanOpts.extraNeedles,
-              gbrainHome: sanOpts.gbrainHome,
+              tenxbrainHome: sanOpts.tenxbrainHome,
               homeDir: sanOpts.homeDir,
               allowedWorkspaceRoots: sanOpts.allowedWorkspaceRoots,
             }),

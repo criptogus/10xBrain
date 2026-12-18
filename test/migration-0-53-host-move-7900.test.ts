@@ -1,6 +1,6 @@
 /**
  * #7900: after a host move, apply-migrations stopped at v0.53.0 content-checkpoints with "The canonical root changed
- * after setup began", forever, and `gbrain repair content-receipt-root` found nothing to repair.
+ * after setup began", forever, and `tenxbrain repair content-receipt-root` found nothing to repair.
  *
  * Shape: content setup on the old host created an owned root and stopped at stage `owner` (an existing brain waits
  * for the writer to be claimed and shared-skill persistence activated). The brain then moved: the content was copied
@@ -58,20 +58,20 @@ const arms = [{ backend: 'pglite', databaseUrl: undefined as string | undefined 
 for (const { backend, databaseUrl } of arms) for (const git of [false, true]) {
   describe(`#7900 v0.53.0 content checkpoint after a host move (${backend}, ${git ? 'Git repository' : 'content directory'})`, () => {
     test('the refusal and the repair name a way through; after the verified self-transfer the migration completes and the source reads fresh', async () => {
-      const base = mkdtempSync(join(tmpdir(), 'gbrain-7900-'));
+      const base = mkdtempSync(join(tmpdir(), 'tenxbrain-7900-'));
       const oldHome = join(base, 'old-host-home'), newHome = join(base, 'new-host-home');
       const oldRoot = join(base, 'old-host', 'content'), newRoot = join(base, 'new-host', 'content');
       mkdirSync(join(base, 'old-host')); mkdirSync(join(base, 'new-host'));
-      const { engine, close } = await withEnv({ GBRAIN_HOME: oldHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(databaseUrl));
+      const { engine, close } = await withEnv({ TENX_HOME: oldHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(databaseUrl));
       try {
-        const oldHost = await withEnv({ GBRAIN_HOME: oldHome }, async () => {
+        const oldHost = await withEnv({ TENX_HOME: oldHome }, async () => {
           const receipt = await setupSharedBrainContent(ctxOf(engine), { sourceId: 'default', root: oldRoot, ...(git ? { git: 'init' as const } : {}) });
           expect(receipt).toMatchObject({ root: oldRoot, owned_root: true, stage: 'owner', repository_kind: git ? 'git' : 'content_directory' });
           writeFileSync(join(oldRoot, 'notes.md'), '# notes\n');
           return localHostId();
         });
         cpSync(oldRoot, newRoot, { recursive: true });
-        await withEnv({ GBRAIN_HOME: newHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        await withEnv({ TENX_HOME: newHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           try {
             expect(localHostId()).not.toBe(oldHost);
             await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [newRoot]);
@@ -80,8 +80,8 @@ for (const { backend, databaseUrl } of arms) for (const git of [false, true]) {
 
             const refused = await refusal(() => runSharedSkillsMigration(ctxOf(engine)));
             expect(refused.message).toBe('The canonical root changed after setup began.');
-            expect(refused.suggestion).toContain('gbrain repair content-receipt-root --source default');
-            expect((refused as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['gbrain', 'repair', 'content-receipt-root', '--source', 'default']);
+            expect(refused.suggestion).toContain('tenxbrain repair content-receipt-root --source default');
+            expect((refused as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['tenxbrain', 'repair', 'content-receipt-root', '--source', 'default']);
             expect(await checkpoint(engine)).toMatchObject({ root: oldRoot, stage: 'owner' });
 
             expect((await staleOwnedContent(engine, ['default'])).map(row => row.sourceId)).toEqual(['default']);
@@ -89,9 +89,9 @@ for (const { backend, databaseUrl } of arms) for (const git of [false, true]) {
             expect(preview.listing).toEqual([expect.objectContaining({ item: 'default', class: 'tree_mismatch' })]);
             const fix = (preview.details?.refused as Array<{ fix: { argv: string[]; then: { argv: string[]; then?: { argv: string[] } } } }>)[0].fix;
             expect([fix.argv.slice(0, 7), fix.then.argv.slice(0, 5), fix.then.then?.argv.slice(0, 6)]).toEqual([
-              ['gbrain', 'sources', 'writer', 'transfer', 'prepare', 'default', '--self-transfer'],
-              ['gbrain', 'sources', 'writer', 'transfer', 'accept'],
-              ['gbrain', 'sources', 'writer', 'activate', '--confirm-quiesced', '--shared-skills']]);
+              ['tenxbrain', 'sources', 'writer', 'transfer', 'prepare', 'default', '--self-transfer'],
+              ['tenxbrain', 'sources', 'writer', 'transfer', 'accept'],
+              ['tenxbrain', 'sources', 'writer', 'activate', '--confirm-quiesced', '--shared-skills']]);
             expect(await checkpoint(engine)).toMatchObject({ root: oldRoot, stage: 'owner' });
 
             const prepared = await runPersistenceAdministration(engine, 'writer_transfer_prepare',
@@ -122,11 +122,11 @@ for (const { backend, databaseUrl } of arms) for (const git of [false, true]) {
  */
 describe('#7900 branches the host-move walk-through does not reach (pglite)', () => {
   test('without a registered root, a checkpoint at another root still refuses with the resume-at-old-root suggestion and no repair fix', async () => {
-    const base = mkdtempSync(join(tmpdir(), 'gbrain-7900-legacy-'));
+    const base = mkdtempSync(join(tmpdir(), 'tenxbrain-7900-legacy-'));
     const first = join(base, 'first-root'), second = join(base, 'second-root');
-    const { engine, close } = await withEnv({ GBRAIN_HOME: join(base, 'home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(undefined));
+    const { engine, close } = await withEnv({ TENX_HOME: join(base, 'home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(undefined));
     try {
-      await withEnv({ GBRAIN_HOME: join(base, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(base, 'home') }, async () => {
         await setupSharedBrainContent(ctxOf(engine), { sourceId: 'default', root: first });
         await engine.executeRaw("UPDATE sources SET local_path=NULL WHERE id='default'");
         const refused = await refusal(() => setupSharedBrainContent(ctxOf(engine), { sourceId: 'default', root: second }));
@@ -138,17 +138,17 @@ describe('#7900 branches the host-move walk-through does not reach (pglite)', ()
   }, 120_000);
 
   test('the self-transfer fix ends at the accept when shared skills are off', async () => {
-    const base = mkdtempSync(join(tmpdir(), 'gbrain-7900-noskills-'));
+    const base = mkdtempSync(join(tmpdir(), 'tenxbrain-7900-noskills-'));
     const oldRoot = join(base, 'old-host', 'content'), newRoot = join(base, 'new-host', 'content');
     mkdirSync(join(base, 'old-host')); mkdirSync(join(base, 'new-host'));
-    const { engine, close } = await withEnv({ GBRAIN_HOME: join(base, 'old-home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(undefined));
+    const { engine, close } = await withEnv({ TENX_HOME: join(base, 'old-home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(undefined));
     try {
-      await withEnv({ GBRAIN_HOME: join(base, 'old-home') }, async () => {
+      await withEnv({ TENX_HOME: join(base, 'old-home') }, async () => {
         await setupSharedBrainContent(ctxOf(engine), { sourceId: 'default', root: oldRoot });
         writeFileSync(join(oldRoot, 'notes.md'), '# notes\n');
       });
       cpSync(oldRoot, newRoot, { recursive: true });
-      await withEnv({ GBRAIN_HOME: join(base, 'new-home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(base, 'new-home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         try {
           await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [newRoot]);
           await claimWorktree(engine, 'default', newRoot);
@@ -156,27 +156,27 @@ describe('#7900 branches the host-move walk-through does not reach (pglite)', ()
           await engine.executeRaw('UPDATE persistence_brain SET skill_bundles_enabled=false WHERE singleton=1');
           const preview = await repairPreview(engine);
           const fix = (preview.details?.refused as Array<{ fix: { argv: string[]; then: { argv: string[]; then?: unknown } } }>)[0].fix;
-          expect(fix.argv.slice(0, 5)).toEqual(['gbrain', 'sources', 'writer', 'transfer', 'prepare']);
-          expect(fix.then.argv.slice(0, 5)).toEqual(['gbrain', 'sources', 'writer', 'transfer', 'accept']);
+          expect(fix.argv.slice(0, 5)).toEqual(['tenxbrain', 'sources', 'writer', 'transfer', 'prepare']);
+          expect(fix.then.argv.slice(0, 5)).toEqual(['tenxbrain', 'sources', 'writer', 'transfer', 'accept']);
           expect(fix.then.then).toBeUndefined();
         } finally { await disposePersistenceConsumer(engine); }
       });
     } finally { await close(); rmSync(base, { recursive: true, force: true }); }
   }, 120_000);
 
-  // Value: protects=a resumed setup for a moved source that no host has claimed names the claim as its first step, since the repair lists only bound sources; fails_when=the refusal points only at gbrain repair content-receipt-root, whose preview is empty for an unclaimed source, so apply-migrations stops with a fix that does nothing; why_new=#7915; seam=none; no_claim=Postgres arm, the claim's own preview output
+  // Value: protects=a resumed setup for a moved source that no host has claimed names the claim as its first step, since the repair lists only bound sources; fails_when=the refusal points only at tenxbrain repair content-receipt-root, whose preview is empty for an unclaimed source, so apply-migrations stops with a fix that does nothing; why_new=#7915; seam=none; no_claim=Postgres arm, the claim's own preview output
   test('#7915: an unclaimed moved source refuses naming the claim, then the activation; once both ran, the repair lists it', async () => {
-    const base = mkdtempSync(join(tmpdir(), 'gbrain-7915-'));
+    const base = mkdtempSync(join(tmpdir(), 'tenxbrain-7915-'));
     const oldRoot = join(base, 'old-host', 'content'), newRoot = join(base, 'new-host', 'content');
     mkdirSync(join(base, 'old-host')); mkdirSync(join(base, 'new-host'));
-    const { engine, close } = await withEnv({ GBRAIN_HOME: join(base, 'old-home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(undefined));
+    const { engine, close } = await withEnv({ TENX_HOME: join(base, 'old-home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(undefined));
     try {
-      await withEnv({ GBRAIN_HOME: join(base, 'old-home') }, async () => {
+      await withEnv({ TENX_HOME: join(base, 'old-home') }, async () => {
         await setupSharedBrainContent(ctxOf(engine), { sourceId: 'default', root: oldRoot });
         writeFileSync(join(oldRoot, 'notes.md'), '# notes\n');
       });
       cpSync(oldRoot, newRoot, { recursive: true });
-      await withEnv({ GBRAIN_HOME: join(base, 'new-home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(base, 'new-home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         try {
           await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [newRoot]);
           expect(await getWorktreeBinding(engine, 'default')).toBeNull();
@@ -185,11 +185,11 @@ describe('#7900 branches the host-move walk-through does not reach (pglite)', ()
             const refused = await refusal(run);
             expect(refused.message).toBe('The canonical root changed after setup began.');
             expect(refused.suggestion).toContain('has no canonical owner, so the repair has nothing to list yet');
-            expect(refused.suggestion).toContain(`gbrain sources writer claim default --path ${newRoot} --dry-run --json`);
-            expect(refused.suggestion).toContain(`gbrain sources writer claim default --path ${newRoot} --admin-intent writer_claim --expected-state <admin_state>`);
-            expect(refused.suggestion).toContain('gbrain sources writer activate --confirm-quiesced --shared-skills --dry-run --json');
-            expect(refused.suggestion).toContain('Then preview gbrain repair content-receipt-root --source default');
-            expect((refused as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['gbrain', 'sources', 'writer', 'claim', 'default', '--path', newRoot, '--dry-run', '--json']);
+            expect(refused.suggestion).toContain(`tenxbrain sources writer claim default --path ${newRoot} --dry-run --json`);
+            expect(refused.suggestion).toContain(`tenxbrain sources writer claim default --path ${newRoot} --admin-intent writer_claim --expected-state <admin_state>`);
+            expect(refused.suggestion).toContain('tenxbrain sources writer activate --confirm-quiesced --shared-skills --dry-run --json');
+            expect(refused.suggestion).toContain('Then preview tenxbrain repair content-receipt-root --source default');
+            expect((refused as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'claim', 'default', '--path', newRoot, '--dry-run', '--json']);
           }
           expect(await checkpoint(engine)).toMatchObject({ root: oldRoot, stage: 'owner' });
 
@@ -197,12 +197,12 @@ describe('#7900 branches the host-move walk-through does not reach (pglite)', ()
           expect((await repairPreview(engine)).listing).toEqual([]);
           const claimed = await refusal(() => setupSharedBrainContent(ctxOf(engine), { sourceId: 'default' }));
           expect(claimed.suggestion).toContain('is claimed but persistence is not activated');
-          expect(claimed.suggestion).not.toContain('gbrain sources writer claim');
-          expect((claimed as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['gbrain', 'sources', 'writer', 'activate', '--confirm-quiesced', '--shared-skills', '--dry-run', '--json']);
+          expect(claimed.suggestion).not.toContain('tenxbrain sources writer claim');
+          expect((claimed as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'activate', '--confirm-quiesced', '--shared-skills', '--dry-run', '--json']);
 
           await activateSharedSkillPersistence(engine, { confirmQuiesced: true });
           const refused = await refusal(() => setupSharedBrainContent(ctxOf(engine), { sourceId: 'default' }));
-          expect((refused as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['gbrain', 'repair', 'content-receipt-root', '--source', 'default']);
+          expect((refused as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['tenxbrain', 'repair', 'content-receipt-root', '--source', 'default']);
           expect((await repairPreview(engine)).listing).toEqual([expect.objectContaining({ item: 'default', class: 'tree_mismatch' })]);
         } finally { await disposePersistenceConsumer(engine); }
       });
@@ -219,25 +219,25 @@ describe('#7900 branches the host-move walk-through does not reach (pglite)', ()
 for (const { backend, databaseUrl } of arms) {
   describe(`#7900 repair verdicts for an unfinished checkpoint after a host move (${backend})`, () => {
     test('refused classes leave the checkpoint untouched; rebind rewrites only its root and the migration completes', async () => {
-      const base = mkdtempSync(join(tmpdir(), 'gbrain-7900-cells-'));
+      const base = mkdtempSync(join(tmpdir(), 'tenxbrain-7900-cells-'));
       const oldHome = join(base, 'old-host-home'), newHome = join(base, 'new-host-home'), otherHome = join(base, 'other-host-home');
       const oldRoot = join(base, 'old-host', 'content'), newRoot = join(base, 'new-host', 'content'), elsewhere = join(base, 'elsewhere', 'content');
       mkdirSync(join(base, 'old-host')); mkdirSync(join(base, 'new-host'));
-      const { engine, close } = await withEnv({ GBRAIN_HOME: oldHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(databaseUrl));
+      const { engine, close } = await withEnv({ TENX_HOME: oldHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(databaseUrl));
       try {
-        await withEnv({ GBRAIN_HOME: oldHome }, async () => {
+        await withEnv({ TENX_HOME: oldHome }, async () => {
           await setupSharedBrainContent(ctxOf(engine), { sourceId: 'default', root: oldRoot });
           writeFileSync(join(oldRoot, 'notes.md'), '# notes\n');
         });
         cpSync(oldRoot, newRoot, { recursive: true });
         cpSync(oldRoot, elsewhere, { recursive: true });
-        await withEnv({ GBRAIN_HOME: newHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        await withEnv({ TENX_HOME: newHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           try {
             await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [newRoot]);
             await claimWorktree(engine, 'default', newRoot);
             await activateSharedSkillPersistence(engine, { confirmQuiesced: true });
             const topology = (sql: string, params: unknown[]) => engine.transaction(async tx => {
-              await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)"); await tx.executeRaw(sql, params);
+              await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)"); await tx.executeRaw(sql, params);
             });
             const untouched = { root: oldRoot, stage: 'owner' };
             const refusedCell = async (cls: string) => {
@@ -249,7 +249,7 @@ for (const { backend, databaseUrl } of arms) {
             };
 
             await refusedCell('tree_mismatch');
-            await withEnv({ GBRAIN_HOME: otherHome }, () => refusedCell('not_owner_host'));
+            await withEnv({ TENX_HOME: otherHome }, () => refusedCell('not_owner_host'));
             await topology("UPDATE sources SET local_path=$1 WHERE id='default'", [elsewhere]);
             await refusedCell('source_path_mismatch');
             await topology("UPDATE sources SET local_path=$1 WHERE id='default'", [newRoot]);

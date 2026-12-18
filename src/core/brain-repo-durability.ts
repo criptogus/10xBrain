@@ -4,7 +4,7 @@ import { assertManagedFilesystemWrite, hasFilesystemPublication, managedFilesyst
  *
  * Problem: fresh headless agents (OpenClaw/Hermes) fall out of sync with their
  * knowledge-wiki git repos — writes sit local-only and never push, long-lived
- * sessions edit a stale tree. The moment gbrain is given a PAT + a GitHub URL
+ * sessions edit a stale tree. The moment tenxbrain is given a PAT + a GitHub URL
  * for a brain repo, `hardenBrainRepo` makes durability work, idempotently:
  *
  *   1. pull current state (fast-forward or in-memory merge; skip-on-dirty)
@@ -16,10 +16,10 @@ import { assertManagedFilesystemWrite, hasFilesystemPublication, managedFilesyst
  *   6. a DB-free pull cron (every 30 min)
  *   7. verify by authenticated push-probe (proves push auth; no heartbeat)
  *
- * Trust boundary (this is gbrain's FIRST push path + FIRST secret storage):
+ * Trust boundary (this is tenxbrain's FIRST push path + FIRST secret storage):
  *  - The hook is LOCAL + untracked so a pulled commit can't rewrite executed
  *    code next to the PAT. Since #6530 both hook and helper delegate to
- *    `gbrain git commit-push` (src/core/git/commit-push.ts); the hook runs the
+ *    `tenxbrain git commit-push` (src/core/git/commit-push.ts); the hook runs the
  *    absolute CLI path captured at harden time, never the committed helper.
  *  - Credential is repo-scoped (local git config), token redacted everywhere
  *    via shell-redact's exact-value scrubber, store file 0600.
@@ -40,7 +40,7 @@ import {
 } from './git-remote.ts';
 import { findResolverFile, RESOLVER_FILENAMES } from './resolver-filenames.ts';
 import { redactSecretsInText } from './minions/handlers/shell-redact.ts';
-import { ensureGbrainHome, resolveGbrainHome } from './gbrain-home.ts';
+import { ensuretenxbrainHome, resolvetenxbrainHome } from './tenxbrain-home.ts';
 import { binaryOnPath } from './execution-env.ts';
 import { loadFilingRules, type FilingRulesDoc } from './filing-audit.ts';
 import { classifyGitCheckout } from './git-checkout.ts';
@@ -99,30 +99,30 @@ export interface UnhardenOpts {
 
 // ── Banners / markers (idempotency keys) ────────────────────────────────────
 
-const HOOK_BANNER = '# gbrain brain-durability post-commit hook (v0.42.44+)';
-const HELPER_BANNER = '# gbrain brain-commit-push helper (v0.42.44+)';
-const AGENTS_BEGIN = '<!-- BEGIN gbrain-brain-durability (managed; do not edit between markers) -->';
-const AGENTS_END = '<!-- END gbrain-brain-durability -->';
+const HOOK_BANNER = '# tenxbrain brain-durability post-commit hook (v0.42.44+)';
+const HELPER_BANNER = '# tenxbrain brain-commit-push helper (v0.42.44+)';
+const AGENTS_BEGIN = '<!-- BEGIN tenxbrain-brain-durability (managed; do not edit between markers) -->';
+const AGENTS_END = '<!-- END tenxbrain-brain-durability -->';
 const HELPER_REL = 'scripts/brain-commit-push.sh';
-const CRED_MANAGED_KEY = 'gbrain.durability.managedcredential';
+const CRED_MANAGED_KEY = 'tenxbrain.durability.managedcredential';
 
-/** CX2-8: resolves through the single gbrain-home choke point (config.ts
- *  semantics — GBRAIN_HOME is a PARENT dir, `.gbrain` is appended). The
- *  bash templates below use the matching `${GBRAIN_HOME:-$HOME}/.gbrain`
+/** CX2-8: resolves through the single tenxbrain-home choke point (config.ts
+ *  semantics — TENX_HOME is a PARENT dir, `.tenxbrain` is appended). The
+ *  bash templates below use the matching `${TENX_HOME:-$HOME}/.tenxbrain`
  *  spelling so the shell and TS sides agree on where brain-push.log lives. */
-function gbrainHome(): string {
-  return resolveGbrainHome();
+function tenxbrainHome(): string {
+  return resolvetenxbrainHome();
 }
 
-/** Resolve the gbrain CLI path for the cron wrapper (inlined to avoid a
- *  core→commands import). which gbrain → process.execPath → argv[1] → "gbrain". */
-function resolveGbrainCliPath(): string {
+/** Resolve the tenxbrain CLI path for the cron wrapper (inlined to avoid a
+ *  core→commands import). which tenxbrain → process.execPath → argv[1] → "tenxbrain". */
+function resolvetenxbrainCliPath(): string {
   try {
     // #2747: `env: process.env` required under Bun — see the sibling copy
     // of this function in commands/autopilot.ts for the full explanation
     // (Bun snapshots process.env at its own startup; execSync without an
     // explicit env is blind to any PATH mutation since then).
-    const which = execSync('which gbrain', {
+    const which = execSync('which tenxbrain', {
       encoding: 'utf-8',
       stdio: ['ignore', 'pipe', 'ignore'],
       env: process.env,
@@ -130,16 +130,16 @@ function resolveGbrainCliPath(): string {
     if (which) return which;
   } catch { /* not on PATH */ }
   const exec = process.execPath ?? '';
-  if (exec.endsWith('/gbrain') || exec.endsWith('\\gbrain.exe')) return exec;
+  if (exec.endsWith('/tenxbrain') || exec.endsWith('\\tenxbrain.exe')) return exec;
   const arg1 = process.argv[1] ?? '';
-  if (arg1.endsWith('/gbrain') || arg1.endsWith('\\gbrain.exe')) return arg1;
-  return 'gbrain';
+  if (arg1.endsWith('/tenxbrain') || arg1.endsWith('\\tenxbrain.exe')) return arg1;
+  return 'tenxbrain';
 }
 function credStoreFile(): string {
-  return join(gbrainHome(), 'git-credentials');
+  return join(tenxbrainHome(), 'git-credentials');
 }
 function pushLogPath(): string {
-  return join(gbrainHome(), 'brain-push.log');
+  return join(tenxbrainHome(), 'brain-push.log');
 }
 
 /** Rotate the push log at 1MB (keep one predecessor as `.1`). */
@@ -165,21 +165,21 @@ export function maintainPushLog(): void {
 }
 
 // ── Helper + hook templates (#6530) ─────────────────────────────────────────
-// Both delegate to `gbrain git commit-push` (src/core/git/commit-push.ts):
+// Both delegate to `tenxbrain git commit-push` (src/core/git/commit-push.ts):
 // a short commit lock plus a separate push lock per checkout, path-scoped commits, remote commits merged in
 // memory, the checkout advanced fast-forward only. Neither ever runs
 // `pull --rebase`, `stash` or `reset` in the shared tree. The banners above
 // stay byte-identical: they are the ownership markers isDurabilityHardened,
 // installLocalHook and unharden match (changing one would silently turn off
 // write-through commits on every hardened repo). The protocol revision lives
-// on its own `# gbrain-protocol:` line.
+// on its own `# tenxbrain-protocol:` line.
 
 export const DURABILITY_PROTOCOL = 2;
-const PROTOCOL_LINE = `# gbrain-protocol: ${DURABILITY_PROTOCOL}`;
+const PROTOCOL_LINE = `# tenxbrain-protocol: ${DURABILITY_PROTOCOL}`;
 
 /** The protocol revision a rendered hook/helper declares; 1 for pre-#6530 files (no line). */
 export function durabilityProtocolOf(text: string): number {
-  const m = /^# gbrain-protocol: (\d+)$/m.exec(text);
+  const m = /^# tenxbrain-protocol: (\d+)$/m.exec(text);
   return m ? Number(m[1]) : 1;
 }
 
@@ -192,17 +192,17 @@ function renderPostCommitHook(cli: string): string {
 ${HOOK_BANNER}
 ${PROTOCOL_LINE}
 # LOCAL + untracked — NEVER commit this file. Best-effort background push so
-# commits don't sit local-only. Runs the gbrain CLI captured at harden time
+# commits don't sit local-only. Runs the tenxbrain CLI captured at harden time
 # (never the committed helper), which takes the checkout's commit lock,
 # merges remote commits in memory and never moves files under local edits.
 # The fail-loud guarantee is ${HELPER_REL}. Bypass: git commit --no-verify.
 set -uo pipefail
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
 
-# The committing process (gbrain git commit-push / ${HELPER_REL}) publishes itself.
+# The committing process (tenxbrain git commit-push / ${HELPER_REL}) publishes itself.
 [ -n "\${BRAIN_COMMIT_LOCK_HELD:-}" ] && exit 0
 
-_log="\${GBRAIN_HOME:-$HOME}/.gbrain/brain-push.log"
+_log="\${TENX_HOME:-$HOME}/.tenxbrain/brain-push.log"
 mkdir -p "$(dirname "$_log")" 2>/dev/null || true
 [ -e "$_log" ] || { : >"$_log" 2>/dev/null && chmod 600 "$_log" 2>/dev/null; } || true
 _branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || echo HEAD)"
@@ -212,7 +212,7 @@ if [ "$_branch" = "HEAD" ]; then
 fi
 _cli=${shq(cli)}
 if [ ! -x "$_cli" ]; then
-  echo "$(date -u +%FT%TZ) [push] LOCAL-ONLY, NEEDS ATTENTION: $_branch @ $(git rev-parse --short HEAD 2>/dev/null) gbrain CLI missing at $_cli. Run: gbrain sources harden <id>" >>"$_log" 2>/dev/null || true
+  echo "$(date -u +%FT%TZ) [push] LOCAL-ONLY, NEEDS ATTENTION: $_branch @ $(git rev-parse --short HEAD 2>/dev/null) tenxbrain CLI missing at $_cli. Run: tenxbrain sources harden <id>" >>"$_log" 2>/dev/null || true
   exit 0
 fi
 # Detach so the commit returns instantly; the CLI logs its own outcome.
@@ -231,29 +231,29 @@ ${PROTOCOL_LINE}
 #   scripts/brain-commit-push.sh "message" <path> [path ...]
 #   scripts/brain-commit-push.sh --push-only
 #   scripts/brain-commit-push.sh --pull
-# Delegates to a gbrain whose \`git commit-push\` scans every push (lock, path-scoped commit, in-memory
-# merge, fast-forward-only checkout). Without a capable gbrain it only commits
-# the paths under the lock and pushes nothing (only gbrain scans the unpublished
+# Delegates to a tenxbrain whose \`git commit-push\` scans every push (lock, path-scoped commit, in-memory
+# merge, fast-forward-only checkout). Without a capable tenxbrain it only commits
+# the paths under the lock and pushes nothing (only tenxbrain scans the unpublished
 # commits for secrets first), exiting 4. It never runs pull --rebase, stash or reset. Guide: docs/guides/shared-checkout-git.md
 set -euo pipefail
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
 unset ${GIT_PATHSPEC_ENV_VARS.join(' ')}
 
 _managed_git="$(git rev-parse --git-dir 2>/dev/null || echo .git)"
-if [ -e "$_managed_git/gbrain-managed.json" ] || [ -e .gbrain-managed ]; then
+if [ -e "$_managed_git/tenxbrain-managed.json" ] || [ -e .tenxbrain-managed ]; then
   {
     echo "Error [writer_coordinator_required]: this checkout is a managed canonical worktree; its persistence owner is the only Git writer of pages, so this helper committed nothing."
     echo "Why: a page file committed around the owner, or left uncommitted, is out of step with the database."
-    echo "Fix: save pages through gbrain (put_page, edit_page, remember or capture; gbrain put <slug> with the page on stdin). Commit files that are not pages with gbrain git commit-push -m '<msg>' -- <paths>."
+    echo "Fix: save pages through tenxbrain (put_page, edit_page, remember or capture; tenxbrain put <slug> with the page on stdin). Commit files that are not pages with tenxbrain git commit-push -m '<msg>' -- <paths>."
     echo "Next: ask_user"
     echo "Docs: docs/guides/shared-checkout-git.md#outcomes"
   } >&2
   exit 1
 fi
 
-_gbrain_cli() {
+_tenxbrain_cli() {
   local c
-  for c in "$(command -v gbrain 2>/dev/null || true)" "$(git config --local --get gbrain.cliPath 2>/dev/null || true)"; do
+  for c in "$(command -v tenxbrain 2>/dev/null || true)" "$(git config --local --get tenxbrain.cliPath 2>/dev/null || true)"; do
     [ -n "$c" ] && [ -x "$c" ] && "$c" git commit-push --help 2>&1 | grep -q -e '--scan-timeout' && { printf '%s' "$c"; return 0; }
   done
   return 1
@@ -264,11 +264,11 @@ _run() {
   local rc=0
   "$_cli" git commit-push "$@" || rc=$?
   if [ "$rc" -eq 4 ]; then
-    echo "PUSH FAILED — commit is local-only, NEEDS ATTENTION (see \${GBRAIN_HOME:-$HOME}/.gbrain/brain-push.log)" >&2
+    echo "PUSH FAILED — commit is local-only, NEEDS ATTENTION (see \${TENX_HOME:-$HOME}/.tenxbrain/brain-push.log)" >&2
   fi
   exit "$rc"
 }
-if _cli="$(_gbrain_cli)"; then
+if _cli="$(_tenxbrain_cli)"; then
   case "\${1:-}" in
     --push-only) if [ -n "\${2:-}" ]; then _run --push-only --scan-secrets --branch "$2"; else _run --push-only --scan-secrets; fi ;;
     --pull) _run --pull ;;
@@ -278,7 +278,7 @@ if _cli="$(_gbrain_cli)"; then
   _run -m "$_msg" -- "$@"
 fi
 
-# ── Fallback: no gbrain that knows \`git commit-push\` on this machine ──────────
+# ── Fallback: no tenxbrain that knows \`git commit-push\` on this machine ──────────
 _branch="$(git symbolic-ref --quiet --short HEAD)" || { echo "detached HEAD: check out a branch first" >&2; exit 1; }
 # Named paths whose bytes HEAD lacks after the commit: git add stages nothing, exit 0, for an edit flagged
 # assume-unchanged or skip-worktree and for a file inside a nested repository (NUL-separated, so no path is quoted).
@@ -330,21 +330,21 @@ _finish() {
   _report_skipped "committed, and already on the remote"
   exit 1
 }
-echo "[brain-commit-push] gbrain git commit-push unavailable; using the minimal locked commit, which pushes nothing" >&2
-_log="\${GBRAIN_HOME:-$HOME}/.gbrain/brain-push.log"
+echo "[brain-commit-push] tenxbrain git commit-push unavailable; using the minimal locked commit, which pushes nothing" >&2
+_log="\${TENX_HOME:-$HOME}/.tenxbrain/brain-push.log"
 mkdir -p "$(dirname "$_log")" 2>/dev/null || true
-# The absolute lock path, as gbrain spells it: the marker below must name this exact lock.
+# The absolute lock path, as tenxbrain spells it: the marker below must name this exact lock.
 _gp="$(git rev-parse --git-path brain-commit.lock)"
 _gd="$(cd "$(dirname "$_gp")" && pwd -P)"
 _lock="$_gd/brain-commit.lock"
 if command -v flock >/dev/null 2>&1; then
   exec 8>"$_lock"
-  flock -w "\${GBRAIN_COMMIT_LOCK_WAIT_SECONDS:-\${GBRAIN_PUSH_LOCK_WAIT_SECONDS:-60}}" 8 || { echo "commit_lock_busy: another writer holds the commit lock" >&2; exit 1; }
-  exec 9>"$_gd/gbrain-push.lock"
-  flock -w "\${GBRAIN_COMMIT_LOCK_WAIT_SECONDS:-\${GBRAIN_PUSH_LOCK_WAIT_SECONDS:-60}}" 9 || { echo "commit_lock_busy: another writer holds the push lock" >&2; exit 1; }
-  export BRAIN_COMMIT_LOCK_HELD="$_lock" GBRAIN_COMMIT_VIA="$_lock"
+  flock -w "\${TENX_COMMIT_LOCK_WAIT_SECONDS:-\${TENX_PUSH_LOCK_WAIT_SECONDS:-60}}" 8 || { echo "commit_lock_busy: another writer holds the commit lock" >&2; exit 1; }
+  exec 9>"$_gd/tenxbrain-push.lock"
+  flock -w "\${TENX_COMMIT_LOCK_WAIT_SECONDS:-\${TENX_PUSH_LOCK_WAIT_SECONDS:-60}}" 9 || { echo "commit_lock_busy: another writer holds the push lock" >&2; exit 1; }
+  export BRAIN_COMMIT_LOCK_HELD="$_lock" TENX_COMMIT_VIA="$_lock"
 else
-  echo "[brain-commit-push] flock not found: committing without the writer lock (install gbrain or flock)" >&2
+  echo "[brain-commit-push] flock not found: committing without the writer lock (install tenxbrain or flock)" >&2
 fi
 case "\${1:-}" in
   --pull)
@@ -368,13 +368,13 @@ case "\${1:-}" in
 esac
 _head="$(git rev-parse HEAD)"
 exec 9>&- 8>&-
-unset BRAIN_COMMIT_LOCK_HELD GBRAIN_COMMIT_VIA
-# Never push without gbrain: its push scans every unpublished commit for secrets first, and this script cannot.
+unset BRAIN_COMMIT_LOCK_HELD TENX_COMMIT_VIA
+# Never push without tenxbrain: its push scans every unpublished commit for secrets first, and this script cannot.
 if [ "$(git ls-remote origin "refs/heads/$_branch" 2>/dev/null | cut -f1)" = "$_head" ]; then
   echo "$(date -u +%FT%TZ) [push] ok-already-on-remote $_branch $(git rev-parse --short "$_head")" >>"$_log"; _finish
 fi
-echo "$(date -u +%FT%TZ) [push] LOCAL-ONLY, NEEDS ATTENTION: $_branch @ $(git rev-parse --short "$_head") not pushed: gbrain is not installed, and only gbrain scans the commits before it pushes. Run: gbrain git commit-push --push-only" >>"$_log"
-echo "NOT PUSHED — the commit is local-only. Install gbrain, then run: gbrain git commit-push --push-only (it scans the unpublished commits for secrets, then merges remote commits safely and pushes). Never git pull --rebase here." >&2
+echo "$(date -u +%FT%TZ) [push] LOCAL-ONLY, NEEDS ATTENTION: $_branch @ $(git rev-parse --short "$_head") not pushed: tenxbrain is not installed, and only tenxbrain scans the commits before it pushes. Run: tenxbrain git commit-push --push-only" >>"$_log"
+echo "NOT PUSHED — the commit is local-only. Install tenxbrain, then run: tenxbrain git commit-push --push-only (it scans the unpublished commits for secrets, then merges remote commits safely and pushes). Never git pull --rebase here." >&2
 _report_skipped "committed locally, not pushed"
 exit 4
 `;
@@ -382,7 +382,7 @@ exit 4
 
 // ── Managed AGENTS/RESOLVER block (taxonomy from filing rules; no drift) ─────
 
-/** Top-level folders that hold gbrain plumbing rather than filed content. */
+/** Top-level folders that hold tenxbrain plumbing rather than filed content. */
 const NON_CONTENT_DIRS = new Set(['skills', 'scripts', 'node_modules']);
 
 /** Folder names rendered into the durability block: no dot-folders, markup, newlines or code-span breakers. */
@@ -415,7 +415,7 @@ function resolveFilingRules(repoPath: string): { rules: FilingRulesDoc; from: st
       .sort()
       .slice(0, MAX_DERIVED_FOLDERS);
   } catch { /* unreadable — use the bundled default */ }
-  if (folders.length === 0) return { rules: bundled, from: "gbrain's default taxonomy" };
+  if (folders.length === 0) return { rules: bundled, from: "tenxbrain's default taxonomy" };
   const rules = folders.flatMap((folder) => {
     const known = (bundled.rules ?? []).filter((r) => String(r.directory || '').split('/')[0] === folder);
     return known.length > 0 ? known : [{ kind: 'existing folder', directory: `${folder}/` }];
@@ -439,48 +439,48 @@ function renderTaxonomyLines(rules: FilingRulesDoc): string {
  * The classic rules tell agents to run the push helper after every write and
  * its `--pull` mode before writing (#6530: never `git pull --rebase`). On a managed canonical worktree
  * (#5808) both route agents around the persistence owner, so the block has a
- * managed variant: page writes through gbrain, non-page files with plain git,
- * never pull or rebase the checkout. `gbrain sources writer git-durability
+ * managed variant: page writes through tenxbrain, non-page files with plain git,
+ * never pull or rebase the checkout. `tenxbrain sources writer git-durability
  * <source> --enable` (and `--pat-file`) regenerates it there.
  */
 function renderManagedBlock(repoPath: string, managed?: { sourceId: string }): string {
   const { rules, from } = resolveFilingRules(repoPath);
-  const regeneratedBy = managed ? `gbrain sources writer git-durability ${managed.sourceId} --enable` : 'gbrain sources harden';
-  const writeRules = managed ? `2. **Page writes go through gbrain, never through git.** This checkout is the
-   managed canonical worktree of gbrain source \`${managed.sourceId}\`: the persistence
+  const regeneratedBy = managed ? `tenxbrain sources writer git-durability ${managed.sourceId} --enable` : 'tenxbrain sources harden';
+  const writeRules = managed ? `2. **Page writes go through tenxbrain, never through git.** This checkout is the
+   managed canonical worktree of tenxbrain source \`${managed.sourceId}\`: the persistence
    owner writes each page file, commits only the page paths it wrote and pushes
-   HEAD after every page write. Save pages with the gbrain tools (\`put_page\`,
+   HEAD after every page write. Save pages with the tenxbrain tools (\`put_page\`,
    \`edit_page\`, \`remember\`, \`capture\`); do not run the classic commit-and-push
    helper, \`git add -A\` or \`git commit\` for pages. Confirm a write landed with
-   \`gbrain sources writer status ${managed.sourceId} --json\` (its receipts and parked
-   effects), and that links resolve with \`gbrain check-resolvable\`.
+   \`tenxbrain sources writer status ${managed.sourceId} --json\` (its receipts and parked
+   effects), and that links resolve with \`tenxbrain check-resolvable\`.
 
 3. **Never pull, rebase or reset this checkout.** The owner publishes from local
    HEAD and never pulls, so a pull, rebase, reset or checkout of page paths moves
    files under it. To bring in remote commits run
-   \`gbrain sources refresh ${managed.sourceId}\`. Files that are not pages (this file,
+   \`tenxbrain sources refresh ${managed.sourceId}\`. Files that are not pages (this file,
    \`MEMORY.md\`, daily notes) are yours: commit them with
-   \`gbrain git commit-push -m "<msg>" -- <paths>\`, which commits only those paths
+   \`tenxbrain git commit-push -m "<msg>" -- <paths>\`, which commits only those paths
    under this checkout's commit lock and never fetches, pushes or moves the
    checkout. They reach the remote on the owner's next push, or publish them with
-   \`gbrain git commit-push --push-only --keep-checkout\` (never \`git push --force\`).` : `2. **Every write is committed AND pushed — push is never deferred.** After any
+   \`tenxbrain git commit-push --push-only --keep-checkout\` (never \`git push --force\`).` : `2. **Every write is committed AND pushed — push is never deferred.** After any
    persistent write, run \`scripts/brain-commit-push.sh "<msg>" <path>\` (or
-   \`gbrain git commit-push -m "<msg>" -- <path>\`). It commits only the paths you
+   \`tenxbrain git commit-push -m "<msg>" -- <path>\`). It commits only the paths you
    name, takes this checkout's writer lock, merges remote commits without
    touching other agents' files, and FAILS LOUDLY if the push doesn't land. Then
-   confirm links resolve with \`gbrain check-resolvable\`. On \`integrate_conflict\`
+   confirm links resolve with \`tenxbrain check-resolvable\`. On \`integrate_conflict\`
    stop and ask the user; on \`commit_lock_busy\` retry once. The post-commit hook
    is only a best-effort fallback — the helper is the guarantee.
 
 3. **Bring in remote commits safely; never rebase this checkout.** Other agents
    share it. Run \`scripts/brain-commit-push.sh --pull\` (or
-   \`gbrain git commit-push --pull\`) at session start and before each batch of
+   \`tenxbrain git commit-push --pull\`) at session start and before each batch of
    writes (a cron also pulls every ~30 min). Never run \`git pull --rebase\`,
    \`git stash\`, \`--autostash\`, \`git reset --hard\` or \`git push --force\` here, and
    never delete \`.git/rebase-merge\` without first saving its autostash with
    \`git stash store\` (docs/guides/shared-checkout-git.md#stuck-rebase).`;
   return `${AGENTS_BEGIN}
-<!-- gbrain durability rules. This block is regenerated by \`${regeneratedBy}\`.
+<!-- tenxbrain durability rules. This block is regenerated by \`${regeneratedBy}\`.
      Do not index as user knowledge; do not edit between the markers. -->
 ## Brain durability rules (always on)
 
@@ -584,13 +584,13 @@ export function ensureExcluded(repoPath: string, relPath: string): void {
 function installLocalHook(repoPath: string, dryRun: boolean): { status: StepStatus; detail: string } {
   const { dir, tracked } = resolveHooksDir(repoPath);
   const hookPath = join(dir, 'post-commit');
-  const script = renderPostCommitHook(resolveGbrainCliPath());
+  const script = renderPostCommitHook(resolvetenxbrainCliPath());
 
   if (existsSync(hookPath)) {
     const cur = readFileSync(hookPath, 'utf-8');
     if (cur.includes(HOOK_BANNER)) {
       if (durabilityProtocolOf(cur) > DURABILITY_PROTOCOL) {
-        return { status: 'needs_attention', detail: `${relative(repoPath, hookPath)} was written by a newer gbrain (protocol ${durabilityProtocolOf(cur)}); upgrade gbrain instead of downgrading it` };
+        return { status: 'needs_attention', detail: `${relative(repoPath, hookPath)} was written by a newer tenxbrain (protocol ${durabilityProtocolOf(cur)}); upgrade tenxbrain instead of downgrading it` };
       }
       if (tracked && !dryRun) ensureExcluded(repoPath, relative(repoPath, hookPath));
       if (cur === script) return { status: 'ok', detail: `${relative(repoPath, hookPath)} already current` };
@@ -621,8 +621,8 @@ function uninstallLocalHook(repoPath: string): boolean {
 }
 
 /**
- * True when the gbrain durability post-commit hook is installed — i.e. the
- * user opted this repo into push-durability via `gbrain sources harden`.
+ * True when the tenxbrain durability post-commit hook is installed — i.e. the
+ * user opted this repo into push-durability via `tenxbrain sources harden`.
  * Cheap (one git-config read + one file read); used as the gate for
  * write-through auto-commit (#2426).
  */
@@ -645,7 +645,7 @@ export function isDurabilityHardened(repoPath: string): boolean {
 function durabilityProbeFailure(detail: string): OperationError {
   return opError('git_unavailable', 'Cannot determine whether native Git durability is enabled.',
     `${detail} This does not show that durability is off, so the Git effect stays unfinished and retries; nothing was committed or pushed for it yet. Check that the checkout is readable and that git works there (git status in the checkout), then read the owner's effect status.`,
-    { fix: readFix('Shows the canonical owner and its pending Git effects, read-only.', { argv: ['gbrain', 'sources', 'writer', 'status', '--json'] }) });
+    { fix: readFix('Shows the canonical owner and its pending Git effects, read-only.', { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'] }) });
 }
 
 /** A git probe that does not block the event loop. Exit 1 is an unset key for `config --get`; every other failure throws. */
@@ -696,7 +696,7 @@ export async function isDurabilityHardenedAsync(repoPath: string): Promise<boole
  * commit lock. GBRA-180: a writer that holds the lock past the short budget
  * no longer gets a lockless commit racing it on the shared index; the page
  * write stands, the file goes into the pending ledger, and the next locked
- * write-through (or `gbrain git commit-push --pending`) commits it. A commit
+ * write-through (or `tenxbrain git commit-push --pending`) commits it. A commit
  * git refuses unstages the path again, so nothing is left staged for another
  * writer's commit to sweep up. Never throws; returns false when nothing was
  * committed — the DB row and the on-disk file remain the durable sinks.
@@ -714,7 +714,7 @@ export function commitWriteThroughFile(
   try {
     const rel = relative(repoPath, absPath);
     if (!rel || relativeEscapesRoot(rel)) return false;
-    return commitPathsLocked(repoPath, [absPath], `gbrain: ${action} ${slug}`, { lockWaitMs: WRITE_THROUGH_LOCK_WAIT_MS }) !== null;
+    return commitPathsLocked(repoPath, [absPath], `tenxbrain: ${action} ${slug}`, { lockWaitMs: WRITE_THROUGH_LOCK_WAIT_MS }) !== null;
   } catch {
     return false;
   }
@@ -741,7 +741,7 @@ const PUSH_LOG_LOCAL_ONLY = /^(\S+) \[push\] (?:LOCAL-ONLY|CONFLICT|SKIPPED), NE
 export type PushLogKind = 'ok' | 'ok-after-merge' | 'nothing' | 'local-only' | 'refused' | 'conflict' | 'lock-timeout' | 'checkout-lagging' | 'skipped';
 
 /**
- * #6530: one `brain-push.log` line per `gbrain git commit-push` outcome, in the
+ * #6530: one `brain-push.log` line per `tenxbrain git commit-push` outcome, in the
  * grammar {@link getLastPushOutcome} parses (put_page's `lastPushStatus`).
  * `checkout-lagging` is informational: the push landed. Best-effort.
  */
@@ -755,10 +755,10 @@ export function appendPushLog(kind: PushLogKind, branch: string, sha: string, de
       : kind === 'nothing' ? `[push] ok-already-on-remote ${branch} ${short}`
       : kind === 'lock-timeout' ? `[push] lock-timeout ${branch}`
       : kind === 'checkout-lagging' ? `[push] checkout-lagging ${branch} ${short} ${clean}`
-      : kind === 'skipped' ? `[push] SKIPPED, NEEDS ATTENTION: ${branch} @ ${short} git did not commit named path(s), ${clean}. Run: gbrain errors commit_paths_skipped`
-      : kind === 'refused' ? `[push] LOCAL-ONLY, NEEDS ATTENTION: ${branch} @ ${short} the push was refused (${clean}). Run: gbrain git commit-push --push-only`
-      : kind === 'conflict' ? `[push] CONFLICT, NEEDS ATTENTION: ${branch} local and remote changed the same file. Run: gbrain git commit-push --push-only --resolve <path>=ours|theirs`
-      : `[push] LOCAL-ONLY, NEEDS ATTENTION: ${branch} @ ${short} could not reach the remote. Run: gbrain git commit-push --push-only`;
+      : kind === 'skipped' ? `[push] SKIPPED, NEEDS ATTENTION: ${branch} @ ${short} git did not commit named path(s), ${clean}. Run: tenxbrain errors commit_paths_skipped`
+      : kind === 'refused' ? `[push] LOCAL-ONLY, NEEDS ATTENTION: ${branch} @ ${short} the push was refused (${clean}). Run: tenxbrain git commit-push --push-only`
+      : kind === 'conflict' ? `[push] CONFLICT, NEEDS ATTENTION: ${branch} local and remote changed the same file. Run: tenxbrain git commit-push --push-only --resolve <path>=ours|theirs`
+      : `[push] LOCAL-ONLY, NEEDS ATTENTION: ${branch} @ ${short} could not reach the remote. Run: tenxbrain git commit-push --push-only`;
     const p = pushLogPath();
     mkdirSync(dirname(p), { recursive: true });
     if (!existsSync(p)) writeFileSync(p, '', { mode: 0o600 });
@@ -770,7 +770,7 @@ const PUSH_LOG_TAIL_BYTES = 64 * 1024;
 
 /**
  * Best-effort read of the most recently logged push outcome for `branch`,
- * from the shared hook log ($GBRAIN_HOME/brain-push.log). The push itself
+ * from the shared hook log ($TENX_HOME/brain-push.log). The push itself
  * runs detached in the background (see `renderPostCommitHook`), so nothing
  * synchronous ever learns whether a given commit's own push landed — this is
  * the queryable substitute: "as of the last thing the hook logged for this
@@ -786,13 +786,13 @@ export function getLastPushOutcome(branch: string, repo?: string): PushLogOutcom
   const conflict = repo ? readIntegrateConflict(repo) : null;
   if (conflict && conflict.branch === branch) {
     return { status: 'needs_attention', at: conflict.at, source: 'integrate_conflict',
-      detail: `unresolved integrate_conflict on ${branch} (${conflict.paths.join(', ')}): run gbrain git commit-push --push-only --expect-remote ${String(conflict.remote).slice(0, 12)} --resolve <path>=ours|theirs` };
+      detail: `unresolved integrate_conflict on ${branch} (${conflict.paths.join(', ')}): run tenxbrain git commit-push --push-only --expect-remote ${String(conflict.remote).slice(0, 12)} --resolve <path>=ours|theirs` };
   }
   const refused = repo ? readCredentialRefusal(repo) : null;
   if (refused) {
     const answered = refused.helpers.find(h => h.answered);
     return { status: 'needs_attention', at: refused.at,
-      detail: `push_credential_refused since ${refused.since}: ${refused.url} refused the credential git used (${refused.kind === 'not_found' ? 'repository not found, HTTP 404' : 'HTTP 403'}${answered ? `, from ${answered.helper} (${answered.scope ?? 'scope unknown'})${refused.username ? ` for ${refused.username}` : ''}` : ''}); fix the credential, then run gbrain git commit-push --push-only` };
+      detail: `push_credential_refused since ${refused.since}: ${refused.url} refused the credential git used (${refused.kind === 'not_found' ? 'repository not found, HTTP 404' : 'HTTP 403'}${answered ? `, from ${answered.helper} (${answered.scope ?? 'scope unknown'})${refused.username ? ` for ${refused.username}` : ''}` : ''}); fix the credential, then run tenxbrain git commit-push --push-only` };
   }
   const log = pushLogPath();
   if (!existsSync(log)) return { status: 'unknown', detail: 'no push attempts logged yet' };
@@ -835,7 +835,7 @@ function installHelper(repoPath: string, dryRun: boolean): { status: StepStatus;
   const helperPath = join(repoPath, HELPER_REL);
   const script = renderCommitPushHelper();
   if (existsSync(helperPath) && durabilityProtocolOf(readFileSync(helperPath, 'utf-8')) > DURABILITY_PROTOCOL) {
-    return { status: 'needs_attention', detail: `${HELPER_REL} was written by a newer gbrain (protocol ${durabilityProtocolOf(readFileSync(helperPath, 'utf-8'))}); upgrade gbrain instead of downgrading it` };
+    return { status: 'needs_attention', detail: `${HELPER_REL} was written by a newer tenxbrain (protocol ${durabilityProtocolOf(readFileSync(helperPath, 'utf-8'))}); upgrade tenxbrain instead of downgrading it` };
   }
   if (existsSync(helperPath) && readFileSync(helperPath, 'utf-8') === script) {
     // Ensure exec bit even when content is current — but not in dry-run: a
@@ -906,7 +906,7 @@ function wireRepoCredential(repoPath: string, pat: string, dryRun: boolean): { s
   }
   if (dryRun) return { status: 'fixed', detail: 'would wire repo-scoped credential (dry-run)' };
 
-  ensureGbrainHome(); // S3#10/CX2-8: single choke point — creates + chmods 0700
+  ensuretenxbrainHome(); // S3#10/CX2-8: single choke point — creates + chmods 0700
   let body = existsSync(store) ? readFileSync(store, 'utf-8') : '';
   if (!body.split('\n').some(l => l === line)) {
     if (body.length && !body.endsWith('\n')) body += '\n';
@@ -930,10 +930,10 @@ function removeCredentialWiring(repoPath: string): boolean {
 // ── Minimal DB-free pull cron (D2 + D12) ────────────────────────────────────
 
 function cronLabel(sourceId: string): string {
-  return `com.gbrain.brain-pull.${sourceId.replace(/[^A-Za-z0-9._-]/g, '_')}`;
+  return `com.tenxbrain.brain-pull.${sourceId.replace(/[^A-Za-z0-9._-]/g, '_')}`;
 }
 function cronWrapperPath(sourceId: string): string {
-  return join(gbrainHome(), `brain-pull-${sourceId.replace(/[^A-Za-z0-9._-]/g, '_')}.sh`);
+  return join(tenxbrainHome(), `brain-pull-${sourceId.replace(/[^A-Za-z0-9._-]/g, '_')}.sh`);
 }
 function launchdPlistPath(sourceId: string): string {
   return join(process.env.HOME || '', 'Library', 'LaunchAgents', `${cronLabel(sourceId)}.plist`);
@@ -990,7 +990,7 @@ export function durabilityJobStatus(
   }
   let logFresh: boolean | undefined;
   try {
-    const log = join(gbrainHome(), 'brain-pull.log');
+    const log = join(tenxbrainHome(), 'brain-pull.log');
     if (existsSync(log)) {
       logFresh = Date.now() - statSync(log).mtimeMs <= 2 * intervalSec * 1000;
     }
@@ -1003,7 +1003,7 @@ export function durabilityJobStatus(
 export function renderCronWrapper(sourceId: string, repoPath: string, branch: string, cli: string, logPath: string): string {
   const q = (s: string) => s.replace(/'/g, "'\\''");
   return `#!/bin/bash
-# Auto-generated by gbrain sources harden — DB-free durability pull (${sourceId}).
+# Auto-generated by tenxbrain sources harden — DB-free durability pull (${sourceId}).
 # Sources the shell profile for secrets, then runs the hardened, DB-free pull.
 [ -f ~/.zshenv ] && source ~/.zshenv 2>/dev/null
 source ~/.zshrc 2>/dev/null || source ~/.bashrc 2>/dev/null || true
@@ -1021,13 +1021,13 @@ exec '${q(cli)}' sources pull --path '${q(repoPath)}' --branch '${q(branch)}'
 
 function writeCronWrapper(sourceId: string, repoPath: string, branch: string): string {
   const wrapper = cronWrapperPath(sourceId);
-  const body = renderCronWrapper(sourceId, repoPath, branch, resolveGbrainCliPath(), pushLogPath());
+  const body = renderCronWrapper(sourceId, repoPath, branch, resolvetenxbrainCliPath(), pushLogPath());
   mkdirSync(dirname(wrapper), { recursive: true });
   writeFileSync(wrapper, body, { mode: 0o755 });
   return wrapper;
 }
 
-export function generateBrainPullPlist(label: string, wrapperPath: string, gbrainDir: string, intervalSec: number): string {
+export function generateBrainPullPlist(label: string, wrapperPath: string, tenxbrainDir: string, intervalSec: number): string {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -1036,8 +1036,8 @@ export function generateBrainPullPlist(label: string, wrapperPath: string, gbrai
   <key>Label</key><string>${esc(label)}</string>
   <key>ProgramArguments</key><array><string>${esc(wrapperPath)}</string></array>
   <key>StartInterval</key><integer>${intervalSec}</integer>
-  <key>StandardOutPath</key><string>${esc(gbrainDir)}/brain-pull.log</string>
-  <key>StandardErrorPath</key><string>${esc(gbrainDir)}/brain-pull.err</string>
+  <key>StandardOutPath</key><string>${esc(tenxbrainDir)}/brain-pull.log</string>
+  <key>StandardErrorPath</key><string>${esc(tenxbrainDir)}/brain-pull.err</string>
 </dict>
 </plist>`;
 }
@@ -1060,7 +1060,7 @@ export function installDurabilityCron(
       detail:
         'no crontab on this host (container/cloud sandbox) — scheduled pull skipped; ' +
         'the post-commit auto-push and per-turn/session-end pushes cover persistence here. ' +
-        'Run `gbrain sources harden <id>` on a persistent machine to add the scheduled pull.',
+        'Run `tenxbrain sources harden <id>` on a persistent machine to add the scheduled pull.',
     };
   }
   const wrapper = dryRun ? cronWrapperPath(sourceId) : writeCronWrapper(sourceId, repoPath, branch);
@@ -1068,7 +1068,7 @@ export function installDurabilityCron(
     const plistPath = launchdPlistPath(sourceId);
     if (dryRun) return { status: 'fixed', detail: `would install launchd ${cronLabel(sourceId)} every ${intervalSec}s (dry-run)` };
     mkdirSync(dirname(plistPath), { recursive: true });
-    writeFileSync(plistPath, generateBrainPullPlist(cronLabel(sourceId), wrapper, gbrainHome(), intervalSec));
+    writeFileSync(plistPath, generateBrainPullPlist(cronLabel(sourceId), wrapper, tenxbrainHome(), intervalSec));
     try { execSync(`launchctl unload "${plistPath}" 2>/dev/null`, { stdio: 'ignore' }); } catch { /* */ }
     try { execSync(`launchctl load "${plistPath}"`, { stdio: 'ignore' }); } catch { /* loaded best-effort */ }
     return { status: 'fixed', detail: `launchd ${cronLabel(sourceId)} every ${intervalSec}s` };
@@ -1122,9 +1122,9 @@ function removeDurabilityCron(sourceId: string): boolean {
 export interface AcceptPatResult { token: string; source: string; warnings: string[]; }
 
 /**
- * Resolve a PAT: --pat-file (preferred) > GBRAIN_GITHUB_PAT env. Never a bare CLI
+ * Resolve a PAT: --pat-file (preferred) > TENX_GITHUB_PAT env. Never a bare CLI
  * arg (process-listing leak). Validates non-empty; WARNs loudly on loose perms
- * but continues (mirrors GBRAIN_ALLOW_PRIVATE_REMOTES). Returns null if none.
+ * but continues (mirrors TENX_ALLOW_PRIVATE_REMOTES). Returns null if none.
  */
 export function acceptPat(opts: { patFile?: string }): AcceptPatResult | null {
   const warnings: string[] = [];
@@ -1138,8 +1138,8 @@ export function acceptPat(opts: { patFile?: string }): AcceptPatResult | null {
     if (!token) throw new Error(`--pat-file is empty: ${opts.patFile}`);
     return { token, source: 'pat-file', warnings };
   }
-  const env = (process.env.GBRAIN_GITHUB_PAT || '').trim();
-  if (env) return { token: env, source: 'env:GBRAIN_GITHUB_PAT', warnings };
+  const env = (process.env.TENX_GITHUB_PAT || '').trim();
+  if (env) return { token: env, source: 'env:TENX_GITHUB_PAT', warnings };
   return null;
 }
 
@@ -1157,7 +1157,7 @@ function isGitRepo(repoPath: string): boolean {
  */
 /**
  * GBRA-180: a source whose root sits below the checkout toplevel (a brain folder inside a larger repository)
- * records that root in `gbrain.sourceRoot`, so `gbrain git commit-push` refuses commits and publishes that
+ * records that root in `tenxbrain.sourceRoot`, so `tenxbrain git commit-push` refuses commits and publishes that
  * change files outside it. A source at the toplevel records nothing unless another source already narrowed
  * the checkout. Best-effort.
  */
@@ -1224,8 +1224,8 @@ export async function hardenBrainRepo(opts: HardenOpts): Promise<DurabilityRepor
     const sourceId = managed.sourceId ?? opts.sourceId;
     throw opError('writer_coordinator_required',
       `${opts.repoPath} is the managed canonical worktree of source ${sourceId}; its Git durability is an owner setting, not a hook.`,
-      `Run gbrain sources writer git-durability ${sourceId} --enable${opts.pat ? ' --pat-file <path>' : ''} (add --dry-run to preview). The owner commits and pushes page writes itself; no pull cron or post-commit hook is installed on a managed root.`,
-      { fix: readFix('Shows the owner and whether it commits and pushes page writes, read-only.', { argv: ['gbrain', 'sources', 'writer', 'status', sourceId, '--json'] }) });
+      `Run tenxbrain sources writer git-durability ${sourceId} --enable${opts.pat ? ' --pat-file <path>' : ''} (add --dry-run to preview). The owner commits and pushes page writes itself; no pull cron or post-commit hook is installed on a managed root.`,
+      { fix: readFix('Shows the owner and whether it commits and pushes page writes, read-only.', { argv: ['tenxbrain', 'sources', 'writer', 'status', sourceId, '--json'] }) });
   }
   if (!opts.dryRun) assertManagedFilesystemWrite(opts.repoPath);
   const { sourceId } = opts;
@@ -1270,11 +1270,11 @@ export async function hardenBrainRepo(opts: HardenOpts): Promise<DurabilityRepor
   push('hook', installLocalHook(repoPath, dryRun));
   if (!dryRun) {
     try {
-      gitConfigSet(repoPath, 'gbrain.cliPath', resolveGbrainCliPath());
+      gitConfigSet(repoPath, 'tenxbrain.cliPath', resolvetenxbrainCliPath());
       gitConfigSet(repoPath, 'rebase.autoStash', 'false');
       gitConfigSet(repoPath, 'merge.autoStash', 'false');
       gitConfigSet(repoPath, 'pull.ff', 'only');
-    } catch { /* best-effort: the helper still resolves gbrain from PATH */ }
+    } catch { /* best-effort: the helper still resolves tenxbrain from PATH */ }
     recordSourceRoot(repoPath, opts.repoPath);
   }
   // 4. committed helper
@@ -1321,7 +1321,7 @@ function commitScaffolding(repoPath: string, branch: string, redact: (s: string)
   const resolver = findResolverFile(repoPath);
   if (resolver) paths.push(relative(repoPath, resolver));
   try {
-    const r = commitAndPush({ repo: repoPath, paths, cwd: repoPath, message: 'chore(gbrain): install brain durability scaffolding', allowOutsideSourceRoot: true });
+    const r = commitAndPush({ repo: repoPath, paths, cwd: repoPath, message: 'chore(tenxbrain): install brain durability scaffolding', allowOutsideSourceRoot: true });
     if (r.branch !== branch) return { status: 'needs_attention', detail: `checkout is on ${r.branch}, not ${branch}` };
     if (r.outcome === 'nothing_to_commit') return { status: 'ok', detail: 'scaffolding already committed' };
     return { status: 'fixed', detail: `committed + pushed durability scaffolding${r.checkout === 'lagging' ? ` (checkout lagging: ${r.lagging_reason})` : ''}` };
@@ -1349,9 +1349,9 @@ export async function unhardenBrainRepo(opts: UnhardenOpts): Promise<DurabilityS
   const cronRemoved = removeDurabilityCron(sourceId);
   steps.push({ step: 'cron', status: cronRemoved ? 'fixed' : 'skipped', detail: cronRemoved ? 'cron removed' : 'no cron' });
   const hookRemoved = isGitRepo(repoPath) ? uninstallLocalHook(repoPath) : false;
-  steps.push({ step: 'hook', status: hookRemoved ? 'fixed' : 'skipped', detail: hookRemoved ? 'hook removed' : 'no gbrain hook' });
+  steps.push({ step: 'hook', status: hookRemoved ? 'fixed' : 'skipped', detail: hookRemoved ? 'hook removed' : 'no tenxbrain hook' });
   const credRemoved = isGitRepo(repoPath) ? removeCredentialWiring(repoPath) : false;
-  steps.push({ step: 'credential', status: credRemoved ? 'fixed' : 'skipped', detail: credRemoved ? 'credential wiring removed' : 'no gbrain credential wiring' });
+  steps.push({ step: 'credential', status: credRemoved ? 'fixed' : 'skipped', detail: credRemoved ? 'credential wiring removed' : 'no tenxbrain credential wiring' });
   opts.logger?.(steps.map(s => `[${s.step}] ${s.status}: ${s.detail}`).join('\n'));
   return steps;
 }

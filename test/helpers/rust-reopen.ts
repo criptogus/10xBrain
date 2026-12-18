@@ -6,7 +6,7 @@ import { loadRustAddon } from '../../src/core/rust-engine/addon-loader.ts';
 import { openRustEngine } from '../../src/core/rust-engine.ts';
 
 const [addonPath, dir, slug, words] = process.argv.slice(2) as [string, string, string, string];
-const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: addonPath } });
+const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: addonPath } });
 const engine = openRustEngine({ addon, databasePath: dir });
 await engine.connect({ engine: 'rust', database_path: dir } as never);
 try {

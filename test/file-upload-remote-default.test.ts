@@ -41,7 +41,7 @@ beforeAll(async () => {
   await engine.connect({ engine: 'pglite' } as never);
   await engine.initSchema();
 
-  outsideDir = mkdtempSync(join(tmpdir(), 'gbrain-remote-default-'));
+  outsideDir = mkdtempSync(join(tmpdir(), 'tenxbrain-remote-default-'));
   probePath = join(outsideDir, 'outside-probe.txt');
   // Unique content per run so the content-hash dedupe branch
   // ('already_exists') can never mask the loose-mode 'uploaded' control.

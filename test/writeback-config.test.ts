@@ -1,7 +1,7 @@
 /**
  * Ambient-writeback WP1: the pure ttl-parse leaf, the dual-plane config
  * resolver (fail-closed off, mode_valid/ttl_valid flags, F5 visibility
- * semantics, last-known-good bundle), and `gbrain config set memory.*`'s
+ * semantics, last-known-good bundle), and `tenxbrain config set memory.*`'s
  * dual-plane write/unset routing (OV2-5).
  */
 import { describe, test, expect, spyOn, afterEach } from 'bun:test';
@@ -30,7 +30,7 @@ import { parseTtlParam } from '../src/core/ops/facts.ts';
 import { KNOWN_CONFIG_KEYS } from '../src/core/config.ts';
 import { runConfig } from '../src/commands/config.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 // ── ttl-parse leaf ──────────────────────────────────────────────────────────
@@ -139,13 +139,13 @@ function fakeEngine(rows: Record<string, string | null>): BrainEngine {
 
 describe('resolveWritebackConfigFromFile (engine-free)', () => {
   test('absent slot → off, valid, default ttl', () => {
-    const r = resolveWritebackConfigFromFile({ engine: 'pglite' } as GBrainConfig);
+    const r = resolveWritebackConfigFromFile({ engine: 'pglite' } as TenxBrainConfig);
     expect(r).toMatchObject({ mode: 'off', enabled: false, mode_valid: true, transient_ttl: '3d', ttl_valid: true });
   });
   test('salient + custom ttl honored; garbage mode fail-closed with mode_valid=false', () => {
-    const on = resolveWritebackConfigFromFile({ engine: 'pglite', memory: { auto_writeback: 'Salient', auto_writeback_transient_ttl: '12h' } } as GBrainConfig);
+    const on = resolveWritebackConfigFromFile({ engine: 'pglite', memory: { auto_writeback: 'Salient', auto_writeback_transient_ttl: '12h' } } as TenxBrainConfig);
     expect(on).toMatchObject({ mode: 'salient', enabled: true, mode_valid: true, transient_ttl: '12h' });
-    const bad = resolveWritebackConfigFromFile({ engine: 'pglite', memory: { auto_writeback: 'always', auto_writeback_transient_ttl: 'P3D' } } as GBrainConfig);
+    const bad = resolveWritebackConfigFromFile({ engine: 'pglite', memory: { auto_writeback: 'always', auto_writeback_transient_ttl: 'P3D' } } as TenxBrainConfig);
     expect(bad).toMatchObject({ mode: 'off', enabled: false, mode_valid: false, raw_mode: 'always', transient_ttl: '3d', ttl_valid: false });
   });
 });
@@ -154,7 +154,7 @@ describe('resolveWritebackConfig (dual-plane + F5 visibility + LKG)', () => {
   test('DB plane wins over file plane', async () => {
     const r = await resolveWritebackConfig(
       fakeEngine({ [AUTO_WRITEBACK_KEY]: 'all', [AUTO_WRITEBACK_TTL_KEY]: '7d' }),
-      { engine: 'pglite', memory: { auto_writeback: 'off', auto_writeback_transient_ttl: '1d' } } as GBrainConfig,
+      { engine: 'pglite', memory: { auto_writeback: 'off', auto_writeback_transient_ttl: '1d' } } as TenxBrainConfig,
     );
     expect(r).toMatchObject({ mode: 'all', enabled: true, transient_ttl: '7d' });
   });
@@ -167,7 +167,7 @@ describe('resolveWritebackConfig (dual-plane + F5 visibility + LKG)', () => {
     // sidecar) instead of destroying them.
     const r = await resolveWritebackConfig(
       fakeEngine({}),
-      { engine: 'pglite', memory: { auto_writeback: 'salient' } } as GBrainConfig,
+      { engine: 'pglite', memory: { auto_writeback: 'salient' } } as TenxBrainConfig,
     );
     expect(r).toMatchObject({ mode: 'off', enabled: false, mode_valid: true, plane_drift: true });
   });
@@ -175,14 +175,14 @@ describe('resolveWritebackConfig (dual-plane + F5 visibility + LKG)', () => {
   test('explicit DB off + file enabled is operator intent, NOT drift', async () => {
     const r = await resolveWritebackConfig(
       fakeEngine({ [AUTO_WRITEBACK_KEY]: 'off' }),
-      { engine: 'pglite', memory: { auto_writeback: 'salient' } } as GBrainConfig,
+      { engine: 'pglite', memory: { auto_writeback: 'salient' } } as TenxBrainConfig,
     );
     expect(r).toMatchObject({ mode: 'off', enabled: false, mode_valid: true });
     expect(r.plane_drift).toBeUndefined();
   });
 
   test('both planes silent → off with no drift flag', async () => {
-    const r = await resolveWritebackConfig(fakeEngine({}), { engine: 'pglite' } as GBrainConfig);
+    const r = await resolveWritebackConfig(fakeEngine({}), { engine: 'pglite' } as TenxBrainConfig);
     expect(r).toMatchObject({ mode: 'off', enabled: false });
     expect(r.plane_drift).toBeUndefined();
   });
@@ -197,7 +197,7 @@ describe('resolveWritebackConfig (dual-plane + F5 visibility + LKG)', () => {
     } as unknown as BrainEngine;
     await resolveWritebackConfig(flappy); // primes the LKG (enabled)
     healthy = false;
-    const fileOff = { engine: 'pglite', memory: { auto_writeback: 'off' } } as GBrainConfig;
+    const fileOff = { engine: 'pglite', memory: { auto_writeback: 'off' } } as TenxBrainConfig;
     const r = await resolveWritebackConfig(flappy, fileOff);
     expect(r).toMatchObject({ mode: 'off', enabled: false, read_error: true });
   });
@@ -310,11 +310,11 @@ describe('config set/unset memory.* — dual-plane routing (OV2-5)', () => {
       setConfig: async (k: string, v: string) => { db.set(k, v); },
       unsetConfig: async (k: string) => (db.delete(k) ? 1 : 0),
     } as unknown as BrainEngine;
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       const out = await captureLog(() => runConfig(engine, ['set', 'memory.auto_writeback', 'salient']));
       expect(out).toContain('Set memory.auto_writeback = salient (file + db planes)');
       expect(out).toContain('bootstrap harness --yes');
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       const cfg = JSON.parse(readFileSync(cfgPath, 'utf8')) as { memory?: { auto_writeback?: string } };
       expect(cfg.memory?.auto_writeback).toBe('salient');
       expect(db.get('memory.auto_writeback')).toBe('salient');
@@ -339,7 +339,7 @@ describe('config set/unset memory.* — dual-plane routing (OV2-5)', () => {
       throw new Error(`exit:${code}`);
     }) as never);
     try {
-      await withEnv({ GBRAIN_HOME: parent }, async () => {
+      await withEnv({ TENX_HOME: parent }, async () => {
         const out = await captureLog(async () => {
           await expect(runConfig(engine, ['set', 'memory.auto_writeback_transient_ttl', 'P3D'])).rejects.toThrow('exit:1');
         });
@@ -362,7 +362,7 @@ describe('config set/unset memory.* — dual-plane routing (OV2-5)', () => {
       throw new Error(`exit:${code}`);
     }) as never);
     try {
-      await withEnv({ GBRAIN_HOME: parent }, async () => {
+      await withEnv({ TENX_HOME: parent }, async () => {
         const out = await captureLog(async () => {
           await expect(runConfig(engine, ['set', 'memory.auto_writeback', 'always'])).rejects.toThrow('exit:1');
         });
@@ -381,7 +381,7 @@ describe('config set/unset memory.* — dual-plane routing (OV2-5)', () => {
       setConfig: async (k: string, v: string) => { db.set(k, v); },
       unsetConfig: async () => 0,
     } as unknown as BrainEngine;
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       const out = await captureLog(() => runConfig(engine, ['set', 'memory.auto_writeback', 'salient']));
       expect(out).toContain('CAUTION');
       expect(out).toContain('company/team brain');
@@ -404,13 +404,13 @@ describe('config set/unset memory.* — dual-plane routing (OV2-5)', () => {
       throw new Error(`exit:${code}`);
     }) as never);
     try {
-      await withEnv({ GBRAIN_HOME: parent }, async () => {
+      await withEnv({ TENX_HOME: parent }, async () => {
         const out = await captureLog(async () => {
           await expect(runConfig(engine, ['set', 'memory.auto_writeback', 'salient'])).rejects.toThrow('exit:1');
         });
         expect(out).toContain('DB-plane write failed');
         expect(out).toContain('UNCHANGED');
-        const cfg = JSON.parse(readFileSync(join(parent, '.gbrain', 'config.json'), 'utf8')) as { memory?: { auto_writeback?: string } };
+        const cfg = JSON.parse(readFileSync(join(parent, '.tenxbrain', 'config.json'), 'utf8')) as { memory?: { auto_writeback?: string } };
         expect(cfg.memory?.auto_writeback).toBe('salient'); // file write stays — doctor names the re-sync
       });
     } finally {
@@ -429,7 +429,7 @@ describe('config set/unset memory.* — dual-plane routing (OV2-5)', () => {
       throw new Error(`exit:${code}`);
     }) as never);
     try {
-      await withEnv({ GBRAIN_HOME: parent }, async () => {
+      await withEnv({ TENX_HOME: parent }, async () => {
         const out = await captureLog(async () => {
           await expect(runConfig(engine, ['unset', 'memory.auto_writeback'])).rejects.toThrow('exit:1');
         });
@@ -450,10 +450,10 @@ describe('config set/unset memory.* — dual-plane routing (OV2-5)', () => {
       unsetConfig: async (k: string) => (db.delete(k) ? 1 : 0),
       listConfigKeys: async (prefix: string) => [...db.keys()].filter((k) => k.startsWith(prefix)),
     } as unknown as BrainEngine;
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       // Seed the realistic dual-written state.
       await captureLog(() => runConfig(engine, ['set', 'memory.auto_writeback', 'salient']));
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       expect((JSON.parse(readFileSync(cfgPath, 'utf8')) as { memory?: { auto_writeback?: string } }).memory?.auto_writeback).toBe('salient');
 
       const out = await captureLog(() => runConfig(engine, ['unset', '--pattern', 'memory.']));
@@ -472,13 +472,13 @@ describe('config set/unset memory.* — dual-plane routing (OV2-5)', () => {
       setConfig: async (k: string, v: string) => { db.set(k, v); },
       unsetConfig: async (k: string) => (db.delete(k) ? 1 : 0),
     } as unknown as BrainEngine;
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_BRAIN_ID: 'someteam' }, async () => {
+    await withEnv({ TENX_HOME: parent, TENX_BRAIN_ID: 'someteam' }, async () => {
       const out = await captureLog(() => runConfig(engine, ['set', 'memory.auto_writeback', 'salient']));
       // The mount's DB row lands; the HOST's engine-free Stop hook must not
       // be opted in by a team-mount enable.
       expect(db.get('memory.auto_writeback')).toBe('salient');
       expect(out).toContain('db plane only — mounted brain');
-      expect(existsSync(join(parent, '.gbrain', 'config.json'))).toBe(false);
+      expect(existsSync(join(parent, '.tenxbrain', 'config.json'))).toBe(false);
     });
   });
 
@@ -490,7 +490,7 @@ describe('config set/unset memory.* — dual-plane routing (OV2-5)', () => {
       setConfig: async (k: string, v: string) => { db.set(k, v); },
       unsetConfig: async (k: string) => (db.delete(k) ? 1 : 0),
     } as unknown as BrainEngine;
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       const out = await captureLog(() => runConfig(engine, ['set', 'memory.auto_writeback', 'off']));
       expect(out).toContain('bootstrap harness --yes (converges on off)');
     });

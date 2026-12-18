@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -70,11 +70,11 @@ for (const kind of testBackends()) {
       else { engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema(); close = () => engine.disconnect(); }
     }, 240_000);
     afterAll(async () => { await disposePersistenceConsumer(engine); _resetWriteThroughCacheForTest(); await close?.(); rmSync(home, { recursive: true, force: true }); }, 60_000);
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-stale-plan-' + kind + '-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-stale-plan-' + kind + '-'));
 
     test('every put_page after the column is added publishes within the transient retry limit', async () => {
       const minted = await mintLegacyToken(engine, { name: 'writer', scopes: ['read', 'write'], takesHolders: ['world'] });
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       let n = 0;
       const put = async () => {
         const slug = 'notes/stale-plan-' + (n++);
@@ -116,7 +116,7 @@ for (const kind of testBackends()) {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, brainDir]);
-      await withEnv({ GBRAIN_HOME: home }, () => claimWorktree(engine, sourceId, brainDir));
+      await withEnv({ TENX_HOME: home }, () => claimWorktree(engine, sourceId, brainDir));
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       _resetWriteThroughCacheForTest();
       const ctx = { engine, config: { engine: kind, embedding_disabled: true } as never, logger: { info() {}, warn() {}, error() {} },
@@ -126,7 +126,7 @@ for (const kind of testBackends()) {
       const put = async () => {
         const slug = 'wt/stale-plan-' + (n++);
         const requestId = randomUUID();
-        const out = await withEnv({ GBRAIN_HOME: home }, () => putPage.handler(ctx, { slug, content: note(slug), request_id: requestId, wait_ms: 20_000 }))
+        const out = await withEnv({ TENX_HOME: home }, () => putPage.handler(ctx, { slug, content: note(slug), request_id: requestId, wait_ms: 20_000 }))
           .then(result => String((result as { state?: string }).state), (error: { code?: string }) => String(error.code));
         return { slug, requestId, out };
       };
@@ -149,7 +149,7 @@ for (const kind of testBackends()) {
       expect(readdirSync(join(brainDir, 'wt')).sort()).toEqual(pages.map(p => p.slug.slice(3) + '.md').sort());
       for (const p of pages) expect(readFileSync(join(brainDir, p.slug + '.md'), 'utf8')).toContain('Body of ' + p.slug + '.');
       const commits = () => pages.map(p => git('log', '--format=%H', '--', p.slug + '.md').split('\n').filter(Boolean).length);
-      const effects = () => withEnv({ GBRAIN_HOME: home }, () => runPersistenceEffects(engine, { engine: kind, embedding_disabled: true } as never, { hostId: localHostId(), limit: 50 }));
+      const effects = () => withEnv({ TENX_HOME: home }, () => runPersistenceEffects(engine, { engine: kind, embedding_disabled: true } as never, { hostId: localHostId(), limit: 50 }));
       await untilDone(effects, () => commits().every(c => c >= 1), 120_000);
       await effects();
       expect(commits()).toEqual(pages.map(() => 1));
@@ -158,7 +158,7 @@ for (const kind of testBackends()) {
     test('the commit wait yields to timers between effect passes, so a timer-parked pass can resume (GST-2314 forced probe)', async () => {
       let resumed = false;
       setTimeout(() => { resumed = true; }, 25);
-      await untilDone(() => withEnv({ GBRAIN_HOME: home }, () => runPersistenceEffects(engine, { engine: kind, embedding_disabled: true } as never, { hostId: localHostId(), limit: 50 })),
+      await untilDone(() => withEnv({ TENX_HOME: home }, () => runPersistenceEffects(engine, { engine: kind, embedding_disabled: true } as never, { hostId: localHostId(), limit: 50 })),
         () => resumed, 10_000);
       expect(resumed).toBe(true);
     }, 60_000);

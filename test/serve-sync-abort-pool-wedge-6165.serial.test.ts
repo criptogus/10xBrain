@@ -140,7 +140,7 @@ describe('serve-sync abort bounds (unit)', () => {
   });
 
   test('hardenedGitStream kills a slow git child immediately when signal aborts', async () => {
-    const repo = makeTempDir('gbrain-git-abort-');
+    const repo = makeTempDir('tenxbrain-git-abort-');
     git(repo, 'init', '-q');
     writeFileSync(join(repo, 'a.md'), '# A\n');
     git(repo, 'add', '.');
@@ -506,7 +506,7 @@ describe('serve-sync abort bounds (unit)', () => {
     const userCancel = Object.assign(new Error('canceling statement due to user request'), { code: '57014' });
     const localizedTimeout = Object.assign(new Error('annulation de la requete pour cause de depassement de delai'), { code: '57014' });
     const markedLocalizedCancel = Object.assign(new Error('annulation de la requete'), { code: '57014' });
-    Object.defineProperty(markedLocalizedCancel, Symbol.for('gbrain.callerCancelled'), { value: true });
+    Object.defineProperty(markedLocalizedCancel, Symbol.for('tenxbrain.callerCancelled'), { value: true });
     const stmtTimeout = Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
     const destroyed = Object.assign(new Error('write CONNECTION_DESTROYED'), { code: 'CONNECTION_DESTROYED' });
     const closed = Object.assign(new Error('write CONNECTION_CLOSED'), { code: 'CONNECTION_CLOSED' });
@@ -695,7 +695,7 @@ describe('serve-sync abort bounds (unit)', () => {
       try {
         const ac = new AbortController();
         // Plain-folder sync (no .git) returns status='synced' with empty pagesAffected, exercising changedSlugs().
-        const folder = makeTempDir('gbrain-tail-abort-');
+        const folder = makeTempDir('tenxbrain-tail-abort-');
         writeFileSync(join(folder, 'seed.md'), '---\ntitle: Seed\n---\nBody\n');
         await pglite.executeRaw("INSERT INTO sources(id, name, local_path, config) VALUES('src-tail', 'src-tail', $1, '{}')", [folder]);
 
@@ -840,7 +840,7 @@ describe.skipIf(!DATABASE_URL)('serve-sync deadline abort and pool health (Postg
   test('awaitLaneTurn aborts promptly on closeLaneRun({ abort: true }) and on consumer stop / engine disconnect', async () => {
     const { engine, close } = await isolatedPersistencePostgres(DATABASE_URL!, 'instance', 3);
     try {
-      const laneHome = makeTempDir('gbrain-lane-abort-');
+      const laneHome = makeTempDir('tenxbrain-lane-abort-');
       const repo = join(laneHome, 'repo');
       mkdirSync(repo, { recursive: true });
       git(repo, 'init', '-q');
@@ -848,7 +848,7 @@ describe.skipIf(!DATABASE_URL)('serve-sync deadline abort and pool health (Postg
       const prevReqId = randomUUID();
       const currReqId = randomUUID();
       const sourceId = 'lane-abort-src';
-      await withEnv({ GBRAIN_HOME: laneHome }, async () => {
+      await withEnv({ TENX_HOME: laneHome }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw(`INSERT INTO sources(id, name, local_path, config) VALUES($1, $1, $2, '{}')`, [sourceId, repo]);
         await claimWorktree(engine, sourceId, repo);
@@ -1047,12 +1047,12 @@ describe.skipIf(!DATABASE_URL)('serve-sync deadline abort and pool health (Postg
   test('executeClaimedGroup releases claims instead of falling back to single-path publishMutation when lane aborts inside awaitLaneTurn on a lane head', async () => {
     const { engine, close } = await isolatedPersistencePostgres(DATABASE_URL!, 'instance', 6);
     try {
-      const home = makeTempDir('gbrain-lane-fallback-');
+      const home = makeTempDir('tenxbrain-lane-fallback-');
       const repo = join(home, 'repo');
       mkdirSync(repo, { recursive: true });
       git(repo, 'init', '-q');
       const sourceId = `lane-fb-${randomUUID().replace(/-/g, '').slice(0, 10)}`;
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw(`INSERT INTO sources(id, name, local_path, config) VALUES($1, $1, $2, '{}')`, [sourceId, repo]);
         const binding = await claimWorktree(engine, sourceId, repo);
@@ -1128,12 +1128,12 @@ describe.skipIf(!DATABASE_URL)('serve-sync deadline abort and pool health (Postg
   }, 20_000);
 
   test('serve-sync 1s deadline abort mid-import frees Postgres pool so /admin/api/stats and /health?deep=1 answer 200 and SIGTERM disconnect settles fast', async () => {
-    const home = makeTempDir('gbrain-serve-abort-home-');
+    const home = makeTempDir('tenxbrain-serve-abort-home-');
     // Pool size 8 leaves long-hold capacity 8 - 3 = 5 >= 2 so resolveLanes opens real parallel sync lanes.
     const { engine, close } = await isolatedPersistencePostgres(DATABASE_URL!, 'instance', 8);
     let server: Server | undefined;
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4', GBRAIN_SYNC_LANES: '2' }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4', TENX_SYNC_LANES: '2' }, async () => {
         const sourceId = `abort-src-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
         const repo = join(home, sourceId);
         mkdirSync(join(repo, 'notes'), { recursive: true });
@@ -1159,7 +1159,7 @@ describe.skipIf(!DATABASE_URL)('serve-sync deadline abort and pool health (Postg
           `INSERT INTO op_checkpoints(op, fingerprint, completed_keys, updated_at)
            VALUES('sync-ghost-report', $1, $2::text::jsonb, now())
            ON CONFLICT (op, fingerprint) DO UPDATE SET completed_keys = EXCLUDED.completed_keys, updated_at = now()`,
-          [sourceId, JSON.stringify([{ count: 1, truncated: false, samples: ['notes/ghost-example'], fix: { argv: ['gbrain', 'repair', 'ghost-pages', '--source', sourceId] } }])],
+          [sourceId, JSON.stringify([{ count: 1, truncated: false, samples: ['notes/ghost-example'], fix: { argv: ['tenxbrain', 'repair', 'ghost-pages', '--source', sourceId] } }])],
         );
 
         const reg = await registerLocalWriter(engine, 'cli');
@@ -1189,7 +1189,7 @@ describe.skipIf(!DATABASE_URL)('serve-sync deadline abort and pool health (Postg
         });
         expect(login.status).toBe(200);
         const cookie = login.headers.get('set-cookie')?.split(';')[0] ?? '';
-        expect(cookie).toContain('gbrain_admin=');
+        expect(cookie).toContain('tenxbrain_admin=');
 
         // Stall mid-import during a lane publication (holding open Postgres tx in awaitLaneTurn / before_commit)
         // so the 1s serve-sync deadline fires mid-import.

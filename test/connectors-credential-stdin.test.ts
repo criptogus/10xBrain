@@ -17,17 +17,17 @@ const ARGV_HINT = /as an argument|on the command line instead|--cookie [^-\s]|--
 let home: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-cred-stdin-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-cred-stdin-'));
   const init = await runCli(['init', '--pglite', '--no-embedding'], 'devnull');
   expect(init.exitCode).toBe(0);
 }, 60_000);
 afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
 async function runCli(args: string[], stdin: 'silent' | 'partial' | 'devnull') {
-  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GBRAIN_'))) as Record<string, string>;
+  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('TENX_'))) as Record<string, string>;
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, ...args], {
     cwd: home,
-    env: { ...base, GBRAIN_HOME: home, HOME: home, GBRAIN_STDIN_TIMEOUT_MS: '1500', GBRAIN_NON_INTERACTIVE: '1' },
+    env: { ...base, TENX_HOME: home, HOME: home, TENX_STDIN_TIMEOUT_MS: '1500', TENX_NON_INTERACTIVE: '1' },
     stdin: stdin === 'devnull' ? Bun.file('/dev/null') : 'pipe',
     stdout: 'pipe',
     stderr: 'pipe',
@@ -45,7 +45,7 @@ async function runCli(args: string[], stdin: 'silent' | 'partial' | 'devnull') {
 
 describe('credential stdin recovery', () => {
   test('the credential message for a silent pipe names only the stdin pipe', () => {
-    const msg = stdinFailureMessage({ kind: 'timeout', phase: 'first_byte', bytes: 0 }, "printf '%s' \"$KEY\" | gbrain connectors auth fireflies --token -", { credential: true });
+    const msg = stdinFailureMessage({ kind: 'timeout', phase: 'first_byte', bytes: 0 }, "printf '%s' \"$KEY\" | tenxbrain connectors auth fireflies --token -", { credential: true });
     expect(msg).toContain('stdin was open but silent');
     expect(msg).not.toMatch(ARGV_HINT);
     expect(msg).toContain('Never put the credential on the command line');
@@ -68,7 +68,7 @@ describe('credential stdin recovery', () => {
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain('stdin was open but silent');
     expect(r.stderr).not.toMatch(ARGV_HINT);
-    expect(existsSync(join(home, '.gbrain', 'connectors', 'chatgpt.json'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain', 'connectors', 'chatgpt.json'))).toBe(false);
   }, 30_000);
 
   test('connectors auth --cookie - with a partial read that never closes: exit 1, discarded, nothing saved', async () => {
@@ -76,6 +76,6 @@ describe('credential stdin recovery', () => {
     expect(r.exitCode).toBe(1);
     expect(r.stderr).not.toMatch(ARGV_HINT);
     expect(r.stderr).not.toContain('sk-partial');
-    expect(existsSync(join(home, '.gbrain', 'connectors', 'chatgpt.json'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain', 'connectors', 'chatgpt.json'))).toBe(false);
   }, 30_000);
 });

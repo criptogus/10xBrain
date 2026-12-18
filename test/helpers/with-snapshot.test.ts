@@ -4,7 +4,7 @@ import { describe, test, expect } from 'bun:test';
 import { withEnv } from './with-env.ts';
 import { withColdPglite, withSnapshotValue } from './with-snapshot.ts';
 
-const KEY = 'GBRAIN_PGLITE_SNAPSHOT';
+const KEY = 'TENX_PGLITE_SNAPSHOT';
 
 describe('withColdPglite', () => {
   test('restore-on-success: snapshot cleared during fn, prior value back after', async () => {

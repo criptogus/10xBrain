@@ -2,7 +2,7 @@
  * The direct (session) pool follows the command (maintainer-approved, 2026-10-21). Daemons keep the 3-connection pool; a short-lived
  * command that owns a consumer or takes a lease gets one connection; a one-shot command that takes no lease routes
  * nothing through it until it takes a lease, while schema DDL keeps the direct route for its session advisory lock and
- * 30-minute statement timeout. `GBRAIN_DIRECT_POOL_BY_COMMAND=0` restores the earlier behavior. Pure resolution, then
+ * 30-minute statement timeout. `TENX_DIRECT_POOL_BY_COMMAND=0` restores the earlier behavior. Pure resolution, then
  * real PGLite and Postgres (when DATABASE_URL is set) with the direct route pointed at the test database.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
@@ -17,7 +17,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const DIRECT_STATEMENT_TIMEOUT = '30min';
-const ROUTE = { GBRAIN_DIRECT_POOL_SIZE: undefined, GBRAIN_DIRECT_POOL_BY_COMMAND: undefined, GBRAIN_DISABLE_DIRECT_POOL: undefined };
+const ROUTE = { TENX_DIRECT_POOL_SIZE: undefined, TENX_DIRECT_POOL_BY_COMMAND: undefined, TENX_DISABLE_DIRECT_POOL: undefined };
 
 let pglite: PGLiteEngine | null = null;
 
@@ -71,18 +71,18 @@ describe('direct pool size and routing by profile', () => {
     });
   });
 
-  test('GBRAIN_DIRECT_POOL_SIZE still sets the size, and the kill switch still wins', async () => {
+  test('TENX_DIRECT_POOL_SIZE still sets the size, and the kill switch still wins', async () => {
     setDirectPoolProfile('short_lived');
-    await withEnv({ ...ROUTE, GBRAIN_DIRECT_POOL_SIZE: '5' }, async () => { expect(resolveDirectPoolSize()).toBe(5); });
-    await withEnv({ ...ROUTE, GBRAIN_DISABLE_DIRECT_POOL: '1' }, async () => {
+    await withEnv({ ...ROUTE, TENX_DIRECT_POOL_SIZE: '5' }, async () => { expect(resolveDirectPoolSize()).toBe(5); });
+    await withEnv({ ...ROUTE, TENX_DISABLE_DIRECT_POOL: '1' }, async () => {
       expect(manager().isDualPoolActive()).toBe(false);
       expect(manager().describeMode().mode).toBe('single (kill-switch)');
     });
   });
 
-  test('GBRAIN_DIRECT_POOL_BY_COMMAND=0 restores the earlier behavior for every command', async () => {
+  test('TENX_DIRECT_POOL_BY_COMMAND=0 restores the earlier behavior for every command', async () => {
     setDirectPoolProfile('one_shot');
-    await withEnv({ ...ROUTE, GBRAIN_DIRECT_POOL_BY_COMMAND: '0' }, async () => {
+    await withEnv({ ...ROUTE, TENX_DIRECT_POOL_BY_COMMAND: '0' }, async () => {
       expect(directPoolProfile()).toBe('resident');
       expect(resolveDirectPoolSize()).toBe(3);
       expect(manager().isDualPoolActive()).toBe(true);
@@ -105,7 +105,7 @@ describe('real engines', () => {
       const brain = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
       const engine = new PostgresEngine();
       try {
-        await withEnv({ ...ROUTE, GBRAIN_DIRECT_DATABASE_URL: brain.databaseUrl }, async () => {
+        await withEnv({ ...ROUTE, TENX_DIRECT_DATABASE_URL: brain.databaseUrl }, async () => {
           await engine.connect({ database_url: brain.databaseUrl, poolSize: 2 });
         });
         await withEnv(ROUTE, async () => {
@@ -135,12 +135,12 @@ describe('real engines', () => {
 
   if (testBackends().includes('postgres')) {
     test('postgres: a resident process and the restore switch open the 3-connection direct pool', async () => {
-      for (const env of [{}, { GBRAIN_DIRECT_POOL_BY_COMMAND: '0' }]) {
+      for (const env of [{}, { TENX_DIRECT_POOL_BY_COMMAND: '0' }]) {
         const brain = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
         const engine = new PostgresEngine();
         try {
-          if ('GBRAIN_DIRECT_POOL_BY_COMMAND' in env) setDirectPoolProfile('one_shot');
-          await withEnv({ ...ROUTE, ...env, GBRAIN_DIRECT_DATABASE_URL: brain.databaseUrl }, async () => {
+          if ('TENX_DIRECT_POOL_BY_COMMAND' in env) setDirectPoolProfile('one_shot');
+          await withEnv({ ...ROUTE, ...env, TENX_DIRECT_DATABASE_URL: brain.databaseUrl }, async () => {
             await engine.connect({ database_url: brain.databaseUrl, poolSize: 2 });
             expect((await engine.executeRawDirect<{ statement_timeout: string }>('SHOW statement_timeout'))[0]!.statement_timeout).toBe(DIRECT_STATEMENT_TIMEOUT);
             expect((await engine.connectionManager!.ddl()).options.max).toBe(3);

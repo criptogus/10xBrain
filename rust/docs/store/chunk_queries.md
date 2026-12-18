@@ -1,7 +1,7 @@
 # chunk_queries: chunk pages, chunk windows and chunkless pages
 
-Code: `rust/crates/gbrain-store/src/chunk_queries.rs` (the site reads in `chunk_queries/site_reads.rs`), the napi
-methods in `rust/crates/gbrain-napi/src/families/chunk_queries.rs` and the members in
+Code: `rust/crates/10xbrain-store/src/chunk_queries.rs` (the site reads in `chunk_queries/site_reads.rs`), the napi
+methods in `rust/crates/10xbrain-napi/src/families/chunk_queries.rs` and the members in
 `src/core/rust-engine/store-members/chunk-queries.ts`. The references are `src/core/engine-sql/chunks.ts` and
 `src/core/engine-sql/chunk-reads.ts`.
 

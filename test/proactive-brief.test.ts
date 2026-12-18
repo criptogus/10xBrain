@@ -43,13 +43,13 @@ import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { __resetHotMemoryCacheForTests } from '../src/core/facts/meta-hook.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { FACTS_FENCE_BEGIN, FACTS_FENCE_END } from '../src/core/facts-fence.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 let engine: PGLiteEngine;
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const noop = { info: () => {}, warn: () => {}, error: () => {} };
-const localCtx = (): OperationContext => ({ engine, config: {} as GBrainConfig, logger: noop, dryRun: false, remote: false, sourceId: 'default' }) as OperationContext;
+const localCtx = (): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: noop, dryRun: false, remote: false, sourceId: 'default' }) as OperationContext;
 const clock = (now = Date.now()): BriefClock => ({ now, stopAt: now + 10_000 });
 
 async function page(slug: string, type: string, title: string, opts: { source?: string; frontmatter?: Record<string, unknown>; body?: string } = {}) {

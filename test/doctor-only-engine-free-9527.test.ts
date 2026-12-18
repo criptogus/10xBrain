@@ -15,7 +15,7 @@ import { withEnv } from './helpers/with-env.ts';
 let engine: PGLiteEngine;
 let home: string;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-9527-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-9527-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -25,7 +25,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-const rows = (engineArg: BrainEngine | null) => withEnv({ GBRAIN_HOME: home, GBRAIN_SKILLS_DIR: undefined, OPENCLAW_WORKSPACE: undefined },
+const rows = (engineArg: BrainEngine | null) => withEnv({ TENX_HOME: home, TENX_SKILLS_DIR: undefined, OPENCLAW_WORKSPACE: undefined },
   async () => (await buildChecks(engineArg, ['--only', 'skill_resolver'], 'config-file')).map(c => ({ name: c.name, message: c.message })));
 
 test('engine-free --only: no connection row, and the empty check reads No finding', async () => {

@@ -2,10 +2,10 @@
  * skillpack/file-lock.ts — exclusive lock files for the skillpack writers.
  *
  * Two locks, always taken in this order when both are needed:
- *   1. the workspace writer lock, `.gbrain-skillpack.lock` in the directory
+ *   1. the workspace writer lock, `.tenxbrain-skillpack.lock` in the directory
  *      that holds the skills root (the same file `installer.ts` takes), and
  *   2. the shared state lock, `skillpack-state.json.lock` beside
- *      `~/.gbrain/skillpack-state.json`.
+ *      `~/.tenxbrain/skillpack-state.json`.
  *
  * Mutual exclusion comes from an O_EXCL create. Line 1 is the pid (what the
  * installer's reader parses), line 2 a per-acquire token that release() checks,
@@ -20,7 +20,7 @@ import { dirname, join } from 'node:path';
 
 import { OperationError } from '../ops/contract.ts';
 
-export const WORKSPACE_LOCK_FILENAME = '.gbrain-skillpack.lock';
+export const WORKSPACE_LOCK_FILENAME = '.tenxbrain-skillpack.lock';
 const DEFAULT_STALE_MS = 10 * 60 * 1000;
 
 export interface FileLock {
@@ -123,9 +123,9 @@ function lockHeldError(
 ): OperationError {
   const gatePath = `${path}.reclaim`;
   const hint = existsSync(gatePath)
-    ? `Wait for it to finish and run the command again. If no gbrain skillpack command is running, remove the abandoned reclaim gate ${gatePath} before retrying.`
-    : `Wait for it to finish and run the command again. If no gbrain skillpack command is running, the lock is left from a crash and is reclaimed after ${Math.round(staleMs / 60000)} minutes.`;
-  return new OperationError(code, `Another gbrain skillpack command holds ${path}.`, hint);
+    ? `Wait for it to finish and run the command again. If no tenxbrain skillpack command is running, remove the abandoned reclaim gate ${gatePath} before retrying.`
+    : `Wait for it to finish and run the command again. If no tenxbrain skillpack command is running, the lock is left from a crash and is reclaimed after ${Math.round(staleMs / 60000)} minutes.`;
+  return new OperationError(code, `Another tenxbrain skillpack command holds ${path}.`, hint);
 }
 
 export async function acquireFileLock(

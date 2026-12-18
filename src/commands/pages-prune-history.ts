@@ -1,8 +1,8 @@
 /**
- * `gbrain pages prune-history` (#9737): the owner prunes saved versions from chosen pages' history, preview first.
- * (`gbrain history <slug>` is the get_versions read, so the prune lives with the other page-level operator commands.)
+ * `tenxbrain pages prune-history` (#9737): the owner prunes saved versions from chosen pages' history, preview first.
+ * (`tenxbrain history <slug>` is the get_versions read, so the prune lives with the other page-level operator commands.)
  *
- *   gbrain pages prune-history <slug> | --prefix <p> | --type <t> | --all  [--source <id>]
+ *   tenxbrain pages prune-history <slug> | --prefix <p> | --type <t> | --all  [--source <id>]
  *       (--keep N | --older-than <72h|30d> | --version <id>...)  [--json]
  *       [--yes --expect <plan_hash>]
  *
@@ -19,7 +19,7 @@ import { OLDER_THAN_RE } from '../cli/strict-args.ts';
 import { applyHistoryPrune, planHistoryPrune, type HistoryPrunePlan, type HistoryPruneSelection } from '../core/page-state/history-prune.ts';
 import { assertBulkPurgeSafe } from '../core/persistence/bulk-purge-breaker.ts';
 
-const USAGE = 'gbrain pages prune-history <slug> | --prefix <p> | --type <t> | --all [--source <id>] (--keep N | --older-than <72h|30d> | --version <id>...) [--json] [--yes --expect <plan_hash>]';
+const USAGE = 'tenxbrain pages prune-history <slug> | --prefix <p> | --type <t> | --all [--source <id>] (--keep N | --older-than <72h|30d> | --version <id>...) [--json] [--yes --expect <plan_hash>]';
 const PAGES_SHOWN = 20;
 
 export interface HistoryPruneArgs extends HistoryPruneSelection { json: boolean; yes: boolean; dryRun?: boolean; expect?: string; olderThan?: string; allowBulkPurge?: boolean }
@@ -56,7 +56,7 @@ export function parseHistoryPruneArgs(args: readonly string[]): HistoryPruneArgs
       const n = value(i++, a);
       if (!/^\d+$/.test(n)) throw usageError(`--version takes a version id from get_versions, not ${n}; nothing was pruned.`, `Usage: ${USAGE}`);
       (out.versionIds ??= []).push(Number(n));
-    } else if (a.startsWith('-')) throw usageError(`gbrain pages prune-history does not accept ${a}; nothing was pruned.`, `Usage: ${USAGE}`);
+    } else if (a.startsWith('-')) throw usageError(`tenxbrain pages prune-history does not accept ${a}; nothing was pruned.`, `Usage: ${USAGE}`);
     else if (!a.trim()) throw usageError('A page slug cannot be empty; nothing was pruned.', `Usage: ${USAGE}`);
     else positional.push(a);
   }
@@ -77,7 +77,7 @@ export function parseHistoryPruneArgs(args: readonly string[]): HistoryPruneArgs
 }
 
 function selectionArgv(a: HistoryPruneArgs): string[] {
-  return ['gbrain', 'pages', 'prune-history', ...(a.slug !== undefined ? [a.slug] : []), ...(a.prefix !== undefined ? ['--prefix', a.prefix] : []),
+  return ['tenxbrain', 'pages', 'prune-history', ...(a.slug !== undefined ? [a.slug] : []), ...(a.prefix !== undefined ? ['--prefix', a.prefix] : []),
     ...(a.type !== undefined ? ['--type', a.type] : []), ...(a.all ? ['--all'] : []), ...(a.sourceId !== undefined ? ['--source', a.sourceId] : []),
     ...(a.keep !== undefined ? ['--keep', String(a.keep)] : []), ...(a.olderThan !== undefined ? ['--older-than', a.olderThan] : []),
     ...(a.versionIds ?? []).flatMap(id => ['--version', String(id)])];
@@ -122,7 +122,7 @@ async function prune(engine: BrainEngine, args: string[]): Promise<void> {
     storeName: 'page versions',
     deleteCount: plan.totals.versions,
     totalCount: plan.store_versions,
-    command: 'gbrain pages prune-history',
+    command: 'tenxbrain pages prune-history',
     allowBulkPurge: parsed.allowBulkPurge,
   });
   const pruned = await applyHistoryPrune(engine, plan);

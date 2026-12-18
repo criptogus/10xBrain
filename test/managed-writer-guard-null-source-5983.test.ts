@@ -1,6 +1,6 @@
 /**
  * #5983: on a managed brain whose tags / timeline_entries / takes carry a
- * nullable source_id column (not created by gbrain; every value NULL), the
+ * nullable source_id column (not created by tenxbrain; every value NULL), the
  * managed writer guard read the NULL column instead of the parent page and
  * refused every coordinated INSERT/UPDATE as writer_coordinator_required.
  *
@@ -30,7 +30,7 @@ import { installPre5983Guard } from './helpers/pre-5983-guard.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-5983-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-5983-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const CHILDREN = ['tags', 'timeline_entries', 'takes'] as const;
 const REFUSED = /writer_coordinator_required: canonical writer must use the persistence coordinator/;
@@ -67,7 +67,7 @@ async function guarded(engine: BrainEngine, writeSources: string[] | undefined, 
   await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
   try {
     await engine.transaction(async tx => {
-      if (writeSources) await tx.executeRaw(`SELECT set_config('gbrain.write_sources',$1,true)`, [JSON.stringify(writeSources)]);
+      if (writeSources) await tx.executeRaw(`SELECT set_config('tenxbrain.write_sources',$1,true)`, [JSON.stringify(writeSources)]);
       await tx.executeRaw(sql, params);
     });
   } finally {
@@ -158,11 +158,11 @@ test('deleting a page still cascades its NULL-source_id children', async () => {
 test('a managed put_page of a tagged page with timeline lines commits on a brain with the drifted columns', async () => {
   const logger = { info() {}, warn() {}, error() {} };
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-5983-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-5983-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `s5983-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
         await claimWorktree(engine, sourceId, root);

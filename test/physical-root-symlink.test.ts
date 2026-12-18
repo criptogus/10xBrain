@@ -2,7 +2,7 @@
  * #5914 (W14 P1.3c [R9b]): the recorded canonical path now traverses a
  * symlink (the checkout was moved and a link left at the old path). Every
  * verb refused `recovery_required` before any inode comparison, with no exit.
- * `gbrain sources set-path <id> <old-or-new-path>` now converges when
+ * `tenxbrain sources set-path <id> <old-or-new-path>` now converges when
  * `realpathSync(old) === new` and the reservation and stamp agree on token,
  * brainId and worktreeId: the host binding and `local_path` move to the real
  * directory, the reservation is rewritten under the new `sha256(root)` name,
@@ -28,7 +28,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 for (const kind of backends) describe(`canonical path through a symlink (${kind})`, () => {
-  const directory = mkdtempSync(join(tmpdir(), 'gbrain-symlink-root-'));
+  const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-symlink-root-'));
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -40,7 +40,7 @@ for (const kind of backends) describe(`canonical path through a symlink (${kind}
     const home = mkdtempSync(join(directory, 'home-')), root = join(home, 'root'), real = join(home, 'moved', 'root'); mkdirSync(root, { recursive: true });
     const source = `symlink-${randomUUID().slice(0, 8)}`;
     writeFileSync(join(root, 'note.md'), 'Canonical example');
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       await resetPgliteState(engine as PGLiteEngine);
       await registerLocalWriter(engine, 'cli');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [source, root]);

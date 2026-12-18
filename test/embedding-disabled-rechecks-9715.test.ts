@@ -33,10 +33,10 @@ beforeAll(() => {
 afterAll(() => { __setEmbedTransportForTests(null); resetGateway(); });
 
 async function world(databaseUrl: string | undefined, run: (engine: BrainEngine) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-9715-recheck-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-9715-recheck-'));
   try {
-    mkdirSync(join(home, '.gbrain'));
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    mkdirSync(join(home, '.tenxbrain'));
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         sent.length = 0;

@@ -1,7 +1,7 @@
 # Minions fix: repairing a blocked worker or half-migrated install
 
-**Say to your agent:** *"Use `gbrain jobs supervisor status --json` and
-`gbrain doctor --no-migrate` to find why my worker stopped. Show me the affected
+**Say to your agent:** *"Use `10xbrain jobs supervisor status --json` and
+`10xbrain doctor --no-migrate` to find why my worker stopped. Show me the affected
 installation and proposed repair before changing anything or retrying jobs."*
 
 A local driver or child-CLI configuration failure is not a database outage.
@@ -15,20 +15,20 @@ below. Do not use migrations as a substitute for repairing a broken driver.
 
 ## Identify the owner and installation first
 
-Work in the same account, brain, `GBRAIN_HOME`, configuration and environment as
-the affected owner. A healthy `gbrain` in an interactive shell does not prove a
+Work in the same account, brain, `TENX_HOME`, configuration and environment as
+the affected owner. A healthy `10xbrain` in an interactive shell does not prove a
 service uses that executable. Preserve queue, concurrency, CLI-path and other
 existing launch options throughout the repair.
 
 | Owner | Inspect | Stop processing before repair | Explicit restart after verification |
 |---|---|---|---|
-| Foreground `gbrain jobs work` | Its startup output and terminal | Ctrl-C in that terminal; wait for shutdown | Run the same `gbrain jobs work` invocation again |
-| Standalone jobs supervisor | `gbrain jobs supervisor status --json` | `gbrain jobs supervisor stop --json` | `gbrain jobs supervisor start --detach --json` with the original options |
-| Autopilot under user systemd | `gbrain autopilot --status --json`; `systemctl --user status gbrain-autopilot.service` | `systemctl --user stop gbrain-autopilot.service` | `systemctl --user start gbrain-autopilot.service` |
-| Autopilot under launchd | `gbrain autopilot --status --json`; `launchctl print "gui/$(id -u)/com.gbrain.autopilot"` | `launchctl bootout "gui/$(id -u)/com.gbrain.autopilot"` | `launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.gbrain.autopilot.plist"` |
+| Foreground `10xbrain jobs work` | Its startup output and terminal | Ctrl-C in that terminal; wait for shutdown | Run the same `10xbrain jobs work` invocation again |
+| Standalone jobs supervisor | `10xbrain jobs supervisor status --json` | `10xbrain jobs supervisor stop --json` | `10xbrain jobs supervisor start --detach --json` with the original options |
+| Autopilot under user systemd | `10xbrain autopilot --status --json`; `systemctl --user status 10xbrain-autopilot.service` | `systemctl --user stop 10xbrain-autopilot.service` | `systemctl --user start 10xbrain-autopilot.service` |
+| Autopilot under launchd | `10xbrain autopilot --status --json`; `launchctl print "gui/$(id -u)/com.tenxbrain.autopilot"` | `launchctl bootout "gui/$(id -u)/com.tenxbrain.autopilot"` | `launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.tenxbrain.autopilot.plist"` |
 
 These are the default brain's user-service names. A brain under any other
-`GBRAIN_HOME` uses its own suffixed names; `gbrain autopilot --status --json`
+`TENX_HOME` uses its own suffixed names; `10xbrain autopilot --status --json`
 prints them under `job` ([several brains on one host](live-sync.md#several-brains-on-one-host)).
 If the installation uses a different
 service definition, use its actual name and recorded launcher. For a foreground
@@ -37,7 +37,7 @@ existing launcher; do not start a competing standalone supervisor. A timed-out
 stop is not confirmation that work has stopped. Inspect remaining processes
 before proceeding.
 
-For systemd, inspect `systemctl --user cat gbrain-autopilot.service`. For
+For systemd, inspect `systemctl --user cat 10xbrain-autopilot.service`. For
 launchd, inspect the installed plist's `ProgramArguments`. Follow any wrapper
 to the exact executable or checkout it invokes. Do not paste environment
 files, credentials or database URLs into a public report.
@@ -45,9 +45,9 @@ files, credentials or database URLs into a public report.
 ### Upgrade and rollback ordering
 
 If a container's process manager or another external launcher runs
-`gbrain jobs work` and starts it again when it exits, declare that with
-`gbrain config set self_upgrade.worker_launcher external`. During an upgrade,
-gbrain sends SIGTERM so that worker drains its jobs, then waits up to six
+`10xbrain jobs work` and starts it again when it exits, declare that with
+`10xbrain config set self_upgrade.worker_launcher external`. During an upgrade,
+10xbrain sends SIGTERM so that worker drains its jobs, then waits up to six
 minutes for the launcher to start a worker on the installed build for the same
 brain. Leave the key unset for a hand-started worker. See
 [upgrade restarts](upgrades-auto-update.md#restart) to preview the handoff.
@@ -108,8 +108,8 @@ standalone supervisor can report:
   "retry_at": null,
   "reason_code": null,
   "blocked_since": null,
-  "worker_identity": { "executable": "/opt/gbrain/gbrain", "version": "1.2.3" },
-  "child_identity": { "executable": "/opt/gbrain/gbrain", "version": "1.2.3", "protocol_version": 1 }
+  "worker_identity": { "executable": "/opt/10xbrain/10xbrain", "version": "1.2.3" },
+  "child_identity": { "executable": "/opt/10xbrain/10xbrain", "version": "1.2.3", "protocol_version": 1 }
 }
 ```
 
@@ -124,8 +124,8 @@ The same live owner can instead be blocked by a stale child override:
   "retry_at": null,
   "reason_code": "child_protocol_incompatible",
   "blocked_since": "2026-01-01T12:00:00.000Z",
-  "worker_identity": { "executable": "/opt/gbrain/gbrain", "version": "1.2.3" },
-  "child_identity": { "executable": "/opt/gbrain-old/gbrain", "version": "unknown" }
+  "worker_identity": { "executable": "/opt/10xbrain/10xbrain", "version": "1.2.3" },
+  "child_identity": { "executable": "/opt/10xbrain-old/10xbrain", "version": "unknown" }
 }
 ```
 
@@ -183,13 +183,13 @@ those fallback labels are not extra worker protocol states.
 If readiness is still starting or the latest log says it is temporarily
 unavailable, compare successive owner-status observations and the owner's
 logs. A single slow probe or an expired handshake deadline is not a permanent
-fault. Check `gbrain engine status --probe` with the actual launcher; distinguish
+fault. Check `10xbrain engine status --probe` with the actual launcher; distinguish
 database/network failure from pool saturation. Restore connectivity or reduce
 the identified competing work with approval, then let the existing owner retry.
 Do not repeatedly start new supervisors to accelerate backoff. A foreground
 worker that has exited needs an explicit rerun; it has no owner to retry it.
 
-If status remains `unknown`, verify the owner account, `GBRAIN_HOME` and PID-file
+If status remains `unknown`, verify the owner account, `TENX_HOME` and PID-file
 selection before concluding the worker is ready or stopped. Missing diagnostics
 do not authorize clearing a configuration block. Never reset crash/stall
 counters or replay jobs merely because recovery is slow.
@@ -207,9 +207,9 @@ worker's internal status environment into a new process.
 Stop the affected owner using the table above. Obtain approval for installation
 changes separately from diagnostic commands. Choose the matching branch:
 
-- **Bun global install:** reinstall a known-good GBrain release under the same
+- **Bun global install:** reinstall a known-good 10xBrain release under the same
   account and Bun installation used by the service. The canonical GitHub path
-  is `bun install -g github:garrytan/gbrain`; use an approved release ref when
+  is `bun install -g github:garrytan/10xbrain`; use an approved release ref when
   pinning. Do not substitute the unrelated npm package or change another
   account's global installation.
 - **Checkout install:** switch that checkout to the approved fixed revision,
@@ -220,12 +220,12 @@ changes separately from diagnostic commands. Choose the matching branch:
   with the approved fixed build. Updating a separate source checkout does not
   change an already compiled executable.
 
-GBrain ships its cancellation-capable Postgres.js 3.4.9 in `vendor/postgres`,
+10xBrain ships its cancellation-capable Postgres.js 3.4.9 in `vendor/postgres`,
 with the upstream license. The package-private `#postgres` import maps directly
 to that source; compiled builds embed the same resolved driver. The cancellation
 changes are recorded in `patches/postgres@3.4.9.patch`. This avoids relying on
 transitive local dependencies or a consuming global installation to reapply
-GBrain's dependency patch. Repair the GBrain package
+10xBrain's dependency patch. Repair the 10xBrain package
 as a unit, not by installing stock `postgres` over it or editing another
 installation's `node_modules`.
 
@@ -239,7 +239,7 @@ timeout race as a workaround. Safe cancellation must stop the underlying SQL
 and discard its connection when required, not just abandon the caller's wait.
 
 The default job-child CLI follows the current worker's installation. An explicit
-`GBRAIN_JOB_CHILD_CLI` override remains authoritative and can keep selecting a
+`TENX_JOB_CHILD_CLI` override remains authoritative and can keep selecting a
 stale executable after the worker has been repaired. Check it in the service's
 environment, not just the interactive shell. A compatible version difference
 is diagnostic information; a protocol or required-capability mismatch blocks
@@ -248,7 +248,7 @@ startup. Do not clear an intentional override without the operator's approval.
 ### Child executable invalid
 
 For `child_executable_invalid`, stop the original owner and compare its recorded
-`child_identity.executable` with `GBRAIN_JOB_CHILD_CLI` in that owner's
+`child_identity.executable` with `TENX_JOB_CHILD_CLI` in that owner's
 environment. Check that the selected file exists and is executable by that
 account. A path in a different interactive shell is not a repair. Use the
 matching global, checkout or compiled-install branch above; change a stale
@@ -259,7 +259,7 @@ fall back to a different PATH executable without explaining the change.
 ### Child protocol incompatible
 
 For `child_protocol_incompatible`, repair the selected child with a compatible
-GBrain release, not just the parent worker. A completed malformed reply or
+10xBrain release, not just the parent worker. A completed malformed reply or
 missing required protocol/capability can cause this diagnosis; a timeout alone
 does not. Inspect the explicit override first. Compare each executable's
 reported version, but do not treat equal versions as proof of compatibility or
@@ -273,9 +273,9 @@ API or bypass its guard.
 ### Read-only readiness diagnostics
 
 Run this Bash block under the owner's account, working directory and environment,
-including its `GBRAIN_HOME`, brain selection and `GBRAIN_JOB_CHILD_CLI` if set.
+including its `TENX_HOME`, brain selection and `TENX_JOB_CHILD_CLI` if set.
 Edit the absolute launcher and owner-status array first. For a checkout, use
-`actual_cli=(/absolute/path/to/bun /absolute/path/to/gbrain/src/cli.ts)`.
+`actual_cli=(/absolute/path/to/bun /absolute/path/to/10xbrain/src/cli.ts)`.
 Use the CLI itself, not the service start wrapper: a wrapper may ignore the
 diagnostic arguments and start processing instead.
 For autopilot, replace the status array with
@@ -285,7 +285,7 @@ file as shell code or print its secrets.
 
 ```bash
 (
-  actual_cli=(/absolute/path/to/gbrain)
+  actual_cli=(/absolute/path/to/10xbrain)
   owner_status=(jobs supervisor status --json)
   brain_args=()
   diagnostic_failed=0
@@ -311,9 +311,9 @@ file as shell code or print its secrets.
   run_check 'Worker doctor' "${actual_cli[@]}" "${brain_args[@]}" doctor --no-migrate --json
   run_check 'Database reachability' "${actual_cli[@]}" "${brain_args[@]}" engine status --probe
 
-  if [[ -n "${GBRAIN_JOB_CHILD_CLI:-}" ]]; then
-    printf '\nExplicit child invocation: %q\n' "$GBRAIN_JOB_CHILD_CLI"
-    child_executable=$(command -v -- "$GBRAIN_JOB_CHILD_CLI") || child_executable=''
+  if [[ -n "${TENX_JOB_CHILD_CLI:-}" ]]; then
+    printf '\nExplicit child invocation: %q\n' "$TENX_JOB_CHILD_CLI"
+    child_executable=$(command -v -- "$TENX_JOB_CHILD_CLI") || child_executable=''
     if [[ -n "$child_executable" && -x "$child_executable" ]]; then
       printf 'Resolved child executable: %q\n' "$child_executable"
       run_check 'Selected child version' "$child_executable" --version
@@ -375,8 +375,8 @@ After verification, explicitly restart only the original owner using the
 table above. Confirm readiness, then inspect queue progress:
 
 ```bash
-gbrain jobs stats --json
-gbrain jobs list
+10xbrain jobs stats --json
+10xbrain jobs list
 ```
 
 Compare successive observations: completed jobs should increase when work is
@@ -423,11 +423,11 @@ obtaining approval.
 ## Migration repair
 
 Minions self-heals on upgrade. If an install is only partially
-set up (no `~/.gbrain/preferences.json`, autopilot still inline, cron jobs
+set up (no `~/.tenxbrain/preferences.json`, autopilot still inline, cron jobs
 still on `agentTurn`), run:
 
 ```bash
-gbrain apply-migrations --yes
+10xbrain apply-migrations --yes
 ```
 
 It's idempotent. On an install that already migrated it's a cheap no-op.
@@ -435,48 +435,48 @@ It's idempotent. On an install that already migrated it's a cheap no-op.
 ## Context
 
 The Minions schema, queue, worker, and migration skill ship together, and
-the migration fires automatically on `gbrain upgrade` (and on
-`gbrain apply-migrations --yes`). An install is half-migrated when the schema is present
-but the migration never completed: no `~/.gbrain/preferences.json`,
+the migration fires automatically on `10xbrain upgrade` (and on
+`10xbrain apply-migrations --yes`). An install is half-migrated when the schema is present
+but the migration never completed: no `~/.tenxbrain/preferences.json`,
 autopilot still runs inline, cron jobs still call `agentTurn`. This guide
 covers detecting that state and finishing the migration.
 
 ## Detecting the half-migrated state
 
 ```bash
-gbrain doctor
+10xbrain doctor
 ```
 
 If the install is half-migrated, you'll see the `minions_migration` check
 fail:
 
 ```
-[FAIL] minions_migration: MINIONS HALF-INSTALLED (partial migration: 0.11.0). Run: gbrain apply-migrations --yes
+[FAIL] minions_migration: MINIONS HALF-INSTALLED (partial migration: 0.11.0). Run: 10xbrain apply-migrations --yes
 ```
 
 Three or more partial records in a row read as `WEDGED MIGRATION(s)` and name
-`gbrain apply-migrations --force-retry <version>`. After that retry the version
+`10xbrain apply-migrations --force-retry <version>`. After that retry the version
 is pending again, and doctor warns that it has not run yet with the plain
-`gbrain apply-migrations --yes` command. Doctor also warns when the ledger shows
+`10xbrain apply-migrations --yes` command. Doctor also warns when the ledger shows
 a host migration that a newer one already ran past, so it never ran:
 
 ```
-[WARN] minions_migration: 1 host migration(s) not run yet: 0.46.3. Run: gbrain apply-migrations --yes
+[WARN] minions_migration: 1 host migration(s) not run yet: 0.46.3. Run: 10xbrain apply-migrations --yes
 ```
 
-`gbrain doctor --fast` has no database connection, so it cannot read the
+`10xbrain doctor --fast` has no database connection, so it cannot read the
 brain config that declines an opt-out migration (v0.53.0) and leaves such a
-version out of that list; the full `gbrain doctor` reports it.
+version out of that list; the full `10xbrain doctor` reports it.
 
-(Missing `~/.gbrain/preferences.json` on a fresh install is a valid
+(Missing `~/.tenxbrain/preferences.json` on a fresh install is a valid
 pre-`apply-migrations` state — doctor deliberately does NOT fail on that
 alone; the partial-migration record is the canonical half-migration signal.)
 
 For a machine-readable report (cron-friendly):
 
 ```bash
-gbrain skillpack-check --quiet && echo healthy || echo needs_action
-gbrain skillpack-check | jq -r '.actions[]'    # prints proposed repairs, without executing them
+10xbrain skillpack-check --quiet && echo healthy || echo needs_action
+10xbrain skillpack-check | jq -r '.actions[]'    # prints proposed repairs, without executing them
 ```
 
 Health checks report proposals only. Review the action and scope and obtain
@@ -485,28 +485,28 @@ separate approval before applying a repair, installing services or spending mone
 ## The fix
 
 ```bash
-gbrain apply-migrations --yes
+10xbrain apply-migrations --yes
 ```
 
-Reads `~/.gbrain/migrations/completed.jsonl`, diffs against the TS
+Reads `~/.tenxbrain/migrations/completed.jsonl`, diffs against the TS
 migration registry, runs whatever's pending. Seven phases:
 
 ```
-A. Schema        gbrain init --migrate-only
-B. Smoke         gbrain jobs smoke
+A. Schema        10xbrain init --migrate-only
+B. Smoke         10xbrain jobs smoke
 C. Mode          prompt (or --yes default pain_triggered)
-D. Prefs         write ~/.gbrain/preferences.json
-E. Host          AGENTS.md marker injection + cron rewrites for gbrain
+D. Prefs         write ~/.tenxbrain/preferences.json
+E. Host          AGENTS.md marker injection + cron rewrites for 10xbrain
                  builtins; JSONL TODOs for host-specific handlers
-F. Install       gbrain autopilot --install (env-aware)
+F. Install       10xbrain autopilot --install (env-aware)
 G. Record        append completed.jsonl status:"complete"
 ```
 
 If Phase E emits TODOs for host-specific handlers (e.g. your OpenClaw's
-own non-gbrain crons), the migration finishes with `status: "partial"`.
+own non-10xbrain crons), the migration finishes with `status: "partial"`.
 Your host agent walks the TODOs using `skills/migrations/v0.11.0.md` +
 `docs/guides/plugin-handlers.md`, ships handler registrations in the
-host repo, then re-runs `gbrain apply-migrations --yes`. Newly
+host repo, then re-runs `10xbrain apply-migrations --yes`. Newly
 registerable cron entries get rewritten and the JSONL rows mark
 `status: "complete"`.
 
@@ -518,27 +518,27 @@ pending host work is not the only reason an attempt can remain partial.
 
 ```bash
 # 1. Preferences exist and are readable
-cat ~/.gbrain/preferences.json
+cat ~/.tenxbrain/preferences.json
 
 # 2. Migration recorded
-cat ~/.gbrain/migrations/completed.jsonl
+cat ~/.tenxbrain/migrations/completed.jsonl
 
 # 3. Autopilot is supervising a Minions worker child
 # (the exit code is the verdict — 0 fresh, 1 needs attention,
 #  2 self-disabled — so a nonzero exit here IS the finding, not a
 #  broken verify step. Under `set -e`, append `|| true` to keep going.)
-gbrain autopilot --status
+10xbrain autopilot --status
 ps aux | grep 'jobs work'
 
 # 4. Jobs show up in the queue
-gbrain jobs list
+10xbrain jobs list
 
 # 5. Any host-specific TODOs still pending
-cat ~/.gbrain/migrations/pending-host-work.jsonl 2>/dev/null || echo "(none — all host work is done)"
+cat ~/.tenxbrain/migrations/pending-host-work.jsonl 2>/dev/null || echo "(none — all host work is done)"
 
 # 6. Doctor + skillpack-check should both be clean
-gbrain doctor
-gbrain skillpack-check --quiet && echo ok
+10xbrain doctor
+10xbrain skillpack-check --quiet && echo ok
 ```
 
 ## If the fix fails
@@ -546,15 +546,15 @@ gbrain skillpack-check --quiet && echo ok
 Each phase is idempotent. Re-running is safe. Common failure modes:
 
 - **Phase B smoke fails:** the schema didn't apply. Check
-  `~/.gbrain/config.json` has a valid `database_url` (or `database_path`
-  for PGLite). Run `gbrain init --migrate-only` directly and look at
+  `~/.tenxbrain/config.json` has a valid `database_url` (or `database_path`
+  for PGLite). Run `10xbrain init --migrate-only` directly and look at
   the error.
 - **Phase F install fails:** your host environment doesn't match any
   detected target. Pass `--target <macos|linux-systemd|ephemeral-container|linux-cron>`
   explicitly.
 - **Pending host work never clears:** your host agent hasn't shipped
   handler registrations yet. Read
-  `~/.gbrain/migrations/pending-host-work.jsonl`, open
+  `~/.tenxbrain/migrations/pending-host-work.jsonl`, open
   `skills/migrations/v0.11.0.md`, and follow the host-agent instruction
   manual.
 

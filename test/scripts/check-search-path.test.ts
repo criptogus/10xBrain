@@ -8,7 +8,7 @@
  * headers with arguments or spread over lines, functions in TS schema modules,
  * or when it starts flagging LANGUAGE sql functions or historical migration
  * bodies.
- * Seam: GBRAIN_GUARD_ROOT (fixture tree).
+ * Seam: TENX_GUARD_ROOT (fixture tree).
  */
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -29,7 +29,7 @@ function write(rel: string, content: string): void {
   writeFileSync(abs, content);
 }
 function guard(dir = root) {
-  const run = spawnSync('bash', [SCRIPT], { env: { ...process.env, GBRAIN_GUARD_ROOT: dir }, encoding: 'utf8' });
+  const run = spawnSync('bash', [SCRIPT], { env: { ...process.env, TENX_GUARD_ROOT: dir }, encoding: 'utf8' });
   return { code: run.status, out: run.stdout + run.stderr };
 }
 

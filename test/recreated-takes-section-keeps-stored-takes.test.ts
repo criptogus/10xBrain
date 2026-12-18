@@ -1,7 +1,7 @@
 /**
  * A page whose takes section was dropped keeps its takes stored: on an unmanaged brain the takes reconcile keeps a
  * fenceless page's rows, and on a managed one the projection holds them `fence_absent` until the user decides. Three
- * gbrain writers used to build a brand-new takes section numbered from row 1 on such a page: `think --take`
+ * tenxbrain writers used to build a brand-new takes section numbered from row 1 on such a page: `think --take`
  * (addTakeToPage) and unmanaged `takes extract --from-pages` (appendTakesToPageMdFirst) overwrote stored take #1 in
  * place with no record, and managed `takes extract --from-pages --include-covered` overwrote takes 1..k and deleted the
  * rest in one put. Each writer now renders the stored takes (resolutions included) into the section it creates and
@@ -41,7 +41,7 @@ const TAKE_A = 'Acme Example reaches profitability in 2027';
 const TAKE_A2 = 'Acme Example opens a second office';
 const THINK_CLAIM = 'Acme Example should raise prices this year.';
 const EXTRACTED = ['Acme Example hires a finance lead', 'Acme Example doubles its sales team'];
-const FENCE = (rows: string) => `## Takes\n\n<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n${rows}<!--- gbrain:takes:end -->\n`;
+const FENCE = (rows: string) => `## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n${rows}<!--- tenxbrain:takes:end -->\n`;
 const ROW_A = `| 1 | ${TAKE_A} | bet | world | 0.6 |  | manual |\n`;
 const ROW_A2 = `| 2 | ${TAKE_A2} | bet | world | 0.6 |  | manual |\n`;
 
@@ -66,7 +66,7 @@ const OTHER = 'concepts/beta-example-outlook';
 const otherClaims = (engine: BrainEngine) => engine.executeRaw<{ row_num: number; claim: string }>(
   "SELECT t.row_num, t.claim FROM takes t JOIN pages p ON p.id=t.page_id WHERE p.source_id='default' AND p.slug=$1 ORDER BY t.row_num", [OTHER])
   .then(rows => rows.map(t => [t.row_num, t.claim]));
-const nearMiss = (content: string) => content.replaceAll('<!--- gbrain:takes:', '<!-- gbrain:takes:');
+const nearMiss = (content: string) => content.replaceAll('<!--- tenxbrain:takes:', '<!-- tenxbrain:takes:');
 const pageId = async (engine: BrainEngine) => Number((await engine.executeRaw<{ id: number }>("SELECT id FROM pages WHERE source_id='default' AND slug=$1", [SLUG]))[0]!.id);
 const storedResolution = (engine: BrainEngine) => engine.executeRaw<{ row_num: number; claim: string; resolved: boolean; resolved_quality: string | null; resolved_outcome: boolean | null }>(
   "SELECT t.row_num, t.claim, t.resolved_at IS NOT NULL AS resolved, t.resolved_quality, t.resolved_outcome FROM takes t JOIN pages p ON p.id=t.page_id WHERE p.source_id='default' AND p.slug=$1 ORDER BY t.row_num", [SLUG]);
@@ -91,9 +91,9 @@ const gitRepo = (root: string) => { writeFileSync(join(root, '.gitignore'), '\n'
 
 /** An unmanaged brain (no canonical owner): pages come from files through the sync import and its takes reconcile. */
 async function unmanagedBrain(databaseUrl: string | undefined, storage: Storage, run: (b: { engine: BrainEngine; path: string; sync(content: string, slug?: string): Promise<void> }) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-recreated-takes-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recreated-takes-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -126,7 +126,7 @@ for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
 
   for (const storage of ['directory', 'git'] as const) {
-    describe(`unmanaged brain (${backend}, ${storage}): a takes section re-created by gbrain keeps the stored takes`, () => {
+    describe(`unmanaged brain (${backend}, ${storage}): a takes section re-created by tenxbrain keeps the stored takes`, () => {
       test('think --take after the section was dropped keeps the stored take and its resolution', () => unmanagedBrain(databaseUrl, storage, async ({ engine, path, sync }) => {
         await sync(PAGE(FENCE(ROW_A)));
         const [{ id }] = await engine.executeRaw<{ id: number }>("SELECT id FROM pages WHERE source_id='default' AND slug=$1", [SLUG]);

@@ -6,7 +6,7 @@
  * `entity.names_references` is on (default), `records` by type when
  * `entity.record_types` enrolls types (default none). Every transport reads
  * both keys through readInstructionContent; the static contract
- * (GBRAIN_MCP_INSTRUCTIONS, bootstrap's instructions file, the SDK
+ * (TENX_MCP_INSTRUCTIONS, bootstrap's instructions file, the SDK
  * constructor fallback) is the defaults rendering.
  *
  * Protects: instruction 7 advised "call `entity`, then walk `referenced_by`"
@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { operations } from '../src/core/operations.ts';
 import { filterOpsForSurface } from '../src/mcp/surface.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { buildMcpInstructions, GBRAIN_MCP_INSTRUCTIONS, readInstructionContent } from '../src/mcp/instructions.ts';
+import { buildMcpInstructions, TENX_MCP_INSTRUCTIONS, readInstructionContent } from '../src/mcp/instructions.ts';
 import {
   ENTITY_NAMES_REFERENCES_KEY, ENTITY_RECORD_TYPES_KEY, parseNamesReferences, parseRecordTypes, readEntityReferencesConfig,
 } from '../src/core/entity-references-config.ts';
@@ -61,9 +61,9 @@ describe('brief clause follows the names-row reference fields', () => {
   });
 
   test('the static contract is the defaults rendering (names-row on, no records)', () => {
-    expect(buildMcpInstructions({ references: { namesRow: true, records: false } })).toBe(GBRAIN_MCP_INSTRUCTIONS);
-    expect(briefLine(GBRAIN_MCP_INSTRUCTIONS)).toContain("by type; a `names` row's `next` opens the card.");
-    expect(GBRAIN_MCP_INSTRUCTIONS).not.toContain('`records`');
+    expect(buildMcpInstructions({ references: { namesRow: true, records: false } })).toBe(TENX_MCP_INSTRUCTIONS);
+    expect(briefLine(TENX_MCP_INSTRUCTIONS)).toContain("by type; a `names` row's `next` opens the card.");
+    expect(TENX_MCP_INSTRUCTIONS).not.toContain('`records`');
   });
 });
 

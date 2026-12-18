@@ -40,7 +40,7 @@ afterEach(async () => {
 
 describe('revision_backfill_pending at publication', () => {
   test('a write admitted at a revision whose row then awaits the backfill fails as a conflict naming the resume command', () =>
-    withEnv({ GBRAIN_HOME: join(fixture, 'home') }, async () => {
+    withEnv({ TENX_HOME: join(fixture, 'home') }, async () => {
       const cli = await registerLocalWriter(engine, 'cli');
       const call = (name: string, params: Record<string, unknown>) => withVerifiedLocalRegistration(engine, cli, () => dispatchToolCall(engine, name, params, {
         remote: false, config: { engine: 'pglite' }, sourceId: 'default', logger: { info() {}, warn() {}, error() {} },
@@ -60,6 +60,6 @@ describe('revision_backfill_pending at publication', () => {
       const [row] = await engine.executeRaw<{ state: string; error_code: string | null; error_message: string | null }>(
         'SELECT state, error_code, error_message FROM persistence_requests WHERE request_id=$1::uuid', [requestId]);
       expect(row).toMatchObject({ state: 'conflict', error_code: 'revision_backfill_pending' });
-      expect(row!.error_message).toContain('gbrain apply-migrations --force-schema');
+      expect(row!.error_message).toContain('tenxbrain apply-migrations --force-schema');
     }), 60_000);
 });

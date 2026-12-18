@@ -15,7 +15,7 @@
  *    calls), access-on-behalf-of.test.ts (audiences), member-read-access.test.ts (bound reads).
  * 4. Real seams: legacy tokens through the serve --http legacy transport over a real socket (startHttpTransport) and
  *    the OAuth verifier; dispatchToolCall remote=true over stdio; the v309 trigger on PGLite (repo-less and a repo
- *    brain) and Postgres when DATABASE_URL is set; `bun src/cli.ts auth` spawned against a temp GBRAIN_HOME.
+ *    brain) and Postgres when DATABASE_URL is set; `bun src/cli.ts auth` spawned against a temp TENX_HOME.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -26,7 +26,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { operations } from '../src/core/operations.ts';
@@ -96,7 +96,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let server: Awaited<ReturnType<typeof startHttpTransport>>;
-    const provider = (dcr = false) => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))), ...(dcr ? { allowClientCredentialsDcr: true } : {}) });
+    const provider = (dcr = false) => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))), ...(dcr ? { allowClientCredentialsDcr: true } : {}) });
     const keys: Record<string, { id: string; token: string }> = {};
     const mint = async (name: string, member?: string) => {
       const m = await mintLegacyToken(engine, { name, scopes: ['read', 'write'], takesHolders: ['world'] });
@@ -194,7 +194,7 @@ for (const kind of testBackends()) {
       const notice = out.meta?.access?.requester_scope;
       expect(notice).toMatchObject({ state: 'grace', connection: 'token old-unbound' });
       expect(Date.parse(notice.refuses_at)).toBe(Date.parse(await engine.getConfig('access.serves_since') as string) + 14 * DAY);
-      expect(notice.fix).toMatchObject({ argv: ['gbrain', 'auth', 'rescope', '--token', 'old-unbound', '--member', '<MEMBER>'], next: expect.any(String), verify: { argv: ['gbrain', 'access', 'check', '--token', 'old-unbound'] } });
+      expect(notice.fix).toMatchObject({ argv: ['tenxbrain', 'auth', 'rescope', '--token', 'old-unbound', '--member', '<MEMBER>'], next: expect.any(String), verify: { argv: ['tenxbrain', 'access', 'check', '--token', 'old-unbound'] } });
       expect(notice.message).toContain('--reads-unscoped --yes');
     }, 60_000);
 
@@ -256,7 +256,7 @@ for (const kind of testBackends()) {
         expect({ isError: out.isError, code: out.json.code }).toEqual({ isError: true, code: 'requester_scope_unknown' });
         const err = out.structured?.error;
         expect(err).toMatchObject({ code: 'requester_scope_unknown', detail: 'retry_after_ms=2000',
-          fix: { next: 'wait', actor: 'provider', argv: ['gbrain', 'doctor', '--json'], consent: [], verify: { argv: ['gbrain', 'access', 'serves', '--json'] } } });
+          fix: { next: 'wait', actor: 'provider', argv: ['tenxbrain', 'doctor', '--json'], consent: [], verify: { argv: ['tenxbrain', 'access', 'serves', '--json'] } } });
         expect({ retryable: out.json.retryable, class: out.json.class }).toEqual({ retryable: true, class: 'retryable' });
         expect(err.fix.why).toContain('retry_after_ms=2000');
         expect(CODES.requester_scope_unknown.why).toContain('config read');
@@ -328,7 +328,7 @@ for (const kind of testBackends()) {
       refused(await search('fresh-unbound'), 'created_after');
       const who = await http('fresh-unbound', 'whoami', {});
       expect(who.isError).toBe(false);
-      expect(who.json.access.requester_scope).toEqual({ state: 'refused', reason: 'created_after', argv: ['gbrain', 'auth', 'rescope', '--token', 'fresh-unbound', '--member', '<MEMBER>'] });
+      expect(who.json.access.requester_scope).toEqual({ state: 'refused', reason: 'created_after', argv: ['tenxbrain', 'auth', 'rescope', '--token', 'fresh-unbound', '--member', '<MEMBER>'] });
       expect((await http('alice-key', 'whoami', {})).json.access.requester_scope).toEqual({ state: 'scoped' });
     }, 60_000);
 
@@ -371,10 +371,10 @@ for (const kind of testBackends()) {
     }, 60_000);
 
     test('stdio: unbound reads world pages with a notice in the grace (never a member-restricted page) and is refused after it; the fix is the per-harness --stdio-member binding or a per-person HTTP key, on either engine, never config set; a server started with --stdio-member reads plainly', async () => {
-      const setupFix = ['gbrain', 'setup', '<HARNESS>', '--stdio-member', '<MEMBER>'];
+      const setupFix = ['tenxbrain', 'setup', '<HARNESS>', '--stdio-member', '<MEMBER>'];
       const route = (text: string) => {
-        expect(text).toContain('gbrain setup claude-code|codex --stdio-member');
-        expect(text).toContain('gbrain serve --http');
+        expect(text).toContain('tenxbrain setup claude-code|codex --stdio-member');
+        expect(text).toContain('tenxbrain serve --http');
         expect(text).not.toContain('PGLite');
       };
       await importFromContent(engine, 'notes/alice-only', '---\ntype: note\ntitle: alice only\nreadable_by: [alice-example]\n---\n# alice only\n\nHarbor ledger notes canaryalice.\n', { sourceId: 'default', noEmbed: true });
@@ -444,7 +444,7 @@ for (const kind of testBackends()) {
       expect(named.isError).toBe(false);
       expect(named.meta?.access?.requester_scope).toBeUndefined();
       const bare = await oauthCall(bearer, 'get_page', { slug: 'notes/harbor-alpha' });
-      expect(bare.structured?.error).toMatchObject({ code: 'requester_scope_required', fix: { argv: ['gbrain', 'auth', 'rescope', '--client', c.clientId, '--member', '<MEMBER>'] } });
+      expect(bare.structured?.error).toMatchObject({ code: 'requester_scope_required', fix: { argv: ['tenxbrain', 'auth', 'rescope', '--client', c.clientId, '--member', '<MEMBER>'] } });
     }, 60_000);
 
     test('an attested call is exempt', async () => {
@@ -481,7 +481,7 @@ for (const kind of testBackends()) {
       const ctx = { engine, jobId: 1, signal: new AbortController().signal } as never;
       const err = await getPage.execute({ slug: 'notes/harbor-alpha' }, ctx).then(() => null, e => e);
       expect(err).toMatchObject({ code: 'requester_scope_required', reason: 'created_after' });
-      expect(err.fix).toMatchObject({ argv: ['gbrain', 'auth', 'rescope', '--client', c.clientId, '--member', '<MEMBER>'] });
+      expect(err.fix).toMatchObject({ argv: ['tenxbrain', 'auth', 'rescope', '--client', c.clientId, '--member', '<MEMBER>'] });
       await engine.executeRaw('UPDATE oauth_clients SET client_id_issued_at = $2 WHERE client_id = $1', [c.clientId, Math.floor((Date.now() - 2 * DAY) / 1000)]);
       await setSince(1);
       const ran = await getPage.execute({ slug: 'notes/harbor-alpha' }, ctx);
@@ -491,7 +491,7 @@ for (const kind of testBackends()) {
     test('creating an unbound credential on this brain is refused with credential_scope_required and the fix', async () => {
       const err = await assertCredentialScoped(engine, null, 'token', 'new-bot').then(() => null, e => e);
       expect(err).toMatchObject({ code: 'credential_scope_required' });
-      expect(err.fix).toMatchObject({ argv: ['gbrain', 'auth', 'create', 'new-bot', '--member', '<MEMBER>'] });
+      expect(err.fix).toMatchObject({ argv: ['tenxbrain', 'auth', 'create', 'new-bot', '--member', '<MEMBER>'] });
       for (const patch of [{ member: 'alice-example' }, { mayActFor: ['member:alice-example'] }, { readsUnscoped: true }, { attestActor: 'qm' }]) {
         await expect(assertCredentialScoped(engine, patch, 'client', 'new-bot')).resolves.toBeUndefined();
       }
@@ -503,8 +503,8 @@ describe('the access owner hint names the per-harness binding', () => {
   const view = { owner: 'alice-example', bound_credentials: [], inactive: null } as unknown as Parameters<typeof ownerLines>[0];
   test('it names --stdio-member for one harness and the per-person HTTP key, never a bare config set', () => {
     const text = ownerLines(view).join('\n');
-    expect(text).toContain('gbrain setup claude-code|codex --stdio-member alice-example');
-    expect(text).toContain('gbrain serve --http');
+    expect(text).toContain('tenxbrain setup claude-code|codex --stdio-member alice-example');
+    expect(text).toContain('tenxbrain serve --http');
     expect(text).toContain('--member alice-example');
     expect(text).not.toContain('config set mcp.stdio_member');
   });
@@ -532,18 +532,18 @@ describe('doctor unscoped_shared_reads and the post-upgrade list (pglite, repo-l
     const c = await doctor();
     expect(c.status).toBe('fail');
     expect(c.details.connections).toEqual([
-      { connection: 'token fresh-bot', state: 'refused', refuses_at: null, argv: ['gbrain', 'auth', 'rescope', '--token', 'fresh-bot', '--member', '<MEMBER>'] },
-      { connection: 'token old-bot', state: 'grace', refuses_at: new Date(Date.parse(await engine.getConfig('access.serves_since') as string) + 14 * DAY).toISOString(), argv: ['gbrain', 'auth', 'rescope', '--token', 'old-bot', '--member', '<MEMBER>'] },
-      { connection: 'token team-bot', state: 'reads_unscoped', refuses_at: null, argv: ['gbrain', 'auth', 'rescope', '--token', 'team-bot', '--member', '<MEMBER>'] },
+      { connection: 'token fresh-bot', state: 'refused', refuses_at: null, argv: ['tenxbrain', 'auth', 'rescope', '--token', 'fresh-bot', '--member', '<MEMBER>'] },
+      { connection: 'token old-bot', state: 'grace', refuses_at: new Date(Date.parse(await engine.getConfig('access.serves_since') as string) + 14 * DAY).toISOString(), argv: ['tenxbrain', 'auth', 'rescope', '--token', 'old-bot', '--member', '<MEMBER>'] },
+      { connection: 'token team-bot', state: 'reads_unscoped', refuses_at: null, argv: ['tenxbrain', 'auth', 'rescope', '--token', 'team-bot', '--member', '<MEMBER>'] },
     ]);
     expect(c.message).toContain('Reading unscoped on purpose (--reads-unscoped): token team-bot');
-    expect(c.fix).toMatchObject({ argv: ['gbrain', 'auth', 'rescope', '--token', 'fresh-bot', '--member', '<MEMBER>'], ask_user: true });
+    expect(c.fix).toMatchObject({ argv: ['tenxbrain', 'auth', 'rescope', '--token', 'fresh-bot', '--member', '<MEMBER>'], ask_user: true });
     const lines: string[] = [];
     const log = console.log;
     console.log = (...a: unknown[]) => { lines.push(a.join(' ')); };
     try { await printUnscopedReadsUpgradeNotice(engine); } finally { console.log = log; }
     expect(lines.join('\n')).toContain('token old-bot: grace until');
-    expect(lines.join('\n')).toContain('Fix: gbrain auth rescope --token fresh-bot --member <MEMBER>');
+    expect(lines.join('\n')).toContain('Fix: tenxbrain auth rescope --token fresh-bot --member <MEMBER>');
     expect(lines.join('\n')).not.toContain('team-bot');
     await engine.setConfig('access.requester_scope_enforce', 'false');
     expect((await doctor()).status).toBe('warn');
@@ -566,7 +566,7 @@ describe('a one-person brain with several sources sees no refusal and no notice 
 
   test('an unbound key created today and an unbound stdio server read every source with nothing new in _meta', async () => {
     const m = await mintLegacyToken(engine, { name: 'one-person-bot', scopes: ['read'], takesHolders: ['world'], sourceGrant: ['source-a', 'source-b', 'source-c'] });
-    const auth = await new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine) } as never).verifyAccessToken(m.token) as unknown as AuthInfo;
+    const auth = await new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine) } as never).verifyAccessToken(m.token) as unknown as AuthInfo;
     for (const transport of ['http', 'stdio'] as const) {
       const out = shape(await dispatchToolCall(engine, 'search', { query: 'harbor ledger notes', match: 'keyword', limit: 10, source_ids: ['source-a', 'source-b', 'source-c'] },
         { remote: true, transport, ...(transport === 'http' ? { auth } : { localFederatedSourceIds: ['source-b', 'source-c'] }), sourceId: 'source-a', takesHoldersAllowList: ['world'] }));
@@ -583,7 +583,7 @@ describe('a repo brain behaves the same (pglite, source with a git checkout)', (
   let engine: BrainEngine;
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema();
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-scope-repo-')); roots.push(repo);
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-scope-repo-')); roots.push(repo);
     execFileSync('git', ['init', '-q', repo]);
     await engine.executeRaw('INSERT INTO sources (id, name, local_path) VALUES ($1, $1, $2) ON CONFLICT (id) DO NOTHING', ['repo-src', repo]);
     await importFromContent(engine, 'notes/repo-page', pageText('notes/repo-page', 'canaryrepo'), { sourceId: 'repo-src', noEmbed: true });
@@ -601,15 +601,15 @@ describe('a repo brain behaves the same (pglite, source with a git checkout)', (
 
 describe('the CLI refuses an unbound credential and records the opt-out (pglite, spawned)', () => {
   test('auth create refuses credential_scope_required; --reads-unscoped needs --yes and lands in the audit trail', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-scope-cli-')); roots.push(home);
-    const env = { GBRAIN_HOME: home, HOME: home, GBRAIN_AUDIT_DIR: join(home, 'audit') };
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-scope-cli-')); roots.push(home);
+    const env = { TENX_HOME: home, HOME: home, TENX_AUDIT_DIR: join(home, 'audit') };
     const run = (args: string[]) => runCli(args, { env, timeoutMs: 120_000 });
     expect((await run(['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     for (const id of ['alice-example', 'bob-example']) expect((await run(['access', 'member', 'add', id])).exitCode).toBe(0);
     const refused = await run(['auth', 'create', 'shared-bot']);
     expect(refused.exitCode).not.toBe(0);
     expect(refused.stdout + refused.stderr).toContain('credential_scope_required');
-    expect(refused.stdout + refused.stderr).not.toMatch(/gbrain_[A-Za-z0-9]{20,}/);
+    expect(refused.stdout + refused.stderr).not.toMatch(/tenxbrain_[A-Za-z0-9]{20,}/);
     const noYes = await run(['auth', 'create', 'shared-bot', '--reads-unscoped']);
     expect(noYes.exitCode).not.toBe(0);
     expect(noYes.stdout + noYes.stderr).toContain('--yes');
@@ -622,14 +622,14 @@ describe('the CLI refuses an unbound credential and records the opt-out (pglite,
     expect(JSON.parse(marked.stdout)).toMatchObject({ verdict: 'unbound', reads_unscoped: true });
     expect(JSON.parse(marked.stdout).explanation).toContain('--reads-unscoped');
     expect(JSON.parse((await run(['access', 'check', '--token', 'alice-bot', '--json'])).stdout)).toMatchObject({ verdict: 'reads_as_member', reads_unscoped: false });
-    await withEnv({ GBRAIN_AUDIT_DIR: join(home, 'audit') }, () => {
-      expect(readReadsUnscopedChanges()).toEqual([expect.objectContaining({ credential: 'token shared-bot', reads_unscoped: true, by: 'gbrain auth' })]);
+    await withEnv({ TENX_AUDIT_DIR: join(home, 'audit') }, () => {
+      expect(readReadsUnscopedChanges()).toEqual([expect.objectContaining({ credential: 'token shared-bot', reads_unscoped: true, by: 'tenxbrain auth' })]);
     });
   }, 180_000);
 
   test('the upgrade path never binds stdio: post-upgrade and apply-migrations on a brain with an owner and two members leave mcp.stdio_member unset', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-scope-upgrade-')); roots.push(home);
-    const env = { GBRAIN_HOME: home, HOME: home, GBRAIN_AUDIT_DIR: join(home, 'audit') };
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-scope-upgrade-')); roots.push(home);
+    const env = { TENX_HOME: home, HOME: home, TENX_AUDIT_DIR: join(home, 'audit') };
     const run = (args: string[]) => runCli(args, { env, timeoutMs: 180_000 });
     expect((await run(['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     expect((await run(['access', 'member', 'add', 'alice-example'])).exitCode).toBe(0);
@@ -650,7 +650,7 @@ describe('the CLI refuses an unbound credential and records the opt-out (pglite,
   test('auth --help names --reads-unscoped --yes on auth create and register-client, the flags the credential_scope_required refusal asks for', async () => {
     const help = await runCli(['auth', '--help'], { timeoutMs: 60_000 });
     const text = help.stdout + help.stderr;
-    expect(text).toMatch(/gbrain auth create <name> [^\n]*\[--reads-unscoped --yes\]/);
-    expect(text).toMatch(/gbrain auth register-client <name>[\s\S]*--reads-unscoped --yes/);
+    expect(text).toMatch(/tenxbrain auth create <name> [^\n]*\[--reads-unscoped --yes\]/);
+    expect(text).toMatch(/tenxbrain auth register-client <name>[\s\S]*--reads-unscoped --yes/);
   }, 120_000);
 });

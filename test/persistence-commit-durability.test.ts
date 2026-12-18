@@ -16,7 +16,7 @@ import { sha256 } from '../src/core/persistence/digest.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-commit-durability-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-commit-durability-'));
 const engines: BrainEngine[] = [];
 const roots: string[] = [];
 const hostId = randomUUID();
@@ -67,10 +67,10 @@ async function durable<T>(engine: BrainEngine, run: (observed: BrainEngine) => P
   } finally { await engine.executeRaw("SELECT set_config('synchronous_commit',$1,false)", [previous]); }
 }
 
-test('recovery, cancellation, transfer drain and successor epoch force durable commits under an async session', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('recovery, cancellation, transfer drain and successor epoch force durable commits under an async session', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const sourceId = `durable-${randomUUID().slice(0, 20)}`;
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-durable-owner-')); roots.push(root);
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-durable-owner-')); roots.push(root);
     const path = join(root, 'page.md'); const before = 'Before the attempted publication'; writeFileSync(path, before);
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
     const binding = await claimWorktree(engine, sourceId, root, hostId);

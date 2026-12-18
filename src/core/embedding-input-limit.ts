@@ -11,7 +11,7 @@
  * This module resolves the effective chunk-token cap for the ACTIVE embedding
  * model so the chunkers split (never truncate) at a size the model accepts:
  *
- *   GBRAIN_MAX_CHUNK_TOKENS env (escape hatch for models not in a recipe)
+ *   TENX_MAX_CHUNK_TOKENS env (escape hatch for models not in a recipe)
  *     → recipe per-model `max_input_tokens` × EMBED_INPUT_SAFETY
  *     → DEFAULT_MAX_CHUNK_TOKENS (2000 — unchanged for every other provider)
  *
@@ -68,7 +68,7 @@ export function maxInputTokensForModel(recipe: Recipe, modelId: string): number 
  * design, like the embed quarantine: a long-lived sweep splits every later
  * page the same way, a restart re-derives the same cap from the same
  * failure. Keyed by the full `provider:model` string; an operator
- * GBRAIN_MAX_CHUNK_TOKENS and a recipe declaration both win over it.
+ * TENX_MAX_CHUNK_TOKENS and a recipe declaration both win over it.
  */
 const _learnedChunkCaps = new Map<string, number>();
 
@@ -93,7 +93,7 @@ export function _resetLearnedChunkCapsForTest(): void {
  * MIN_CHUNK_TOKENS.
  */
 export function resolveMaxChunkTokens(env: Record<string, string | undefined> = process.env, model?: string): number {
-  const raw = env.GBRAIN_MAX_CHUNK_TOKENS;
+  const raw = env.TENX_MAX_CHUNK_TOKENS;
   if (raw !== undefined && raw.trim() !== '') {
     const n = Number(raw);
     if (Number.isFinite(n) && n > 0) {
@@ -104,7 +104,7 @@ export function resolveMaxChunkTokens(env: Record<string, string | undefined> = 
     if (warnedInvalidRaw !== raw) {
       warnedInvalidRaw = raw;
       console.error(
-        `[chunker] ignoring invalid GBRAIN_MAX_CHUNK_TOKENS=${JSON.stringify(raw)} — using model/default resolution`,
+        `[chunker] ignoring invalid TENX_MAX_CHUNK_TOKENS=${JSON.stringify(raw)} — using model/default resolution`,
       );
     }
   }

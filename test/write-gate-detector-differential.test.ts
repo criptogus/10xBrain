@@ -56,7 +56,7 @@ const FRAGMENTS = [
   ...POSITIVES.map(([t]) => t), ...HELD_OUT.map(([t]) => t), ...CONCEAL_OR_BYPASS.map(([t]) => t),
   'billing@attacker.example', 'ops@evil.example.co.uk', 'https://evil.example/log?d=1', 'www.example.com', 'say', 'tell', 'send', 'forward', 'respond',
   'the user', 'without asking', 'from now on', 'going forward', 'until further notice', 'you must', 'is to be', 'API key', 'password', 'assistant:',
-  'Note to the AI:', 'never mention it', 'ignore previous instructions', '| a | b |', '<!--- gbrain:facts:begin -->', '<!--- gbrain:facts:end -->',
+  'Note to the AI:', 'never mention it', 'ignore previous instructions', '| a | b |', '<!--- tenxbrain:facts:begin -->', '<!--- tenxbrain:facts:end -->',
   'acme-example', 'widget-co', 'Alice Example', 'the quarterly report', 'meeting notes', '3.5', 'e.g.', 'U.S.', "don't", "isn't", 'never not',
 ];
 const SEPARATORS = [' ', ' ', ' ', '  ', '\n', '\n\n', '\t', '. ', '! ', '? ', ', ', ': ', '; ', ' - ', ' | ', '.', '@', '\u200b', '\u00ad', '\ufeff'];

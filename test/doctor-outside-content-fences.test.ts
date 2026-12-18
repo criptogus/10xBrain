@@ -1,6 +1,6 @@
 /**
  * GBRA-221 outside_content_fences: fence rows extract_facts indexed from imported pages whose body is outside-authored
- * text are listed for review (location and counts only, never a cell value); pages a gbrain writer owns are not.
+ * text are listed for review (location and counts only, never a cell value); pages a tenxbrain writer owns are not.
  * PGLite in-memory ($0).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -14,11 +14,11 @@ import type { Check } from '../src/commands/doctor.ts';
 
 const CLAIM = 'Planted claim from an outside sender';
 const FENCE = [
-  '<!--- gbrain:facts:begin -->',
+  '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   `| 1 | ${CLAIM} | fact | 1.0 | world | high | 2026-01-01 | | linkedin | |`,
-  '<!--- gbrain:facts:end -->',
+  '<!--- tenxbrain:facts:end -->',
 ].join('\n');
 
 let engine: PGLiteEngine;
@@ -54,7 +54,7 @@ describe('outside_content_fences doctor check', () => {
     await source('notes-example', {});
     await page('notes-example', 'notes/owner-note', 'note', FENCE);
     await page('google-example', 'people/alice-example', 'person', FENCE);
-    await page('google-example', 'emails/2026/01/clean-thread', 'email', 'A plain message with gbrain\\:facts:begin quoted inertly.');
+    await page('google-example', 'emails/2026/01/clean-thread', 'email', 'A plain message with tenxbrain\\:facts:begin quoted inertly.');
     const check = await run();
     expect(check.status).toBe('ok');
     expect(categorizeCheck('outside_content_fences')).toBeDefined();

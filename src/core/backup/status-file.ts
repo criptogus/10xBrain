@@ -3,20 +3,20 @@
  * check: the cached verdict file, the notice renderer, and the bounded nag
  * gate shared by every render channel.
  *
- * ENGINE-FREE BY CONSTRUCTION: this module is imported by `gbrain hook`
+ * ENGINE-FREE BY CONSTRUCTION: this module is imported by `tenxbrain hook`
  * (which must never touch the engine — serve holds the PGLite single-writer
  * lock) and by cli.ts's startup rail. Imports are fs/path, config file-plane
  * helpers, and the PURE policy functions from skillpack/nag-state.ts only.
  * Compute lives in backup/coverage.ts (engine-side).
  *
- * Two machine-owned files under the gbrain home (atomic tmp+rename, 0600,
+ * Two machine-owned files under the tenxbrain home (atomic tmp+rename, 0600,
  * fail-open on corrupt — a broken state file must never break a session):
  *
  *   backup-status.json    the cached BackupStatus verdict. Written ONLY by a
  *                         successful probed compute (coverage.ts); deleted by
  *                         invalidateBackupStatus() on fix paths (bootstrap
  *                         repo / sources harden / sources push success).
- *   backup-nag-state.json bounded-nag state. OWN schema (gbrain-backup-nag-v1)
+ *   backup-nag-state.json bounded-nag state. OWN schema (tenxbrain-backup-nag-v1)
  *                         — NOT skillpack's: loadNagState() reconstructs only
  *                         {schema_version, entries} on load, so the dampener /
  *                         global-cap fields here would be silently dropped on
@@ -39,7 +39,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-import { gbrainPath, loadConfigFileOnly } from '../config.ts';
+import { tenxbrainPath, loadConfigFileOnly } from '../config.ts';
 import {
   decideNagAction,
   recordNagDisplay,
@@ -49,8 +49,8 @@ import {
 // ── Verdict types ───────────────────────────────────────────────────────────
 
 /** v2: API connector sources became their own `connector` asset kind; a v1 cache reads as absent and is recomputed. */
-export const BACKUP_STATUS_SCHEMA_VERSION = 'gbrain-backup-status-v2' as const;
-export const BACKUP_NAG_SCHEMA_VERSION = 'gbrain-backup-nag-v1' as const;
+export const BACKUP_STATUS_SCHEMA_VERSION = 'tenxbrain-backup-status-v2' as const;
+export const BACKUP_NAG_SCHEMA_VERSION = 'tenxbrain-backup-nag-v1' as const;
 
 export type BackupAssetKind = 'source_repo' | 'bootstrap_workspace' | 'harness_skills' | 'db_only' | 'db_content' | 'connector';
 export type BackupAssetState = 'ok' | 'no_remote' | 'unpushed' | 'dirty' | 'failing' | 'info' | 'unknown';
@@ -99,7 +99,7 @@ export interface BackupStatus {
   schema_version: typeof BACKUP_STATUS_SCHEMA_VERSION;
   /** ISO 8601 UTC of the completed compute. */
   checked_at: string;
-  gbrain_version: string;
+  tenxbrain_version: string;
   interval_days: number;
   computed_by: BackupComputedBy;
   overall: 'ok' | 'warn';
@@ -160,7 +160,7 @@ export function isRemoteTimeout(a: BackupAssetVerdict): boolean {
  */
 export function assetBlocksRecovery(a: BackupAssetVerdict): boolean {
   if (isRepoAsset(a)) return !isVerifiedRecoverable(a);
-  // An unreadable gbrain.yml leaves the db_only tiering unknown: that is not an all-clear.
+  // An unreadable tenxbrain.yml leaves the db_only tiering unknown: that is not an all-clear.
   if (a.kind === 'db_only' && a.state === 'unknown') return true;
   return a.state === 'no_remote' || a.state === 'unpushed' || a.state === 'failing';
 }
@@ -218,14 +218,14 @@ let nagStatePathOverride: string | null = null;
 let intervalOverrideMs: number | null = null;
 
 export function backupStatusPath(): string {
-  return statusPathOverride ?? gbrainPath('backup-status.json');
+  return statusPathOverride ?? tenxbrainPath('backup-status.json');
 }
 export function __setBackupStatusPathForTests(p: string | null): void {
   statusPathOverride = p;
 }
 
 export function backupNagStatePath(): string {
-  return nagStatePathOverride ?? gbrainPath('backup-nag-state.json');
+  return nagStatePathOverride ?? tenxbrainPath('backup-nag-state.json');
 }
 export function __setBackupNagStatePathForTests(p: string | null): void {
   nagStatePathOverride = p;
@@ -257,13 +257,13 @@ function configBackup(): { check_enabled?: unknown; check_interval_days?: unknow
 
 /**
  * Hard off-switches. Default ON — the whole point is protecting users who
- * never opted in. `GBRAIN_BACKUP_CHECK=0` is the env kill switch; the
+ * never opted in. `TENX_BACKUP_CHECK=0` is the env kill switch; the
  * file-plane key `backup.check_enabled` accepts 'false'/'0'/'off'/false.
  * Render sites AND compute sites both consult this, so a stale warn cache
  * goes silent the moment the feature is disabled.
  */
 export function backupCheckDisabled(): boolean {
-  const env = process.env.GBRAIN_BACKUP_CHECK?.trim().toLowerCase();
+  const env = process.env.TENX_BACKUP_CHECK?.trim().toLowerCase();
   if (env === '0' || env === 'false' || env === 'off') return true;
   const raw = configBackup().check_enabled;
   if (raw === undefined || raw === null) return false;
@@ -273,15 +273,15 @@ export function backupCheckDisabled(): boolean {
 }
 
 /**
- * Automatic-compute window in ms. env GBRAIN_BACKUP_CHECK_DAYS > config >
+ * Automatic-compute window in ms. env TENX_BACKUP_CHECK_DAYS > config >
  * default 30. Clamped to ≥1 day (a leftover DAYS=0 must not re-probe up to
- * 500 git roots on every dispatch) — forcing a recompute is `gbrain backup
+ * 500 git roots on every dispatch) — forcing a recompute is `tenxbrain backup
  * check` or the test seam, never DAYS=0.
  */
 export function backupIntervalMs(): number {
   if (intervalOverrideMs !== null) return intervalOverrideMs;
   const day = 24 * 60 * 60 * 1000;
-  const env = process.env.GBRAIN_BACKUP_CHECK_DAYS;
+  const env = process.env.TENX_BACKUP_CHECK_DAYS;
   const cfgRaw = configBackup().check_interval_days;
   const raw = env !== undefined && env !== '' ? Number(env) : cfgRaw !== undefined ? Number(cfgRaw) : NaN;
   const days = Number.isFinite(raw) && raw >= 1 ? raw : BACKUP_INTERVAL_DAYS_DEFAULT;
@@ -314,7 +314,7 @@ export function loadBackupStatus(): BackupStatus | null {
     if (typeof raw.checked_at !== 'string' || !Array.isArray(raw.assets)) return null;
     if (raw.overall !== 'ok' && raw.overall !== 'warn') return null;
     // Renderers dereference totals un-guarded — a truncated-but-schema-valid
-    // cache must read as absent, not crash `gbrain backup status`.
+    // cache must read as absent, not crash `tenxbrain backup status`.
     const t = raw.totals;
     if (
       !t ||
@@ -386,12 +386,12 @@ export function backupNoticeText(s: BackupStatus, surface: 'human' | 'aggregate'
   const n = s.totals.no_remote;
   const total = s.totals.assets;
   if (n === 0) {
-    return "Current backup recovery is not verified for all knowledge assets. Run 'gbrain backup check' on the brain host; git does not cover the full database.";
+    return "Current backup recovery is not verified for all knowledge assets. Run 'tenxbrain backup check' on the brain host; git does not cover the full database.";
   }
   if (surface === 'aggregate') {
     return (
-      `gbrain monthly backup check: ${n} of ${total} knowledge assets have no git remote ` +
-      `(local-only). A disk loss loses them. Run 'gbrain backup status' on the brain host for fix commands.`
+      `tenxbrain monthly backup check: ${n} of ${total} knowledge assets have no git remote ` +
+      `(local-only). A disk loss loses them. Run 'tenxbrain backup status' on the brain host for fix commands.`
     );
   }
   const names = s.assets
@@ -401,7 +401,7 @@ export function backupNoticeText(s: BackupStatus, surface: 'human' | 'aggregate'
   const which = names.length > 0 ? ` (${names.join(', ')}${n > names.length ? ', …' : ''})` : '';
   const text =
     `${n} of your ${total} knowledge assets aren't on any git remote${which}. ` +
-    `A disk loss loses them. Run: gbrain backup status`;
+    `A disk loss loses them. Run: tenxbrain backup status`;
   return text.length > BACKUP_BANNER_MAX_CHARS ? `${text.slice(0, BACKUP_BANNER_MAX_CHARS - 1)}…` : text;
 }
 
@@ -576,7 +576,7 @@ export function backupNagReadOnlyConsult(s: BackupStatus, now: number = Date.now
 
 // ── Session-end spawn debounce (folded into the nag file — no sidecar) ──────
 
-/** True when a detached `gbrain backup check --quiet` may be spawned. */
+/** True when a detached `tenxbrain backup check --quiet` may be spawned. */
 export function backupSpawnDue(now: number = Date.now()): boolean {
   try {
     return !withinDampener(loadBackupNagState().last_spawn_at, now);
@@ -621,8 +621,8 @@ export function maybeEmitBackupNag(
   write: (line: string) => void = (line) => process.stderr.write(line),
 ): boolean {
   try {
-    if (process.env.NODE_ENV === 'test' && process.env.GBRAIN_FORCE_BACKUP_NAG !== '1') return false;
-    if (process.env.GBRAIN_SKIP_STARTUP_HOOKS) return false;
+    if (process.env.NODE_ENV === 'test' && process.env.TENX_FORCE_BACKUP_NAG !== '1') return false;
+    if (process.env.TENX_SKIP_STARTUP_HOOKS) return false;
     if (opts.quiet) return false;
     if (!command || BACKUP_CLI_NAG_SKIP.has(command)) return false;
     if (backupCheckDisabled()) return false;
@@ -635,7 +635,7 @@ export function maybeEmitBackupNag(
     if (!process.stderr.isTTY) {
       write(`BACKUP_LOCAL_ONLY ${s.totals.no_remote}\n`);
     }
-    write(`gbrain backup check: ${text}\n`);
+    write(`tenxbrain backup check: ${text}\n`);
     gate.record();
     return true;
   } catch {

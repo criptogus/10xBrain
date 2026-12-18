@@ -57,8 +57,8 @@ export function validateSchemaPackTrustGate(
   if (ctx.remote !== false) {
     throw new SchemaPackTrustGateError(
       'per-call schema_pack opt is rejected for remote/MCP callers. ' +
-      'Pass via gbrain.yml `schema:` section, ~/.gbrain/config.json `schema_pack`, ' +
-      'GBRAIN_SCHEMA_PACK env var, or `gbrain config set schema_pack <name>`. ' +
+      'Pass via tenxbrain.yml `schema:` section, ~/.tenxbrain/config.json `schema_pack`, ' +
+      'TENX_SCHEMA_PACK env var, or `tenxbrain config set schema_pack <name>`. ' +
       'CLI callers (ctx.remote === false) can pass per-call.',
     );
   }

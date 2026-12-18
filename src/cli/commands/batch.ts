@@ -1,5 +1,5 @@
 /**
- * `gbrain batch`: pre-connect dispatch that opens its own engine, so
+ * `tenxbrain batch`: pre-connect dispatch that opens its own engine, so
  * `pickup --wait` can release a PGLite brain between polls. The record lives
  * in src/cli/command-table.ts; the behavior in src/commands/batch.ts.
  */
@@ -23,7 +23,7 @@ export async function run(args: string[], ctx: CliDispatchContext): Promise<void
     else if (sub === 'release') await batch.batchRelease(engine, args);
     else if (sub === 'allow') await batch.batchAllow(engine, args);
     else if (sub === 'revoke') await batch.batchRevoke(engine, args);
-    else { process.stderr.write(`Unknown subcommand: gbrain batch ${sub}\n`); batch.printUsage(); setCliExitVerdict(2); }
+    else { process.stderr.write(`Unknown subcommand: tenxbrain batch ${sub}\n`); batch.printUsage(); setCliExitVerdict(2); }
   } finally {
     if (engine) await finishCliTeardown({ engine });
   }

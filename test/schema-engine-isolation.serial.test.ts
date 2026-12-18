@@ -24,16 +24,16 @@ import { withEnv } from './helpers/with-env.ts';
 import { makeGitFixture } from './helpers/git-fixture.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'schema-engine-isolation-'));
-const configDir = join(home, '.gbrain');
+const configDir = join(home, '.tenxbrain');
 let engine: PGLiteEngine;
 let host: PGLiteEngine;
 const configBytes = JSON.stringify({ engine: 'pglite', schema_pack: 'host-pack', ai: { default_model: 'host-model' } });
 
-function writePack(name: string, type: string, parent = 'gbrain-base') {
+function writePack(name: string, type: string, parent = 'tenxbrain-base') {
   const dir = join(configDir, 'schema-packs', name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'pack.json'), JSON.stringify({
-    api_version: 'gbrain-schema-pack-v1', name, version: '1.0.0', extends: parent,
+    api_version: 'tenxbrain-schema-pack-v1', name, version: '1.0.0', extends: parent,
     page_types: [{ name: type, primitive: 'entity', path_prefixes: ['initiatives/'], aliases: ['company'] }],
   }));
 }
@@ -80,7 +80,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine);
     await engine.disconnect();
     await host.disconnect();
@@ -89,7 +89,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('all engine-backed loaders use the selected brain without changing host config', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+test('all engine-backed loaders use the selected brain without changing host config', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
   expect((await loadActivePackForEngine(engine, { remote: false })).manifest.name).toBe('target-pack');
   expect((await loadActivePackBestEffort(ctx()))?.manifest.name).toBe('target-pack');
   expect((await loadActivePackForLocalEngine(engine))?.manifest.name).toBe('target-pack');
@@ -102,7 +102,7 @@ test('all engine-backed loaders use the selected brain without changing host con
   expect(readFileSync(join(configDir, 'config.json'), 'utf8')).toBe(configBytes);
 }));
 
-test('absent brain and source keys still permit ordinary file fallback', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+test('absent brain and source keys still permit ordinary file fallback', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
   const absent = { getConfig: async () => null };
   expect((await loadActivePackForEngine(absent, { remote: false, sourceId: 'default' })).manifest.name).toBe('host-pack');
   expect((await expandEngineTypeFilters(absent, { types: ['company'], sourceId: 'default' })).types).toEqual(['company', 'host-initiative']);
@@ -111,7 +111,7 @@ test('absent brain and source keys still permit ordinary file fallback', async (
 }));
 
 for (const failedKey of ['schema_pack', 'schema_pack.source.default']) {
-  test(`failed ${failedKey} lookup never uses host vocabulary in typed reads`, async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+  test(`failed ${failedKey} lookup never uses host vocabulary in typed reads`, async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
     const failure = new Error(`Cannot read ${failedKey}`);
     const originalGetConfig = engine.getConfig.bind(engine);
     const configRead = spyOn(engine, 'getConfig').mockImplementation(async key => {
@@ -169,7 +169,7 @@ test('explicit empty type sets pass through as no-filter (regression #5390)', as
   }
 });
 
-test('general CLI/env precedence remains intact while strict approval rejects conflicts', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: 'host-pack' }, async () => {
+test('general CLI/env precedence remains intact while strict approval rejects conflicts', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: 'host-pack' }, async () => {
   const approved = approvedSchemaIdentity(await loadResolvedPackByName('target-pack'));
   expect((await loadActivePackForEngine(engine, { remote: false })).manifest.name).toBe('host-pack');
   expect((await loadActivePackForEngine(engine, { remote: false, perCall: 'target-pack' })).manifest.name).toBe('target-pack');
@@ -179,7 +179,7 @@ test('general CLI/env precedence remains intact while strict approval rejects co
   expect(readFileSync(join(configDir, 'config.json'), 'utf8')).toBe(configBytes);
 }));
 
-test('strict approval proposes only a selected-DB binding and fails closed on unreadable config', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+test('strict approval proposes only a selected-DB binding and fails closed on unreadable config', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
   const approved = approvedSchemaIdentity(await loadResolvedPackByName('target-pack'));
   expect((await checkApprovedSchemaForEngine(engine, approved, { remote: false })).binding).toBeNull();
   await expect(checkApprovedSchemaForEngine(host, approved, { remote: false })).rejects.toThrow('not bound');
@@ -191,7 +191,7 @@ test('strict approval proposes only a selected-DB binding and fails closed on un
   expect(readFileSync(join(configDir, 'config.json'), 'utf8')).toBe(configBytes);
 }));
 
-test('per-source overrides are read from the selected DB and mixed-schema reads refuse', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+test('per-source overrides are read from the selected DB and mixed-schema reads refuse', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
   await engine.setConfig('schema_pack.source.other', 'host-pack');
   try {
     expect((await loadActivePackForEngine(engine, { remote: false, sourceId: 'other' })).manifest.name).toBe('host-pack');
@@ -207,7 +207,7 @@ test('per-source overrides are read from the selected DB and mixed-schema reads 
   }
 }));
 
-test('strict approval detects parent changes within the registry TTL without child or alias changes', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+test('strict approval detects parent changes within the registry TTL without child or alias changes', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
   writePack('parent-pack', 'parent-initiative');
   writePack('child-pack', 'child-initiative', 'parent-pack');
   const before = await loadResolvedPackByName('child-pack');
@@ -223,7 +223,7 @@ test('strict approval detects parent changes within the registry TTL without chi
   expect(approvedSchemaIdentity(after).resolvedManifestHash).not.toBe(approved.resolvedManifestHash);
 }));
 
-test('CLI import honors target schema after resolving the source flag', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+test('CLI import honors target schema after resolving the source flag', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
   const { root } = await fixture('import-example');
   const result = await runImport(engine, [root, '--no-embed', '--json', '--source', 'import-example']);
   expect(result.imported).toBe(1);
@@ -231,7 +231,7 @@ test('CLI import honors target schema after resolving the source flag', async ()
   expect(await host.getPage('initiatives/example', { sourceId: 'default' })).toBeNull();
 }), 120_000);
 
-test('CLI-selected source schema is resolved after argument precedence', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+test('CLI-selected source schema is resolved after argument precedence', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
   const { root } = await fixture('source-override-example');
   await engine.setConfig('schema_pack.source.source-override-example', 'host-pack');
   try {
@@ -242,7 +242,7 @@ test('CLI-selected source schema is resolved after argument precedence', async (
   }
 }), 120_000);
 
-test('first and incremental legacy sync use the target schema', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+test('first and incremental legacy sync use the target schema', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
   const { root } = await fixture('sync-example');
   const options = { sourceId: 'sync-example', repoPath: root, noPull: true, noEmbed: true, noExtract: true };
   await performSync(engine, options);
@@ -253,7 +253,7 @@ test('first and incremental legacy sync use the target schema', async () => with
   expect((await engine.getPage('initiatives/second', { sourceId: 'sync-example' }))?.type).toBe('initiative');
 }), 120_000);
 
-test('typed query closure uses the target pack in keyword and hybrid reads', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+test('typed query closure uses the target pack in keyword and hybrid reads', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
   expect((await expandEngineTypeFilters(engine, { type: 'company' })).types).toEqual(['company', 'initiative']);
   expect((await expandEngineTypeFilters(host, { type: 'company' })).types).toEqual(['company', 'host-initiative']);
   const opts = { sourceId: 'import-example', types: ['company'], expansion: false, useCache: false, vector: false, limit: 10 };
@@ -264,13 +264,13 @@ test('typed query closure uses the target pack in keyword and hybrid reads', asy
   expect((results as Array<{ type: string }>).some(row => row.type === 'initiative')).toBe(true);
   expect((await expandEngineTypeFilters(engine, { type: 'company', types: ['note'] })).types).toEqual([]);
   expect(await hybridSearch(engine, 'quasar', { ...opts, type: 'note' })).toEqual([]);
-  await withEnv({ GBRAIN_SCHEMA_PACK: 'missing-pack' }, async () => {
+  await withEnv({ TENX_SCHEMA_PACK: 'missing-pack' }, async () => {
     expect(await hybridSearch(engine, 'quasar', opts)).toEqual([]);
     expect(await operations.find(op => op.name === 'search')!.handler(ctx(), { query: 'quasar', types: ['company'] })).toEqual([]);
   });
 }), 120_000);
 
-test('managed prepared import retains target types and leaves committed source bytes unchanged', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+test('managed prepared import retains target types and leaves committed source bytes unchanged', async () => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
   const { root, bytes } = await fixture('managed-example', true);
   try {
     const result = await performManagedSync(engine, { sourceId: 'managed-example', noPull: true });

@@ -1,5 +1,5 @@
 /**
- * `gbrain repair chunk-fts [--batch-size <n>] [--apply | --dry-run] [--json]`
+ * `tenxbrain repair chunk-fts [--batch-size <n>] [--apply | --dry-run] [--json]`
  *
  * Operator-facing preview and online resumable builder/reconciler for the
  * Postgres `chunk_fts` projection (OREGON-281393 PR D1 / GST-7032 + GST-2558).
@@ -58,7 +58,7 @@ export async function runRepairChunkFtsCommand(engine: BrainEngine, opts: Repair
       batch_size: batchSize,
       max_batch_size: CHUNK_FTS_MAX_BATCH_SIZE,
       status,
-      ...(needsWork ? { next: ['gbrain', 'repair', 'chunk-fts', '--apply'] } : {}),
+      ...(needsWork ? { next: ['tenxbrain', 'repair', 'chunk-fts', '--apply'] } : {}),
     };
     if (opts.json) {
       console.log(JSON.stringify(out, null, 2));
@@ -79,7 +79,7 @@ export async function runRepairChunkFtsCommand(engine: BrainEngine, opts: Repair
       console.log('  warning: current database role cannot SELECT from chunk_fts (missing GRANT or RLS policy); keyword search falls back to content_chunks.');
     }
     if (needsWork) {
-      console.log('Run `gbrain repair chunk-fts --apply` to backfill, reconcile, build idx_chunk_fts_l8b online, and activate chunk_fts.');
+      console.log('Run `tenxbrain repair chunk-fts --apply` to backfill, reconcile, build idx_chunk_fts_l8b online, and activate chunk_fts.');
     } else if (driftUnverified) {
       console.log('chunk_fts projection is ready, but drift sampling did not complete (role permissions or timeout); inspect privileges or retry.');
     } else {

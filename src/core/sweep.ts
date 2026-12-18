@@ -21,7 +21,7 @@ import { resolveNoiseScrubberConfig } from './facts/noise-scrubber-config.ts';
  *      resolveDefaultVisibility inside the shared pipeline (backstop.ts).
  *
  *   2. LINK/TIMELINE EXTRACTION [CX-P0.3] — zero-LLM, deterministic. The
- *      same per-page cores `gbrain extract links|timeline --source db`
+ *      same per-page cores `tenxbrain extract links|timeline --source db`
  *      runs: extractPageLinks + parseTimelineEntries, endpoint-validated
  *      through resolveCandidateSources and batch-written via
  *      addLinksBatch / addTimelineEntriesBatch, then watermark-stamped
@@ -63,7 +63,7 @@ import { speakerOf } from './context/session-speaker.ts';
 export const STARTUP_SWEEP_DELAY_MS = 3_000;
 
 /** Fence begin marker — duplicated from facts-fence.ts to keep this module light. */
-const FACTS_FENCE_BEGIN_MARKER = 'gbrain:facts:begin';
+const FACTS_FENCE_BEGIN_MARKER = 'tenxbrain:facts:begin';
 
 /**
  * Cap on the candidate set the pass-1 leading-wildcard LIKE scans: the fence
@@ -78,7 +78,7 @@ export const CORPUS_INGESTED_SUFFIX = '.ingested';
 
 /**
  * Claim sidecar marking a corpus file as being ingested RIGHT NOW. Created
- * with O_EXCL (`wx`) before the LLM call so a manual `gbrain sweep --once`
+ * with O_EXCL (`wx`) before the LLM call so a manual `tenxbrain sweep --once`
  * and the serve-idle sweep (separate processes on a Postgres brain) can't
  * both pay for the same transcript. Replaced by the `.ingested` sidecar on
  * success; removed on failure so the next sweep retries.
@@ -336,7 +336,7 @@ type FreshBudget = { budgetLeft: () => number };
  * Segmented pages whose links/timeline pass did not fit a whole sweep budget, `source\0slug` to the page's updated_at
  * then: later sweeps in this process leave them out of the pass's page query until the page changes, so one page too
  * large for any budget cannot take every sweep's budget, nor the batch slots of the pages behind it.
- * `gbrain extract --stale` extracts them.
+ * `tenxbrain extract --stale` extracts them.
  */
 const deferredSegmentedPages = new Map<string, string>();
 
@@ -346,7 +346,7 @@ export function _resetDeferredSegmentedPagesForTests(): void {
 }
 
 /**
- * Pass 2 body. Calls the SAME per-page cores as `gbrain extract
+ * Pass 2 body. Calls the SAME per-page cores as `tenxbrain extract
  * links|timeline --source db` (extract.ts:extractLinksFromDB /
  * extractTimelineFromDB): extractPageLinks + parseTimelineEntries, with
  * resolveCandidateSources doing the multi-source endpoint validation and
@@ -466,7 +466,7 @@ async function runLinksTimelinePass(
       const entries: ReturnType<typeof parseTimelineEntries> = [];
       const timelineOf = (block: { text: string }) => { for (const entry of parseTimelineEntries(block.text)) entries.push(detachedValue(entry)); };
       if (linksEnabled) {
-        // skipFrontmatter matches user-invoked `gbrain extract links`
+        // skipFrontmatter matches user-invoked `tenxbrain extract links`
         // (frontmatter backfill stays a migration-orchestrator concern).
         const extracted = await linksOf(snapshot, { skipFrontmatter: true, ...(skipBodyLinks ? { skipBodyLinks: true } : {}), globalBasename, pack, temporal: segmented,
           ...(segmented && timelineEnabled ? { onBlock: timelineOf } : {}) });
@@ -594,7 +594,7 @@ async function runLinksTimelinePass(
         }
       }
     } else if (tlBatch.length > 0) {
-      report.timelineExtracted += await maintenanceTransaction(engine, tx => tx.addTimelineEntriesBatch(tlBatch)); // gbrain-allow-direct-insert: same extract-path rationale as addLinksBatch above [CX-P0.3]
+      report.timelineExtracted += await maintenanceTransaction(engine, tx => tx.addTimelineEntriesBatch(tlBatch)); // tenxbrain-allow-direct-insert: same extract-path rationale as addLinksBatch above [CX-P0.3]
     }
 
     // #4196: reconcile removals. The sweep is the ONLY link extraction remote
@@ -713,7 +713,7 @@ async function runLinksTimelineBatches(
       }
       deferredSegmentedPages.set(`${sourceId}\0${row.slug}`, row.updated_at_iso);
       skip('budget_deferred:segmented_page');
-      log(`[sweep] links/timeline: ${row.slug} (${row.body_bytes ?? '?'} bytes, segmented) does not fit the sweep budget; deferred until it changes. \`gbrain extract --stale --source-id ${sourceId}\` extracts it.`);
+      log(`[sweep] links/timeline: ${row.slug} (${row.body_bytes ?? '?'} bytes, segmented) does not fit the sweep budget; deferred until it changes. \`tenxbrain extract --stale --source-id ${sourceId}\` extracts it.`);
     }
   }
 }
@@ -729,7 +729,7 @@ async function runLinksTimelineBatches(
  * window succeeds.
  *
  * Concurrency: a `<file>.in-progress` claim sidecar (O_EXCL create) fences
- * each file before its LLM call — a manual `gbrain sweep --once` racing the
+ * each file before its LLM call — a manual `tenxbrain sweep --once` racing the
  * serve-idle sweep never double-spends on the same transcript. Success
  * replaces the claim with the `.ingested` sidecar; failure removes the claim
  * (next sweep retries); claims older than CORPUS_CLAIM_STALE_MS belong to
@@ -751,7 +751,7 @@ async function runCorpusIngestPass(
   const { batchLimit, overBudget, signal, report, skip, log, now } = ctx;
 
   // Corpus dir: dream's session corpus (transcripts.ts:66 precedent);
-  // default ~/.gbrain/transcripts/corpus (GBRAIN_HOME-aware via configDir).
+  // default ~/.tenxbrain/transcripts/corpus (TENX_HOME-aware via configDir).
   let dir = await engine.getConfig('dream.synthesize.session_corpus_dir');
   if (!dir) {
     const { configDir } = await import('./config.ts');
@@ -881,7 +881,7 @@ async function runCorpusIngestPass(
         continue;
       }
 
-      // #5413: a corpus file captured from gbrain's own claude-cli call, in
+      // #5413: a corpus file captured from tenxbrain's own claude-cli call, in
       // any capture form. Extracting it spawns another claude-cli call; the
       // classification is permanent, so the terminal sidecar stops the retry.
       if (isClaudeCliSelfSessionId(corpusFileSessionId(name), selfProjectDirs)) {
@@ -1072,7 +1072,7 @@ async function corpusWriterPreflight(engine: BrainEngine, log: (msg: string) => 
         if ((e as { code?: unknown }).code !== 'writer_coordinator_required') throw e;
         held.set(sourceId, true);
         log(`[sweep] corpus extraction into source ${sourceId} is held before any model call: writer_coordinator_required `
-          + `(${e instanceof Error ? e.message : String(e)}). Check the writer: gbrain sources writer status ${sourceId}`);
+          + `(${e instanceof Error ? e.message : String(e)}). Check the writer: tenxbrain sources writer status ${sourceId}`);
       }
     }
     return held.get(sourceId)!;
@@ -1081,7 +1081,7 @@ async function corpusWriterPreflight(engine: BrainEngine, log: (msg: string) => 
 
 function deadLetterLine(label: string, cap: number): string {
   return `[sweep] ${label}: corpus_window_dead_lettered — its next window failed ${cap} times after the model call, `
-    + 'so the sweep stopped paying for it. Fix the cause, then preview a retry: gbrain sweep --retry-failed';
+    + 'so the sweep stopped paying for it. Fix the cause, then preview a retry: tenxbrain sweep --retry-failed';
 }
 
 /**
@@ -1117,7 +1117,7 @@ export interface StartupSweepOpts {
   delayMs?: number;
   /** Source to sweep. Default 'default'. */
   sourceId?: string;
-  /** Env for the GBRAIN_SWEEP kill switch. Default process.env. */
+  /** Env for the TENX_SWEEP kill switch. Default process.env. */
   env?: Record<string, string | undefined>;
   /** Timer seams (tests). Defaults: global setTimeout/clearTimeout. */
   setTimeoutFn?: (fn: () => void, ms: number) => unknown;
@@ -1128,7 +1128,7 @@ export interface StartupSweepOpts {
 
 /**
  * Arm the one-shot startup sweep for a serve process. Returns a cancel
- * handle for shutdown, or null when the GBRAIN_SWEEP=0 kill switch is set.
+ * handle for shutdown, or null when the TENX_SWEEP=0 kill switch is set.
  * The timer is unref'd (never holds the process open) and the sweep body
  * swallows every error — best-effort by construction, same posture as the
  * resolve-IPC block in src/mcp/server.ts.
@@ -1138,7 +1138,7 @@ export function armStartupSweep(
   opts: StartupSweepOpts = {},
 ): { cancel: () => void } | null {
   const env = opts.env ?? process.env;
-  if (env.GBRAIN_SWEEP === '0') return null;
+  if (env.TENX_SWEEP === '0') return null;
 
   const setT = opts.setTimeoutFn ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
   const clearT = opts.clearTimeoutFn
@@ -1173,7 +1173,7 @@ export const CORPUS_DRAIN_BUDGET_MS = 60_000;
 export interface CorpusDrainOpts {
   /** Source to sweep. Default 'default'. */
   sourceId?: string;
-  /** Env for the GBRAIN_SWEEP kill switch. Default process.env. */
+  /** Env for the TENX_SWEEP kill switch. Default process.env. */
   env?: Record<string, string | undefined>;
   /** Timer seams (tests). Defaults: global setInterval/clearInterval. */
   setIntervalFn?: (fn: () => void, ms: number) => unknown;
@@ -1230,21 +1230,21 @@ function drainSkipReasons(report: unknown): string[] {
  * X8 (D18): the corpus drain a `serve --http` process owns. A stdio serve
  * sweeps at startup and on idle ticks; the HTTP serve never swept, so a turn
  * the serve-side harvest refused (#5557) or a session-end corpus file waited
- * for a hand-run `gbrain sweep --once` and then for retention GC. Every
+ * for a hand-run `tenxbrain sweep --once` and then for retention GC. Every
  * CORPUS_DRAIN_INTERVAL_MS, when a corpus file has no `.ingested` sidecar,
  * one bounded sweep runs under the corpus pass's own gates (keyless skip,
  * the writeback gate, claims, per-file and per-sweep window caps). Never
  * overlaps itself; unref'd; never throws. `tick` runs one decision now.
  * #6785: the sweep's diagnostics and a thrown tick reach `log` (stderr),
  * each distinct line once per serve run, and the skip reasons whenever
- * their set changes. Returns null when GBRAIN_SWEEP=0.
+ * their set changes. Returns null when TENX_SWEEP=0.
  */
 export function armCorpusDrain(
   engine: BrainEngine,
   opts: CorpusDrainOpts = {},
 ): { cancel: () => void; tick: () => Promise<void> } | null {
   const env = opts.env ?? process.env;
-  if (env.GBRAIN_SWEEP === '0') return null;
+  if (env.TENX_SWEEP === '0') return null;
   const setI = opts.setIntervalFn ?? ((fn: () => void, ms: number) => setInterval(fn, ms));
   const clearI = opts.clearIntervalFn
     ?? ((h: unknown) => clearInterval(h as ReturnType<typeof setInterval>));

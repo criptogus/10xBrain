@@ -38,10 +38,10 @@ describe('parseJson5ish', () => {
     },
   },
   /* plugins */
-  plugins: { entries: { 'gbrain-turn-rule': { enabled: true } } },
+  plugins: { entries: { 'tenxbrain-turn-rule': { enabled: true } } },
 }
 `;
-    expect(parseJson5ish(text)).toEqual({ agents: { defaults: { workspace: '~/work' } }, plugins: { entries: { 'gbrain-turn-rule': { enabled: true } } } });
+    expect(parseJson5ish(text)).toEqual({ agents: { defaults: { workspace: '~/work' } }, plugins: { entries: { 'tenxbrain-turn-rule': { enabled: true } } } });
   });
 
   test('plain JSON still parses and garbage does not', () => {

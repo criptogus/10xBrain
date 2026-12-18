@@ -40,9 +40,9 @@ import { importFromContent } from '../src/core/import-file.ts';
 import type { AuthInfo } from '../src/core/operations.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-source-boundary-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-source-boundary-'));
 async function dispatchToolCall(...args: Parameters<typeof dispatchToolCallImpl>) {
-  return withEnv({ GBRAIN_HOME: home }, async () => {
+  return withEnv({ TENX_HOME: home }, async () => {
     try { return await dispatchToolCallImpl(...args); }
     finally { await disposePersistenceConsumer(args[0]); }
   });
@@ -63,7 +63,7 @@ const SD_FROM = 'topics/sbme-sd-from';
 const SD_TO = 'topics/sbme-sd-to';
 
 function auth(allowedSources: string[]): AuthInfo {
-  return { token: 'test-token', clientId: 'gbrain_cl_source_boundary', principal: { kind: 'oauth_client', id: 'gbrain_cl_source_boundary' }, sourceId: WRITE_SRC, scopes: ['read', 'write'], allowedSources };
+  return { token: 'test-token', clientId: 'tenxbrain_cl_source_boundary', principal: { kind: 'oauth_client', id: 'tenxbrain_cl_source_boundary' }, sourceId: WRITE_SRC, scopes: ['read', 'write'], allowedSources };
 }
 
 // Grant spans both sources (can READ the foreign page) vs write source only.
@@ -98,11 +98,11 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
   await runSources(engine, ['add', WRITE_SRC, '--no-federated']);
   await runSources(engine, ['add', FOREIGN_SRC, '--no-federated']);
-  await engine.executeRaw(`INSERT INTO oauth_clients(client_id,client_name,scope,source_id,federated_read) VALUES('gbrain_cl_source_boundary','Source boundary fixture','read write',$1,$2)`, [WRITE_SRC, [WRITE_SRC, FOREIGN_SRC]]);
+  await engine.executeRaw(`INSERT INTO oauth_clients(client_id,client_name,scope,source_id,federated_read) VALUES('tenxbrain_cl_source_boundary','Source boundary fixture','read write',$1,$2)`, [WRITE_SRC, [WRITE_SRC, FOREIGN_SRC]]);
   await seed(FROM_SLUG, WRITE_SRC);
   await seed(TO_SHARED, WRITE_SRC);
   await seed(TO_FOREIGN, FOREIGN_SRC);

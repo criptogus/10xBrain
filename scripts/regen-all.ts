@@ -75,9 +75,9 @@ export const CONTRACT_GOLDENS = [
 
 /** Goldens that need a Postgres database; never run here. */
 export const POSTGRES_GOLDENS = [
-  'GBRAIN_TEST_UPDATE_GOLDENS=1 DATABASE_URL=<test db> bun test --timeout=60000 test/e2e/schema-catalog-golden.test.ts',
-  'GBRAIN_TEST_UPDATE_GOLDENS=1 DATABASE_URL=<test db> bun test --timeout=60000 test/e2e/doctor-json-golden.test.ts',
-  'GBRAIN_TEST_UPDATE_GOLDENS=1 DATABASE_URL=<test db> bun test --timeout=60000 test/e2e/doctor-hot-checks-golden.test.ts',
+  'TENX_TEST_UPDATE_GOLDENS=1 DATABASE_URL=<test db> bun test --timeout=60000 test/e2e/schema-catalog-golden.test.ts',
+  'TENX_TEST_UPDATE_GOLDENS=1 DATABASE_URL=<test db> bun test --timeout=60000 test/e2e/doctor-json-golden.test.ts',
+  'TENX_TEST_UPDATE_GOLDENS=1 DATABASE_URL=<test db> bun test --timeout=60000 test/e2e/doctor-hot-checks-golden.test.ts',
 ];
 
 export const goldenArgv = (file: string): string[] => [...BUN_TEST, file];
@@ -88,7 +88,7 @@ const DOCS = 'docs/RELEASING.md#generated-artifacts';
 export function offlineEnv(env: Record<string, string | undefined> = process.env): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(env)) {
-    if (v === undefined || /_API_KEY$|_API_TOKEN$/.test(k) || k === 'DATABASE_URL' || k === 'GBRAIN_DATABASE_URL') continue;
+    if (v === undefined || /_API_KEY$|_API_TOKEN$/.test(k) || k === 'DATABASE_URL' || k === 'TENX_DATABASE_URL') continue;
     out[k] = v;
   }
   return out;
@@ -153,7 +153,7 @@ if (import.meta.main) {
 
   const before = dirtyState();
   const steps = [...ARTIFACTS.map(a => ({ name: a.name, argv: a.regen, env })),
-    ...(args.includes('--goldens') ? CONTRACT_GOLDENS.map(f => ({ name: `golden ${f}`, argv: goldenArgv(f), env: { ...env, GBRAIN_TEST_UPDATE_GOLDENS: '1' } })) : [])];
+    ...(args.includes('--goldens') ? CONTRACT_GOLDENS.map(f => ({ name: `golden ${f}`, argv: goldenArgv(f), env: { ...env, TENX_TEST_UPDATE_GOLDENS: '1' } })) : [])];
   const llms = steps.findIndex(s => s.name.startsWith('llms'));
   steps.push(...steps.splice(llms, 1));
   for (const step of steps) {

@@ -1,5 +1,5 @@
 /**
- * `gbrain secrets restore <id>` (GST-2988): puts a false positive back. Preview first: it lists every recorded
+ * `tenxbrain secrets restore <id>` (GST-2988): puts a false positive back. Preview first: it lists every recorded
  * occurrence of the entry whose page still holds the marker, under a hash; `--apply --expect <hash>` replaces each
  * marker with the original in the stores redaction rewrote, page by page under the page's key lock, rebuilds the
  * search projection, and sets the entry to `allowed` so redactors leave the value alone from then on. Only recorded
@@ -22,7 +22,7 @@ export interface RestorePreview {
   command: string;
 }
 
-const previewCommand = (id: string) => `gbrain secrets restore ${id}`;
+const previewCommand = (id: string) => `tenxbrain secrets restore ${id}`;
 
 /** The pages a restore would change: recorded occurrences whose live page still holds the marker. */
 export async function previewRestore(engine: BrainEngine, id: string): Promise<RestorePreview> {

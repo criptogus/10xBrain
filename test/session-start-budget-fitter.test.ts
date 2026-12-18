@@ -43,7 +43,7 @@ import type { SessionStartSection } from '../src/core/context/session-start-sect
 import { HEARTBEAT_ALLOWED_KEYS, readHeartbeatTail } from '../src/core/context/hook-heartbeat.ts';
 import { DIGEST_MEMORY_CAP_BYTES, DIGEST_SECTIONS, memoryDigest, runHook } from '../src/commands/hook.ts';
 import { ensureIpcSecretForConfig, resolveSocketPathForConfig } from '../src/core/context/resolve-ipc.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 function legacyCompose(coreText: string, parts: string[]): string {
@@ -206,14 +206,14 @@ describe('fast-path golden identity', () => {
     ).text;
     const sections: SessionStartSection[] = [
       { name: 'at_risk', text: 'Needs you this week: 1 overdue item.', fallback: 'at_risk: 1 item.' },
-      { name: 'nightly_learning', text: '[gbrain] Learned overnight: 3 facts.' },
+      { name: 'nightly_learning', text: '[tenxbrain] Learned overnight: 3 facts.' },
     ];
     const digest = 'From MEMORY.md:\n## Standing rules\n- Verify before reporting done';
-    const pushNote = 'Workspace push is FAILING: auth error — run gbrain doctor';
-    const backupNote = 'Backup check: 1 repo has no remote — run gbrain backup status';
-    const failNote = 'brain context unavailable for recent turns — run gbrain doctor';
-    const statusNote = 'Hook alert: parse_drift (2026-12-06T00:00:00Z) — run gbrain doctor';
-    const dirtyNote = 'Unpushed work from a previous session detected — recovering unpushed work in background (gbrain sources push).';
+    const pushNote = 'Workspace push is FAILING: auth error — run tenxbrain doctor';
+    const backupNote = 'Backup check: 1 repo has no remote — run tenxbrain backup status';
+    const failNote = 'brain context unavailable for recent turns — run tenxbrain doctor';
+    const statusNote = 'Hook alert: parse_drift (2026-12-06T00:00:00Z) — run tenxbrain doctor';
+    const dirtyNote = 'Unpushed work from a previous session detected — recovering unpushed work in background (tenxbrain sources push).';
     const pack = makeRichPackWithBrief();
 
     const blocks: SessionStartBlockInput[] = [
@@ -351,7 +351,7 @@ describe('fence-aware atomic unit splitter & pack producer round-trip', () => {
 
   test('older-serve prelude and unknown future ## heading classify as pack:other (priority 45) and keep trim marker before envelope', () => {
     const raw = [
-      '[gbrain] Learned overnight: 3 facts.',
+      '[tenxbrain] Learned overnight: 3 facts.',
       '',
       TURN_CONTEXT_ENVELOPE,
       '',
@@ -388,7 +388,7 @@ describe('fence-aware atomic unit splitter & pack producer round-trip', () => {
     expect(res.trimmed).toBe(true);
     expect(res.text).toContain('## Standing entities');
     expect(res.text).not.toContain('Hot fact 2');
-    expect(res.text.indexOf('[gbrain] Learned overnight:')).toBeLessThan(res.text.indexOf(SESSION_START_TRIM_MARKER));
+    expect(res.text.indexOf('[tenxbrain] Learned overnight:')).toBeLessThan(res.text.indexOf(SESSION_START_TRIM_MARKER));
     expect(res.text.indexOf(SESSION_START_TRIM_MARKER)).toBeLessThan(res.text.indexOf(TURN_CONTEXT_ENVELOPE));
   });
 });
@@ -451,12 +451,12 @@ describe('upstream memoryDigest() whole-unit fitting', () => {
 });
 
 describe('ELI5 contested-slot scenarios (A1 B1 C1)', () => {
-  const pushAlert = 'Workspace push for /workspace/brain-example is FAILING (since 2026-12-06T18:00:00Z): auth_expired — run gbrain doctor (180-char outage alert padding for exact size match test)';
-  const backupReminder = 'Backup check: 1 brain repo has no git remote configured yet — run gbrain backup status for setup guidance (120-char pad)';
+  const pushAlert = 'Workspace push for /workspace/brain-example is FAILING (since 2026-12-06T18:00:00Z): auth_expired — run tenxbrain doctor (180-char outage alert padding for exact size match test)';
+  const backupReminder = 'Backup check: 1 brain repo has no git remote configured yet — run tenxbrain backup status for setup guidance (120-char pad)';
 
   const makeSections = (): SessionStartSection[] => [
     { name: 'at_risk', text: 'Needs you this week (at_risk):\n' + Array.from({ length: 8 }, (_, i) => `- [overdue] Item ${i + 1}: follow up with acme-example team on deliverable #${i + 1}`).join('\n'), fallback: 'at_risk: 8 items need you; call at_risk.' },
-    { name: 'nightly_learning', text: '[gbrain] Learned overnight: 5 new facts and 2 updated timelines from recent workspace sessions. ' + 'x'.repeat(300) },
+    { name: 'nightly_learning', text: '[tenxbrain] Learned overnight: 5 new facts and 2 updated timelines from recent workspace sessions. ' + 'x'.repeat(300) },
     { name: 'standing_rules', text: '## Standing operational rules\n' + Array.from({ length: 6 }, (_, i) => `- Standing check ${i + 1}: verify output schemas before shipping release artifacts.`).join('\n') },
   ];
 
@@ -592,7 +592,7 @@ describe('ELI5 contested-slot scenarios (A1 B1 C1)', () => {
 });
 
 describe('Stage-1 core-first overflow & Codex UTF-8 10,000-byte invariant', () => {
-  const pushAlert = 'Workspace push for /workspace/brain-example is FAILING (since 2026-12-06T18:00:00Z): auth_expired — run gbrain doctor';
+  const pushAlert = 'Workspace push for /workspace/brain-example is FAILING (since 2026-12-06T18:00:00Z): auth_expired — run tenxbrain doctor';
 
   test('Codex multi-page 6,000-char CJK core (>15,000 UTF-8 bytes) trims to whole pages preserving CORE_BLOCK_FOOTER AND keeps failing-push alert', () => {
     const pages = Array.from({ length: 6 }, (_, i) =>
@@ -777,7 +777,7 @@ describe('exact render-count bound, exhaustive oracle & R152 3-strategy comparat
   });
 
   test('R152 deterministic comparator: legacy slice vs whole-block-only vs whole-block + binary-search fitting', () => {
-    const pushAlert = 'Workspace push is FAILING (since 2026-12-06T00:00:00Z): remote_rejected — run gbrain doctor';
+    const pushAlert = 'Workspace push is FAILING (since 2026-12-06T00:00:00Z): remote_rejected — run tenxbrain doctor';
     const digest = 'From MEMORY.md:\n## Standing rules\n' + Array.from({ length: 42 }, (_, i) => `- Rule ${i + 1}: complete engineering verification rule for acme-example (#${i + 1}).`).join('\n');
     const pack = renderPack(
       [],
@@ -844,15 +844,15 @@ describe('end-to-end hook heartbeat telemetry (count-only, zero raw text)', () =
     const tmp = mkdtempSync(join(tmpdir(), 'gb-hb-codex-'));
     try {
       await withEnv(
-        { GBRAIN_HOME: tmp, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_HOOKS: undefined, GBRAIN_CORE: undefined },
+        { TENX_HOME: tmp, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_HOOKS: undefined, TENX_CORE: undefined },
         async () => {
           const ws = join(tmp, 'ws');
-          const cfgDir = join(tmp, '.gbrain');
+          const cfgDir = join(tmp, '.tenxbrain');
           const dbDir = join(tmp, 'db');
           mkdirSync(ws, { recursive: true });
           mkdirSync(cfgDir, { recursive: true });
           mkdirSync(dbDir, { recursive: true });
-          const cfg: GBrainConfig = { engine: 'pglite', database_path: dbDir };
+          const cfg: TenxBrainConfig = { engine: 'pglite', database_path: dbDir };
           writeFileSync(join(cfgDir, 'config.json'), JSON.stringify(cfg));
           ensureIpcSecretForConfig(cfg);
           const sockPath = resolveSocketPathForConfig(cfg, 'resolve')!;
@@ -1177,7 +1177,7 @@ describe('cross-family voice regressions (producer core boundaries, markerless f
     expect(bytes).toBeGreaterThan(9950);
     expect(bytes).toBeLessThanOrEqual(CODEX_HOOK_ADDITIONAL_CONTEXT_MAX_BYTES);
 
-    const routineStatus = 'Unpushed work from a previous session detected — recovering unpushed work in background (gbrain sources push).';
+    const routineStatus = 'Unpushed work from a previous session detected — recovering unpushed work in background (tenxbrain sources push).';
     const res = composeSessionStart({
       coreText: block.text,
       corePages: block.pages,
@@ -1209,7 +1209,7 @@ describe('cross-family voice regressions (producer core boundaries, markerless f
     });
     const block = renderCoreBlock([p1, p2], { maxChars: 6000 });
     expect(Buffer.byteLength(block.text, 'utf8')).toBeLessThan(CODEX_HOOK_ADDITIONAL_CONTEXT_MAX_BYTES);
-    const pushAlert = 'Workspace push is FAILING: ' + 'auth_expired '.repeat(20) + '— run gbrain doctor';
+    const pushAlert = 'Workspace push is FAILING: ' + 'auth_expired '.repeat(20) + '— run tenxbrain doctor';
     expect(Buffer.byteLength(`${block.text}\n\n${pushAlert}`, 'utf8')).toBeGreaterThan(CODEX_HOOK_ADDITIONAL_CONTEXT_MAX_BYTES);
 
     const res = composeSessionStart({
@@ -1482,7 +1482,7 @@ describe('cross-family voice regressions (producer core boundaries, markerless f
       frontmatter: { always_load: true },
     });
     const block = renderCoreBlock([single], { maxChars: 6000 });
-    const pushAlert = 'Workspace push is FAILING: auth_expired — run gbrain doctor';
+    const pushAlert = 'Workspace push is FAILING: auth_expired — run tenxbrain doctor';
     const corePlusAlertBytes = Buffer.byteLength(`${block.text}\n\n${pushAlert}`, 'utf8');
     expect(corePlusAlertBytes).toBeGreaterThan(9945);
     expect(corePlusAlertBytes).toBeLessThanOrEqual(CODEX_HOOK_ADDITIONAL_CONTEXT_MAX_BYTES);
@@ -1494,7 +1494,7 @@ describe('cross-family voice regressions (producer core boundaries, markerless f
       sections: [],
       blocks: [
         { key: 'health:push', priority: 10, text: pushAlert, kind: 'atomic' },
-        { key: 'coaching:backup', priority: 60, text: 'Backup check: 1 repo has no remote — run gbrain backup status', kind: 'atomic', coaching: true },
+        { key: 'coaching:backup', priority: 60, text: 'Backup check: 1 repo has no remote — run tenxbrain backup status', kind: 'atomic', coaching: true },
       ],
       harness: 'codex',
     });

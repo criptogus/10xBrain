@@ -8,7 +8,7 @@
  *   HNSW index is skipped (> PGVECTOR_HNSW_VECTOR_MAX_DIMS = 2000,
  *   `applyChunkEmbeddingIndexPolicy`) and the halfvec HNSW indexes on facts /
  *   query_cache are skipped (> PGVECTOR_HNSW_HALFVEC_MAX_DIMS = 4000,
- *   migrations v40/v45 family). `fts-portuguese` sets GBRAIN_FTS_LANGUAGE,
+ *   migrations v40/v45 family). `fts-portuguese` sets TENX_FTS_LANGUAGE,
  *   which `applyFtsLanguagePolicy` and migration v123 read.
  * - `withCatalogConfig`: applies a config (gateway + env + FTS cache) for the
  *   duration of fn and restores the prior state in `finally`.
@@ -43,7 +43,7 @@ export interface CatalogConfig {
   name: 'default' | 'high-dims' | 'fts-portuguese';
   embeddingModel: string;
   embeddingDimensions: number;
-  /** undefined = GBRAIN_FTS_LANGUAGE unset (english). */
+  /** undefined = TENX_FTS_LANGUAGE unset (english). */
   ftsLanguage: string | undefined;
 }
 
@@ -68,9 +68,9 @@ export const CATALOG_CONFIGS: readonly CatalogConfig[] = [
   },
 ];
 
-/** Apply `config` to the gateway, GBRAIN_FTS_LANGUAGE and the FTS cache for fn's scope. */
+/** Apply `config` to the gateway, TENX_FTS_LANGUAGE and the FTS cache for fn's scope. */
 export async function withCatalogConfig<T>(config: CatalogConfig, fn: () => Promise<T>): Promise<T> {
-  return withEnv({ GBRAIN_FTS_LANGUAGE: config.ftsLanguage }, async () => {
+  return withEnv({ TENX_FTS_LANGUAGE: config.ftsLanguage }, async () => {
     resetFtsLanguageCache();
     configureGateway({
       embedding_model: config.embeddingModel,
@@ -95,7 +95,7 @@ export function postgresCatalogQuery(conn: { unsafe: (sql: string) => Promise<un
   return async (sql) => (await conn.unsafe(sql)) as Array<Record<string, unknown>>;
 }
 
-/** Raw `prosrc` of gbrain's own public functions, keyed like the catalog (`name(identity args)`). */
+/** Raw `prosrc` of tenxbrain's own public functions, keyed like the catalog (`name(identity args)`). */
 export const FUNCTION_BODIES_SQL = `
   SELECT p.proname::text || '(' || pg_get_function_identity_arguments(p.oid) || ')' AS key,
          COALESCE(p.prosrc, '') AS body
@@ -109,7 +109,7 @@ export async function pgliteFunctionBodies(engine: PGLiteEngine): Promise<Map<st
   return new Map(rows.map((r) => [r.key, r.body]));
 }
 
-/** Fresh in-memory PGLite, cold (no GBRAIN_PGLITE_SNAPSHOT), full `initSchema()`: catalog + function bodies. */
+/** Fresh in-memory PGLite, cold (no TENX_PGLITE_SNAPSHOT), full `initSchema()`: catalog + function bodies. */
 export async function capturePgliteFreshInstall(): Promise<{ catalog: CatalogSnapshot; functionBodies: Map<string, string> }> {
   return withColdPglite(async () => {
     const engine = new PGLiteEngine();
@@ -123,7 +123,7 @@ export async function capturePgliteFreshInstall(): Promise<{ catalog: CatalogSna
   });
 }
 
-/** Fresh in-memory PGLite, cold (no GBRAIN_PGLITE_SNAPSHOT), full `initSchema()`. */
+/** Fresh in-memory PGLite, cold (no TENX_PGLITE_SNAPSHOT), full `initSchema()`. */
 export async function capturePgliteEngineCatalog(): Promise<CatalogSnapshot> {
   return (await capturePgliteFreshInstall()).catalog;
 }
@@ -150,7 +150,7 @@ export async function capturePgliteReplayCatalog(checkpoint: number): Promise<{ 
 
 /**
  * In-memory PGLite restored from the schema snapshot at `tarPath` (the unit
- * lane's GBRAIN_PGLITE_SNAPSHOT fast path), then `initSchema()` (a no-op when
+ * lane's TENX_PGLITE_SNAPSHOT fast path), then `initSchema()` (a no-op when
  * the snapshot loaded). Reports whether the snapshot was actually used.
  */
 export async function capturePgliteSnapshotRestoredCatalog(tarPath: string): Promise<{ catalog: CatalogSnapshot; snapshotLoaded: boolean }> {
@@ -294,7 +294,7 @@ export function describeCatalogGoldenDrift(name: string, actual: CatalogSnapshot
 
 /** Compare with the golden, failing first with an object-level drift report. */
 export function expectCatalogGolden(name: string, actual: CatalogSnapshot): void {
-  if (process.env.GBRAIN_TEST_UPDATE_GOLDENS !== '1') {
+  if (process.env.TENX_TEST_UPDATE_GOLDENS !== '1') {
     const drift = describeCatalogGoldenDrift(name, actual);
     if (drift) throw new Error(drift);
   }

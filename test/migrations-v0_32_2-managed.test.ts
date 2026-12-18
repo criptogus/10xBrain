@@ -208,7 +208,7 @@ for (const backend of testBackends()) {
       const phase = await __testing.phaseBFenceFacts(engine, OPTS);
       expect(phase).toMatchObject({ name: 'fence_facts', status: 'failed' });
       expect(phase.detail).toStartWith('write_quota_exhausted: Write capacity exhausted: principal permanent request IDs (0 used of 0).');
-      expect(phase.detail).toContain('gbrain config set persistence.limits.principal_lifetime_ids ');
+      expect(phase.detail).toContain('tenxbrain config set persistence.limits.principal_lifetime_ids ');
       expect(await factRows(engine, [...seed.legacyFactIds, ...seed.dbOnlyFactIds])).toEqual(before);
       expect(readFileSync(join(root, `${LEGACY_FILE_SLUG}.md`), 'utf8')).toBe(file);
       expect(await engine.executeRaw("SELECT id FROM persistence_requests WHERE operation='submit_job'")).toEqual([]);
@@ -526,7 +526,7 @@ for (const backend of testBackends()) {
         engine.readSegmentTexts = origRead;
       }
     }, { databaseUrl, setup: async ({ engine, root }) => {
-      writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
+      writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
       await createSegmentedPage(engine, {
         slug: 'private/seg-race-example',
         truth: '# Segmented Race Example\n\nSummary.\n',

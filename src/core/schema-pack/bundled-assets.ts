@@ -1,7 +1,7 @@
 /**
  * Bundled schema-pack assets [ENG-6] (#4266).
  *
- * `bin/gbrain` ships via `bun build --compile`, where filesystem-relative
+ * `bin/tenxbrain` ships via `bun build --compile`, where filesystem-relative
  * pack resolution breaks: the import.meta-derived paths in
  * `load-active.ts:defaultPackLocator` and `schema.ts:packPathByName` point
  * into `/$bunfs/...` directories that only exist for files the bundler
@@ -25,29 +25,29 @@ import { existsSync } from 'node:fs';
 import { isBundledPackName, type BundledPackName } from './bundled.ts';
 
 // @ts-ignore — type: 'file' import attribute is valid Bun syntax, not in lib.d.ts
-import P_BASE from './base/gbrain-base.yaml' with { type: 'file' };
+import P_BASE from './base/tenxbrain-base.yaml' with { type: 'file' };
 // @ts-ignore
-import P_RECOMMENDED from './base/gbrain-recommended.yaml' with { type: 'file' };
+import P_RECOMMENDED from './base/tenxbrain-recommended.yaml' with { type: 'file' };
 // @ts-ignore
-import P_CREATOR from './base/gbrain-creator.yaml' with { type: 'file' };
+import P_CREATOR from './base/tenxbrain-creator.yaml' with { type: 'file' };
 // @ts-ignore
-import P_INVESTOR from './base/gbrain-investor.yaml' with { type: 'file' };
+import P_INVESTOR from './base/tenxbrain-investor.yaml' with { type: 'file' };
 // @ts-ignore
-import P_ENGINEER from './base/gbrain-engineer.yaml' with { type: 'file' };
+import P_ENGINEER from './base/tenxbrain-engineer.yaml' with { type: 'file' };
 // @ts-ignore
-import P_EVERYTHING from './base/gbrain-everything.yaml' with { type: 'file' };
+import P_EVERYTHING from './base/tenxbrain-everything.yaml' with { type: 'file' };
 // @ts-ignore
-import P_BASE_V2 from './base/gbrain-base-v2.yaml' with { type: 'file' };
+import P_BASE_V2 from './base/tenxbrain-base-v2.yaml' with { type: 'file' };
 import P_COMPANY_BRAIN from './base/company-brain.yaml' with { type: 'file' };
 
 const BUNDLED_PACK_ASSETS: Record<BundledPackName, string> = {
-  'gbrain-base': P_BASE as unknown as string,
-  'gbrain-recommended': P_RECOMMENDED as unknown as string,
-  'gbrain-creator': P_CREATOR as unknown as string,
-  'gbrain-investor': P_INVESTOR as unknown as string,
-  'gbrain-engineer': P_ENGINEER as unknown as string,
-  'gbrain-everything': P_EVERYTHING as unknown as string,
-  'gbrain-base-v2': P_BASE_V2 as unknown as string,
+  'tenxbrain-base': P_BASE as unknown as string,
+  'tenxbrain-recommended': P_RECOMMENDED as unknown as string,
+  'tenxbrain-creator': P_CREATOR as unknown as string,
+  'tenxbrain-investor': P_INVESTOR as unknown as string,
+  'tenxbrain-engineer': P_ENGINEER as unknown as string,
+  'tenxbrain-everything': P_EVERYTHING as unknown as string,
+  'tenxbrain-base-v2': P_BASE_V2 as unknown as string,
   'company-brain': P_COMPANY_BRAIN as unknown as string,
 };
 

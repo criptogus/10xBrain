@@ -1,4 +1,4 @@
-/** Thin wrapper over @gskills/core/resolver resolveSkills binding gbrain runtime & adapters. */
+/** Thin wrapper over @gskills/core/resolver resolveSkills binding tenxbrain runtime & adapters. */
 import {
   errorTurnOutput as coreErrorTurnOutput,
   resolveSkills as coreResolveSkills,
@@ -9,8 +9,8 @@ import {
   type TurnOutput,
 } from '@gskills/core/resolver';
 import { VERSION } from '../../../version.ts';
-import { gbrainRuntimeOrThrow } from './errors.ts';
-import { gbrainAdapters } from './host.ts';
+import { tenxbrainRuntimeOrThrow } from './errors.ts';
+import { tenxbrainAdapters } from './host.ts';
 
 export {
   normalizeTurnInput,
@@ -43,7 +43,7 @@ export async function resolveSkills(rawInput: TurnInput | unknown, opts: Resolve
   const { home, ...rest } = opts;
   return coreResolveSkills(rawInput, {
     ...rest,
-    runtime: gbrainRuntimeOrThrow({ home, env: opts.env }),
-    adapters: gbrainAdapters(),
+    runtime: tenxbrainRuntimeOrThrow({ home, env: opts.env }),
+    adapters: tenxbrainAdapters(),
   });
 }

@@ -22,13 +22,13 @@
 # CI runners under load (one CI flake observed on PR #475 hitting
 # exactly 5000.09ms in the Tags beforeAll).
 #
-# HOME isolation: E2E tests call paths that resolve to gbrain init / saveConfig
+# HOME isolation: E2E tests call paths that resolve to tenxbrain init / saveConfig
 # (e.g. setupDB writing config for the test container) and would otherwise
-# write the user's real ~/.gbrain/config.json. The wrapper redirects HOME and
-# GBRAIN_HOME to a tmpdir before bun starts so config writes land in the
+# write the user's real ~/.tenxbrain/config.json. The wrapper redirects HOME and
+# TENX_HOME to a tmpdir before bun starts so config writes land in the
 # tmpdir, then verifies the user's real config md5 didn't change after the run.
 # Both env vars are required: loadConfig/saveConfig resolve via HOME, while
-# configPath/getDbUrlSource honor GBRAIN_HOME; setting only one leaves the
+# configPath/getDbUrlSource honor TENX_HOME; setting only one leaves the
 # other path escaping isolation. HOME is set before bun starts because Bun's
 # os.homedir() caches at first call and in-process mutation would not take.
 # Trap cleans up the tmpdir even on test failure.
@@ -36,8 +36,8 @@
 set -euo pipefail
 RUNNER_SHARD="${SHARD:-}"
 unset SHARD
-SHARD_WEIGHTS_DIR="${GBRAIN_SHARD_WEIGHTS_DIR:-}"
-E2E_TIMINGS_OUT="${GBRAIN_E2E_TIMINGS_OUT:-}"
+SHARD_WEIGHTS_DIR="${TENX_SHARD_WEIGHTS_DIR:-}"
+E2E_TIMINGS_OUT="${TENX_E2E_TIMINGS_OUT:-}"
 
 cd "$(dirname "$0")/.."
 if [ -n "$E2E_TIMINGS_OUT" ]; then
@@ -46,9 +46,9 @@ if [ -n "$E2E_TIMINGS_OUT" ]; then
     *) E2E_TIMINGS_OUT="$PWD/$E2E_TIMINGS_OUT" ;;
   esac
 fi
-# Executed-test receipts (X2): captured here, before the GBRAIN_* scrub below,
+# Executed-test receipts (X2): captured here, before the TENX_* scrub below,
 # and unset so test processes never inherit them. Each file pass keeps its
-# native JUnit report as a receipt (lane e2e unless GBRAIN_TEST_RECEIPT_LANE
+# native JUnit report as a receipt (lane e2e unless TENX_TEST_RECEIPT_LANE
 # says otherwise; backend-matrix passes record their arm).
 . scripts/lib/test-env.sh
 receipts_init e2e || exit 2
@@ -57,8 +57,8 @@ receipts_init e2e || exit 2
 # redirects HOME (and E2E tests spawn CLI subprocesses with varying cwd), so
 # a relative --coverage-dir would scatter lcov output across working dirs.
 # Normalize it once against the repo root, before HOME moves. COVERAGE_DIR is
-# deliberately NOT GBRAIN-prefixed: the hermetic env scrub below drops
-# GBRAIN_*/operator prefixes, and this variable must survive that scrub.
+# deliberately NOT TENX-prefixed: the hermetic env scrub below drops
+# TENX_*/operator prefixes, and this variable must survive that scrub.
 if [ -n "${COVERAGE_DIR:-}" ]; then
   case "$COVERAGE_DIR" in
     /*) ;;
@@ -68,23 +68,23 @@ fi
 
 # #3485: this wrapper IS the e2e boundary — opt in to running with a database
 # URL present. The bunfig test preload (database-url-guard-preload.ts) refuses
-# bare `bun test` runs while DATABASE_URL/GBRAIN_DATABASE_URL is ambient; the
+# bare `bun test` runs while DATABASE_URL/TENX_DATABASE_URL is ambient; the
 # per-file name floor (test/helpers/db-guard.ts) still applies after this.
-export GBRAIN_TEST_ALLOW_DATABASE_URL=1
+export TENX_TEST_ALLOW_DATABASE_URL=1
 # Provider keys: the unit-lane preload (provider-keys-preload.ts) strips
 # ambient ANTHROPIC/OPENAI keys for keyless-CI parity; e2e is the lane where
 # real keys are deliberate (live embed/parity tests skip-gate on them), so
 # opt back in at this boundary.
-export GBRAIN_TEST_KEEP_PROVIDER_KEYS=1
-# The e2e suite runs on DATABASE_URL only; an ambient GBRAIN_DATABASE_URL
+export TENX_TEST_KEEP_PROVIDER_KEYS=1
+# The e2e suite runs on DATABASE_URL only; an ambient TENX_DATABASE_URL
 # would pass the opt-in yet reach CLI-subprocess paths with no name floor —
 # drop it here so only the floored variable crosses the boundary.
-unset GBRAIN_DATABASE_URL
+unset TENX_DATABASE_URL
 
 # --- HOME isolation: snapshot real user config before switching ---
 # Tolerate unset HOME (minimal containers, exotic CI shells) without tripping set -u.
 REAL_HOME="${HOME:-/tmp}"
-USER_CONFIG="$REAL_HOME/.gbrain/config.json"
+USER_CONFIG="$REAL_HOME/.tenxbrain/config.json"
 USER_CONFIG_EXISTED=0
 USER_CONFIG_MD5=""
 # `{ ... } || true` swallows non-zero exit when the file is missing or md5 isn't
@@ -104,7 +104,7 @@ fi
 
 # Portable mktemp: explicit XXXXXX is required by GNU mktemp on Linux CI.
 # `-t prefix` works on BSD but errors on GNU when the template lacks Xs.
-E2E_TMP_HOME=$(mktemp -d "${TMPDIR:-/tmp}/gbrain-e2e.XXXXXX")
+E2E_TMP_HOME=$(mktemp -d "${TMPDIR:-/tmp}/tenxbrain-e2e.XXXXXX")
 trap 'rm -rf "$E2E_TMP_HOME"' EXIT
 
 # The foreground file runs as an owned child so signals interrupt wait promptly.
@@ -135,42 +135,42 @@ trap 'interrupt_e2e 130' INT
 trap 'interrupt_e2e 143' TERM
 
 export HOME="$E2E_TMP_HOME"
-export GBRAIN_HOME="$E2E_TMP_HOME"
-mkdir -p "$E2E_TMP_HOME/.gbrain"
+export TENX_HOME="$E2E_TMP_HOME"
+mkdir -p "$E2E_TMP_HOME/.tenxbrain"
 
 # --- Hermetic env scrub: operator/agent context must not bleed into E2E ---
 # A dev shell or a Conductor workspace exports CONDUCTOR_*, MCP_*, OPENCLAW_*,
-# HERMES_*, and GBRAIN_* config overrides (e.g. a stray GBRAIN_BRAIN_ID,
-# GBRAIN_SOURCE, GBRAIN_*_THRESHOLD, GBRAIN_SUPERVISOR_PID_FILE, an operator's
+# HERMES_*, and TENX_* config overrides (e.g. a stray TENX_BRAIN_ID,
+# TENX_SOURCE, TENX_*_THRESHOLD, TENX_SUPERVISOR_PID_FILE, an operator's
 # HERMES_BIN/HERMES_HOME) that would silently change test behavior — making
 # "hermetic" E2E non-hermetic and its failures unreproducible across machines.
 # Drop them before bun starts. This is a DENYLIST of operator-context prefixes
 # (not an allowlist rebuild), so PATH, HOME, TMPDIR, CI, DATABASE_URL, and bun
-# internals survive untouched. We keep GBRAIN_HOME (just set above for HOME
-# isolation); everything else GBRAIN_* is an operator override the suite must
-# not inherit — which also scrubs GBRAIN_REAL_HERMES_E2E and
-# GBRAIN_REAL_GROK_E2E / GBRAIN_REAL_OPENCODE_E2E, so the real-agent door
+# internals survive untouched. We keep TENX_HOME (just set above for HOME
+# isolation); everything else TENX_* is an operator override the suite must
+# not inherit — which also scrubs TENX_REAL_HERMES_E2E and
+# TENX_REAL_GROK_E2E / TENX_REAL_OPENCODE_E2E, so the real-agent door
 # suites structurally
 # cannot fire under this runner (their venue is heavy-tests.yml's direct bun
 # test). GROK_ also drops an operator's GROK_BIN/GROK_HOME; OPENCODE_ drops
 # OPENCODE_BIN and the OPENCODE_CONFIG* trio. Adapts GStack's
-# buildHermeticEnv() allowlist to gbrain's shell E2E runner.
-for _e2e_var in $(env | grep -oE '^(CONDUCTOR_|MCP_|OPENCLAW_|HERMES_|GROK_|OPENCODE_|GBRAIN_)[A-Za-z0-9_]*' | sort -u); do
+# buildHermeticEnv() allowlist to tenxbrain's shell E2E runner.
+for _e2e_var in $(env | grep -oE '^(CONDUCTOR_|MCP_|OPENCLAW_|HERMES_|GROK_|OPENCODE_|TENX_)[A-Za-z0-9_]*' | sort -u); do
   case "$_e2e_var" in
-    GBRAIN_HOME) ;;  # required for HOME isolation (set above) — keep
-    GBRAIN_PGLITE_SNAPSHOT|GBRAIN_NO_SNAPSHOT) ;;  # snapshot fast-path fixture (exported by ci-local.sh / runners) — keep
-    GBRAIN_TEST_ALLOW_DATABASE_URL) ;;  # #3485 preload opt-in (set above) — keep
-    GBRAIN_TEST_KEEP_PROVIDER_KEYS) ;;  # provider-keys preload opt-in (set above) — keep
-    GBRAIN_CI_DISABLE_TEST_ENV_FILE) ;;  # CI forbids loading checkout-local .env.testing — keep through Bun startup
-    GBRAIN_TEST_DB) ;;  # explicit schema-reset opt-in for service hosts; schema-drift still requires a test-shaped DB name
-    GBRAIN_PGBOUNCER_URL|GBRAIN_PGBOUNCER_DIRECT_URL|GBRAIN_CI_REQUIRE_PGBOUNCER) ;; # explicit pooler test target and execution requirement
-    GBRAIN_PGBOUNCER_E2E_URL|GBRAIN_PGBOUNCER_E2E_DB) ;; # backend-matrix pooled target (scripts/e2e-backend-matrix.txt)
-    GBRAIN_SUPAVISOR_URL) ;; # #6543 explicit Supavisor transaction-pooler target for the live pooler suites
-    GBRAIN_TEST_WAIT_MULTIPLIER) ;;  # coverage deadline multiplier read by test/helpers/wait-for.ts — keep
-    GBRAIN_TEST_SEED_EVIDENCE|GBRAIN_TEST_RUST_ADDON_REQUIRED|GBRAIN_TEST_SEED_PG17_URL) ;;  # seed evidence lane (test/helpers/seed-evidence.ts, shadow-seed-pg17): stripped, the PG17 suite skips and the run still passes — keep
-    GBRAIN_TEST_REQUIRE_COMPILE) ;;  # bootstrap-compiled-binary opt-in: a failed compile fails instead of skipping
-    GBRAIN_E2E_FILE_TIMEOUT) ;;  # per-file cap override — read AFTER this scrub, so it must survive it
-    GBRAIN_E2E_ALLOW_DB) ;;  # #3485 name-floor opt-in — the guard's own error
+    TENX_HOME) ;;  # required for HOME isolation (set above) — keep
+    TENX_PGLITE_SNAPSHOT|TENX_NO_SNAPSHOT) ;;  # snapshot fast-path fixture (exported by ci-local.sh / runners) — keep
+    TENX_TEST_ALLOW_DATABASE_URL) ;;  # #3485 preload opt-in (set above) — keep
+    TENX_TEST_KEEP_PROVIDER_KEYS) ;;  # provider-keys preload opt-in (set above) — keep
+    TENX_CI_DISABLE_TEST_ENV_FILE) ;;  # CI forbids loading checkout-local .env.testing — keep through Bun startup
+    TENX_TEST_DB) ;;  # explicit schema-reset opt-in for service hosts; schema-drift still requires a test-shaped DB name
+    TENX_PGBOUNCER_URL|TENX_PGBOUNCER_DIRECT_URL|TENX_CI_REQUIRE_PGBOUNCER) ;; # explicit pooler test target and execution requirement
+    TENX_PGBOUNCER_E2E_URL|TENX_PGBOUNCER_E2E_DB) ;; # backend-matrix pooled target (scripts/e2e-backend-matrix.txt)
+    TENX_SUPAVISOR_URL) ;; # #6543 explicit Supavisor transaction-pooler target for the live pooler suites
+    TENX_TEST_WAIT_MULTIPLIER) ;;  # coverage deadline multiplier read by test/helpers/wait-for.ts — keep
+    TENX_TEST_SEED_EVIDENCE|TENX_TEST_RUST_ADDON_REQUIRED|TENX_TEST_SEED_PG17_URL) ;;  # seed evidence lane (test/helpers/seed-evidence.ts, shadow-seed-pg17): stripped, the PG17 suite skips and the run still passes — keep
+    TENX_TEST_REQUIRE_COMPILE) ;;  # bootstrap-compiled-binary opt-in: a failed compile fails instead of skipping
+    TENX_E2E_FILE_TIMEOUT) ;;  # per-file cap override — read AFTER this scrub, so it must survive it
+    TENX_E2E_ALLOW_DB) ;;  # #3485 name-floor opt-in — the guard's own error
                              # message tells operators to set it; stripping it
                              # here would make that escape hatch a dead end
     *) unset "$_e2e_var" || true ;;
@@ -211,7 +211,7 @@ if [ -n "$RUNNER_SHARD" ]; then
   fi
   shard_n=${RUNNER_SHARD%/*}
   shard_m=${RUNNER_SHARD#*/}
-  selected=$(printf '%s\n' "${files[@]}" | GBRAIN_SHARD_WEIGHTS_DIR="$SHARD_WEIGHTS_DIR" bun scripts/sharding.ts "$shard_n" "$shard_m" --lane e2e)
+  selected=$(printf '%s\n' "${files[@]}" | TENX_SHARD_WEIGHTS_DIR="$SHARD_WEIGHTS_DIR" bun scripts/sharding.ts "$shard_n" "$shard_m" --lane e2e)
   files=()
   while IFS= read -r f; do
     [ -n "$f" ] && files+=("$f")
@@ -261,19 +261,19 @@ fi
 # AFTER --dry-run-list so list mode stays instant. Non-fatal on build failure
 # (tests fall back to cold init; the loader's schema-hash gate is authoritative).
 # Files asserting the path TO post-initSchema state carry their own per-file
-# `delete process.env.GBRAIN_PGLITE_SNAPSHOT` opt-out.
+# `delete process.env.TENX_PGLITE_SNAPSHOT` opt-out.
 . scripts/lib/test-env.sh
 ensure_pglite_snapshot "run-e2e"
 # Absolutize: e2e tests spawn CLI subprocesses with varying cwd; a relative
 # path would silently miss the tar there (cold-init fallback, benefit lost).
 # Same reason COVERAGE_DIR is normalized to absolute above.
-if [ -n "${GBRAIN_PGLITE_SNAPSHOT:-}" ] && [ "${GBRAIN_PGLITE_SNAPSHOT#/}" = "$GBRAIN_PGLITE_SNAPSHOT" ]; then
-  export GBRAIN_PGLITE_SNAPSHOT="$PWD/$GBRAIN_PGLITE_SNAPSHOT"
+if [ -n "${TENX_PGLITE_SNAPSHOT:-}" ] && [ "${TENX_PGLITE_SNAPSHOT#/}" = "$TENX_PGLITE_SNAPSHOT" ]; then
+  export TENX_PGLITE_SNAPSHOT="$PWD/$TENX_PGLITE_SNAPSHOT"
 fi
 
 # Backend matrix (refactor wave 1): files listed in scripts/e2e-backend-matrix.txt
 # run a second time with DATABASE_URL pointed at the transaction-mode PgBouncer
-# (GBRAIN_PGBOUNCER_E2E_URL, same database, reached through the pooler). The
+# (TENX_PGBOUNCER_E2E_URL, same database, reached through the pooler). The
 # pooler's prepare mode must be explicit in that URL, because only the 6543
 # port auto-detects it and CI poolers listen elsewhere. Both passes must
 # execute the same, non-zero number of tests.
@@ -287,21 +287,21 @@ backend_matrix_timeouts=" "
     *pooled-timeout=*) backend_matrix_timeouts+="${line%%[[:space:]]*}=${line##*pooled-timeout=} " ;;
   esac
 done < "$BACKEND_MATRIX_FILE"
-# The pooled target is either a full URL (GBRAIN_PGBOUNCER_E2E_URL) or a
-# database name behind the pooler named by GBRAIN_PGBOUNCER_URL
-# (GBRAIN_PGBOUNCER_E2E_DB); the second form creates that database through
-# GBRAIN_PGBOUNCER_DIRECT_URL on first use and always pins prepare=false.
-PGBOUNCER_E2E_URL="${GBRAIN_PGBOUNCER_E2E_URL:-}"
-PGBOUNCER_E2E_DB="${GBRAIN_PGBOUNCER_E2E_DB:-}"
+# The pooled target is either a full URL (TENX_PGBOUNCER_E2E_URL) or a
+# database name behind the pooler named by TENX_PGBOUNCER_URL
+# (TENX_PGBOUNCER_E2E_DB); the second form creates that database through
+# TENX_PGBOUNCER_DIRECT_URL on first use and always pins prepare=false.
+PGBOUNCER_E2E_URL="${TENX_PGBOUNCER_E2E_URL:-}"
+PGBOUNCER_E2E_DB="${TENX_PGBOUNCER_E2E_DB:-}"
 if [ -z "$PGBOUNCER_E2E_URL" ] && [ -n "$PGBOUNCER_E2E_DB" ]; then
-  if [ -z "${GBRAIN_PGBOUNCER_URL:-}" ]; then
-    echo "ERROR: GBRAIN_PGBOUNCER_E2E_DB needs GBRAIN_PGBOUNCER_URL (the pooler to reach it through)." >&2
+  if [ -z "${TENX_PGBOUNCER_URL:-}" ]; then
+    echo "ERROR: TENX_PGBOUNCER_E2E_DB needs TENX_PGBOUNCER_URL (the pooler to reach it through)." >&2
     exit 2
   fi
   # Keep the pooler URL's own query (ci-local's explicit sslmode=disable) on the derived URL.
-  _pgb_base="${GBRAIN_PGBOUNCER_URL%%\?*}"
+  _pgb_base="${TENX_PGBOUNCER_URL%%\?*}"
   _pgb_query=""
-  case "$GBRAIN_PGBOUNCER_URL" in *\?*) _pgb_query="${GBRAIN_PGBOUNCER_URL#*\?}&" ;; esac
+  case "$TENX_PGBOUNCER_URL" in *\?*) _pgb_query="${TENX_PGBOUNCER_URL#*\?}&" ;; esac
   PGBOUNCER_E2E_URL="${_pgb_base%/*}/${PGBOUNCER_E2E_DB}?${_pgb_query}prepare=false"
 fi
 pooled_db_ready=0
@@ -309,7 +309,7 @@ if [ -n "$PGBOUNCER_E2E_URL" ]; then
   case "$PGBOUNCER_E2E_URL" in
     *[?\&]prepare=false|*[?\&]prepare=false\&*) ;;
     *)
-      echo "ERROR: GBRAIN_PGBOUNCER_E2E_URL must set the pooler prepare mode explicitly (?prepare=false)." >&2
+      echo "ERROR: TENX_PGBOUNCER_E2E_URL must set the pooler prepare mode explicitly (?prepare=false)." >&2
       exit 2
       ;;
   esac
@@ -433,9 +433,9 @@ for f in "${files[@]}"; do
   if [ -n "${DATABASE_URL:-}" ]; then
     psql "$DATABASE_URL" -At -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid != pg_backend_pid() AND datname = current_database()" >/dev/null 2>&1 || true
   fi
-  # Hard outer timeout (default 180s per file; GBRAIN_E2E_FILE_TIMEOUT or
-  # E2E_FILE_TIMEOUT_SECS overrides — the GBRAIN_ name is kept in the scrub
-  # keep-list below, the non-GBRAIN name survives the scrub by construction;
+  # Hard outer timeout (default 180s per file; TENX_E2E_FILE_TIMEOUT or
+  # E2E_FILE_TIMEOUT_SECS overrides — the TENX_ name is kept in the scrub
+  # keep-list below, the non-TENX name survives the scrub by construction;
   # nightly coverage runs use it to absorb instrumentation overhead). bun's
   # --timeout covers tests AND hooks (measured on 1.3.14), but it's
   # timer-based: a PGLite WASM call that blocks the event loop synchronously
@@ -451,10 +451,10 @@ for f in "${files[@]}"; do
   # files in their own job WITHOUT this wrapper (see .github/workflows/
   # e2e.yml tier2), so the cap only ever bit local runs: give them 4x.
   # serve-http-multi-agent rides the same carve-out for a different reason:
-  # it spawns TWO `gbrain serve --http` subprocesses (19133 + a chaos serve
+  # it spawns TWO `tenxbrain serve --http` subprocesses (19133 + a chaos serve
   # on 19134) plus several CLI register subprocesses, so its wall clock is
   # process-spawn-bound, not test-bound.
-  file_timeout="${GBRAIN_E2E_FILE_TIMEOUT:-${E2E_FILE_TIMEOUT_SECS:-180}}"
+  file_timeout="${TENX_E2E_FILE_TIMEOUT:-${E2E_FILE_TIMEOUT_SECS:-180}}"
   # Digits-only validation (same strict positive-int posture as the TS env
   # knobs): a malformed value falls back to the default instead of
   # word-splitting into extra gtimeout arguments or breaking the 4x math.
@@ -482,12 +482,12 @@ for f in "${files[@]}"; do
     local pass_label="$1" arm="$2"
     shift 2
     FILE_HOME="$E2E_TMP_HOME/file-$file_idx-$pass_label"
-    mkdir -p "$FILE_HOME/.gbrain"
+    mkdir -p "$FILE_HOME/.tenxbrain"
     rc=0
     p=0
     rm -f "$E2E_TMP_HOME/current.junit.xml"
     receipt_begin primary "$RECEIPT_TAG-f$file_idx-$pass_label" "$RECEIPT_SHARD" "$RECEIPT_OF" "$arm" "${f#./}"
-    env "$@" HOME="$FILE_HOME" GBRAIN_HOME="$FILE_HOME" $TIMEOUT_CMD bun test --timeout=60000 --reporter=junit --reporter-outfile="$E2E_TMP_HOME/current.junit.xml" ${COVERAGE_ARGS[@]+"${COVERAGE_ARGS[@]}"} "$f" > "$E2E_TMP_HOME/current.log" 2>&1 &
+    env "$@" HOME="$FILE_HOME" TENX_HOME="$FILE_HOME" $TIMEOUT_CMD bun test --timeout=60000 --reporter=junit --reporter-outfile="$E2E_TMP_HOME/current.junit.xml" ${COVERAGE_ARGS[@]+"${COVERAGE_ARGS[@]}"} "$f" > "$E2E_TMP_HOME/current.log" 2>&1 &
     ACTIVE_E2E_PID=$!
     wait "$ACTIVE_E2E_PID" || rc=$?
     ACTIVE_E2E_PID=""
@@ -511,24 +511,24 @@ $cleanup_note"
   file_started_s=0
   [ -z "$E2E_TIMINGS_OUT" ] || file_started_s=$(date +%s)
   if [ "$in_backend_matrix" = "1" ]; then
-    run_e2e_pass direct postgres-direct GBRAIN_TEST_BACKEND=postgres-direct
+    run_e2e_pass direct postgres-direct TENX_TEST_BACKEND=postgres-direct
   else
     run_e2e_pass direct ""
   fi
   if [ "$rc" -eq 0 ] && [ "$in_backend_matrix" = "1" ] && [ -n "${DATABASE_URL:-}" ]; then
     direct_passes="$p"
     if [ -z "$PGBOUNCER_E2E_URL" ]; then
-      if [ "${GBRAIN_CI_REQUIRE_PGBOUNCER:-0}" = "1" ]; then
+      if [ "${TENX_CI_REQUIRE_PGBOUNCER:-0}" = "1" ]; then
         echo "$output" | tail -8
-        echo "FAILED: $name is in $BACKEND_MATRIX_FILE but neither GBRAIN_PGBOUNCER_E2E_URL nor GBRAIN_PGBOUNCER_E2E_DB is set, so its PgBouncer pass cannot run"
+        echo "FAILED: $name is in $BACKEND_MATRIX_FILE but neither TENX_PGBOUNCER_E2E_URL nor TENX_PGBOUNCER_E2E_DB is set, so its PgBouncer pass cannot run"
         rc=1
       fi
     else
       echo "--- $name [pgbouncer] ---"
       echo "$output" | tail -8
       psql "$DATABASE_URL" -At -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid != pg_backend_pid() AND datname = current_database()" >/dev/null 2>&1 || true
-      if [ "$pooled_db_ready" = "0" ] && [ -n "$PGBOUNCER_E2E_DB" ] && [ -n "${GBRAIN_PGBOUNCER_DIRECT_URL:-}" ]; then
-        bun scripts/lib/ensure-e2e-database.ts "$GBRAIN_PGBOUNCER_DIRECT_URL" "$PGBOUNCER_E2E_DB" || echo "WARN: could not create $PGBOUNCER_E2E_DB; the pooled pass will report the connection error"
+      if [ "$pooled_db_ready" = "0" ] && [ -n "$PGBOUNCER_E2E_DB" ] && [ -n "${TENX_PGBOUNCER_DIRECT_URL:-}" ]; then
+        bun scripts/lib/ensure-e2e-database.ts "$TENX_PGBOUNCER_DIRECT_URL" "$PGBOUNCER_E2E_DB" || echo "WARN: could not create $PGBOUNCER_E2E_DB; the pooled pass will report the connection error"
         pooled_db_ready=1
       fi
       pooled_timeout_cmd="$TIMEOUT_CMD"
@@ -539,7 +539,7 @@ $cleanup_note"
           case "$pooled_timeout" in ''|*[!0-9]*) ;; *) [ -n "$TIMEOUT_CMD" ] && TIMEOUT_CMD="${TIMEOUT_CMD%% *} $pooled_timeout" ;; esac
           ;;
       esac
-      run_e2e_pass pgbouncer pgbouncer DATABASE_URL="$PGBOUNCER_E2E_URL" GBRAIN_TEST_BACKEND=pgbouncer
+      run_e2e_pass pgbouncer pgbouncer DATABASE_URL="$PGBOUNCER_E2E_URL" TENX_TEST_BACKEND=pgbouncer
       TIMEOUT_CMD="$pooled_timeout_cmd"
       if [ "$rc" -eq 0 ] && { [ "$p" -eq 0 ] || [ "$p" -ne "$direct_passes" ]; }; then
         echo "$output"
@@ -552,7 +552,7 @@ $cleanup_note"
   fi
   if [ "$rc" -eq 0 ]; then
     if [ "$f" = "test/e2e/pgbouncer-teardown.test.ts" ] && \
-       [ "${GBRAIN_CI_REQUIRE_PGBOUNCER:-0}" = "1" ] && \
+       [ "${TENX_CI_REQUIRE_PGBOUNCER:-0}" = "1" ] && \
        [ "$p" -eq 0 ]; then
       fail_files=$((fail_files + 1))
       fail_list+=("$name")

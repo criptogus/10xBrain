@@ -4,7 +4,7 @@
  *
  * Protects: with `persistence.adopt_local_edits` on for the page's source, the edit is published first as its own
  * owner-internal write (`managed_file_repair` carrying `adoptLocalEdit`): one commit of only that file, subject
- * `gbrain: adopt local edit to <path>`, trailers `gbrain-adopted:` and `gbrain-author: unknown`, a commit-ledger line,
+ * `tenxbrain: adopt local edit to <path>`, trailers `tenxbrain-adopted:` and `tenxbrain-author: unknown`, a commit-ledger line,
  * page_versions keeping the replaced revision with change_reason `adopted_local_edit`; then the caller's write is
  * prepared again and lands as its own commit, its receipt naming `adopted`. Everything else keeps today's
  * `source_changed` / `file_database_drift` refusal and writes nothing: protected frontmatter drift, a file that does not
@@ -137,10 +137,10 @@ async function expectAdopted(f: RefreshFixture, done: WriteRequest, rel: string,
   await gitEffectDone(f, done.id);
   const [caller, adopt] = git(f.root, 'log', '-2', '--format=%H', '--', `alpha/${rel}`).split('\n');
   const message = git(f.root, 'log', '-1', '--format=%B', adopt!);
-  expect(message.split('\n')[0]).toBe(`gbrain: adopt local edit to ${rel}`);
+  expect(message.split('\n')[0]).toBe(`tenxbrain: adopt local edit to ${rel}`);
   const note = `${rel}: worktree blob ${blob} over revision ${replaced}`;
-  expect(message).toContain(`gbrain-adopted: ${note}`);
-  expect(message).toContain('gbrain-author: unknown');
+  expect(message).toContain(`tenxbrain-adopted: ${note}`);
+  expect(message).toContain('tenxbrain-author: unknown');
   expect(message).not.toContain(done.principal_id);
   expect(git(f.root, 'show', '--name-only', '--format=', adopt!).split('\n').filter(Boolean)).toEqual([`alpha/${rel}`]);
   expect(git(f.root, 'show', `${adopt}:alpha/${rel}`)).toContain(LOCAL);
@@ -464,14 +464,14 @@ test('#8755 c: conflict markers keep the refusal: an unmerged path, and a merge 
   try { await expectRefused(f, EDITED, timeline(f), 'add_timeline_entry'); } finally { rmSync(join(f.root, '.git', 'MERGE_HEAD'), { force: true }); }
 }), 180_000);
 
-test('#8755 d: a stale editor save keeps the refusal: the earlier revision as it was, and one missing the row gbrain added', () => each(async f => {
+test('#8755 d: a stale editor save keeps the refusal: the earlier revision as it was, and one missing the row tenxbrain added', () => each(async f => {
   const before = file(f, 'one.md');
-  const out = await call(f, 'add_timeline_entry', { slug: 'one', date: '2026-11-06', summary: 'Entry gbrain added.' });
+  const out = await call(f, 'add_timeline_entry', { slug: 'one', date: '2026-11-06', summary: 'Entry tenxbrain added.' });
   expect(out.isError).toBe(false);
   const added = await settled(f.engine, await lastRow(f, 'add_timeline_entry'));
   expect(added.state).toBe('committed');
   await gitEffectDone(f, added.id);
-  expect(git(f.root, 'show', 'HEAD:alpha/one.md')).toContain('Entry gbrain added.');
+  expect(git(f.root, 'show', 'HEAD:alpha/one.md')).toContain('Entry tenxbrain added.');
   await expectRefused(f, before, timeline(f), 'add_timeline_entry');
   await expectRefused(f, before.replace('The first alpha observation.', `The first alpha observation.\n\n${LOCAL}`), timeline(f), 'add_timeline_entry');
 }), 180_000);
@@ -508,7 +508,7 @@ test('#8755 l: doctor local_edit_adoptions still counts an adoption whose receip
   expect((await settled(f.engine, await lastRow(f, 'add_timeline_entry'))).state).toBe('committed');
   const [adoption] = await adoptionRows(f);
   await f.engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
     await tx.executeRaw('UPDATE persistence_requests SET intent=NULL,compacted=true WHERE id=$1::uuid', [adoption!.id]);
   });
   const check = (await localEditAdoptionsEntry.run({ engine: f.engine, progress: { heartbeat() {} } } as never) as Array<{ details?: any }>)[0]!;
@@ -666,7 +666,7 @@ test.skipIf(!backends.includes('postgres'))('a stale editor save ending in a non
 
 /** The adoption commit of `rel`: the newest commit on its path whose subject is the adoption's. */
 const adoptCommit = (f: RefreshFixture, rel: string) => git(f.root, 'log', '--format=%H %s', '--', `alpha/${rel}`).split('\n')
-  .filter(line => line.includes(`gbrain: adopt local edit to ${rel}`)).map(line => line.split(' ')[0]!);
+  .filter(line => line.includes(`tenxbrain: adopt local edit to ${rel}`)).map(line => line.split(' ')[0]!);
 const statementCancel = () => Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
 /** Drops the commit-ledger lines naming `shas` (a busy ledger lock or a crash after `git commit`); intent lines stay. */
 function dropCommitLines(f: RefreshFixture, shas: string[]): number {
@@ -729,7 +729,7 @@ test('#8767: a terminal failure after the adoption\'s commit leaves a receipt na
   const landed = adoptCommit(f, 'one.md');
   expect(landed).toHaveLength(1);
   const note = `one.md: worktree blob ${blob} over revision ${replaced}`;
-  expect(git(f.root, 'log', '-1', '--format=%B', landed[0]!)).toContain(`gbrain-adopted: ${note}`);
+  expect(git(f.root, 'log', '-1', '--format=%B', landed[0]!)).toContain(`tenxbrain-adopted: ${note}`);
   const line = readLedger(join(f.root, '.git')).find(r => r.e === 'commit' && r.sha === landed[0]) as { adopted?: string[] } | undefined;
   expect(line?.adopted).toEqual([note]);
   const [adoption] = await adoptionRows(f);

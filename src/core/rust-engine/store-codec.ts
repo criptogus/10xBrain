@@ -43,7 +43,7 @@ function pageDates(page: Row): Row {
 }
 
 /**
- * Nullable page fields (shared item 12, `PageText` in `rust/crates/gbrain-store/src/pages.rs`). The store sends a
+ * Nullable page fields (shared item 12, `PageText` in `rust/crates/tenxbrain-store/src/pages.rs`). The store sends a
  * segmented shell page's `compiled_truth` and `timeline` as null, the only page PGLite's `pages_body_storage_chk` lets
  * hold NULL there. PGLite's `rowToPage` reads them as `''` behind getters that throw `page_body_segmented`; this does
  * the same, last, because spreading a guarded page would run the getters. `content_hash` stays null, as PGLite's row

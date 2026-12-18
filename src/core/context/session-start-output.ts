@@ -9,7 +9,7 @@
  *
  * Design pattern (render-and-measure budget fitting via binary search) inspired
  * by `thedotmack/claude-mem` (`src/services/context/ContextBudget.ts`,
- * Apache-2.0); implemented as clean, gbrain-native TypeScript.
+ * Apache-2.0); implemented as clean, tenxbrain-native TypeScript.
  */
 import { CLAUDE_HOOK_OUTPUT_CAP_CHARS, CODEX_HOOK_ADDITIONAL_CONTEXT_MAX_BYTES } from '../bootstrap/host-specs.ts';
 import { SESSION_START_SECTION_ORDER, type SessionStartSection } from './session-start-sections.ts';
@@ -19,10 +19,10 @@ import { BRIEF_HEADER, BRIEF_PULL_HEADER, CHECKPOINTS_FOOTER, CHECKPOINTS_HEADER
 export type SessionStartHarness = 'claude-code' | 'codex';
 
 /** Constant notice emitted when lower-priority context was trimmed to fit the hook cap. */
-export const SESSION_START_TRIM_MARKER = '[gbrain: session context trimmed to fit hook limit]';
+export const SESSION_START_TRIM_MARKER = '[tenxbrain: session context trimmed to fit hook limit]';
 
 /** Constant fallback notice when core memory alone cannot fit inside the harness hook cap. */
-export const CORE_OMITTED_NOTICE = '[core omitted: exceeds hook cap; read with gbrain core status or get_page]';
+export const CORE_OMITTED_NOTICE = '[core omitted: exceeds hook cap; read with tenxbrain core status or get_page]';
 
 /** Constant notice appended by `formatMemoryDigest` when MEMORY.md rules exceed the 3 KB cap. */
 export const MEMORY_DIGEST_TRUNCATED_NOTICE = '[MEMORY.md truncated: remaining entries omitted]';
@@ -623,7 +623,7 @@ export function decomposeCoreBlock(
       const p = Math.max(0, Math.min(keepPages, pages.length));
       if (p === 0) return '';
       if (p === pages.length) return coreText;
-      const notice = `[core trimmed in hook: ${pages.length - p} page(s) omitted; run gbrain core status]`;
+      const notice = `[core trimmed in hook: ${pages.length - p} page(s) omitted; run tenxbrain core status]`;
       return [prelude, ...pages.slice(0, p), notice, ...(footer ? [footer] : [])].filter(Boolean).join('\n\n');
     },
     deliveredCharsForPrefix(keepPages: number): number {

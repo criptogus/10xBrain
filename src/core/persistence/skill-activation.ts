@@ -30,7 +30,7 @@ export async function activateSharedSkillPersistence(engine: BrainEngine,
     if (!bindings.length) {
       throw opError('writer_registration_required', 'Shared publication requires a registered canonical source root.',
         'No active source has a registered canonical owner, so shared skill publication was not enabled. Check writer status; claiming a source root is a deliberate topology change the operator reviews.',
-        { fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--json'], consent: [], actor: 'agent', why: 'Shows each source\'s canonical owner and claim, read-only.', requires_exclusive: false } });
+        { fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'], consent: [], actor: 'agent', why: 'Shows each source\'s canonical owner and claim, read-only.', requires_exclusive: false } });
     }
     return bindings;
   };
@@ -58,13 +58,13 @@ export async function activateSharedSkillPersistence(engine: BrainEngine,
       if (lock) {
         await tx.executeRaw('SELECT id FROM persistence_worktrees ORDER BY id FOR UPDATE');
         await tx.executeRaw('SELECT id FROM sources ORDER BY id FOR SHARE');
-        await tx.executeRaw('LOCK TABLE gbrain_cycle_locks IN SHARE MODE');
+        await tx.executeRaw('LOCK TABLE tenxbrain_cycle_locks IN SHARE MODE');
       }
       const current = await loadBindings(tx);
       const identity = (rows: WorktreeBinding[]) => JSON.stringify(rows.map(row => [row.source_id, row.source_incarnation, row.worktree_id,
         row.owner_host_id, String(row.owner_epoch), String(row.topology_generation), row.relative_path, row.local_path, row.coordination_path]));
       if (identity(current) !== identity(initial)
-        || (await tx.executeRaw(`SELECT id FROM gbrain_cycle_locks WHERE ${NOT_PAGE_EMBEDDING_LEASE} LIMIT 1`)).length) throw quiescence();
+        || (await tx.executeRaw(`SELECT id FROM tenxbrain_cycle_locks WHERE ${NOT_PAGE_EMBEDDING_LEASE} LIMIT 1`)).length) throw quiescence();
       if ((await tx.executeRaw("SELECT id FROM persistence_requests WHERE state IN ('queued','deferred','running','recovering') OR recovery IS NOT NULL LIMIT 1")).length
         || (await tx.executeRaw("SELECT id FROM persistence_effects WHERE state IN ('queued','running') OR recovery IS NOT NULL LIMIT 1")).length) {
         throw await notQuiescedError(tx, quiescence().message, { queuedEffects: true });
@@ -74,7 +74,7 @@ export async function activateSharedSkillPersistence(engine: BrainEngine,
       for (const binding of current) await tx.executeRaw(`INSERT INTO persistence_writer_protocols(worktree_id,host_id,owner_epoch,protocol_version)
         VALUES($1::uuid,$2::uuid,$3,2) ON CONFLICT(worktree_id,host_id) DO UPDATE SET
         owner_epoch=excluded.owner_epoch,protocol_version=2,registered_at=now()`, [binding.worktree_id, hostId, binding.owner_epoch]);
-      await tx.executeRaw("SELECT set_config('gbrain.writer_quiesced','true',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.writer_quiesced','true',true)");
       await tx.executeRaw('UPDATE persistence_brain SET writer_protocol_floor=2,skill_bundles_enabled=true WHERE singleton=1');
       await refreshManagedFilesystemRoots(tx, managedFilesystemDatastorePath(engine));
       return { activated: true, protocol_version: 2, filesystem_sources: current.length };

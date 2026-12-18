@@ -4,7 +4,7 @@
  * whether the next session may trust it.
  *
  * A seal says "every write this process committed is in the store or held as an obligation". What it cannot see is a
- * write by someone else. Wrapped gbrain processes leave a trace the child checks itself (they own the store in turn and
+ * write by someone else. Wrapped tenxbrain processes leave a trace the child checks itself (they own the store in turn and
  * rewrite follower.json, or leave a line in follower-invalidations.jsonl). On a Postgres primary the writer hooks
  * (writer-hooks.ts) record other writing connections, but a record can be missing (a role with no way to write one,
  * both evidence tables locked, a row another transaction holds) or not move the evidence (a row refreshed that is not

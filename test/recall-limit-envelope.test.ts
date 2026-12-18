@@ -1,5 +1,5 @@
 /**
- * Agent contract v1: `gbrain recall --limit` usage errors are invalid_params
+ * Agent contract v1: `tenxbrain recall --limit` usage errors are invalid_params
  * (exit 2 through renderCliError): under `--json` one envelope carrying
  * `code`, `why` and a runnable `fix`; on a terminal the Error/Fix/Why lines.
  * The flag is parsed before any engine call, so no brain is opened.
@@ -29,20 +29,20 @@ describe('recall --limit invalid-input envelope', () => {
     expect(env.code).toBe('invalid_params');
     expect(env.message).toContain('got "0"');
     expect(env.why).toContain('--limit');
-    expect(env.fix.argv.slice(0, 5)).toEqual(['gbrain', 'recall', '--limit', '50', '--json']);
+    expect(env.fix.argv.slice(0, 5)).toEqual(['tenxbrain', 'recall', '--limit', '50', '--json']);
     expect(env.fix.next).toBe('run');
   });
 
   test('a missing value inserts the example instead of dropping the next flag', async () => {
     const e = await refusal(['--json', '--limit', '--today']);
-    expect(e.fix?.argv).toEqual(['gbrain', 'recall', '--json', '--limit', '50', '--today']);
+    expect(e.fix?.argv).toEqual(['tenxbrain', 'recall', '--json', '--limit', '50', '--today']);
   });
 
   test('human output names the bad value and the fix on stderr', async () => {
     const r = renderCliError(await refusal(['--limit', '3x']), { json: false, command: 'recall', tty: false });
     expect(r.exitCode).toBe(2);
     expect(r.stderr).toContain('got "3x"');
-    expect(r.stderr).toContain('Fix: gbrain recall --limit 50');
+    expect(r.stderr).toContain('Fix: tenxbrain recall --limit 50');
   });
 
   test('the thin-client dispatch probe refuses the same way', () => {

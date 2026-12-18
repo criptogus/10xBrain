@@ -430,8 +430,8 @@ describe('GoogleTokenProvider', () => {
     expect(Date.parse(stored?.secret.expiry ?? '')).toBeGreaterThan(Date.now() + 50 * 60_000);
   });
 
-  it('hosted-relay entry with no GBRAIN_OAUTH_RELAY_URL → relay_disabled', async () => {
-    await withEnv({ GBRAIN_OAUTH_RELAY_URL: undefined }, async () => {
+  it('hosted-relay entry with no TENX_OAUTH_RELAY_URL → relay_disabled', async () => {
+    await withEnv({ TENX_OAUTH_RELAY_URL: undefined }, async () => {
       const vault = new MemoryVault();
       const entry = makeEntry({
         client_ref: 'hosted-relay',

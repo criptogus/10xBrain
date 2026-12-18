@@ -30,19 +30,19 @@ import { redactJson } from '../src/core/persistence/intent-redaction.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const CLAIM = 'Vault combination is 7731';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-eval-fixes-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-eval-fixes-'));
 let engine: PGLiteEngine;
 const op = (name: string) => operations.find(o => o.name === name)!;
 const context = (): OperationContext => ({ engine, config: { engine: 'pglite', embedding_disabled: true } as never,
   logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: 'default' });
 const call = (name: string, params: Record<string, unknown>) =>
-  withEnv({ GBRAIN_HOME: home }, () => op(name).handler(context(), params)) as Promise<Record<string, any>>;
+  withEnv({ TENX_HOME: home }, () => op(name).handler(context(), params)) as Promise<Record<string, any>>;
 const fenceRow = (n: number, claim: string) => `| ${n} | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |`;
-const page = (title: string, rows: string[], prose = 'Prose.') => `---\ntitle: ${title}\ntype: person\n---\n# ${title}\n\n${prose}\n\n## Facts\n\n<!--- gbrain:facts:begin -->
+const page = (title: string, rows: string[], prose = 'Prose.') => `---\ntitle: ${title}\ntype: person\n---\n# ${title}\n\n${prose}\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows.join('\n')}
-<!--- gbrain:facts:end -->\n`;
+<!--- tenxbrain:facts:end -->\n`;
 const CONTENT = page('Alice', [fenceRow(1, CLAIM), fenceRow(2, 'Likes jasmine tea')]);
 
 async function seed(slug = 'people/alice-example', content = CONTENT): Promise<number> {
@@ -72,16 +72,16 @@ beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); a
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(home, { recursive: true, force: true }); }, 60_000);
 beforeEach(async () => {
   await disposePersistenceConsumer(engine); await resetPgliteState(engine); _resetWriteThroughCacheForTest();
-  await withEnv({ GBRAIN_HOME: home }, () => registerLocalWriter(engine, 'cli'));
+  await withEnv({ TENX_HOME: home }, () => registerLocalWriter(engine, 'cli'));
 });
 
 describe('purge eval fixes', () => {
   test('39-2: stored request outcomes carrying the claim are redacted and the receipt says so honestly', async () => {
     const id = await seed();
     const c = context();
-    const principal = await withEnv({ GBRAIN_HOME: home }, () => requestPrincipalForContext(c));
+    const principal = await withEnv({ TENX_HOME: home }, () => requestPrincipalForContext(c));
     const [source] = await engine.executeRaw<{ incarnation: string }>(`SELECT incarnation FROM sources WHERE id='default'`);
-    const row = await withEnv({ GBRAIN_HOME: home }, async () => admitWrite(engine, { principal, operation: 'add_timeline_entry', sourceId: 'default',
+    const row = await withEnv({ TENX_HOME: home }, async () => admitWrite(engine, { principal, operation: 'add_timeline_entry', sourceId: 'default',
       sourceIncarnation: source.incarnation, slug: 'people/alice-example', requestId: randomUUID(), callerIntent: { date: '2026-01-02' },
       intent: { date: '2026-01-02' }, authority: await submissionAuthority(c, 'add_timeline_entry', 'default', source.incarnation, 'people/alice-example') }));
     await engine.transaction(tx => completeWrite(tx, row, 'committed', { entry: { date: '2026-01-02', summary: `Told us: ${CLAIM}` } }));

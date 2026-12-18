@@ -1,5 +1,5 @@
 /**
- * C10 (agent operator wave): `gbrain serve --fail-fast` / GBRAIN_SERVE_FAIL_FAST=1
+ * C10 (agent operator wave): `tenxbrain serve --fail-fast` / TENX_SERVE_FAIL_FAST=1
  * is for process supervisors: when serve cannot start, it exits non-zero
  * with the classified error envelope (one JSON document) on stderr instead
  * of staying up in a degraded or status-only mode.
@@ -18,17 +18,17 @@ const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 let home: string;
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-serve-fail-fast-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://gbrain@127.0.0.1:1/unreachable' }));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-fail-fast-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://tenxbrain@127.0.0.1:1/unreachable' }));
 });
 afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
 async function serve(args: string[], extraEnv: Record<string, string> = {}) {
-  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GBRAIN_') && k !== 'DATABASE_URL')) as Record<string, string>;
+  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('TENX_') && k !== 'DATABASE_URL')) as Record<string, string>;
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, 'serve', ...args], {
     cwd: home,
-    env: { ...base, HOME: home, GBRAIN_HOME: home, GBRAIN_NO_RETRY_CONNECT: '1', ...extraEnv },
+    env: { ...base, HOME: home, TENX_HOME: home, TENX_NO_RETRY_CONNECT: '1', ...extraEnv },
     stdin: 'pipe', stdout: 'pipe', stderr: 'pipe',
   });
   let killed = false;
@@ -44,8 +44,8 @@ async function serve(args: string[], extraEnv: Record<string, string> = {}) {
 describe('serve --fail-fast', () => {
   test('flag and env both request it; "0"/"false" do not', () => {
     expect(serveFailFastRequested(['--fail-fast'], {})).toBe(true);
-    expect(serveFailFastRequested([], { GBRAIN_SERVE_FAIL_FAST: '1' })).toBe(true);
-    expect(serveFailFastRequested([], { GBRAIN_SERVE_FAIL_FAST: 'false' })).toBe(false);
+    expect(serveFailFastRequested([], { TENX_SERVE_FAIL_FAST: '1' })).toBe(true);
+    expect(serveFailFastRequested([], { TENX_SERVE_FAIL_FAST: 'false' })).toBe(false);
     expect(serveFailFastRequested(['--', '--fail-fast'], {})).toBe(false);
   });
 

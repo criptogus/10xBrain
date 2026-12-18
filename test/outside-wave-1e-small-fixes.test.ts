@@ -21,7 +21,7 @@ describe('#10307 schema-pack advisor', () => {
     const engine = { getConfig: async (k: string) => (k === 'schema_pack' ? 'missing-pack-example' : null) };
     const findings = await collectSchemaPack.collect({ engine, remote: false, config: {}, now: new Date(0) } as never);
     const argv = findings.find(f => f.id === 'schema_pack_unresolved')?.fix?.command_argv ?? [];
-    expect(argv).toEqual(['gbrain', 'schema', 'list']);
+    expect(argv).toEqual(['tenxbrain', 'schema', 'list']);
     expect(SCHEMA_SUBCOMMANDS as readonly string[]).toContain(argv[2]);
   });
 });
@@ -53,9 +53,9 @@ describe('#10040 minions_migration host work', () => {
     const check = migrationHostWorkCheck(history, new Set(), new Set(['0.53.0']))!;
     expect(check.status).toBe('warn');
     expect(check.message).toContain('it records nothing, so it never clears this warning');
-    expect(check.message).toContain('gbrain sources shared-skills <source> off');
+    expect(check.message).toContain('tenxbrain sources shared-skills <source> off');
     expect(check.message).toContain('the real run records the new state and clears this warning');
-    expect(check.fix!.argv).toEqual(['gbrain', 'apply-migrations', '--migration', '0.53.0', '--dry-run', '--json']);
+    expect(check.fix!.argv).toEqual(['tenxbrain', 'apply-migrations', '--migration', '0.53.0', '--dry-run', '--json']);
   });
 });
 
@@ -68,7 +68,7 @@ describe('#10039 unlinked_facts conversation hint', () => {
       new_7d: { facts: 60, unlinked: 40, no_subject: 0, conversation_unresolved: 0 },
       no_subject: 0, origins: [{ origin: 'conversation', unlinked: 40 }], inferred_7d: { page: 0, mention: 0 }, relinked_7d: {},
     });
-    const real = 'gbrain facts relink --conversation --source default --slugs meetings/a-example,meetings/b-example';
+    const real = 'tenxbrain facts relink --conversation --source default --slugs meetings/a-example,meetings/b-example';
     expect(verdict.fix!.argv!.join(' ')).toBe(real);
     expect(verdict.message).toContain(`link them for free: ${real} (add --dry-run to preview`);
     expect(verdict.message).not.toContain(`${real} --dry-run`);
@@ -83,7 +83,7 @@ describe('#10039 unlinked_facts conversation hint', () => {
       new_7d: { facts: 60, unlinked: 40, no_subject: 0, conversation_unresolved: 0 },
       no_subject: 0, origins: [{ origin: 'conversation', unlinked: 40 }], inferred_7d: { page: 0, mention: 0 }, relinked_7d: {},
     });
-    expect(verdict.message).toContain('afterwards run gbrain facts relink --conversation --source default (no --slugs, so each pass takes the next pages it has not tried) and repeat it until a pass reports no pages');
+    expect(verdict.message).toContain('afterwards run tenxbrain facts relink --conversation --source default (no --slugs, so each pass takes the next pages it has not tried) and repeat it until a pass reports no pages');
     expect(verdict.message).toContain('records what it tried even when it links nothing');
   });
 });

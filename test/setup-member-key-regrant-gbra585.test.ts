@@ -28,8 +28,8 @@ const reads = async (e: PGLiteEngine, name: string) => [...((await e.executeRaw<
 const addSource = (e: PGLiteEngine, id: string, federated = false) => e.executeRaw(`INSERT INTO sources (id, name, config) VALUES ($1, $1, $2::jsonb)`, [id, JSON.stringify(federated ? { federated: true } : {})]);
 async function brain() {
   const e = await memoryBrain();
-  const home = tempDir('gbrain-regrant-');
-  const label = (roster: string[]) => withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, roster, 'default', true, true));
+  const home = tempDir('tenxbrain-regrant-');
+  const label = (roster: string[]) => withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, roster, 'default', true, true));
   return { e, label, home };
 }
 
@@ -48,7 +48,7 @@ describe('setup re-run and the member keys it minted', () => {
     const alice = r.keys.find(k => k.member === 'alice-example')!;
     expect(alice.action).toBe('skipped');
     expect(alice.adds).toBeUndefined();
-    expect(alice.detail).toContain('gbrain auth rescope --token member-alice-example --sources default,team-b,company');
+    expect(alice.detail).toContain('tenxbrain auth rescope --token member-alice-example --sources default,team-b,company');
     expect(receiptLines(r).join('\n')).toContain('key        alice-example: ');
     expect(receiptLines(r).find(l => l.includes('alice-example:'))).toContain('skipped');
     await e.disconnect();
@@ -70,8 +70,8 @@ describe('setup re-run and the member keys it minted', () => {
 
   test('a key whose write source is archived is blocked and keeps its write source', async () => {
     const e = await memoryBrain();
-    const home = tempDir('gbrain-regrant-');
-    const label = () => withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], 'team-a', true, true));
+    const home = tempDir('tenxbrain-regrant-');
+    const label = () => withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], 'team-a', true, true));
     const row = async () => (await e.executeRaw<{ source_id: string; f: string[] }>("SELECT source_id, federated_read AS f FROM access_tokens WHERE name = 'member-alice-example' AND revoked_at IS NULL"))[0]!;
     await addSource(e, 'team-a');
     await label();
@@ -86,16 +86,16 @@ describe('setup re-run and the member keys it minted', () => {
     expect(r.applied).toBe(false);
     expect(r.keys[0]).toMatchObject({ action: 'blocked' });
     expect(r.keys[0]!.detail).toContain('write source team-a is archived');
-    expect(r.keys[0]!.detail).toContain('gbrain auth rescope --token member-alice-example --sources <new write source>');
-    expect(r.keys[0]!.detail).toContain('gbrain auth revoke member-alice-example');
+    expect(r.keys[0]!.detail).toContain('tenxbrain auth rescope --token member-alice-example --sources <new write source>');
+    expect(r.keys[0]!.detail).toContain('tenxbrain auth revoke member-alice-example');
     expect(receiptLines(r).find(l => l.includes('alice-example:'))).toContain('BLOCKED');
     await e.disconnect();
   }, 120_000);
 
   test('a key whose write source is archived is never moved to a new write source on a re-run', async () => {
     const e = await memoryBrain();
-    const home = tempDir('gbrain-regrant-');
-    const label = (source: string) => withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], source, true, true));
+    const home = tempDir('tenxbrain-regrant-');
+    const label = (source: string) => withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], source, true, true));
     const row = async () => (await e.executeRaw<{ source_id: string; f: string[] }>("SELECT source_id, federated_read AS f FROM access_tokens WHERE name = 'member-alice-example' AND revoked_at IS NULL"))[0]!;
     await addSource(e, 'team-a');
     await label('team-a');
@@ -115,12 +115,12 @@ describe('setup re-run and the member keys it minted', () => {
     await e.disconnect();
   }, 120_000);
 
-  test('a key a released gbrain minted (default grant, no setup_reads) is kept unchanged, never skipped', async () => {
+  test('a key a released tenxbrain minted (default grant, no setup_reads) is kept unchanged, never skipped', async () => {
     const { e, label, home } = await brain();
     await addMember(e, 'alice-example');
     const minted = await mintToken(e, 'member-alice-example', { scopes: ['read', 'write'], binding: { member: 'alice-example' } });
-    mkdirSync(join(home, '.gbrain', 'member-keys'), { recursive: true, mode: 0o700 });
-    writeFileSync(join(home, '.gbrain', 'member-keys', 'alice-example.key'), `${minted.token}\n`, { mode: 0o600 });
+    mkdirSync(join(home, '.tenxbrain', 'member-keys'), { recursive: true, mode: 0o700 });
+    writeFileSync(join(home, '.tenxbrain', 'member-keys', 'alice-example.key'), `${minted.token}\n`, { mode: 0o600 });
     await addSource(e, 'company');
     const r = await label(['alice-example']);
     expect(r.error).toBeUndefined();
@@ -144,7 +144,7 @@ describe('setup re-run and the member keys it minted', () => {
   test('GST-4043: a re-run for another source moves a key setup minted to write there, keeping its secret and what it read', async () => {
     const { e, home } = await brain();
     await addSource(e, 'source-a');
-    const label = (source: string) => withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], source, true, true));
+    const label = (source: string) => withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], source, true, true));
     const row = async () => (await e.executeRaw<{ id: string; token_hash: string; source_id: string }>("SELECT id, token_hash, source_id FROM access_tokens WHERE name = 'member-alice-example' AND revoked_at IS NULL"))[0]!;
     await label('default');
     const before = await row();
@@ -167,15 +167,15 @@ describe('setup re-run and the member keys it minted', () => {
 
   test('GST-4043: a key writing to another source that setup did not mint with a source list is skipped with its rescope command, never kept as if it wrote here', async () => {
     const e = await memoryBrain();
-    const home = tempDir('gbrain-regrant-');
+    const home = tempDir('tenxbrain-regrant-');
     await addSource(e, 'source-a');
     await addMember(e, 'alice-example');
     const minted = await mintToken(e, 'member-alice-example', { scopes: ['read', 'write'], binding: { member: 'alice-example' } });
-    mkdirSync(join(home, '.gbrain', 'member-keys'), { recursive: true, mode: 0o700 });
-    writeFileSync(join(home, '.gbrain', 'member-keys', 'alice-example.key'), `${minted.token}\n`, { mode: 0o600 });
-    const r = await withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], 'source-a', true, true));
+    mkdirSync(join(home, '.tenxbrain', 'member-keys'), { recursive: true, mode: 0o700 });
+    writeFileSync(join(home, '.tenxbrain', 'member-keys', 'alice-example.key'), `${minted.token}\n`, { mode: 0o600 });
+    const r = await withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], 'source-a', true, true));
     expect(r.keys[0]).toMatchObject({ action: 'skipped' });
-    expect(r.keys[0]!.detail).toContain('gbrain auth rescope --token member-alice-example --sources source-a');
+    expect(r.keys[0]!.detail).toContain('tenxbrain auth rescope --token member-alice-example --sources source-a');
     await e.disconnect();
   }, 120_000);
 
@@ -183,29 +183,29 @@ describe('setup re-run and the member keys it minted', () => {
     const { e, home } = await brain();
     await addSource(e, 'source-a');
     await addSource(e, 'team-b', true);
-    const label = (source: string) => withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], source, true, true));
+    const label = (source: string) => withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], source, true, true));
     await label('default');
     expect(await reads(e, 'member-alice-example')).toEqual(['default', 'team-b']);
     await rescopeLegacyToken(e, { target: { name: 'member-alice-example' }, sources: ['default'], reset: [], refreshOperations: false, allNew: false, dryRun: false, json: true });
     const r = await label('source-a');
     expect(r.keys[0]).toMatchObject({ action: 'skipped' });
-    expect(r.keys[0]!.detail).toMatch(/run gbrain auth rescope --token member-alice-example --sources source-a,default$/);
+    expect(r.keys[0]!.detail).toMatch(/run tenxbrain auth rescope --token member-alice-example --sources source-a,default$/);
     expect(await reads(e, 'member-alice-example')).toEqual(['default']);
     await e.disconnect();
   }, 120_000);
 
   test('GST-4069 M1: a key setup did not mint with a list is skipped with the command that moves it and keeps what it reads', async () => {
     const e = await memoryBrain();
-    const home = tempDir('gbrain-regrant-');
+    const home = tempDir('tenxbrain-regrant-');
     await addSource(e, 'source-a');
     await addSource(e, 'team-b', true);
     await addMember(e, 'alice-example');
     const minted = await mintToken(e, 'member-alice-example', { scopes: ['read', 'write'], binding: { member: 'alice-example' } });
-    mkdirSync(join(home, '.gbrain', 'member-keys'), { recursive: true, mode: 0o700 });
-    writeFileSync(join(home, '.gbrain', 'member-keys', 'alice-example.key'), `${minted.token}\n`, { mode: 0o600 });
-    const r = await withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], 'source-a', true, true));
+    mkdirSync(join(home, '.tenxbrain', 'member-keys'), { recursive: true, mode: 0o700 });
+    writeFileSync(join(home, '.tenxbrain', 'member-keys', 'alice-example.key'), `${minted.token}\n`, { mode: 0o600 });
+    const r = await withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(e, ['alice-example'], 'source-a', true, true));
     expect(r.keys[0]).toMatchObject({ action: 'skipped' });
-    expect(r.keys[0]!.detail).toMatch(/run gbrain auth rescope --token member-alice-example --sources source-a,default$/);
+    expect(r.keys[0]!.detail).toMatch(/run tenxbrain auth rescope --token member-alice-example --sources source-a,default$/);
     await e.disconnect();
   }, 120_000);
 });

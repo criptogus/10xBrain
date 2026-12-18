@@ -1,9 +1,9 @@
 /**
- * #8002: Tier 2 (e2e.yml) must wire gbrain's MCP server into the file
+ * #8002: Tier 2 (e2e.yml) must wire tenxbrain's MCP server into the file
  * OpenClaw 2026.4.9 reads, and every Tier 2 test must prove the agent called
- * a gbrain tool. The job used to write `mcpServers` into
+ * a tenxbrain tool. The job used to write `mcpServers` into
  * ~/.openclaw/config.json, which OpenClaw never reads (it reads
- * `mcp.servers` in ~/.openclaw/openclaw.json), so the agent ran with no gbrain
+ * `mcp.servers` in ~/.openclaw/openclaw.json), so the agent ran with no tenxbrain
  * tools while every test checked only exit code and non-empty output.
  */
 import { describe, expect, test } from 'bun:test';
@@ -26,7 +26,7 @@ function fakeOpenclaw(dir: string): string {
 store="${dir}/saved.json"
 case "$1 $2" in
   "mcp set") printf '%s' "$4" > "$store" ;;
-  "mcp show") if [ "\${DROP:-}" = 1 ] || [ ! -f "$store" ]; then echo 'No MCP server named "gbrain"'; exit 1; fi; cat "$store" ;;
+  "mcp show") if [ "\${DROP:-}" = 1 ] || [ ! -f "$store" ]; then echo 'No MCP server named "tenxbrain"'; exit 1; fi; cat "$store" ;;
   *) exit 64 ;;
 esac
 `);
@@ -39,27 +39,27 @@ function configure(env: Record<string, string | undefined>) {
 }
 
 describe('Tier 2 OpenClaw MCP wiring (#8002)', () => {
-  test('e2e.yml registers gbrain through scripts/ci-openclaw-mcp.sh, never through config.json', () => {
+  test('e2e.yml registers tenxbrain through scripts/ci-openclaw-mcp.sh, never through config.json', () => {
     const cfg = tier2.steps.find(s => s.name === 'Configure OpenClaw MCP')!;
     expect(cfg.run).toBe('bash scripts/ci-openclaw-mcp.sh');
-    expect(cfg.env!.DATABASE_URL).toBe('postgresql://postgres:postgres@localhost:5432/gbrain_test');
+    expect(cfg.env!.DATABASE_URL).toBe('postgresql://postgres:postgres@localhost:5432/tenxbrain_test');
     for (const step of tier2.steps) {
       expect(step.run ?? '').not.toContain('.openclaw/config.json');
       expect(step.run ?? '').not.toContain('mcpServers');
     }
     const run = tier2.steps.find(s => s.name === 'Run Tier 2 skill tests')!;
-    expect(cfg.env!.GBRAIN_TEST_TIER2_MCP_TAP_LOG).toBe('${{ runner.temp }}/gbrain-mcp-tap.jsonl');
-    expect(run.env!.GBRAIN_TEST_TIER2_MCP_TAP_LOG).toBe(cfg.env!.GBRAIN_TEST_TIER2_MCP_TAP_LOG);
+    expect(cfg.env!.TENX_TEST_TIER2_MCP_TAP_LOG).toBe('${{ runner.temp }}/tenxbrain-mcp-tap.jsonl');
+    expect(run.env!.TENX_TEST_TIER2_MCP_TAP_LOG).toBe(cfg.env!.TENX_TEST_TIER2_MCP_TAP_LOG);
     const names = tier2.steps.map(s => s.name);
     expect(names.indexOf('Configure OpenClaw MCP')).toBeLessThan(names.indexOf('Run Tier 2 skill tests'));
   });
 
-  test('the script saves gbrain behind the tap with openclaw mcp set and checks it reads back', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-oc-mcp-'));
+  test('the script saves tenxbrain behind the tap with openclaw mcp set and checks it reads back', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-oc-mcp-'));
     try {
       const tap = join(dir, 'tap.jsonl');
       writeFileSync(tap, 'stale\n');
-      const r = configure({ OPENCLAW: fakeOpenclaw(dir), DATABASE_URL: 'postgresql://u@localhost:5432/db', GBRAIN_TEST_TIER2_MCP_TAP_LOG: tap });
+      const r = configure({ OPENCLAW: fakeOpenclaw(dir), DATABASE_URL: 'postgresql://u@localhost:5432/db', TENX_TEST_TIER2_MCP_TAP_LOG: tap });
       expect(r.status, r.stdout + r.stderr).toBe(0);
       expect(JSON.parse(readFileSync(join(dir, 'saved.json'), 'utf8'))).toEqual({
         command: 'bash',
@@ -73,21 +73,21 @@ describe('Tier 2 OpenClaw MCP wiring (#8002)', () => {
   });
 
   test('the script fails when OpenClaw does not report the saved server, or an input is missing', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-oc-mcp-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-oc-mcp-'));
     try {
-      const base = { OPENCLAW: fakeOpenclaw(dir), DATABASE_URL: 'postgresql://u@localhost/db', GBRAIN_TEST_TIER2_MCP_TAP_LOG: join(dir, 't') };
+      const base = { OPENCLAW: fakeOpenclaw(dir), DATABASE_URL: 'postgresql://u@localhost/db', TENX_TEST_TIER2_MCP_TAP_LOG: join(dir, 't') };
       const dropped = configure({ ...base, DROP: '1' });
       expect(dropped.status).not.toBe(0);
-      expect(dropped.stderr).toContain('OpenClaw does not report the gbrain MCP server');
+      expect(dropped.stderr).toContain('OpenClaw does not report the tenxbrain MCP server');
       expect(configure({ ...base, DATABASE_URL: undefined }).status).not.toBe(0);
-      expect(configure({ ...base, GBRAIN_TEST_TIER2_MCP_TAP_LOG: undefined }).status).not.toBe(0);
+      expect(configure({ ...base, TENX_TEST_TIER2_MCP_TAP_LOG: undefined }).status).not.toBe(0);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
   test('the server stays under the model API tool cap: it serves the starter surface', () => {
     // OpenClaw's default agent model is openai/gpt-5.4, and OpenAI refuses a
     // request with more than 128 tools. OpenClaw adds about 31 of its own;
-    // gbrain's full surface is 158 tools, the starter surface 31.
+    // tenxbrain's full surface is 158 tools, the starter surface 31.
     const script = readFileSync(join(REPO, 'scripts/ci-openclaw-mcp.sh'), 'utf8');
     expect(script).toContain('"serve", "--surface", "starter"');
     expect(STARTER_OPS.size).toBeLessThanOrEqual(64);
@@ -95,7 +95,7 @@ describe('Tier 2 OpenClaw MCP wiring (#8002)', () => {
   });
 
   test('the tap passes the stream through unchanged and logs what the client sent', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-mcp-tap-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mcp-tap-'));
     try {
       const log = join(dir, 'tap.jsonl');
       const input = [
@@ -113,8 +113,8 @@ describe('Tier 2 OpenClaw MCP wiring (#8002)', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  test('the tap logs what the server answered, and a tool call gbrain answered with an error does not count (#8011)', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-mcp-tap-'));
+  test('the tap logs what the server answered, and a tool call tenxbrain answered with an error does not count (#8011)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mcp-tap-'));
     try {
       const log = join(dir, 'tap.jsonl');
       // A stand-in server: tools/list succeeds, search fails with isError, get_page with a JSON-RPC error.
@@ -164,14 +164,14 @@ done
     expect(tapToolCalls('[{"method":"tools/call","params":{"name":"put_page"}},{"method":"ping"}]\n{"method":"tools/call","params":{"name":"get_health"}}')).toEqual(['put_page', 'get_health']);
   });
 
-  test('every Tier 2 test requires a gbrain tool call that succeeded, and the file needs the tap log to run', () => {
+  test('every Tier 2 test requires a tenxbrain tool call that succeeded, and the file needs the tap log to run', () => {
     const src = readFileSync(join(REPO, 'test/e2e/skills.test.ts'), 'utf8');
     const runs = src.match(/runOpenClaw\(\n/g) ?? [];
     expect(runs.length).toBe(3);
-    expect(src.match(/gbrainToolCalls\(\(\) => runOpenClaw\(/g)).toHaveLength(3);
+    expect(src.match(/tenxbrainToolCalls\(\(\) => runOpenClaw\(/g)).toHaveLength(3);
     expect(src.match(/expect\(succeeded\.length, /g)).toHaveLength(3);
     expect(src).toContain('tapToolResults(requests!, responses!)');
-    expect(src).toContain("if (!process.env.GBRAIN_TEST_TIER2_MCP_TAP_LOG) return { ok: false");
+    expect(src).toContain("if (!process.env.TENX_TEST_TIER2_MCP_TAP_LOG) return { ok: false");
     expect(existsSync(join(REPO, 'scripts/ci-mcp-tap.sh'))).toBe(true);
   });
 });

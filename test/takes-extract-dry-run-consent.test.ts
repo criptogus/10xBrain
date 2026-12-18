@@ -1,5 +1,5 @@
 /**
- * #9547 — `gbrain takes extract --from-pages --dry-run` without `--yes`
+ * #9547 — `tenxbrain takes extract --from-pages --dry-run` without `--yes`
  * sends nothing to the model. It lists and counts the candidate pages and
  * reports no claim count (null, never 0: 0 would read as "nothing to
  * extract"). `--dry-run --yes` still classifies and writes nothing.

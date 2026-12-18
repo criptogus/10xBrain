@@ -1,5 +1,5 @@
 /**
- * Consent for `gbrain doctor --remediate` (agent operator contract v1, C1).
+ * Consent for `tenxbrain doctor --remediate` (agent operator contract v1, C1).
  *
  * Remediation submits job steps that may spend (`paid`) and, with
  * `--include-repairs`, applies repair steps that rewrite stored records
@@ -85,7 +85,7 @@ export function remediationSelection(brainId: string, plan: RemediationPlan | nu
 
 /** The approved command: the caller's own flags minus consent flags (consentFix adds `--yes [--expect]`). */
 export function remediateArgv(args: readonly string[]): string[] {
-  const out = ['gbrain', 'doctor'];
+  const out = ['tenxbrain', 'doctor'];
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
     if (a === '--yes') continue;
@@ -97,7 +97,7 @@ export function remediateArgv(args: readonly string[]): string[] {
 }
 
 function planSummary(plan: RemediationPlan | null, flags: RemediateFlags, estUsd: number | null): string {
-  if (!plan) return 'the remediation plan (it could not be previewed before startup; preview it after approval with gbrain doctor --remediation-plan)';
+  if (!plan) return 'the remediation plan (it could not be previewed before startup; preview it after approval with tenxbrain doctor --remediation-plan)';
   const repairs = plan.repair_steps ?? [];
   const cost = estUsd === null ? 'an unpriced amount' : `about $${estUsd.toFixed(2)}`;
   const repairText = flags.includeRepairs && repairs.length
@@ -129,7 +129,7 @@ export async function remediateConsent(engine: BrainEngine, args: readonly strin
   const selection = flags.includeRepairs && !flags.resumeMode ? await boundSelection(engine, plan, flags) : undefined;
   const planHash = selection ? computePlanHash(selection) : undefined;
   const summary = planSummary(plan, flags, estUsd);
-  const preview = ['gbrain', 'doctor', '--remediation-plan', '--target-score', String(flags.targetScore), ...(flags.noEmbed ? ['--no-embed'] : []), '--json', ...brainRoutingArgs()];
+  const preview = ['tenxbrain', 'doctor', '--remediation-plan', '--target-score', String(flags.targetScore), ...(flags.noEmbed ? ['--no-embed'] : []), '--json', ...brainRoutingArgs()];
   return consentGate({
     command: 'doctor --remediate',
     effects,
@@ -138,7 +138,7 @@ export async function remediateConsent(engine: BrainEngine, args: readonly strin
     why: `doctor --remediate runs ${summary} to raise the brain's health score.`
       + (flags.includeRepairs ? ' Repair steps rewrite stored records (re-seal chunks, restamp metadata) on this brain.' : ''),
     risk: (estUsd === null ? 'Paid steps have no price estimate, so the default cost cap applies. ' : `Spends up to the cost cap (estimate $${estUsd.toFixed(2)}). `)
-      + (flags.includeRepairs ? 'Repairs change stored records in place; there is no automatic undo, so take a backup first if one matters (gbrain backup). ' : '')
+      + (flags.includeRepairs ? 'Repairs change stored records in place; there is no automatic undo, so take a backup first if one matters (tenxbrain backup). ' : '')
       + 'Job steps run model calls and may queue embeddings.',
     user_message: `Run the brain remediation now (${summary})?`
       + (flags.includeRepairs ? ' It includes repairs that rewrite stored records.' : ''),

@@ -1,5 +1,5 @@
 /**
- * `gbrain import <dir>` where the enclosing git repository ignores `dir`
+ * `tenxbrain import <dir>` where the enclosing git repository ignores `dir`
  * itself (a scratch or cache folder inside a checkout, such as the scale
  * tier's `.context/scale-corpus`). `git ls-files --exclude-standard` lists
  * nothing there, so collection used to return zero files and the import
@@ -17,7 +17,7 @@ import { collectSyncableFiles } from '../src/commands/import.ts';
 let repo: string;
 
 beforeAll(() => {
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-ignored-root-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-ignored-root-'));
   execSync('git init -q', { cwd: repo });
   writeFileSync(join(repo, '.gitignore'), '.context/\nscratch/\n');
   writeFileSync(join(repo, 'tracked.md'), '---\ntitle: Tracked\n---\nbody\n');

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs the agent-voice recipe's vitest unit suite (recipes/agent-voice/tests/unit).
 #
-# The recipe is copied into an operator's host agent repo and is not a gbrain
+# The recipe is copied into an operator's host agent repo and is not a tenxbrain
 # runtime dependency, so its tests run under node + vitest, not bun test, and
-# no gbrain lane collected them. This installs exact pins of the two packages
+# no tenxbrain lane collected them. This installs exact pins of the two packages
 # the unit tests load (vitest, ws) into a temporary prefix, links it as the
 # recipe's node_modules for the run, and removes both afterwards. The e2e
 # voice tests (puppeteer + a live server) and the paid evals stay manual.
@@ -26,11 +26,11 @@ if [ -e "$RECIPE/node_modules" ] && [ ! -L "$RECIPE/node_modules" ]; then
   exit 2
 fi
 
-PREFIX="$(mktemp -d "${TMPDIR:-/tmp}/gbrain-agent-voice.XXXXXX")"
+PREFIX="$(mktemp -d "${TMPDIR:-/tmp}/tenxbrain-agent-voice.XXXXXX")"
 cleanup() { rm -f "$RECIPE/node_modules"; rm -rf "$PREFIX"; }
 trap cleanup EXIT
 
-printf '{"name":"gbrain-agent-voice-tests","private":true,"dependencies":{"vitest":"%s","ws":"%s"}}\n' \
+printf '{"name":"tenxbrain-agent-voice-tests","private":true,"dependencies":{"vitest":"%s","ws":"%s"}}\n' \
   "$VITEST_VERSION" "$WS_VERSION" > "$PREFIX/package.json"
 (cd "$PREFIX" && npm install --no-audit --no-fund --ignore-scripts --no-package-lock --legacy-peer-deps --loglevel=error >/dev/null)
 ln -sfn "$PREFIX/node_modules" "$RECIPE/node_modules"

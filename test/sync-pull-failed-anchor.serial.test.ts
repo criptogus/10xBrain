@@ -30,15 +30,15 @@ import { resetPgliteState } from './helpers/reset-pglite.ts';
 describe('#3068: failed git pull + zero imports must not report up_to_date', () => {
   let engine: PGLiteEngine;
   const dirs: string[] = [];
-  // Hermetic GBRAIN_HOME: performFullSync (first sync) reads/writes the
-  // sync-failure ledger under the gbrain home — never touch the real one.
+  // Hermetic TENX_HOME: performFullSync (first sync) reads/writes the
+  // sync-failure ledger under the tenxbrain home — never touch the real one.
   let isolatedHome: string;
-  let origGbrainHome: string | undefined;
+  let origtenxbrainHome: string | undefined;
 
   beforeAll(async () => {
-    origGbrainHome = process.env.GBRAIN_HOME;
-    isolatedHome = mkdtempSync(join(tmpdir(), 'gbrain-3068-home-'));
-    process.env.GBRAIN_HOME = isolatedHome;
+    origtenxbrainHome = process.env.TENX_HOME;
+    isolatedHome = mkdtempSync(join(tmpdir(), 'tenxbrain-3068-home-'));
+    process.env.TENX_HOME = isolatedHome;
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
@@ -46,8 +46,8 @@ describe('#3068: failed git pull + zero imports must not report up_to_date', () 
 
   afterAll(async () => {
     await engine.disconnect();
-    if (origGbrainHome !== undefined) process.env.GBRAIN_HOME = origGbrainHome;
-    else delete process.env.GBRAIN_HOME;
+    if (origtenxbrainHome !== undefined) process.env.TENX_HOME = origtenxbrainHome;
+    else delete process.env.TENX_HOME;
     rmSync(isolatedHome, { recursive: true, force: true });
   });
 
@@ -67,7 +67,7 @@ describe('#3068: failed git pull + zero imports must not report up_to_date', () 
   }
 
   function mkUpstream(files: Record<string, string>): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-3068-upstream-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-3068-upstream-'));
     dirs.push(dir);
     execSync('git init', { cwd: dir, stdio: 'pipe' });
     execSync('git config user.email "test@test.com"', { cwd: dir, stdio: 'pipe' });
@@ -82,7 +82,7 @@ describe('#3068: failed git pull + zero imports must not report up_to_date', () 
 
   /** Clone `upstream` to a sibling temp dir — origin is a local filesystem path. */
   function mkMirror(upstream: string): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-3068-mirror-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-3068-mirror-'));
     dirs.push(dir);
     rmSync(dir, { recursive: true, force: true });
     execSync(`git clone ${JSON.stringify(upstream)} ${JSON.stringify(dir)}`, { stdio: 'pipe' });

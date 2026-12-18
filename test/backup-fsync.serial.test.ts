@@ -9,7 +9,7 @@ import * as privacy from '../src/core/backup/private-path.ts';
 
 for (const platform of ['linux', 'win32'] as const) {
   test(`backup file durability preserves fsync while directory opens follow the ${platform} guard`, async () => {
-    const tmp = fs.mkdtempSync(join(tmpdir(), 'gbrain-fsync-'));
+    const tmp = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-fsync-'));
     const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
     const open = fs.openSync;
     const fsync = fs.fsyncSync;
@@ -33,7 +33,7 @@ for (const platform of ['linux', 'win32'] as const) {
       Object.defineProperty(process, 'platform', { ...descriptor, value: platform });
       const input = join(tmp, 'memory.md');
       privateWrite(input, '# Durable fixture\n');
-      const archive = join(tmp, 'fixture.gbrain-backup');
+      const archive = join(tmp, 'fixture.tenxbrain-backup');
       await writeBackupArchive(archive, {}, [{ path: 'memory.md', file: input }]);
       const into = join(tmp, 'restored');
       fs.mkdirSync(into);
@@ -51,7 +51,7 @@ for (const platform of ['linux', 'win32'] as const) {
 }
 
 test('regular file fsync failures remain fatal on the Windows guard path', () => {
-  const tmp = fs.mkdtempSync(join(tmpdir(), 'gbrain-fsync-failure-'));
+  const tmp = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-fsync-failure-'));
   const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
   const sync = spyOn(fs, 'fsyncSync').mockImplementation(() => { throw new Error('file fsync failed'); });
   try {
@@ -65,7 +65,7 @@ test('regular file fsync failures remain fatal on the Windows guard path', () =>
 });
 
 test('unexpected directory I/O errors remain fatal even on Windows', () => {
-  const tmp = fs.mkdtempSync(join(tmpdir(), 'gbrain-directory-failure-'));
+  const tmp = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-directory-failure-'));
   const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
   const open = fs.openSync;
   const opened = spyOn(fs, 'openSync').mockImplementation((path, flags, mode) => {
@@ -83,7 +83,7 @@ test('unexpected directory I/O errors remain fatal even on Windows', () => {
 });
 
 for (const outcome of ['protected', 'refused'] as const) test(`archive waits for asynchronous privacy ${outcome} before writing or publishing`, async () => {
-  const tmp = fs.mkdtempSync(join(tmpdir(), 'gbrain-backup-await-'));
+  const tmp = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-backup-await-'));
   const input = join(tmp, 'input');
   const output = join(tmp, 'archive');
   fs.writeFileSync(input, 'original payload');
@@ -128,7 +128,7 @@ for (const outcome of ['protected', 'refused'] as const) test(`archive waits for
 
 for (const mode of ['success', 'nonzero', 'unexpected-output', 'stdout-limit', 'stderr-limit', 'timeout', 'input-error', 'input-throw', 'changed-content', 'replaced-path'] as const) {
   test(`Windows privacy async subprocess ${mode} preserves its bounded fail-closed contract`, async () => {
-    const tmp = fs.mkdtempSync(join(tmpdir(), 'gbrain-privacy-process-'));
+    const tmp = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-privacy-process-'));
     const path = join(tmp, 'empty');
     fs.writeFileSync(path, '');
     const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
@@ -144,14 +144,14 @@ process.stdin.on('end', () => {
   if (mode === 'timeout' || mode.startsWith('input-')) { setInterval(() => {}, 100); return; }
   if (mode === 'nonzero') { process.exitCode = 7; return; }
   if (mode === 'stdout-limit' || mode === 'stderr-limit') { process[mode === 'stdout-limit' ? 'stdout' : 'stderr'].write('x'.repeat(65537)); return; }
-  if (mode === 'changed-content') fs.writeFileSync(process.env.GBRAIN_BACKUP_PRIVATE_PATH, 'unexpected');
-  if (mode === 'replaced-path') { fs.renameSync(process.env.GBRAIN_BACKUP_PRIVATE_PATH, process.env.GBRAIN_BACKUP_PRIVATE_PATH + '.old'); fs.writeFileSync(process.env.GBRAIN_BACKUP_PRIVATE_PATH, ''); }
+  if (mode === 'changed-content') fs.writeFileSync(process.env.TENX_BACKUP_PRIVATE_PATH, 'unexpected');
+  if (mode === 'replaced-path') { fs.renameSync(process.env.TENX_BACKUP_PRIVATE_PATH, process.env.TENX_BACKUP_PRIVATE_PATH + '.old'); fs.writeFileSync(process.env.TENX_BACKUP_PRIVATE_PATH, ''); }
   process.stdout.write(mode === 'unexpected-output' ? 'not-private' : 'private');
 });`;
     const launch = spyOn(childProcess, 'execFile').mockImplementation(new Proxy(execute, {
       apply(target, thisArg, args) {
         const options = args[2] as childProcess.ExecFileOptionsWithStringEncoding;
-        if (options?.env?.GBRAIN_BACKUP_PRIVATE_PATH !== path) return Reflect.apply(target, thisArg, args);
+        if (options?.env?.TENX_BACKUP_PRIVATE_PATH !== path) return Reflect.apply(target, thisArg, args);
         calls++;
         expect(args[0]).toBe(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'));
         expect(args[1].slice(0, -1)).toEqual(['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand']);

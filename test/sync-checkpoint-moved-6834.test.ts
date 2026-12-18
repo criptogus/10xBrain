@@ -3,7 +3,7 @@
  *
  * The checkpoint request names the bookkeeping slug `__managed_sync_checkpoint__`; its publication is a compare-and-swap
  * on `last_commit` (sync-prepare.ts `applyManagedSyncCheckpoint`). When another run of the source checkpointed first (an
- * older gbrain kept one cursor per writer and option set, so two cursors of one source raced to the same target), the
+ * older tenxbrain kept one cursor per writer and option set, so two cursors of one source raced to the same target), the
  * refusal was `revision_conflict` "The source checkpoint changed during this sync." against a page that does not exist,
  * every plain sync resumed the same cursor into the same refusal, and no repair listed it.
  *
@@ -11,7 +11,7 @@
  *   - the source already stands at the run's target: the next plain sync finishes the run (a checkpoint marked overtaken),
  *     both for a fresh race and for a brain that already carries the refused receipt and failure row;
  *   - the source moved anywhere else: the plain sync stays blocked, but the receipt, doctor (sync_failures and
- *     sync_freshness) and the terminal-failure action name no page; `gbrain repair managed-sync-orphans` lists the cursor
+ *     sync_freshness) and the terminal-failure action name no page; `tenxbrain repair managed-sync-orphans` lists the cursor
  *     as `checkpoint_moved`, keeps it when the rule no longer holds at apply time, retires it otherwise, and the next
  *     plain sync discovers from the recorded commit;
  *   - ordinary page revision conflicts keep their diagnosis and action.
@@ -44,7 +44,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const MOVED = 'The source checkpoint changed during this sync.';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-checkpoint-moved-6834-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-checkpoint-moved-6834-'));
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (repo: string, message: string) => { git(repo, 'add', '-A'); git(repo, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(repo, 'rev-parse', 'HEAD'); };
 const note = (title: string, body = 'A synthetic observation') => `---\ntitle: ${title}\n---\n${body} about ${title}.\n`;
@@ -59,10 +59,10 @@ describe('#6834 a managed-sync checkpoint whose source checkpoint moved', () => 
     if (testBackends().includes('postgres')) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engines.push(pg.engine); closePostgres = pg.close; }
   }, 120_000);
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
+    await withEnv({ TENX_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
     await closePostgres?.(); rmSync(home, { recursive: true, force: true });
   });
-  const each = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined,
+  const each = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined,
     OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined }, async () => { for (const engine of engines) await fn(engine); });
 
   /** A subdirectory source (`brain/`) synced once, then one more commit: `entries` edits a page, `zero` edits only a file outside the source. */
@@ -104,11 +104,11 @@ describe('#6834 a managed-sync checkpoint whose source checkpoint moved', () => 
     expect(writeFailureDiagnostic('revision_conflict', 'Some extracted facts have not committed.').reason).toBe('facts_batch_incomplete');
     const base = { source_id: 'example-source', operation: 'submit_job', state: 'conflict', error_code: 'revision_conflict', recovery: null, blocked_reason: null, compacted: false, request_id: randomUUID() };
     expect(classifyTerminal({ ...base, slug: 'notes/alpha' })).toMatchObject({ category: 'caller_conflict', class: 'page',
-      action: { argv: ['gbrain', 'get', '--source', 'example-source', '--', 'notes/alpha'] } });
+      action: { argv: ['tenxbrain', 'get', '--source', 'example-source', '--', 'notes/alpha'] } });
     // A user page may carry a bookkeeping-like slug; only the bookkeeping request's own kind (or, compacted, its operation) is reclassified.
     for (const page of [{ operation: 'put_page', intent_kind: null }, { operation: 'submit_job', intent_kind: 'managed_sync_import' }]) {
       expect(classifyTerminal({ ...base, ...page, slug: '__managed_sync_checkpoint__' })).toMatchObject({ class: 'page',
-        action: { argv: ['gbrain', 'get', '--source', 'example-source', '--', '__managed_sync_checkpoint__'] } });
+        action: { argv: ['tenxbrain', 'get', '--source', 'example-source', '--', '__managed_sync_checkpoint__'] } });
     }
     const later = async (r: { operation: string }, c: { operation: string; kind: string | null }) => (await engine.executeRaw<{ hit: boolean }>(
       `SELECT EXISTS(SELECT 1 FROM (VALUES ($4::uuid,'example-source','__managed_sync_checkpoint__',1::bigint,'d1',$1::text,'conflict'))
@@ -121,7 +121,7 @@ describe('#6834 a managed-sync checkpoint whose source checkpoint moved', () => 
     expect(await later({ operation: 'remember' }, { operation: 'submit_job', kind: 'managed_sync_checkpoint' })).toBe(false);
     expect(await later({ operation: 'submit_job' }, { operation: 'submit_job', kind: 'managed_sync_import' })).toBe(false);
     expect(classifyTerminal({ ...base, slug: '__managed_facts_complete__', operation: 'extract_facts' })).toMatchObject({ class: 'systemic', safe_actions: ['none'],
-      action: { argv: ['gbrain', 'write-request', base.request_id, '--json'] } });
+      action: { argv: ['tenxbrain', 'write-request', base.request_id, '--json'] } });
     // An unfinished run whose checkpoint has not published is the run's to finish, never an orphan.
     const f = await fixture(engine, 'entries');
     await beforeCheckpoint(engine, f, 'entries');
@@ -149,7 +149,7 @@ describe('#6834 a managed-sync checkpoint whose source checkpoint moved', () => 
     expect(listing.status).toBe('ok');
     const rows = 'rows' in listing ? listing.rows ?? [] : [];
     expect(rows.filter(row => row.slug === '__managed_sync_checkpoint__')).toEqual([expect.objectContaining({ class: 'page', category: 'caller_conflict',
-      fix: expect.objectContaining({ argv: ['gbrain', 'get', '--source', f.id, '--', '__managed_sync_checkpoint__'] }) })]);
+      fix: expect.objectContaining({ argv: ['tenxbrain', 'get', '--source', f.id, '--', '__managed_sync_checkpoint__'] }) })]);
     const summary = await readTerminalFailureSummary(engine, { sourceIds: [f.id] });
     expect(summary.status === 'ok' ? summary.sources.find(s => s.source_id === f.id)?.unresolved.rows : null).toBe(1);
   }), 180_000);

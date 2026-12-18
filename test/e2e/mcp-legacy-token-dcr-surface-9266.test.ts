@@ -4,11 +4,11 @@
  * (and no way to pre-seed one), so it keeps the server ceiling and stays
  * bounded by its own scope, source and operation grants.
  *
- * Real `gbrain serve --http` processes against a hermetic PGLite brain:
+ * Real `tenxbrain serve --http` processes against a hermetic PGLite brain:
  *   - legacy token (read+write, operations whoami+add_link) under the starter
  *     default: add_link is listed and callable, put_page stays refused;
  *   - an OAuth client with no surface row still resolves to starter;
- *   - GBRAIN_MCP_FORCE_SURFACE=starter still clamps the legacy token.
+ *   - TENX_MCP_FORCE_SURFACE=starter still clamps the legacy token.
  *
  * Run: bash scripts/run-e2e.sh test/e2e/mcp-legacy-token-dcr-surface-9266.test.ts
  */
@@ -32,7 +32,7 @@ describe('#9266 mcp.default_surface_dcr applies to OAuth clients only (PGLite + 
   let clientId = '';
   let clientSecret = '';
 
-  const gbrain = (args: string[], input?: string) =>
+  const tenxbrain = (args: string[], input?: string) =>
     execFileSync(process.execPath, ['--no-env-file', CLI, ...args], { cwd: process.cwd(), env, encoding: 'utf8', input });
 
   async function withServer<T>(extraEnv: Record<string, string>, fn: (server: ServeHttp) => Promise<T>): Promise<T> {
@@ -44,7 +44,7 @@ describe('#9266 mcp.default_surface_dcr applies to OAuth clients only (PGLite + 
     const transport = new StreamableHTTPClientTransport(new URL(`${server.base}/mcp`), {
       requestInit: { headers: { Authorization: `Bearer ${bearer}` } },
     });
-    const client = new Client({ name: 'gbrain-9266-e2e', version: '1' }, { capabilities: {} });
+    const client = new Client({ name: 'tenxbrain-9266-e2e', version: '1' }, { capabilities: {} });
     await client.connect(transport);
     try { return await fn(client); } finally { try { await client.close(); } catch { /* best-effort */ } }
   }
@@ -61,24 +61,24 @@ describe('#9266 mcp.default_surface_dcr applies to OAuth clients only (PGLite + 
   }
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-9266-'));
-    env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined });
-    gbrain(['init', '--pglite', '--no-embedding', '--non-interactive']);
-    gbrain(['put', 'people/alice-example', '--content-origin', 'user_said'], '---\ntitle: Alice Example\ntype: person\n---\nAlice works at Acme.\n');
-    gbrain(['put', 'companies/acme-example', '--content-origin', 'user_said'], '---\ntitle: Acme Example\ntype: company\n---\nAcme makes widgets.\n');
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-9266-'));
+    env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_MCP_FORCE_SURFACE: undefined });
+    tenxbrain(['init', '--pglite', '--no-embedding', '--non-interactive']);
+    tenxbrain(['put', 'people/alice-example', '--content-origin', 'user_said'], '---\ntitle: Alice Example\ntype: person\n---\nAlice works at Acme.\n');
+    tenxbrain(['put', 'companies/acme-example', '--content-origin', 'user_said'], '---\ntitle: Acme Example\ntype: company\n---\nAcme makes widgets.\n');
 
-    const created = gbrain(['auth', 'create', 'legacy-a', '--scopes', 'read,write']);
-    legacyToken = (created.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
+    const created = tenxbrain(['auth', 'create', 'legacy-a', '--scopes', 'read,write']);
+    legacyToken = (created.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
     if (!legacyToken) throw new Error(`auth create did not yield a token:\n${created}`);
-    gbrain(['auth', 'rescope', '--token', 'legacy-a', '--operations', 'whoami,add_link', '--sources', 'default']);
+    tenxbrain(['auth', 'rescope', '--token', 'legacy-a', '--operations', 'whoami,add_link', '--sources', 'default']);
 
-    const reg = gbrain(['auth', 'register-client', 'oauth-a', '--grant-types', 'client_credentials', '--scopes', 'read write',
+    const reg = tenxbrain(['auth', 'register-client', 'oauth-a', '--grant-types', 'client_credentials', '--scopes', 'read write',
       '--token-endpoint-auth-method', 'client_secret_post']);
     clientId = /Client ID:\s+(\S+)/.exec(reg)?.[1] ?? '';
     clientSecret = /Client Secret:\s+(\S+)/.exec(reg)?.[1] ?? '';
     if (!clientId || !clientSecret) throw new Error(`register-client did not yield credentials:\n${reg}`);
 
-    gbrain(['config', 'set', 'mcp.default_surface_dcr', 'starter']);
+    tenxbrain(['config', 'set', 'mcp.default_surface_dcr', 'starter']);
   }, 120_000);
 
   afterAll(() => {
@@ -114,8 +114,8 @@ describe('#9266 mcp.default_surface_dcr applies to OAuth clients only (PGLite + 
     });
   }, 120_000);
 
-  test('GBRAIN_MCP_FORCE_SURFACE=starter still clamps the legacy token', async () => {
-    await withServer({ GBRAIN_MCP_FORCE_SURFACE: 'starter' }, server => withClient(server, legacyToken, async client => {
+  test('TENX_MCP_FORCE_SURFACE=starter still clamps the legacy token', async () => {
+    await withServer({ TENX_MCP_FORCE_SURFACE: 'starter' }, server => withClient(server, legacyToken, async client => {
       const names = await toolNames(client);
       expect(names).toContain('whoami');
       expect(names).not.toContain('add_link');

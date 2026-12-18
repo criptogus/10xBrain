@@ -16,7 +16,7 @@ const dirs: string[] = [];
 afterAll(() => { for (const dir of dirs) rmSync(dir, { recursive: true, force: true }); });
 
 function checkout() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-path-history-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-path-history-'));
   dirs.push(root);
   const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
   const git = (args: string[], date?: string) => execFileSync('git', ['-C', root, '-c', 'user.name=Writer Example', '-c', 'user.email=writer@example.invalid',

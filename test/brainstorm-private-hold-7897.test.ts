@@ -1,5 +1,5 @@
 /**
- * #7897: on a brain without managed persistence, `gbrain brainstorm` / `gbrain lsd` --save (`persistSavedIdea`,
+ * #7897: on a brain without managed persistence, `tenxbrain brainstorm` / `tenxbrain lsd` --save (`persistSavedIdea`,
  * src/commands/brainstorm.ts) imported its content through `importFromContent` without the private-request hold and
  * ignored the result, so content asking for `visibility: private` in a spelling page privacy does not read was stored
  * world-readable and reported saved. A managed brain already refused it through put_page (`visibility_not_applied`).
@@ -32,7 +32,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-brainstorm-7897-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-brainstorm-7897-'));
 const backends = testBackends();
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -41,7 +41,7 @@ beforeAll(async () => {
   if (backends.includes('postgres')) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); if (engine.kind === 'pglite') await engine.disconnect(); }
     await closePostgres?.();
   });
@@ -80,7 +80,7 @@ test('the CLI serializer never writes a private request, whatever the question s
 for (const backend of backends) for (const repo of [true, false]) describe(`[${backend}] brainstorm --save, unmanaged, ${repo ? 'Git checkout' : 'no checkout'} (#7897)`, () => {
   const engine = () => engines[backends.indexOf(backend)]!;
 
-  for (const [name, extra] of SPELLINGS) test(`${name} refuses visibility_not_applied and stores nothing`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  for (const [name, extra] of SPELLINGS) test(`${name} refuses visibility_not_applied and stores nothing`, async () => withEnv({ TENX_HOME: home }, async () => {
     const src = await source(engine(), repo);
     const { slug, outcome } = await save(engine(), src.id, page(extra));
     expect({ dbSaved: outcome.dbSaved, dbError: outcome.dbError, written: outcome.writeThrough.written })
@@ -91,14 +91,14 @@ for (const backend of backends) for (const repo of [true, false]) describe(`[${b
     if (src.root) expect(existsSync(join(src.root, `${slug}.md`))).toBe(false);
   }), 60_000);
 
-  test('visibility: private saves a private page', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('visibility: private saves a private page', async () => withEnv({ TENX_HOME: home }, async () => {
     const src = await source(engine(), repo);
     const { slug, outcome } = await save(engine(), src.id, page('visibility: private\n'));
     expect({ dbSaved: outcome.dbSaved, dbError: outcome.dbError }).toEqual({ dbSaved: true, dbError: undefined });
     expect(isPrivatePage((await engine().readPageSnapshot(slug, { sourceId: src.id }))!.page)).toBe(true);
   }), 60_000);
 
-  test('content that asks for nothing private saves a world page', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('content that asks for nothing private saves a world page', async () => withEnv({ TENX_HOME: home }, async () => {
     const src = await source(engine(), repo);
     const { slug, outcome } = await save(engine(), src.id, page(''));
     expect({ dbSaved: outcome.dbSaved, dbError: outcome.dbError, exit: formatSaveOutcome(outcome, { profileLabel: 'brainstorm', slug }).exitCode })

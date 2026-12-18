@@ -1,5 +1,5 @@
 /**
- * `gbrain identity`: post-connect dispatch, run by handleCliOnly with the engine connectEngine() opened; the record lives
+ * `tenxbrain identity`: post-connect dispatch, run by handleCliOnly with the engine connectEngine() opened; the record lives
  * in src/cli/command-table.ts.
  */
 import type { BrainEngine } from '../../core/engine.ts';

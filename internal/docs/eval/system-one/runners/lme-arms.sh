@@ -17,7 +17,7 @@ DS="${DS:-$HOME/datasets}"
 SHARDS="${SHARDS:-8}"
 CAL="${CAL:-$ROOT/docs/eval/system-one/receipts/calibrations}"
 LISTS="$ROOT/docs/eval/system-one/datasets/longmemeval"
-export GBRAIN_HOME="${GBRAIN_HOME:-$HOME/gbhome}"
+export TENX_HOME="${TENX_HOME:-$HOME/gbhome}"
 mkdir -p "$OUT" "$DS"
 G="bun src/cli.ts"
 COMMON=(--top-k 5 --by-type --no-trajectory --mode balanced --autocut off --capture-pool)
@@ -36,7 +36,7 @@ run_arm() { # arm-name list dataset-file embed-model -- flags...
   local start=$(date +%s)
   for f in "$OUT/shards/$list".*; do
     local k=${f##*.}
-    GBRAIN_EMBEDDING_MODEL="$emb" GBRAIN_EMBEDDING_DIMENSIONS=1536 \
+    TENX_EMBEDDING_MODEL="$emb" TENX_EMBEDDING_DIMENSIONS=1536 \
       $G eval longmemeval "$file" "${COMMON[@]}" --question-ids "$f" --embed-cache "$OUT/cache-$list-$k.sqlite" "$@" \
       --output "$OUT/$name.$k.ndjson" > "$OUT/$name.$k.log" 2>&1 &
   done

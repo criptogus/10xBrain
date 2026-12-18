@@ -38,15 +38,15 @@ import { testBackends } from '../helpers/test-backends.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { fileSha, writeCanonicalPage } from '../helpers/large-page-file.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-restore-statement-bound-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-restore-statement-bound-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const logger = { info() {}, warn() {}, error() {} };
 afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
 /** The two probes the seal decision runs (page-body/ingest.ts occurrencesWithoutChunks, projection.ts STALE_CHUNKS_SQL). */
 const SEAL_PROBES = ['FROM unnest($2::bigint[]) AS o', 'WITH RECURSIVE occ(o)'];
 /** The statement a publication transaction opens with (protocol.ts declareDurablePersistence). */
-const DECLARE_PUBLICATION = "set_config('gbrain.persistence_protocol'";
+const DECLARE_PUBLICATION = "set_config('tenxbrain.persistence_protocol'";
 
 /**
  * The engine whose publication transactions end the first seal probe they run as the server ends a statement at the

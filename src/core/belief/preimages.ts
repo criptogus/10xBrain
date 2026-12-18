@@ -21,8 +21,8 @@ export async function missingPreimages(engine: Pick<BrainEngine, 'executeRaw'>, 
   return rows.map(r => needs[Number(r.i) - 1]!);
 }
 
-/** Test runs enforce the invariant inside every belief batch; `GBRAIN_BELIEF_PREIMAGE_CHECK=0` turns it off for a probe that breaks it on purpose. */
-export const preimageInvariantEnforced = (): boolean => process.env.NODE_ENV === 'test' && process.env.GBRAIN_BELIEF_PREIMAGE_CHECK !== '0';
+/** Test runs enforce the invariant inside every belief batch; `TENX_BELIEF_PREIMAGE_CHECK=0` turns it off for a probe that breaks it on purpose. */
+export const preimageInvariantEnforced = (): boolean => process.env.NODE_ENV === 'test' && process.env.TENX_BELIEF_PREIMAGE_CHECK !== '0';
 
 export interface PreimageGap { event_id: number; slug: string; event_type: string; revision: string; recorded_at: string }
 

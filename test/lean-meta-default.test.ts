@@ -249,7 +249,7 @@ describe('lean MCP default and include_meta opt-in (PGLite end-to-end)', () => {
   afterAll(async () => { await engine?.disconnect(); });
 
   const KEYLESS_ENV = {
-    GBRAIN_BACKUP_CHECK: '0',
+    TENX_BACKUP_CHECK: '0',
     OPENAI_API_KEY: undefined,
     VOYAGE_API_KEY: undefined,
     GEMINI_API_KEY: undefined,
@@ -281,7 +281,7 @@ describe('lean MCP default and include_meta opt-in (PGLite end-to-end)', () => {
     // Active degraded coverage, notice, and stamp stay intact in lean mode.
     expect(leanBody.card.coverage?.state).toBe('pending');
     expect((lean._meta as Record<string, unknown>)?.degraded).toEqual({ reasons: ['mention_index'] });
-    expect(lean.content.some(c => c.text.includes('[gbrain degraded: mention_index]'))).toBe(true);
+    expect(lean.content.some(c => c.text.includes('[tenxbrain degraded: mention_index]'))).toBe(true);
     // Verbose card metadata and hot memory/access omit in lean and return in include_meta.
     expect(leanBody.card.referenced_by).toBeUndefined();
     expect(leanBody.card.alias_guidance).toBeUndefined();

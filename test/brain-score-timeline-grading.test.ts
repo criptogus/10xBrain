@@ -19,8 +19,8 @@ import { withEnv } from './helpers/with-env.ts';
 import { loadTimelineGradedPredicate } from '../src/core/timeline-grading.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-5828-'));
-const env = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, fn);
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-5828-'));
+const env = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, fn);
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -36,7 +36,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   _resetPackCacheForTests();
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
 });
 
 async function seed(meetings: number, notes: number, extraType?: string): Promise<void> {

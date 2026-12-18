@@ -20,8 +20,8 @@
  * No identifier escaping: identifiers come only from constant allowlists.
  */
 
-const FRAGMENT = Symbol('gbrain.engine-sql.fragment');
-const TRUSTED = Symbol('gbrain.engine-sql.trusted');
+const FRAGMENT = Symbol('tenxbrain.engine-sql.fragment');
+const TRUSTED = Symbol('tenxbrain.engine-sql.trusted');
 
 export interface SqlFragment {
   readonly [FRAGMENT]: true;

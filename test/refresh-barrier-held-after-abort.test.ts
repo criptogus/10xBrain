@@ -6,7 +6,7 @@
  * finds the worktree's newest refresh aborted now runs the members' managed --no-pull sync on its way out, so each held
  * write is prepared again as designed: a put_page with expected_revision ends revision_conflict, a blind put_page lands and
  * names the imported revision it replaced, an add_timeline_entry applies on top.
- * Seams: the real refresh state machine and managed sync; GBRAIN_REFRESH_BARRIER; PGLite, and Postgres when DATABASE_URL is set.
+ * Seams: the real refresh state machine and managed sync; TENX_REFRESH_BARRIER; PGLite, and Postgres when DATABASE_URL is set.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -49,7 +49,7 @@ afterAll(async () => {
 beforeEach(() => { _setRefreshFenceWaitForTests(0); _resetRefreshBarrierCacheForTests(); });
 afterEach(() => { resetWriteSwitches(); _setRefreshFenceWaitForTests(null); });
 
-const each = (fn: (f: RefreshFixture) => Promise<void>) => withEnv({ GBRAIN_REFRESH_BARRIER: '1' }, async () => {
+const each = (fn: (f: RefreshFixture) => Promise<void>) => withEnv({ TENX_REFRESH_BARRIER: '1' }, async () => {
   resetWriteSwitches();
   for (const engine of engines) await withRefreshFixture(engine, fn);
 });
@@ -175,7 +175,7 @@ test('GST-1853: a refresh run that already synced the members runs no second owe
 
 test('GST-1853: a member the owed sync leaves behind HEAD is named with its resume command, on success and on refusal', () => each(async f => {
   await abortedByScan(f);
-  const resume = `gbrain sync --source ${f.alpha} --no-pull`;
+  const resume = `tenxbrain sync --source ${f.alpha} --no-pull`;
   const refused = await refreshWorktree(f.engine, f.alpha, { syncBudgetMs: 0 }).then(() => null, thrown => thrown as { code?: string; message: string });
   expect(refused?.code).toBe('refresh_diverged');
   expect(refused?.message).toContain(resume);

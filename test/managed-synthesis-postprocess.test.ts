@@ -38,7 +38,7 @@ const engines: BrainEngine[] = [];
 let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-postprocess-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-postprocess-db-'));
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
@@ -282,7 +282,7 @@ test('#6616: a committed output that does not match source, incarnation, revisio
           slug: String(input.slug),
           source_id: sourceId,
           code: 'recovery_required',
-          fix: expect.objectContaining({ argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }),
+          fix: expect.objectContaining({ argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }),
         }),
       ]);
       expect((await engine.readPageSnapshot(originalSlug, { sourceId }))!.page.frontmatter.dream_generated).toBeUndefined();
@@ -331,7 +331,7 @@ test('a revision_conflict output keeps the suggestion that names the slug (#6242
     expect(conflict.slug).toBe(slug);
     expect(conflict.message).toContain(slug);
     expect(conflict.message).toContain(sourceId);
-    expect(conflict.fix.argv).toEqual(['gbrain', 'get', '--source', sourceId, '--', slug]);
+    expect(conflict.fix.argv).toEqual(['tenxbrain', 'get', '--source', sourceId, '--', slug]);
     expect(replay.details.pages_written).toBe(0);
     expect(await engine.getConfig('dream.synthesize.last_completion_ts')).toBeTruthy();
     const again = await runPhaseSynthesize(engine, opts);
@@ -829,13 +829,13 @@ test('#6757: three deferred passes in a row put a line on doctor persistence_req
     expect(valid.message).toContain(`3 passes in a row on source ${sourceId}`);
     expect(valid.message).toContain('the committed-outputs read');
     expect(valid.message).toContain('1 output(s) pending');
-    expect(valid.message).not.toContain('gbrain repair request-indexes');
+    expect(valid.message).not.toContain('tenxbrain repair request-indexes');
     expect(valid.details).toMatchObject({ count: 0, postprocess_deferred: [expect.objectContaining({ source_id: sourceId, consecutive_passes: 3, read: 'committed_outputs', pending_outputs: 1 })] });
     await engine.executeRaw(`DROP INDEX ${PERSISTENCE_REQUEST_ID_INDEX.name}`);
     try {
       const missing = await requestIndexesCheck(engine);
       expect(missing.message).toContain(`${PERSISTENCE_REQUEST_ID_INDEX.name} is missing`);
-      expect(missing.message).toContain('gbrain repair request-indexes');
+      expect(missing.message).toContain('tenxbrain repair request-indexes');
       expect(missing.message).toContain(`3 passes in a row on source ${sourceId}`);
     } finally { await buildIndexOnline(engine, 0, PERSISTENCE_REQUEST_ID_INDEX); }
     const next = await runPhaseSynthesize(engine, opts);
@@ -1000,7 +1000,7 @@ test('synthesis preserves non-outstanding publication refusals', async () => {
 
 /**
  * #8110: a postprocess that committed under an earlier local CLI writer registration settles after
- * `gbrain auth local-writer register cli --replace` revokes that registration, instead of re-deriving the page and
+ * `tenxbrain auth local-writer register cli --replace` revokes that registration, instead of re-deriving the page and
  * failing revision_conflict on every pass; another (remote) principal still cannot read that receipt.
  */
 test('#8110: a committed postprocess settles after the local CLI writer is replaced; a remote principal still cannot read its receipt', async () => {

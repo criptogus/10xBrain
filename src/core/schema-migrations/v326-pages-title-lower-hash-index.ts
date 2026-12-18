@@ -19,7 +19,7 @@ import { PAGES_NAME_LOOKUP_INDEXES } from './v240-pages-name-lookup-indexes.ts';
 // runs the same statement). The btree is dropped only once the hash index is
 // valid: when another session is still building it, v326 fails instead of
 // recording itself applied, so the next upgrade retries the drop. Each step is
-// a no-op once done, so a rerun after an interruption picks up where it stopped. An older gbrain runs against the new index
+// a no-op once done, so a rerun after an interruption picks up where it stopped. An older tenxbrain runs against the new index
 // unchanged, since its queries are the same.
 export const LEGACY_TITLE_BTREE_INDEX = 'idx_pages_source_title_lower';
 

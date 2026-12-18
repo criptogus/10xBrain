@@ -39,8 +39,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  keyDir = mkdtempSync(join(tmpdir(), 'gbrain-hh-keys-'));
-  receiptDir = mkdtempSync(join(tmpdir(), 'gbrain-hh-receipts-'));
+  keyDir = mkdtempSync(join(tmpdir(), 'tenxbrain-hh-keys-'));
+  receiptDir = mkdtempSync(join(tmpdir(), 'tenxbrain-hh-receipts-'));
 });
 
 afterEach(() => {
@@ -54,11 +54,11 @@ describe('household template', () => {
     expect(r.applied).toBe(false);
     expect(r.receipt_id).toBeNull();
     const commands = r.steps.flatMap(s => s.actions.map(a => a.command));
-    expect(commands).toContain('gbrain access member add family-chat --kind audience');
-    expect(commands).toContain('gbrain access member labelled-only helper on');
-    expect(commands).toContain(`gbrain access group add household-adults --members ${OWNER},adult-b`);
-    expect(commands).toContain('gbrain auth create member-adult-b --member adult-b --scopes read,write --sources default');
-    expect(commands.some(c => c.startsWith('gbrain access rule add --id household-money-bill --prefix household/money/bill/ --readers ' + OWNER + ',group:household-adults'))).toBe(true);
+    expect(commands).toContain('tenxbrain access member add family-chat --kind audience');
+    expect(commands).toContain('tenxbrain access member labelled-only helper on');
+    expect(commands).toContain(`tenxbrain access group add household-adults --members ${OWNER},adult-b`);
+    expect(commands).toContain('tenxbrain auth create member-adult-b --member adult-b --scopes read,write --sources default');
+    expect(commands.some(c => c.startsWith('tenxbrain access rule add --id household-money-bill --prefix household/money/bill/ --readers ' + OWNER + ',group:household-adults'))).toBe(true);
     expect(templateLines(r).at(-1)).toBe('Nothing written. Add --yes to apply.');
     expect(await listMembers(engine)).toEqual([]);
     expect(await currentFolderRules(engine, 'default')).toEqual([]);
@@ -100,7 +100,7 @@ describe('household template', () => {
     const r = await run({ members: 'adult:dana-example,chat:family-chat' });
     expect(r.applied).toBe(false);
     const blocked = r.steps.find(s => s.id === 'groups')!.actions.filter(a => a.action === 'blocked');
-    expect(blocked.map(a => a.command)).toEqual(['gbrain access group rm household-adults --members adult-b', 'gbrain access group rm household-helpers --members helper']);
+    expect(blocked.map(a => a.command)).toEqual(['tenxbrain access group rm household-adults --members adult-b', 'tenxbrain access group rm household-helpers --members helper']);
     expect(blocked[0]!.detail).toContain('is not an adult in this roster');
     expect(await liveTokens()).toEqual(tokens);
   });
@@ -116,13 +116,13 @@ describe('household template', () => {
   });
 
   test('d8: a key issued but never delivered is not issued again on resume; after an explicit revoke the resume finishes', async () => {
-    const stopped = await withEnv({ GBRAIN_SETUP_ABORT_AFTER: 'household-key-issued' }, () => run());
+    const stopped = await withEnv({ TENX_SETUP_ABORT_AFTER: 'household-key-issued' }, () => run());
     expect(stopped.error?.message).toContain('household-key-issued');
     const id = stopped.receipt_id!;
     const receipt = loadReceipt(id, 'household', receiptDir);
     expect(receipt.steps.filter(s => s.state === 'done').map(s => s.id)).toEqual(['owner', 'members', 'labelled_only', 'groups', 'rules', 'config', 'replace']);
     expect(receipt.keys.map(k => [k.member, !!k.issued, !!k.delivered])).toEqual([['adult-b', true, false]]);
-    expect(JSON.stringify(receipt)).not.toMatch(/gbrain_[A-Za-z0-9]/);
+    expect(JSON.stringify(receipt)).not.toMatch(/tenxbrain_[A-Za-z0-9]/);
 
     const resumed = await run({ resume: id });
     const key = resumed.keys.find(k => k.member === 'adult-b')!;
@@ -160,12 +160,12 @@ describe('household template', () => {
     expect(r.steps[0]!.state).toBe('blocked');
     expect(await listMembers(engine)).toEqual([]);
   });
-  test('gbrain household template --resume of a receipt for another source needs no --source: it takes the receipt\'s own', async () => {
+  test('tenxbrain household template --resume of a receipt for another source needs no --source: it takes the receipt\'s own', async () => {
     await engine.executeRaw('INSERT INTO sources (id, name) VALUES ($1, $1) ON CONFLICT (id) DO NOTHING', ['family-example']);
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-hh-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-hh-home-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
-        const stopped = await withEnv({ GBRAIN_SETUP_ABORT_AFTER: 'household-rules' }, () => householdTemplate(engine, { source: 'family-example', harness: 'codex', owner: OWNER, apply: true }));
+      await withEnv({ TENX_HOME: home }, async () => {
+        const stopped = await withEnv({ TENX_SETUP_ABORT_AFTER: 'household-rules' }, () => householdTemplate(engine, { source: 'family-example', harness: 'codex', owner: OWNER, apply: true }));
         expect(stopped.error?.message).toContain('household-rules');
         const flags: Record<string, string> = { '--harness': 'codex', '--resume': stopped.receipt_id! };
         const log = console.log;

@@ -6,7 +6,7 @@
  *
  * ci-local's single PgBouncer fronts postgres-1 only, so each E2E shard's
  * backend-matrix PgBouncer pass (scripts/e2e-backend-matrix.txt) gets its own
- * database there instead of racing shard 1's gbrain_test. The name must carry
+ * database there instead of racing shard 1's tenxbrain_test. The name must carry
  * "test" as a segment (the test/helpers/db-guard.ts floor).
  */
 import postgres from '#postgres';

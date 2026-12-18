@@ -51,8 +51,8 @@ interface Rig {
 
 /** Per-test dirs + dream config on the SHARED engine (reset by beforeEach). */
 async function setupRig(): Promise<Rig> {
-  const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-cap-brain-'));
-  const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-cap-corpus-'));
+  const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-cap-brain-'));
+  const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-cap-corpus-'));
   await engine.setConfig('dream.synthesize.enabled', 'true');
   await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
   return {
@@ -139,13 +139,13 @@ async function runPhase(
   rig: Rig,
   opts: { date?: string; excludeQueue?: string; now?: () => Date } = {},
 ): Promise<CapDetails> {
-  // No key + isolated GBRAIN_HOME: every seeded verdict is a cache hit, so no
+  // No key + isolated TENX_HOME: every seeded verdict is a cache hit, so no
   // judge call happens; the env isolation is belt-and-suspenders against a
   // dev machine whose config file carries a real key.
   const { excludeQueue, ...phaseOpts } = opts;
-  const tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-cap-isol-'));
+  const tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cap-isol-'));
   try {
-    const result = await withEnv({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: tmpHome }, () =>
+    const result = await withEnv({ ANTHROPIC_API_KEY: undefined, TENX_HOME: tmpHome }, () =>
       withSubagentAutoCancel(rig.engine, () =>
         runPhaseSynthesize(rig.engine, { brainDir: rig.brainDir, dryRun: false, ...phaseOpts }),
       { excludeQueue }));

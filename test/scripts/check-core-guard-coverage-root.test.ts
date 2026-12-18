@@ -15,7 +15,7 @@ let parent: string;
 let root: string;
 
 beforeAll(() => {
-  parent = mkdtempSync(join(tmpdir(), 'gbrain-guard-root-'));
+  parent = mkdtempSync(join(tmpdir(), 'tenxbrain-guard-root-'));
   root = join(parent, 'wt dir é');
   mkdirSync(join(root, 'scripts'), { recursive: true });
   copyFileSync(join(REPO, 'scripts', 'check-core-guard-coverage.mjs'), join(root, 'scripts', 'check-core-guard-coverage.mjs'));
@@ -27,9 +27,9 @@ afterAll(() => {
 });
 
 describe('#6845 core guard coverage check in a path with a space and an accent', () => {
-  test('scans the checkout it sits in without GBRAIN_GUARD_ROOT', () => {
+  test('scans the checkout it sits in without TENX_GUARD_ROOT', () => {
     const env = { ...process.env };
-    delete env.GBRAIN_GUARD_ROOT;
+    delete env.TENX_GUARD_ROOT;
     const r = spawnSync('node', [join(root, 'scripts', 'check-core-guard-coverage.mjs')], { cwd: root, env, encoding: 'utf8' });
     expect(r.stderr).not.toContain('ENOENT');
     expect(r.status).toBe(0);

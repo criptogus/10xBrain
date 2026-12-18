@@ -29,8 +29,8 @@ type Proc = ReturnType<typeof Bun.spawn>;
 
 function makeHome(tag: string): string {
   const home = mkdtempSync(join(tmpdir(), `sup-5062-${tag}-`));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'postgres', database_url: process.env.DATABASE_URL,
   }));
   return home;
@@ -38,9 +38,9 @@ function makeHome(tag: string): string {
 
 function childEnv(home: string, extra: Record<string, string> = {}): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = {
-    ...process.env, HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1', ...extra,
+    ...process.env, HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1', ...extra,
   };
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_ALLOW_SHELL_JOBS', 'GBRAIN_AUDIT_DIR', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) delete env[key];
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_ALLOW_SHELL_JOBS', 'TENX_AUDIT_DIR', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) delete env[key];
   return env;
 }
 
@@ -125,7 +125,7 @@ describeDatabase('#5062 supervisor and worker stop drains real work', () => {
 
   const lockRow = async (queueName: string) => {
     const rows = await getEngine().executeRaw<{ holder_pid: number; holder_host: string }>(
-      'SELECT holder_pid, holder_host FROM gbrain_cycle_locks WHERE id = $1', [`gbrain-supervisor:${queueName}`]);
+      'SELECT holder_pid, holder_host FROM tenxbrain_cycle_locks WHERE id = $1', [`tenxbrain-supervisor:${queueName}`]);
     return rows[0] ?? null;
   };
 
@@ -178,7 +178,7 @@ describeDatabase('#5062 supervisor and worker stop drains real work', () => {
 
     const second = spawnCli(s.home, ['jobs', 'supervisor', 'start', '--queue', s.queueName, '--json',
       '--health-interval', '0', '--max-rss', '0', '--pid-file', join(s.home, 'second.pid')],
-      { GBRAIN_SUPERVISOR_LOCK_WAIT_SECONDS: '0' });
+      { TENX_SUPERVISOR_LOCK_WAIT_SECONDS: '0' });
     expect(await second.proc.exited, await second.out()).toBe(2);
     expect(alive(supPid)).toBe(true);
 
@@ -287,17 +287,17 @@ setInterval(() => {}, 1000);
       let lockId = '';
       try {
         const { code, payload } = await runFake('lock', async (pid, queueName) => {
-          lockId = `gbrain-supervisor:${queueName}`;
+          lockId = `tenxbrain-supervisor:${queueName}`;
           await getEngine().executeRaw(
-            `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+            `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
              VALUES ($1, $2, $3, now(), now() + interval '5 minutes', now())`,
             [lockId, pid, hostname()]);
         });
         expect(code).toBe(1);
         expect(payload.reason).toBe('lock_still_held');
       } finally {
-        // The fake lock row would otherwise outlive this file and fail the next E2E file that counts gbrain_cycle_locks.
-        if (lockId) await getEngine().executeRaw('DELETE FROM gbrain_cycle_locks WHERE id = $1', [lockId]);
+        // The fake lock row would otherwise outlive this file and fail the next E2E file that counts tenxbrain_cycle_locks.
+        if (lockId) await getEngine().executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [lockId]);
       }
     }, 60_000);
   });

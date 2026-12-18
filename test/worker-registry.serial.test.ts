@@ -5,7 +5,7 @@
  *   - ESRCH entries pruned, EPERM entries kept alive (#9).
  *   - PID-reuse guard: an entry whose pid started long after registration is
  *     not reported (#8).
- *   - Registry path is brain-isolated under gbrainPath (#7).
+ *   - Registry path is brain-isolated under tenxbrainPath (#7).
  *   - Corrupt JSON skipped; cleanup unlinks.
  */
 
@@ -16,20 +16,20 @@ import { tmpdir } from 'os';
 import { withEnv } from './helpers/with-env.ts';
 
 let home: string;
-const origHome = process.env.GBRAIN_HOME;
+const origHome = process.env.TENX_HOME;
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-reg-'));
-  process.env.GBRAIN_HOME = home;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-reg-'));
+  process.env.TENX_HOME = home;
 });
 
 afterEach(() => {
-  if (origHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = origHome;
+  if (origHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = origHome;
   try { rmSync(home, { recursive: true, force: true }); } catch { /* ignore */ }
 });
 
-// Imported lazily AFTER GBRAIN_HOME is set so gbrainPath resolves to the temp dir.
+// Imported lazily AFTER TENX_HOME is set so tenxbrainPath resolves to the temp dir.
 async function reg() {
   return await import('../src/core/minions/worker-registry.ts');
 }
@@ -65,9 +65,9 @@ describe('parseEtimeToMs (PID-reuse guard, timezone-free)', () => {
 });
 
 describe('register + read round trip', () => {
-  test('registerWorker writes under gbrainPath; readWorkers returns the live worker', async () => {
+  test('registerWorker writes under tenxbrainPath; readWorkers returns the live worker', async () => {
     const { registerWorker, readWorkers, workerRegistryDir } = await reg();
-    expect(workerRegistryDir()).toBe(join(home, '.gbrain', 'workers'));
+    expect(workerRegistryDir()).toBe(join(home, '.tenxbrain', 'workers'));
 
     const cleanup = registerWorker({
       pid: process.pid, // a definitely-alive pid
@@ -173,7 +173,7 @@ describe('unreadable registry is unknown, not empty', () => {
     const { readWorkers, workerRegistryDir } = await reg();
     const { queueWorkerAlive } = await import('../src/core/minions/no-worker.ts');
     const { deriveWedgeSignal } = await import('../src/core/minions/queue.ts');
-    require('fs').mkdirSync(join(home, '.gbrain'), { recursive: true });
+    require('fs').mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     writeFileSync(workerRegistryDir(), 'not a directory');
     expect(() => readWorkers(() => null)).toThrow(/ENOTDIR/);
     const { WorkerRegistryUnreadableError, workerRegistryReadFailure } = await reg();
@@ -195,7 +195,7 @@ describe('unreadable registry is unknown, not empty', () => {
     async () => {
       const { readWorkers } = await reg();
       const { queueWorkerAlive } = await import('../src/core/minions/no-worker.ts');
-      const parent = join(home, '.gbrain');
+      const parent = join(home, '.tenxbrain');
       require('fs').mkdirSync(join(parent, 'workers'), { recursive: true });
       require('fs').chmodSync(parent, 0o000);
       try {

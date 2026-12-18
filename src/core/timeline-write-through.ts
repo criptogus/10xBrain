@@ -6,7 +6,7 @@ import { assertInlineBody } from './page-body/page-shape.ts';
  * `add_timeline_entry` historically wrote ONLY the `timeline_entries` table.
  * On an FS/git-canonical brain (markdown on disk is the committable source of
  * truth) that stranded every manual entry: invisible to git, absent from
- * `gbrain get <slug>`, and silently lost on any FS→DB rebuild because no
+ * `tenxbrain get <slug>`, and silently lost on any FS→DB rebuild because no
  * bullet in the canonical markdown could reconstruct it.
  *
  * This module routes manual timeline writes through the SAME target seam
@@ -41,7 +41,7 @@ import { assertInlineBody } from './page-body/page-shape.ts';
  *
  * Reconcile note: the pages row's `content_hash` is deliberately NOT updated
  * here — the on-disk file now hashes differently from the stored hash, so the
- * next `gbrain sync` re-imports the page (refreshing chunks + re-extracting
+ * next `tenxbrain sync` re-imports the page (refreshing chunks + re-extracting
  * the timeline, which conflicts-no-ops against the row written here). Same
  * eventual-consistency contract as the facts fence lane.
  */
@@ -410,7 +410,7 @@ export async function writeTimelineEntryThrough(
           // spliced in, so every later sync/rebuild re-extraction
           // conflicts-no-ops instead of duplicating (#1856's dedup-tuple
           // divergence).
-          await tx.addTimelineEntry(slug, { // gbrain-allow-direct-insert: timeline write-through — the canonical markdown gains the same entry in this call, and the stored tuple is derived from the rendered bullet so sync/extract reconciliation dedups against it
+          await tx.addTimelineEntry(slug, { // tenxbrain-allow-direct-insert: timeline write-through — the canonical markdown gains the same entry in this call, and the stored tuple is derived from the rendered bullet so sync/extract reconciliation dedups against it
             date: rendered.canonical.date,
             source: rendered.canonical.source,
             summary: rendered.canonical.summary,

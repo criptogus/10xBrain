@@ -22,7 +22,7 @@ test('native filesystem case aliases refuse before publication and preserve occu
   try {
     writeFileSync(join(root, 'Case-Probe.md'), 'operator bytes');
     const caseInsensitive = existsSync(join(root, 'case-probe.md'));
-    if (process.env.GBRAIN_TEST_REQUIRE_CASE_INSENSITIVE === '1') expect(caseInsensitive).toBe(true);
+    if (process.env.TENX_TEST_REQUIRE_CASE_INSENSITIVE === '1') expect(caseInsensitive).toBe(true);
     console.log(`Native export fixture: platform=${process.platform} caseInsensitive=${caseInsensitive}`);
     stage.add('case-probe.md', 'file', 'must not replace');
     await expect(publishExport(stage, root)).rejects.toThrow();
@@ -35,11 +35,11 @@ test('compiled publisher outside the checkout completes, refuses repeats and sur
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'export-native-compiled-')));
   const binary = join(base, process.platform === 'win32' ? 'publisher.exe' : 'publisher');
   const out = join(base, 'out'), partial = join(base, 'partial');
-  const env: Record<string, string> = { GBRAIN_HOME: join(base, 'home') };
+  const env: Record<string, string> = { TENX_HOME: join(base, 'home') };
   for (const key of ['PATH', 'SystemRoot', 'WINDIR', 'PATHEXT', 'TEMP', 'TMP']) {
     if (process.env[key]) env[key] = process.env[key]!;
   }
-  mkdirSync(env.GBRAIN_HOME);
+  mkdirSync(env.TENX_HOME);
   try {
     const built = await run([process.execPath, '--no-env-file', 'build', '--compile', '--no-compile-autoload-bunfig',
       '--outfile', binary, resolve('test/fixtures/export-native-publish.ts')], { cwd: process.cwd(), env });
@@ -47,7 +47,7 @@ test('compiled publisher outside the checkout completes, refuses repeats and sur
     const completed = await run([binary, out], { cwd: base, env });
     expect({ status: completed.exitCode, stderr: completed.stderr }).toEqual({ status: 0, stderr: '' });
     expect(completed.stdout).toContain('EXPORT_FIXTURE_COMPLETE');
-    expect(readFileSync(join(out, EXPORT_MARKER), 'utf8')).toBe('GBRAIN EXPORT INCOMPLETE\nCOMPLETE\n');
+    expect(readFileSync(join(out, EXPORT_MARKER), 'utf8')).toBe('TENX EXPORT INCOMPLETE\nCOMPLETE\n');
     const bytes = readFileSync(join(out, 'first.md'), 'utf8');
     const repeated = await run([binary, out], { cwd: base, env });
     expect(repeated.exitCode).not.toBe(0);

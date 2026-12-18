@@ -86,14 +86,14 @@ export function computeAttemptMetrics(
 
 /**
  * Resolve the perf-receipt output directory.
- * Direct invocations pass GBRAIN_TEST_RECEIPT_DIR; invocations wrapped by
- * scripts/run-with-receipt.sh unset GBRAIN_TEST_RECEIPT_DIR to protect nested
- * runners and forward the directory via GBRAIN_TEST_PERF_RECEIPT_DIR.
+ * Direct invocations pass TENX_TEST_RECEIPT_DIR; invocations wrapped by
+ * scripts/run-with-receipt.sh unset TENX_TEST_RECEIPT_DIR to protect nested
+ * runners and forward the directory via TENX_TEST_PERF_RECEIPT_DIR.
  */
 export function resolvePerfReceiptDir(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): string | null {
-  const raw = env.GBRAIN_TEST_RECEIPT_DIR?.trim() || env.GBRAIN_TEST_PERF_RECEIPT_DIR?.trim() || '';
+  const raw = env.TENX_TEST_RECEIPT_DIR?.trim() || env.TENX_TEST_PERF_RECEIPT_DIR?.trim() || '';
   return raw.length > 0 ? raw : null;
 }
 

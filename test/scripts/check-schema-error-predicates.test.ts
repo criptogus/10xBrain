@@ -17,15 +17,15 @@ afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, f
 
 function run(files: Record<string, string> | null) {
   let env: NodeJS.ProcessEnv = { ...process.env };
-  delete env.GBRAIN_GUARD_ROOT;
+  delete env.TENX_GUARD_ROOT;
   if (files) {
-    const tree = mkdtempSync(join(tmpdir(), 'gbrain-schema-predicates-'));
+    const tree = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-predicates-'));
     dirs.push(tree);
     for (const [rel, body] of Object.entries(files)) {
       mkdirSync(join(tree, rel, '..'), { recursive: true });
       writeFileSync(join(tree, rel), body);
     }
-    env = { ...env, GBRAIN_GUARD_ROOT: tree };
+    env = { ...env, TENX_GUARD_ROOT: tree };
   }
   const r = spawnSync(process.execPath, [GUARD], { encoding: 'utf8', env });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };

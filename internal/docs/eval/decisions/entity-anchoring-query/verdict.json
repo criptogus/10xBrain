@@ -2,7 +2,7 @@
   "decision_id": "entity-anchoring-query",
   "stage": "dev",
   "decided_at": "2026-10-05T22:00:00Z",
-  "measured_build": "garrytan/gbrain@2fa44f149",
+  "measured_build": "garrytan/tenxbrain@2fa44f149",
   "gate_1": {
     "status": "pass",
     "metered_spend_usd": 1.5243,
@@ -294,7 +294,7 @@
   "gate_3": {
     "status": "pending",
     "owner": "harness lane",
-    "requires": "retrieve through the query op (or gbrain query) with search.entity_anchoring=true"
+    "requires": "retrieve through the query op (or tenxbrain query) with search.entity_anchoring=true"
   },
   "overall": "off_pending_gate_3",
   "caveats": [

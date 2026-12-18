@@ -1,5 +1,5 @@
 /**
- * #7343: `gbrain doctor --only <wave check>` ran every wave check, and the
+ * #7343: `tenxbrain doctor --only <wave check>` ran every wave check, and the
  * self-session classifier made one existence check per scratch project per
  * item.
  *
@@ -25,7 +25,7 @@ const SCRATCH_PROJECTS = 6;
 const SESSIONS = 30;
 
 let engine: PGLiteEngine;
-const root = fs.mkdtempSync(join(tmpdir(), 'gbrain-7343-'));
+const root = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-7343-'));
 const projects = join(root, 'claude', 'projects');
 const corpus = join(root, 'corpus');
 const lastScratch = `-tmp-${CLAUDE_CLI_CWD_PREFIX}${1000 + SCRATCH_PROJECTS - 1}`;

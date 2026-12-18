@@ -1,15 +1,15 @@
 /**
  * Wave 1B (GST-5756): Loopback-only admin HTTP routes for the standalone
- * box-local usage ledger sidecar ($GBRAIN_HOME/.gbrain/usage.sqlite).
+ * box-local usage ledger sidecar ($TENX_HOME/.tenxbrain/usage.sqlite).
  *
  * Security invariants:
  *   1. Every /admin/api/usage/* route carries requireAdmin FIRST (pinned by
- *      test/serve-http-admin-route-guard.test.ts), reusing GBrain's existing
- *      admin cookie + GBRAIN_ADMIN_BOOTSTRAP_TOKEN auth unchanged.
+ *      test/serve-http-admin-route-guard.test.ts), reusing TenxBrain's existing
+ *      admin cookie + TENX_ADMIN_BOOTSTRAP_TOKEN auth unchanged.
  *   2. Enforces loopback-only binding AND loopback peer socket address
  *      (127.0.0.1 / ::1 / localhost), refusing non-loopback binds (0.0.0.0)
  *      with 403 degraded envelope.
- *   3. Returns the exact same --contract v1 JSON payloads as gbrain usage CLI
+ *   3. Returns the exact same --contract v1 JSON payloads as tenxbrain usage CLI
  *      and 503 degraded envelopes on ledger failure (never 200/$0.00).
  */
 import type { Express, NextFunction, Request, RequestHandler, Response } from 'express';
@@ -113,10 +113,10 @@ export function mountAdminUsage(
   app: Express,
   requireAdmin: RequestHandler,
   bind: string,
-  usageGbrainHome?: string,
+  usagetenxbrainHome?: string,
 ): void {
   const requireLoopback = createLoopbackGuard(bind);
-  const pathOpts = usageGbrainHome ? { gbrainHome: usageGbrainHome } : {};
+  const pathOpts = usagetenxbrainHome ? { tenxbrainHome: usagetenxbrainHome } : {};
 
   app.get('/admin/api/usage/summary', requireAdmin, requireLoopback, (req: Request, res: Response) => {
     try {

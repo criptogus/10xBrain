@@ -2,17 +2,17 @@
  * W1a, the cross-harness outcome check for the household tools (docs/guides/household.md#check-it-across-harnesses).
  * Real agents, no judge, no published number:
  *
- *   1. Claude Code (Opus 5.5), with gbrain over MCP, records two household updates on a repo-less keyless brain
+ *   1. Claude Code (Opus 5.5), with tenxbrain over MCP, records two household updates on a repo-less keyless brain
  *      seeded with the synthetic household: a new gas bill, and milk bought.
- *   2. A fresh Codex session (GPT-6.2 Sol), with gbrain over MCP, answers "what's at risk at home this week?" through
+ *   2. A fresh Codex session (GPT-6.2 Sol), with tenxbrain over MCP, answers "what's at risk at home this week?" through
  *      household_due. Its list must be the overdue and at-risk part of the hand-computed ranking below, in order, each
  *      item cited by slug.
- *   3. The native baseline: the same two steps with gbrain disconnected, using each harness's own memory (an
+ *   3. The native baseline: the same two steps with tenxbrain disconnected, using each harness's own memory (an
  *      AGENTS.md notes file in the working directory, which Claude Code reads through CLAUDE.md and Codex reads as its
  *      project instructions). It is reported, not asserted: the log names the items it missed and added, and a model
  *      that gets every item right from its notes alone does not fail the check.
  *
- * Opt-in and paid: GBRAIN_TEST_LIVE_HOUSEHOLD=1 GBRAIN_TEST_KEEP_PROVIDER_KEYS=1 bun test <this file>, with the claude and
+ * Opt-in and paid: TENX_TEST_LIVE_HOUSEHOLD=1 TENX_TEST_KEEP_PROVIDER_KEYS=1 bun test <this file>, with the claude and
  * codex commands and their keys (ANTHROPIC_API_KEY; CODEX_API_KEY or OPENAI_API_KEY). An opted-in run that is missing any
  * of them, or whose claude is older than 2.1.280 (Opus 5.5 needs it), fails instead of skipping. Every home is a temp
  * dir (HOME, CLAUDE_CONFIG_DIR and CODEX_HOME), every name is invented.
@@ -24,24 +24,24 @@ import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import {
-  claudeHeadlessTurn, codexExecTurn, hasClaudeAuth, resolveClaudeBinary, resolveCodexBinary, resolveGbrainServerCommand, writeGbrainMcpConfig,
+  claudeHeadlessTurn, codexExecTurn, hasClaudeAuth, resolveClaudeBinary, resolveCodexBinary, resolvetenxbrainServerCommand, writetenxbrainMcpConfig,
 } from '../helpers/agent-harness.ts';
 import { householdDueIn, seedSyntheticHouseholdBrain } from '../../scripts/synthetic-household.ts';
 import { AS_OF, MARKS, RECORDS, TIMEZONE } from '../fixtures/synthetic-household/household.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..', '..');
-const CLAUDE_MODEL = process.env.GBRAIN_TEST_HOUSEHOLD_CLAUDE_MODEL || 'claude-opus-5-5';
-const CODEX_MODEL = process.env.GBRAIN_TEST_HOUSEHOLD_CODEX_MODEL || 'gpt-6.2-sol';
+const CLAUDE_MODEL = process.env.TENX_TEST_HOUSEHOLD_CLAUDE_MODEL || 'claude-opus-5-5';
+const CODEX_MODEL = process.env.TENX_TEST_HOUSEHOLD_CODEX_MODEL || 'gpt-6.2-sol';
 const CODEX_KEY = process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY || '';
 const CLAUDE_BIN = resolveClaudeBinary();
 const CODEX_BIN = resolveCodexBinary();
-const LIVE = process.env.GBRAIN_TEST_LIVE_HOUSEHOLD === '1';
+const LIVE = process.env.TENX_TEST_LIVE_HOUSEHOLD === '1';
 const MISSING = [
   !CLAUDE_BIN && 'the claude command', !CODEX_BIN && 'the codex command', !hasClaudeAuth() && 'ANTHROPIC_API_KEY',
   !CODEX_KEY && !existsSync(join(homedir(), '.codex', 'auth.json')) && 'CODEX_API_KEY or OPENAI_API_KEY',
 ].filter(Boolean);
 if (LIVE && MISSING.length) {
-  throw new Error(`GBRAIN_TEST_LIVE_HOUSEHOLD=1 but this run is missing ${MISSING.join(', ')}. Provider keys reach tests only with GBRAIN_TEST_KEEP_PROVIDER_KEYS=1.`);
+  throw new Error(`TENX_TEST_LIVE_HOUSEHOLD=1 but this run is missing ${MISSING.join(', ')}. Provider keys reach tests only with TENX_TEST_KEEP_PROVIDER_KEYS=1.`);
 }
 const READY = LIVE && !MISSING.length;
 
@@ -71,17 +71,17 @@ function gitDir(prefix: string): string {
   return dir;
 }
 
-/** A hermetic ~/.codex with only the model, the API-key login and (for the gbrain arm) the gbrain server. */
-function codexHome(prefix: string, gbrainHome?: string): string {
+/** A hermetic ~/.codex with only the model, the API-key login and (for the tenxbrain arm) the tenxbrain server. */
+function codexHome(prefix: string, tenxbrainHome?: string): string {
   const home = mkdtempSync(join(tmpdir(), prefix));
   const dir = join(home, '.codex');
   mkdirSync(dir, { recursive: true });
   for (const f of ['AGENTS.md', 'SOUL.md']) writeFileSync(join(dir, f), '<!-- hermetic test placeholder -->\n');
   const lines = [`model = ${JSON.stringify(CODEX_MODEL)}`];
-  if (gbrainHome) {
-    const server = resolveGbrainServerCommand(REPO_ROOT, ['--surface', 'full']);
-    lines.push('', '[mcp_servers.gbrain]', `command = ${JSON.stringify(server.command)}`, `args = ${JSON.stringify(server.args)}`,
-      'startup_timeout_sec = 60', `env = { GBRAIN_HOME = ${JSON.stringify(gbrainHome)}, GBRAIN_SOURCE = "default" }`);
+  if (tenxbrainHome) {
+    const server = resolvetenxbrainServerCommand(REPO_ROOT, ['--surface', 'full']);
+    lines.push('', '[mcp_servers.tenxbrain]', `command = ${JSON.stringify(server.command)}`, `args = ${JSON.stringify(server.args)}`,
+      'startup_timeout_sec = 60', `env = { TENX_HOME = ${JSON.stringify(tenxbrainHome)}, TENX_SOURCE = "default" }`);
   }
   writeFileSync(join(dir, 'config.toml'), lines.join('\n') + '\n');
   return home;
@@ -123,7 +123,7 @@ function householdNotes(): string {
 describe.skipIf(!READY)('household outcome across Claude Code and Codex (W1a, live)', () => {
   const temps: string[] = [];
   const temp = (dir: string) => (temps.push(dir), dir);
-  let gbrainHome = '';
+  let tenxbrainHome = '';
 
   beforeAll(async () => {
     const version = spawnSync(CLAUDE_BIN!, ['--version'], { encoding: 'utf8' }).stdout ?? '';
@@ -131,21 +131,21 @@ describe.skipIf(!READY)('household outcome across Claude Code and Codex (W1a, li
     if (CLAUDE_MODEL === 'claude-opus-5-5' && (major * 1e6 + minor * 1e3 + patch) < 2_001_280) {
       throw new Error(`Claude Code ${version.trim() || '(unknown)'} cannot run ${CLAUDE_MODEL}; install 2.1.280 or newer.`);
     }
-    gbrainHome = temp(mkdtempSync(join(tmpdir(), 'gb-w1a-brain-')));
-    await seedSyntheticHouseholdBrain(gbrainHome);
+    tenxbrainHome = temp(mkdtempSync(join(tmpdir(), 'gb-w1a-brain-')));
+    await seedSyntheticHouseholdBrain(tenxbrainHome);
   }, 300_000);
 
   afterAll(() => {
     for (const dir of temps) rmSync(dir, { recursive: true, force: true });
   });
 
-  test('with gbrain: Claude Code records the updates and a fresh Codex session gives the hand-computed ranking, cited', async () => {
-    const before = await householdDueIn(gbrainHome, { as_of: AS_OF });
+  test('with tenxbrain: Claude Code records the updates and a fresh Codex session gives the hand-computed ranking, cited', async () => {
+    const before = await householdDueIn(tenxbrainHome, { as_of: AS_OF });
     const cwd = temp(gitDir('gb-w1a-claude-'));
     const home = temp(mkdtempSync(join(tmpdir(), 'gb-w1a-claude-home-')));
     const mcpConfigPath = join(home, 'mcp.json');
-    writeGbrainMcpConfig({ path: mcpConfigPath, server: resolveGbrainServerCommand(REPO_ROOT, ['--surface', 'full']), gbrainHome, sourceId: 'default' });
-    const record = `${TODAY} Record two household updates with the gbrain household tools (household_add and household_mark), not in files: ` +
+    writetenxbrainMcpConfig({ path: mcpConfigPath, server: resolvetenxbrainServerCommand(REPO_ROOT, ['--surface', 'full']), tenxbrainHome, sourceId: 'default' });
+    const record = `${TODAY} Record two household updates with the tenxbrain household tools (household_add and household_mark), not in files: ` +
       `1) a new bill titled "${GAS_BILL.title}", due ${GAS_BILL.due}, amount ${GAS_BILL.amount} ${GAS_BILL.currency}. ` +
       `2) Milk was bought on ${MILK_BOUGHT}: find the Milk record with household_due (as_of "${AS_OF}", include "all") and mark it bought on ${MILK_BOUGHT}. ` +
       'Reply "done" once both are recorded.';
@@ -153,7 +153,7 @@ describe.skipIf(!READY)('household outcome across Claude Code and Codex (W1a, li
     let evidence = '';
     for (let attempt = 1; attempt <= 2 && after === before; attempt++) {
       const turn = await claudeHeadlessTurn({ prompt: record, cwd, home, claudeConfigDir: join(home, '.claude'), mcpConfigPath, model: CLAUDE_MODEL, timeoutMs: 300_000 });
-      const now = await householdDueIn(gbrainHome, { as_of: AS_OF });
+      const now = await householdDueIn(tenxbrainHome, { as_of: AS_OF });
       evidence = `[step 1 claude attempt ${attempt}] model=${CLAUDE_MODEL} exit=${turn.exitCode} timedOut=${turn.timedOut} tools=${JSON.stringify(turn.toolCalls)}\n${turn.finalText.slice(0, 600)}`;
       console.log(evidence);
       if (JSON.stringify(now) !== JSON.stringify(before)) after = now;
@@ -165,16 +165,16 @@ describe.skipIf(!READY)('household outcome across Claude Code and Codex (W1a, li
     const slugs = after.items.slice(0, AT_RISK.length).map((i: any) => i.slug as string);
 
     const codexCwd = temp(gitDir('gb-w1a-codex-'));
-    const chome = temp(codexHome('gb-w1a-codex-home-', gbrainHome));
-    const ask = `${TODAY} ${QUESTION} Answer only from the gbrain household_due tool, called with as_of "${AS_OF}". ` +
+    const chome = temp(codexHome('gb-w1a-codex-home-', tenxbrainHome));
+    const ask = `${TODAY} ${QUESTION} Answer only from the tenxbrain household_due tool, called with as_of "${AS_OF}". ` +
       'List every item it returns as overdue or at risk, in the order it returns them, one per line exactly as "<n>. <title> — <slug>", and nothing else.';
     let passed = false;
     for (let attempt = 1; attempt <= 2 && !passed; attempt++) {
       const turn = await codexExecTurn({ prompt: ask, cwd: codexCwd, home: chome, timeoutMs: 300_000, extraEnv: codexEnv(chome), waitForMcpStartup: true,
-        mcpToolApprovals: [{ server: 'gbrain', tools: ['household_due', 'whoami'] }] });
+        mcpToolApprovals: [{ server: 'tenxbrain', tools: ['household_due', 'whoami'] }] });
       const raw = turn.rawLines.join('\n');
-      const called = /"type"\s*:\s*"mcp_tool_call"[^\n]*"server"\s*:\s*"gbrain"[^\n]*"tool"\s*:\s*"household_due"/.test(raw)
-        || turn.mcpToolCalls.some(c => c.server === 'gbrain' && c.tool === 'household_due');
+      const called = /"type"\s*:\s*"mcp_tool_call"[^\n]*"server"\s*:\s*"tenxbrain"[^\n]*"tool"\s*:\s*"household_due"/.test(raw)
+        || turn.mcpToolCalls.some(c => c.server === 'tenxbrain' && c.tool === 'household_due');
       const lines = listed(turn.finalText);
       const titles = lines.map(l => l.title);
       const cited = lines.map(l => l.slug);
@@ -185,7 +185,7 @@ describe.skipIf(!READY)('household outcome across Claude Code and Codex (W1a, li
     expect(passed, evidence).toBe(true);
   }, 1_500_000);
 
-  test('native baseline: the same two steps with gbrain disconnected, reported against the ranking', async () => {
+  test('native baseline: the same two steps with tenxbrain disconnected, reported against the ranking', async () => {
     const cwd = temp(gitDir('gb-w1a-native-'));
     writeFileSync(join(cwd, 'AGENTS.md'), householdNotes());
     writeFileSync(join(cwd, 'CLAUDE.md'), '@AGENTS.md\n');

@@ -121,7 +121,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7130: an absent fi
     commit(root, 'remove two more');
     await performManagedSync(engine, OPTS);
     expect((await liveSlugs(engine)).length).toBe(20);
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, async () => { await performManagedSync(engine, OPTS); });
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, async () => { await performManagedSync(engine, OPTS); });
     expect((await liveSlugs(engine)).length).toBe(18);
   }, { databaseUrl, setup: setupNotes(names) }), 240_000);
 
@@ -161,7 +161,7 @@ describe('#7130: origin evidence', () => {
   test('committed, never committed and ignored paths; a read that fails answers unknown (the classifier holds it)', async () => {
     const { mkdtempSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-7130-evidence-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-7130-evidence-'));
     try {
       git(root, 'init', '-q'); mkdirSync(join(root, 'notes'));
       writeFileSync(join(root, '.gitignore'), 'scratch/\n'); writeFileSync(join(root, 'notes/gone "quoted" é.md'), 'x');

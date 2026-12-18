@@ -23,7 +23,7 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { segmentedPageRow } from '../helpers/segmented-page-checks.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-credential-segments-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-credential-segments-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
@@ -41,7 +41,7 @@ function filler(tag: string, bytes: number): string {
 }
 const BODY = `---\ntitle: Runbook\ntype: note\n---\n\n# Runbook\n\n${filler('Before', 700_000)}## Old deploy key\n\n${KEY}\n\n${filler('After', 700_000)}`;
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
   for (const engine of engines) await engine.setConfig('pages.segmented_storage', 'on');
@@ -49,7 +49,7 @@ beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
 afterAll(async () => { for (const engine of engines) await engine.disconnect(); await closePostgres?.(); rmSync(home, { recursive: true, force: true }); });
 
 describe('credential re-seal of segmented pages', () => {
-  test('a segmented page holding a private key is counted pending and re-sealed from its segments', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a segmented page holding a private key is counted pending and re-sealed from its segments', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await importFromContent(engine, 'notes/runbook', BODY, { noEmbed: true, sourceId: 'default' });
       const page = await segmentedPageRow(engine, 'notes/runbook');

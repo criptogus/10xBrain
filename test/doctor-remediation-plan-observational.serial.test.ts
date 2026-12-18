@@ -1,5 +1,5 @@
 /**
- * ENG-6: `gbrain doctor --remediation-plan` is observational. On a brain whose
+ * ENG-6: `tenxbrain doctor --remediation-plan` is observational. On a brain whose
  * schema is behind, it connects probe-only, leaves the schema version
  * unchanged, and reports the pending migrations as a `migrations_pending`
  * safety notice whose fix applies them (the remediate consent path already
@@ -17,7 +17,7 @@ import { gb, oneDocument } from './helpers/agent-journey.ts';
 
 async function withBrain<T>(home: string, fn: (engine: PGLiteEngine) => Promise<T>): Promise<T> {
   const engine = new PGLiteEngine();
-  await engine.connect({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+  await engine.connect({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
   try { return await fn(engine); } finally { await engine.disconnect(); }
 }
 
@@ -25,7 +25,7 @@ describe('doctor --remediation-plan on a pending-migration brain', () => {
   let home = '';
   const pending = String(LATEST_VERSION - 1);
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-plan-observational-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-plan-observational-'));
     expect((await gb(home, ['init', '--pglite', '--no-embedding', '--json'], { timeoutMs: 120_000 })).exitCode).toBe(0);
     await withBrain(home, engine => engine.setConfig('version', pending));
   }, 150_000);
@@ -40,7 +40,7 @@ describe('doctor --remediation-plan on a pending-migration brain', () => {
     expect(notice).toBeTruthy();
     expect(notice.kind).toBe('safety');
     expect(notice.why).toContain(`v${pending}`);
-    expect(notice.fix.argv).toEqual(['gbrain', 'apply-migrations', '--yes']);
+    expect(notice.fix.argv).toEqual(['tenxbrain', 'apply-migrations', '--yes']);
     expect(notice.fix.next).toBe('run');
     await withBrain(home, async engine => {
       expect(await engine.getConfig('version')).toBe(pending);
@@ -52,7 +52,7 @@ describe('doctor --remediation-plan on a pending-migration brain', () => {
     const r = await gb(home, ['doctor', '--remediation-plan']);
     expect(r.exitCode, r.stderr.slice(-2000)).toBe(0);
     expect(r.stdout).toContain('Schema migrations pending');
-    expect(r.stdout).toContain('apply: gbrain apply-migrations --yes');
+    expect(r.stdout).toContain('apply: tenxbrain apply-migrations --yes');
     await withBrain(home, async engine => expect(await engine.getConfig('version')).toBe(pending));
   }, 150_000);
 

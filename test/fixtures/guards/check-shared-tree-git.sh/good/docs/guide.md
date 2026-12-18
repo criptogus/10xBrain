@@ -1,3 +1,3 @@
 # Guide
 
-Publish with `gbrain git commit-push --push-only`.
+Publish with `10xbrain git commit-push --push-only`.

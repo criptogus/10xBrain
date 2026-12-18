@@ -6,12 +6,12 @@
  *   object, transport), in-memory config only. The one file read it allows is
  *   a memoized `peekLock()` for `lock_owner` (none when this process holds the
  *   lock itself). Used by MCP initialize, whoami and write receipts. On the
- *   CLI transport `harness_wiring` additionally resolves the absolute gbrain
+ *   CLI transport `harness_wiring` additionally resolves the absolute tenxbrain
  *   binary once per process (a PATH lookup); stdio and http never do.
  * - probed tier (`probedReadiness`): worker, backup (per asset), migrations,
  *   sync applicability; 60 s cache, single-flight, 2 s per-probe bound,
  *   stale-while-revalidate; never `getStats`/`getHealth`. Used by doctor and
- *   `gbrain://capabilities`.
+ *   `tenxbrain://capabilities`.
  *
  * Consumer rule: never coach on `disabled_by_choice` (e.g. `init
  * --no-embedding`). Those entries still carry the enable command as `fix` so
@@ -23,10 +23,10 @@
  * everything else becomes a two-step plan whose first step (actor `user`)
  * stops the owning serve named by `lock_owner`.
  */
-import type { GBrainConfig } from './config.ts';
+import type { TenxBrainConfig } from './config.ts';
 import type { McpSurface } from '../mcp/surface.ts';
 import { registrationAdvertise, registrationProfile, stdioServeArgv } from './mcp-registration.ts';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import { hookLauncherPath } from './setup/hook-launcher.ts';
 import { localSetupRecords } from './setup/local-receipts.ts';
 import { setupRerunArgv } from './setup/launcher-lanes.ts';
@@ -46,7 +46,7 @@ import { DEFAULT_EMBEDDING_DIMENSIONS, NEW_INSTALL_DEFAULT_EMBEDDING_MODEL } fro
 import { getCliOptions, parseGlobalFlags } from './cli-options.ts';
 import { validateMountId } from './brain-registry.ts';
 import { agentProcessMarker } from './interaction.ts';
-import { resolveGbrainBin } from './gbrain-bin.ts';
+import { resolvetenxbrainBin } from './tenxbrain-bin.ts';
 import { resolveWritebackConfigFromFile } from './facts/writeback-config.ts';
 import { requireLegacyPart5Sql } from './legacy-part5-surface.ts';
 import { isEngineCapabilityRefusal } from './engine-capability-refusal.ts';
@@ -111,14 +111,14 @@ export const HARNESS_WIRING_REASONS = [
   'no_harness_detected', 'binary_unresolved', 'remote_transport', 'serve_status_only',
 ] as const;
 
-const VERIFY = (check: string) => ({ argv: ['gbrain', 'doctor', '--only', check, '--json'] });
+const VERIFY = (check: string) => ({ argv: ['tenxbrain', 'doctor', '--only', check, '--json'] });
 const ENABLEMENT_DOCS = 'docs/guides/search-modes.md';
 
 // ── brain axis (in-memory only) ────────────────────────────────────────────
 
-/** `--brain` flag, then GBRAIN_BRAIN_ID; the `.gbrain-mount` dotfile walk is not read on the config plane. */
+/** `--brain` flag, then TENX_BRAIN_ID; the `.tenxbrain-mount` dotfile walk is not read on the config plane. */
 function brainIdInMemory(): string {
-  const raw = getCliOptions().brain ?? process.env.GBRAIN_BRAIN_ID ?? 'host';
+  const raw = getCliOptions().brain ?? process.env.TENX_BRAIN_ID ?? 'host';
   if (!raw || raw === 'host') return 'host';
   try { return validateMountId(raw, '--brain value'); } catch { return 'host'; }
 }
@@ -162,7 +162,7 @@ function providerLabel(recipe: Recipe): string {
   return recipe.name ?? recipe.id;
 }
 
-/** Provider keys `gbrain config set` stores on the file plane (src/commands/config.ts FILE_PLANE_API_KEYS). */
+/** Provider keys `tenxbrain config set` stores on the file plane (src/commands/config.ts FILE_PLANE_API_KEYS). */
 const FILE_PLANE_KEY_ENVS: ReadonlySet<string> = new Set([
   'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY', 'VOYAGE_API_KEY', 'DASHSCOPE_API_KEY',
   'DEEPSEEK_API_KEY', 'LITELLM_API_KEY', 'TOGETHER_API_KEY', 'GOOGLE_API_KEY', 'AZURE_OPENAI_API_KEY',
@@ -170,8 +170,8 @@ const FILE_PLANE_KEY_ENVS: ReadonlySet<string> = new Set([
 
 function keyHow(name: string): string {
   return FILE_PLANE_KEY_ENVS.has(name)
-    ? `store it with \`gbrain config set ${name.toLowerCase()} <key>\` (every gbrain process reads it), or export ${name} in the environment of every gbrain process`
-    : `export ${name}=<key> in the environment of every gbrain process, including the one your agent harness starts`;
+    ? `store it with \`tenxbrain config set ${name.toLowerCase()} <key>\` (every tenxbrain process reads it), or export ${name} in the environment of every tenxbrain process`
+    : `export ${name}=<key> in the environment of every tenxbrain process, including the one your agent harness starts`;
 }
 
 function keyInput(recipe: Recipe): ActionInput[] {
@@ -182,25 +182,25 @@ function keyInput(recipe: Recipe): ActionInput[] {
 }
 
 /** The datastore the enable command must target, resolved before any argv is built. */
-export function enableArgv(cfg: GBrainConfig, model: string, width: number): string[] {
+export function enableArgv(cfg: TenxBrainConfig, model: string, width: number): string[] {
   const brainId = brainIdInMemory();
   if (brainId !== 'host') {
-    return ['gbrain', 'embeddings', 'enable', '--brain', brainId, '--embedding-model', model, '--embedding-dimensions', String(width)];
+    return ['tenxbrain', 'embeddings', 'enable', '--brain', brainId, '--embedding-model', model, '--embedding-dimensions', String(width)];
   }
-  const base = ['gbrain', 'init', '--force', '--embedding-model', model, '--embedding-dimensions', String(width)];
+  const base = ['tenxbrain', 'init', '--force', '--embedding-model', model, '--embedding-dimensions', String(width)];
   if (cfg.engine === 'postgres') return base;
-  return [...base, '--path', cfg.database_path ?? gbrainPath('brain.pglite')];
+  return [...base, '--path', cfg.database_path ?? tenxbrainPath('brain.pglite')];
 }
 
-function datastoreLabel(cfg: GBrainConfig): string {
+function datastoreLabel(cfg: TenxBrainConfig): string {
   const brainId = brainIdInMemory();
   if (brainId !== 'host') return `mounted brain '${brainId}' (the embedding model is set host-wide, so the host brain uses it too)`;
-  return cfg.engine === 'postgres' ? 'this Postgres brain' : `the PGLite brain at ${cfg.database_path ?? gbrainPath('brain.pglite')}`;
+  return cfg.engine === 'postgres' ? 'this Postgres brain' : `the PGLite brain at ${cfg.database_path ?? tenxbrainPath('brain.pglite')}`;
 }
 
-const KEPT = 'Pages, facts and keyword search are kept; existing chunks and facts are queued for vectors, which `gbrain embed --stale` (or the next maintenance cycle) fills.';
+const KEPT = 'Pages, facts and keyword search are kept; existing chunks and facts are queued for vectors, which `tenxbrain embed --stale` (or the next maintenance cycle) fills.';
 
-function readyEnablement(cfg: GBrainConfig, choice: EmbeddingChoice, width: number): Action {
+function readyEnablement(cfg: TenxBrainConfig, choice: EmbeddingChoice, width: number): Action {
   const model = `${choice.recipe.id}:${choice.model}`;
   const label = providerLabel(choice.recipe);
   return {
@@ -215,7 +215,7 @@ function readyEnablement(cfg: GBrainConfig, choice: EmbeddingChoice, width: numb
   };
 }
 
-function keyNeededEnablement(cfg: GBrainConfig, choice: EmbeddingChoice, width: number, note: string): Action {
+function keyNeededEnablement(cfg: TenxBrainConfig, choice: EmbeddingChoice, width: number, note: string): Action {
   const model = `${choice.recipe.id}:${choice.model}`;
   const label = providerLabel(choice.recipe);
   return {
@@ -232,7 +232,7 @@ function keyNeededEnablement(cfg: GBrainConfig, choice: EmbeddingChoice, width: 
 }
 
 /** `cfg.embedding_model` as an explicit preference, when it names a known embedding model that fits `width`. */
-function preferredChoice(cfg: GBrainConfig, width: number): EmbeddingChoice | null {
+function preferredChoice(cfg: TenxBrainConfig, width: number): EmbeddingChoice | null {
   const model = cfg.embedding_model?.trim();
   if (!model?.includes(':')) return null;
   const recipe = RECIPES.get(model.slice(0, model.indexOf(':')));
@@ -243,14 +243,14 @@ function preferredChoice(cfg: GBrainConfig, width: number): EmbeddingChoice | nu
 
 /**
  * The one "turn on embeddings" fix. Resolves the configured datastore (PGLite
- * path, Postgres, or a mounted brain via `--brain`/GBRAIN_BRAIN_ID) and the
+ * path, Postgres, or a mounted brain via `--brain`/TENX_BRAIN_ID) and the
  * brain's vector width (`embedding_dimensions`, default 1024), then picks a
  * model: `cfg.embedding_model` when set and it fits, else a keyed provider
  * that can produce that width. No key → the fix asks the user for one. A
  * width no keyed provider can produce → the fix names a provider that can
  * (or the migration preview when none can); nothing is rebuilt.
  */
-export function embeddingEnablement(cfg: GBrainConfig): Action {
+export function embeddingEnablement(cfg: TenxBrainConfig): Action {
   const env = mergedProviderEnv(cfg);
   const width = cfg.embedding_dimensions ?? DEFAULT_EMBEDDING_DIMENSIONS;
   const preferred = preferredChoice(cfg, width);
@@ -264,10 +264,10 @@ export function embeddingEnablement(cfg: GBrainConfig): Action {
   const ask = firstChoice(recipes, width);
   if (!ask) {
     return {
-      argv: ['gbrain', 'migrate', 'embeddings', '--status', '--json'],
+      argv: ['tenxbrain', 'migrate', 'embeddings', '--status', '--json'],
       consent: [],
       actor: 'agent',
-      why: `This brain's vector column is ${width}-dimensional and no keyed embedding provider produces ${width}d vectors. Changing the width is a re-embed through \`gbrain migrate embeddings --to <provider:model> --dim <N> --dry-run\` (preview first; pages and facts are kept). Read the status, then ask the user which provider to use.`,
+      why: `This brain's vector column is ${width}-dimensional and no keyed embedding provider produces ${width}d vectors. Changing the width is a re-embed through \`tenxbrain migrate embeddings --to <provider:model> --dim <N> --dry-run\` (preview first; pages and facts are kept). Read the status, then ask the user which provider to use.`,
       verify: VERIFY('embeddings'),
       docs: 'docs/guides/embedding-migration.md',
       requires_exclusive: false,
@@ -279,7 +279,7 @@ export function embeddingEnablement(cfg: GBrainConfig): Action {
   return keyNeededEnablement(cfg, ask, width, note);
 }
 
-function embeddingsEntry(cfg: GBrainConfig): ReadinessEntry {
+function embeddingsEntry(cfg: TenxBrainConfig): ReadinessEntry {
   const base = { capability: 'embeddings' as const, tier: 'config' as const, http_visible: true };
   if (cfg.remote_mcp) return { ...base, state: 'not_applicable', reason: 'remote_brain', why: 'Embeddings are configured on the remote brain host this thin client talks to.' };
   if (cfg.embedding_disabled) {
@@ -302,7 +302,7 @@ function embeddingsEntry(cfg: GBrainConfig): ReadinessEntry {
     why: `Embeddings are configured for ${model} but ${keys.join(', ')} is not set, so new content gets no vectors and search falls back to keyword-only.`,
     fix: {
       consent: ['credentials'], actor: 'user', requires_exclusive: false,
-      why: `Provide ${keys.join(', ')}: ${keys.map(keyHow).join('; ')}. Queued chunks then embed on the next \`gbrain embed --stale\`.`,
+      why: `Provide ${keys.join(', ')}: ${keys.map(keyHow).join('; ')}. Queued chunks then embed on the next \`tenxbrain embed --stale\`.`,
       user_message: `Semantic search is configured for ${providerLabel(recipe)} but its API key is missing. Can you add it?`,
       inputs: keyInput(recipe), verify: VERIFY('embeddings'),
     },
@@ -311,7 +311,7 @@ function embeddingsEntry(cfg: GBrainConfig): ReadinessEntry {
 
 // ── chat, writeback, tool surface ──────────────────────────────────────────
 
-function chatEntry(cfg: GBrainConfig): ReadinessEntry {
+function chatEntry(cfg: TenxBrainConfig): ReadinessEntry {
   const base = { capability: 'chat_llm' as const, tier: 'config' as const, http_visible: true };
   if (cfg.remote_mcp) return { ...base, state: 'not_applicable', reason: 'remote_brain', why: 'Chat models run on the remote brain host.' };
   const caps = detectCapabilities({ config: cfg });
@@ -320,42 +320,42 @@ function chatEntry(cfg: GBrainConfig): ReadinessEntry {
     ...base, state: 'missing', reason: 'not_configured',
     why: 'No chat model key is configured: memory comes from agent-authored facts and explicit writes; automatic extraction, enrichment and synthesis are off.',
     fix: {
-      argv: ['gbrain', 'providers', 'list'], consent: ['credentials', 'paid'], actor: 'user', requires_exclusive: false,
-      why: 'Adding one chat provider key (for example ANTHROPIC_API_KEY or OPENAI_API_KEY) turns on automatic extraction; `gbrain providers list` shows which keys each provider needs.',
+      argv: ['tenxbrain', 'providers', 'list'], consent: ['credentials', 'paid'], actor: 'user', requires_exclusive: false,
+      why: 'Adding one chat provider key (for example ANTHROPIC_API_KEY or OPENAI_API_KEY) turns on automatic extraction; `tenxbrain providers list` shows which keys each provider needs.',
       user_message: 'Automatic fact extraction needs a chat model API key (Anthropic or OpenAI, for example). Want to add one? It costs a little per page processed.',
       verify: VERIFY('facts_extraction_health'),
     },
   };
 }
 
-function writebackEntry(cfg: GBrainConfig): ReadinessEntry {
+function writebackEntry(cfg: TenxBrainConfig): ReadinessEntry {
   const base = { capability: 'writeback' as const, tier: 'config' as const, http_visible: false };
   if (cfg.remote_mcp) return { ...base, state: 'not_applicable', reason: 'remote_brain', why: 'Ambient writeback is configured on the remote brain host.' };
   const wb = resolveWritebackConfigFromFile(cfg);
   if (wb.enabled) return { ...base, state: 'ok', reason: 'enabled', why: `Ambient memory writeback is on (${wb.mode}).` };
   const enable: Action = {
-    argv: ['gbrain', 'config', 'set', 'memory.auto_writeback', 'salient'], consent: [], actor: 'user', requires_exclusive: false,
+    argv: ['tenxbrain', 'config', 'set', 'memory.auto_writeback', 'salient'], consent: [], actor: 'user', requires_exclusive: false,
     why: 'Ambient writeback lets the agent save salient facts without being asked; it is opt-in, so the user decides.',
     user_message: 'Should I save important facts from our conversations automatically (ambient writeback, "salient" mode)? You can turn it off any time.',
-    verify: { argv: ['gbrain', 'config', 'get', 'memory.auto_writeback'] }, docs: 'docs/guides/ambient-writeback.md',
+    verify: { argv: ['tenxbrain', 'config', 'get', 'memory.auto_writeback'] }, docs: 'docs/guides/ambient-writeback.md',
   };
   if (!wb.mode_valid) return { ...base, state: 'degraded', reason: 'invalid_mode', why: `memory.auto_writeback is set to an unrecognized value, so writeback is off.`, fix: enable };
   if (wb.raw_mode === 'off') return { ...base, state: 'disabled_by_choice', reason: 'off_by_choice', why: 'Ambient memory writeback is turned off by choice.', fix: enable };
   return { ...base, state: 'missing', reason: 'not_configured', why: 'Ambient memory writeback has not been chosen; facts are saved only when asked.', fix: enable };
 }
 
-function toolSurfaceEntry(cfg: GBrainConfig): ReadinessEntry {
+function toolSurfaceEntry(cfg: TenxBrainConfig): ReadinessEntry {
   const base = { capability: 'tool_surface' as const, tier: 'config' as const, http_visible: true, state: 'ok' as const };
   if (cfg.remote_mcp) return { ...base, state: 'not_applicable', reason: 'remote_brain', why: 'The tool surface is set by the remote brain host.' };
   const surface = cfg.mcp_surface ?? 'full';
-  const why = surface === 'full' ? 'gbrain serve exposes every operation by default.'
-    : surface === 'starter' ? 'gbrain serve defaults to the starter surface (the daily-driver tool set); `--surface full` exposes everything.'
-      : surface === 'core' ? 'gbrain serve defaults to the core surface (the essential memory tool set, under 5K tokens); `--surface full` exposes everything.'
-        : 'gbrain serve defaults to the seven memory verbs; `--surface full` exposes everything.';
+  const why = surface === 'full' ? 'tenxbrain serve exposes every operation by default.'
+    : surface === 'starter' ? 'tenxbrain serve defaults to the starter surface (the daily-driver tool set); `--surface full` exposes everything.'
+      : surface === 'core' ? 'tenxbrain serve defaults to the core surface (the essential memory tool set, under 5K tokens); `--surface full` exposes everything.'
+        : 'tenxbrain serve defaults to the seven memory verbs; `--surface full` exposes everything.';
   return { ...base, reason: `surface_${surface}`, why };
 }
 
-function syncConfigEntry(cfg: GBrainConfig): ReadinessEntry | null {
+function syncConfigEntry(cfg: TenxBrainConfig): ReadinessEntry | null {
   if (!cfg.remote_mcp) return null;
   return { capability: 'sync', tier: 'config', http_visible: false, state: 'not_applicable', reason: 'remote_brain', why: 'Sync runs on the remote brain host.' };
 }
@@ -374,9 +374,9 @@ function isServeProcess(): boolean {
   return parseGlobalFlags(process.argv.slice(2)).rest[0] === 'serve';
 }
 
-function lockOwnerFor(cfg: GBrainConfig): LockOwner | null {
+function lockOwnerFor(cfg: TenxBrainConfig): LockOwner | null {
   if (cfg.engine !== 'pglite' || cfg.remote_mcp || cfg.database_url) return null;
-  const dataDir = cfg.database_path ?? gbrainPath('brain.pglite');
+  const dataDir = cfg.database_path ?? tenxbrainPath('brain.pglite');
   const self = heldLockFor(dataDir);
   if (self) {
     if (!isServeProcess()) return null;
@@ -394,15 +394,15 @@ function lockOwnerFor(cfg: GBrainConfig): LockOwner | null {
 export type ReadinessHarness = 'claude-code' | 'codex' | 'opencode';
 export interface HarnessWiringInput {
   transport: Transport;
-  /** The surface the registration pins; default the harness's registrationProfile (`gbrain init --surface` overrides). */
+  /** The surface the registration pins; default the harness's registrationProfile (`tenxbrain init --surface` overrides). */
   surface?: McpSurface;
   /** The config whose `mcp.default_surface_<harness>` knob registrationProfile reads; absent = the shipped defaults. */
-  config?: GBrainConfig | null;
+  config?: TenxBrainConfig | null;
   /** Harnesses detected on this machine (config plane: from process-scoped agent markers). */
   harnesses: readonly ReadinessHarness[];
   lockOwner: LockOwner | null;
-  /** Absolute gbrain binary; null when it cannot be resolved (never registered bare). */
-  gbrainBin: string | null;
+  /** Absolute tenxbrain binary; null when it cannot be resolved (never registered bare). */
+  tenxbrainBin: string | null;
   /** A live status-only `serve --http` on this machine (its marker), when there is one. */
   httpStatusServer?: HttpStatusMarker | null;
 }
@@ -422,32 +422,32 @@ const SURFACE_GLOSS: Record<McpSurface, string> = {
   full: 'every operation',
 };
 
-function stdioRegistration(h: ReadinessHarness, bin: string, chosen?: McpSurface, config?: GBrainConfig | null): Action {
+function stdioRegistration(h: ReadinessHarness, bin: string, chosen?: McpSurface, config?: TenxBrainConfig | null): Action {
   const profile = registrationProfile(h, config);
   const surface = chosen ?? profile.surface;
   const advertise = registrationAdvertise({ userChoseSurface: chosen !== undefined, profile });
   // A setup install's hooks decision lives in its receipt, so a --no-hooks rerun would turn its hooks off: rerun with what it recorded.
-  const record = h === 'opencode' ? undefined : localSetupRecords().find((r) => r.harness === h && r.name === 'gbrain' && r.status === 'installed' && r.scope !== 'project');
+  const record = h === 'opencode' ? undefined : localSetupRecords().find((r) => r.harness === h && r.name === 'tenxbrain' && r.status === 'installed' && r.scope !== 'project');
   const receipt = record && (() => { try { return (h === 'claude-code' ? readSetupReceipt(record.path) : readCodexSetupReceipt(record.path)).setup; } catch { return null; } })();
   if (receipt && h !== 'opencode') {
     const rerun = setupRerunArgv(h, receipt);
-    const why = `gbrain setup already registered gbrain for ${HARNESS_LABEL[h]}; rerunning it with the hooks, source and binary it recorded rewrites the entry in ${HARNESS_DESTINATION[h]}.`;
-    // gbrain setup codex rewrites the shared hooks.json and recomputes its trust, so only the user runs it.
+    const why = `tenxbrain setup already registered tenxbrain for ${HARNESS_LABEL[h]}; rerunning it with the hooks, source and binary it recorded rewrites the entry in ${HARNESS_DESTINATION[h]}.`;
+    // tenxbrain setup codex rewrites the shared hooks.json and recomputes its trust, so only the user runs it.
     if (h === 'codex') return { consent: [], actor: 'user', requires_exclusive: false, why, verify: VERIFY('harness_wiring'), docs: MEMORY_VERBS_INSTALL,
-      user_message: `gbrain setup codex rewrites the Codex hooks.json and its trust entries, so run it yourself: ${rerun.join(' ')}` };
+      user_message: `tenxbrain setup codex rewrites the Codex hooks.json and its trust entries, so run it yourself: ${rerun.join(' ')}` };
     return { argv: rerun, consent: ['persistent_install'], actor: 'agent', requires_exclusive: false, why, verify: VERIFY('harness_wiring'), docs: MEMORY_VERBS_INSTALL,
-      user_message: `I'd like to rerun gbrain setup for ${HARNESS_LABEL[h]} with the decisions it recorded, which rewrites its MCP entry in ${HARNESS_DESTINATION[h]}. OK?` };
+      user_message: `I'd like to rerun tenxbrain setup for ${HARNESS_LABEL[h]} with the decisions it recorded, which rewrites its MCP entry in ${HARNESS_DESTINATION[h]}. OK?` };
   }
-  // Each harness starts a user-scope stdio server in the session's directory, so its writer registers serve behind gbrain's launcher (#8426, #8435).
+  // Each harness starts a user-scope stdio server in the session's directory, so its writer registers serve behind tenxbrain's launcher (#8426, #8435).
   const serve = [hookLauncherPath(), ...stdioServeArgv(bin, surface, advertise)];
-  const argv = h === 'opencode' ? ['gbrain', 'bootstrap', 'hooks', '--harness', 'opencode', '--no-hooks', ...(chosen ? ['--surface', chosen] : [])]
-    : ['gbrain', 'setup', h, '--no-hooks', '--gbrain-bin', bin, ...(chosen ? ['--surface', chosen] : [])];
+  const argv = h === 'opencode' ? ['tenxbrain', 'bootstrap', 'hooks', '--harness', 'opencode', '--no-hooks', ...(chosen ? ['--surface', chosen] : [])]
+    : ['tenxbrain', 'setup', h, '--no-hooks', '--tenxbrain-bin', bin, ...(chosen ? ['--surface', chosen] : [])];
   const hooks = h === 'opencode' ? ' No lifecycle hooks are installed (--no-hooks); it must run inside an initialized agent workspace.'
-    : ' It also writes gbrain\'s brain-first instruction block, and records hooks as off (--no-hooks), so gbrain\'s per-turn hooks (setup\'s and the plugin\'s) stay off until setup runs again without it. No tool pre-approvals or tokens are added.';
+    : ' It also writes tenxbrain\'s brain-first instruction block, and records hooks as off (--no-hooks), so tenxbrain\'s per-turn hooks (setup\'s and the plugin\'s) stay off until setup runs again without it. No tool pre-approvals or tokens are added.';
   return {
     argv, consent: ['persistent_install'], actor: 'agent', requires_exclusive: false,
-    why: `Registers gbrain as a stdio MCP server (${serve.join(' ')}, ${advertise ? `listing ${SURFACE_GLOSS[advertise]} and request_tools; ${SURFACE_GLOSS[surface]} stays callable` : SURFACE_GLOSS[surface]}) in ${HARNESS_DESTINATION[h]}, so new ${HARNESS_LABEL[h]} sessions get memory tools.${hooks}`,
-    user_message: `I'd like to add gbrain's memory tools to ${HARNESS_LABEL[h]} by writing one MCP server entry to ${HARNESS_DESTINATION[h]}. OK?`,
+    why: `Registers tenxbrain as a stdio MCP server (${serve.join(' ')}, ${advertise ? `listing ${SURFACE_GLOSS[advertise]} and request_tools; ${SURFACE_GLOSS[surface]} stays callable` : SURFACE_GLOSS[surface]}) in ${HARNESS_DESTINATION[h]}, so new ${HARNESS_LABEL[h]} sessions get memory tools.${hooks}`,
+    user_message: `I'd like to add tenxbrain's memory tools to ${HARNESS_LABEL[h]} by writing one MCP server entry to ${HARNESS_DESTINATION[h]}. OK?`,
     verify: VERIFY('harness_wiring'), docs: MEMORY_VERBS_INSTALL,
   };
 }
@@ -455,10 +455,10 @@ function stdioRegistration(h: ReadinessHarness, bin: string, chosen?: McpSurface
 function sharedHttpWiring(selector: ReadinessHarness | 'all'): Action {
   const names = selector === 'all' ? 'each detected harness' : HARNESS_LABEL[selector];
   return {
-    argv: ['gbrain', 'bootstrap', 'harness', '--harness', selector, '--yes'],
+    argv: ['tenxbrain', 'bootstrap', 'harness', '--harness', selector, '--yes'],
     consent: ['persistent_install', 'credentials'], actor: 'agent', requires_exclusive: false,
-    why: `Wires ${names} to the shared \`gbrain serve --http\` on this machine (it must be running): mints one bearer token per harness (scopes read+write), writes an HTTP MCP entry with that token to the harness config (Claude Code: ~/.claude.json plus a permissions.allow 'mcp__gbrain' pre-approval and lifecycle hooks in ~/.claude/settings.json; Codex: ~/.codex/config.toml; opencode: its user config), so several sessions share one brain without lock contention.`,
-    user_message: `To let several agent sessions share this brain, I'd connect ${names} to the local gbrain HTTP server. That stores an access token in the harness config, pre-approves gbrain's tools and installs its session hooks. OK?`,
+    why: `Wires ${names} to the shared \`tenxbrain serve --http\` on this machine (it must be running): mints one bearer token per harness (scopes read+write), writes an HTTP MCP entry with that token to the harness config (Claude Code: ~/.claude.json plus a permissions.allow 'mcp__tenxbrain' pre-approval and lifecycle hooks in ~/.claude/settings.json; Codex: ~/.codex/config.toml; opencode: its user config), so several sessions share one brain without lock contention.`,
+    user_message: `To let several agent sessions share this brain, I'd connect ${names} to the local tenxbrain HTTP server. That stores an access token in the harness config, pre-approves tenxbrain's tools and installs its session hooks. OK?`,
     verify: VERIFY('harness_wiring'), docs: 'docs/guides/remote-mcp.md',
   };
 }
@@ -466,15 +466,15 @@ function sharedHttpWiring(selector: ReadinessHarness | 'all'): Action {
 const STATUS_REASONS: readonly string[] = ['lock_held', 'no_brain', 'config_unreadable', 'missing_brain', 'brain_unopenable', 'repair_failed', 'engine_graduated'];
 
 /**
- * A shared `gbrain serve --http` exists but answers in status-only mode: the
+ * A shared `tenxbrain serve --http` exists but answers in status-only mode: the
  * fix is its status reason's fix (classified again here, file reads only),
- * never "start `gbrain serve --http`" on a port it already holds.
+ * never "start `tenxbrain serve --http`" on a port it already holds.
  */
 export function httpStatusServerEntry(m: HttpStatusMarker): ReadinessEntry {
   const state = initialStatusState((STATUS_REASONS.includes(m.reason) ? m.reason : 'brain_unopenable') as StatusReason);
   return {
     capability: 'harness_wiring', tier: 'config', http_visible: false, state: 'degraded', reason: 'serve_status_only', transport: 'http',
-    why: `A shared \`gbrain serve --http\` (PID ${m.pid}, port ${m.port}) is running in status-only mode: ${statusHeadline(state)} It re-checks every 5 s and serves the full tool list once the brain opens.`,
+    why: `A shared \`tenxbrain serve --http\` (PID ${m.pid}, port ${m.port}) is running in status-only mode: ${statusHeadline(state)} It re-checks every 5 s and serves the full tool list once the brain opens.`,
     fix: statusFix(state, 'http').fix,
   };
 }
@@ -482,32 +482,32 @@ export function httpStatusServerEntry(m: HttpStatusMarker): ReadinessEntry {
 /** `harness_wiring` for a concrete detection result. Doctor (Lane E) passes filesystem-detected harnesses. */
 export function harnessWiringEntry(input: HarnessWiringInput): ReadinessEntry {
   const base = { capability: 'harness_wiring' as const, tier: 'config' as const, http_visible: false };
-  if (input.transport === 'stdio') return { ...base, state: 'ok', reason: 'wired_running', why: 'An agent harness launched this gbrain MCP server over stdio.' };
+  if (input.transport === 'stdio') return { ...base, state: 'ok', reason: 'wired_running', why: 'An agent harness launched this tenxbrain MCP server over stdio.' };
   if (input.transport === 'http') return { ...base, state: 'not_applicable', reason: 'remote_transport', why: 'Harness wiring is a property of the brain host.' };
   if (input.httpStatusServer) return httpStatusServerEntry(input.httpStatusServer);
   const { harnesses, lockOwner } = input;
   if (harnesses.length === 0) {
     return { ...base, state: 'missing', reason: 'no_harness_detected', why: 'No agent harness was detected.',
       fix: { consent: ['persistent_install'], actor: 'user', requires_exclusive: false, docs: MEMORY_VERBS_INSTALL,
-        why: `For Claude Code or Codex, run \`gbrain setup claude-code\` or \`gbrain setup codex\` (it registers serve behind gbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register \`${stdioServeArgv('<absolute path to gbrain>', input.surface ?? registrationProfile('other').surface, registrationAdvertise({ userChoseSurface: input.surface !== undefined, profile: registrationProfile('other') })).join(' ')}\` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw).`,
-        user_message: 'Which agent app should get gbrain memory? The install guide has a one-line command for each.' } };
+        why: `For Claude Code or Codex, run \`tenxbrain setup claude-code\` or \`tenxbrain setup codex\` (it registers serve behind tenxbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register \`${stdioServeArgv('<absolute path to tenxbrain>', input.surface ?? registrationProfile('other').surface, registrationAdvertise({ userChoseSurface: input.surface !== undefined, profile: registrationProfile('other') })).join(' ')}\` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw).`,
+        user_message: 'Which agent app should get tenxbrain memory? The install guide has a one-line command for each.' } };
   }
   if (lockOwner?.transport === 'http') {
-    return { ...base, state: 'unknown', reason: 'http_serve_running', why: 'A shared `gbrain serve --http` is running; harnesses should connect to it instead of starting their own stdio server.', fix: sharedHttpWiring(harnesses.length > 1 ? 'all' : harnesses[0]) };
+    return { ...base, state: 'unknown', reason: 'http_serve_running', why: 'A shared `tenxbrain serve --http` is running; harnesses should connect to it instead of starting their own stdio server.', fix: sharedHttpWiring(harnesses.length > 1 ? 'all' : harnesses[0]) };
   }
   if (lockOwner && !lockOwner.is_self) {
-    return { ...base, state: 'degraded', reason: 'multiple_sessions', why: `Another gbrain serve (PID ${lockOwner.pid}) holds this brain, so a second stdio server cannot open it; sessions must share one \`gbrain serve --http\`.`, fix: sharedHttpWiring(harnesses.length > 1 ? 'all' : harnesses[0]) };
+    return { ...base, state: 'degraded', reason: 'multiple_sessions', why: `Another tenxbrain serve (PID ${lockOwner.pid}) holds this brain, so a second stdio server cannot open it; sessions must share one \`tenxbrain serve --http\`.`, fix: sharedHttpWiring(harnesses.length > 1 ? 'all' : harnesses[0]) };
   }
   if (harnesses.length > 1) {
-    return { ...base, state: 'unknown', reason: 'multiple_harnesses', why: `Several harnesses are installed (${harnesses.map(h => HARNESS_LABEL[h]).join(', ')}); they share one brain through \`gbrain serve --http\`.`, fix: sharedHttpWiring('all') };
+    return { ...base, state: 'unknown', reason: 'multiple_harnesses', why: `Several harnesses are installed (${harnesses.map(h => HARNESS_LABEL[h]).join(', ')}); they share one brain through \`tenxbrain serve --http\`.`, fix: sharedHttpWiring('all') };
   }
   const h = harnesses[0];
-  if (!input.gbrainBin) {
-    return { ...base, state: 'missing', reason: 'binary_unresolved', why: 'The gbrain binary is not on PATH as an absolute path, and harness registrations never use a bare `gbrain` (GUI hosts inherit no PATH).',
+  if (!input.tenxbrainBin) {
+    return { ...base, state: 'missing', reason: 'binary_unresolved', why: 'The tenxbrain binary is not on PATH as an absolute path, and harness registrations never use a bare `tenxbrain` (GUI hosts inherit no PATH).',
       fix: { consent: ['persistent_install'], actor: 'user', requires_exclusive: false, docs: 'INSTALL_FOR_AGENTS.md',
-        why: 'Install gbrain globally (`bun install -g github:garrytan/gbrain`) so `gbrain` resolves to an absolute path, then re-run readiness.' } };
+        why: 'Install tenxbrain globally (`bun install -g github:garrytan/tenxbrain`) so `tenxbrain` resolves to an absolute path, then re-run readiness.' } };
   }
-  return { ...base, state: 'unknown', reason: 'registration_unverified', why: `${HARNESS_LABEL[h]} is the active harness; its gbrain registration has not been verified from this process.`, fix: stdioRegistration(h, input.gbrainBin, input.surface, input.config) };
+  return { ...base, state: 'unknown', reason: 'registration_unverified', why: `${HARNESS_LABEL[h]} is the active harness; its tenxbrain registration has not been verified from this process.`, fix: stdioRegistration(h, input.tenxbrainBin, input.surface, input.config) };
 }
 
 const MARKER_HARNESS: Record<string, ReadinessHarness> = {
@@ -516,21 +516,21 @@ const MARKER_HARNESS: Record<string, ReadinessHarness> = {
 
 let cachedBin: { value: string | null } | null = null;
 
-function harnessConfigEntry(transport: Transport, lockOwner: LockOwner | null, surface: McpSurface | undefined, config: GBrainConfig): ReadinessEntry {
-  if (transport !== 'cli') return harnessWiringEntry({ transport, harnesses: [], lockOwner, gbrainBin: null });
+function harnessConfigEntry(transport: Transport, lockOwner: LockOwner | null, surface: McpSurface | undefined, config: TenxBrainConfig): ReadinessEntry {
+  if (transport !== 'cli') return harnessWiringEntry({ transport, harnesses: [], lockOwner, tenxbrainBin: null });
   const marker = agentProcessMarker();
   const harness = marker ? MARKER_HARNESS[marker] : undefined;
-  cachedBin ??= { value: resolveGbrainBin() };
-  return harnessWiringEntry({ transport, harnesses: harness ? [harness] : [], lockOwner, gbrainBin: cachedBin.value, httpStatusServer: liveStatusMarkers()[0] ?? null, ...(surface ? { surface } : {}), config });
+  cachedBin ??= { value: resolvetenxbrainBin() };
+  return harnessWiringEntry({ transport, harnesses: harness ? [harness] : [], lockOwner, tenxbrainBin: cachedBin.value, httpStatusServer: liveStatusMarkers()[0] ?? null, ...(surface ? { surface } : {}), config });
 }
 
 // ── config plane ───────────────────────────────────────────────────────────
 
-const configMemo = new WeakMap<GBrainConfig, Map<Transport, ConfigReadiness>>();
-const lockMemo = new WeakMap<GBrainConfig, LockOwner | null>();
+const configMemo = new WeakMap<TenxBrainConfig, Map<Transport, ConfigReadiness>>();
+const lockMemo = new WeakMap<TenxBrainConfig, LockOwner | null>();
 
 /** Forget memoized config-plane results (status-mode re-probe, config reload). */
-export function resetReadinessMemo(cfg?: GBrainConfig): void {
+export function resetReadinessMemo(cfg?: TenxBrainConfig): void {
   if (cfg) { configMemo.delete(cfg); lockMemo.delete(cfg); }
   cachedBin = null;
 }
@@ -540,7 +540,7 @@ export function readinessHttpView(entries: readonly ReadinessEntry[]): Readiness
   return redactForTransport(entries.filter(e => e.http_visible), 'http');
 }
 
-export function configReadiness(cfg: GBrainConfig, ctx: { transport: Transport; surface?: McpSurface }): ConfigReadiness {
+export function configReadiness(cfg: TenxBrainConfig, ctx: { transport: Transport; surface?: McpSurface }): ConfigReadiness {
   const memo = ctx.surface ? undefined : configMemo.get(cfg)?.get(ctx.transport);
   if (memo) return memo;
   if (!lockMemo.has(cfg)) lockMemo.set(cfg, lockOwnerFor(cfg));
@@ -591,7 +591,7 @@ function failedEntry(capability: CapabilityId, reason: 'probe_failed' | 'probe_t
     : reason === 'engine_unreachable' ? 'The database is unreachable, so this was not probed.'
       : `The ${capability} probe failed.`;
   return { capability, state: 'unknown', reason, why, tier: 'probed', http_visible: false,
-    fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', why: 'Doctor reports the underlying failure.', requires_exclusive: false } };
+    fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', why: 'Doctor reports the underlying failure.', requires_exclusive: false } };
 }
 
 async function bounded(probe: Prober, engine: BrainEngine): Promise<ReadinessEntry[]> {
@@ -632,8 +632,8 @@ const workerProbe: Prober = {
       ...base, state: 'missing', reason: 'no_worker',
       why: `${waiting} job(s) are waiting and no worker is running${pglite ? ' (PGLite has no background worker; jobs run with --follow or while a worker holds the brain)' : ''}.`,
       fix: pglite
-        ? { argv: ['gbrain', 'jobs', 'work'], consent: [], actor: 'agent', requires_exclusive: true, why: 'Runs the waiting jobs in this process; stop it once the queue drains.', verify: VERIFY('queue_health') }
-        : { argv: ['gbrain', 'jobs', 'supervisor', 'start'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Starts the job supervisor, which keeps a worker running for this Postgres brain.', verify: VERIFY('queue_health') },
+        ? { argv: ['tenxbrain', 'jobs', 'work'], consent: [], actor: 'agent', requires_exclusive: true, why: 'Runs the waiting jobs in this process; stop it once the queue drains.', verify: VERIFY('queue_health') }
+        : { argv: ['tenxbrain', 'jobs', 'supervisor', 'start'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Starts the job supervisor, which keeps a worker running for this Postgres brain.', verify: VERIFY('queue_health') },
     };
   },
 };
@@ -648,7 +648,7 @@ const migrationsProbe: Prober = {
     return {
       ...base, state: 'degraded', reason: 'pending',
       why: `Schema is at v${current}; v${LATEST_VERSION} is available, so newer features may refuse until migrations run.`,
-      fix: { argv: ['gbrain', 'apply-migrations', '--yes', '--no-autopilot-install'], consent: [], actor: 'agent', requires_exclusive: true,
+      fix: { argv: ['tenxbrain', 'apply-migrations', '--yes', '--no-autopilot-install'], consent: [], actor: 'agent', requires_exclusive: true,
         why: 'Applies the pending schema migrations without installing background services.', verify: VERIFY('schema_version') },
     };
   },
@@ -694,8 +694,8 @@ const syncProbe: Prober = {
     const base = { capability: 'sync' as const, tier: 'probed' as const, http_visible: false };
     const rows = await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM sources WHERE NOT archived AND local_path IS NOT NULL AND local_path <> ''`);
     const n = Number(rows[0]?.n ?? 0);
-    if (n === 0) return { ...base, state: 'not_applicable', reason: 'no_repo_sources', why: 'No source is bound to a local repository, so `gbrain sync` has nothing to pull; pages arrive through gbrain writes and imports.' };
-    return { ...base, state: 'ok', reason: 'git_sources', why: `${n} source(s) are bound to local repositories that \`gbrain sync\` reads.` };
+    if (n === 0) return { ...base, state: 'not_applicable', reason: 'no_repo_sources', why: 'No source is bound to a local repository, so `tenxbrain sync` has nothing to pull; pages arrive through tenxbrain writes and imports.' };
+    return { ...base, state: 'ok', reason: 'git_sources', why: `${n} source(s) are bound to local repositories that \`tenxbrain sync\` reads.` };
   },
 };
 
@@ -710,7 +710,7 @@ const transcriptsProbe: Prober = {
         why: 'No session transcripts from the last 7 days in a configured transcript directory (dream.synthesize.session_corpus_dir, dream.synthesize.meeting_transcripts_dir).' };
     }
     return { ...base, state: 'ok', reason: 'transcripts_cli_only',
-      why: `${p.count} recent session transcript(s) exist on this host: read them with \`gbrain transcripts recent --json\` (page search never returns them; get_recent_transcripts is local-only on MCP). Files: ${p.dirs.join(', ')}.`,
+      why: `${p.count} recent session transcript(s) exist on this host: read them with \`tenxbrain transcripts recent --json\` (page search never returns them; get_recent_transcripts is local-only on MCP). Files: ${p.dirs.join(', ')}.`,
       fix: localTranscriptsFix() };
   },
 };

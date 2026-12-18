@@ -1,7 +1,7 @@
 /**
- * `gbrain sources set-sync <id> <on|off> [--dry-run] [--expect <on|off>] [--json]` (GBRA-108): sets `config.syncEnabled`,
+ * `tenxbrain sources set-sync <id> <on|off> [--dry-run] [--expect <on|off>] [--json]` (GBRA-108): sets `config.syncEnabled`,
  * the switch that excludes a source from automatic sync (`sync --all`, autopilot's freshness dispatcher and the full-cycle
- * fan-out; sync-policy.ts). An explicit `gbrain sync --source <id>` still runs either way. Before this verb the only way
+ * fan-out; sync-policy.ts). An explicit `tenxbrain sync --source <id>` still runs either way. Before this verb the only way
  * to set it was a raw write to `sources.config`.
  *
  * Preview first: `--dry-run` prints the current state, the target and the exact apply command, which carries
@@ -14,7 +14,7 @@ import { OperationError, opError } from '../core/ops/contract.ts';
 import { cliRenderContext, toAgentError } from '../core/agent-output.ts';
 import { isSyncDisabledConfig } from '../core/sync-policy.ts';
 
-const USAGE = 'gbrain sources set-sync <id> <on|off> [--dry-run] [--expect <on|off>] [--json]';
+const USAGE = 'tenxbrain sources set-sync <id> <on|off> [--dry-run] [--expect <on|off>] [--json]';
 type SyncSwitch = 'on' | 'off';
 const isSwitch = (value: unknown): value is SyncSwitch => value === 'on' || value === 'off';
 
@@ -40,11 +40,11 @@ export function parseSetSyncArgs(args: string[]): { sourceId: string; target: Sy
 export async function setSourceSync(engine: BrainEngine, opts: ReturnType<typeof parseSetSyncArgs>): Promise<SetSyncResult> {
   const [src] = await engine.executeRaw<{ config: unknown; archived: boolean | null }>('SELECT config, archived FROM sources WHERE id=$1', [opts.sourceId]);
   if (!src || src.archived) {
-    throw opError('invalid_params', `No active source ${opts.sourceId}.`, 'Name an active source; gbrain sources list prints them.',
-      { fix: { argv: ['gbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the active source ids, read-only.' } });
+    throw opError('invalid_params', `No active source ${opts.sourceId}.`, 'Name an active source; tenxbrain sources list prints them.',
+      { fix: { argv: ['tenxbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the active source ids, read-only.' } });
   }
   const current: SyncSwitch = isSyncDisabledConfig(src.config) ? 'off' : 'on';
-  const preview = ['gbrain', 'sources', 'set-sync', opts.sourceId, opts.target, '--dry-run', '--json'];
+  const preview = ['tenxbrain', 'sources', 'set-sync', opts.sourceId, opts.target, '--dry-run', '--json'];
   if (opts.expect && opts.expect !== current) {
     throw opError('preview_changed', `Automatic sync of source ${opts.sourceId} is ${current}, not ${opts.expect} as the preview showed; nothing changed.`,
       `Preview again with ${preview.join(' ')} and apply the command it prints.`,
@@ -52,13 +52,13 @@ export async function setSourceSync(engine: BrainEngine, opts: ReturnType<typeof
   }
   const changed = current !== opts.target;
   if (opts.dryRun) return { source_id: opts.sourceId, dry_run: true, current, target: opts.target, changed,
-    apply: ['gbrain', 'sources', 'set-sync', opts.sourceId, opts.target, '--expect', current] };
+    apply: ['tenxbrain', 'sources', 'set-sync', opts.sourceId, opts.target, '--expect', current] };
   if (changed) await engine.updateSourceConfig(opts.sourceId, { syncEnabled: opts.target === 'on' });
   return { source_id: opts.sourceId, dry_run: false, current, target: opts.target, changed };
 }
 
 function describe(result: SetSyncResult): string {
-  const what = result.target === 'on' ? 'included in automatic sync' : 'excluded from automatic sync (an explicit gbrain sync --source still runs)';
+  const what = result.target === 'on' ? 'included in automatic sync' : 'excluded from automatic sync (an explicit tenxbrain sync --source still runs)';
   if (result.dry_run) return `Source "${result.source_id}": automatic sync is ${result.current}; ${result.changed ? `it would be ${what}` : 'nothing would change'}.\nApply: ${result.apply!.join(' ')}`;
   return result.changed ? `Source "${result.source_id}" is now ${what} (was ${result.current}).` : `Source "${result.source_id}": automatic sync is already ${result.current}; nothing changed.`;
 }

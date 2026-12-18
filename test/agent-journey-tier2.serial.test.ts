@@ -3,7 +3,7 @@
  * contract up across surfaces. Row 1's read-op sweep runs in
  * test/agent-journey-tier2-json.serial.test.ts and rows 5–8 in
  * test/agent-journey-recovery.serial.test.ts, so each serial file stays well
- * under the pool's per-file wall clock. Real CLI subprocesses, real `gbrain serve`
+ * under the pool's per-file wall clock. Real CLI subprocesses, real `tenxbrain serve`
  * sessions (stdio and HTTP), keyless PGLite in temp homes, hard timeouts.
  *
  *   1. Every `--json` stdout parses: the journey's commands, the doctor family,
@@ -14,17 +14,17 @@
  *      doctor WARN/FAIL carries fix.argv; fixes the agent may run itself
  *      (consent [], actor agent, no inputs) are executed, and each fix.verify.
  *   3. Every remediation-plan command executes (plan steps, repair steps,
- *      explicit-repair previews, the combined command) through a `gbrain` on
+ *      explicit-repair previews, the combined command) through a `tenxbrain` on
  *      PATH, the way an agent pastes them.
  *   4. One embedding-enable command on every surface: init's hint, doctor's
- *      checks, `embed --all`, `whoami`, MCP whoami and gbrain://capabilities
+ *      checks, `embed --all`, `whoami`, MCP whoami and tenxbrain://capabilities
  *      (behind the lock owner's two-step plan there).
  *   5. `--surface starter`: a subset of full, instructions name only listed
  *      tools, a listed tool answers, an unlisted one is a one-block error.
  *   6. Read-only grant over HTTP: only read tools listed; a write is refused
  *      with insufficient_scope as one block naming the host-side fix.
  *   7. Recovery from another directory with conflicting ambient brain/source
- *      (GBRAIN_BRAIN_ID, GBRAIN_SOURCE, .gbrain-mount, .gbrain-source) acts
+ *      (TENX_BRAIN_ID, TENX_SOURCE, .tenxbrain-mount, .tenxbrain-source) acts
  *      on the intended brain and source.
  *   8. Each exclusive fix while a live stdio serve holds the lock: the
  *      refusal is the two-step plan (stop the owner, then the same command),
@@ -44,14 +44,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { shellQuote } from '../src/core/agent-output.ts';
 import { body, call, gb, mcp } from './helpers/agent-journey.ts';
-import { expectJsonContract, gbrainShim, seedTimelineFinding, sh, writeNotes, type Check, type Fix } from './helpers/agent-journey-tier2.ts';
+import { expectJsonContract, tenxbrainShim, seedTimelineFinding, sh, writeNotes, type Check, type Fix } from './helpers/agent-journey-tier2.ts';
 
 describe('H1b: --json parses, every WARN has an executable fix, every plan command runs', () => {
   let home = '';
   let bin = '';
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-tier2-json-'));
-    bin = gbrainShim(home);
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-tier2-json-'));
+    bin = tenxbrainShim(home);
     expect((await gb(home, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     expect((await gb(home, ['import', writeNotes(join(home, 'notes'), 3), '--no-embed', '--json'])).exitCode).toBe(0);
     await seedTimelineFinding(home, 'tier2-note-1');
@@ -66,12 +66,12 @@ describe('H1b: --json parses, every WARN has an executable fix, every plan comma
     const ran: string[] = [];
     for (const c of notOk) {
       const fix = c.fix!;
-      expect(fix.argv![0], `${c.name}: fixes are gbrain commands or a two-step plan`).toMatch(/^(gbrain|kill)$/);
-      if (fix.argv![0] === 'gbrain') {
+      expect(fix.argv![0], `${c.name}: fixes are tenxbrain commands or a two-step plan`).toMatch(/^(tenxbrain|kill)$/);
+      if (fix.argv![0] === 'tenxbrain') {
         const help = await gb(home, [fix.argv![1]!, '--help']);
-        expect(help.exitCode, `${c.name}: \`gbrain ${fix.argv![1]} --help\``).toBe(0);
+        expect(help.exitCode, `${c.name}: \`tenxbrain ${fix.argv![1]} --help\``).toBe(0);
       }
-      if (fix.consent.length === 0 && fix.actor === 'agent' && !fix.inputs?.length && fix.argv![0] === 'gbrain') {
+      if (fix.consent.length === 0 && fix.actor === 'agent' && !fix.inputs?.length && fix.argv![0] === 'tenxbrain') {
         const r = await gb(home, fix.argv!.slice(1), { timeoutMs: 240_000 });
         expect(r.exitCode, `${c.name} fix ${fix.command}: ${r.stderr.slice(-1500)}`).toBe(0);
         if (fix.argv!.includes('--json')) expectJsonContract(r, fix.command!);
@@ -94,7 +94,7 @@ describe('H1b: --json parses, every WARN has an executable fix, every plan comma
     ];
     expect(commands.length).toBeGreaterThan(2);
     for (const command of commands) {
-      expect(command.startsWith('gbrain '), command).toBe(true);
+      expect(command.startsWith('tenxbrain '), command).toBe(true);
       const r = await sh(home, command, bin, 240_000);
       expect(r.exitCode, `${command}: ${r.stderr.slice(-1500)}`).toBe(0);
     }
@@ -111,10 +111,10 @@ describe('H1b: --json parses, every WARN has an executable fix, every plan comma
 
 describe('H1b: one embedding-enable command on every surface', () => {
   let home = '';
-  beforeAll(async () => { home = mkdtempSync(join(tmpdir(), 'gbrain-tier2-enable-')); }, 60_000);
+  beforeAll(async () => { home = mkdtempSync(join(tmpdir(), 'tenxbrain-tier2-enable-')); }, 60_000);
   afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
-  test('init hint, doctor, embed --all, whoami, MCP whoami and gbrain://capabilities name the same argv', async () => {
+  test('init hint, doctor, embed --all, whoami, MCP whoami and tenxbrain://capabilities name the same argv', async () => {
     const init = await gb(home, ['init', '--pglite', '--no-embedding', '--json']);
     expect(init.exitCode).toBe(0);
     expect((await gb(home, ['import', writeNotes(join(home, 'notes'), 1), '--no-embed', '--json'])).exitCode).toBe(0);
@@ -137,18 +137,18 @@ describe('H1b: one embedding-enable command on every surface', () => {
       // Over MCP the serve itself holds the lock, so the exclusive enable command rides
       // behind the two-step plan (stop this server, then the command): compare the command step.
       const step = (fix: Fix | undefined) => (fix?.argv?.[0] === 'kill' ? fix.then : fix)?.argv;
-      const caps = JSON.parse(((await s.client.readResource({ uri: "gbrain://capabilities" })).contents[0] as { text: string }).text);
+      const caps = JSON.parse(((await s.client.readResource({ uri: "tenxbrain://capabilities" })).contents[0] as { text: string }).text);
       const capFix = caps.readiness.find((r: { capability: string }) => r.capability === 'embeddings')?.fix as Fix | undefined;
       expect(capFix?.argv).toEqual(['kill', String(s.pid)]);
-      surfaces['MCP gbrain://capabilities'] = step(capFix);
+      surfaces['MCP tenxbrain://capabilities'] = step(capFix);
       const mw = await call(s, 'whoami');
       expect(mw.isError).toBeFalsy();
       surfaces['MCP whoami'] = step(body(mw).readiness.find((r: { capability: string }) => r.capability === 'embeddings')?.fix);
     } finally { await s.close(); }
 
     const expected = surfaces['doctor embeddings']!;
-    expect(expected.slice(0, 4)).toEqual(['gbrain', 'init', '--force', '--embedding-model']);
-    expect(expected).toEqual(expect.arrayContaining(['--path', join(home, '.gbrain', 'brain.pglite')]));
+    expect(expected.slice(0, 4)).toEqual(['tenxbrain', 'init', '--force', '--embedding-model']);
+    expect(expected).toEqual(expect.arrayContaining(['--path', join(home, '.tenxbrain', 'brain.pglite')]));
     expect(hint, 'init prints the deferred-setup hint').toContain(`\`${shellQuote(expected)}\``);
     delete surfaces['init stderr hint'];
     for (const [surface, argv] of Object.entries(surfaces)) expect(argv, surface).toEqual(expected);

@@ -64,9 +64,9 @@ for (const backend of testBackends()) describe(`[${backend}] G7a: declared datab
   afterEach(() => installFaultHook(undefined));
 
   test('declared classes publish database-only: no file, no commit, no Git effect, the row carries its class', () => managedBrain(async ({ engine, ctx, root }) => {
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - cache/\n');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - cache/\n');
     mkdirSync(join(root, 'cache'));
-    git(root, 'add', 'gbrain.yml'); git(root, 'commit', '-qm', 'db_only');
+    git(root, 'add', 'tenxbrain.yml'); git(root, 'commit', '-qm', 'db_only');
     await strict(engine);
     const before = head(root);
     const cases: Array<[string, string, string | null]> = [
@@ -101,9 +101,9 @@ for (const backend of testBackends()) describe(`[${backend}] G7a: declared datab
   }, { databaseUrl, setup }), 120_000);
 
 test('Q3: every strict writer is classified when it prepares; a managed import, which builds its own file target, is refused at publication', () => managedBrain(async ({ engine, ctx, root }) => {
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - cache/\n');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - cache/\n');
     mkdirSync(join(root, 'cache'));
-    git(root, 'add', 'gbrain.yml'); git(root, 'commit', '-qm', 'db_only');
+    git(root, 'add', 'tenxbrain.yml'); git(root, 'commit', '-qm', 'db_only');
     await strict(engine);
     const before = head(root);
     expect(await put(ctx, 'cache/put', page('Put', 'put_page.'))).toMatchObject({ state: 'committed' });
@@ -202,8 +202,8 @@ test('Q3: every strict writer is classified when it prepares; a managed import, 
     const hiddenToo = await put(ctx, 'cache/quiet', page('Quiet', 'Private now.', 'visibility: private\n'), randomUUID(), second.revision);
     expect([hidden.state, hiddenToo.state]).toEqual(['committed', 'committed']);
     expect([atHead(root, 'notes/back.md'), atHead(root, 'cache/quiet.md')]).toEqual(['', '']);
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - cache/\n');
-    git(root, 'add', 'gbrain.yml'); git(root, 'commit', '-qm', 'db_only');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - cache/\n');
+    git(root, 'add', 'tenxbrain.yml'); git(root, 'commit', '-qm', 'db_only');
     expect(await put(ctx, 'notes/back', page('Back', 'World again.'), randomUUID(), hidden.revision)).toMatchObject({ state: 'committed' });
     expect(git(root, 'show', 'HEAD:notes/back.md')).toContain('World again.');
     expect(await row(engine, 'notes/back')).toEqual({ live: true, reason: null, source_path: 'notes/back.md', visibility: null });
@@ -303,7 +303,7 @@ test('Q3: every strict writer is classified when it prepares; a managed import, 
   test('the git fence: a strict source takes rows only from a writer declaring the git protocol; G4/G5 writers refuse', () => managedBrain(async ({ engine, ctx }) => {
     expect(await put(ctx, 'notes/fenced', page('Fenced', 'Body.'))).toMatchObject({ state: 'committed' });
     const legacy = (title: string) => engine.transaction(async tx => {
-      await tx.executeRaw(`SELECT set_config('gbrain.write_sources','["default"]',true)`);
+      await tx.executeRaw(`SELECT set_config('tenxbrain.write_sources','["default"]',true)`);
       await tx.executeRaw(`UPDATE pages SET title=$1 WHERE source_id='default' AND slug='notes/fenced'`, [title]);
     });
     await legacy('Before the flag');

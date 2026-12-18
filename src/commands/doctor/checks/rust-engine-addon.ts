@@ -1,7 +1,7 @@
 /**
  * `rust_engine_addon`: whether the Rust engine addon loads on this machine, for a brain with Rust engine shadow mode
- * on (`gbrain engine shadow start`). Not applicable otherwise. It loads the addon the way the shadow child does,
- * with no network call (src/shadow/addon.ts): the development override or the addon already installed in the gbrain
+ * on (`tenxbrain engine shadow start`). Not applicable otherwise. It loads the addon the way the shadow child does,
+ * with no network call (src/shadow/addon.ts): the development override or the addon already installed in the tenxbrain
  * home. A refusal reports its code (`rust_engine_addon_missing` or `rust_engine_addon_mismatch`), reason and
  * message; while it fails, the shadow child records every comparison as addon_unavailable. Reads no database.
  */
@@ -35,7 +35,7 @@ export async function rustEngineAddonCheck(
   }
   return {
     name: RUST_ENGINE_ADDON_CHECK, status: 'fail',
-    message: `${result.code} (${result.reason}): ${result.message} Shadow mode records every comparison as addon_unavailable until it loads; gbrain engine shadow stop turns shadow mode off.`,
+    message: `${result.code} (${result.reason}): ${result.message} Shadow mode records every comparison as addon_unavailable until it loads; tenxbrain engine shadow stop turns shadow mode off.`,
     details: { code: result.code, reason: result.reason },
   };
 }

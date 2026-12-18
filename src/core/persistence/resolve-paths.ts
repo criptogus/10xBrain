@@ -1,9 +1,9 @@
 /**
- * GBRA-150: what gbrain did with each file path of a source, by gbrain's own rules, so a harness (a landing check, an
+ * GBRA-150: what tenxbrain did with each file path of a source, by tenxbrain's own rules, so a harness (a landing check, an
  * agent that just committed a page) never re-implements slugging or the skip lists and drifts from them.
  *
- * A landing check that copies gbrain rules drifts in exactly this way: a copy of the path→slug rule that only
- * lowercased (gbrain also strips leading and trailing hyphens), a deleted mixed-case file whose lowercase twin still
+ * A landing check that copies tenxbrain rules drifts in exactly this way: a copy of the path→slug rule that only
+ * lowercased (tenxbrain also strips leading and trailing hyphens), a deleted mixed-case file whose lowercase twin still
  * owns the slug (a delete must be checked by the page's origin, never by its slug), and a nested `index.md` that sync
  * skips as folder scaffolding (a page that will never exist). Resolving through here answers each with its reason.
  *
@@ -12,7 +12,7 @@
  *   - `state`, one of RESOLVE_PATH_STATES, read in this order:
  *       not_synced_yet  the file at the checkout's HEAD differs from the last synced commit (added, changed or removed since);
  *       skipped         sync never imports this path (`skipped.reason`: a metafile, an excluded or pruned path, the strategy);
- *       held            a sync hold waits on the file (`hold.code`; `gbrain sync status` carries its fix);
+ *       held            a sync hold waits on the file (`hold.code`; `tenxbrain sync status` carries its fix);
  *       deleted         the file is gone from the synced commit and no live page records it as its origin (a live page
  *                       that only shares the slug, a case-folded twin, is named in `slug_owner` and is not a failure);
  *       stale_page      the file is gone from the synced commit but its page is still live;
@@ -121,17 +121,17 @@ export async function resolveSourcePaths(engine: BrainEngine, sourceId: string, 
   if (paths.length > RESOLVE_PATHS_MAX) throw opError('invalid_params', `At most ${RESOLVE_PATHS_MAX} paths per call (got ${paths.length}).`, 'Split the paths into batches.');
   const [source] = await engine.executeRaw<{ local_path: string | null; last_commit: string | null; config: Record<string, unknown> | null; archived: boolean | null }>(
     'SELECT local_path, last_commit, config, archived FROM sources WHERE id=$1', [sourceId]);
-  const status = ['gbrain', 'sources', 'status', sourceId, '--json'];
+  const status = ['tenxbrain', 'sources', 'status', sourceId, '--json'];
   if (!source || source.archived) throw opError('not_found', `Source ${sourceId} is not registered or is archived.`, 'List the registered sources and pass one of their ids.',
-    { fix: readFix('Lists the registered sources.', ['gbrain', 'sources', 'list', '--json'], ['gbrain', 'sources', 'list', '--json']) });
+    { fix: readFix('Lists the registered sources.', ['tenxbrain', 'sources', 'list', '--json'], ['tenxbrain', 'sources', 'list', '--json']) });
   if (source.local_path && !isHostAbsolutePath(source.local_path)) throw opError('sync_anchor_relative', `Source ${sourceId} has a relative local_path, which names no fixed directory, so its paths cannot be resolved.`,
-    'Ask the user which directory holds the checkout, then run gbrain sources set-path on the host that holds it.',
-    { fix: { argv: ['gbrain', 'sources', 'set-path', sourceId, '<dir>'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
+    'Ask the user which directory holds the checkout, then run tenxbrain sources set-path on the host that holds it.',
+    { fix: { argv: ['tenxbrain', 'sources', 'set-path', sourceId, '<dir>'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
       inputs: [{ name: 'dir', how: "The absolute path of the directory that holds this source's checkout, from the user; never the current directory by default." }],
-      user_message: `Source "${sourceId}" has a relative path as its directory, so gbrain cannot tell which folder holds its files. Which directory holds them? I'll point the source there (gbrain sources set-path ${sourceId} <absolute-directory>).`,
+      user_message: `Source "${sourceId}" has a relative path as its directory, so tenxbrain cannot tell which folder holds its files. Which directory holds them? I'll point the source there (tenxbrain sources set-path ${sourceId} <absolute-directory>).`,
       why: 'Points the source at an absolute directory; it only updates the pointer, no file or page changes.', verify: { argv: status }, docs: DOCS } });
   if (!source.local_path || !existsSync(source.local_path)) throw opError('not_found', `Source ${sourceId} has no Git checkout on this host, so its paths cannot be resolved here.`,
-    'Run this on the host that holds the checkout (gbrain sources status names its path).', { fix: readFix('Shows where the source checkout lives.', status, status) });
+    'Run this on the host that holds the checkout (tenxbrain sources status names its path).', { fix: readFix('Shows where the source checkout lives.', status, status) });
   const root = realpathSync(source.local_path);
   let top: string;
   try {
@@ -187,8 +187,8 @@ export async function resolveSourcePaths(engine: BrainEngine, sourceId: string, 
     const readable = new Set((await engine.executeRaw<{ source_path: string }>(
       `SELECT pages.source_path FROM unnest($1::text[]) AS candidate(row), LATERAL (SELECT candidate.row::jsonb AS j) AS c,
         LATERAL jsonb_populate_record(NULL::pages, c.j || jsonb_build_object(
-          'page_readers', CASE WHEN c.j->'frontmatter' ? 'readable_by' THEN to_jsonb(gbrain_access_readers(c.j->'frontmatter')) END,
-          'folder_rule_ids', to_jsonb(gbrain_access_folder_rules(c.j->>'source_id', c.j->>'slug')))) AS pages
+          'page_readers', CASE WHEN c.j->'frontmatter' ? 'readable_by' THEN to_jsonb(tenxbrain_access_readers(c.j->'frontmatter')) END,
+          'folder_rule_ids', to_jsonb(tenxbrain_access_folder_rules(c.j->>'source_id', c.j->>'slug')))) AS pages
         WHERE COALESCE(${pageReadFilter('pages', policy, params)}, false)`, params)).map(row => row.source_path));
     for (const p of pageless) if (!readable.has(p.origin)) hidden.add(p.origin);
   }
@@ -200,9 +200,9 @@ export async function resolveSourcePaths(engine: BrainEngine, sourceId: string, 
   const searchability = await readPageSearchability(engine, sourceId, liveSlugs);
   const embedding = new Map([...searchability].filter(([, page]) => page.embedding_state).map(([slug, page]) => [slug, { state: page.embedding_state!, chunks: page.chunks, unembedded: page.unembedded }]));
   const budgetHolds = new Map([...searchability].filter(([, page]) => page.embedding_hold).map(([slug, page]) => [slug, page.embedding_hold!]));
-  const sync = ['gbrain', 'sync', '--source', sourceId, '--no-pull'];
-  const syncStatus = ['gbrain', 'sync', 'status', '--source', sourceId, '--json'];
-  const verify = (path: string) => ['gbrain', 'sources', 'resolve-path', sourceId, path, '--json'];
+  const sync = ['tenxbrain', 'sync', '--source', sourceId, '--no-pull'];
+  const syncStatus = ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'];
+  const verify = (path: string) => ['tenxbrain', 'sources', 'resolve-path', sourceId, path, '--json'];
   const out: ResolvedPath[] = [];
   for (const p of normalized) {
     const slug = resolveSlugForPath(p.origin);
@@ -232,7 +232,7 @@ export async function resolveSourcePaths(engine: BrainEngine, sourceId: string, 
     if (skippedBy) {
       const typed = skippedBy === 'metafile' && content !== undefined ? frontmatter.type != null || frontmatter.title != null : undefined;
       push('skipped', live ? liveSearch : false, skippedBy === 'metafile'
-        ? `Sync never imports ${p.rootPath.split('/').pop()} files: they are folder scaffolding (SYNC_SKIP_FILES), so this path has no page by design${typed ? ', even though its frontmatter has a type: or title: (sync.metafile_pages is off; gbrain config set sync.metafile_pages typed imports it)' : ''}.`
+        ? `Sync never imports ${p.rootPath.split('/').pop()} files: they are folder scaffolding (SYNC_SKIP_FILES), so this path has no page by design${typed ? ', even though its frontmatter has a type: or title: (sync.metafile_pages is off; tenxbrain config set sync.metafile_pages typed imports it)' : ''}.`
         : `Sync does not import this path (${skippedBy}); it has no page by design.`, null, { skipped: { reason: skippedBy, ...(typed !== undefined ? { typed_frontmatter: typed } : {}) } });
       continue;
     }
@@ -252,14 +252,14 @@ export async function resolveSourcePaths(engine: BrainEngine, sourceId: string, 
     if (!live) {
       if (slugOwner) { push('slug_taken', false, `The file is committed with no page: its slug ${slug} belongs to another file (${slugOwner.source_path ?? 'no recorded origin'}). Rename one of the two files.`, null); continue; }
       push('missing', false, 'The file is committed and eligible, with no page, no hold and no skip. A re-screen imports it or records why it cannot.',
-        { ...readFix('Schedules committed files that have no page and no hold for a re-screen, then names the follow-up sync.', ['gbrain', 'sources', 'retry-held', sourceId, '--unindexed'], verify(p.input)),
+        { ...readFix('Schedules committed files that have no page and no hold for a re-screen, then names the follow-up sync.', ['tenxbrain', 'sources', 'retry-held', sourceId, '--unindexed'], verify(p.input)),
           then: readFix('Imports the scheduled files.', sync, verify(p.input)) });
       continue;
     }
     const budget = budgetHolds.get(live.slug);
     if (budget) {
       push('pending_embedding', 'keyword', `Page ${live.slug} is searchable by keyword; its embedding budget is ${budget.state} (${budget.reason}), so ${base.page!.unembedded} chunk(s) wait for a vector until the hold is approved.`,
-        readFix('Lists the held and capped large pages with the cost to finish and the approve command; read-only.', ['gbrain', 'embed', '--held', '--dry-run', '--source', sourceId], verify(p.input)),
+        readFix('Lists the held and capped large pages with the cost to finish and the approve command; read-only.', ['tenxbrain', 'embed', '--held', '--dry-run', '--source', sourceId], verify(p.input)),
         { embedding_hold: budget });
       continue;
     }

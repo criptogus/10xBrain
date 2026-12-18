@@ -3,7 +3,7 @@
 //! A handful of simulated clients run small transactions over five keys, and one simulated
 //! flusher groups finished transactions into batches and hands each batch to the commit layer
 //! (`Committer::commit_batch`), exactly as the pipeline thread would. All of it runs on one
-//! thread under the `gbrain-sim` scheduler, so the interleaving is a function of the seed.
+//! thread under the `tenxbrain-sim` scheduler, so the interleaving is a function of the seed.
 //!
 //! Which transactions conflict, and so which commits exist and what versions they get, depends
 //! only on the seed, never on the base store. That is what lets a child process that writes a real
@@ -11,8 +11,8 @@
 
 use crate::kv::*;
 use crate::occ::*;
-use gbrain_sim::check::{self, Class, Committed, Model, Own, ReadObs, Violation};
-use gbrain_sim::{Cx, Scheduler, SimRng, Step, Task};
+use tenxbrain_sim::check::{self, Class, Committed, Model, Own, ReadObs, Violation};
+use tenxbrain_sim::{Cx, Scheduler, SimRng, Step, Task};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

@@ -7,7 +7,7 @@
  *     consumer whose environment differed from the previewing process's read stale. On a diverged checkout the applying
  *     CLI's own consumer is held by its keep-checkout publishes, so its requests fell to the resident consumers.
  *   - After: the digest covers what a reconcile reads (the database config plane, the config file, the content-sanity
- *     overrides the environment sets, the operator literals, GBRAIN_NO_SANITY and the source row), so an environment that
+ *     overrides the environment sets, the operator literals, TENX_NO_SANITY and the source row), so an environment that
  *     differs only in credentials and model choices applies every item, and a real policy change still refuses.
  * Real PGLite (and Postgres when DATABASE_URL is set), a claimed canonical Git worktree whose remote diverged (its Git
  * effects park on integrate_conflict through the real keep-checkout publish child), real files; the apply runs under a
@@ -40,10 +40,10 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 const logger = { info() {}, warn() {}, error() {} };
 const page = (title: string, body: string) => `---\ntype: note\ntitle: ${title}\n---\n${body}\n`;
 /** The environment a resident consumer may run with: other credentials and model choices, nothing a reconcile reads. */
-const RESIDENT_ENV = { OPENAI_API_KEY: 'sk-resident-example', ANTHROPIC_API_KEY: 'sk-ant-resident-example', GBRAIN_CHAT_MODEL: 'anthropic:resident-example',
-  GBRAIN_EXPANSION_MODEL: 'openai:resident-example' };
-const PREVIEW_ENV = { OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, GBRAIN_CHAT_MODEL: undefined, GBRAIN_EXPANSION_MODEL: undefined,
-  GBRAIN_PAGE_WARN_BYTES: undefined, GBRAIN_NO_SANITY: undefined };
+const RESIDENT_ENV = { OPENAI_API_KEY: 'sk-resident-example', ANTHROPIC_API_KEY: 'sk-ant-resident-example', TENX_CHAT_MODEL: 'anthropic:resident-example',
+  TENX_EXPANSION_MODEL: 'openai:resident-example' };
+const PREVIEW_ENV = { OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, TENX_CHAT_MODEL: undefined, TENX_EXPANSION_MODEL: undefined,
+  TENX_PAGE_WARN_BYTES: undefined, TENX_NO_SANITY: undefined };
 
 for (const backend of testBackends()) describe(`#7506: a held file-drift apply over a diverged checkout (${backend})`, () => {
   let engine: BrainEngine;
@@ -71,17 +71,17 @@ for (const backend of testBackends()) describe(`#7506: a held file-drift apply o
    * with integrate_conflict, as on a diverged brain.
    */
   async function fixture(count: number, run: (f: Fixture) => Promise<void>, padding = ''): Promise<void> {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-7506-'));
-    const cli = join(home, 'gbrain-child');
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7506-'));
+    const cli = join(home, 'tenxbrain-child');
     writeFileSync(cli, `#!/bin/sh\nexec '${process.execPath}' '${resolve(import.meta.dir, '../src/cli.ts')}' "$@"\n`);
     chmodSync(cli, 0o700);
     const sourceId = `d7506-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ ...PREVIEW_ENV, GBRAIN_HOME: join(home, 'home'), GBRAIN_AUDIT_DIR: join(home, 'audit'), GBRAIN_SOURCE: undefined,
-        GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1', GBRAIN_JOB_CHILD_CLI: cli }, async () => {
+      await withEnv({ ...PREVIEW_ENV, TENX_HOME: join(home, 'home'), TENX_AUDIT_DIR: join(home, 'audit'), TENX_SOURCE: undefined,
+        TENX_GIT_ALLOW_FILE_TRANSPORT: '1', TENX_JOB_CHILD_CLI: cli }, async () => {
         // An installed brain has a config file, so every process folds its own environment over it.
-        mkdirSync(join(home, 'home', '.gbrain'), { recursive: true });
-        writeFileSync(join(home, 'home', '.gbrain', 'config.json'), JSON.stringify({ engine: engine.kind }));
+        mkdirSync(join(home, 'home', '.tenxbrain'), { recursive: true });
+        writeFileSync(join(home, 'home', '.tenxbrain', 'config.json'), JSON.stringify({ engine: engine.kind }));
         const remote = join(home, 'remote.git'), root = join(home, 'brain'), other = join(home, 'other');
         git(home, 'init', '-q', '--bare', '-b', 'main', remote);
         mkdirSync(join(root, 'notes'), { recursive: true });
@@ -181,7 +181,7 @@ for (const backend of testBackends()) describe(`#7506: a held file-drift apply o
 
   test('a content-sanity override the applying environment sets still refuses every item as stale', () => fixture(2, async f => {
     const preview = await run(f.sourceId);
-    const applied = await withEnv({ ...RESIDENT_ENV, GBRAIN_PAGE_WARN_BYTES: '4096' }, () => run(f.sourceId, preview.preview_hash!));
+    const applied = await withEnv({ ...RESIDENT_ENV, TENX_PAGE_WARN_BYTES: '4096' }, () => run(f.sourceId, preview.preview_hash!));
     expect(outcomes(applied)).toEqual(['changed_since_preview: Reconciliation preview is stale: policy_digest.', 'changed_since_preview: Reconciliation preview is stale: policy_digest.']);
     for (const slug of f.slugs) expect((await engine.readPageSnapshot(slug, { sourceId: f.sourceId }))!.page.compiled_truth).toContain(`The database side of ${slug}.`);
   }), 240_000);
@@ -190,10 +190,10 @@ for (const backend of testBackends()) describe(`#7506: a held file-drift apply o
     const base = await reconcilePolicyDigest(engine, f.sourceId);
     const same = async (env: Record<string, string | undefined>) => withEnv(env, () => reconcilePolicyDigest(engine, f.sourceId));
     expect(await same(RESIDENT_ENV)).toBe(base);
-    expect(await same({ GBRAIN_DATABASE_URL: 'postgresql://resident.example.invalid/brain', GBRAIN_EMBEDDING_MODEL: 'openai:resident-example' })).toBe(base);
-    expect(await same({ GBRAIN_NO_SANITY: '1' })).not.toBe(base);
-    expect(await same({ GBRAIN_PAGE_BLOCK_BYTES: '65536' })).not.toBe(base);
-    const configDir = join(f.home, 'home', '.gbrain');
+    expect(await same({ TENX_DATABASE_URL: 'postgresql://resident.example.invalid/brain', TENX_EMBEDDING_MODEL: 'openai:resident-example' })).toBe(base);
+    expect(await same({ TENX_NO_SANITY: '1' })).not.toBe(base);
+    expect(await same({ TENX_PAGE_BLOCK_BYTES: '65536' })).not.toBe(base);
+    const configDir = join(f.home, 'home', '.tenxbrain');
     writeFileSync(join(configDir, 'junk-substrings.txt'), 'acme-example placeholder\n');
     const literal = await reconcilePolicyDigest(engine, f.sourceId);
     expect(literal).not.toBe(base);
@@ -212,7 +212,7 @@ for (const backend of testBackends()) describe(`#7506: a held file-drift apply o
   // page, preimages, request, receipt) is kept once the item settles.
   test('the apply holds no memory per item, landed or stale', () => fixture(8, async f => {
     const preview = await run(f.sourceId);
-    const stale = await applyHeap(f.sourceId, preview.preview_hash!, { GBRAIN_PAGE_WARN_BYTES: '4096' });
+    const stale = await applyHeap(f.sourceId, preview.preview_hash!, { TENX_PAGE_WARN_BYTES: '4096' });
     expect(stale.result.outcomes).toEqual({ changed_since_preview: 8 });
     const again = await run(f.sourceId);
     const landed = await applyHeap(f.sourceId, again.preview_hash!, RESIDENT_ENV);

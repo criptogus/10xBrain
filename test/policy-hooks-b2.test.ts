@@ -3,7 +3,7 @@
  *
  * 1. Protects: a hook-path approval Codex can use (ask, approve, retry once, a second retry asks again, another session
  *    cannot claim it); an input over 64 KB still reaches serve and is gated; a stale advisory copy gates instead of
- *    staying silent; GBRAIN_HOOKS=0 silences only memory; nobody else can write the hook's ledger ids; an asked spend
+ *    staying silent; TENX_HOOKS=0 silences only memory; nobody else can write the hook's ledger ids; an asked spend
  *    stays held only while the prompt waits; a post serve misses is spooled and settled once; the snapshot op projects
  *    scopes; the thin-client fetch keeps the copy current; policy setup / policy test; doctor policy_hook_missing.
  * 2. Fails when: any of those lets a gated call through, double counts or drops a spend, or reports protection that is
@@ -52,16 +52,16 @@ const localCtx = (engine: BrainEngine, remote = false) => ({ engine, config: { e
 const roots: string[] = [];
 const servers: Server[] = [];
 afterAll(() => { for (const s of servers) s.close(); for (const r of roots) rmSync(r, { recursive: true, force: true }); });
-const tmp = () => { const r = mkdtempSync(join(tmpdir(), 'gbrain-policy-b2-')); roots.push(r); return r; };
+const tmp = () => { const r = mkdtempSync(join(tmpdir(), 'tenxbrain-policy-b2-')); roots.push(r); return r; };
 
-const purge = { tool: 'Bash', input: { command: 'gbrain delete people/alice-example --purge' } };
+const purge = { tool: 'Bash', input: { command: 'tenxbrain delete people/alice-example --purge' } };
 const send = { tool: 'mcp__mail__send_email', input: { to: 'alice@example.com', subject: 'hello' } };
 const req = (phase: 'pre' | 'post', tool: string, input: unknown, extra: Partial<PolicyHookRequest> = {}): PolicyHookRequest =>
   ({ kind: 'policy_hook', protocol: 2, secret: 'x', phase, harness: 'claude-code', tool, input, ...extra } as PolicyHookRequest);
 const buy = (merchant: string, amount: number) => ({ amount, currency: 'USD', merchant });
 const BUY = 'mcp__shop__purchase_item';
 
-/** Run the real prefilter against a map file; RAN: means it started gbrain (here, cat). */
+/** Run the real prefilter against a map file; RAN: means it started tenxbrain (here, cat). */
 function prefilter(dir: string, input: unknown, mapFile: string): string {
   const script = join(dir, 'prefilter.sh');
   writeFileSync(script, prefilterScript());
@@ -72,10 +72,10 @@ function prefilter(dir: string, input: unknown, mapFile: string): string {
 
 describe('the purge matcher and the input bound', () => {
   test('a purge split by a line continuation or wrapped in a subshell, a command substitution or a group is still a purge', () => {
-    for (const command of ['gbrain delete ${SLUG} --purge', 'gbrain delete "$(cat slug.txt)" --purge', 'gbrain delete "${SLUG}" --purge', 'gbrain delete `cat slug.txt` --purge', 'gbrain delete "a;b" --purge', "gbrain delete 'x|y' --purge", 'gbrain delete x \\\n  --purge', 'echo $(gbrain delete x --purge)', 'echo `gbrain delete x --purge`', '{ gbrain delete x --purge; }', '(gbrain delete x --purge)']) {
-      expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', { command })?.entry.id).toBe('shell-gbrain-purge');
+    for (const command of ['tenxbrain delete ${SLUG} --purge', 'tenxbrain delete "$(cat slug.txt)" --purge', 'tenxbrain delete "${SLUG}" --purge', 'tenxbrain delete `cat slug.txt` --purge', 'tenxbrain delete "a;b" --purge', "tenxbrain delete 'x|y' --purge", 'tenxbrain delete x \\\n  --purge', 'echo $(tenxbrain delete x --purge)', 'echo `tenxbrain delete x --purge`', '{ tenxbrain delete x --purge; }', '(tenxbrain delete x --purge)']) {
+      expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', { command })?.entry.id).toBe('shell-tenxbrain-purge');
     }
-    expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', { command: '(gbrain delete x) ; ls --purge' })).toBeNull();
+    expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', { command: '(tenxbrain delete x) ; ls --purge' })).toBeNull();
   });
 
   test('an input over 64 KB is cut, marked truncated, keeps its amount, and a truncated input-matcher entry counts as a hit', () => {
@@ -86,19 +86,19 @@ describe('the purge matcher and the input bound', () => {
     expect(cut.truncated).toBe(true);
     expect(JSON.stringify(cut.input).length).toBeLessThanOrEqual(POLICY_HOOK_MAX_INPUT_BYTES);
     expect(cut.input).toMatchObject({ amount: 5, currency: 'USD', merchant: 'm-pad' });
-    const padded = { command: 'echo ' + 'y'.repeat(2000) + ' && gbrain delete x --purge' };
+    const padded = { command: 'echo ' + 'y'.repeat(2000) + ' && tenxbrain delete x --purge' };
     const shortened = boundHookInput({ ...padded, pad: 'z'.repeat(70_000) });
     expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', shortened.input)).toBeNull();
-    expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', shortened.input, true)?.entry.id).toBe('shell-gbrain-purge');
+    expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', shortened.input, true)?.entry.id).toBe('shell-tenxbrain-purge');
   });
 });
 
-describe('GBRAIN_HOOKS=0', () => {
+describe('TENX_HOOKS=0', () => {
   test('silences the memory events but not the policy hook', () => {
     const home = tmp();
     const r = Bun.spawnSync([process.execPath, join(import.meta.dir, '..', 'src', 'cli.ts'), 'hook', 'pre-tool', '--harness', 'codex'], {
       stdin: Buffer.from(JSON.stringify({ tool_name: 'Bash', tool_input: purge.input, tool_use_id: 'kill-1' })),
-      env: { PATH: process.env.PATH ?? '', HOME: home, GBRAIN_HOME: join(home, '.gbrain'), GBRAIN_HOOKS: '0', GBRAIN_TELEMETRY: '0' }, timeout: 60_000 });
+      env: { PATH: process.env.PATH ?? '', HOME: home, TENX_HOME: join(home, '.tenxbrain'), TENX_HOOKS: '0', TENX_TELEMETRY: '0' }, timeout: 60_000 });
     const out = JSON.parse(r.stdout.toString()).hookSpecificOutput;
     expect(out.permissionDecision).toBe('deny');
     expect(out.permissionDecisionReason).toStartWith('policy_served_missing:');
@@ -125,7 +125,7 @@ for (const kind of testBackends()) describe('policy hooks part 2 on serve (' + k
   const exhausted = async (merchant: string, amount: number, at = new Date()) => !!(await checkPolicy(engine, { verb: 'spend', amount: { amount, currency: 'USD' }, merchant }, ['owner', 'company'],
     { usage: usageLookup(engine, ledgerReader(false), at), now: at })).exhausted;
 
-  test('a stale advisory copy gates: served.json reads stale, the file answer asks, and the prefilter starts gbrain', async () => {
+  test('a stale advisory copy gates: served.json reads stale, the file answer asks, and the prefilter starts tenxbrain', async () => {
     const home = tmp();
     await publishServedPolicy(engine, { home });
     expect(readFileSync(prefilterPath(home), 'utf8')).toStartWith('#silent-until\t');
@@ -156,8 +156,8 @@ for (const kind of testBackends()) describe('policy hooks part 2 on serve (' + k
     servers.push(server!);
     let out = '';
     const input = { ...buy('m-pad', 5), note: 'x'.repeat(100_000) };
-    const code = await withEnv({ GBRAIN_HOME: home }, () => runPolicyHook('pre-tool', ['--harness', 'claude-code'], { stdin: JSON.stringify({ tool_name: BUY, tool_input: input, tool_use_id: 'pad-1' }),
-      write: (s) => { out += s; }, configOverride: cfg as never, home: join(home, '.gbrain'), disableTelemetry: true }));
+    const code = await withEnv({ TENX_HOME: home }, () => runPolicyHook('pre-tool', ['--harness', 'claude-code'], { stdin: JSON.stringify({ tool_name: BUY, tool_input: input, tool_use_id: 'pad-1' }),
+      write: (s) => { out += s; }, configOverride: cfg as never, home: join(home, '.tenxbrain'), disableTelemetry: true }));
     expect(code).toBe(0);
     expect(out).toBe('');
     expect(await exhausted('m-pad', 4)).toBe(true);
@@ -189,7 +189,7 @@ for (const kind of testBackends()) describe('policy hooks part 2 on serve (' + k
     expect(first).toMatchObject({ decision: 'ask', code: 'policy_ask' });
     const id = idOf(first.reason)!;
     expect(id).toBeDefined();
-    expect(first.reason).toContain('gbrain policy approve ' + id);
+    expect(first.reason).toContain('tenxbrain policy approve ' + id);
     expect(idOf((await codex('s1')).reason)).toBe(id);
     await approveAction(engine, id, { probe: owner });
     const other = await codex('s2');
@@ -254,7 +254,7 @@ for (const kind of testBackends()) describe('policy hooks part 2 on serve (' + k
     await setEnforcement(engine, 'enforced', { probe: owner });
     await setToolMap(engine, [shellBuy, ...DEFAULT_TOOL_MAP], { probe: owner });
     try {
-      const cut = { command: 'gbrain delete x --purge', amount: 1, currency: 'USD', merchant: 'm-open' };
+      const cut = { command: 'tenxbrain delete x --purge', amount: 1, currency: 'USD', merchant: 'm-open' };
       expect(await policyHookOnServe(engine, null, req('pre', 'Bash', cut, { tool_use_id: randomUUID() }))).toMatchObject({ decision: 'deny', code: 'policy_denied' });
       const r = await policyHookOnServe(engine, null, req('pre', 'Bash', cut, { tool_use_id: randomUUID(), truncated: true }));
       expect(r).toMatchObject({ decision: 'ask', code: 'policy_ask' });
@@ -352,33 +352,33 @@ for (const kind of testBackends()) describe('policy hooks part 2 on serve (' + k
   });
 
   const hookPaths = (r: string): Required<PolicyHookPaths> => ({ claudeSettings: join(r, 'claude', 'settings.json'), codexHooks: join(r, 'codex', 'hooks.json'),
-    codexConfig: join(r, 'codex', 'config.toml'), hookLauncher: join(r, 'launcher', 'gbrain-hook'), policyDir: join(r, 'gbrain', 'policy') });
+    codexConfig: join(r, 'codex', 'config.toml'), hookLauncher: join(r, 'launcher', 'tenxbrain-hook'), policyDir: join(r, 'tenxbrain', 'policy') });
 
   test('policy setup: four idempotent steps, protection after a restart, then active; OpenClaw without the plugin is not protected', async () => {
     const r = tmp();
     const paths = hookPaths(r);
-    const home = join(r, 'gbrain');
-    const dry = await policySetup(engine, { harness: 'codex', dryRun: true, gbrainBin: '/usr/local/bin/gbrain', paths, home, probe: owner });
+    const home = join(r, 'tenxbrain');
+    const dry = await policySetup(engine, { harness: 'codex', dryRun: true, tenxbrainBin: '/usr/local/bin/tenxbrain', paths, home, probe: owner });
     expect(existsSync(paths.codexHooks)).toBe(false);
     expect(dry.next).toBeNull();
-    const first = await policySetup(engine, { harness: 'claude-code', gbrainBin: '/usr/local/bin/gbrain', paths, home, probe: owner });
+    const first = await policySetup(engine, { harness: 'claude-code', tenxbrainBin: '/usr/local/bin/tenxbrain', paths, home, probe: owner });
     expect(first.steps.map(s => s.step + ':' + s.state)).toEqual(['policy:kept', 'hooks:done', 'enforcement:kept', 'served:done']);
     expect(first).toMatchObject({ protection: 'restart', enforcement: 'enforced', next: null });
     expect(describeSetup(first)).toContain('start a new session');
-    const again = await policySetup(engine, { harness: 'claude-code', gbrainBin: '/usr/local/bin/gbrain', paths, home, probe: owner });
+    const again = await policySetup(engine, { harness: 'claude-code', tenxbrainBin: '/usr/local/bin/tenxbrain', paths, home, probe: owner });
     expect(again.steps.find(s => s.step === 'hooks')!.state).toBe('kept');
     expect(again.protection).toBe('active');
-    const oc = await policySetup(engine, { harness: 'openclaw', gbrainBin: '/usr/local/bin/gbrain', paths, home, probe: owner, openclawPlugin: () => null });
+    const oc = await policySetup(engine, { harness: 'openclaw', tenxbrainBin: '/usr/local/bin/tenxbrain', paths, home, probe: owner, openclawPlugin: () => null });
     expect(oc.protection).toBe('not_active');
-    expect(oc.steps.find(s => s.step === 'hooks')).toMatchObject({ state: 'pending', next: ['gbrain', 'setup', 'openclaw'] });
-    expect(oc.next).toEqual(['gbrain', 'policy', 'setup', '--harness', 'openclaw']);
-    expect((await policySetup(engine, { harness: 'openclaw', gbrainBin: '/usr/local/bin/gbrain', paths, home, probe: owner, openclawPlugin: () => 11 })).protection).toBe('not_active');
+    expect(oc.steps.find(s => s.step === 'hooks')).toMatchObject({ state: 'pending', next: ['tenxbrain', 'setup', 'openclaw'] });
+    expect(oc.next).toEqual(['tenxbrain', 'policy', 'setup', '--harness', 'openclaw']);
+    expect((await policySetup(engine, { harness: 'openclaw', tenxbrainBin: '/usr/local/bin/tenxbrain', paths, home, probe: owner, openclawPlugin: () => 11 })).protection).toBe('not_active');
   });
 
   test('policy test shows the hook answer with serve and from the file, and changes nothing', async () => {
     const home = tmp();
     const t = await policyTest(engine, { tool: purge.tool, input: purge.input, harness: 'codex', home });
-    expect(t.mapped).toEqual({ entry: 'shell-gbrain-purge', verb: 'delete' });
+    expect(t.mapped).toEqual({ entry: 'shell-tenxbrain-purge', verb: 'delete' });
     expect(t.serve).toMatchObject({ decision: 'deny', code: 'policy_denied' });
     expect(t.file).toMatchObject({ state: 'missing', code: 'policy_served_missing' });
     expect(JSON.parse(t.output).hookSpecificOutput.permissionDecision).toBe('deny');
@@ -397,15 +397,15 @@ for (const kind of testBackends()) describe('policy hooks part 2 on serve (' + k
     const missing = (await runPolicyHookDoctor(ctx, Date.now(), paths))[0]!;
     expect(missing).toMatchObject({ name: 'policy_hook_missing', status: 'warn' });
     expect(missing.message).toStartWith('policy_hook_missing:');
-    expect((missing.fix as { argv: string[] }).argv).toEqual(['gbrain', 'policy', 'setup', '--harness', 'claude-code']);
-    syncPolicyHook({ harness: 'claude-code', gbrainBin: '/usr/local/bin/gbrain', paths, rerun: 'gbrain policy setup --harness claude-code' });
+    expect((missing.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'policy', 'setup', '--harness', 'claude-code']);
+    syncPolicyHook({ harness: 'claude-code', tenxbrainBin: '/usr/local/bin/tenxbrain', paths, rerun: 'tenxbrain policy setup --harness claude-code' });
     expect((await runPolicyHookDoctor(ctx, Date.now(), paths))[0]!.status).toBe('ok');
     const week = Date.now() + POLICY_HOOK_SILENT_MS + 3600_000;
     const silent = (await runPolicyHookDoctor(ctx, week, paths))[0]!;
     expect(silent.status).toBe('warn');
     expect(silent.message).toStartWith('policy_hook_silent:');
     const seen = join(paths.policyDir, 'seen-claude-code');
-    expect(Bun.spawnSync(['/bin/sh', join(paths.policyDir, 'prefilter.sh'), join(paths.policyDir, 'prefilter.tsv'), 'gbrain', 'hook', 'pre-tool', '--harness', 'claude-code'], { stdin: Buffer.from('{"tool_name":"Read"}') }).exitCode).toBe(0);
+    expect(Bun.spawnSync(['/bin/sh', join(paths.policyDir, 'prefilter.sh'), join(paths.policyDir, 'prefilter.tsv'), 'tenxbrain', 'hook', 'pre-tool', '--harness', 'claude-code'], { stdin: Buffer.from('{"tool_name":"Read"}') }).exitCode).toBe(0);
     expect(existsSync(seen)).toBe(true);
     utimesSync(seen, week / 1000, week / 1000);
     expect((await runPolicyHookDoctor(ctx, week, paths))[0]!.status).toBe('ok');

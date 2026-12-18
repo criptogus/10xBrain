@@ -1,12 +1,12 @@
 /**
  * Engine graduation and long-lived clients (plan §6.4): a serve relaunched
- * during a run exits 75 with graduation_in_progress (a real `gbrain serve`
+ * during a run exits 75 with graduation_in_progress (a real `tenxbrain serve`
  * child), a stale config pointing at a tombstone gets status-only
  * `engine_graduated` with its one-step fix, a status-only/degraded serve
  * exits for relaunch when the engine identity changes, the resident serve
  * hand-off fires only for another live run, doctor's graduation finding and
  * pglite_leftovers report the run and the retained copy, and
- * `gbrain engine status --json` shows the graduation state. File fixtures
+ * `tenxbrain engine status --json` shows the graduation state. File fixtures
  * follow the plan's marker and tombstone formats.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -36,29 +36,29 @@ function deadPid(): number {
 }
 
 function writeConfig(cfg: Record<string, unknown>): void {
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(cfg));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
 }
 
 function writeMarker(over: Partial<IntentMarker>): void {
   const m: IntentMarker = { runId: 'run-1', state: 'copying', pid: process.ppid, bootId: null, pidNs: null, processStart: null, target, updatedAt: new Date().toISOString(), ...over };
-  writeFileSync(`${dataDir}.gbrain-graduation.json`, JSON.stringify(m));
+  writeFileSync(`${dataDir}.tenxbrain-graduation.json`, JSON.stringify(m));
 }
 
 function writeTombstone(): void {
   rmSync(dataDir, { recursive: true, force: true });
-  const t: Tombstone = { kind: 'gbrain-engine-graduated', runId: 'run-1', brainId: 'b1', movedTo: `${dataDir}.graduated-run-1`, target,
-    targetDisplayUrl: 'postgresql://alice:***@db.acme-example.test:5432/brain', graduatedAt: new Date().toISOString(), fixArgv: ['gbrain', 'migrate', '--resume'] };
+  const t: Tombstone = { kind: 'tenxbrain-engine-graduated', runId: 'run-1', brainId: 'b1', movedTo: `${dataDir}.graduated-run-1`, target,
+    targetDisplayUrl: 'postgresql://alice:***@db.acme-example.test:5432/brain', graduatedAt: new Date().toISOString(), fixArgv: ['tenxbrain', 'migrate', '--resume'] };
   writeFileSync(dataDir, JSON.stringify(t));
   mkdirSync(`${dataDir}.graduated-run-1`, { recursive: true });
   writeFileSync(join(`${dataDir}.graduated-run-1`, 'PG_VERSION'), '17');
 }
 
-const inHome = <T>(fn: () => T | Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_GRADUATION_RUN: undefined, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined }, fn);
+const inHome = <T>(fn: () => T | Promise<T>) => withEnv({ TENX_HOME: home, TENX_GRADUATION_RUN: undefined, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined }, fn);
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-grad-serve-'));
-  mkdirSync(join(home, '.gbrain'));
-  dataDir = join(home, '.gbrain', 'brain.pglite');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-grad-serve-'));
+  mkdirSync(join(home, '.tenxbrain'));
+  dataDir = join(home, '.tenxbrain', 'brain.pglite');
   mkdirSync(dataDir);
   writeConfig({ engine: 'pglite', database_path: dataDir });
 });
@@ -76,10 +76,10 @@ describe('serve start during a run', () => {
     expect(graduationHandoffRequested(), 'the run itself never hands off to itself').toBeNull();
   }));
 
-  test('a relaunched `gbrain serve` exits 75 with the envelope and touches nothing', async () => {
+  test('a relaunched `tenxbrain serve` exits 75 with the envelope and touches nothing', async () => {
     writeMarker({ pid: process.pid });
     const proc = Bun.spawn(['bun', CLI, 'serve'], {
-      env: { ...process.env, GBRAIN_HOME: home, GBRAIN_DATABASE_URL: '', DATABASE_URL: '', GBRAIN_NO_UPDATE_CHECK: '1' },
+      env: { ...process.env, TENX_HOME: home, TENX_DATABASE_URL: '', DATABASE_URL: '', TENX_NO_UPDATE_CHECK: '1' },
       stdin: 'pipe', stdout: 'pipe', stderr: 'pipe',
     });
     const code = await proc.exited;
@@ -99,7 +99,7 @@ describe('stale config after cutover', () => {
     expect(probeStatus()?.reason).toBe('engine_graduated');
     const payload = statusPayload(initialStatusState('engine_graduated')) as { reason: string; fix: { argv?: string[]; next: string }; user_message: string };
     expect(payload.reason).toBe('engine_graduated');
-    expect(payload.fix.argv).toEqual(['gbrain', 'config', 'set', 'database_url', '<target_url>']);
+    expect(payload.fix.argv).toEqual(['tenxbrain', 'config', 'set', 'database_url', '<target_url>']);
     expect(payload.fix.next).toBe('tell_user_to_run');
     expect(payload.user_message).toContain('restart');
   }));
@@ -129,20 +129,20 @@ describe('doctor and engine status', () => {
     writeMarker({ pid: deadPid() });
     const failing = graduationStateCheck()!;
     expect(failing).toMatchObject({ name: 'graduation_interrupted', status: 'fail' });
-    expect((failing.fix as { argv?: string[] }).argv).toEqual(['gbrain', 'migrate', '--resume']);
-    expect(graduationStateCheck({ env: { GBRAIN_GRADUATION_RUN: 'run-1' } })).toBeNull();
+    expect((failing.fix as { argv?: string[] }).argv).toEqual(['tenxbrain', 'migrate', '--resume']);
+    expect(graduationStateCheck({ env: { TENX_GRADUATION_RUN: 'run-1' } })).toBeNull();
     writeMarker({});
     expect(graduationStateCheck()).toMatchObject({ status: 'ok' });
   }));
 
   test('pglite_leftovers reports the retained copy with size and stays silent mid-run', () => {
     writeTombstone();
-    const a = assessPgliteLeftovers('postgres', join(home, '.gbrain'));
+    const a = assessPgliteLeftovers('postgres', join(home, '.tenxbrain'));
     expect(a.status).toBe('warn');
     expect(a.retained?.[0]?.path).toBe(`${dataDir}.graduated-run-1`);
     expect(a.message).toContain('private memory and access-token hashes');
-    expect(assessPgliteLeftovers('postgres', join(home, '.gbrain'), undefined, { inFlight: true }).status).toBe('skip');
-    expect(assessPgliteLeftovers('pglite', join(home, '.gbrain')).status).toBe('skip');
+    expect(assessPgliteLeftovers('postgres', join(home, '.tenxbrain'), undefined, { inFlight: true }).status).toBe('skip');
+    expect(assessPgliteLeftovers('pglite', join(home, '.tenxbrain')).status).toBe('skip');
   });
 
   test('doctor pglite_leftovers says a rollback refuses once the copy is deleted, and names no discard flag', async () => {
@@ -159,7 +159,7 @@ describe('doctor and engine status', () => {
   test('engine status --json carries the graduation block', async () => {
     writeTombstone();
     const proc = Bun.spawn(['bun', CLI, 'engine', 'status', '--json'], {
-      env: { ...process.env, GBRAIN_HOME: home, GBRAIN_DATABASE_URL: '', DATABASE_URL: '', GBRAIN_NO_UPDATE_CHECK: '1' }, stdout: 'pipe', stderr: 'pipe',
+      env: { ...process.env, TENX_HOME: home, TENX_DATABASE_URL: '', DATABASE_URL: '', TENX_NO_UPDATE_CHECK: '1' }, stdout: 'pipe', stderr: 'pipe',
     });
     await proc.exited;
     const report = JSON.parse(await new Response(proc.stdout).text());
@@ -170,9 +170,9 @@ describe('doctor and engine status', () => {
 
 describe('resident serve hand-off', () => {
   test('a stdio serve holding a real PGLite brain releases it and exits 75 when a live run writes its marker', async () => {
-    const env = { ...process.env, GBRAIN_HOME: home, GBRAIN_DATABASE_URL: '', DATABASE_URL: '', GBRAIN_NO_UPDATE_CHECK: '1', GBRAIN_SWEEP: '0' };
+    const env = { ...process.env, TENX_HOME: home, TENX_DATABASE_URL: '', DATABASE_URL: '', TENX_NO_UPDATE_CHECK: '1', TENX_SWEEP: '0' };
     rmSync(dataDir, { recursive: true, force: true });
-    rmSync(join(home, '.gbrain', 'config.json'));
+    rmSync(join(home, '.tenxbrain', 'config.json'));
     const init = Bun.spawnSync(['bun', CLI, 'init', '--pglite', '--no-embedding', '--path', dataDir, '--json'], { env, stdout: 'pipe', stderr: 'pipe' });
     expect(init.exitCode, init.stderr.toString()).toBe(0);
     const serve = Bun.spawn(['bun', CLI, 'serve'], { env, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });

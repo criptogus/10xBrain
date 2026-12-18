@@ -45,7 +45,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { gitAsync } from './helpers/git-publication.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-origin-native-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-origin-native-'));
 const stores: Array<{ engine: BrainEngine; close: () => Promise<void> }> = [];
 const content = '---\ntitle: Example note\ntype: note\n---\nA stable synthetic observation.\n';
 const options = { noPull: true, noEmbed: true, noExtract: true, noSchemaPack: true, full: true };
@@ -60,7 +60,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 afterEach(() => installFaultHook(undefined));
-const check = (name: string, run: (engine: BrainEngine) => Promise<void>) => test(name, () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+const check = (name: string, run: (engine: BrainEngine) => Promise<void>) => test(name, () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const { engine } of stores) await run(engine);
 }), 120_000);
 
@@ -156,7 +156,7 @@ check('native root spellings retain the registered owner and resume the same pas
     if (legacy) {
       const binding = (await getWorktreeBinding(engine, f.id))!;
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         await tx.executeRaw('UPDATE persistence_source_bindings SET relative_path=$2 WHERE source_id=$1',
           [f.id, relative(binding.local_path!, realpathSync(f.root)).split(sep).join('/')]);
       });
@@ -167,7 +167,7 @@ check('native root spellings retain the registered owner and resume the same pas
     expect(context.root).toBe(resolve(binding.local_path!, binding.relative_path));
     expect(realpathSync.native(context.root)).toBe(nativeRoot);
     console.info(`Native sync root fixture: platform=${process.platform} legacy=${legacy} distinct=${realpathSync(f.root) !== binding.local_path}`);
-    if (process.platform === 'win32' && process.env.GBRAIN_TEST_REQUIRE_CASE_INSENSITIVE === '1') {
+    if (process.platform === 'win32' && process.env.TENX_TEST_REQUIRE_CASE_INSENSITIVE === '1') {
       expect(realpathSync(f.root)).not.toBe(binding.local_path);
     }
     expect(await resolveManagedSyncContext(engine, { ...f.opts, repoPath: nativeRoot })).toEqual(context);
@@ -207,7 +207,7 @@ check('a native remote sync keeps the accepted path and payload across root spel
   const remote = await prepareRemoteJob(ctx, 'sync', { noPull: true });
   const binding = (await getWorktreeBinding(engine, f.id))!;
   const accepted = structuredClone(remote);
-  if (process.platform === 'win32' && process.env.GBRAIN_TEST_REQUIRE_CASE_INSENSITIVE === '1') {
+  if (process.platform === 'win32' && process.env.TENX_TEST_REQUIRE_CASE_INSENSITIVE === '1') {
     expect(remote.data.repoPath).not.toBe(binding.local_path);
   }
   // The page has no sync import record, so only the brain host can reconcile it: the remote pass stops before admitting anything.
@@ -539,7 +539,7 @@ check("a pass's working-tree deletion publication revalidates a recreated file, 
       else if (change === 'activation') await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       else if (change === 'origin') await engine.executeRaw('UPDATE pages SET source_path=NULL WHERE id=$1', [f.snapshot.page.id]);
       else await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         await tx.executeRaw('UPDATE sources SET local_path=$2 WHERE id=$1', [f.id, home]);
       });
     });

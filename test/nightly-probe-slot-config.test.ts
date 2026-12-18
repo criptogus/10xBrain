@@ -3,7 +3,7 @@
  * `models.eval.cross_modal.slot_{a,b,c}` are registered config keys whose
  * value is the slot's effective route.
  *
- * Protects: `gbrain config set` accepts each key without --force (no
+ * Protects: `tenxbrain config set` accepts each key without --force (no
  * unknown-key refusal), `config get` reads it back, the probe's route
  * resolver returns the set value (alias-expanded) as that slot's model, and
  * `config unset` returns the slot to the panel default.
@@ -47,7 +47,7 @@ describe('models.eval.cross_modal.slot_{a,b,c} (D12)', () => {
   });
 
   test('set → get → effective route → unset → panel default', async () => {
-    await withEnv({ GBRAIN_HOME: '/nonexistent-gbrain-home-d12', GBRAIN_MODEL: undefined }, async () => {
+    await withEnv({ TENX_HOME: '/nonexistent-tenxbrain-home-d12', TENX_MODEL: undefined }, async () => {
       const set = await runConfigCapture(['set', 'models.eval.cross_modal.slot_a', 'claude-cli:claude-opus-5-5']);
       expect(set.exit).toBeNull();
       expect(set.err).not.toContain('Unknown config key');

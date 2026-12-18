@@ -1,5 +1,5 @@
 /**
- * `gbrain facts relink` (#5836): link active facts saved without an entity to
+ * `tenxbrain facts relink` (#5836): link active facts saved without an entity to
  * the entity they are about, moving each row by id onto that entity page's
  * `## Facts` fence (see relink-publish.ts for the publication contract).
  *
@@ -13,7 +13,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine, FactAttribution } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { inferFactSubject, recordedPageSlug, resolveNonNameTokens } from './subject-infer.ts';
 import { entityLinkable } from './attribution.ts';
 import { RELINK_REASONS, type RelinkReason } from './relink-reasons.ts';
@@ -40,7 +40,7 @@ export interface RelinkOptions {
   /** Queue linked facts for the conflict sweep when the slot is not off (default true). */
   conflictQueue?: boolean;
   examples?: number;
-  config: GBrainConfig;
+  config: TenxBrainConfig;
   signal?: AbortSignal;
   /** Called before the first model call with the provider line. */
   onModelStart?: (line: string) => void;

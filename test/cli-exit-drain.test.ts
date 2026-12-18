@@ -33,7 +33,7 @@ function runHarness(env: Record<string, string>, readerDelayMs: number): Promise
   return new Promise((resolveOut, reject) => {
     const t0 = Date.now();
     const child = spawn(process.execPath, [HARNESS], {
-      env: { ...process.env, GBRAIN_FLUSH_GRACE_MS: String(GRACE_MS), ...env },
+      env: { ...process.env, TENX_FLUSH_GRACE_MS: String(GRACE_MS), ...env },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = 0;

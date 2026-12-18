@@ -1,36 +1,36 @@
 # The Google token socket
 
-GBrain can hand a local agent short-lived, read-only Google access tokens, and
+10xBrain can hand a local agent short-lived, read-only Google access tokens, and
 make write calls to Google's Workspace MCP servers on its behalf, without the
 agent ever holding a refresh token, a client secret or a write-capable token.
 Both go through one Unix socket owned by the brain's user.
 
-It is off by default. Nothing here changes how `gbrain sync` reads Google.
+It is off by default. Nothing here changes how `10xbrain sync` reads Google.
 
 ## Start it
 
 ```bash
-gbrain google mint serve          # foreground, for a supervisor (systemd, launchd)
-# or let the HTTP server open it (gbrain serve --http); stdio serve never does:
-gbrain config set google.mint_socket true
-gbrain google mint status         # path, allowed peers, whether writes are on
+10xbrain google mint serve          # foreground, for a supervisor (systemd, launchd)
+# or let the HTTP server open it (10xbrain serve --http); stdio serve never does:
+10xbrain config set google.mint_socket true
+10xbrain google mint status         # path, allowed peers, whether writes are on
 ```
 
-The socket is `$GBRAIN_HOME/.gbrain/run/google.sock`, next to `cli.sock`. It
+The socket is `$TENX_HOME/.tenxbrain/run/google.sock`, next to `cli.sock`. It
 is created `0600` in a `0700` directory, and the server refuses to start when
-GBRAIN_HOME or `.gbrain` belongs to another user or others can write to them.
+TENX_HOME or `.tenxbrain` belongs to another user or others can write to them.
 Every connection's peer uid is read from the kernel (SO_PEERCRED on Linux,
 getpeereid on macOS); a platform where that can't be read never opens the
 socket. The owner (the server's own uid) is always admitted. Other uids must be
 listed:
 
 ```bash
-gbrain config set google.socket_peers 0          # e.g. a gateway running as root
+10xbrain config set google.socket_peers 0          # e.g. a gateway running as root
 ```
 
 In this release the socket file stays `0600`, so only the owner and root can
 open it; a non-root peer uid of its own cannot reach it yet, and
-`gbrain google mint status` says so for each such uid. `call` is refused
+`10xbrain google mint status` says so for each such uid. `call` is refused
 from the owner's own uid (`peer_refused`): the owner's connection is the
 approval channel, so the caller must be a different uid.
 
@@ -71,7 +71,7 @@ actions go through `call`. More than 120 mints a minute from one peer uid get
 ```
 
 `server` is one of `gmail`, `calendar`, `drive`, `docs`, `sheets`,
-`slides` or `tasks` (Chat is not served). GBrain calls
+`slides` or `tasks` (Chat is not served). 10xBrain calls
 `https://<server>mcp.googleapis.com/mcp/v1` itself with a write-capable token
 that lives only in its own memory.
 
@@ -83,7 +83,7 @@ Replies:
   the same call (same `idempotency_key`) with
   `"owner_verdict":{"choice":"ALLOW_ONCE","for_request":"<request_id>"}`.
   Any other choice, including Google's "always" choices, is answered by the
-  owner in `gbrain google approvals`. A held prompt expires after 10 minutes
+  owner in `10xbrain google approvals`. A held prompt expires after 10 minutes
   and is dropped when the account is reconnected or disconnected. If Google
   throttles the approved call (`rate_limited`), the approval is kept until the
   prompt's 10 minutes run out: send the same verdict again after
@@ -93,7 +93,7 @@ Replies:
   outside the account's domain in one turn (for an account on a public mail
   domain such as gmail.com, icloud.com, outlook.com, yahoo.com, aol.com or
   proton.me, every address but the account's own is outside), and the eleventh trash in one
-  turn, wait for the owner to confirm in `gbrain google approvals`; an
+  turn, wait for the owner to confirm in `10xbrain google approvals`; an
   `owner_verdict` doesn't pass them. After the owner confirms, repeat the call.
 - `tool_error` with `reason` `user_denied`, `admin_policy`,
   `challenge_pending` or `tool_failed`: Google's tool reported an error
@@ -156,20 +156,20 @@ for 5 minutes is closed.
 ## Turning writes on
 
 `call` answers `broker_precondition_unmet` until every item below holds;
-`gbrain google mint status` lists what is missing.
+`10xbrain google mint status` lists what is missing.
 
-1. `gbrain config set google.broker_act true` (default false).
-2. `gbrain config set google.socket_peers <uid>`: the peers are named.
-3. The agent can't read GBRAIN_HOME: no peer is the broker's own uid or root,
-   and GBRAIN_HOME has no group or other access (`chmod 700`). Run the
+1. `10xbrain config set google.broker_act true` (default false).
+2. `10xbrain config set google.socket_peers <uid>`: the peers are named.
+3. The agent can't read TENX_HOME: no peer is the broker's own uid or root,
+   and TENX_HOME has no group or other access (`chmod 700`). Run the
    broker as its own non-root user so the agent's uid can't read the vault; a
    broker running as root never passes, because its approval channel could not
    be told apart from a root caller.
-4. `gbrain config set google.broker_joint_probe 4`, once the caller's plugin
+4. `10xbrain config set google.broker_joint_probe 4`, once the caller's plugin
    has passed its compatibility check against this socket.
 
 **A gateway that runs as root.** Root reads every file, so no uid can wall
-the vault off from it. `gbrain config set google.broker_allow_root_gateway true`
+the vault off from it. `10xbrain config set google.broker_allow_root_gateway true`
 admits a uid 0 peer and skips item 3; everything else still holds, and every
 audit line records the opt-in. Residual risk, stated plainly: an
 `owner_verdict` is asserted by the peer, so anything running as that root
@@ -187,8 +187,8 @@ scopes are added.
 ## Owner approvals
 
 ```bash
-gbrain google approvals                              # what is waiting, with expiry
-gbrain google approvals answer <request_id> ALLOW_ONCE
+10xbrain google approvals                              # what is waiting, with expiry
+10xbrain google approvals answer <request_id> ALLOW_ONCE
 ```
 
 Only the owner's own uid can list or answer held prompts over the socket, and
@@ -201,7 +201,7 @@ stops held prompts too: an answer is refused while the broker is off.
 ## gwscli
 
 ```bash
-gbrain google exec --account you@example.com -- gwscli gmail list
+10xbrain google exec --account you@example.com -- gwscli gmail list
 ```
 
 `exec` mints a read-only token in-process, runs `gwscli` with
@@ -217,22 +217,22 @@ mint through `exec` adds a `gwscli-exec` line to the audit log.
 
 ## Audit and retention
 
-`$GBRAIN_HOME/logs/google-mint.log` (`0600`) gets one line per mint and call:
+`$TENX_HOME/logs/google-mint.log` (`0600`) gets one line per mint and call:
 time, caller, turn, account, tool, a hash prefix of the arguments, the
 idempotency key, the outcome and the root-gateway flag. No token and no
 content. Lines older than 30 days are dropped when the socket starts. The
-broker's intent and quota state is `$GBRAIN_HOME/.gbrain/google-broker/state.json`.
+broker's intent and quota state is `$TENX_HOME/.tenxbrain/google-broker/state.json`.
 
 ## A sample client
 
 ```bash
 echo '{"v":4,"op":"mint","account":"you@example.com","profile":"ingest","caller":"shell"}' \
-  | socat - UNIX-CONNECT:$HOME/.gbrain/run/google.sock
+  | socat - UNIX-CONNECT:$HOME/.tenxbrain/run/google.sock
 ```
 
 ```ts
 import net from 'node:net';
-const s = net.createConnection(`${process.env.HOME}/.gbrain/run/google.sock`);
+const s = net.createConnection(`${process.env.HOME}/.tenxbrain/run/google.sock`);
 s.once('connect', () => s.write(JSON.stringify({ v: 4, op: 'tools', account: 'you@example.com', server: 'calendar' }) + '\n'));
 s.on('data', d => { console.log(JSON.parse(String(d).split('\n')[0])); s.end(); });
 ```
@@ -272,8 +272,8 @@ Every failure is `{"v":4,"ok":false,"code","message","request_id","recovery","ac
 | `idempotency_conflict` | fix_and_retry | The key names a different call. |
 | `intent_unknown` | fix_and_retry | No intent with this key in 24 hours. |
 | `upstream` | wait | Google refused or failed the request. |
-| `internal` | ask_human | A bug; run `gbrain doctor --json`. |
+| `internal` | ask_human | A bug; run `10xbrain doctor --json`. |
 
 On the client side, `mint_socket_down` means nothing serves the socket:
-start it with `gbrain google mint serve`, or set `google.mint_socket` and
-restart `gbrain serve --http`.
+start it with `10xbrain google mint serve`, or set `google.mint_socket` and
+restart `10xbrain serve --http`.

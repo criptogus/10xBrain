@@ -1,6 +1,6 @@
 # Google Gemini
 
-GBrain calls Gemini natively for chat, query expansion and embeddings: model
+10xBrain calls Gemini natively for chat, query expansion and embeddings: model
 strings `google:<model>`, such as `google:gemini-3.5-flash-lite` for chat and
 `google:gemini-embedding-2` for embeddings. Embedding models, dimensions and
 pricing are in [embedding providers](../integrations/embedding-providers.md#google-gemini).
@@ -8,7 +8,7 @@ pricing are in [embedding providers](../integrations/embedding-providers.md#goog
 ## Key setup
 
 Set `GOOGLE_GENERATIVE_AI_API_KEY`, an AI Studio API key. `GEMINI_API_KEY` works as an alias
-when the first variable is unset. You can also set `google_api_key` in `~/.gbrain/config.json`; a
+when the first variable is unset. You can also set `google_api_key` in `~/.tenxbrain/config.json`; a
 real value in the environment wins over the config file.
 
 ## Base URL override
@@ -33,11 +33,11 @@ export GOOGLE_GENERATIVE_AI_BASE_URL=http://127.0.0.1:8787
 - **Unset or blank:** the SDK default is used, so nothing changes.
 
 The file-plane equivalent is `provider_base_urls.google` in
-`~/.gbrain/config.json`. The environment variable wins over it. A value merged
+`~/.tenxbrain/config.json`. The environment variable wins over it. A value merged
 from a mounted brain's database never sets this URL, so a shared brain cannot
 redirect your key; the same rule covers `ANTHROPIC_BASE_URL` and
 `OPENAI_BASE_URL`.
 
 Verify the override with one short request through the proxy, for example
-`gbrain think "ping" --model google:gemini-3.5-flash-lite`, and check that the proxy
+`10xbrain think "ping" --model google:gemini-3.5-flash-lite`, and check that the proxy
 logged a `/v1beta/models/gemini-3.5-flash-lite:generateContent` call.

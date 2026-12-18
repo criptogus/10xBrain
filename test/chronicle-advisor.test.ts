@@ -30,7 +30,7 @@ describe('collectChronicle', () => {
     expect(gap!.severity).toBe('info');
     // #5876: every pointer is a scoped, previewed backfill (paid work needs the user's agreement).
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-    expect(gap!.fix.command_argv).toEqual(['gbrain', 'chronicle-backfill', '--since', since, '--limit', '50', '--dry-run']);
+    expect(gap!.fix.command_argv).toEqual(['tenxbrain', 'chronicle-backfill', '--since', since, '--limit', '50', '--dry-run']);
   });
 
   // Value: protects=the coverage gap counts only pages whose own date is recent (the automatic extraction's history cutoff) and its title names what it counts; fails_when=a bulk import of years-old conversations (fresh updated_at) is reported as tens of thousands of "recent meetings" with a paid backfill as the fix; why_new=#7282; seam=none; no_claim=the backfill's own selection

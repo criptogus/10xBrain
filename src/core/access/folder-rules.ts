@@ -1,7 +1,7 @@
 /**
  * GBRA-218 (PR A2): the folder-rule grammar, shared by the git policy file
- * (`<source root>/.gbrain/access.yml`), `gbrain access rule export|import|migrate`
- * and `gbrain export` / `import`. One parser, so every path accepts and refuses
+ * (`<source root>/.tenxbrain/access.yml`), `tenxbrain access rule export|import|migrate`
+ * and `tenxbrain export` / `import`. One parser, so every path accepts and refuses
  * exactly the same rules.
  *
  *   version: 1
@@ -28,7 +28,7 @@
  * classifyRulebook() compares the applied rulebook with a desired one rule by
  * rule: an added rule and removed readers narrow and apply at once; a removed
  * rule and added readers widen and wait for an operator's
- * `gbrain access apply --yes`. Turning covers_derived off (a rule stops closing its pages' lineage) widens; turning it
+ * `tenxbrain access apply --yes`. Turning covers_derived off (a rule stops closing its pages' lineage) widens; turning it
  * back on narrows. A moved prefix is both: the rule applies at its
  * new prefix at once, and its old prefix keeps the old readers under a held
  * rule (heldRuleId) whose release waits for apply. Its target (what is applied
@@ -284,7 +284,7 @@ export interface Classification {
   /** What to apply now: the applied rulebook with every narrowing change and none of the widening ones. */
   target: FolderRule[];
   changes: RuleChange[];
-  /** The widening changes the target leaves out (held for gbrain access apply). */
+  /** The widening changes the target leaves out (held for tenxbrain access apply). */
   held: RuleChange[];
   kind: 'narrowing' | 'widening' | 'mixed' | 'unchanged';
 }
@@ -326,7 +326,7 @@ export function classifyRulebook(applied: readonly FolderRule[], desired: readon
   return { target: sortRules(target), changes, held, kind };
 }
 
-/** The rule ids (unqualified) whose rule covers `slug` (ruleCovers), sorted; null when none (the row twin of gbrain_access_folder_rules). */
+/** The rule ids (unqualified) whose rule covers `slug` (ruleCovers), sorted; null when none (the row twin of tenxbrain_access_folder_rules). */
 export function matchingRuleIds(slug: string, rules: readonly FolderRule[]): string[] | null {
   const ids = rules.filter(r => ruleCovers(slug, r.prefix)).map(r => r.id).sort();
   return ids.length ? ids : null;

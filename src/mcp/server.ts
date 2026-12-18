@@ -113,7 +113,7 @@ export async function resolveMcpStdioSourceScope(
   // swallows errors into sourceId 'default' — letting it hit a degraded
   // engine would both consume the one reconnect attempt (before the handler
   // whose classified envelope the agent needs) and eat the error silently.
-  // A well-formed GBRAIN_SOURCE binding is still honored (engine-free, same
+  // A well-formed TENX_SOURCE binding is still honored (engine-free, same
   // rule as the catch below); otherwise seed_default keeps --source-guard
   // fail-closed on writes. No call ever EXECUTES under this fallback scope
   // against a live engine: the degraded proxy throws while dead, and the
@@ -121,7 +121,7 @@ export async function resolveMcpStdioSourceScope(
   // DegradedRecoveredRetryError instead of a result (see degraded-engine.ts).
   if (isEngineDegraded(engine)) {
     const { isValidSourceId } = await import('../core/source-id.ts');
-    const env = process.env.GBRAIN_SOURCE;
+    const env = process.env.TENX_SOURCE;
     return env && isValidSourceId(env)
       ? { sourceId: env, tier: 'env' }
       : { sourceId: 'default', tier: 'seed_default' };
@@ -143,16 +143,16 @@ export async function resolveMcpStdioSourceScope(
     };
   } catch {
     // Resolution failure. Report the tier truthfully so --source-guard makes
-    // the safe call. A MALFORMED GBRAIN_SOURCE can never be a real binding —
+    // the safe call. A MALFORMED TENX_SOURCE can never be a real binding —
     // launder it through as tier 'env' and the guard would pass the write,
     // which then dies downstream on the sources FK with a raw error instead
     // of the guard's actionable envelope. So a format-invalid env value falls
-    // back to the ambiguous seed tier (guard blocks with "set GBRAIN_SOURCE /
+    // back to the ambiguous seed tier (guard blocks with "set TENX_SOURCE /
     // --source"). A well-formed value keeps tier 'env': a nonexistent-source
     // or a transient engine blit is a separate downstream concern, and
     // blocking a valid binding on a blip is worse.
     const { isValidSourceId } = await import('../core/source-id.ts');
-    const env = process.env.GBRAIN_SOURCE;
+    const env = process.env.TENX_SOURCE;
     return env && isValidSourceId(env)
       ? { sourceId: env, tier: 'env' }
       : { sourceId: 'default', tier: 'seed_default' };
@@ -286,7 +286,7 @@ export async function trackStdioRpc<T>(work: () => Promise<T>): Promise<T> {
 
 /**
  * The stdio session surface: one mutable allow-set per process that
- * tools/list, dispatch, the capabilities resource, whoami and gbrain_status
+ * tools/list, dispatch, the capabilities resource, whoami and tenxbrain_status
  * read. `request_tools {surface}` widens it for this session only (never past
  * --access read-only); each widen writes a `surface_widened` stderr line and
  * sends tools/list_changed. `finishResult` adds the once-per-process
@@ -299,11 +299,11 @@ function stdioSurfaceSession(
   const session = createStdioSurfaceState(OPERATION_MANIFEST, {
     surface: clampSurface(opts.surface ?? 'full'), source: opts.surfaceSource ?? (opts.surface ? 'flag' : 'default'), readOnly: opts.access === 'read-only',
     onWiden: ({ from, to, added }) => {
-      process.stderr.write(`[gbrain-serve] surface_widened from=${from} to=${to} op=request_tools added=${added.length}\n`);
+      process.stderr.write(`[tenxbrain-serve] surface_widened from=${from} to=${to} op=request_tools added=${added.length}\n`);
       Promise.resolve(server()?.sendToolListChanged()).catch(() => { /* best-effort */ });
     },
     onEnablePack: ({ pack, added }) => {
-      process.stderr.write(`[gbrain-serve] pack_enabled pack=${pack} op=request_tools added=${added.length}\n`);
+      process.stderr.write(`[tenxbrain-serve] pack_enabled pack=${pack} op=request_tools added=${added.length}\n`);
       Promise.resolve(server()?.sendToolListChanged()).catch(() => { /* best-effort */ });
     },
   });
@@ -312,7 +312,7 @@ function stdioSurfaceSession(
     if (!pending || result.isError) return result;
     const rendered = renderNotice(pending, dispatchRenderContext({ transport: 'stdio', remote: true, surface: session.surface, allowedOps: session.allowedOps }));
     result.content.push({ type: 'text', text: noticeBlock(rendered) });
-    result._meta = { ...(result._meta ?? {}), gbrain_notices: [...((result._meta?.gbrain_notices as unknown[]) ?? []), rendered] };
+    result._meta = { ...(result._meta ?? {}), tenxbrain_notices: [...((result._meta?.tenxbrain_notices as unknown[]) ?? []), rendered] };
     pending = null;
     return result;
   };
@@ -330,7 +330,7 @@ function stdioSurfaceSession(
  * on-commit watcher among them); only the onboarding cache refresher runs. The long-lived serve, worker or autopilot owns
  * them; doctor's commit_notifier and two_consumers_on_host say when none runs. A PGLite serve keeps them (readOnlyServeSkipsResidentDuties).
  */
-const READ_ONLY_SERVE_NOTE = '[gbrain-serve] read-only: no persistence consumer, on-commit sync or sweep runs here; a read-write serve, jobs work or autopilot owns them.\n';
+const READ_ONLY_SERVE_NOTE = '[tenxbrain-serve] read-only: no persistence consumer, on-commit sync or sweep runs here; a read-write serve, jobs work or autopilot owns them.\n';
 
 /**
  * The ambient writeback section's options for a stdio serve: what the session can call, and whether the stdio member (`--stdio-member`, else mcp.stdio_member) binds
@@ -382,7 +382,7 @@ function installStandaloneStdioShutdown(
 ): void {
   const shutdown = (reason: string, code = 0) => {
     if (!markShuttingDown()) return;
-    process.stderr.write(`[gbrain-serve] shutdown: ${reason}\n`);
+    process.stderr.write(`[tenxbrain-serve] shutdown: ${reason}\n`);
     const deadline = setTimeout(() => { process.exit(code); }, 5_000);
     deadline.unref?.();
     import('../core/pglite-lifecycle.ts')
@@ -411,14 +411,14 @@ function installStandaloneStdioShutdown(
 export async function startMcpServer(engine: BrainEngine, opts: { surface?: McpSurface; surfaceSource?: SurfaceSource; invalidSurfaceEnv?: string; sourceGuard?: boolean; onBootPhase?: (phase: string) => void; access?: McpAccess; advertise?: McpSurface; stdioMember?: string; lifecycle?: StdioMcpLifecycle } = {}) {
   const config = loadConfig();
   const bootPhase = (phase: string) => { try { opts.onBootPhase?.(phase); } catch { /* diagnostic only */ } };
-  // Refuse to serve a well-formed GBRAIN_SOURCE that no active source row
+  // Refuse to serve a well-formed TENX_SOURCE that no active source row
   // backs (see source-preflight.ts). Throws before any transport is attached.
   bootPhase('source_preflight');
   await assertStdioSourceBindable(engine);
   // MEMORY_VERBS v1 surface mode: 'full' (default — every op, byte-identical
   // to pre-surface behavior), 'starter' (WP4 daily-driver set), or 'verbs'
   // (exactly the 7 protocol verbs). Enforced BOTH on the advertised list and
-  // in dispatch (fail-closed [c2]). WP4: the GBRAIN_MCP_FORCE_SURFACE kill
+  // in dispatch (fail-closed [c2]). WP4: the TENX_MCP_FORCE_SURFACE kill
   // switch min()s in (narrow-only, FOV-6a). Note stdio keeps localOnly ops
   // on every surface tier that includes them — it IS the local surface (D7,
   // the transport-LOCALITY axis). Publish gates are the separate owner-
@@ -446,7 +446,7 @@ export async function startMcpServer(engine: BrainEngine, opts: { surface?: McpS
   const writeback = statusMode ? null : (await resolveAgentWriteback(engine, config)).bundle;
   const writebackOpts = writeback ? await stdioAmbientOpts(engine, writeback, session.allowedOps, opts.stdioMember) : null;
   server = new Server(
-    { name: 'gbrain', version: VERSION, description: MCP_SERVER_DESCRIPTION },
+    { name: 'tenxbrain', version: VERSION, description: MCP_SERVER_DESCRIPTION },
     // listChanged: a client that handshakes during DEGRADED mode receives the
     // gate-hidden catalog (stdioVisibleTools fail-closes every publishGateKey
     // op on engine failure) and caches it — recovery sends the notification
@@ -510,7 +510,7 @@ export async function startMcpServer(engine: BrainEngine, opts: { surface?: McpS
   // the subagent tool registry (v0.15+) can call the same mapper against a
   // filtered OPERATIONS subset instead of duplicating this shape. Publish-gate
   // subtraction happens per request (stdioVisibleTools) — no caching, so a
-  // `gbrain config set mcp.publish_skills true` takes effect on the next
+  // `tenxbrain config set mcp.publish_skills true` takes effect on the next
   // tools/list without a serve restart (matches the HTTP transports).
   server.setRequestHandler(ListToolsRequestSchema, async () => trackStdioRpc(() => gate.list(async () => {
     if (statusMode && isEngineDegraded(engine)) return { tools: [STATUS_TOOL_DEF] };
@@ -528,12 +528,12 @@ export async function startMcpServer(engine: BrainEngine, opts: { surface?: McpS
   // Dispatch tool calls via shared dispatch.ts (parity with HTTP transport).
   // MCP stdio callers are remote/untrusted; dispatch defaults remote=true.
   // The MCP SDK's response type widened in 1.29 to allow a managed-task wrapper;
-  // gbrain ops are synchronous, so we return the legacy `{ content, isError? }`
+  // tenxbrain ops are synchronous, so we return the legacy `{ content, isError? }`
   // shape and cast through `any` (the SDK accepts it via the ServerResult union).
   server.setRequestHandler(CallToolRequestSchema, async (request: any): Promise<any> => trackStdioRpc(() => withRequestConfigSnapshot(engine, async () => {
     const { name, arguments: params } = request.params;
     const [{ dispatchToolCall, dispatchRenderContext, requestMetaSessionId, hotMemoryOffIn, hotMemoryOnIn, includeMetaIn }, { getBrainHotMemoryMeta }] = await gate.awaitCall();
-    // F4: status-only mode answers gbrain_status and refuses the rest until
+    // F4: status-only mode answers tenxbrain_status and refuses the rest until
     // a tool call's re-probe finds the brain openable (then dispatch normally).
     if (statusMode) {
       const open = await attemptStatusRecovery(engine, statusMode);
@@ -541,7 +541,7 @@ export async function startMcpServer(engine: BrainEngine, opts: { surface?: McpS
       if (!open) return statusModeErrorResult(statusMode, name);
     }
     // #3242 / #3906: stdio resolves its source through the same ambient chain
-    // as local CLI dispatch: GBRAIN_SOURCE, then .gbrain-source, then the
+    // as local CLI dispatch: TENX_SOURCE, then .tenxbrain-source, then the
     // non-explicit fallback tiers. Non-explicit tiers may widen to federated
     // local reads; explicit/env/dotfile scopes stay scalar.
     const sourceScope = await resolveMcpStdioSourceScope(engine, hookSessionCwd(), { warmConfig: OPERATION_MANIFEST.find(o => o.name === name)?.mutating === false });
@@ -549,7 +549,7 @@ export async function startMcpServer(engine: BrainEngine, opts: { surface?: McpS
     // takes-holder allow-list to ['world'] so agent-facing callers don't
     // see private hunches via takes_list / takes_search / query. Operators
     // who want stdio to see everything should call ops directly via
-    // `gbrain call <op>` (sets remote=false in src/cli.ts).
+    // `tenxbrain call <op>` (sets remote=false in src/cli.ts).
     // CX2-11: MCP carries `_meta.session_id` as a sibling of `arguments` in
     // request.params. Thread it (clamped in dispatch) into the typed
     // OperationContext.sessionId so the hot-memory metaHook's cache keys per
@@ -558,7 +558,7 @@ export async function startMcpServer(engine: BrainEngine, opts: { surface?: McpS
     // #4583 rework: warn (once per process) when a MUTATING call's RESOLVED
     // source scope actually lands in 'default' (tier seed_default) on a
     // bulk-non-default brain. Keyed on the already-computed resolution tier —
-    // NOT on raw GBRAIN_SOURCE presence — so dotfile / local_path /
+    // NOT on raw TENX_SOURCE presence — so dotfile / local_path /
     // brain_default pins never false-positive. No `--source` flag exists on
     // this transport, so warn instead of refusing the agent's write.
     await defaultWriteAdvisory(
@@ -658,7 +658,7 @@ export async function startMcpServer(engine: BrainEngine, opts: { surface?: McpS
     // reconciles fences/links/timeline for recent workspace writes. Same
     // best-effort shape as the resolve-IPC block above: fires once ~3s after
     // connect, unref'd (can never hold the process open), all errors
-    // swallowed inside armStartupSweep. Kill switch: GBRAIN_SWEEP=0 (checked
+    // swallowed inside armStartupSweep. Kill switch: TENX_SWEEP=0 (checked
     // inside the helper). Lazy import keeps sweep code off the boot path.
     bootPhase('startup_sweep');
     try {
@@ -678,14 +678,14 @@ export async function startMcpServer(engine: BrainEngine, opts: { surface?: McpS
   if (isEngineDegraded(engine)) {
     // Structured enter/exit lines for harness-log forensics.
     process.stderr.write(statusMode
-      ? `[gbrain-serve] STATUS-ONLY: ${statusHeadline(statusMode)} Serving gbrain_status; the full tool list returns once a tool call finds the brain openable. Supervisors: --fail-fast exits instead.\n`
-      : '[gbrain-serve] DEGRADED: database unreachable at startup — tool calls return classified errors (GBRAIN_DB_ACCESS) and the server reconnects automatically. Fix: gbrain db-repair. Kill switch: GBRAIN_SERVE_DEGRADED=0.\n');
+      ? `[tenxbrain-serve] STATUS-ONLY: ${statusHeadline(statusMode)} Serving tenxbrain_status; the full tool list returns once a tool call finds the brain openable. Supervisors: --fail-fast exits instead.\n`
+      : '[tenxbrain-serve] DEGRADED: database unreachable at startup — tool calls return classified errors (TENX_DB_ACCESS) and the server reconnects automatically. Fix: tenxbrain db-repair. Kill switch: TENX_SERVE_DEGRADED=0.\n');
     onEngineRecovered(engine, () => {
       // A reconnect can complete while shutdown is already draining (stdin
       // EOF during the attempt) — booting IPC/sweep on an exiting process
       // would leak a socket binding past the shutdown close.
       if (isShuttingDown()) return;
-      process.stderr.write('[gbrain-serve] RECOVERED: database reachable — full service restored.\n');
+      process.stderr.write('[tenxbrain-serve] RECOVERED: database reachable — full service restored.\n');
       // Refresh clients holding the degraded (gate-hidden) tool catalog.
       Promise.resolve(server.sendToolListChanged()).catch(() => { /* best-effort */ });
       bootEngineDependents().catch(() => { /* deferred boot is best-effort */ });
@@ -705,8 +705,8 @@ export async function startMcpServer(engine: BrainEngine, opts: { surface?: McpS
   });
 }
 
-// Backward compat: used by `gbrain call` command (trusted local path).
-// v0.31.8 (D22): accept opts.sourceId so `gbrain call --source X <op> <json>`
+// Backward compat: used by `tenxbrain call` command (trusted local path).
+// v0.31.8 (D22): accept opts.sourceId so `tenxbrain call --source X <op> <json>`
 // can scope the op handler to that source. resolveSourceWithTier() in call.ts
 // is the upstream resolver; this layer just passes the resolved id through.
 // #3874: also accept opts.localFederatedSourceIds so an ambient-tier
@@ -720,7 +720,7 @@ export async function handleToolCall(
 ): Promise<unknown> {
   const [{ operations }, { buildOperationContext }] = await Promise.all([import('../core/operations.ts'), loadDispatch()]);
   const op = operations.find(o => o.name === tool);
-  if (!op) throw opError('unknown_tool', `Unknown tool: ${tool}`, 'Run `gbrain --tools-json` to list the tool names.');
+  if (!op) throw opError('unknown_tool', `Unknown tool: ${tool}`, 'Run `tenxbrain --tools-json` to list the tool names.');
 
   const safeParams = normalizeOptionalParams(op, params);
   const validationFailure = findInvalidParam(op, safeParams);

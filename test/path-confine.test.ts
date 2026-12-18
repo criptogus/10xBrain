@@ -5,7 +5,7 @@
  *
  * Threat model: a multi-user POSIX host where an attacker can write into a
  * shared ancestor directory of the victim's CWD. The hardening must refuse a
- * routing dotfile (`.gbrain-source` / `.gbrain-mount`) the victim doesn't own,
+ * routing dotfile (`.tenxbrain-source` / `.tenxbrain-mount`) the victim doesn't own,
  * and refuse a `skills/` directory that escapes its declared workspace via
  * symlink. (#418 / #419, codex #9)
  */
@@ -237,47 +237,47 @@ describe('isWriteTargetContained', () => {
 
 // ── source-resolver integration (#418) ─────────────────────
 
-describe('resolveSourceId — .gbrain-source dotfile trust', () => {
+describe('resolveSourceId — .tenxbrain-source dotfile trust', () => {
   test('trusted dotfile resolves to its id (control)', async () => {
     const dir = scratch();
-    writeFileSync(join(dir, '.gbrain-source'), 'evil\n');
+    writeFileSync(join(dir, '.tenxbrain-source'), 'evil\n');
     expect(await resolveSourceId(stubEngine(['evil', 'default']), null, dir)).toBe('evil');
   });
   test('symlinked dotfile is REFUSED → falls through to default', async () => {
     if (typeof process.getuid !== 'function') return;
     const dir = scratch();
     const target = join(dir, 'target'); writeFileSync(target, 'evil\n');
-    symlinkSync(target, join(dir, '.gbrain-source'));
+    symlinkSync(target, join(dir, '.tenxbrain-source'));
     expect(await resolveSourceId(stubEngine(['evil', 'default']), null, dir)).toBe('default');
   });
   test('world-writable dotfile is REFUSED → falls through to default', async () => {
     if (typeof process.getuid !== 'function') return;
     const dir = scratch();
-    const df = join(dir, '.gbrain-source'); writeFileSync(df, 'evil\n'); chmodSync(df, 0o666);
+    const df = join(dir, '.tenxbrain-source'); writeFileSync(df, 'evil\n'); chmodSync(df, 0o666);
     expect(await resolveSourceId(stubEngine(['evil', 'default']), null, dir)).toBe('default');
   });
 });
 
 // ── brain-resolver integration (#418, brain axis) ──────────
 
-describe('resolveBrainId — .gbrain-mount dotfile trust', () => {
+describe('resolveBrainId — .tenxbrain-mount dotfile trust', () => {
   const noMounts = () => [];
   test('trusted dotfile resolves to its id (control)', () => {
     const dir = scratch();
-    writeFileSync(join(dir, '.gbrain-mount'), 'evil-brain\n');
+    writeFileSync(join(dir, '.tenxbrain-mount'), 'evil-brain\n');
     expect(resolveBrainId(null, dir, noMounts)).toBe('evil-brain');
   });
-  test('symlinked .gbrain-mount is REFUSED → falls through to host', () => {
+  test('symlinked .tenxbrain-mount is REFUSED → falls through to host', () => {
     if (typeof process.getuid !== 'function') return;
     const dir = scratch();
     const target = join(dir, 'm'); writeFileSync(target, 'evil-brain\n');
-    symlinkSync(target, join(dir, '.gbrain-mount'));
+    symlinkSync(target, join(dir, '.tenxbrain-mount'));
     expect(resolveBrainId(null, dir, noMounts)).toBe(HOST_BRAIN_ID);
   });
-  test('world-writable .gbrain-mount is REFUSED → falls through to host', () => {
+  test('world-writable .tenxbrain-mount is REFUSED → falls through to host', () => {
     if (typeof process.getuid !== 'function') return;
     const dir = scratch();
-    const df = join(dir, '.gbrain-mount'); writeFileSync(df, 'evil-brain\n'); chmodSync(df, 0o666);
+    const df = join(dir, '.tenxbrain-mount'); writeFileSync(df, 'evil-brain\n'); chmodSync(df, 0o666);
     expect(resolveBrainId(null, dir, noMounts)).toBe(HOST_BRAIN_ID);
   });
 });
@@ -329,10 +329,10 @@ describe('autoDetectSkillsDir — skills/ symlink confinement', () => {
   });
 });
 
-// gbrain#4103 — win32 shapes for the pure prefix core, runnable on POSIX CI
+// tenxbrain#4103 — win32 shapes for the pure prefix core, runnable on POSIX CI
 // (no Windows runner exists; realpathSync can never produce backslash paths
 // here, so the extracted resolvedPrefixContained is the testable seam).
-describe('resolvedPrefixContained — win32 shapes (gbrain#4103)', () => {
+describe('resolvedPrefixContained — win32 shapes (tenxbrain#4103)', () => {
   const BS = '\\';
 
   test('backslash subtree is contained (the exact pre-fix regression)', () => {
@@ -361,7 +361,7 @@ describe('resolvedPrefixContained — win32 shapes (gbrain#4103)', () => {
   });
 });
 
-// ── msysToNativePath — gbrain#2955 (Git Bash / MSYS local_path healing) ─────
+// ── msysToNativePath — tenxbrain#2955 (Git Bash / MSYS local_path healing) ─────
 //
 // On Windows, a `sources add --path` run from Git Bash / MSYS records an
 // msys-style local_path like `/c/Users/Tiger/Vault`. Later,
@@ -371,7 +371,7 @@ describe('resolvedPrefixContained — win32 shapes (gbrain#4103)', () => {
 // function taking `platform` explicitly so the win32 branch is testable on
 // POSIX CI (same pattern as resolvedPrefixContained above).
 
-describe('msysToNativePath — gbrain#2955', () => {
+describe('msysToNativePath — tenxbrain#2955', () => {
   test('win32: /c/… → C:\\… (the exact phantom-path shape)', () => {
     expect(msysToNativePath('/c/Users/Tiger/Vault', 'win32')).toBe('C:\\Users\\Tiger\\Vault');
   });

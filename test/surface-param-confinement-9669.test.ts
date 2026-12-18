@@ -334,7 +334,7 @@ describe('census: every parameter a narrower surface leaves out of an operation 
 });
 
 describe('rendered fixes never name a parameter the caller surface refuses', () => {
-  const fix = { mcp: { tool: 'get_page', arguments: { slug: 'notes/x', include_deleted: true } }, argv: ['gbrain', 'get', 'notes/x', '--include-deleted'],
+  const fix = { mcp: { tool: 'get_page', arguments: { slug: 'notes/x', include_deleted: true } }, argv: ['tenxbrain', 'get', 'notes/x', '--include-deleted'],
     consent: [], actor: 'agent' as const, requires_exclusive: false, why: 'Shows the page if it is soft-deleted.' };
 
   test('starter drops the MCP call; full keeps it', () => {

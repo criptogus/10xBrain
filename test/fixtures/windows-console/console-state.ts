@@ -3,8 +3,8 @@
  *
  * `consoleState()` reports whether this process has a console and whether that
  * console's window is visible. Run as a program, it writes that state as JSON
- * to $GBRAIN_TEST_CONSOLE_STATE_OUT. The test compiles it to a console .exe,
- * the same kind of binary as gbrain.exe and git.exe, so it also stands in for
+ * to $TENX_TEST_CONSOLE_STATE_OUT. The test compiles it to a console .exe,
+ * the same kind of binary as tenxbrain.exe and git.exe, so it also stands in for
  * git on PATH.
  */
 import { dlopen, FFIType } from 'bun:ffi';
@@ -23,4 +23,4 @@ export function consoleState(): { console: boolean; visibleWindow: boolean } {
   };
 }
 
-if (import.meta.main) writeFileSync(process.env.GBRAIN_TEST_CONSOLE_STATE_OUT!, JSON.stringify(consoleState()));
+if (import.meta.main) writeFileSync(process.env.TENX_TEST_CONSOLE_STATE_OUT!, JSON.stringify(consoleState()));

@@ -3,7 +3,7 @@ import type { Migration } from './types.ts';
 // Applied by src/core/migrate.ts on the next initSchema(); see docs/ENGINES.md
 // ("Canonical schema sources") for when schema.sql or a TS fragment also changes.
 //
-// GBRA-582 item 9 (leaver handover, PR 2): one row per `gbrain access member handover`, holding what it changed so it
+// GBRA-582 item 9 (leaver handover, PR 2): one row per `tenxbrain access member handover`, holding what it changed so it
 // can resume after a stop, report its Git publication and be undone once the leaver is enabled again
 // (access/handover.ts). `items` keeps each page's, rule's and binding's readers before and after, with its outcome;
 // `commits` the folder-rule commits a git-backed source reported. On a brain with no repository the row is the record;

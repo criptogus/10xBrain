@@ -1,7 +1,7 @@
 /**
- * GBRA-706: a git brain whose branch has no commit yet (`gbrain init --git`, the first day).
+ * GBRA-706: a git brain whose branch has no commit yet (`tenxbrain init --git`, the first day).
  *
- * 1. Protects: the first `gbrain sync --no-pull` on an unborn HEAD ends up to date instead of failing, and leaves the
+ * 1. Protects: the first `tenxbrain sync --no-pull` on an unborn HEAD ends up to date instead of failing, and leaves the
  *    source's folder rules unmarked, so a remote read neither loses pages nor carries access_policy_pending; a source an
  *    older release already marked (the whole-source rebuild mark) is cleared by that same sync; the first commit then
  *    syncs as usual. A git store that already holds rules keeps enforcing them when its HEAD becomes unborn (an orphan
@@ -10,7 +10,7 @@
  *    reads as nobody remotely), the managed pass throws on `rev-parse HEAD`, or an unborn HEAD widens a git store.
  * 3. Existing coverage: access-folder-rules-git (the git store with history), access-first-import-gst2638 (first import).
  * 4. Real seams: an activated managed brain on a real git checkout (managedBrain), performSync (the managed pass, as
- *    `gbrain sync --no-pull` runs it), MCP dispatch with remote=true and member-bound tokens, PGLite and Postgres.
+ *    `tenxbrain sync --no-pull` runs it), MCP dispatch with remote=true and member-bound tokens, PGLite and Postgres.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -18,7 +18,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { performSync } from '../src/commands/sync.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -55,7 +55,7 @@ for (const kind of testBackends()) {
         await engine.executeRaw('UPDATE access_tokens SET member_id = $2 WHERE id = $1::uuid', [minted.id, member]);
       }
       return async (who: 'alice' | 'bob', canary: string): Promise<string> => {
-        const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+        const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
         const auth = await provider.verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
         const sourceId = auth.sourceId ?? 'default';
         const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, sourceId);
@@ -74,7 +74,7 @@ for (const kind of testBackends()) {
         mkdirSync(join(root, slug, '..'), { recursive: true });
         writeFileSync(join(root, `${slug}.md`), pageText(slug, canary));
       }
-      if (policy) { mkdirSync(join(root, '.gbrain'), { recursive: true }); writeFileSync(join(root, '.gbrain/access.yml'), policy); }
+      if (policy) { mkdirSync(join(root, '.tenxbrain'), { recursive: true }); writeFileSync(join(root, '.tenxbrain/access.yml'), policy); }
       git(root, 'add', '-A');
       git(root, 'commit', '-q', '-m', 'pages');
     }

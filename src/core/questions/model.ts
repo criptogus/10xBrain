@@ -1,7 +1,7 @@
 /**
  * Standing-question answer model selection (GST-5627).
  *
- * Kept as a leaf module (like src/core/fence-repair/model.ts) so `gbrain models`
+ * Kept as a leaf module (like src/core/fence-repair/model.ts) so `tenxbrain models`
  * can report the exact runtime route without pulling retrieval or refresh
  * dependencies into its import graph.
  */
@@ -17,7 +17,7 @@ export type QuestionModelSource = ResolveSource | 'measured_default';
 
 /**
  * Measured default for `mode: 'full'` standing-question refreshes (GST-5627,
- * gbrain-evals#724): `particle:particle-1` matches Claude Opus 5.5 within noise
+ * tenxbrain-evals#724): `particle:particle-1` matches Claude Opus 5.5 within noise
  * (-0.4 pp, 95% CI [-1.3, 0.0], 60/60 contradiction recall) at ~0.057x cost.
  * Applied only when unpinned and `PARTICLE_API_KEY` is configured; otherwise
  * falls back to the deep tier default. Non-full (`incremental`) refreshes stay

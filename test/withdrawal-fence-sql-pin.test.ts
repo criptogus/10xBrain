@@ -20,7 +20,7 @@ function recordingEngine() {
   return { engine, statements: () => fake.statements().map(s => ({ text: s.text, params: s.params })) };
 }
 
-const OLD_TEXT = `WITH incoming AS MATERIALIZED (SELECT i.visibility, gbrain_fact_fingerprint(i.claim) AS fp, gbrain_fact_fingerprint_v1(i.claim) AS fp_v1
+const OLD_TEXT = `WITH incoming AS MATERIALIZED (SELECT i.visibility, tenxbrain_fact_fingerprint(i.claim) AS fp, tenxbrain_fact_fingerprint_v1(i.claim) AS fp_v1
       FROM jsonb_to_recordset($2::text::jsonb) i(claim text,visibility text))
     SELECT 1 FROM incoming
     JOIN (SELECT source_id,visibility,subject,fact_hash FROM fact_withdrawals WHERE source_id=$1

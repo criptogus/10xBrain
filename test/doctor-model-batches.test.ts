@@ -43,7 +43,7 @@ describe('model_batches_stuck', () => {
     expect(check.message).toContain('b-quarantined (default, quarantined: result for an unknown custom_id');
     expect(check.message).toContain('b-expired (default, expired, never collected');
     expect(check.message).not.toContain('b-fine');
-    expect(check.fix?.argv).toEqual(['gbrain', 'batch', 'status', '--json']);
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'batch', 'status', '--json']);
     expect(check.fix?.consent).toEqual([]);
   });
 

@@ -11,7 +11,7 @@ run.
 
 ## W2: live flakes
 
-### B1: `gbrain sources add` crashed when git gc pruned `.git/objects`
+### B1: `10xbrain sources add` crashed when git gc pruned `.git/objects`
 
 `assertNoPhysicalRootOverlap` (`src/core/persistence/physical-root-record.ts`)
 and `topologyDirectoryBytes` (`src/core/persistence/topology-filesystem.ts`)
@@ -70,12 +70,12 @@ Both arms run with and without tini (tini installed locally).
 
 ### A10: coverage deadline multiplier
 
-`test/helpers/wait-for.ts`: `GBRAIN_TEST_WAIT_MULTIPLIER` (default 1, range
+`test/helpers/wait-for.ts`: `TENX_TEST_WAIT_MULTIPLIER` (default 1, range
 1..4, anything else fails with Why/Fix/Docs) scales every `waitFor` deadline,
 capped at 50 s (below bun's 60 s per-test timeout; a larger base is kept), and
 the timeout error names the scaling. Sourcing `scripts/lib/test-env.sh` sets 2
 when `COVERAGE_DIR` is set and the caller chose nothing; `run-e2e.sh`'s env
-scrub keeps the name, and the bun preload keeps `GBRAIN_TEST_*`.
+scrub keeps the name, and the bun preload keeps `TENX_TEST_*`.
 Tests: `test/helpers/wait-for.test.ts` (unset, scaled + message, ceiling,
 invalid values) and `test/scripts/e2e-runner.test.ts` (coverage default 2,
 explicit value survives the scrub, non-coverage value passes through).
@@ -200,7 +200,7 @@ Mutation: drop the brain_id regeneration -> the test fails. The connector
 fixture adopts it (28 files + the seam guard: 169/169).
 
 Not done: CLI-home adoption (cli-spawn / agent-journey). An initialized
-GBRAIN_HOME carries identity keyed by its own paths (`persistence/managed-roots`
+TENX_HOME carries identity keyed by its own paths (`persistence/managed-roots`
 records named by the data-directory hash, the data directory's owner record,
 `content/<brain_id>`), which a copy cannot rebase without a production
 re-identity path (plan option (b)).
@@ -219,7 +219,7 @@ re-identity path (plan option (b)).
 
 ## Flake loops (ENG-16)
 
-All with coverage on and `GBRAIN_TEST_WAIT_MULTIPLIER=2`:
+All with coverage on and `TENX_TEST_WAIT_MULTIPLIER=2`:
 
 - PostgreSQL arm of persistence-embedding-effects (D4 lease crossing), pinned
   to 2 CPUs (`taskset -c 0,1`): 30/30.

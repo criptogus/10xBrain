@@ -4,7 +4,7 @@
  * Pre-v0.30.3 putPage misrouted multi-source writes from intended source X
  * to (default, slug). The fixwave fixed forward-going writes but explicitly
  * deferred backfilling the misrouted rows. This module surfaces evidence of
- * misroute to operators via `gbrain doctor`.
+ * misroute to operators via `tenxbrain doctor`.
  *
  * Heuristic (codex OV12 — softened from "is misrouted" to "appears misrouted"):
  * a non-default source X is configured with `local_path`, AND the filesystem
@@ -14,7 +14,7 @@
  *   2. Source X never completed initial sync, and the default page is
  *      unrelated content that happens to share the slug.
  * The doctor warning surfaces evidence; the operator decides which cause
- * applies and runs `gbrain sync --source X --full` or `gbrain delete <slug>`
+ * applies and runs `tenxbrain sync --source X --full` or `tenxbrain delete <slug>`
  * accordingly.
  *
  * Implementation notes:
@@ -94,7 +94,7 @@ export interface MisroutedResult {
    * verified: an unreadable root is not an empty source.
    */
   unreadable_sources: Array<{ source_id: string; reason: 'root_unreadable' | 'subdirs_unreadable'; dirs: number }>;
-  /** Walk bounds actually used (opts, else GBRAIN_DRIFT_LIMIT / GBRAIN_DRIFT_TIMEOUT_MS, else defaults). */
+  /** Walk bounds actually used (opts, else TENX_DRIFT_LIMIT / TENX_DRIFT_TIMEOUT_MS, else defaults). */
   limit: number;
   timeout_ms: number;
 }
@@ -141,7 +141,7 @@ function walkMarkdownAndMdxFiles(
       if (entry.startsWith('.')) continue;
       // Skip heavy non-content dirs so the walk doesn't exhaust the time
       // budget on dependency/build trees (node_modules can be 50k+ files
-      // with zero .md). These are never gbrain page sources.
+      // with zero .md). These are never tenxbrain page sources.
       if (entry === 'node_modules' || entry === 'dist' || entry === 'build' ||
           entry === '.next' || entry === 'vendor' || entry === 'target') continue;
       const full = join(d, entry);
@@ -248,8 +248,8 @@ export async function findMisroutedPages(
   sources: SourceWithPath[],
   opts: { limit?: number; timeoutMs?: number } = {},
 ): Promise<MisroutedResult> {
-  const limit = opts.limit ?? positiveIntEnv('GBRAIN_DRIFT_LIMIT') ?? DEFAULT_FILE_LIMIT;
-  const timeoutMs = opts.timeoutMs ?? positiveIntEnv('GBRAIN_DRIFT_TIMEOUT_MS') ?? DEFAULT_TIMEOUT_MS;
+  const limit = opts.limit ?? positiveIntEnv('TENX_DRIFT_LIMIT') ?? DEFAULT_FILE_LIMIT;
+  const timeoutMs = opts.timeoutMs ?? positiveIntEnv('TENX_DRIFT_TIMEOUT_MS') ?? DEFAULT_TIMEOUT_MS;
   const deadlineMs = Date.now() + timeoutMs;
 
   let totalCount = 0;

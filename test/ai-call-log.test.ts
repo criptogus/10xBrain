@@ -12,16 +12,16 @@ afterEach(() => {
 });
 
 function tempPath(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-call-log-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-call-log-'));
   dirs.push(dir);
   return join(dir, 'calls.jsonl');
 }
 
-describe('GBRAIN_AI_CALL_LOG', () => {
+describe('TENX_AI_CALL_LOG', () => {
   test('one JSON line per call with kind, usage and attribution, never prompt text', async () => {
     const path = tempPath();
-    installAICallLogFromEnv({ GBRAIN_AI_CALL_LOG: path });
-    installAICallLogFromEnv({ GBRAIN_AI_CALL_LOG: path });
+    installAICallLogFromEnv({ TENX_AI_CALL_LOG: path });
+    installAICallLogFromEnv({ TENX_AI_CALL_LOG: path });
     await withAIAttribution({ request_id: 'req-1', effect: 'facts-absorb', job_id: 3 }, () =>
       invokeAI({ operation: 'gateway.chat', kind: 'chat', model: 'anthropic:claude-sonnet-4-6' },
         async () => ({ text: 'SECRET PROMPT ECHO', usage: { inputTokens: 100, outputTokens: 20 } }), sdkInvocationUsage));
@@ -37,7 +37,7 @@ describe('GBRAIN_AI_CALL_LOG', () => {
 
   test('unset disposes the observer', async () => {
     const path = tempPath();
-    installAICallLogFromEnv({ GBRAIN_AI_CALL_LOG: path });
+    installAICallLogFromEnv({ TENX_AI_CALL_LOG: path });
     installAICallLogFromEnv({});
     await invokeAI({ operation: 'gateway.chat', kind: 'chat', model: 'm' }, async () => 1, () => null);
     expect(existsSync(path)).toBe(false);
@@ -48,10 +48,10 @@ describe('GBRAIN_AI_CALL_LOG', () => {
     const orig = process.stderr.write.bind(process.stderr);
     process.stderr.write = ((c: string) => { writes.push(String(c)); return true; }) as typeof process.stderr.write;
     try {
-      installAICallLogFromEnv({ GBRAIN_AI_CALL_LOG: join(tempPath(), 'missing-dir', 'x.jsonl') });
+      installAICallLogFromEnv({ TENX_AI_CALL_LOG: join(tempPath(), 'missing-dir', 'x.jsonl') });
       await expect(invokeAI({ operation: 'gateway.chat', kind: 'chat', model: 'm' }, async () => 'ok', () => null)).resolves.toBe('ok');
       await invokeAI({ operation: 'gateway.chat', kind: 'chat', model: 'm' }, async () => 'ok', () => null);
     } finally { process.stderr.write = orig; }
-    expect(writes.filter(w => w.includes('GBRAIN_AI_CALL_LOG')).length).toBeLessThanOrEqual(1);
+    expect(writes.filter(w => w.includes('TENX_AI_CALL_LOG')).length).toBeLessThanOrEqual(1);
   });
 });

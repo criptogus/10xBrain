@@ -1,14 +1,14 @@
 /**
  * Swap readiness criterion 8 from the engine-bench speed receipt (docs/designs/RUST_ENGINE.md criterion 8, D14, D17, D23).
  *
- * `classifyBench` is the one evaluator: pure, shared by `gbrain engine shadow status`, the report and the import
- * command. It applies gbrain-evals' own rule (`eval/runner/engine-bench/eval-gates.ts` `criterion8()`) to every
+ * `classifyBench` is the one evaluator: pure, shared by `tenxbrain engine shadow status`, the report and the import
+ * command. It applies tenxbrain-evals' own rule (`eval/runner/engine-bench/eval-gates.ts` `criterion8()`) to every
  * expected operation class and quantile against each TypeScript engine, and the same direction rule to every other
  * metric. The result fills the readiness `bench` fields; `src/core/engine-swap/readiness.ts` reads them and does not
  * change. Speed is reported and never gates (D23): nothing here can turn the swap verdict.
  *
  * Two sources stay apart. `bench_corpus` is the engine-bench receipt, a fixed corpus and not this brain.
- * `owner_brain` is `gbrain engine shadow bench` replay on this brain, which does not exist yet, so it reads "not measured".
+ * `owner_brain` is `tenxbrain engine shadow bench` replay on this brain, which does not exist yet, so it reads "not measured".
  * `filtered_vector_margin_met` is never written: the D14 margin is not set.
  */
 import { MIN_BENCH_PAIRS } from '../core/engine-swap/readiness.ts';
@@ -20,9 +20,9 @@ import {
 import { readEpoch } from './evidence-epoch.ts';
 
 export const FILTERED_VECTOR_MARGIN = 'D14 margin not set';
-export const OWNER_BRAIN_NOT_BUILT = 'gbrain engine shadow bench (paired replay on this brain) is not built';
+export const OWNER_BRAIN_NOT_BUILT = 'tenxbrain engine shadow bench (paired replay on this brain) is not built';
 export const LOSS_PREFIX = 'bench corpus: ';
-const NO_RECEIPT = 'no receipt imported (gbrain engine shadow bench --import <receipt.json> loads an engine-bench speed receipt)';
+const NO_RECEIPT = 'no receipt imported (tenxbrain engine shadow bench --import <receipt.json> loads an engine-bench speed receipt)';
 
 export type RowStatus = 'better' | 'worse' | 'not_shown' | 'too_few_pairs' | 'missing' | 'not_measured';
 export interface BenchRow {
@@ -135,7 +135,7 @@ export function classifyBench(summary: BenchSummary): BenchClassification {
 
 export type StoredSummary = { state: 'absent' } | { state: 'unreadable'; reason: string } | { state: 'ok'; summary: BenchSummary };
 
-const REIMPORT = 'Import the receipt again: gbrain engine shadow bench --import <receipt.json>.';
+const REIMPORT = 'Import the receipt again: tenxbrain engine shadow bench --import <receipt.json>.';
 
 /** The stored summary, validated by the same schema the import used. A missing file is absence; anything else wrong is unreadable, never zeros. */
 export function readBenchSummary(dir: string): StoredSummary {
@@ -159,10 +159,10 @@ export function buildBenchStatus(o: { dir: string; primaryEngine: string | null 
   const s = stored.summary;
   const c = classifyBench(s);
   const epoch = readEpoch(o.dir);
-  const a = s.receipt.gbrain;
+  const a = s.receipt.tenxbrain;
   const corpus: CorpusSource = {
     state: 'measured', primary_engine: o.primaryEngine, imported_at: s.imported_at, source_file: s.source_file, receipt_sha256: s.receipt_sha256, receipt: s.receipt,
-    build_match: { commit: compare(a.commit, epoch?.build?.gbrain_commit), addon: compare(a.rust_addon?.sha256, epoch?.inputs.rust_addon_sha256), target: compare(a.rust_addon?.target, epoch?.build?.addon_target), epoch_id: epoch?.epoch_id ?? null },
+    build_match: { commit: compare(a.commit, epoch?.build?.tenxbrain_commit), addon: compare(a.rust_addon?.sha256, epoch?.inputs.rust_addon_sha256), target: compare(a.rust_addon?.target, epoch?.build?.addon_target), epoch_id: epoch?.epoch_id ?? null },
     rows: c.rows,
   };
   const block = sources(corpus).bench;
@@ -195,8 +195,8 @@ export function renderBenchStatus(bench: BenchStatus): string[] {
   if (src.state !== 'measured') lines.push(`  ${head}: ${src.state === 'unreadable' ? 'unreadable' : 'not measured'} (${src.reason})`);
   else {
     const r = src.receipt;
-    lines.push(`  ${head}: ${r.scale ?? 'unknown'} pages, ${r.counted ? 'counted' : 'development run (uncounted)'}, gbrain ${r.gbrain.version ?? 'unknown'} ${r.gbrain.commit?.slice(0, 12) ?? 'unknown commit'}, imported ${src.imported_at.slice(0, 10)}`);
-    if (r.gbrain.checkout_dirty) lines.push('  warning: ran from a gbrain checkout with uncommitted changes');
+    lines.push(`  ${head}: ${r.scale ?? 'unknown'} pages, ${r.counted ? 'counted' : 'development run (uncounted)'}, tenxbrain ${r.tenxbrain.version ?? 'unknown'} ${r.tenxbrain.commit?.slice(0, 12) ?? 'unknown commit'}, imported ${src.imported_at.slice(0, 10)}`);
+    if (r.tenxbrain.checkout_dirty) lines.push('  warning: ran from a tenxbrain checkout with uncommitted changes');
     const m = (v: Match): string => (v === 'differs' ? 'differs (reported, not gating)' : v);
     lines.push(`  build vs evidence epoch: commit ${m(src.build_match.commit)}, addon ${m(src.build_match.addon)}, target ${m(src.build_match.target)}`);
     lines.push('  ratios are Rust over the other engine: above 1 is slower for latency, cold start and RSS; below 1 is slower for throughput and import');
@@ -211,7 +211,7 @@ export function renderBenchStatus(bench: BenchStatus): string[] {
     lines.push(bench.rust_no_worse ? '  Rust no worse on every measured class and metric against both engines' : `  Rust not shown to be no worse: ${bench.losses?.length ?? 0} losses or unmeasured rows (named below)`);
     for (const l of bench.losses ?? []) lines.push(`    ${l}`);
   }
-  lines.push('  this brain (gbrain engine shadow bench): not measured (not built)');
+  lines.push('  this brain (tenxbrain engine shadow bench): not measured (not built)');
   lines.push(`  filtered vector margin: not evaluated (${FILTERED_VECTOR_MARGIN})`);
   return lines;
 }

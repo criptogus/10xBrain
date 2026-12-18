@@ -1,10 +1,10 @@
 /**
- * GBrain Helper's Contacts write route, \`POST /v1/contacts/batch\` (plan GST-3278, PR 1), as gbrain calls it: the same
+ * TenxBrain Helper's Contacts write route, \`POST /v1/contacts/batch\` (plan GST-3278, PR 1), as tenxbrain calls it: the same
  * helper address and socks5h proxy as the read route (contacts-client.ts), with one of two credentials, never the read token:
  *
  * - owner changes (\`requested_by: "owner"\`, every verb, the owner's own asks through their agent) are signed with the Ed25519
  *   key in the 0600 JSON file \`apple_contacts.owner_key_file\` names (\`{"key_name": "...", "seed": "<32 bytes base64url>"}\`),
- *   the send route's GBrain-Sign scheme with this route in the signed string; the Mac stores only the public half;
+ *   the send route's TenxBrain-Sign scheme with this route in the signed string; the Mac stores only the public half;
  * - enrichment fills (\`requested_by: "enrich"\`, additive verbs only) carry the bearer token in
  *   \`apple_contacts.write_token_file\`, which the helper limits to the write:contacts:enrich scope.
  *
@@ -68,7 +68,7 @@ function safeFile(path: string, what: string, refuse: (why: string) => Error): s
 /** The owner signing key from its 0600 file. Never puts the seed in an error. */
 export function readOwnerKey(path: string): { keyName: string; privateKey: KeyObject } {
   const refuse = (why: string) => appleContactsError('apple_contacts_owner_key_file', 'Apple Contacts owner writes: ' + why + ' Nothing was changed.',
-    'On the Mac, register the public half: gbrain-apple-helper contacts-write key add --name <name> --public-key-file <its public key>. Then put {"key_name":"<that name>","seed":"<32-byte Ed25519 seed, base64url>"} in a chmod 600 file and run gbrain config set apple_contacts.owner_key_file <path>');
+    'On the Mac, register the public half: tenxbrain-apple-helper contacts-write key add --name <name> --public-key-file <its public key>. Then put {"key_name":"<that name>","seed":"<32-byte Ed25519 seed, base64url>"} in a chmod 600 file and run tenxbrain config set apple_contacts.owner_key_file <path>');
   let parsed: { key_name?: unknown; seed?: unknown } = {};
   try { parsed = JSON.parse(safeFile(path, 'owner key file', refuse)); } catch (error) { if ((error as { code?: string }).code) throw error; throw refuse('the owner key file is not JSON.'); }
   const seed = typeof parsed.seed === 'string' ? Buffer.from(parsed.seed, 'base64url') : Buffer.alloc(0);
@@ -81,7 +81,7 @@ export function readOwnerKey(path: string): { keyName: string; privateKey: KeyOb
 /** The enrichment bearer token from its 0600 file (\`{"accessToken": "..."}\`). */
 export function readWriteToken(path: string): string {
   const refuse = (why: string) => appleContactsError('apple_contacts_write_token_file', 'Apple Contacts fills: ' + why + ' Nothing was changed.',
-    'Write the helper\'s write:contacts:enrich token as {"accessToken":"..."} to a chmod 600 file and run: gbrain config set apple_contacts.write_token_file <path>');
+    'Write the helper\'s write:contacts:enrich token as {"accessToken":"..."} to a chmod 600 file and run: tenxbrain config set apple_contacts.write_token_file <path>');
   let token: unknown;
   try { token = (JSON.parse(safeFile(path, 'write token file', refuse)) as { accessToken?: unknown }).accessToken; } catch (error) { if ((error as { code?: string }).code) throw error; }
   if (typeof token !== 'string' || !/^[\x21-\x7e]{8,4096}$/.test(token)) throw refuse('the write token file does not hold an accessToken string.');
@@ -145,7 +145,7 @@ export async function sendContactsBatch(opts: ContactsWriteOpts): Promise<Contac
     await sleep(delays[attempt]!);
   }
   if (!res) {
-    throw appleContactsError('apple_contacts_unreachable', 'GBrain Helper at ' + where + ' did not answer the Contacts batch ' + opts.batch + ': ' + last + '. Some changes may have been applied.',
+    throw appleContactsError('apple_contacts_unreachable', 'TenxBrain Helper at ' + where + ' did not answer the Contacts batch ' + opts.batch + ': ' + last + '. Some changes may have been applied.',
       'Send the same command again: the helper answers finished changes from its journal and applies the rest once.');
   }
   let parsed: Record<string, unknown> = {};
@@ -164,13 +164,13 @@ export async function sendContactsBatch(opts: ContactsWriteOpts): Promise<Contac
   const fix = typeof parsed.fix === 'string' ? parsed.fix : null;
   const map: Record<string, [string, string]> = {
     contacts_write_off: ['apple_contacts_write_off', 'Contacts writes are switched off on the Mac, so nothing was changed.'],
-    contacts_not_allowed: ['apple_contacts_not_allowed', 'macOS has not given GBrain Helper access to Contacts, so nothing was changed.'],
+    contacts_not_allowed: ['apple_contacts_not_allowed', 'macOS has not given TenxBrain Helper access to Contacts, so nothing was changed.'],
     backup_failed: ['apple_contacts_backup_failed', 'The helper could not save its daily copy of the contacts, so nothing was changed.'],
     insufficient_scope: ['apple_contacts_unauthorized', 'The helper refused the write credential for this kind of change. Nothing was changed.'],
     unauthorized: ['apple_contacts_unauthorized', 'The helper refused the write credential (wrong key, clock skew over 60 s, or a reused nonce). Nothing was changed.'],
     bad_param: ['apple_contacts_bad_request', 'The helper refused the batch as malformed. Nothing was changed.'],
   };
-  const [mapped, message] = (code && map[code]) || ['apple_contacts_helper_error', 'GBrain Helper answered ' + res.status + (code ? ' (' + code + ')' : '') + ' to the Contacts batch. Nothing was confirmed changed.'];
+  const [mapped, message] = (code && map[code]) || ['apple_contacts_helper_error', 'TenxBrain Helper answered ' + res.status + (code ? ' (' + code + ')' : '') + ' to the Contacts batch. Nothing was confirmed changed.'];
   throw appleContactsError(mapped, message + (typeof parsed.detail === 'string' && code === 'bad_param' ? ' ' + parsed.detail : ''),
-    fix ?? 'Run gbrain doctor --json, check that GBrain Helper and the GBrain CLI are both up to date, then send the same command again.');
+    fix ?? 'Run tenxbrain doctor --json, check that TenxBrain Helper and the TenxBrain CLI are both up to date, then send the same command again.');
 }

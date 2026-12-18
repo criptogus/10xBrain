@@ -8,7 +8,7 @@ import { classifyGitCheckout, isGitCheckoutRoot } from '../src/core/git-checkout
 import { withEnv } from './helpers/with-env.ts';
 
 const dirs: string[] = [];
-const scratch = () => { const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-git-checkout-'))); dirs.push(dir); return dir; };
+const scratch = () => { const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-git-checkout-'))); dirs.push(dir); return dir; };
 afterEach(() => { for (const dir of dirs.splice(0)) { try { chmodSync(dir, 0o755); } catch {} rmSync(dir, { recursive: true, force: true }); } });
 
 test('a plain directory with no .git at or above it is not a checkout', () => {

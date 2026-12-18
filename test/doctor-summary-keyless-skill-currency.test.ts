@@ -1,10 +1,10 @@
 /**
  * Prompt 1 A8 regressions:
- *   1. Plain `gbrain doctor` defaults to a concise summary (headline + warnings/failures only);
+ *   1. Plain `tenxbrain doctor` defaults to a concise summary (headline + warnings/failures only);
  *      `--verbose` lists every passing/info/skipped check; `--only` shows named checks; `--json` stays full.
  *   2. A keyless-by-choice brain (`--no-embedding` / `embedding_disabled: true`) is not penalized
  *      for missing embeddings in `brain_score` (healthy linked keyless brain no longer scores 50/100).
- *   3. `skill_currency` does not falsely claim "(running inside the gbrain repo)" when invoked from
+ *   3. `skill_currency` does not falsely claim "(running inside the tenxbrain repo)" when invoked from
  *      a non-repo cwd / global install fallback (`install_path`).
  *
  * All fixtures are synthetic (alice-example, acme-example) and run hermetically in temp homes.
@@ -16,8 +16,8 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { buildChecks, doctorReportRemote } from '../src/commands/doctor.ts';
 import { skillCurrencyCheck } from '../src/commands/doctor/skill-checks.ts';
 import { explicitlyRequestedChecks, printDoctorCheckLines } from '../src/commands/doctor/render-human.ts';
-import { findGbrainRoot } from '../src/core/skillpack/bundle.ts';
-import { makeDoctorHome, runGbrain, type DoctorHome } from './helpers/doctor-json-golden.ts';
+import { findtenxbrainRoot } from '../src/core/skillpack/bundle.ts';
+import { makeDoctorHome, runtenxbrain, type DoctorHome } from './helpers/doctor-json-golden.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 
 const homes: DoctorHome[] = [];
@@ -58,8 +58,8 @@ async function makeKeylessLinkedBrain(prefix: string, withTimeline = false): Pro
     ['import', notes, '--no-embed'],
     ['extract', 'links', '--source', 'db', '--include-frontmatter'],
   ]) {
-    const res = await runGbrain(h, args);
-    if (res.exitCode !== 0) throw new Error(`gbrain ${args.join(' ')} failed (${res.exitCode}): ${res.stderr}`);
+    const res = await runtenxbrain(h, args);
+    if (res.exitCode !== 0) throw new Error(`tenxbrain ${args.join(' ')} failed (${res.exitCode}): ${res.stderr}`);
   }
   return h;
 }
@@ -68,30 +68,30 @@ describe('Prompt 1 A8: doctor default summary, keyless brain_score, and skill_cu
   test('plain doctor defaults to concise summary, --verbose lists all checks, --only shows named check, --json stays full', async () => {
     const h = await makeKeylessLinkedBrain('doctor-a8-summary');
 
-    const summary = await runGbrain(h, ['doctor']);
+    const summary = await runtenxbrain(h, ['doctor']);
     expect(summary.exitCode).toBe(0);
     const summaryLines = summary.stdout.trim().split('\n');
     expect(summaryLines.length).toBeLessThan(35);
-    expect(summary.stdout).toContain('GBrain Health Check');
+    expect(summary.stdout).toContain('TenxBrain Health Check');
     expect(summary.stdout).toContain('Overall health score: 100/100. All checks passed.');
     expect(summary.stdout).toContain('passing, info, or skipped');
     expect(summary.stdout).toContain('re-run with `--verbose` to list all checks.');
-    expect(summary.stdout).not.toContain('run `gbrain doctor --verbose`');
+    expect(summary.stdout).not.toContain('run `tenxbrain doctor --verbose`');
     expect(summary.stdout).not.toContain('  [OK] ');
     expect(summary.stdout).not.toContain('  [INFO] ');
 
-    const verbose = await runGbrain(h, ['doctor', '--verbose']);
+    const verbose = await runtenxbrain(h, ['doctor', '--verbose']);
     expect(verbose.exitCode).toBe(0);
     const verboseLines = verbose.stdout.trim().split('\n');
     expect(verboseLines.length).toBeGreaterThan(200);
     expect(verbose.stdout).toContain('  [OK] connection: Connected, 2 pages');
     expect(verbose.stdout).toContain('  [INFO] embeddings:');
 
-    const only = await runGbrain(h, ['doctor', '--only', 'connection']);
+    const only = await runtenxbrain(h, ['doctor', '--only', 'connection']);
     expect(only.exitCode).toBe(0);
     expect(only.stdout).toContain('  [OK] connection: Connected, 2 pages');
 
-    const jsonRun = await runGbrain(h, ['doctor', '--json']);
+    const jsonRun = await runtenxbrain(h, ['doctor', '--json']);
     expect(jsonRun.exitCode).toBe(0);
     const report = jsonRun.json as {
       schema_version: number;
@@ -120,18 +120,18 @@ describe('Prompt 1 A8: doctor default summary, keyless brain_score, and skill_cu
     expect(skillCurr!.status).toBe('ok');
     expect(skillCurr!.severity).toBe('info');
     expect(skillCurr!.readiness_state).toBe('not_applicable');
-    expect(skillCurr!.message).not.toContain('running inside the gbrain repo');
+    expect(skillCurr!.message).not.toContain('running inside the tenxbrain repo');
     expect(skillCurr!.message).toContain('bundled skills');
   }, 240_000);
 
   test('plain doctor still prints failures and warnings while hiding passing checks', async () => {
     const h = makeDoctorHome('doctor-a8-warns');
     homes.push(h);
-    const init = await runGbrain(h, ['init', '--pglite', '--no-embedding']);
+    const init = await runtenxbrain(h, ['init', '--pglite', '--no-embedding']);
     expect(init.exitCode).toBe(0);
 
     // Passing h.skillsDir (only 1 skill) triggers a real skill_currency WARN.
-    const summary = await runGbrain(h, ['doctor', '--skills-dir', h.skillsDir]);
+    const summary = await runtenxbrain(h, ['doctor', '--skills-dir', h.skillsDir]);
     expect(summary.exitCode).toBe(0);
     const lines = summary.stdout.trim().split('\n');
     expect(lines.length).toBeLessThan(40);
@@ -208,27 +208,27 @@ describe('Prompt 1 A8: doctor default summary, keyless brain_score, and skill_cu
   }, 120_000);
 
   test('skillCurrencyCheck distinguishes real repo checkout from install_path / non-repo cwd', () => {
-    const root = findGbrainRoot();
+    const root = findtenxbrainRoot();
     expect(root).not.toBeNull();
     const bundledSkills = join(root!, 'skills');
 
-    // Actually inside the gbrain repo checkout -> keeps repo message.
+    // Actually inside the tenxbrain repo checkout -> keeps repo message.
     const inRepo = skillCurrencyCheck(bundledSkills, { cwd: root! });
     expect(inRepo.status).toBe('ok');
-    expect(inRepo.message).toBe('skill currency not applicable (running inside the gbrain repo)');
+    expect(inRepo.message).toBe('skill currency not applicable (running inside the tenxbrain repo)');
 
-    // Resolved via install_path fallback -> never claims running inside the gbrain repo.
+    // Resolved via install_path fallback -> never claims running inside the tenxbrain repo.
     const fromInstallPath = skillCurrencyCheck(bundledSkills, { source: 'install_path', cwd: '/tmp' });
     expect(fromInstallPath.status).toBe('ok');
     expect(fromInstallPath.severity).toBe('info');
     expect(fromInstallPath.readiness_state).toBe('not_applicable');
-    expect(fromInstallPath.message).not.toContain('running inside the gbrain repo');
+    expect(fromInstallPath.message).not.toContain('running inside the tenxbrain repo');
     expect(fromInstallPath.message).toContain('bundled skills');
 
-    // Even without source, running from a cwd outside the repo -> never claims running inside the gbrain repo.
+    // Even without source, running from a cwd outside the repo -> never claims running inside the tenxbrain repo.
     const outsideCwd = skillCurrencyCheck(bundledSkills, { cwd: '/tmp' });
     expect(outsideCwd.status).toBe('ok');
-    expect(outsideCwd.message).not.toContain('running inside the gbrain repo');
+    expect(outsideCwd.message).not.toContain('running inside the tenxbrain repo');
   });
 
   test('summary keeps requested --probe, --probe-pglite, --fix, --index-audit, --content-audit results and ok checks carrying issues visible', async () => {
@@ -275,14 +275,14 @@ describe('Prompt 1 A8: doctor default summary, keyless brain_score, and skill_cu
     // End-to-end CLI check: --probe-pglite and --fix --scope=brain print their requested receipts in summary mode.
     const h = makeDoctorHome('doctor-a8-explicit-flags');
     homes.push(h);
-    const init = await runGbrain(h, ['init', '--pglite', '--no-embedding']);
+    const init = await runtenxbrain(h, ['init', '--pglite', '--no-embedding']);
     expect(init.exitCode).toBe(0);
-    const probeRun = await runGbrain(h, ['doctor', '--probe-pglite', '--index-audit']);
+    const probeRun = await runtenxbrain(h, ['doctor', '--probe-pglite', '--index-audit']);
     expect(probeRun.exitCode).toBe(0);
     expect(probeRun.stdout).toContain('[OK] pglite_scratch_probe:');
     expect(probeRun.stdout).toContain('[OK] index_audit:');
     expect(probeRun.stdout).not.toContain('  [OK] connection:');
-    const fixRun = await runGbrain(h, ['doctor', '--fix', '--scope=brain']);
+    const fixRun = await runtenxbrain(h, ['doctor', '--fix', '--scope=brain']);
     expect(fixRun.exitCode).toBe(0);
     expect(fixRun.stdout).toContain('[OK] stale_locks:');
     expect(fixRun.stdout).not.toContain('  [OK] connection:');

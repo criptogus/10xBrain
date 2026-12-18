@@ -25,21 +25,21 @@ import { readPagePurgeTombstones } from '../src/core/persistence/page-purge.ts';
 
 let engine: PGLiteEngine;
 let storageDir: string;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-page-purge-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-page-purge-'));
 const op = (name: string) => operations.find(o => o.name === name)!;
 const SLUG = 'notes/leaked-key';
-const CONTENT = `---\ntitle: Leaked key\ntype: note\n---\n# Leaked key\n\nThe key is AKIA-EXAMPLE-NOT-REAL.\n\n## Facts\n\n<!--- gbrain:facts:begin -->
+const CONTENT = `---\ntitle: Leaked key\ntype: note\n---\n# Leaked key\n\nThe key is AKIA-EXAMPLE-NOT-REAL.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Deploy key lives in vault-a | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->\n`;
+<!--- tenxbrain:facts:end -->\n`;
 
 function context(remote = false): OperationContext {
   return { engine, config: { engine: 'pglite', embedding_disabled: true, storage: { backend: 'local', bucket: 'b', localPath: storageDir } } as never,
     logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote, sourceId: 'default' };
 }
 const call = (name: string, params: Record<string, unknown>, remote = false) =>
-  withEnv({ GBRAIN_HOME: home }, () => op(name).handler(context(remote), params)) as Promise<Record<string, any>>;
+  withEnv({ TENX_HOME: home }, () => op(name).handler(context(remote), params)) as Promise<Record<string, any>>;
 async function purgePage(slug = SLUG) {
   const snapshot = await engine.readPageSnapshot(slug, { sourceId: 'default', includeDeleted: true });
   return call('delete_page', { slug, purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision });
@@ -96,11 +96,11 @@ describe('page purge', () => {
     const upload = join(storageDir, '..', 'attachment.txt');
     writeFileSync(upload, 'attachment bytes');
     const ctx = { ...context(), sourceId: 'source-a' };
-    await withEnv({ GBRAIN_HOME: home }, () => op('file_upload').handler(ctx, { path: upload, page_slug: 'notes/plan' }));
+    await withEnv({ TENX_HOME: home }, () => op('file_upload').handler(ctx, { path: upload, page_slug: 'notes/plan' }));
     expect(await engine.executeRaw('SELECT source_id, page_id FROM files')).toEqual([{ source_id: 'source-a', page_id: page!.id }]);
     expect(existsSync(join(storageDir, 'notes/plan/attachment.txt'))).toBe(true);
     const snapshot = await engine.readPageSnapshot('notes/plan', { sourceId: 'source-a', includeDeleted: true });
-    const result = await withEnv({ GBRAIN_HOME: home }, () => op('delete_page').handler(ctx, { slug: 'notes/plan', purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision })) as Record<string, any>;
+    const result = await withEnv({ TENX_HOME: home }, () => op('delete_page').handler(ctx, { slug: 'notes/plan', purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision })) as Record<string, any>;
     expect([result.status, result.purge.removed.files, result.purge.blobs_remaining]).toEqual(['purged', 1, []]);
     expect(await engine.executeRaw('SELECT 1 FROM files')).toEqual([]);
     expect(existsSync(join(storageDir, 'notes/plan/attachment.txt'))).toBe(false);
@@ -116,14 +116,14 @@ describe('page purge', () => {
     writeFileSync(upload, 'default bytes');
     await call('file_upload', { path: upload, page_slug: 'notes/plan' });
     const ctx = { ...context(), sourceId: 'source-a' };
-    const uploadAsA = () => withEnv({ GBRAIN_HOME: home }, () => op('file_upload').handler(ctx, { path: upload, page_slug: 'notes/plan' })) as Promise<Record<string, any>>;
+    const uploadAsA = () => withEnv({ TENX_HOME: home }, () => op('file_upload').handler(ctx, { path: upload, page_slug: 'notes/plan' })) as Promise<Record<string, any>>;
     expect((await uploadAsA()).status).toBe('already_exists');
     writeFileSync(upload, 'source-a bytes');
     expect(await errorText(uploadAsA())).toStartWith('invalid_params: ');
     expect(readFileSync(join(storageDir, 'notes/plan/attachment.txt'), 'utf8')).toBe('default bytes');
     expect(await engine.executeRaw('SELECT source_id, page_id FROM files')).toEqual([{ source_id: 'default', page_id: owner!.id }]);
     const snapshot = await engine.readPageSnapshot('notes/plan', { sourceId: 'source-a', includeDeleted: true });
-    const result = await withEnv({ GBRAIN_HOME: home }, () => op('delete_page').handler(ctx, { slug: 'notes/plan', purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision })) as Record<string, any>;
+    const result = await withEnv({ TENX_HOME: home }, () => op('delete_page').handler(ctx, { slug: 'notes/plan', purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision })) as Record<string, any>;
     expect([result.status, result.purge.removed.files]).toEqual(['purged', 0]);
     expect(existsSync(join(storageDir, 'notes/plan/attachment.txt'))).toBe(true);
   });
@@ -137,10 +137,10 @@ describe('page purge', () => {
     const [pageA] = await engine.executeRaw<{ id: number }>("SELECT id FROM pages WHERE slug='notes/plan' AND source_id='source-a'");
     writeFileSync(upload, 'source-a bytes');
     const ctx = { ...context(), sourceId: 'source-a' };
-    await withEnv({ GBRAIN_HOME: home }, () => op('file_upload').handler(ctx, { path: upload, page_slug: 'notes/plan' }));
+    await withEnv({ TENX_HOME: home }, () => op('file_upload').handler(ctx, { path: upload, page_slug: 'notes/plan' }));
     expect(await engine.executeRaw('SELECT source_id, page_id FROM files')).toEqual([{ source_id: 'source-a', page_id: pageA!.id }]);
     const snapshot = await engine.readPageSnapshot('notes/plan', { sourceId: 'source-a', includeDeleted: true });
-    const result = await withEnv({ GBRAIN_HOME: home }, () => op('delete_page').handler(ctx, { slug: 'notes/plan', purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision })) as Record<string, any>;
+    const result = await withEnv({ TENX_HOME: home }, () => op('delete_page').handler(ctx, { slug: 'notes/plan', purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision })) as Record<string, any>;
     expect([result.status, result.purge.removed.files]).toEqual(['purged', 1]);
     expect(existsSync(join(storageDir, 'notes/plan/attachment.txt'))).toBe(false);
   });
@@ -153,7 +153,7 @@ describe('page purge', () => {
     writeFileSync(upload, 'plan bytes');
     await call('file_upload', { path: upload, page_slug: 'notes/plan' });
     const ctx = { ...context(), sourceId: 'source-b' };
-    expect((await withEnv({ GBRAIN_HOME: home }, () => op('file_upload').handler(ctx, { path: upload, page_slug: 'notes/plan' })) as Record<string, any>).status).toBe('already_exists');
+    expect((await withEnv({ TENX_HOME: home }, () => op('file_upload').handler(ctx, { path: upload, page_slug: 'notes/plan' })) as Record<string, any>).status).toBe('already_exists');
     expect(await engine.executeRaw('SELECT source_id, page_id FROM files')).toEqual([{ source_id: 'default', page_id: owner!.id }]);
     const result = await purgePage('notes/plan');
     expect([result.status, result.purge.removed.files]).toEqual(['purged', 1]);
@@ -199,7 +199,7 @@ describe('page purge', () => {
     const before = await engine.executeRaw('SELECT source_id, page_id, content_hash FROM files');
     writeFileSync(upload, 'other bytes');
     const ctx = { ...context(), sourceId: 'source-missing' };
-    expect(await errorText(withEnv({ GBRAIN_HOME: home }, () => op('file_upload').handler(ctx, { path: upload, page_slug: 'notes/plan' })))).toStartWith('unknown_source: ');
+    expect(await errorText(withEnv({ TENX_HOME: home }, () => op('file_upload').handler(ctx, { path: upload, page_slug: 'notes/plan' })))).toStartWith('unknown_source: ');
     expect(readFileSync(join(storageDir, 'notes/plan/attachment.txt'), 'utf8')).toBe('default bytes');
     expect(await engine.executeRaw('SELECT source_id, page_id, content_hash FROM files')).toEqual(before);
   });

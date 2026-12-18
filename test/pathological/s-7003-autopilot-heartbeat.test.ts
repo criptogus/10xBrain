@@ -1,5 +1,5 @@
 /**
- * #7003 (GBRA-133 PR 2a.4): `gbrain autopilot --status` graded the daemon's heartbeat (the lock mtime) against
+ * #7003 (GBRA-133 PR 2a.4): `tenxbrain autopilot --status` graded the daemon's heartbeat (the lock mtime) against
  * 6 x the STATUS caller's `--interval` (default 300 s), but the daemon sleeps its own adaptive interval (2 x its
  * `--interval` on a brain scoring 90 or more), so a healthy daemon started with `--interval 1500` read
  * "NOT ticking" and exited 1 on every long sleep.
@@ -63,9 +63,9 @@ describe('#7003 autopilot --status grades from the daemon\'s own next tick', () 
 });
 
 function daemonHome(config: Record<string, unknown>): { home: string; repo: string } {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-7003-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ embedding_disabled: true, self_upgrade: { mode: 'off' }, ...config }));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7003-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ embedding_disabled: true, self_upgrade: { mode: 'off' }, ...config }));
   const repo = join(home, 'repo');
   mkdirSync(repo);
   execFileSync('git', ['-C', repo, 'init', '-q']);
@@ -73,8 +73,8 @@ function daemonHome(config: Record<string, unknown>): { home: string; repo: stri
 }
 
 function cliEnv(home: string): Record<string, string> {
-  const env: Record<string, string | undefined> = { ...process.env, HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_BANNER: '1' };
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SUPERVISED', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) delete env[key];
+  const env: Record<string, string | undefined> = { ...process.env, HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_BANNER: '1' };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SUPERVISED', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) delete env[key];
   return env as Record<string, string>;
 }
 
@@ -87,8 +87,8 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
       db = databaseUrl ? await isolatedPersistencePostgres(databaseUrl) : null;
       ({ home, repo } = daemonHome(db ? { engine: 'postgres', database_url: db.databaseUrl } : { engine: 'pglite', database_path: '' }));
       if (db) return;
-      const dbPath = join(home, '.gbrain', 'brain.pglite');
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath, embedding_disabled: true, self_upgrade: { mode: 'off' } }));
+      const dbPath = join(home, '.tenxbrain', 'brain.pglite');
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath, embedding_disabled: true, self_upgrade: { mode: 'off' } }));
       const engine = new PGLiteEngine();
       await engine.connect({ database_path: dbPath });
       await engine.initSchema();
@@ -97,7 +97,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
     afterAll(async () => { await db?.close(); if (home) rmSync(home, { recursive: true, force: true }); });
 
     test('#7003 a running daemon writes its next tick and --status --json grades from it (' + backend + ')', async () => {
-      const sidecarPath = join(home, '.gbrain', 'autopilot.heartbeat.json');
+      const sidecarPath = join(home, '.tenxbrain', 'autopilot.heartbeat.json');
       const args = ['autopilot', '--repo', repo, '--interval', '1500', ...(db ? ['--no-worker'] : ['--inline'])];
       const daemon = Bun.spawn({ cmd: [process.execPath, '--no-env-file', CLI, ...args], env: cliEnv(home), stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
       let output = '';
@@ -112,7 +112,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect(sidecar?.phase, output.slice(-3000)).toBe('sleep');
         expect(sidecar!.pid).toBe(daemon.pid);
         expect(sidecar!.base_interval_s).toBe(1500);
-        const lockMtime = statSync(join(home, '.gbrain', 'autopilot.lock')).mtimeMs;
+        const lockMtime = statSync(join(home, '.tenxbrain', 'autopilot.lock')).mtimeMs;
         const status = Bun.spawnSync({ cmd: [process.execPath, '--no-env-file', CLI, 'autopilot', '--status', '--json'], env: cliEnv(home), stdout: 'pipe', stderr: 'pipe' });
         const report = JSON.parse(status.stdout.toString().trim().split('\n').reverse().find(l => l.startsWith('{'))!);
         expect({ source: report.stale_after_source, next: report.next_tick_at }).toEqual({ source: 'daemon', next: sidecar!.next_tick_at });

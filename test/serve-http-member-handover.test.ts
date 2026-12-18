@@ -35,7 +35,7 @@ for (const kind of testBackends()) {
     let base = '';
     const sessions = new Map<string, number>();
     async function call(method: 'GET' | 'POST', path: string, body?: unknown, owner = true) {
-      const res = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(owner ? { Cookie: 'gbrain_admin=owner-session' } : {}) },
+      const res = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(owner ? { Cookie: 'tenxbrain_admin=owner-session' } : {}) },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
       return { status: res.status, json: await res.json().catch(() => ({})) as Record<string, any> };
     }

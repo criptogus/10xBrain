@@ -49,8 +49,8 @@ test('confirming a committed pending receipt for a closed day opens its open-day
   expect(await budget()).toEqual([{ state: 'held', reason: 'archive_open_day' }]);
 
   await engine.executeRaw('UPDATE persistence_brain SET enabled = true WHERE singleton = 1');
-  await withEnv({ GBRAIN_HOME: dir }, () => registerLocalWriter(engine, 'cli'));
-  const run = (deadlineAtMs?: number) => withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_WRITE_WAIT_MS: undefined },
+  await withEnv({ TENX_HOME: dir }, () => registerLocalWriter(engine, 'cli'));
+  const run = (deadlineAtMs?: number) => withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_WRITE_WAIT_MS: undefined },
     () => runTranscriptArchive(engine, {
       mode: 'run', now: new Date('2026-11-11T09:00:00Z'), readers,
       makeContext: source => makeContext(engine, { source, dry_run: false }), ...(deadlineAtMs === undefined ? {} : { deadlineAtMs }),

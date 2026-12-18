@@ -2,11 +2,11 @@
  * #6858 ask 6 (option C), reworked by GBRA-133 PR 2a: the serve's adapter over the commit notifier
  * (core in ./commit-notifier.ts, production seams in ./notifier/resident.ts).
  *
- * `gbrain serve` (stdio, serve.ts installResidentTickers) and `gbrain serve --http` (serve-http.ts runServeHttp) start
+ * `tenxbrain serve` (stdio, serve.ts installResidentTickers) and `tenxbrain serve --http` (serve-http.ts runServeHttp) start
  * the host's notifier through `startServeHeadWatcher` and await `stop()` before the delegated sync runner shuts down
  * and the engine disconnects. With `sync.on_commit` on it watches every source this host syncs (managed sources whose
  * worktree it owns and, since 2a, classic sources it last synced), starts a sync on the leading edge of a quiet HEAD
- * move (`GBRAIN_NOTIFIER_QUIET_MS`, alias GBRAIN_SERVE_HEAD_DEBOUNCE_MS, default 400 ms, replaces the fixed 3 s
+ * move (`TENX_NOTIFIER_QUIET_MS`, alias TENX_SERVE_HEAD_DEBOUNCE_MS, default 400 ms, replaces the fixed 3 s
  * debounce) and keeps a source due across failed or refused starts, error and blocked runs and resumable stops (the
  * lost wake of #6858's first cut). Wanted markers (sync trigger, sync_nudge, the webhook) drain with the flag off too.
  * The option names below are the seams the serve tests drive; every one defaults to production.
@@ -33,7 +33,7 @@ export interface ServeHeadWatcherOptions {
   log: (line: string) => void;
   resident?: 'serve' | 'serve-http';
   pollMs?: number;
-  /** The trailing quiet window (GBRAIN_NOTIFIER_QUIET_MS); the name is kept from the debounce it replaced. */
+  /** The trailing quiet window (TENX_NOTIFIER_QUIET_MS); the name is kept from the debounce it replaced. */
   debounceMs?: number;
   heartbeatMs?: number;
   env?: Record<string, string | undefined>;

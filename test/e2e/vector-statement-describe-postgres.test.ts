@@ -30,7 +30,7 @@ const run = process.env.DATABASE_URL ? describe : describe.skip;
 let databaseUrl = '';
 let dims = 0;
 let close: () => Promise<void> = async () => {};
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-vector-describe-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-vector-describe-'));
 const vector = (seed: number) => new Float32Array(dims).map((_, i) => Math.sin(i * 0.37 + seed));
 const stored = new Map<number, Float32Array>();
 
@@ -62,7 +62,7 @@ run('vector statements skip the describe round trip', () => {
     const query = vector(0.5);
     const ids = [...stored.keys()];
     const results: Array<{ hits: unknown[]; cosines: Array<{ id: number; cosine: number }> }> = [];
-    await withEnv({ GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: 'vector-describe' }, async () => {
+    await withEnv({ TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: 'vector-describe' }, async () => {
       const engine = new PostgresEngine();
       const url = new URL(databaseUrl);
       url.searchParams.set('prepare', 'false');

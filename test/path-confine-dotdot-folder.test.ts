@@ -33,7 +33,7 @@ let scratch: string;
 let root: string;
 
 beforeEach(() => {
-  scratch = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-confine-dotdot-')));
+  scratch = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-confine-dotdot-')));
   root = join(scratch, 'brain');
   mkdirSync(root, { recursive: true });
 });

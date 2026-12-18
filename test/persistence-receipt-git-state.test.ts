@@ -29,9 +29,9 @@ const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, 
 for (const backend of testBackends()) describe(`[${backend}] a classic source's receipt after its Git commit lands`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = realpathSync(mkdtempSync(join(tmpdir(), `gbrain-receipt-git-${backend}-`)));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), `tenxbrain-receipt-git-${backend}-`)));
   const repo = join(home, 'repo');
-  const env = { GBRAIN_HOME: home };
+  const env = { TENX_HOME: home };
   const ctx = (): OperationContext => ({ engine, config: { engine: backend, embedding_disabled: true } as never,
     logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: 'repo-source' });
 
@@ -47,7 +47,7 @@ for (const backend of testBackends()) describe(`[${backend}] a classic source's 
     git(repo, 'commit', '-qm', 'seed');
     // The durability hook banner is what marks the checkout hardened, so the Git effect commits (no push: no remote).
     mkdirSync(join(repo, '.git', 'hooks'), { recursive: true });
-    writeFileSync(join(repo, '.git', 'hooks', 'post-commit'), '#!/usr/bin/env bash\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n');
+    writeFileSync(join(repo, '.git', 'hooks', 'post-commit'), '#!/usr/bin/env bash\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n');
     chmodSync(join(repo, '.git', 'hooks', 'post-commit'), 0o755);
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', ['repo-source', repo]);

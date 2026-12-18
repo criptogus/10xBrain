@@ -1,11 +1,11 @@
 /**
- * The post-tool spool (GST-4183 3c-B part 2): a post-tool hook that cannot reach gbrain serve keeps the call on disk
+ * The post-tool spool (GST-4183 3c-B part 2): a post-tool hook that cannot reach tenxbrain serve keeps the call on disk
  * instead of dropping it, so a spend held at pre (or answered from the file and approved in the harness) is still
  * settled or recorded once serve is back. Without it the hold ages out after HOLD_TTL_MS and the spend stops counting
  * toward a week or month budget a day after it ran.
  *
- * One JSON line per call in <gbrain home>/policy/post-spool.jsonl (0600 in a 0700 directory): the harness, the tool,
- * the bounded input, the tool_use_id and when the call ended; never more than SPOOL_MAX_BYTES. gbrain serve replays it
+ * One JSON line per call in <tenxbrain home>/policy/post-spool.jsonl (0600 in a 0700 directory): the harness, the tool,
+ * the bounded input, the tool_use_id and when the call ended; never more than SPOOL_MAX_BYTES. tenxbrain serve replays it
  * on every publisher tick (served.ts): the file is renamed first, so two serves never replay one line twice, and each
  * line goes through the same post handler with the time it was spooled. The ledger keys every hook write by its
  * tool_use_id, so a line replayed twice still records the call once: a claimed file is removed only after its lines are
@@ -15,7 +15,7 @@
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PolicyHookRequest } from '../context/policy-hook-ipc.ts';
 import { policyDir } from './served.ts';
 
@@ -42,8 +42,8 @@ export function spoolPost(entry: SpooledPost, home?: string): boolean {
   }
 }
 
-/** gbrain serve: settle every spooled post. Returns how many lines were replayed and how many were put back. */
-export async function replayPostSpool(engine: BrainEngine, config: GBrainConfig | null, home?: string): Promise<{ replayed: number; kept: number }> {
+/** tenxbrain serve: settle every spooled post. Returns how many lines were replayed and how many were put back. */
+export async function replayPostSpool(engine: BrainEngine, config: TenxBrainConfig | null, home?: string): Promise<{ replayed: number; kept: number }> {
   const dir = policyDir(home);
   if (!existsSync(dir)) return { replayed: 0, kept: 0 };
   const mine = join(dir, `post-spool.${process.pid}.replaying`);

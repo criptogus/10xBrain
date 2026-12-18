@@ -45,7 +45,7 @@ function commit(root: string, message: string): void {
 
 /** A repo whose origin/master is at 0.60.322.0 with only released rows, checked out on a feature branch. */
 function repo(): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-behavior-since-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-behavior-since-'));
   roots.push(root);
   git(root, 'init', '-q', '-b', 'master');
   git(root, 'config', 'user.email', 't@t.co');
@@ -146,7 +146,7 @@ describe('check:behavior-since', () => {
     expect(run(root, [], { CI: 'true' }).code).toBe(1);
     const local = run(root);
     expect(local.code).toBe(0);
-    expect(local.out).toContain('GBRAIN_CHECK_SKIPPED');
+    expect(local.out).toContain('TENX_CHECK_SKIPPED');
   });
 
   test('unknown arguments are a usage error', () => {

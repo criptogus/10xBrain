@@ -11,7 +11,7 @@
  * $0 against the daily and remote-share budgets (`usageCostUsd(...) ?? 0`).
  * An unpriced id is refused BEFORE transport with `unpriced_model` unless the
  * operator registered a price (`pricing.overrides`, written by
- * `gbrain pricing set`); the spend ledger never records $0 for an unknown
+ * `tenxbrain pricing set`); the spend ledger never records $0 for an unknown
  * cost. Pinned here with NO outer budget tracker, so the decide-level policy
  * itself is what protects the budgets.
  */
@@ -27,7 +27,7 @@ import { REFUSAL_CATALOG, SKIP_REASONS } from '../../src/core/ai/decide/outcomes
 import { dailySpend, flushDecideWrites, __resetDecideStoreForTests } from '../../src/core/ai/decide/store.ts';
 import type { DecideQuestion, EvidenceItem } from '../../src/core/ai/decide/types.ts';
 import { buildGatewayConfig } from '../../src/core/ai/build-gateway-config.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 
 let engine: PGLiteEngine;
 
@@ -156,7 +156,7 @@ describe('[R18] unpriced-model policy, with no outer budget tracker', () => {
 
   test('unpriced_model is a catalogued refusal and a receipt skip reason', () => {
     expect(SKIP_REASONS).toContain('unpriced_model');
-    expect(REFUSAL_CATALOG.unpriced_model?.fix).toContain('gbrain pricing set');
+    expect(REFUSAL_CATALOG.unpriced_model?.fix).toContain('tenxbrain pricing set');
     expect(REFUSAL_CATALOG.unpriced_model?.anchor).toBe('#unpriced_model');
   });
 });
@@ -164,7 +164,7 @@ describe('[R18] unpriced-model policy, with no outer budget tracker', () => {
 describe('provider_base_urls.typesafe', () => {
   test('the decide request goes to the configured origin, path preserved', async () => {
     // The user-facing key is config `provider_base_urls.typesafe`; buildGatewayConfig folds it into the gateway's base_urls.
-    const built = buildGatewayConfig({ engine: 'pglite', provider_base_urls: { typesafe: 'https://gw.example.test/typesafe/v1/' } } as GBrainConfig);
+    const built = buildGatewayConfig({ engine: 'pglite', provider_base_urls: { typesafe: 'https://gw.example.test/typesafe/v1/' } } as TenxBrainConfig);
     expect(built.base_urls?.typesafe).toBe('https://gw.example.test/typesafe/v1/');
     configureGateway({ ...built, env: { ...built.env, TYPESAFE_API_KEY: 'sk-test' } });
     const calls = answerAll('jev-1.13.0');

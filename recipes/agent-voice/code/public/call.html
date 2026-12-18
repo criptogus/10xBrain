@@ -104,11 +104,11 @@
     if (TEST_MODE) document.getElementById('testBadge').style.display = '';
 
     // ── D5-A: ?test=1-gated instrumentation namespace ───────────
-    // Production load of /call has ZERO window._gbrainTest. The MediaRecorder
+    // Production load of /call has ZERO window._10xbrainTest. The MediaRecorder
     // never instantiates. No audio Blob lives in browser memory unless the
     // test harness explicitly opts in via the query param.
     if (TEST_MODE) {
-      window._gbrainTest = {
+      window._10xbrainTest = {
         setupDone: false,
         audioSendCount: 0,
         audioPlayCount: 0,
@@ -132,7 +132,7 @@
 
     function setStatus(text) {
       statusEl.textContent = text;
-      if (TEST_MODE) window._gbrainTest.log.push({ t: Date.now(), text });
+      if (TEST_MODE) window._10xbrainTest.log.push({ t: Date.now(), text });
     }
 
     async function startCall() {
@@ -183,7 +183,7 @@
                 if (e.data && e.data.size > 0) recorderChunks.push(e.data);
               };
               mediaRecorder.onstop = () => {
-                window._gbrainTest.lastResponseBlob = new Blob(recorderChunks, {
+                window._10xbrainTest.lastResponseBlob = new Blob(recorderChunks, {
                   type: 'audio/webm',
                 });
               };
@@ -196,7 +196,7 @@
           const audio = stream.getAudioTracks()[0];
           if (audio) {
             audio.onunmute = () => {
-              if (TEST_MODE) window._gbrainTest.audioPlayCount++;
+              if (TEST_MODE) window._10xbrainTest.audioPlayCount++;
             };
           }
         };
@@ -216,13 +216,13 @@
               stats.forEach((report) => {
                 if (report.type === 'outbound-rtp' && report.kind === 'audio') {
                   // Each packetsSent tick is roughly 20ms of audio.
-                  window._gbrainTest.audioSendCount = report.packetsSent || 0;
+                  window._10xbrainTest.audioSendCount = report.packetsSent || 0;
                 }
                 if (report.type === 'inbound-rtp' && report.kind === 'audio') {
-                  if (report.packetsReceived > 0 && window._gbrainTest.audioPlayCount === 0) {
+                  if (report.packetsReceived > 0 && window._10xbrainTest.audioPlayCount === 0) {
                     // Mark playback as starting if we've received any packets,
                     // since `onunmute` doesn't always fire.
-                    window._gbrainTest.audioPlayCount = report.packetsReceived;
+                    window._10xbrainTest.audioPlayCount = report.packetsReceived;
                   }
                 }
               });
@@ -258,14 +258,14 @@
         callBtn.textContent = 'Hang up';
         callBtn.classList.add('active');
 
-        if (TEST_MODE) window._gbrainTest.setupDone = true;
+        if (TEST_MODE) window._10xbrainTest.setupDone = true;
       } catch (err) {
         setStatus(`ERROR: ${err.message}`);
         callBtn.disabled = false;
         callBtn.textContent = 'Connect';
         await endCall();
         if (TEST_MODE) {
-          window._gbrainTest.error = err.message;
+          window._10xbrainTest.error = err.message;
         }
       }
     }

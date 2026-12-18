@@ -1,5 +1,5 @@
 /**
- * `gbrain sources set-precedence <id> <class>` / `--clear` (agent-platform C3): the per-source precedence class
+ * `tenxbrain sources set-precedence <id> <class>` / `--clear` (agent-platform C3): the per-source precedence class
  * (`sources.config.precedence`) every row from that source is labeled with: record, approved, curated, doc, chat or
  * external (eligibility/precedence.ts). A label only: it never raises trust and never changes ranking. Trusted local
  * CLI only, like set-trust. A guest source is always external, whatever this says.
@@ -8,7 +8,7 @@ import type { BrainEngine } from '../core/engine.ts';
 import { SOURCE_CONFIG_OBJECT_SQL } from '../core/source-config-sql.ts';
 import { PRECEDENCE_CLASSES, isPrecedence } from '../core/eligibility/precedence.ts';
 
-export const SOURCES_SET_PRECEDENCE_USAGE = `Usage: gbrain sources set-precedence <id> <${PRECEDENCE_CLASSES.join('|')}> | --clear`;
+export const SOURCES_SET_PRECEDENCE_USAGE = `Usage: tenxbrain sources set-precedence <id> <${PRECEDENCE_CLASSES.join('|')}> | --clear`;
 
 export async function runSetPrecedence(engine: BrainEngine, args: string[]): Promise<void> {
   const [id, value] = args;
@@ -24,7 +24,7 @@ export async function runSetPrecedence(engine: BrainEngine, args: string[]): Pro
     ? (await engine.executeRaw<{ id: string }>(`UPDATE sources SET config = ${SOURCE_CONFIG_OBJECT_SQL} - 'precedence' WHERE id = $1 RETURNING id`, [id])).length > 0
     : await engine.updateSourceConfig(id, { precedence: value });
   if (!found) {
-    console.error(`Source "${id}" not found. List sources with: gbrain sources list`);
+    console.error(`Source "${id}" not found. List sources with: tenxbrain sources list`);
     process.exit(4);
   }
   console.log(value === '--clear'

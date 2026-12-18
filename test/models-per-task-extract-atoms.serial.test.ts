@@ -1,12 +1,12 @@
 /**
- * `gbrain models` per-task routing report: the `models.dream.extract_atoms`
+ * `tenxbrain models` per-task routing report: the `models.dream.extract_atoms`
  * row, and the resolver it shares with `runPhaseExtractAtoms()`.
  *
  * The row calls `resolveExtractAtomsModelWithSource()`, the SAME function the
  * phase calls, so the report can never diverge from what extraction runs.
  * #6675 (decision D3, option B): the chain is `models.dream.extract_atoms` >
  * `models.tier.utility` > the key-aware utility default. `models.default` and
- * `GBRAIN_MODEL` alone do NOT move this phase: a frontier `models.default`
+ * `TENX_MODEL` alone do NOT move this phase: a frontier `models.default`
  * must not become the model of the highest-volume dream phase.
  *
  * Follows the StubConfigEngine + runModels(['--json']) pattern of
@@ -20,12 +20,12 @@ import { runModels } from '../src/commands/models.ts';
 import { resolveExtractAtomsModel, resolveExtractAtomsModelWithSource } from '../src/core/cycle/extract-atoms.ts';
 import { resolveTierDefault } from '../src/core/model-config.ts';
 
-const PINNED = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GBRAIN_HOME', 'GBRAIN_MODEL'] as const;
+const PINNED = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'TENX_HOME', 'TENX_MODEL'] as const;
 let saved: Record<string, string | undefined>;
 beforeEach(() => {
   saved = {};
   for (const k of PINNED) { saved[k] = process.env[k]; delete process.env[k]; }
-  process.env.GBRAIN_HOME = join(tmpdir(), `gbrain-extract-atoms-row-missing-${process.pid}`);
+  process.env.TENX_HOME = join(tmpdir(), `tenxbrain-extract-atoms-row-missing-${process.pid}`);
 });
 afterEach(() => {
   for (const k of PINNED) {
@@ -66,7 +66,7 @@ async function captureModelsJson(engine: StubConfigEngine): Promise<{
   return JSON.parse(stdout);
 }
 
-describe('gbrain models per-task report — extract_atoms entry', () => {
+describe('tenxbrain models per-task report — extract_atoms entry', () => {
   test('reports models.dream.extract_atoms with its configured routing', async () => {
     const engine = new StubConfigEngine();
     engine.set('models.dream.extract_atoms', 'openai:gpt-5.6-luna');
@@ -102,8 +102,8 @@ describe('gbrain models per-task report — extract_atoms entry', () => {
     expect(await resolveExtractAtomsModel(engine as never)).toBe(resolveTierDefault('utility'));
   });
 
-  test('GBRAIN_MODEL alone does not change the model (D3)', async () => {
-    process.env.GBRAIN_MODEL = 'openai:gpt-6-sol';
+  test('TENX_MODEL alone does not change the model (D3)', async () => {
+    process.env.TENX_MODEL = 'openai:gpt-6-sol';
     expect(await resolveExtractAtomsModel(new StubConfigEngine() as never)).toBe(resolveTierDefault('utility'));
   });
 
@@ -125,7 +125,7 @@ describe('gbrain models per-task report — extract_atoms entry', () => {
 
     engine.set('models.dream.extract_atoms', 'anthropic:claude-haiku-4-5');
     entry = (await captureModelsJson(engine)).per_task.find((r) => r.key === 'models.dream.extract_atoms');
-    expect(entry!.newer_available?.command).toBe('gbrain config set models.dream.extract_atoms anthropic:claude-haiku-5-5');
+    expect(entry!.newer_available?.command).toBe('tenxbrain config set models.dream.extract_atoms anthropic:claude-haiku-5-5');
   });
 
   test('resolver source is config only for its own key', async () => {

@@ -23,11 +23,11 @@ export const atomCompactionCases = ['all_failed', 'mixed_all', 'completion_only'
 export const atomCompactionActions = ['resume', 'retry'] as const;
 
 export async function exerciseAtomCompaction(engine: BrainEngine, scenario: typeof atomCompactionCases[number], action: typeof atomCompactionActions[number]): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-atom-compaction-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-atom-compaction-'));
   const sourceId = `compact-${sha256(`${scenario}-${action}`).slice(0, 12)}`;
   let observedEngine = engine;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [sourceId]);
@@ -129,7 +129,7 @@ export async function exerciseAtomCompaction(engine: BrainEngine, scenario: type
           expect(error).toMatchObject({ code: 'recovery_required' });
           const refusal = error as OperationError;
           expect(refusal.message).toContain('expired');
-          expect(refusal.suggestion ?? '').not.toContain('gbrain jobs submit');
+          expect(refusal.suggestion ?? '').not.toContain('tenxbrain jobs submit');
           const expired = retained.find(item => item.request_id === refusal.writeRequest?.request_id)!;
           expect(expired.compacted).toBe(true);
           expect(refusal.writeRequest).toEqual(receiptFor(expired));

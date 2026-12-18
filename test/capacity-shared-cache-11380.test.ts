@@ -1,8 +1,8 @@
 /**
  * #11380 / GST-6174: cross-process shared capacity snapshot cache and muted `write_capacity_low` walk skip.
  *
- * - One-shot CLI processes share `capacity-snapshot.json` (mode 0600, under GBRAIN_HOME, repo-less safe) keyed by
- *   database identity hash, honoring `GBRAIN_CAPACITY_SHARED_TTL_MS`.
+ * - One-shot CLI processes share `capacity-snapshot.json` (mode 0600, under TENX_HOME, repo-less safe) keyed by
+ *   database identity hash, honoring `TENX_CAPACITY_SHARED_TTL_MS`.
  * - Muting `write_capacity_low` skips the DB capacity walk completely on receipts, `sync status`, and cycle output,
  *   while explicit diagnostics (`readCapacityForecast` / `doctor`) continue reading fresh live values.
  */
@@ -88,7 +88,7 @@ describe('#11380 cross-process shared capacity cache & mute skip', () => {
   });
 
   beforeEach(() => {
-    scratch = mkdtempSync(join(tmpdir(), 'gbrain-cap-shared-11380-'));
+    scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-cap-shared-11380-'));
     __resetCapacityNoticesForTests();
     __resetCapacitySnapshotCacheForTests();
     setDefaultSharedCapacityCache(null);
@@ -101,7 +101,7 @@ describe('#11380 cross-process shared capacity cache & mute skip', () => {
     rmSync(scratch, { recursive: true, force: true });
   });
 
-  test('capacitySharedTtlMs parses GBRAIN_CAPACITY_SHARED_TTL_MS and falls back safely', () => {
+  test('capacitySharedTtlMs parses TENX_CAPACITY_SHARED_TTL_MS and falls back safely', () => {
     expect(capacitySharedTtlMs({})).toBe(DEFAULT_CAPACITY_SHARED_TTL_MS);
     expect(capacitySharedTtlMs({ [CAPACITY_SHARED_TTL_ENV]: '' })).toBe(DEFAULT_CAPACITY_SHARED_TTL_MS);
     expect(capacitySharedTtlMs({ [CAPACITY_SHARED_TTL_ENV]: '0' })).toBe(0);
@@ -119,7 +119,7 @@ describe('#11380 cross-process shared capacity cache & mute skip', () => {
     const home = join(scratch, 'home');
     mkdirSync(home, { recursive: true });
 
-    await withEnv({ GBRAIN_HOME: home, [CAPACITY_SHARED_TTL_ENV]: '180000' }, async () => {
+    await withEnv({ TENX_HOME: home, [CAPACITY_SHARED_TTL_ENV]: '180000' }, async () => {
       const t0 = Date.now() - 200_000;
       // Open #1 (no git repo anywhere under scratch): seed cap warning and warm shared cache.
       await fileEngine1.connect({ database_path: dbPath });
@@ -186,7 +186,7 @@ describe('#11380 cross-process shared capacity cache & mute skip', () => {
         }
         expect(fileSharedCapacityCache.read(fileEngine2, Date.now() + 30)).toBeNull();
 
-        // GBRAIN_CAPACITY_SHARED_TTL_MS=0 disables disk cache reads and writes.
+        // TENX_CAPACITY_SHARED_TTL_MS=0 disables disk cache reads and writes.
         __resetCapacitySnapshotCacheForTests();
         await withEnv({ [CAPACITY_SHARED_TTL_ENV]: '0' }, async () => {
           const beforeReads = c2.reads();
@@ -274,7 +274,7 @@ describe('#11380 cross-process shared capacity cache & mute skip', () => {
   test('muting write_capacity_low skips the DB capacity walk on receipts and sync status while doctor still reads live', async () => {
     const home = join(scratch, 'mute-home');
     mkdirSync(home, { recursive: true });
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const fixture = await requestFixture(muteEngine, 'mute-src');
       await fixture.admit('mute-page');
       await muteEngine.setConfig('persistence.limits.principal_lifetime_ids', '1000');
@@ -381,8 +381,8 @@ describe('#11380 cross-process shared capacity cache & mute skip', () => {
       expect(counted.reads()).toBe(readsBeforeExpire + 1);
 
       // 6c. Malformed muted.json (non-array client value) never throws from mutedNoticeCodes() after a committed write.
-      const muteFile = join(home, '.gbrain', 'notices', 'muted.json');
-      mkdirSync(join(home, '.gbrain', 'notices'), { recursive: true });
+      const muteFile = join(home, '.tenxbrain', 'notices', 'muted.json');
+      mkdirSync(join(home, '.tenxbrain', 'notices'), { recursive: true });
       writeFileSync(muteFile, JSON.stringify({ global: ['write_capacity_low'], clients: { stdio: { broken: true } } }));
       expect(() => mutedNoticeCodes('stdio')).not.toThrow();
       expect(mutedNoticeCodes('stdio').has('write_capacity_low')).toBe(true);
@@ -411,10 +411,10 @@ describe('#11380 cross-process shared capacity cache & mute skip', () => {
         env: {
           PATH: process.env.PATH,
           HOME: home,
-          GBRAIN_HOME: home,
-          GBRAIN_DISABLE_UPDATE_CHECK: '1',
-          GBRAIN_NO_BANNER: '1',
-          GBRAIN_BACKUP_CHECK: '0',
+          TENX_HOME: home,
+          TENX_DISABLE_UPDATE_CHECK: '1',
+          TENX_NO_BANNER: '1',
+          TENX_BACKUP_CHECK: '0',
           ...extraEnv,
         },
       });
@@ -428,7 +428,7 @@ describe('#11380 cross-process shared capacity cache & mute skip', () => {
     // First one-shot CLI write warms the shared disk cache (repo-less PGLite brain).
     const put1 = await runCli(['put', 'notes/cache-one', '--content-origin', 'user_said'], '# Cache One\n\nhello\n');
     expect(put1.code, put1.stderr).toBe(0);
-    const cacheFile = join(home, '.gbrain', 'capacity-snapshot.json');
+    const cacheFile = join(home, '.tenxbrain', 'capacity-snapshot.json');
     expect(existsSync(cacheFile)).toBe(true);
     expect(statSync(cacheFile).mode & 0o777).toBe(0o600);
     // Backdate mtime deterministically so we can prove the second CLI write hits cache without rewriting the file.

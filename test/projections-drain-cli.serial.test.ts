@@ -1,5 +1,5 @@
 /**
- * #5401 / DX-O5: `gbrain projections drain` through the real CLI entrypoint.
+ * #5401 / DX-O5: `tenxbrain projections drain` through the real CLI entrypoint.
  * Exit 0 when nothing tried failed, 1 when a page failed, 2 when it did not run
  * (bad usage, or `projection_owner_resident` because a resident holds the
  * PGLite brain — refused before any engine opens, including for a mounted
@@ -13,18 +13,18 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { acquireLock, releaseLock } from '../src/core/pglite-lock.ts';
 import { runCli } from './helpers/cli-spawn.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-projections-cli-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-projections-cli-'));
 const healthyHome = join(root, 'healthy');
 const failingHome = join(root, 'failing');
 const mountedHome = join(root, 'mounted');
 
 function writeConfig(home: string, config: Record<string, unknown>) {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
 }
 
 async function seedBrain(home: string, broken: boolean) {
-  const database_path = join(home, '.gbrain', 'brain.pglite');
+  const database_path = join(home, '.tenxbrain', 'brain.pglite');
   writeConfig(home, { engine: 'pglite', database_path });
   const engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite', database_path });
@@ -44,13 +44,13 @@ beforeAll(async () => {
   await seedBrain(healthyHome, false);
   await seedBrain(failingHome, true);
   writeConfig(mountedHome, { engine: 'postgres', database_url: 'postgresql://example@127.0.0.1:1/unreachable' });
-  writeFileSync(join(mountedHome, '.gbrain', 'mounts.json'), JSON.stringify({ version: 1, mounts: [
+  writeFileSync(join(mountedHome, '.tenxbrain', 'mounts.json'), JSON.stringify({ version: 1, mounts: [
     { id: 'team-a', path: join(mountedHome, 'team-a'), engine: 'pglite', database_path: join(mountedHome, 'team-a.pglite'), enabled: true },
   ] }));
 }, 240_000);
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-describe('gbrain projections drain', () => {
+describe('tenxbrain projections drain', () => {
   test('help lists the command; bad usage exits 2 without running', async () => {
     expect((await runCli(['--help'], { home: healthyHome })).stdout).toContain('projections drain [--limit n]');
     const help = await runCli(['projections', '--help'], { home: healthyHome });
@@ -61,7 +61,7 @@ describe('gbrain projections drain', () => {
     expect(unknown.stderr).toContain('Error [invalid_params]');
     const limit = await runCli(['projections', 'drain', '--limit', '0', '--json'], { home: healthyHome });
     expect(limit.exitCode).toBe(2);
-    expect(JSON.parse(limit.stdout)).toMatchObject({ error: 'invalid_params', suggestion: expect.stringContaining('gbrain projections drain --limit 1000') });
+    expect(JSON.parse(limit.stdout)).toMatchObject({ error: 'invalid_params', suggestion: expect.stringContaining('tenxbrain projections drain --limit 1000') });
   }, 120_000);
 
   test('exit 0 drains the backlog and says it is empty', async () => {
@@ -91,14 +91,14 @@ describe('gbrain projections drain', () => {
   }, 120_000);
 
   test('exit 2 projection_owner_resident while a resident holds the PGLite brain, before any engine opens', async () => {
-    const lock = await acquireLock(join(healthyHome, '.gbrain', 'brain.pglite'));
+    const lock = await acquireLock(join(healthyHome, '.tenxbrain', 'brain.pglite'));
     try {
       const human = await runCli(['projections', 'drain'], { home: healthyHome, timeoutMs: 30_000 });
       expect(human.exitCode).toBe(2);
       expect(human.stderr).toContain('Error [projection_owner_resident]');
       expect(human.stderr).toContain(`(pid ${process.pid}), so the drain did not run.`);
-      expect(human.stderr).toContain('watch the pending count with `gbrain doctor` (text_projection_readiness)');
-      expect(human.stderr).toContain('systemctl --user stop gbrain-serve.service && { gbrain projections drain; systemctl --user start gbrain-serve.service; }');
+      expect(human.stderr).toContain('watch the pending count with `tenxbrain doctor` (text_projection_readiness)');
+      expect(human.stderr).toContain('systemctl --user stop tenxbrain-serve.service && { tenxbrain projections drain; systemctl --user start tenxbrain-serve.service; }');
       const json = await runCli(['projections', 'drain', '--json'], { home: healthyHome, timeoutMs: 30_000 });
       expect(json.exitCode).toBe(2);
       expect(JSON.parse(json.stdout)).toMatchObject({ error: 'projection_owner_resident', docs: 'docs/guides/repair.md#projection-owner-resident' });
@@ -111,8 +111,8 @@ describe('gbrain projections drain', () => {
       const refused = await runCli(['projections', 'drain', '--brain', 'team-a'], { home: mountedHome, timeoutMs: 30_000 });
       expect(refused.exitCode).toBe(2);
       expect(refused.stderr).toContain(`The PGLite brain at ${join(mountedHome, 'team-a.pglite')} is held by`);
-      expect(refused.stderr).toContain('`gbrain doctor --brain team-a`');
-      expect(refused.stderr).toContain('systemctl --user stop gbrain-serve.service && { gbrain projections drain --brain team-a; systemctl --user start gbrain-serve.service; }');
+      expect(refused.stderr).toContain('`tenxbrain doctor --brain team-a`');
+      expect(refused.stderr).toContain('systemctl --user stop tenxbrain-serve.service && { tenxbrain projections drain --brain team-a; systemctl --user start tenxbrain-serve.service; }');
     } finally { await releaseLock(lock); }
   }, 120_000);
 });

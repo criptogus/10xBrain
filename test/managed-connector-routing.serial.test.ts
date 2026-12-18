@@ -15,7 +15,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
-const directory = mkdtempSync(join(tmpdir(), 'gbrain-connector-routing-'));
+const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-connector-routing-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const googleConfig = { kind: 'google', g_account: 'owner@example.invalid', g_services: 'contacts', g_access: 'env', g_token_env: 'CONNECTOR_ROUTING_TEST_TOKEN' };
@@ -37,7 +37,7 @@ for (const kind of ['google', 'github']) for (const caller of ['explicit', 'job'
   test(`${kind} connector preserves ${caller} cancellation at ${boundary} without publishing`, async () => {
     for (const engine of engines) {
       const home = join(directory, randomUUID()); mkdirSync(home, { recursive: true });
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: 'host' }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined, TENX_BRAIN_ID: 'host' }, async () => {
         const sourceId = `cancel-${randomUUID()}`, root = join(home, 'uncreated');
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::text::jsonb)',
@@ -90,9 +90,9 @@ afterAll(async () => {
 
 test('deliberate activation and public sync route unbound API sources without creating Git ownership', async () => {
   for (const engine of engines) {
-    const home = join(directory, randomUUID()); mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: 'host', CONNECTOR_ROUTING_TEST_TOKEN: 'synthetic-fixture-token' }, async () => {
+    const home = join(directory, randomUUID()); mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined, TENX_BRAIN_ID: 'host', CONNECTOR_ROUTING_TEST_TOKEN: 'synthetic-fixture-token' }, async () => {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       const sources = [];

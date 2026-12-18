@@ -25,7 +25,7 @@ for (const kind of testBackends()) {
       const seen = await engine.transaction(async tx => {
         await withCoordinatedWrite(tx, ['default'], () => tx.executeRaw("INSERT INTO config(key,value) VALUES('gbra133-commit','kept')"), TEST_WRITE_ATTRIBUTION);
         const left = (tx as { _commitChecks?: unknown[] })._commitChecks?.length;
-        const [row] = await tx.executeRaw<{ sources: string | null }>("SELECT current_setting('gbrain.write_sources',true) AS sources");
+        const [row] = await tx.executeRaw<{ sources: string | null }>("SELECT current_setting('tenxbrain.write_sources',true) AS sources");
         return { left, sources: row?.sources ?? '' };
       });
       expect(seen).toEqual({ left: kind === 'postgres' ? 1 : undefined, sources: '' });

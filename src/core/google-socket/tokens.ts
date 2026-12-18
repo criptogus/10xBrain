@@ -45,7 +45,7 @@ export class SocketTokens {
   private async entry(account: string): Promise<CredentialEntry> {
     const e = await this.vault.get(credentialId(GOOGLE_PROVIDER, account));
     if (!e) throw new SocketError('not_connected', `no Google connection for ${account}`);
-    if (e.client_ref === 'hosted-relay') throw new SocketError('client_not_agent', `${account} is connected through the hosted relay, whose client secret never leaves gbrain.io; connect it with its own client (gbrain google setup --personal)`);
+    if (e.client_ref === 'hosted-relay') throw new SocketError('client_not_agent', `${account} is connected through the hosted relay, whose client secret never leaves tenxbrain.io; connect it with its own client (tenxbrain google setup --personal)`);
     return e;
   }
 

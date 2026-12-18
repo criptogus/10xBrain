@@ -27,7 +27,7 @@ const DOC_PATH = join(REPO_ROOT, TOOL_REFERENCE_PATH);
 
 const tempDirs: string[] = [];
 function makeTmpDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-tool-ref-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-tool-ref-test-'));
   tempDirs.push(dir);
   return dir;
 }

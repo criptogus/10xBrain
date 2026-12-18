@@ -16,7 +16,7 @@ describe('shared peer-credential reader (src/core/peer-cred.ts)', () => {
 
   beforeAll(async () => {
     if (!posix) return;
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-peer-cred-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-peer-cred-'));
     const path = join(dir, 's.sock');
     accepted = new Promise(resolve => { server = createServer(socket => resolve(socket)); });
     await new Promise<void>(resolve => server.listen(path, resolve));

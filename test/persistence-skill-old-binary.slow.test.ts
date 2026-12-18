@@ -3,21 +3,21 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const oldBinary = process.env.GBRAIN_TEST_OLD_BINARY;
+const oldBinary = process.env.TENX_TEST_OLD_BINARY;
 const worker = join(import.meta.dir, 'fixtures/persistence-skill-worker.ts');
 
 (oldBinary ? test : test.skip)('retained pre-feature executable is denied before a skill claim at protocol floors one and two', async () => {
   expect(existsSync(oldBinary!)).toBe(true);
   for (const floor of [1, 2]) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-old-consumer-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-old-consumer-'));
     const config = { engine: 'pglite', database_path: join(home, 'db'), root: join(home, 'root'), sourceId: 'compatibility-example' };
     const configPath = join(home, 'worker.json');
-    mkdirSync(join(home, '.gbrain'));
+    mkdirSync(join(home, '.tenxbrain'));
     writeFileSync(configPath, JSON.stringify(config));
-    writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify(config));
-    const env = { ...process.env, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SWEEP: '0', GBRAIN_NO_BANNER: '1',
-      GBRAIN_UPDATE_CHECK: '0', GBRAIN_BRAIN_ID: 'host' };
+    writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify(config));
+    const env = { ...process.env, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_BACKUP_CHECK: '0', TENX_SWEEP: '0', TENX_NO_BANNER: '1',
+      TENX_UPDATE_CHECK: '0', TENX_BRAIN_ID: 'host' };
     const run = async (mode: string) => {
       const child = Bun.spawn([process.execPath, worker, mode, configPath, 'legacy-target'], { cwd: home, env, stdout: 'pipe', stderr: 'pipe' });
       const timer = setTimeout(() => child.kill('SIGKILL'), 60_000);

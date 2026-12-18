@@ -30,7 +30,7 @@ import {
 } from '../src/core/context/session-state.ts';
 import { __resetHotMemoryCacheForTests } from '../src/core/facts/meta-hook.ts';
 import type { OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 let engine: PGLiteEngine;
 const noopLogger = { info: () => {}, warn: () => {}, error: () => {} };
@@ -38,7 +38,7 @@ const noopLogger = { info: () => {}, warn: () => {}, error: () => {} };
 function ctxFor(opts: { remote: boolean; clientId?: string }): OperationContext {
   return {
     engine,
-    config: {} as GBrainConfig,
+    config: {} as TenxBrainConfig,
     logger: noopLogger,
     dryRun: false,
     remote: opts.remote,

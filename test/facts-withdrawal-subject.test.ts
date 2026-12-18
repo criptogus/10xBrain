@@ -28,11 +28,11 @@ Some body text about ${title}.
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows}
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 const EMAIL_ROW = '| 1 | Prefers email | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |';
 
@@ -127,7 +127,7 @@ describe('subject-scoped withdrawal', () => {
 
   test('a withdrawal recorded before subject scoping still applies to every entity', async () => {
     await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id, visibility, fact_hash)
-      VALUES ('default', 'world', gbrain_fact_fingerprint('Likes tea'))`);
+      VALUES ('default', 'world', tenxbrain_fact_fingerprint('Likes tea'))`);
     expect(await isFactWithdrawn(engine, 'default', 'world', 'Likes tea', 'people/bob-example')).toBe(true);
     expect(await isFactWithdrawn(engine, 'default', 'world', 'Likes tea', null)).toBe(true);
   });

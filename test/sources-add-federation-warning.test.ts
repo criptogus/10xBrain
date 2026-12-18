@@ -1,5 +1,5 @@
 /**
- * GBRA-156: `gbrain sources add` warns when the new source is not federated.
+ * GBRA-156: `tenxbrain sources add` warns when the new source is not federated.
  *
  * 1. Protects: a new source is not federated unless --federated is passed, so
  *    a remote token with no source grant (and an unbound agent connection)
@@ -29,7 +29,7 @@ let engine: PGLiteEngine;
 const dirs: string[] = [];
 
 async function add(args: string[]): Promise<{ stdout: string; stderr: string }> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-sources-add-warn-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sources-add-warn-'));
   dirs.push(dir);
   const out: string[] = [];
   const err: string[] = [];
@@ -70,8 +70,8 @@ describe('sources add federation warning', () => {
     expect(stdout).toContain('federated: false');
     expect(stderr).toContain('source "source-a" is not federated');
     expect(stderr).toContain('no source grant');
-    expect(stderr).toContain('gbrain sources federate source-a');
-    expect(stderr).toContain('gbrain auth rescope --token <name> --sources source-a');
+    expect(stderr).toContain('tenxbrain sources federate source-a');
+    expect(stderr).toContain('tenxbrain auth rescope --token <name> --sources source-a');
     expect(stderr).toContain('source_not_in_default_search');
     expect(stderr).toContain('not in default search');
     expect(await federated('source-a')).not.toBe(true);
@@ -82,10 +82,10 @@ describe('sources add federation warning', () => {
     const out = JSON.parse(stdout);
     expect(out).toMatchObject({ id: 'source-n', federated: false });
     expect(out.notices).toHaveLength(1);
-    expect(out.notices[0]).toMatchObject({ code: 'source_not_in_default_search', kind: 'info', fix: { argv: ['gbrain', 'sources', 'federate', 'source-n'] } });
+    expect(out.notices[0]).toMatchObject({ code: 'source_not_in_default_search', kind: 'info', fix: { argv: ['tenxbrain', 'sources', 'federate', 'source-n'] } });
   });
 
-  // GBRA-585: a personal source (private-<member>) on a team brain was met with "next: ask_user: gbrain sources federate".
+  // GBRA-585: a personal source (private-<member>) on a team brain was met with "next: ask_user: tenxbrain sources federate".
   test('the notice asks whether the source should be shared, and says a private source needs nothing', async () => {
     const { stdout, stderr } = await add(['private-alice-example', '--json']);
     const notice = JSON.parse(stdout).notices[0];
@@ -93,7 +93,7 @@ describe('sources add federation warning', () => {
     expect(notice.user_message).toContain('Should the source "private-alice-example" be shared');
     expect(notice.user_message).toContain('leave it as it is');
     expect(notice.why).toContain('A source meant to stay private needs nothing');
-    expect(stderr).not.toContain('Run `gbrain sources federate private-alice-example` to add it');
+    expect(stderr).not.toContain('Run `tenxbrain sources federate private-alice-example` to add it');
   });
 
   test('--federated adds without the warning', async () => {
@@ -113,13 +113,13 @@ describe('sources add federation warning', () => {
 describe('sources add next step when the no-grant floor holds no page', () => {
   test('a default add on a brain whose default and federated sources hold no page prints the federate command on stdout', async () => {
     const { stdout } = await add(['source-d']);
-    expect(stdout).toContain('next: gbrain sources federate source-d');
+    expect(stdout).toContain('next: tenxbrain sources federate source-d');
   });
 
   test('--json carries the same step as next, with the human lines on stderr', async () => {
     const { stdout, stderr } = await add(['source-e', '--json']);
     const out = JSON.parse(stdout);
-    expect(out).toMatchObject({ id: 'source-e', federated: false, next: { command: 'gbrain sources federate source-e', argv: ['gbrain', 'sources', 'federate', 'source-e'] } });
+    expect(out).toMatchObject({ id: 'source-e', federated: false, next: { command: 'tenxbrain sources federate source-e', argv: ['tenxbrain', 'sources', 'federate', 'source-e'] } });
     expect(stderr).toContain('Created source "source-e"');
   });
 
@@ -165,7 +165,7 @@ describe('sources add next step when the no-grant floor holds no page', () => {
   test('a floor holding only a private page still prints the next step', async () => {
     await engine.putPage('notes/private-floor', { type: 'note', title: 'Private', compiled_truth: 'A private page in the default source.', timeline: '', frontmatter: { visibility: 'private' } } as never);
     try {
-      expect((await add(['source-k'])).stdout).toContain('next: gbrain sources federate source-k');
+      expect((await add(['source-k'])).stdout).toContain('next: tenxbrain sources federate source-k');
     } finally {
       await engine.executeRaw("DELETE FROM pages WHERE source_id = 'default' AND slug = 'notes/private-floor'");
     }
@@ -182,13 +182,13 @@ describe('sources add next step when the no-grant floor holds no page', () => {
   });
 });
 
-describe('gbrain sync --source names a source that default search leaves out', () => {
+describe('tenxbrain sync --source names a source that default search leaves out', () => {
   test('a synced source with pages and no federated setting gets the notice; a federated one, the default source and status do not', async () => {
     await add(['source-m']);
     expect(await syncOutOfSearchNotice(engine, ['--source', 'source-m'])).toBeNull();
     await engine.putPage('notes/m', { type: 'note', title: 'M', compiled_truth: 'A page in source-m.', timeline: '' }, { sourceId: 'source-m' });
     const notice = await syncOutOfSearchNotice(engine, ['--source', 'source-m', '--no-pull']);
-    expect(notice).toMatchObject({ code: 'source_not_in_default_search', fix: { argv: ['gbrain', 'sources', 'federate', 'source-m'], ask_user: true } });
+    expect(notice).toMatchObject({ code: 'source_not_in_default_search', fix: { argv: ['tenxbrain', 'sources', 'federate', 'source-m'], ask_user: true } });
     expect(await syncOutOfSearchNotice(engine, ['status', '--source', 'source-m'])).toBeNull();
     expect(await syncOutOfSearchNotice(engine, ['--source', 'default'])).toBeNull();
     await engine.executeRaw(`UPDATE sources SET config = config || '{"federated": false}'::jsonb WHERE id = 'source-m'`);

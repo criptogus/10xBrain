@@ -6,7 +6,7 @@
  *
  *   bun scripts/bench/production-soak/search-gate.ts --fixture ~/soak/fixture --work ~/soak/work --out ~/soak/out \
  *     [--rtt-ms 2] [--n 60] [--warmup 5] [--embed-ms 200] [--rerank-ms 300] [--parked 9400] [--mode block|record]
- *     [--baseline <search-gate.json> | --baseline-repo owner/name] [--override "<reason>"] [--repo <gbrain checkout>]
+ *     [--baseline <search-gate.json> | --baseline-repo owner/name] [--override "<reason>"] [--repo <tenxbrain checkout>]
  *
  * 1. Leaves the brain in the state an upgraded brain carries: --parked pages
  *    become image pages whose v153 activation rebuild sits queued for an
@@ -15,7 +15,7 @@
  *    why the soak missed the warm-search regression of v0.60.723 to 759.
  *    The step writes the database directly and mutates the brain: run it last.
  * 2. For Postgres JIT on and then off (ALTER SYSTEM, reloaded and confirmed
- *    with SHOW jit over the transaction lane), a fresh stdio gbrain serve runs
+ *    with SHOW jit over the transaction lane), a fresh stdio tenxbrain serve runs
  *    --warmup then --n searches from a fixed query list at --rtt-ms.
  * 3. Judges each arm: p50 under 2 s and p95 under 3 s (BAR_MS), no failed call, and no
  *    regression against the last release that passed this gate (REGRESSION).
@@ -189,8 +189,8 @@ async function main() {
   await topo.setRtt(config.rtt_ms);
   const mock = startMockProviders({ manifest: { seed: manifest.options.seed, chunks: manifest.pages * 4, pages: manifest.pages, dims: 1536 }, embedMs: config.embed_ms, rerankMs: config.rerank_ms });
   writeConfig(HOME, topo.txn(ready.db), mock.url);
-  const env = childEnv(HOME, mock.url, { GBRAIN_DIRECT_DATABASE_URL: topo.session(ready.db) });
-  const gbrainVersion = (await gb(CLI, HOME, env, ['--version'], { allowFail: true })).stdout.trim();
+  const env = childEnv(HOME, mock.url, { TENX_DIRECT_DATABASE_URL: topo.session(ready.db) });
+  const tenxbrainVersion = (await gb(CLI, HOME, env, ['--version'], { allowFail: true })).stdout.trim();
   const txn = postgres(topo.txn(ready.db), { max: 1, onnotice: () => {}, prepare: false });
   const callsFile = join(OUT, 'search-gate-calls.jsonl');
   rmSync(callsFile, { force: true });
@@ -242,7 +242,7 @@ async function main() {
 
   const pass = checks.every(c => c.pass);
   const pages = ready.counts?.pages ?? null;
-  const result = { schema: 'gbrain-production-soak-search-gate/1', version, gbrain_version: gbrainVersion, rev: spawnSync('git', ['-C', CHECKOUT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim() || null,
+  const result = { schema: 'tenxbrain-production-soak-search-gate/1', version, tenxbrain_version: tenxbrainVersion, rev: spawnSync('git', ['-C', CHECKOUT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim() || null,
     pages, config, parked_rows: parked, bar_ms: BAR_MS, regression: REGRESSION, baseline, baseline_lookup: lookup.lookup, arms, checks, mode, override: override ? { reason: override, actor: process.env.GITHUB_ACTOR ?? null } : null, pass };
   writeFileSync(join(OUT, 'search-gate.json'), JSON.stringify(result, null, 2) + '\n');
   const md = ['## Search speed gate (' + config.rtt_ms + ' ms RTT, ' + mode + ')', '',

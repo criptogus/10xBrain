@@ -71,11 +71,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete process.env.GBRAIN_EMBED_CONCURRENCY;
-  delete process.env.GBRAIN_EMBED_TIME_BUDGET_MS;
-  delete process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_MS;
-  delete process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS;
-  delete process.env.GBRAIN_EMBED_STALL_ABORT_SECONDS;
+  delete process.env.TENX_EMBED_CONCURRENCY;
+  delete process.env.TENX_EMBED_TIME_BUDGET_MS;
+  delete process.env.TENX_EMBED_LOCK_HEARTBEAT_MS;
+  delete process.env.TENX_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS;
+  delete process.env.TENX_EMBED_STALL_ABORT_SECONDS;
 });
 
 describe('runEmbed --all (parallel)', () => {
@@ -96,7 +96,7 @@ describe('runEmbed --all (parallel)', () => {
       upsertChunks: async () => {},
     });
 
-    process.env.GBRAIN_EMBED_CONCURRENCY = '10';
+    process.env.TENX_EMBED_CONCURRENCY = '10';
 
     await runEmbed(engine, ['--all']);
 
@@ -112,9 +112,9 @@ describe('runEmbed --all (parallel)', () => {
     const chunks = (slug: string) => [{ chunk_index: 0, chunk_text: `text for ${slug}`, chunk_source: 'compiled_truth', embedded_at: null, token_count: 4 }];
     const stale = pages.map((p, i) => ({ slug: p.slug, chunk_index: 0, chunk_text: `text for ${p.slug}`, chunk_source: 'compiled_truth' as const,
       model: null, token_count: null, source_id: 'default', page_id: i + 1 }));
-    const previousPool = process.env.GBRAIN_POOL_SIZE;
-    process.env.GBRAIN_EMBED_CONCURRENCY = '10';
-    process.env.GBRAIN_POOL_SIZE = '3';
+    const previousPool = process.env.TENX_POOL_SIZE;
+    process.env.TENX_EMBED_CONCURRENCY = '10';
+    process.env.TENX_POOL_SIZE = '3';
     try {
       await runEmbed(mockEngine({ kind: 'postgres', listPages: async () => pages, getChunks: async (slug: string) => chunks(slug), upsertChunks: async () => {} }), ['--all']);
       expect(totalEmbedCalls).toBe(20);
@@ -127,7 +127,7 @@ describe('runEmbed --all (parallel)', () => {
       expect(maxConcurrentEmbedCalls).toBeGreaterThan(1);
       expect(maxConcurrentEmbedCalls).toBeLessThanOrEqual(3);
     } finally {
-      if (previousPool === undefined) delete process.env.GBRAIN_POOL_SIZE; else process.env.GBRAIN_POOL_SIZE = previousPool;
+      if (previousPool === undefined) delete process.env.TENX_POOL_SIZE; else process.env.TENX_POOL_SIZE = previousPool;
     }
   });
 
@@ -156,7 +156,7 @@ describe('runEmbed --all (parallel)', () => {
 
   // #1737: cooperative abort. A pre-aborted signal must stop the embed loop
   // BEFORE any embedBatch call, so a job killed by wall-clock/lock-loss frees
-  // the worker (and lets the cycle's finally release gbrain_cycle_locks)
+  // the worker (and lets the cycle's finally release tenxbrain_cycle_locks)
   // instead of grinding through the full 10-15 min embed phase.
   test('#1737 --all: pre-aborted signal embeds nothing (no embedBatch call)', async () => {
     const pages = Array.from({ length: 10 }, (_, i) => ({ slug: `page-${i}`, source_id: 'default' }));
@@ -224,8 +224,8 @@ describe('runEmbed --all (parallel)', () => {
   });
 
   test('#4599 --stale: cleanup aborts an in-flight single-flight heartbeat refresh', async () => {
-    process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_MS = '5';
-    process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS = '1000';
+    process.env.TENX_EMBED_LOCK_HEARTBEAT_MS = '5';
+    process.env.TENX_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS = '1000';
 
     let refreshCalls = 0;
     let refreshSawSignal = false;
@@ -281,7 +281,7 @@ describe('runEmbed --all (parallel)', () => {
     expect(outcome).toBe('aborted');
   });
 
-  test('respects GBRAIN_EMBED_CONCURRENCY=1 (serial)', async () => {
+  test('respects TENX_EMBED_CONCURRENCY=1 (serial)', async () => {
     const pages = Array.from({ length: 5 }, (_, i) => ({ slug: `page-${i}` }));
     const chunksBySlug = new Map(
       pages.map(p => [
@@ -296,7 +296,7 @@ describe('runEmbed --all (parallel)', () => {
       upsertChunks: async () => {},
     });
 
-    process.env.GBRAIN_EMBED_CONCURRENCY = '1';
+    process.env.TENX_EMBED_CONCURRENCY = '1';
 
     await runEmbed(engine, ['--all']);
 
@@ -322,7 +322,7 @@ describe('runEmbed --all (parallel)', () => {
       upsertChunks: async () => {},
     });
 
-    process.env.GBRAIN_EMBED_CONCURRENCY = '5';
+    process.env.TENX_EMBED_CONCURRENCY = '5';
 
     await runEmbed(engine, ['--stale']);
 
@@ -494,7 +494,7 @@ describe('runEmbedCore --dry-run never calls the embedding model', () => {
       upsertChunks: async () => {},
     });
 
-    process.env.GBRAIN_EMBED_CONCURRENCY = '2';
+    process.env.TENX_EMBED_CONCURRENCY = '2';
 
     const result = await runEmbedCore(engine, { stale: true });
 
@@ -1002,13 +1002,13 @@ describe('runEmbed CLI flag wiring (--stale --source)', () => {
 });
 
 describe('embedAllStale wall-clock budget end-to-end (D3 + D3a)', () => {
-  test('GBRAIN_EMBED_TIME_BUDGET_MS=N cuts the outer loop short on stuck workers', async () => {
+  test('TENX_EMBED_TIME_BUDGET_MS=N cuts the outer loop short on stuck workers', async () => {
     const { runEmbedCore } = await import('../src/commands/embed.ts');
     // Tiny budget: 100ms. Each embed call sleeps 50ms; with budget + multiple
     // small batches, the second listStaleChunks call should see the abort
     // signal AND the worker loop should not claim further keys.
-    process.env.GBRAIN_EMBED_TIME_BUDGET_MS = '100';
-    process.env.GBRAIN_EMBED_CONCURRENCY = '1';
+    process.env.TENX_EMBED_TIME_BUDGET_MS = '100';
+    process.env.TENX_EMBED_CONCURRENCY = '1';
 
     let listCallCount = 0;
     let totalRowsReturned = 0;
@@ -1077,8 +1077,8 @@ describe('embed --stale time-budget stop is loud (large-brain ceiling)', () => {
   });
 
   test('the result names the stop, the remaining stale chunks and the resume command', async () => {
-    process.env.GBRAIN_EMBED_TIME_BUDGET_MS = '100';
-    process.env.GBRAIN_EMBED_CONCURRENCY = '1';
+    process.env.TENX_EMBED_TIME_BUDGET_MS = '100';
+    process.env.TENX_EMBED_CONCURRENCY = '1';
     embedBatchBehavior = async (texts) => {
       await new Promise(r => setTimeout(r, 80));
       return texts.map(() => new Float32Array(1536));
@@ -1088,15 +1088,15 @@ describe('embed --stale time-budget stop is loud (large-brain ceiling)', () => {
     expect(result.pages_processed).toBeLessThan(10);
     expect(result.reason).toBe('time_budget');
     expect(result.remaining_stale).toBe(10);
-    expect(result.resume_command).toBe('gbrain embed --stale --catch-up --source default');
+    expect(result.resume_command).toBe('tenxbrain embed --stale --catch-up --source default');
   });
 
   test('the CLI prints the verdict on stdout and exits with the budget-stop status', async () => {
     const { BUDGET_STOP_EXIT_CODE } = await import('../src/core/exit-codes.ts');
     const { currentExitCode, _resetCliExitVerdictForTests } = await import('../src/core/cli-force-exit.ts');
     const { run } = await import('../src/cli/commands/embed.ts');
-    process.env.GBRAIN_EMBED_TIME_BUDGET_MS = '100';
-    process.env.GBRAIN_EMBED_CONCURRENCY = '1';
+    process.env.TENX_EMBED_TIME_BUDGET_MS = '100';
+    process.env.TENX_EMBED_CONCURRENCY = '1';
     embedBatchBehavior = async (texts) => {
       await new Promise(r => setTimeout(r, 80));
       return texts.map(() => new Float32Array(1536));
@@ -1117,11 +1117,11 @@ describe('embed --stale time-budget stop is loud (large-brain ceiling)', () => {
     }
     const verdict = lines.find(l => l.includes('reason: time_budget'));
     expect(verdict).toContain('with 10 stale chunk(s) left');
-    expect(verdict).toContain('Finish without a time cap: gbrain embed --stale --catch-up');
+    expect(verdict).toContain('Finish without a time cap: tenxbrain embed --stale --catch-up');
   });
 
   test('a run that drains everything before the budget reports no stop', async () => {
-    process.env.GBRAIN_EMBED_TIME_BUDGET_MS = '60000';
+    process.env.TENX_EMBED_TIME_BUDGET_MS = '60000';
     const result = await runEmbedCore(mockEngine({ countStaleChunks: async () => 0 }), { stale: true });
     expect(result.reason).toBeUndefined();
     expect(result.remaining_stale).toBeUndefined();
@@ -1179,7 +1179,7 @@ describe('embedAllStale --source threading (D7)', () => {
 // Code metadata preservation across re-embed (regression for #769)
 // ────────────────────────────────────────────────────────────────
 //
-// gbrain v0.30.1 and earlier silently clobbered code-chunk metadata
+// tenxbrain v0.30.1 and earlier silently clobbered code-chunk metadata
 // (language, symbol_name, symbol_type, start_line, end_line,
 // parent_symbol_path, doc_comment, symbol_name_qualified) on every
 // re-embed pass. The chunker populated those columns at import time,
@@ -1426,7 +1426,7 @@ describe('#4599 stall watchdog (runEmbedCore --stale)', () => {
   ];
 
   /**
-   * Emulated gbrain_cycle_locks table behind the typed cycle-lock engine
+   * Emulated tenxbrain_cycle_locks table behind the typed cycle-lock engine
    * methods, so tryAcquireDbLock / release run the REAL lock code against an
    * inspectable table.
    */
@@ -1446,7 +1446,7 @@ describe('#4599 stall watchdog (runEmbedCore --stale)', () => {
   }
 
   test('stall fires: single-flight locks released via the lock table, summary flushed, reason surfaces', async () => {
-    process.env.GBRAIN_EMBED_STALL_ABORT_SECONDS = '1';
+    process.env.TENX_EMBED_STALL_ABORT_SECONDS = '1';
     // The #4599 wedge: never settles, ignores the abort signal entirely.
     embedBatchBehavior = () => new Promise<Float32Array[]>(() => {});
 
@@ -1497,7 +1497,7 @@ describe('#4599 stall watchdog (runEmbedCore --stale)', () => {
   }, 20_000);
 
   test('non-CLI caller path: returns the error result without process exit; handlers fail the job via assertEmbedNotStalled', async () => {
-    process.env.GBRAIN_EMBED_STALL_ABORT_SECONDS = '1';
+    process.env.TENX_EMBED_STALL_ABORT_SECONDS = '1';
     embedBatchBehavior = () => new Promise<Float32Array[]>(() => {});
 
     const engine = mockEngine({
@@ -1520,7 +1520,7 @@ describe('#4599 stall watchdog (runEmbedCore --stale)', () => {
   }, 20_000);
 
   test('watchdog does not fire while successful progress keeps landing', async () => {
-    process.env.GBRAIN_EMBED_STALL_ABORT_SECONDS = '1';
+    process.env.TENX_EMBED_STALL_ABORT_SECONDS = '1';
     // Normal-speed embeds: progress ticks, threshold never crossed.
     const pages = Array.from({ length: 3 }, (_, i) => ({ slug: `ok-${i}` }));
     const rows = pages.map((p, i) => ({ ...staleRow, slug: p.slug, page_id: i + 1 }));
@@ -1552,12 +1552,12 @@ describe('#4599 stall watchdog (runEmbedCore --stale)', () => {
 // per-tick timeout race, the first hung tick would leave `beating = true`
 // permanently — no consecutive-error accounting, no lock_lost, and the drain
 // runs unbounded without mutual exclusion. The fix bounds every tick with
-// GBRAIN_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS; three consecutive refresh_timeouts
+// TENX_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS; three consecutive refresh_timeouts
 // must flip lock_lost and abort the drain.
 describe('#4647: heartbeat tick timeout — never-settling refresh', () => {
   test('3 consecutive refresh timeouts → lock_lost + drain abort', async () => {
-    process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_MS = '5';
-    process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS = '10';
+    process.env.TENX_EMBED_LOCK_HEARTBEAT_MS = '5';
+    process.env.TENX_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS = '10';
 
     let refreshCalls = 0;
     const fakeLock: DbLockHandle = {

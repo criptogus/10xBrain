@@ -11,7 +11,7 @@
  * `publish_secret_found` in the publish child, before anything is pushed; a conflicting path
  * refuses `integrate_conflict` naming the path and changes nothing; an uncommitted
  * edit on an incoming path refuses `refresh_dirty` before anything is pushed; a dry
- * run never publishes; with gbrain.quarantine on, the refresh names the parked
+ * run never publishes; with tenxbrain.quarantine on, the refresh names the parked
  * local version; a refusal after the publish says the remote already holds it; a
  * force-push that lands between the refresh's check and the publish's push is never
  * merged back (the publish is bound to the upstream the refresh checked).
@@ -20,7 +20,7 @@
  * publishing, and one that pushes or fences anything when the merge conflicts or
  * the refresh is about to refuse a dirty overlap.
  * Seams: the `hooks.boundary` callback for the refusal after a publish, and
- * GBRAIN_JOB_CHILD_CLI naming the child gbrain that publishes; otherwise
+ * TENX_JOB_CHILD_CLI naming the child tenxbrain that publishes; otherwise
  * a real bare remote, a pushing clone and the managed checkout.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -40,14 +40,14 @@ import { withEnv, envForFile } from './helpers/with-env.ts';
 import { commitFile, git, page, withRefreshFixture, type RefreshFixture } from './helpers/worktree-refresh-fixture.ts';
 
 /** GST-2988: these tests pin the publish refusal, which secrets.on_push refuse keeps. */
-envForFile({ GBRAIN_SECRETS_ON_PUSH: 'refuse' });
+envForFile({ TENX_SECRETS_ON_PUSH: 'refuse' });
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-/** The publish runs in a child `gbrain`; under bun test that is this checkout's CLI through a wrapper. */
-const bin = mkdtempSync(join(tmpdir(), 'gbrain-7686-bin-'));
-const childCli = join(bin, 'gbrain');
+/** The publish runs in a child `tenxbrain`; under bun test that is this checkout's CLI through a wrapper. */
+const bin = mkdtempSync(join(tmpdir(), 'tenxbrain-7686-bin-'));
+const childCli = join(bin, 'tenxbrain');
 
 beforeAll(async () => {
   writeFileSync(childCli, `#!/bin/sh\nexec '${process.execPath}' '${join(import.meta.dir, '..', 'src', 'cli.ts')}' "$@"\n`);
@@ -69,7 +69,7 @@ afterAll(async () => {
 
 const each = async (fn: (f: RefreshFixture) => Promise<void>, cli = childCli) => {
   for (const engine of engines) {
-    await withEnv({ GBRAIN_JOB_CHILD_CLI: cli }, () => withRefreshFixture(engine, async f => {
+    await withEnv({ TENX_JOB_CHILD_CLI: cli }, () => withRefreshFixture(engine, async f => {
       try { await fn(f); } finally { await engine.unsetConfig(REFRESH_PUBLISH_DIVERGED_KEY); }
     }));
   }
@@ -135,14 +135,14 @@ test.skipIf(!Bun.which('flock'))('GST-3497: a publish that finds the push lock h
     expect(error.retryable).toBe(true);
     expect(error.reason).toBe('publish_lock_busy');
     expect(error.message).toContain('holds this checkout\'s push lock (a process that did not record itself');
-    expect(error.suggestion).toContain(`Retry gbrain sources refresh ${f.alpha}`);
+    expect(error.suggestion).toContain(`Retry tenxbrain sources refresh ${f.alpha}`);
     const out: string[] = [];
     const log = console.log;
     _resetCliExitVerdictForTests();
     console.log = (line: string) => { out.push(line); };
     try { await runSourcesRefresh(f.engine, [f.alpha, '--json']); } finally { console.log = log; _resetCliExitVerdictForTests(); process.exitCode = 0; }
     expect(JSON.parse(out.join(''))).toMatchObject({ status: 'refused', code: 'refresh_diverged', reason: 'publish_lock_busy', retryable: true,
-      fix: { argv: ['gbrain', 'sources', 'refresh', f.alpha] } });
+      fix: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha] } });
     expect(remoteHead(f)).toBe(remote);
     expect(f.head()).toBe(local);
     expect(await f.refreshRows()).toEqual([]);
@@ -155,10 +155,10 @@ test('setting off (false, or unset while Git durability is not on): the refresh 
   for (const value of [null, 'false']) {
     if (value !== null) await f.engine.setConfig(REFRESH_PUBLISH_DIVERGED_KEY, value);
     const error = await refusedWith(refreshWorktree(f.engine, f.alpha), 'refresh_diverged');
-    expect(error.suggestion).toContain('gbrain config set sources.refresh_publish_diverged true');
+    expect(error.suggestion).toContain('tenxbrain config set sources.refresh_publish_diverged true');
     if (value === null) {
       expect(error.message).toContain('Git durability is not on for this worktree');
-      expect(error.suggestion).toContain(`gbrain sources writer git-durability ${f.alpha} --enable`);
+      expect(error.suggestion).toContain(`tenxbrain sources writer git-durability ${f.alpha} --enable`);
     }
     expect(remoteHead(f)).toBe(remote);
     expect(f.head()).toBe(local);
@@ -223,17 +223,17 @@ test('setting on: an uncommitted edit on an incoming path refuses refresh_dirty 
   expect(await f.refreshRows()).toEqual([]);
 }), 120_000);
 
-test('setting on with gbrain.quarantine: a conflicting path is published as the remote version and the refresh names the parked local version', () => each(async f => {
+test('setting on with tenxbrain.quarantine: a conflicting path is published as the remote version and the refresh names the parked local version', () => each(async f => {
   diverge(f, { path: 'alpha/two.md', content: page('Alpha two', 'Local side.') });
-  git(f.root, 'config', 'gbrain.quarantine', 'true');
+  git(f.root, 'config', 'tenxbrain.quarantine', 'true');
   await f.engine.setConfig(REFRESH_PUBLISH_DIVERGED_KEY, 'true');
   const out: string[] = [];
   const log = console.log;
   _resetCliExitVerdictForTests();
   console.log = (line: string) => { out.push(line); };
   try { await runSourcesRefresh(f.engine, [f.alpha]); } finally { console.log = log; _resetCliExitVerdictForTests(); process.exitCode = 0; }
-  const ref = git(f.root, 'for-each-ref', '--format=%(refname)', 'refs/gbrain/quarantine/').trim();
-  expect(ref).toMatch(/^refs\/gbrain\/quarantine\//);
+  const ref = git(f.root, 'for-each-ref', '--format=%(refname)', 'refs/tenxbrain/quarantine/').trim();
+  expect(ref).toMatch(/^refs\/tenxbrain\/quarantine\//);
   expect(git(f.root, 'show', `${ref}:alpha/two.md`)).toContain('Local side.');
   expect(out.join('\n')).toContain(`this machine's version is kept under ${ref}`);
   expect(out.join('\n')).toContain('alpha/two.md');
@@ -251,11 +251,11 @@ test('setting on: a refusal after the publish says the local commits were alread
 test('setting on: a local commit that lands after the refresh published the first one is published on a retry, never refused as needing the user', () => each(async f => {
   const first = diverge(f);
   await f.engine.setConfig(REFRESH_PUBLISH_DIVERGED_KEY, 'true');
-  const committing = join(bin, `gbrain-commit-after-${f.engine.kind}`);
+  const committing = join(bin, `tenxbrain-commit-after-${f.engine.kind}`);
   const marker = join(bin, `committed-after-${f.engine.kind}`);
   writeFileSync(committing, `#!/bin/sh\n'${childCli}' "$@"; rc=$?\nif [ ! -e '${marker}' ]; then : > '${marker}'; printf '%s' '${page('Second', 'A second local commit made while the refresh ran.')}' > '${join(f.root, 'beta/second.md')}' && git -C '${f.root}' add beta/second.md && git -C '${f.root}' commit -qm 'second local commit' || exit 98; fi\nexit $rc\n`);
   chmodSync(committing, 0o755);
-  const done = await withEnv({ GBRAIN_JOB_CHILD_CLI: committing }, () => refreshWorktree(f.engine, f.alpha));
+  const done = await withEnv({ TENX_JOB_CHILD_CLI: committing }, () => refreshWorktree(f.engine, f.alpha));
   expect(done).toMatchObject({ status: 'completed', published: { local_commits: 1 } });
   expect(done.published!.sha).toBe(remoteHead(f));
   expect(f.head()).toBe(remoteHead(f));
@@ -264,7 +264,7 @@ test('setting on: a local commit that lands after the refresh published the firs
   expect(git(f.root, 'ls-tree', '-r', '--name-only', remoteHead(f))).toContain('beta/second.md');
 }), 120_000);
 
-test('setting on: the publish runs in a child gbrain, never in this process, so an unusable child refuses and nothing is pushed or fenced', () => each(async f => {
+test('setting on: the publish runs in a child tenxbrain, never in this process, so an unusable child refuses and nothing is pushed or fenced', () => each(async f => {
   const local = diverge(f);
   const remote = remoteHead(f);
   await f.engine.setConfig(REFRESH_PUBLISH_DIVERGED_KEY, 'true');
@@ -280,7 +280,7 @@ test('setting on: a refresh that cannot locate its own CLI refuses git_push_unav
   const remote = remoteHead(f);
   await f.engine.setConfig(REFRESH_PUBLISH_DIVERGED_KEY, 'true');
   const error = await refusedWith(refreshWorktree(f.engine, f.alpha), 'git_push_unavailable');
-  expect(error.suggestion).toContain(`gbrain git commit-push --push-only --keep-checkout --scan-secrets --path `);
+  expect(error.suggestion).toContain(`tenxbrain git commit-push --push-only --keep-checkout --scan-secrets --path `);
   expect(remoteHead(f)).toBe(remote);
 }, ''), 120_000);
 
@@ -312,7 +312,7 @@ for (const [label, forget] of [['', false], [' even when the first fetch to see 
     await f.engine.setConfig(REFRESH_PUBLISH_DIVERGED_KEY, 'true');
     const error = await refusedWith(refreshWorktree(f.engine, f.alpha), 'refresh_diverged');
     expect(error.message).toContain(`no longer contains ${purged}`);
-    expect(error.suggestion).not.toContain('gbrain config set');
+    expect(error.suggestion).not.toContain('tenxbrain config set');
     expect(remoteHead(f)).toBe(rewritten);
     expect(() => git(f.root, 'cat-file', '-e', 'origin/main:alpha/purged.md')).toThrow();
     expect(f.head()).toBe(local);
@@ -331,11 +331,11 @@ test('setting on: a force-push that lands after the refresh checked the upstream
   git(f.root, 'config', 'user.name', 'Example'); git(f.root, 'config', 'user.email', 'example@example.invalid');
   writeFileSync(join(f.root, 'beta/local.md'), page('Local', 'A local commit nobody pushed.'));
   git(f.root, 'add', 'beta/local.md'); git(f.root, 'commit', '-qm', 'local only');
-  const racing = join(bin, `gbrain-race-${f.engine.kind}`);
+  const racing = join(bin, `tenxbrain-race-${f.engine.kind}`);
   writeFileSync(racing, `#!/bin/sh\ngit -C '${f.upstream}' push -q --force origin ${rewrite}:refs/heads/main || exit 97\nexec '${childCli}' "$@"\n`);
   chmodSync(racing, 0o755);
   await f.engine.setConfig(REFRESH_PUBLISH_DIVERGED_KEY, 'true');
-  await withEnv({ GBRAIN_JOB_CHILD_CLI: racing }, () => refusedWith(refreshWorktree(f.engine, f.alpha), 'push_unconfirmed'));
+  await withEnv({ TENX_JOB_CHILD_CLI: racing }, () => refusedWith(refreshWorktree(f.engine, f.alpha), 'push_unconfirmed'));
   expect(remoteHead(f)).toBe(rewrite);
 }), 120_000);
 

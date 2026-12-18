@@ -1,5 +1,5 @@
 /**
- * gbrain skillpack <list|scaffold|reference|migrate-fence|scrub-legacy-fence-rows|harvest|diff|check>
+ * tenxbrain skillpack <list|scaffold|reference|migrate-fence|scrub-legacy-fence-rows|harvest|diff|check>
  *
  * v0.33 contract change: dropped `install` and `uninstall` (managed-block
  * model). Replaced by:
@@ -8,7 +8,7 @@
  *                                Add `--apply-clean-hunks` to two-way auto-apply
  *   - `migrate-fence`          — one-shot strip of the legacy fence
  *   - `scrub-legacy-fence-rows` — opt-in cleanup of legacy rows post-migrate
- *   - `harvest`                — inverse: lift host skill into gbrain
+ *   - `harvest`                — inverse: lift host skill into tenxbrain
  *
  * `install` and `uninstall` now exit non-zero with a hint pointing at the
  * replacement command. Clean break, no deprecated alias (D10-amended).
@@ -30,13 +30,13 @@ import { computeSkillCurrency } from '../core/skillpack/skill-currency.ts';
 import { registerManifestEntries } from '../core/skill-manifest.ts';
 import { parseSkillFrontmatter } from '../core/skill-frontmatter.ts';
 import { parsePrecondition, type Precondition } from '../core/skillpack/preconditions.ts';
-import { resolveAbs, findGbrainOrDie, resolveWorkspace } from './skillpack/shared.ts';
+import { resolveAbs, findtenxbrainOrDie, resolveWorkspace } from './skillpack/shared.ts';
 import { cmdScaffold } from './skillpack/scaffold.ts';
 import { cmdReference } from './skillpack/reference.ts';
 import { recordScaffoldBases, type ScaffoldedFile } from '../core/skillpack/safe-update.ts';
 import { applyMovedRegistryTestSeam } from '../cli/moved-registry-seam.ts';
 
-const HELP_TOP = `gbrain skillpack <subcommand> [options]
+const HELP_TOP = `tenxbrain skillpack <subcommand> [options]
 
 Subcommands:
   list                       Print every skill bundled in openclaw.plugin.json.
@@ -49,13 +49,13 @@ Subcommands:
                              into your agent repo. Additive; refuses to
                              overwrite. Third-party sources: owner/repo,
                              https://...git, ./local-dir, ./local.tgz.
-  scaffold --all             Scaffold every bundled skill (gbrain only).
+  scaffold --all             Scaffold every bundled skill (tenxbrain only).
   scaffold --harness <h>     Install a persona-curated set into a harness's
                              native skills dir (claude-code | openclaw |
                              codex | opencode). --persona/--skill curate;
                              --stub installs cold-pull pointers (gated).
 
-  reference <name>           Read-only: diff gbrain's bundle vs your local copy.
+  reference <name>           Read-only: diff tenxbrain's bundle vs your local copy.
   reference --all            Sweep over every bundled skill.
   reference <n> --apply-clean-hunks
                              Two-way diff, auto-apply non-conflicting hunks.
@@ -63,7 +63,7 @@ Subcommands:
                              local_edit vs upstream_drift).
   reference <n>|--all --update-untouched
                              Replace whole skills you never edited with
-                             gbrain's version (journaled; --dry-run previews).
+                             tenxbrain's version (journaled; --dry-run previews).
   pin <name> / unpin <name>  Keep a skill out of --update-untouched.
   restore <id> | --list      Undo an --update-untouched run.
 
@@ -76,7 +76,7 @@ Subcommands:
                              Never overwrites your files. --dry-run to preview.
   setup [<slug>]             Print declared preconditions + static hints for a
                              skill (or all that declare them). Verify live with
-                             \`gbrain doctor\`.
+                             \`tenxbrain doctor\`.
 
   migrate-fence              One-shot conversion from the old managed-block
                              model. Strips fence comments, preserves rows.
@@ -86,7 +86,7 @@ Subcommands:
 
   harvest <slug> --from <host-repo-root>
                              Lift a proven skill from a host agent repo
-                             back into gbrain.
+                             back into tenxbrain.
 
   diff <name>                (Informational) per-file status; exit 0 always.
 
@@ -94,7 +94,7 @@ Subcommands:
                              on any drift (for CI gating).
   health [<skill>]           Read-only skill health: size against budget,
                              growth since the last diet, triggers, and
-                             commands or flags this gbrain doesn't have.
+                             commands or flags this tenxbrain doesn't have.
 
   search [<query>]           Search the third-party registry catalog.
   info <name>                Show full metadata for a registry entry.
@@ -113,7 +113,7 @@ Subcommands:
   endorse <name>             (Operator-only) Set the tier for a pack in
                              endorsements.json inside a registry repo clone.
 
-Run \`gbrain skillpack <subcommand> --help\` for per-subcommand options.
+Run \`tenxbrain skillpack <subcommand> --help\` for per-subcommand options.
 
 Removed in v0.33 (use migrate-fence to upgrade, then \`scaffold\`):
   install       — replaced by \`scaffold\`. Run \`migrate-fence\` once.
@@ -219,14 +219,14 @@ export async function runSkillpack(args: string[]): Promise<void> {
     }
     case 'install':
       console.error(
-        "Error: 'gbrain skillpack install' was removed in v0.33. Use 'gbrain skillpack scaffold <name>' instead.\n" +
-          "If you're upgrading from an older release, run 'gbrain skillpack migrate-fence' once to strip the legacy managed block, then scaffold any new skills.",
+        "Error: 'tenxbrain skillpack install' was removed in v0.33. Use 'tenxbrain skillpack scaffold <name>' instead.\n" +
+          "If you're upgrading from an older release, run 'tenxbrain skillpack migrate-fence' once to strip the legacy managed block, then scaffold any new skills.",
       );
       process.exit(2);
       return;
     case 'uninstall':
       console.error(
-        "Error: 'gbrain skillpack uninstall' was removed in v0.33. The new scaffold model lets you own scaffolded files outright — to remove a skill, delete its directory (rm -rf skills/<slug>/) and any paired source files declared in its frontmatter.",
+        "Error: 'tenxbrain skillpack uninstall' was removed in v0.33. The new scaffold model lets you own scaffolded files outright — to remove a skill, delete its directory (rm -rf skills/<slug>/) and any paired source files declared in its frontmatter.",
       );
       process.exit(2);
       return;
@@ -245,14 +245,14 @@ export async function runSkillpack(args: string[]): Promise<void> {
 
 async function cmdList(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('gbrain skillpack list [--json]\n\nPrint every skill bundled in openclaw.plugin.json.');
+    console.log('tenxbrain skillpack list [--json]\n\nPrint every skill bundled in openclaw.plugin.json.');
     process.exit(0);
   }
   const json = args.includes('--json');
-  const gbrainRoot = findGbrainOrDie();
+  const tenxbrainRoot = findtenxbrainOrDie();
   let manifest;
   try {
-    manifest = loadBundleManifest(gbrainRoot);
+    manifest = loadBundleManifest(tenxbrainRoot);
   } catch (err) {
     console.error(`skillpack list: ${(err as Error).message}`);
     process.exit(2);
@@ -260,7 +260,7 @@ async function cmdList(args: string[]): Promise<void> {
   const slugs = bundledSkillSlugs(manifest);
   if (json) {
     const entries = slugs.map(slug => {
-      const skillMd = join(gbrainRoot, 'skills', slug, 'SKILL.md');
+      const skillMd = join(tenxbrainRoot, 'skills', slug, 'SKILL.md');
       let description: string | null = null;
       if (existsSync(skillMd)) {
         const body = readFileSync(skillMd, 'utf-8');
@@ -287,14 +287,14 @@ async function cmdList(args: string[]): Promise<void> {
 /**
  * Read every bundled skill's SKILL.md frontmatter and collect the slugs that
  * declare a non-empty `requires:` list, paired with the raw tokens. Engine-
- * free (frontmatter only); live checks are `gbrain doctor`'s job.
+ * free (frontmatter only); live checks are `tenxbrain doctor`'s job.
  */
-function collectDeclaredPreconditions(gbrainRoot: string): Array<{ slug: string; requires: string[] }> {
-  const manifest = loadBundleManifest(gbrainRoot);
+function collectDeclaredPreconditions(tenxbrainRoot: string): Array<{ slug: string; requires: string[] }> {
+  const manifest = loadBundleManifest(tenxbrainRoot);
   const slugs = bundledSkillSlugs(manifest);
   const out: Array<{ slug: string; requires: string[] }> = [];
   for (const slug of slugs) {
-    const skillMd = join(gbrainRoot, 'skills', slug, 'SKILL.md');
+    const skillMd = join(tenxbrainRoot, 'skills', slug, 'SKILL.md');
     if (!existsSync(skillMd)) continue;
     const fm = parseSkillFrontmatter(readFileSync(skillMd, 'utf-8'));
     if (fm?.requires && fm.requires.length > 0) {
@@ -307,22 +307,22 @@ function collectDeclaredPreconditions(gbrainRoot: string): Array<{ slug: string;
 /**
  * Static (engine-free) remediation hint per precondition kind, phrased to
  * mirror preconditions.ts's live `checkOne` remediation strings. The live
- * check needs an engine (`gbrain doctor` owns that); this is the paste-ready
+ * check needs an engine (`tenxbrain doctor` owns that); this is the paste-ready
  * "what must be true" line for setup planning.
  */
 function staticPreconditionHint(pre: Precondition): string {
   switch (pre.kind) {
     case 'source':
       return pre.arg
-        ? `add or ingest source '${pre.arg}' first (gbrain sources add ${pre.arg} / gbrain sync --source ${pre.arg}), then re-run`
-        : 'ingest a corpus first (gbrain sync / gbrain import), then re-run';
+        ? `add or ingest source '${pre.arg}' first (tenxbrain sources add ${pre.arg} / tenxbrain sync --source ${pre.arg}), then re-run`
+        : 'ingest a corpus first (tenxbrain sync / tenxbrain import), then re-run';
     case 'dir':
       return pre.arg
         ? `populate ${pre.arg} (>=1 page), then re-run`
         : 'specify a directory: dir:<path> — see skillpack/preconditions.ts vocabulary';
     case 'config':
       return pre.arg
-        ? `set it: gbrain config set ${pre.arg} <value>`
+        ? `set it: tenxbrain config set ${pre.arg} <value>`
         : 'specify a config key: config:<key> — see skillpack/preconditions.ts vocabulary';
     case 'pages':
       return pre.arg
@@ -337,11 +337,11 @@ function staticPreconditionHint(pre: Precondition): string {
 async function cmdStatus(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack status [--workspace PATH] [--json]\n\n' +
+      'tenxbrain skillpack status [--workspace PATH] [--json]\n\n' +
         'Report install currency (new / drifted / current) for every bundled\n' +
         'skill, marks a skill that moved to another catalog as moved, and lists\n' +
         'which installed skills declare machine-checkable\n' +
-        'preconditions. Read-only. Verify preconditions live with `gbrain doctor`.',
+        'preconditions. Read-only. Verify preconditions live with `tenxbrain doctor`.',
     );
     process.exit(0);
   }
@@ -357,16 +357,16 @@ async function cmdStatus(args: string[]): Promise<void> {
     }
   }
 
-  const gbrainRoot = findGbrainOrDie();
+  const tenxbrainRoot = findtenxbrainOrDie();
   const targetWorkspace = resolveWorkspace({ workspace });
 
   try {
-    const currency = computeSkillCurrency({ gbrainRoot, targetWorkspace });
-    const preconditions = collectDeclaredPreconditions(gbrainRoot);
+    const currency = computeSkillCurrency({ tenxbrainRoot, targetWorkspace });
+    const preconditions = collectDeclaredPreconditions(tenxbrainRoot);
     const { collectBridgesStatus, printBridgesStatus } = await import('./skillpack/harness.ts');
 
     if (json) {
-      console.log(JSON.stringify({ currency, preconditions, bridges: collectBridgesStatus(gbrainRoot) }, null, 2));
+      console.log(JSON.stringify({ currency, preconditions, bridges: collectBridgesStatus(tenxbrainRoot) }, null, 2));
       process.exit(0);
     }
 
@@ -377,23 +377,23 @@ async function cmdStatus(args: string[]): Promise<void> {
     const driftedSlugs = currency.skills.filter(s => s.status === 'drifted').map(s => s.slug);
 
     if (newSlugs.length) {
-      console.log('\nNew skills available (run `gbrain skillpack sync`):');
+      console.log('\nNew skills available (run `tenxbrain skillpack sync`):');
       for (const slug of newSlugs) console.log(`  ${slug}`);
     }
     if (driftedSlugs.length) {
-      console.log('\nDrifted from bundle (run `gbrain skillpack reference <slug>`):');
+      console.log('\nDrifted from bundle (run `tenxbrain skillpack reference <slug>`):');
       for (const slug of driftedSlugs) console.log(`  ${slug}`);
     }
     const moved = currency.skills.filter(s => s.moved);
     if (moved.length) {
-      console.log('\nMoved (gbrain still includes its copy for now):');
+      console.log('\nMoved (tenxbrain still includes its copy for now):');
       for (const s of moved) console.log(`  ${s.slug} (${s.status}): ${s.moved}`);
     }
     if (preconditions.length) {
-      console.log('\nSkills with declared preconditions (verify with `gbrain doctor`):');
+      console.log('\nSkills with declared preconditions (verify with `tenxbrain doctor`):');
       for (const p of preconditions) console.log(`  ${p.slug}: ${p.requires.join(', ')}`);
     }
-    printBridgesStatus(gbrainRoot);
+    printBridgesStatus(tenxbrainRoot);
     process.exit(0);
   } catch (err) {
     if (err instanceof BundleError) {
@@ -411,10 +411,10 @@ async function cmdStatus(args: string[]): Promise<void> {
 async function cmdSync(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack sync [--workspace PATH] [--dry-run] [--json]\n\n' +
+      'tenxbrain skillpack sync [--workspace PATH] [--dry-run] [--json]\n\n' +
         'Bring the install up to date by scaffolding NEW bundled skills only.\n' +
         'Drifted skills are reported, never overwritten — you own those files\n' +
-        '(run `gbrain skillpack reference <slug>` to review). --dry-run lists\n' +
+        '(run `tenxbrain skillpack reference <slug>` to review). --dry-run lists\n' +
         'what would be scaffolded without writing.',
     );
     process.exit(0);
@@ -432,11 +432,11 @@ async function cmdSync(args: string[]): Promise<void> {
     }
   }
 
-  const gbrainRoot = findGbrainOrDie();
+  const tenxbrainRoot = findtenxbrainOrDie();
   const targetWorkspace = resolveWorkspace({ workspace });
 
   try {
-    const currency = computeSkillCurrency({ gbrainRoot, targetWorkspace });
+    const currency = computeSkillCurrency({ tenxbrainRoot, targetWorkspace });
     const newSlugs = currency.skills.filter(s => s.status === 'new').map(s => s.slug);
     const driftedSlugs = currency.skills.filter(s => s.status === 'drifted').map(s => s.slug);
 
@@ -446,7 +446,7 @@ async function cmdSync(args: string[]): Promise<void> {
     const scaffolded: string[] = [];
     const scaffoldedFiles: ScaffoldedFile[] = [];
     for (const slug of newSlugs) {
-      scaffoldedFiles.push(...runScaffold({ gbrainRoot, targetWorkspace, skillSlug: slug, dryRun }).files);
+      scaffoldedFiles.push(...runScaffold({ tenxbrainRoot, targetWorkspace, skillSlug: slug, dryRun }).files);
       scaffolded.push(slug);
     }
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- targetWorkspace is the local operator's --workspace argument or the auto-detected workspace root, the same root runScaffold just wrote under.
@@ -466,7 +466,7 @@ async function cmdSync(args: string[]): Promise<void> {
     if (registered.length) console.log(`Registered ${registered.length} of them in skills/manifest.json.`);
     if (driftedSlugs.length) {
       console.log(
-        `${driftedSlugs.length} skill(s) drifted from the bundle — run \`gbrain skillpack reference <slug>\` to review (not overwritten).`,
+        `${driftedSlugs.length} skill(s) drifted from the bundle — run \`tenxbrain skillpack reference <slug>\` to review (not overwritten).`,
       );
     }
     process.exit(0);
@@ -486,10 +486,10 @@ async function cmdSync(args: string[]): Promise<void> {
 async function cmdSetup(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack setup [<slug>] [--json]\n\n' +
+      'tenxbrain skillpack setup [<slug>] [--json]\n\n' +
         'Print the declared preconditions + static remediation hints for a skill\n' +
         '(or, with no slug, every bundled skill that declares preconditions).\n' +
-        "Static/engine-free — live verification is `gbrain doctor`'s job.",
+        "Static/engine-free — live verification is `tenxbrain doctor`'s job.",
     );
     process.exit(0);
   }
@@ -499,14 +499,14 @@ async function cmdSetup(args: string[]): Promise<void> {
     if (a && !a.startsWith('--') && !slug) slug = a;
   }
 
-  const gbrainRoot = findGbrainOrDie();
+  const tenxbrainRoot = findtenxbrainOrDie();
 
   const targets: string[] = slug
     ? [slug]
-    : collectDeclaredPreconditions(gbrainRoot).map(p => p.slug);
+    : collectDeclaredPreconditions(tenxbrainRoot).map(p => p.slug);
 
   const report = targets.map(s => {
-    const skillMd = join(gbrainRoot, 'skills', s, 'SKILL.md');
+    const skillMd = join(tenxbrainRoot, 'skills', s, 'SKILL.md');
     const fm = existsSync(skillMd) ? parseSkillFrontmatter(readFileSync(skillMd, 'utf-8')) : null;
     const reqs = fm?.requires ?? [];
     const preconditions = reqs.map(raw => {
@@ -538,7 +538,7 @@ async function cmdSetup(args: string[]): Promise<void> {
 
 async function cmdMigrateFence(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('gbrain skillpack migrate-fence [--workspace PATH] [--dry-run] [--json]');
+    console.log('tenxbrain skillpack migrate-fence [--workspace PATH] [--dry-run] [--json]');
     process.exit(0);
   }
   const json = args.includes('--json');
@@ -553,9 +553,9 @@ async function cmdMigrateFence(args: string[]): Promise<void> {
       workspace = a.slice('--workspace='.length) || null;
     }
   }
-  const gbrainRoot = findGbrainOrDie();
+  const tenxbrainRoot = findtenxbrainOrDie();
   const targetWorkspace = resolveWorkspace({ workspace });
-  const result = runMigrateFence({ targetWorkspace, gbrainRoot, dryRun });
+  const result = runMigrateFence({ targetWorkspace, tenxbrainRoot, dryRun });
   if (json) console.log(JSON.stringify(result, null, 2));
   else {
     console.log(`migrate-fence: ${result.status}`);
@@ -569,7 +569,7 @@ async function cmdMigrateFence(args: string[]): Promise<void> {
     // Next-action hint for the agent on a successful strip.
     if (result.status === 'fence_stripped' && !dryRun) {
       console.log(
-        '\nNext: your routing model just changed. The managed-block fence is gone.\nYour agent should walk `skills/*/SKILL.md` frontmatter `triggers:` for routing.\nPreserved table rows are a transitional bridge — once frontmatter walking is\nconfirmed working, run `gbrain skillpack scrub-legacy-fence-rows` to clean up.\nFresh install? Read `skills/_AGENT_README.md` for the full agent contract.',
+        '\nNext: your routing model just changed. The managed-block fence is gone.\nYour agent should walk `skills/*/SKILL.md` frontmatter `triggers:` for routing.\nPreserved table rows are a transitional bridge — once frontmatter walking is\nconfirmed working, run `tenxbrain skillpack scrub-legacy-fence-rows` to clean up.\nFresh install? Read `skills/_AGENT_README.md` for the full agent contract.',
       );
     }
   }
@@ -583,7 +583,7 @@ async function cmdMigrateFence(args: string[]): Promise<void> {
 async function cmdScrubLegacy(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack scrub-legacy-fence-rows [--workspace PATH] [--dry-run] [--json]',
+      'tenxbrain skillpack scrub-legacy-fence-rows [--workspace PATH] [--dry-run] [--json]',
     );
     process.exit(0);
   }
@@ -619,7 +619,7 @@ async function cmdScrubLegacy(args: string[]): Promise<void> {
 async function cmdSearch(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack search [<query>] [--tier endorsed|community|experimental|dead] [--json] [--refresh] [--url URL]',
+      'tenxbrain skillpack search [<query>] [--tier endorsed|community|experimental|dead] [--json] [--refresh] [--url URL]',
     );
     process.exit(0);
   }
@@ -704,7 +704,7 @@ async function cmdSearch(args: string[]): Promise<void> {
 
 async function cmdInfo(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('gbrain skillpack info <name> [--json] [--refresh] [--url URL]');
+    console.log('tenxbrain skillpack info <name> [--json] [--refresh] [--url URL]');
     process.exit(0);
   }
   const json = args.includes('--json');
@@ -761,7 +761,7 @@ async function cmdInfo(args: string[]): Promise<void> {
           tags: found.entry.tags,
           source: found.entry.source,
           tarball_sha256: found.entry.tarball_sha256,
-          gbrain_min_version: found.entry.gbrain_min_version,
+          tenxbrain_min_version: found.entry.tenxbrain_min_version,
           validated_at: found.entry.validated_at,
           validation_run_id: found.entry.validation_run_id,
           skills_count: found.entry.skills_count,
@@ -780,22 +780,22 @@ async function cmdInfo(args: string[]): Promise<void> {
   console.log(`  Source:        ${found.entry.source.url}`);
   console.log(`  Pinned commit: ${found.entry.source.pinned_commit}`);
   console.log(`  Tarball SHA:   sha256:${found.entry.tarball_sha256}`);
-  console.log(`  gbrain min:    ${found.entry.gbrain_min_version}`);
+  console.log(`  tenxbrain min:    ${found.entry.tenxbrain_min_version}`);
   console.log(`  Validated:     ${found.entry.validated_at} (run ${found.entry.validation_run_id})`);
   console.log(`  Tags:          ${found.entry.tags.join(', ')}`);
   console.log(`  Skills (${found.entry.skills_count}):`);
   for (const s of found.entry.skills) console.log(`    - ${s}`);
   console.log('\nTo scaffold:');
-  console.log(`  gbrain skillpack scaffold ${found.entry.name}`);
+  console.log(`  tenxbrain skillpack scaffold ${found.entry.name}`);
   process.exit(0);
 }
 
 async function cmdRegistry(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack registry [--url URL] [--refresh] [--json]\n' +
+      'tenxbrain skillpack registry [--url URL] [--refresh] [--json]\n' +
         '\n' +
-        '  --url URL    Set the registry URL (writes to ~/.gbrain/config.json)\n' +
+        '  --url URL    Set the registry URL (writes to ~/.tenxbrain/config.json)\n' +
         '  --refresh    Force a fresh fetch from the current registry URL\n' +
         '  --json       JSON output for agent consumption',
     );
@@ -812,9 +812,9 @@ async function cmdRegistry(args: string[]): Promise<void> {
   }
 
   if (setUrl) {
-    // Persist to ~/.gbrain/config.json under skillpack.registry_url.
-    const { gbrainPath } = await import('../core/config.ts');
-    const cfgPath = gbrainPath('config.json');
+    // Persist to ~/.tenxbrain/config.json under skillpack.registry_url.
+    const { tenxbrainPath } = await import('../core/config.ts');
+    const cfgPath = tenxbrainPath('config.json');
     let cfg: Record<string, unknown> = {};
     if (existsSync(cfgPath)) {
       try {
@@ -886,7 +886,7 @@ async function cmdRegistry(args: string[]): Promise<void> {
 async function cmdDoctor(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack doctor <pack-dir> [--quick|--full] [--fix] [--yes] [--json]\n\n' +
+      'tenxbrain skillpack doctor <pack-dir> [--quick|--full] [--fix] [--yes] [--json]\n\n' +
         '  <pack-dir>   Path to the skillpack root (where skillpack.json lives)\n' +
         '  --quick      Structural rubric (~5s, no sandbox/LLM/DB) — default\n' +
         '  --full       Add publish-gate suite execution (lands in a follow-up wave)\n' +
@@ -934,7 +934,7 @@ async function cmdDoctor(args: string[]): Promise<void> {
 async function cmdInit(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack init <name> [--target PATH] [--minimal] [--author NAME] [--license SPDX] [--homepage URL] [--dry-run] [--json]\n\n' +
+      'tenxbrain skillpack init <name> [--target PATH] [--minimal] [--author NAME] [--license SPDX] [--homepage URL] [--dry-run] [--json]\n\n' +
         '  <name>       Pack name (lowercase kebab; becomes manifest.name + dir leaf)\n' +
         '  --target     Target dir (default: ./<name>)\n' +
         '  --minimal    Skip test/, e2e/, evals/ (advanced; doctor will score lower)\n' +
@@ -1012,7 +1012,7 @@ async function cmdInit(args: string[]): Promise<void> {
       }
       if (!dryRun) {
         console.log(
-          `\nNext:\n  cd ${result.targetDir}\n  gbrain skillpack doctor . --quick\n  # iterate, then:\n  gbrain skillpack pack`,
+          `\nNext:\n  cd ${result.targetDir}\n  tenxbrain skillpack doctor . --quick\n  # iterate, then:\n  tenxbrain skillpack pack`,
         );
       }
     }
@@ -1033,10 +1033,10 @@ async function cmdInit(args: string[]): Promise<void> {
 async function cmdInitBrainPack(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack init-brain-pack <name> [--target PATH] [--schema-pack NAME] [--author NAME] [--license SPDX] [--homepage URL] [--dry-run] [--json]\n\n' +
+      'tenxbrain skillpack init-brain-pack <name> [--target PATH] [--schema-pack NAME] [--author NAME] [--license SPDX] [--homepage URL] [--dry-run] [--json]\n\n' +
         '  <name>         Pack name (lowercase kebab; becomes manifest.name)\n' +
         '  --target       Brain/source repo root (default: .)\n' +
-        '  --schema-pack  Schema pack these skills assume (default: gbrain-base)\n' +
+        '  --schema-pack  Schema pack these skills assume (default: tenxbrain-base)\n' +
         '  --dry-run      Report intent, no writes\n' +
         '  --json         JSON envelope for agent consumption\n\n' +
         'Writes a brain-resident skillpack (skillpack.json brain_resident:true + a\n' +
@@ -1130,7 +1130,7 @@ async function cmdInitBrainPack(args: string[]): Promise<void> {
 async function cmdPack(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack pack [<pack-dir>] [--out PATH] [--dry-run] [--skip-doctor] [--json]\n\n' +
+      'tenxbrain skillpack pack [<pack-dir>] [--out PATH] [--dry-run] [--skip-doctor] [--json]\n\n' +
         '  <pack-dir>    Pack root (default: .)\n' +
         '  --out PATH    Output dir for the tarball (default: <pack-dir>)\n' +
         '  --dry-run     Validate only, no tarball\n' +
@@ -1171,7 +1171,7 @@ async function cmdPack(args: string[]): Promise<void> {
         const blocked = result.doctor.dimensions.filter((d) => !d.passed && d.category === 'core');
         for (const d of blocked) console.error(`  ✗ ${d.name}: ${d.detail}`);
       }
-      console.error('\nRun `gbrain skillpack doctor . --fix --yes` to auto-scaffold what you can, then re-run.');
+      console.error('\nRun `tenxbrain skillpack doctor . --fix --yes` to auto-scaffold what you can, then re-run.');
       process.exit(2);
     } else if (result.tarball) {
       console.log(`pack: ${result.pack_name}@${result.pack_version} -> ${result.tarball.outPath}`);
@@ -1199,7 +1199,7 @@ async function cmdPack(args: string[]): Promise<void> {
 async function cmdEndorse(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack endorse <name> [--tier endorsed|community|experimental|dead] [--repo PATH] [--note TEXT] [--push] [--dry-run] [--json]\n\n' +
+      'tenxbrain skillpack endorse <name> [--tier endorsed|community|experimental|dead] [--repo PATH] [--note TEXT] [--push] [--dry-run] [--json]\n\n' +
         '  <name>     Pack name as it appears in registry.json\n' +
         '  --tier     Target tier (default: endorsed)\n' +
         '  --repo     Path to a clone of the registry repo (default: .)\n' +
@@ -1208,7 +1208,7 @@ async function cmdEndorse(args: string[]): Promise<void> {
         '  --dry-run  Report what would change without writing or committing\n' +
         '  --json     Stable JSON envelope for agent consumption\n\n' +
         'This is the Garry-only operator workflow. It writes endorsements.json + commits;\n' +
-        'requires a clone of garrytan/gbrain-skillpack-registry (or any registry-shaped repo).',
+        'requires a clone of garrytan/tenxbrain-skillpack-registry (or any registry-shaped repo).',
     );
     process.exit(0);
   }
@@ -1280,7 +1280,7 @@ async function cmdEndorse(args: string[]): Promise<void> {
 async function cmdHarvest(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack harvest <slug> --from <host-repo-root> [--no-lint] [--dry-run] [--overwrite-local] [--json]',
+      'tenxbrain skillpack harvest <slug> --from <host-repo-root> [--no-lint] [--dry-run] [--overwrite-local] [--json]',
     );
     process.exit(0);
   }
@@ -1309,13 +1309,13 @@ async function cmdHarvest(args: string[]): Promise<void> {
     console.error('Error: pass --from <host-repo-root>.');
     process.exit(2);
   }
-  const gbrainRoot = findGbrainOrDie();
+  const tenxbrainRoot = findtenxbrainOrDie();
 
   try {
     const result = runHarvest({
       slug,
       hostRepoRoot: resolveAbs(from),
-      gbrainRoot,
+      tenxbrainRoot,
       noLint,
       dryRun,
       overwriteLocal,
@@ -1354,7 +1354,7 @@ async function cmdDiff(args: string[]): Promise<void> {
   // then this path keeps the existing semantics.
   const { diffSkill } = await import('../core/skillpack/installer.ts');
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('gbrain skillpack diff <name> [--workspace PATH] [--json]');
+    console.log('tenxbrain skillpack diff <name> [--workspace PATH] [--json]');
     process.exit(0);
   }
   const json = args.includes('--json');
@@ -1381,12 +1381,12 @@ async function cmdDiff(args: string[]): Promise<void> {
     console.error('Error: pass a skill name.');
     process.exit(2);
   }
-  const gbrainRoot = findGbrainOrDie();
+  const tenxbrainRoot = findtenxbrainOrDie();
   const targetSkillsDir = skillsDir
     ? resolveAbs(skillsDir)
     : join(resolveWorkspace({ workspace }), 'skills');
   try {
-    const diffs = diffSkill(gbrainRoot, name, targetSkillsDir);
+    const diffs = diffSkill(tenxbrainRoot, name, targetSkillsDir);
     const clean = diffs.every(d => d.identical && d.existing);
     if (json) console.log(JSON.stringify({ ok: true, skillName: name, diffs }, null, 2));
     else {
@@ -1398,7 +1398,7 @@ async function cmdDiff(args: string[]): Promise<void> {
         else tag = 'differs  ';
         console.log(`  ${tag}  ${d.target}  (src ${d.sourceBytes}B / tgt ${d.targetBytes}B)`);
       }
-      console.log(clean ? '\n✓ all files match the bundle.' : '\n(Run `gbrain skillpack reference ' + name + '` for a unified diff.)');
+      console.log(clean ? '\n✓ all files match the bundle.' : '\n(Run `tenxbrain skillpack reference ' + name + '` for a unified diff.)');
     }
     // v0.33: diff is informational; exit 0 always.
     process.exit(0);

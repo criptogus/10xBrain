@@ -1,11 +1,11 @@
 /**
- * GST-2784: after `gbrain setup codex`, Codex starts gbrain serve through the
+ * GST-2784: after `tenxbrain setup codex`, Codex starts tenxbrain serve through the
  * hook launcher with whatever PATH the Codex process has. The script-mode
- * install's gbrain is src/cli.ts, whose shebang is `#!/usr/bin/env bun`, so a
+ * install's tenxbrain is src/cli.ts, whose shebang is `#!/usr/bin/env bun`, so a
  * Codex started without bun on its PATH (the desktop app, a launcher) failed
  * with "/usr/bin/env: 'bun': No such file or directory" and showed no tools.
  * Every entry setup writes runs through the launcher, which now carries the
- * Bun that setup ran under; a compiled gbrain needs no Bun and gets none.
+ * Bun that setup ran under; a compiled tenxbrain needs no Bun and gets none.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 function bareSystemPath(): string {
   const system = ['/usr/bin', '/bin'];
   if (!Bun.which('bun', { PATH: system.join(':') })) return system.join(':');
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-bare-bin-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bare-bin-'));
   roots.push(dir);
   // A name seen once is never linked again: /bin is often a link to /usr/bin, and existsSync reads a dangling link as absent.
   const linked = new Set(['bun', 'bunx']);
@@ -48,35 +48,35 @@ function bareSystemPath(): string {
 }
 const BARE_PATH = bareSystemPath();
 
-/** A temp HOME with a script-mode gbrain: a symlink to src/cli.ts in a bin directory that holds no bun, as `bun install -g` leaves it when bun itself lives elsewhere. */
+/** A temp HOME with a script-mode tenxbrain: a symlink to src/cli.ts in a bin directory that holds no bun, as `bun install -g` leaves it when bun itself lives elsewhere. */
 function box() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-bare-path-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-bare-path-'));
   roots.push(root);
   const home = join(root, 'home');
   const bin = join(root, 'bun-global', 'bin');
   const session = join(root, 'session');
   for (const d of [home, bin, session]) mkdirSync(d, { recursive: true });
-  symlinkSync(CLI, join(bin, 'gbrain'));
-  const env = { HOME: home, GBRAIN_HOME: home, CODEX_HOME: join(home, '.codex'), CLAUDE_CONFIG_DIR: undefined, XDG_CONFIG_HOME: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SURFACE: undefined, GBRAIN_HOOKS: undefined };
-  return { root, home, gbrain: join(bin, 'gbrain'), session, env, launcher: join(home, '.gbrain', 'hook-launcher', 'gbrain-hook') };
+  symlinkSync(CLI, join(bin, 'tenxbrain'));
+  const env = { HOME: home, TENX_HOME: home, CODEX_HOME: join(home, '.codex'), CLAUDE_CONFIG_DIR: undefined, XDG_CONFIG_HOME: undefined, TENX_SOURCE: undefined, TENX_SURFACE: undefined, TENX_HOOKS: undefined };
+  return { root, home, tenxbrain: join(bin, 'tenxbrain'), session, env, launcher: join(home, '.tenxbrain', 'hook-launcher', 'tenxbrain-hook') };
 }
 type Box = ReturnType<typeof box>;
 
 /** The environment a Codex desktop app hands a stdio server or hook: no bun anywhere on PATH. */
 function bareEnv(b: Box): Record<string, string> {
   expect(Bun.which('bun', { PATH: BARE_PATH })).toBeNull();
-  return { HOME: b.home, GBRAIN_HOME: b.home, PATH: BARE_PATH };
+  return { HOME: b.home, TENX_HOME: b.home, PATH: BARE_PATH };
 }
 
 async function setupCodex(b: Box) {
-  const r = await runCli(['setup', 'codex', '--json', '--gbrain-bin', b.gbrain], { env: b.env });
+  const r = await runCli(['setup', 'codex', '--json', '--tenxbrain-bin', b.tenxbrain], { env: b.env });
   expect(r.exitCode).toBe(0);
   return r;
 }
 
 /** Start the recorded MCP command from the session directory and send an initialize request; returns the first reply line. */
 async function initializeRecordedServer(b: Box): Promise<{ reply: string; stderr: string }> {
-  const entry = readCodexTomlTable(join(b.home, '.codex', 'config.toml'), ['mcp_servers', 'gbrain']) as { command: string; args: string[] };
+  const entry = readCodexTomlTable(join(b.home, '.codex', 'config.toml'), ['mcp_servers', 'tenxbrain']) as { command: string; args: string[] };
   const proc = Bun.spawn([entry.command, ...entry.args], { cwd: b.session, env: bareEnv(b), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
   proc.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'bare-path-test', version: '0' } } })}\n`);
   proc.stdin.flush();
@@ -93,7 +93,7 @@ async function initializeRecordedServer(b: Box): Promise<{ reply: string; stderr
   return { reply: out.split('\n')[0] ?? '', stderr };
 }
 
-describe('gbrain setup codex: the recorded entries start gbrain without bun on PATH (GST-2784)', () => {
+describe('tenxbrain setup codex: the recorded entries start tenxbrain without bun on PATH (GST-2784)', () => {
   test('the MCP server entry starts serve and answers initialize under a PATH with no bun', async () => {
     const b = box();
     await setupCodex(b);
@@ -152,14 +152,14 @@ describe('gbrain setup codex: the recorded entries start gbrain without bun on P
   }, 180_000);
 });
 
-describe('the launcher carries the runtime setup ran under, and only when gbrain needs one', () => {
+describe('the launcher carries the runtime setup ran under, and only when tenxbrain needs one', () => {
   test('a Bun in a non-default directory is the one the launcher puts first on PATH', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-launcher-runtime-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-launcher-runtime-'));
     roots.push(root);
     const bunDir = join(root, 'opt', "o'dd bun", 'bin');
     mkdirSync(bunDir, { recursive: true });
     symlinkSync(process.execPath, join(bunDir, 'bun'));
-    const launcher = join(root, 'home', 'hook-launcher', 'gbrain-hook');
+    const launcher = join(root, 'home', 'hook-launcher', 'tenxbrain-hook');
     ensureHookLauncher(launcher, bunDir);
     expect(readFileSync(launcher, 'utf8')).toBe(hookLauncherScript(bunDir));
     expect(hookLauncherState(launcher, bunDir).state).toBe('current');
@@ -170,7 +170,7 @@ describe('the launcher carries the runtime setup ran under, and only when gbrain
   });
 
   test('the bun on PATH is recorded when it is this same Bun, so a per-version install directory a Bun upgrade deletes is not', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-launcher-onpath-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-launcher-onpath-'));
     roots.push(root);
     const stable = join(root, 'stable', 'bin');
     const other = join(root, 'other', 'bin');
@@ -184,11 +184,11 @@ describe('the launcher carries the runtime setup ran under, and only when gbrain
   });
 
   test('setup moves a launcher that records another Bun onto the one it runs under', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-launcher-switch-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-launcher-switch-'));
     roots.push(root);
     const [a, b] = ['a', 'b'].map((n) => join(root, n, 'bin'));
     for (const d of [a!, b!]) { mkdirSync(d, { recursive: true }); symlinkSync(process.execPath, join(d, 'bun')); }
-    const launcher = join(root, 'home', 'hook-launcher', 'gbrain-hook');
+    const launcher = join(root, 'home', 'hook-launcher', 'tenxbrain-hook');
     ensureHookLauncher(launcher, a!);
     expect(hookLauncherState(launcher, b!).state).toBe('current');
     ensureHookLauncher(launcher, b!);
@@ -197,15 +197,15 @@ describe('the launcher carries the runtime setup ran under, and only when gbrain
     expect(readFileSync(launcher, 'utf8')).toBe(hookLauncherScript(b!));
   });
 
-  test('a compiled gbrain (no runtime) keeps the launcher it had, which needs no bun', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-launcher-compiled-'));
+  test('a compiled tenxbrain (no runtime) keeps the launcher it had, which needs no bun', () => {
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-launcher-compiled-'));
     roots.push(root);
-    const launcher = join(root, 'home', 'hook-launcher', 'gbrain-hook');
+    const launcher = join(root, 'home', 'hook-launcher', 'tenxbrain-hook');
     ensureHookLauncher(launcher, null);
     expect(readFileSync(launcher, 'utf8')).toBe(HOOK_LAUNCHER_SCRIPT);
     expect(hookLauncherScript(null)).toBe(HOOK_LAUNCHER_SCRIPT);
     expect(hookLauncherState(launcher, null).state).toBe('current');
-    const fake = join(root, 'gbrain');
+    const fake = join(root, 'tenxbrain');
     writeFileSync(fake, '#!/bin/sh\necho compiled-ok\n');
     chmodSync(fake, 0o755);
     const r = Bun.spawnSync([launcher, fake], { cwd: root, env: { PATH: BARE_PATH }, stdout: 'pipe' });

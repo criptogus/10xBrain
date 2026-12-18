@@ -20,8 +20,8 @@ import { withdrawalFenceBlocks } from '../facts/withdrawal-overlay.ts';
 import { escapeFenceCell, parseRowCells, stripStrikethrough } from '../fence-shared.ts';
 import { normalizeLoweredClaim } from '../facts/withdrawal-schema.ts';
 
-export const COMPILED_WITHDRAWAL_FP_DOMAIN = 'gbrain:compiled-withdrawal-fp:v1\0';
-export const CORE_WITHDRAWAL_FP_DOMAIN = 'gbrain:core-withdrawal-fp:v2|';
+export const COMPILED_WITHDRAWAL_FP_DOMAIN = 'tenxbrain:compiled-withdrawal-fp:v1\0';
+export const CORE_WITHDRAWAL_FP_DOMAIN = 'tenxbrain:core-withdrawal-fp:v2|';
 
 export interface CompiledWithdrawalRef {
   source_id: string;
@@ -153,7 +153,7 @@ SELECT substr(
   encode(
     sha256(
       convert_to(
-        'gbrain:core-withdrawal-fp:v2|' || COALESCE(
+        'tenxbrain:core-withdrawal-fp:v2|' || COALESCE(
           string_agg(
             octet_length(kind)::text || ':' || kind || E'\n' ||
             octet_length(source_id)::text || ':' || source_id || E'\n' ||
@@ -290,7 +290,7 @@ export async function readWorldLedgerForConfirmation(
        JOIN target_refs r ON r.source_id = f.source_id AND r.slug = f.source_markdown_slug
        JOIN world_ledger l ON l.source_id = f.source_id
          AND (l.subject = '*' OR l.subject = f.entity_slug)
-         AND (gbrain_fact_fingerprint(f.fact) = l.fact_hash OR gbrain_fact_fingerprint_v1(f.fact) = l.fact_hash)
+         AND (tenxbrain_fact_fingerprint(f.fact) = l.fact_hash OR tenxbrain_fact_fingerprint_v1(f.fact) = l.fact_hash)
        WHERE f.visibility = 'world'
          AND f.expired_at IS NOT NULL`,
       [deduped.map(r => r.source_id), deduped.map(r => r.slug)],
@@ -323,7 +323,7 @@ export async function readWorldLedgerForConfirmation(
        FROM facts f
        WHERE f.visibility = 'world'
          AND f.expired_at IS NOT NULL
-         AND (gbrain_fact_fingerprint(f.fact) = ANY($3::text[]) OR gbrain_fact_fingerprint_v1(f.fact) = ANY($3::text[]))
+         AND (tenxbrain_fact_fingerprint(f.fact) = ANY($3::text[]) OR tenxbrain_fact_fingerprint_v1(f.fact) = ANY($3::text[]))
          AND (
            EXISTS (SELECT 1 FROM target_refs r WHERE r.source_id = f.source_id AND (r.slug = f.entity_slug OR r.slug = f.source_markdown_slug))
            OR (f.entity_slug IS NULL AND f.source_id IN (SELECT source_id FROM target_refs))
@@ -347,7 +347,7 @@ export async function readWorldLedgerForConfirmation(
          WHERE f.source_id = $1
            AND f.visibility = 'world'
            AND f.expired_at IS NOT NULL
-           AND (gbrain_fact_fingerprint(f.fact) = ANY($2::text[]) OR gbrain_fact_fingerprint_v1(f.fact) = ANY($2::text[]))`,
+           AND (tenxbrain_fact_fingerprint(f.fact) = ANY($2::text[]) OR tenxbrain_fact_fingerprint_v1(f.fact) = ANY($2::text[]))`,
         [fallbackSourceId, [...confirmedHashes]],
       );
       for (const r of claimRows) scopedClaimSet.add(r.fact);
@@ -376,7 +376,7 @@ export function claimMatchesWithdrawalHashes(claim: string, hashes: ReadonlySet<
 export type DiskLeakConfirmationMethod = 'fence_hash' | 'withdrawn_text' | 'removed_line_hash';
 
 function activeWorldFenceClaims(text: string): string[] {
-  if (!text.includes('gbrain:facts:begin')) return [];
+  if (!text.includes('tenxbrain:facts:begin')) return [];
   const out: string[] = [];
   for (const block of withdrawalFenceBlocks(text)) {
     for (const f of block.parsed.facts) {

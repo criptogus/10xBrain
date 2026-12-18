@@ -23,8 +23,8 @@ and brings it under `bun run typecheck` (tsconfig includes only `src/` and
 | `hybridSearchCached` cold | Fresh `bun` process per sample: connect to the seeded brain, time the first call, then 5 more warm calls of the same query. 1 discarded + 10 samples. |
 | SQL round trips | Separate count pass (latency passes never count). Postgres/PgBouncer: a second, instance-owned pool connects through a loopback TCP proxy that parses the frontend protocol; one round trip = one Sync (`S`) or simple Query (`Q`), and Parse (`P`) messages are counted separately (lost prepared statements show up as parses). PGLite: the raw PGlite instance's `execProtocolRawSync` is wrapped; one round trip = one protocol exchange with the WASM backend. 1 first call + 3 warmup + 10 counted calls per op. |
 | Provider calls | Deterministic stub embedder and reranker installed through the gateway's `__setEmbedTransportForTests` / `__setRerankTransportForTests` seams, counting calls and embedded texts. `globalThis.fetch` is replaced by a guard that counts and fails any network attempt (must stay 0). |
-| `gbrain --version` cold start | `bun --no-env-file src/cli.ts --version` and the compiled `bin/gbrain --version` (`bun run build`), process wall time, 1 discarded + N samples. |
-| PGLite connect + initSchema cold start | Fresh process, in-memory PGLite, `connect({})` + `initSchema()`, snapshot ON (`GBRAIN_PGLITE_SNAPSHOT` = `test/fixtures/pglite-snapshot-default.tar`, built by `bun run build:pglite-snapshot --profile default`; the bench asserts `_snapshotLoaded === true`) and OFF (`GBRAIN_NO_SNAPSHOT=1`, full migration replay; asserts `false`). |
+| `10xbrain --version` cold start | `bun --no-env-file src/cli.ts --version` and the compiled `bin/tenxbrain --version` (`bun run build`), process wall time, 1 discarded + N samples. |
+| PGLite connect + initSchema cold start | Fresh process, in-memory PGLite, `connect({})` + `initSchema()`, snapshot ON (`TENX_PGLITE_SNAPSHOT` = `test/fixtures/pglite-snapshot-default.tar`, built by `bun run build:pglite-snapshot --profile default`; the bench asserts `_snapshotLoaded === true`) and OFF (`TENX_NO_SNAPSHOT=1`, full migration replay; asserts `false`). |
 | Engine-connect cold start (non-compiled) | Fresh process mirroring the CLI connect path: gateway configured, `import('src/core/engine-factory.ts')`, `createEngine` + `connect`, then `import('src/core/migrate.ts')` + `tryRunPendingMigrations` (the pending-migration probe that loads the registry). Process wall time plus in-process phases. PGLite connects to the seeded file-backed brain; Postgres to the seeded bench database. |
 
 Semantic result cache: CLAUDE.md says semantic result reuse is disabled. The
@@ -75,7 +75,7 @@ Warmed caches, named (what "warm" means in the hybrid numbers):
 | Postgres | `pgvector/pgvector:pg16` (16.15) in Docker, default durability settings | `pgvector/pgvector:pg16` from `scripts/ubicloud/setup-ci-vm.sh` (`SLOTS=1`), `fsync=off synchronous_commit=off full_page_writes=off` |
 | PgBouncer | `edoburu/pgbouncer:latest`, transaction mode, pool 10, same ignore list as CI | same image and settings, from `setup-ci-vm.sh` |
 
-PgBouncer runs with `GBRAIN_PREPARE=false` set explicitly by the bench: pooler
+PgBouncer runs with `TENX_PREPARE=false` set explicitly by the bench: pooler
 ports here are not the 6543 auto-detect port. Direct Postgres keeps the
 postgres.js default (`prepare` true).
 
@@ -85,20 +85,20 @@ The local Postgres URLs below omit the password; export `PGPASSWORD` for the tes
 
 ```bash
 bun install
-bun run build                       # bin/gbrain for the compiled --version series
+bun run build                       # bin/tenxbrain for the compiled --version series
 
 # PGLite (temp file-backed brain; snapshot and --version series included)
-bun scripts/bench-refactor-wave-1.ts --backend pglite --binary bin/gbrain --json > pglite-1.json
+bun scripts/bench-refactor-wave-1.ts --backend pglite --binary bin/tenxbrain --json > pglite-1.json
 
-# Direct Postgres (creates and drops gbrain_bench_test_<hex> on that server)
+# Direct Postgres (creates and drops 10xbrain_bench_test_<hex> on that server)
 bun scripts/bench-refactor-wave-1.ts --backend postgres \
   --url postgresql://postgres@127.0.0.1:5434/postgres \
-  --admin-url postgresql://postgres@127.0.0.1:5434/postgres --binary bin/gbrain --json > postgres-1.json
+  --admin-url postgresql://postgres@127.0.0.1:5434/postgres --binary bin/tenxbrain --json > postgres-1.json
 
 # PgBouncer (transaction mode) in front of the same server
 bun scripts/bench-refactor-wave-1.ts --backend pgbouncer \
   --url postgresql://postgres@127.0.0.1:6434/postgres \
-  --admin-url postgresql://postgres@127.0.0.1:5434/postgres --binary bin/gbrain --json > pgbouncer-1.json
+  --admin-url postgresql://postgres@127.0.0.1:5434/postgres --binary bin/tenxbrain --json > pgbouncer-1.json
 ```
 
 `--phases import,timings` runs every bench query through the `search` and
@@ -109,14 +109,14 @@ tree without timings).
 
 Drop `--json` for the human table. Local ports above are the docker containers
 from docs/TESTING.md's E2E lifecycle (`pg` on 5434, `pgb` on 6434). On the VM
-the URLs were `127.0.0.1:15433/gbrain_test` (direct) and
-`127.0.0.1:16433/gbrain_test` (PgBouncer). VM invocation (one standard-16 VM,
+the URLs were `127.0.0.1:15433/10xbrain_test` (direct) and
+`127.0.0.1:16433/10xbrain_test` (PgBouncer). VM invocation (one standard-16 VM,
 destroyed by the runner on exit; confirmed `destroyed eu-central-h1/ubirun-1790748024-838f4432`):
 
 ```bash
 UBICLOUD_API_KEY=$UBICLOUD_API_TOKEN scripts/ubicloud/ubi-runner.sh run -s standard-16 \
   --setup scripts/ubicloud/setup-ci-vm.sh --env SLOTS=1 \
-  --pull 'work/gbrain/bench-out:<local-dir>' -- '<bun run build; 3 rounds x {pglite, postgres, pgbouncer} as above>'
+  --pull 'work/10xbrain/bench-out:<local-dir>' -- '<bun run build; 3 rounds x {pglite, postgres, pgbouncer} as above>'
 ```
 
 ## Results
@@ -151,7 +151,7 @@ unless stated. "VM" columns are the reference for Postgres and PgBouncer.
 | PGLite connect+initSchema snapshot OFF, wall ms | 2999.9 (±2%) | 3137.9 (±2%) | n/a | n/a | n/a | n/a |
 | PGLite connect+initSchema snapshot OFF, in-process ms | 2696.3 (±3%) | 2791.0 (±2%) | n/a | n/a | n/a | n/a |
 | `bun src/cli.ts --version` wall median ms | 672.9 (±4%) | 714.7 (±0%) | 716.1 (±1%) | 716.5 (±0%) | 678.9 (±5%) | 675.7 (±1%) |
-| `bin/gbrain --version` wall median ms | 706.1 (±1%) | 770.1 (±0%) | 769.2 (±1%) | 771.1 (±1%) | 725.0 (±7%) | 728.4 (±1%) |
+| `bin/tenxbrain --version` wall median ms | 706.1 (±1%) | 770.1 (±0%) | 769.2 (±1%) | 771.1 (±1%) | 725.0 (±7%) | 728.4 (±1%) |
 
 The `--version` rows are backend-independent (each run measures them); the
 spread across backend columns on one machine is itself a noise sample.
@@ -166,7 +166,7 @@ Cold-start noise study (local 4-core, PGLite, `--cold-runs 30`, 3 runs):
 | snapshot ON, in-process connect+init | 647.6 / 660.5 / 652.6 | 12.9 ms (2.0%) |
 | snapshot OFF, process wall | 2995.7 / 2970.3 / 2983.3 | 25.4 ms (0.9%) |
 | `bun src/cli.ts --version` | 666.8 / 667.3 / 673.0 | 6.2 ms (0.9%) |
-| `bin/gbrain --version` | 708.9 / 701.3 / 708.5 | 7.5 ms (1.1%) |
+| `bin/tenxbrain --version` | 708.9 / 701.3 / 708.5 | 7.5 ms (1.1%) |
 
 ### SQL round trips and provider calls per call
 
@@ -228,7 +228,7 @@ Latency bands (median of three run medians, candidate vs baseline):
 | hybridSearchCached cold first call | <= max(baseline x 1.10, baseline + 25 ms) | same | range 3-7% (<= 27 ms) |
 | PGLite connect + initSchema, snapshot ON (in-process and wall) | <= baseline + 20 ms (EO14) | n/a | 30-sample range 6-13 ms |
 | PGLite connect + initSchema, snapshot OFF | <= max(baseline x 1.05, baseline + 50 ms) | n/a | range 1-3% (25-73 ms) |
-| `gbrain --version` (source and compiled) | <= baseline + 20 ms (plan (f)) | same | 30-sample range 6-8 ms; VM 2-5 ms |
+| `10xbrain --version` (source and compiled) | <= baseline + 20 ms (plan (f)) | same | 30-sample range 6-8 ms; VM 2-5 ms |
 | engine connect cold (non-compiled, process wall) | <= baseline + 20 ms (EO14) | <= baseline + 20 ms | see note |
 
 p95 and max are recorded for diagnosis and not gated; flag a p95 above
@@ -249,7 +249,7 @@ rounds, and require the median of the three per-round differences
   `searchKeyword` and `searchVector` (e.g. searchKeyword 16.7 vs 7.4 ms) with
   identical round-trip counts; the local docker pair shows no such gap. The
   bench only records it; the budget compares each backend with itself.
-- `bin/gbrain --version` is 30-55 ms slower than `bun src/cli.ts --version` on
+- `bin/tenxbrain --version` is 30-55 ms slower than `bun src/cli.ts --version` on
   both machines.
 - PGLite `searchVector` takes 28 protocol exchanges per call: statements run
   through `query(sql, params, options)` bypass `PgliteStatementCache` (unnamed
@@ -258,7 +258,7 @@ rounds, and require the median of the three per-round differences
 
 ## Limitations
 
-- `gbrain doctor --fast` cold start (CEO section 7) is not measured; the
+- `10xbrain doctor --fast` cold start (CEO section 7) is not measured; the
   engine-connect series covers the connect + migrate-probe path it shares.
 - Supersede-probe and private-visibility caches are not observable without a
   src seam, so they are named but not probed.

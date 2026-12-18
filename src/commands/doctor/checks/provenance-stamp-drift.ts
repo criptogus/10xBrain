@@ -6,7 +6,7 @@
  * the damage or a marker is missing; the owner's own edits are listed in details only. Pages a later local edit changed
  * again (needs_review, #10190) have no repair target: they are named and never offered the repair, and hold the check
  * at warn only while their file lacks the lowering marker their stored tier needs (lost to a remote write, or missing). The fix previews
- * `gbrain repair provenance`, which writes nothing; applying it only lowers trust and is the user's call.
+ * `tenxbrain repair provenance`, which writes nothing; applying it only lowers trust and is the user's call.
  */
 import type { Check } from '../../doctor.ts';
 import { agentFix, checkError } from '../check-fix.ts';
@@ -38,7 +38,7 @@ async function runProvenanceStampDrift(ctx: DoctorContext): Promise<Check[]> {
     if (!found.length && !exposed) {
       const local = scans.reduce((sum, scan) => sum + scan.items.filter(item => item.verdict.class === 'local').length, 0);
       checks.push({ name: 'provenance_stamp_drift', status: 'ok', details,
-        message: `No page has provenance stamps or a trust marker that another writer removed${manual.length ? ' and gbrain can put back' : ''}${local ? `; ${local} page(s) changed them in the owner's own edits (listed in details)` : ''}${bounded}. ${manualNote}`.trimEnd() });
+        message: `No page has provenance stamps or a trust marker that another writer removed${manual.length ? ' and tenxbrain can put back' : ''}${local ? `; ${local} page(s) changed them in the owner's own edits (listed in details)` : ''}${bounded}. ${manualNote}`.trimEnd() });
       return checks;
     }
     const exposedNote = exposed ? `${exposed} of them lack the lowering trust marker their stored tier needs, so a re-read may trust them more than it should; edit those pages by hand. ` : '';
@@ -49,15 +49,15 @@ async function runProvenanceStampDrift(ctx: DoctorContext): Promise<Check[]> {
     const total = found.reduce((sum, scan) => sum + pages(scan), 0);
     const first = found[0]!;
     const sample = pick(first, 'repair')[0]!;
-    const preview = ['gbrain', 'repair', 'provenance', '--source', first.source_id, '--json'];
+    const preview = ['tenxbrain', 'repair', 'provenance', '--source', first.source_id, '--json'];
     checks.push({ name: 'provenance_stamp_drift', status: 'warn', details,
       message: `${total} page(s) carry provenance stamps or a trust marker that a write removed before stamps became server-owned, or would re-read above their stored tier `
         + `(${found.map(scan => `${scan.source_id}: ${pages(scan)}`).join('; ')}; e.g. ${found.flatMap(scan => pick(scan, 'repair').slice(0, 3).map(item => `${scan.source_id}:${item.slug}`)).slice(0, 5).join(', ')})${bounded}. `
-        + `${manualNote}${exposedNote}Preview the repair with gbrain repair provenance --source ${first.source_id}; it lists each page and writes nothing. Applying it only lowers trust.`,
+        + `${manualNote}${exposedNote}Preview the repair with tenxbrain repair provenance --source ${first.source_id}; it lists each page and writes nothing. Applying it only lowers trust.`,
       fix: agentFix(preview, 'Lists each page with the stamps, marker and tier before and after; it writes nothing. Applying the repair is the user\'s call.',
         'provenance_stamp_drift', { ask_user: true, docs: DOCS,
-          user_message: `${total} page(s) (for example ${sample.slug}) lost the record of where they came from, so gbrain may trust them more than it should. `
-            + 'Should I show you the list and put the original record back? It only lowers trust, and you can undo each page in gbrain trust review.' }) });
+          user_message: `${total} page(s) (for example ${sample.slug}) lost the record of where they came from, so tenxbrain may trust them more than it should. `
+            + 'Should I show you the list and put the original record back? It only lowers trust, and you can undo each page in tenxbrain trust review.' }) });
   } catch (error) {
     checks.push(checkError('provenance_stamp_drift', 'check page history for provenance stamps and trust markers a write removed', error, { details: { docs: DOCS } }));
   }

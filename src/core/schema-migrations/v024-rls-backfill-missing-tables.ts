@@ -3,10 +3,10 @@ import type { Migration } from './types.ts';
 export const v024: Migration = {
   version: 24,
   name: 'rls_backfill_missing_tables',
-  // v0.18.1 RLS hardening: 10 gbrain-managed public tables shipped
+  // v0.18.1 RLS hardening: 10 tenxbrain-managed public tables shipped
   // without RLS enabled (access_tokens, mcp_request_log, minion_inbox,
   // minion_attachments, subagent_messages, subagent_tool_executions,
-  // subagent_rate_leases, gbrain_cycle_locks, budget_ledger,
+  // subagent_rate_leases, tenxbrain_cycle_locks, budget_ledger,
   // budget_reservations). Supabase exposes the public schema via
   // PostgREST, so tables without RLS are readable by anyone with the
   // anon key.
@@ -46,13 +46,13 @@ export const v024: Migration = {
         ALTER TABLE subagent_messages ENABLE ROW LEVEL SECURITY;
         ALTER TABLE subagent_tool_executions ENABLE ROW LEVEL SECURITY;
         ALTER TABLE subagent_rate_leases ENABLE ROW LEVEL SECURITY;
-        ALTER TABLE gbrain_cycle_locks ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE tenxbrain_cycle_locks ENABLE ROW LEVEL SECURITY;
 
         -- budget_ledger + budget_reservations are migration-only (v12). Not
         -- in schema.sql, not re-created on every initSchema. In normal flow
         -- v12 runs before v24 so they exist, but if an operator manually
         -- dropped them (unusual — budget data is regenerable from resolver
-        -- logs) or was pinned to a pre-v12 gbrain version when the table
+        -- logs) or was pinned to a pre-v12 tenxbrain version when the table
         -- went away, the bare ALTER would fail with 42P01 and abort v24.
         -- information_schema.tables lookup makes the statement self-healing.
         IF EXISTS (SELECT 1 FROM information_schema.tables

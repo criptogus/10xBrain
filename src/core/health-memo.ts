@@ -17,15 +17,15 @@
  *     column registry keys and the schema pack setting;
  *   - page clock (`engine.readHealthMemoClock`): `page_generation_clock_seq.last_value`,
  *     which every page insert, update or delete advances;
- *   - age below the TTL: `GBRAIN_HEALTH_CACHE_TTL_MS`, else config
+ *   - age below the TTL: `TENX_HEALTH_CACHE_TTL_MS`, else config
  *     `health.cache_ttl_ms`, else 30000 ms; 0 disables the memo. The TTL
  *     bounds staleness from writes that do not touch `pages` (links,
  *     timeline rows, chunks).
  *
  * The memo is not in the engine: doctor checks, remediation, maintain,
  * embedding migration and repair verification call `engine.getHealth`
- * directly and always see fresh numbers. `gbrain repair --apply` and
- * `gbrain doctor --remediate` also clear it. If the clock or config read
+ * directly and always see fresh numbers. `tenxbrain repair --apply` and
+ * `tenxbrain doctor --remediate` also clear it. If the clock or config read
  * fails (for example a brain mid-upgrade), the call computes uncached.
  */
 import { createHash } from 'node:crypto';
@@ -34,7 +34,7 @@ import { NO_SOURCES } from './source-id.ts';
 import { ORPHAN_EXCLUDE_PREFIXES_KEY, ORPHAN_EXCLUDE_SLUGS_KEY } from './orphan-policy.ts';
 
 export const HEALTH_CACHE_TTL_KEY = 'health.cache_ttl_ms';
-export const HEALTH_CACHE_TTL_ENV = 'GBRAIN_HEALTH_CACHE_TTL_MS';
+export const HEALTH_CACHE_TTL_ENV = 'TENX_HEALTH_CACHE_TTL_MS';
 export const DEFAULT_HEALTH_CACHE_TTL_MS = 30_000;
 
 const GENERATION_CONFIG_KEYS = [
@@ -80,7 +80,7 @@ async function readGeneration(engine: BrainEngine): Promise<{ configGeneration: 
     ]);
     const byKey = new Map<string, string | null>(rows.map(r => [r.key, r.value]));
     const generation = GENERATION_CONFIG_KEYS.map(k => [k, byKey.get(k) ?? null]);
-    generation.push(['env:GBRAIN_SCHEMA_PACK', process.env.GBRAIN_SCHEMA_PACK ?? null]);
+    generation.push(['env:TENX_SCHEMA_PACK', process.env.TENX_SCHEMA_PACK ?? null]);
     return {
       configGeneration: createHash('sha256').update(JSON.stringify(generation)).digest('hex').slice(0, 16),
       pageClock,

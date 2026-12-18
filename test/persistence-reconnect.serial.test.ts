@@ -11,9 +11,9 @@ import { disposePersistenceConsumer, persistenceConsumerStatus } from '../src/co
 import { withEnv } from './helpers/with-env.ts';
 
 test('same-engine disk reconnect resumes managed writes and retained request replay', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-persistence-reconnect-'));
-  try { await withEnv({ GBRAIN_HOME: root, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined,
-    DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-persistence-reconnect-'));
+  try { await withEnv({ TENX_HOME: root, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined,
+    DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const engine = new PGLiteEngine();
     const config = { engine: 'pglite' as const, database_path: join(root, 'database') };
     const ctx = { engine, config, sourceId: 'default', remote: false, dryRun: false,

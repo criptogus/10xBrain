@@ -6,7 +6,7 @@ import type { Migration } from './types.ts';
 // #10288: a fact saved without an event date stores valid_from NULL ("event date
 // unknown") instead of its save time, so an event-time window (`recall --since`)
 // no longer reads it as a recent event. The column keeps DEFAULT now() for raw
-// inserts that omit it; every gbrain writer names the column and passes NULL when
+// inserts that omit it; every tenxbrain writer names the column and passes NULL when
 // it knows no date. Existing rows are not rewritten. The ALTER runs only while the
 // column is still NOT NULL, so a replay takes no lock on facts.
 export const v339: Migration = {

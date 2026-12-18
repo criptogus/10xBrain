@@ -1,10 +1,10 @@
 /**
- * Unified southbound DriverRegistry for GBrain Agent Relay v2.
+ * Unified southbound DriverRegistry for TenxBrain Agent Relay v2.
  *
  * Wires all 7 ACP stdio drivers, zero-dep ClaudeCliDriver (default + optional
  * `--bare` profile), flag-gated CodexAppServerDriver, and ecosystem drivers
  * (OpenCode V2 HTTP+SSE, Hermes Gateway WS, OpenClaw Gateway WS v4) into one
- * registry used by RelayV2WorkerDaemon and `gbrain relay worker probe|start`.
+ * registry used by RelayV2WorkerDaemon and `tenxbrain relay worker probe|start`.
  *
  * Strictly engine-free; zero imports from src/relay/** or external npm deps.
  */

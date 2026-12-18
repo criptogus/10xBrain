@@ -49,7 +49,7 @@ afterAll(async () => {
 
 describe('unscoped import warns when the write actually lands in default (#4583 review fix)', () => {
   test('brain_default tier (not adopted) still warns because the destination is default', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-warn-dest-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-warn-dest-'));
     writeFileSync(join(dir, 'note.md'), '---\ntype: note\ntitle: n\n---\n# n\n\nbody\n');
 
     const errSpy = spyOn(console, 'error').mockImplementation(() => {});
@@ -97,11 +97,11 @@ describe('unscoped import advisory — escapes and the pure seed_default tier (#
     return rows.map((r) => r.source_id);
   }
 
-  test('GBRAIN_ALLOW_DEFAULT_WRITE=1 silences the advisory (the write still lands in default)', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-warn-allow-'));
+  test('TENX_ALLOW_DEFAULT_WRITE=1 silences the advisory (the write still lands in default)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-warn-allow-'));
     writeFileSync(join(dir, 'allowed.md'), '---\ntype: note\ntitle: allowed\n---\n# allowed\n\nbody\n');
     let errOut = '';
-    await withEnv({ GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: '1' }, async () => {
+    await withEnv({ TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: '1' }, async () => {
       errOut = await importCapturingStderr([dir, '--no-embed', '--json']);
     });
     expect(errOut).not.toMatch(WARN);
@@ -109,10 +109,10 @@ describe('unscoped import advisory — escapes and the pure seed_default tier (#
   });
 
   test('an explicit --source-id never warns and routes the write to that source', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-warn-explicit-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-warn-explicit-'));
     writeFileSync(join(dir, 'explicit.md'), '---\ntype: note\ntitle: explicit\n---\n# explicit\n\nbody\n');
     let errOut = '';
-    await withEnv({ GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined }, async () => {
       errOut = await importCapturingStderr([dir, '--no-embed', '--json', '--source-id', 'dept-x']);
     });
     expect(errOut).not.toMatch(WARN);
@@ -124,10 +124,10 @@ describe('unscoped import advisory — escapes and the pure seed_default tier (#
     // resolver falls all the way through to seed_default.
     await engine.executeRaw(`DELETE FROM config WHERE key = 'sources.default'`);
     try {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-warn-seed-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-warn-seed-'));
       writeFileSync(join(dir, 'seeded.md'), '---\ntype: note\ntitle: seeded\n---\n# seeded\n\nbody\n');
       let errOut = '';
-      await withEnv({ GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined }, async () => {
         errOut = await importCapturingStderr([dir, '--no-embed', '--json']);
       });
       expect(errOut).toMatch(WARN);

@@ -1,6 +1,6 @@
 /**
  * Engine graduation versus every other client of the brain: older released
- * binaries, a `gbrain serve` respawned mid-copy, a resident serve that must
+ * binaries, a `tenxbrain serve` respawned mid-copy, a resident serve that must
  * hand the source over, and stale CLI or MCP configurations after cutover.
  *
  * Protects: §3.3 and §6.4 of the plan plus §13 CEO/DX (tombstone, marker
@@ -23,14 +23,14 @@
  * (shared steps: test/helpers/graduation-clients-cases.ts).
  * Not covered elsewhere: these are the only multi-process client tests.
  * Older binaries are built once per tag (test/helpers/graduation-e2e.ts
- * `olderReleaseBinary`, cached under GBRAIN_OLDER_RELEASE_DIR).
+ * `olderReleaseBinary`, cached under TENX_OLDER_RELEASE_DIR).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  codeOf, custodyPaths, DATABASE_URL, digestChanges, fixOf, gbrain, graduationTest, olderReleaseBinary,
-  previousReleaseTags, release, startGbrain, stateDigest, waitForEvent, type GbrainResult,
+  codeOf, custodyPaths, DATABASE_URL, digestChanges, fixOf, tenxbrain, graduationTest, olderReleaseBinary,
+  previousReleaseTags, release, starttenxbrain, stateDigest, waitForEvent, type tenxbrainResult,
 } from '../helpers/graduation-e2e.ts';
 import { closeCases, fresh, staleHome } from '../helpers/graduation-clients-cases.ts';
 import { configuredEngine, expectGraduated, planAndRun, targetRowState, withTarget } from '../helpers/graduation-scenarios.ts';
@@ -47,8 +47,8 @@ afterAll(closeCases);
 
 /** The Tombstone contract written by hand (O_EXCL, 0600, fsync file + parent), for the pre-integration half. */
 
-async function olderRun(binary: string, home: string, argv: string[], stdin?: string): Promise<GbrainResult> {
-  return gbrain(argv, { home, binary, stdin, timeoutMs: 120_000 });
+async function olderRun(binary: string, home: string, argv: string[], stdin?: string): Promise<tenxbrainResult> {
+  return tenxbrain(argv, { home, binary, stdin, timeoutMs: 120_000 });
 }
 
 describe.skipIf(!DATABASE_URL)('graduation: older released binaries', () => {
@@ -57,7 +57,7 @@ describe.skipIf(!DATABASE_URL)('graduation: older released binaries', () => {
     expect(older.length).toBe(2);
     const c = await fresh('older-tombstone');
     const { argv, env } = await planAndRun(c);
-    expect((await gbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 })).code).toBe(0);
+    expect((await tenxbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 })).code).toBe(0);
     const home = staleHome(c);
     const tombstoneBytes = readFileSync(c.fx.dataDir);
     const retained = custodyPaths(c.fx.dataDir).graduated;
@@ -78,20 +78,20 @@ describe.skipIf(!DATABASE_URL)('graduation: older released binaries', () => {
   graduationTest('an older release in the rename-to-tombstone window: a stray brain is reported as split brain and the target stays withheld', async () => {
     const c = await fresh('older-window');
     const { argv, env } = await planAndRun(c);
-    const child = startGbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['moved_aside'] } });
+    const child = starttenxbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['moved_aside'] } });
     await waitForEvent(c.events, e => e.event === 'paused', child);
     child.kill('SIGKILL');
     await child.exited;
     const home = staleHome(c);
     const stray = await olderRun(older[0].binary, home, ['put', 'notes/stray', '--source', 'default'], 'stray brain write\n');
     const createdStray = custodyPaths(c.fx.dataDir).dataDirIsDirectory;
-    const resumed = await gbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 600_000 });
+    const resumed = await tenxbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 600_000 });
     if (createdStray) {
       expect(resumed.code).toBe(1);
       expect(codeOf(resumed.json)).toBe('graduation_split_brain');
       expect(fixOf(resumed.json)?.next).toBe('ask_user');
       expect(await targetRowState(c.target.url)).not.toBe('authoritative');
-      const status = await gbrain(['migrate', '--status', '--json'], { home: c.fx.home });
+      const status = await tenxbrain(['migrate', '--status', '--json'], { home: c.fx.home });
       const text = JSON.stringify(status.json);
       expect(text).toContain(c.fx.dataDir);
       expect(text).toContain('.graduated-');
@@ -105,7 +105,7 @@ describe.skipIf(!DATABASE_URL)('graduation: older released binaries', () => {
   graduationTest('an older release after the tombstone fails EEXIST; resume completes', async () => {
     const c = await fresh('older-after-tombstone');
     const { argv, env } = await planAndRun(c);
-    const child = startGbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['tombstoned'] } });
+    const child = starttenxbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['tombstoned'] } });
     await waitForEvent(c.events, e => e.event === 'paused', child);
     child.kill('SIGKILL');
     await child.exited;
@@ -114,7 +114,7 @@ describe.skipIf(!DATABASE_URL)('graduation: older released binaries', () => {
       expect(r.code).not.toBe(0);
       expect(statSync(c.fx.dataDir).isFile()).toBe(true);
     }
-    expect((await gbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 600_000 })).code).toBe(0);
+    expect((await tenxbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 600_000 })).code).toBe(0);
     await expectGraduated(c, 'after tombstone kill');
   }, 900_000);
 
@@ -122,17 +122,17 @@ describe.skipIf(!DATABASE_URL)('graduation: older released binaries', () => {
     graduationTest(`an older-release write to the source in the lock gap after ${boundary} reaches the target on resume`, async () => {
       const c = await fresh(`older-gap-${boundary}`);
       const { argv, env } = await planAndRun(c);
-      const child = startGbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: [boundary] } });
+      const child = starttenxbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: [boundary] } });
       await waitForEvent(c.events, e => e.event === 'paused', child);
       child.kill('SIGKILL');
       await child.exited;
-      const aware = await gbrain(['put', 'notes/lock-gap-aware', '--source', 'default', '--json'], { home: c.fx.home, stdin: 'a graduation-aware binary must not write here\n', timeoutMs: 120_000 });
+      const aware = await tenxbrain(['put', 'notes/lock-gap-aware', '--source', 'default', '--json'], { home: c.fx.home, stdin: 'a graduation-aware binary must not write here\n', timeoutMs: 120_000 });
       if (boundary === 'source_closed') {
         expect({ code: aware.code, error: codeOf(aware.json) }).toEqual({ code: 1, error: 'graduation_interrupted' });
       }
       const write = await olderRun(older[0].binary, c.fx.home, ['put', 'notes/lock-gap-write', '--source', 'default'], 'written by an older release in the lock gap\n');
       expect({ code: write.code, stderr: write.code === 0 ? '' : write.stderr.slice(-1500) }).toEqual({ code: 0, stderr: '' });
-      const resumed = await gbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 900_000 });
+      const resumed = await tenxbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 900_000 });
       expect({ code: resumed.code, stderr: resumed.code === 0 ? '' : resumed.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
       await withTarget(c.target.url, async t => {
         const [row] = await t.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM pages WHERE source_id='default' AND slug='notes/lock-gap-write'`);
@@ -145,7 +145,7 @@ describe.skipIf(!DATABASE_URL)('graduation: older released binaries', () => {
   graduationTest('an older release configured with the target URL cannot write while the target is fenced', async () => {
     const c = await fresh('older-vs-fence');
     const { argv, env } = await planAndRun(c, { extra: ['--batch-size', '2'] });
-    const child = startGbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['batch_copied@pages', 'verified'] } });
+    const child = starttenxbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['batch_copied@pages', 'verified'] } });
     for (const ordinal of [1, 2]) {
       const paused = await waitForEvent(c.events, e => e.event === 'paused' && e.ordinal === ordinal, child);
       const before = await stateDigest(join(c.fx.dir, 'nonexistent'), c.target.url);

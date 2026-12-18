@@ -5,7 +5,7 @@
  *   - default stays the dual-write (back-compat): DB row + file;
  *   - `dream.synthesize.summary_file_write=false` keeps the DB row and
  *     skips the file;
- *   - a gbrain.yml storage tier declaring the summary path `db_only`
+ *   - a tenxbrain.yml storage tier declaring the summary path `db_only`
  *     suppresses the file write too (the DB/file-plane split covers it).
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
@@ -33,7 +33,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-4506-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-4506-'));
 });
 
 const SLUG = 'dream-cycle-summaries/2026-08-22';
@@ -67,7 +67,7 @@ describe('#4506 — summary file-write opt-out', () => {
 
   test("'off' and '0' spellings suppress too", async () => {
     for (const v of ['off', '0']) {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-4506-v-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-4506-v-'));
       try {
         await engine.setConfig('dream.synthesize.summary_file_write', v);
         await writeSummaryPage(engine, dir, SLUG, '2026-08-22', [], [], 'default');
@@ -78,9 +78,9 @@ describe('#4506 — summary file-write opt-out', () => {
     }
   });
 
-  test('gbrain.yml db_only tier covering the summary path suppresses the file write', async () => {
+  test('tenxbrain.yml db_only tier covering the summary path suppresses the file write', async () => {
     writeFileSync(
-      join(brainDir, 'gbrain.yml'),
+      join(brainDir, 'tenxbrain.yml'),
       'storage:\n  db_only:\n    - dream-cycle-summaries\n',
       'utf8',
     );
@@ -89,9 +89,9 @@ describe('#4506 — summary file-write opt-out', () => {
     expect(existsSync(join(brainDir, `${SLUG}.md`))).toBe(false);
   });
 
-  test('gbrain.yml with an unrelated db_only tier keeps the dual-write', async () => {
+  test('tenxbrain.yml with an unrelated db_only tier keeps the dual-write', async () => {
     writeFileSync(
-      join(brainDir, 'gbrain.yml'),
+      join(brainDir, 'tenxbrain.yml'),
       'storage:\n  db_only:\n    - atoms\n',
       'utf8',
     );

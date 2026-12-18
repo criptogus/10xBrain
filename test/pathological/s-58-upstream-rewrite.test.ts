@@ -11,7 +11,7 @@
  * non-blocking source observation (never a sync-failure ledger row), names it
  * in the sync result and doctor sync_failures with its typed fix, and clears it
  * on the next pull that fast-forwards or is up to date. Nothing is classified
- * while a merge is in progress. gbrain sources reset-upstream refuses a moved
+ * while a merge is in progress. tenxbrain sources reset-upstream refuses a moved
  * HEAD or upstream, a dirty tree and never-pushed local commits (naming them),
  * and otherwise keeps the old HEAD under a backup ref, resets, verifies, and the
  * next sync catches up with the upstream.
@@ -86,9 +86,9 @@ function expectResetFix(r: ProbeRepo, upstream: UpstreamField): void {
   const head = r.head(), tip = gitIn(r.root, 'rev-parse', '@{upstream}');
   expect(upstream.fix.ask_user).toBe(true);
   expect(upstream.fix.consent).toEqual(['destructive']);
-  expect(upstream.fix.argv).toEqual(['gbrain', 'sources', 'reset-upstream', r.sourceId, '--expect-local', head, '--expect-upstream', tip]);
+  expect(upstream.fix.argv).toEqual(['tenxbrain', 'sources', 'reset-upstream', r.sourceId, '--expect-local', head, '--expect-upstream', tip]);
   expect(upstream.fix.argv!.join(' ')).not.toContain('commit-push');
-  expect(upstream.fix.then?.argv).toEqual(['gbrain', 'sync', '--source', r.sourceId]);
+  expect(upstream.fix.then?.argv).toEqual(['tenxbrain', 'sync', '--source', r.sourceId]);
 }
 
 async function stdoutOf(run: () => Promise<unknown>): Promise<string> {
@@ -132,10 +132,10 @@ for (const arm of pathologicalArms()) {
             const head = r.head(), tip = gitIn(r.root, 'rev-parse', '@{upstream}');
             const preview = await resetUpstream(engine, { sourceId: r.sourceId, expectLocal: head, expectUpstream: tip, dryRun: true });
             expect({ status: preview.status, head: r.head() }).toEqual({ status: 'would_reset', head });
-            expect(gitIn(r.root, 'for-each-ref', 'refs/gbrain/backup')).toBe('');
+            expect(gitIn(r.root, 'for-each-ref', 'refs/tenxbrain/backup')).toBe('');
             const done = await resetUpstream(engine, { sourceId: r.sourceId, expectLocal: head, expectUpstream: tip });
             expect({ status: done.status, from: done.from, to: done.to, head: r.head() }).toEqual({ status: 'reset', from: head, to: tip, head: tip });
-            expect(done.backup_ref).toMatch(/^refs\/gbrain\/backup\/\d{8}T\d{6}Z-[0-9a-f]{12}$/);
+            expect(done.backup_ref).toMatch(/^refs\/tenxbrain\/backup\/\d{8}T\d{6}Z-[0-9a-f]{12}$/);
             expect(gitIn(r.root, 'rev-parse', done.backup_ref!)).toBe(head);
             expect(done.dropped).toContain(head);
             expect(await doctor(r)).toBeNull();
@@ -196,7 +196,7 @@ for (const arm of pathologicalArms()) {
           expect({ local: await page(r, 'notes/local'), atHead: (await r.lastCommit()) === r.head() }).toEqual({ local: true, atHead: true });
           const upstream = await expectObserved(r, result, 'upstream_diverged');
           expect(upstream.fix.ask_user).toBeUndefined();
-          expect(upstream.fix.argv).toEqual(['gbrain', 'git', 'commit-push', '--pull', '--path', r.root]);
+          expect(upstream.fix.argv).toEqual(['tenxbrain', 'git', 'commit-push', '--pull', '--path', r.root]);
           expect(pullShared(r.root).status).toBe('advanced');
           const cleared = await r.sync({ pull: true });
           expect({ upstream: upstreamOf(cleared) ?? null, h1: await page(r, 'ok/healthy-1') }).toEqual({ upstream: null, h1: true });
@@ -264,8 +264,8 @@ for (const arm of pathologicalArms()) {
           const local = await refusal(() => reset());
           expect({ code: local.code, reason: local.reason }).toEqual({ code: 'reset_upstream_refused', reason: 'local_commits' });
           expect(local.message).toContain('unpushed alice-example note');
-          expect(local.message).toMatch(/refs\/gbrain\/backup\/\d{8}T\d{6}Z-/);
-          expect({ head: r.head(), backups: gitIn(r.root, 'for-each-ref', 'refs/gbrain/backup') }).toEqual({ head, backups: '' });
+          expect(local.message).toMatch(/refs\/tenxbrain\/backup\/\d{8}T\d{6}Z-/);
+          expect({ head: r.head(), backups: gitIn(r.root, 'for-each-ref', 'refs/tenxbrain/backup') }).toEqual({ head, backups: '' });
           expect(upstream.fix.argv).toContain(head);
 
           await expect(runResetUpstream(engine, [r.sourceId, '--expect-local', head, '--expect-upstream', tip, '--dry-run', '--json'])).rejects.toMatchObject({ code: 'reset_upstream_refused', reason: 'local_commits' });

@@ -1,5 +1,5 @@
 /**
- * #4517 — ~/.gbrain/upgrade-errors.jsonl is APPEND-ONLY, and doctor
+ * #4517 — ~/.tenxbrain/upgrade-errors.jsonl is APPEND-ONLY, and doctor
  * unconditionally warned from its LAST line on every run, forever — even
  * years after the failed upgrade was retried and completed. The check now
  * re-verifies: when the running binary is at/past the failed record's

@@ -28,7 +28,7 @@ const describeIfDB = skip ? describe.skip : describe;
 let engine: PostgresEngine;
 const repos: string[] = [];
 let tmpHome: string | undefined;
-const originalGbrainHome = process.env.GBRAIN_HOME;
+const originaltenxbrainHome = process.env.TENX_HOME;
 
 beforeAll(async () => {
   if (skip) return;
@@ -37,8 +37,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (skip) return;
-  if (originalGbrainHome !== undefined) process.env.GBRAIN_HOME = originalGbrainHome;
-  else delete process.env.GBRAIN_HOME;
+  if (originaltenxbrainHome !== undefined) process.env.TENX_HOME = originaltenxbrainHome;
+  else delete process.env.TENX_HOME;
   while (repos.length) {
     const d = repos.pop();
     if (d) rmSync(d, { recursive: true, force: true });
@@ -48,10 +48,10 @@ afterAll(async () => {
 
 beforeEach(async () => {
   if (skip) return;
-  // The failure ledger lives under the gbrain home — isolate it per test so
+  // The failure ledger lives under the tenxbrain home — isolate it per test so
   // a sentinel planted here never touches the operator's real ledger.
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-3583-pg-home-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-3583-pg-home-'));
+  process.env.TENX_HOME = tmpHome;
   await engine.executeRaw(`DELETE FROM pages WHERE source_id = 'default'`);
   // local_path must reset too: each test mkRepo()s a fresh directory, and the
   // v0.46.25.0 registered-directory guard refuses to advance last_commit for
@@ -69,7 +69,7 @@ function personMd(title: string, body: string): string {
 }
 
 function mkRepo(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-3583-pg-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-3583-pg-'));
   repos.push(dir);
   execSync('git init', { cwd: dir, stdio: 'pipe' });
   execSync('git config user.email "test@test.com"', { cwd: dir, stdio: 'pipe' });

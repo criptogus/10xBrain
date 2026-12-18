@@ -104,7 +104,7 @@ export const extractedFactsAdapter: GenerationAdapter<{ input: InputState }> = {
       return { ...stored, source: stored.source, row_num: ++rowNum, source_markdown_slug: slug,
         ...(valid_from ? { valid_from: new Date(valid_from) } : {}), ...(valid_until ? { valid_until: new Date(valid_until) } : {}) } as NewFact & { row_num: number; source_markdown_slug: string };
     });
-    if (rows.length) await tx.insertFacts(rows, { source_id: key.sourceId }); // gbrain-allow-direct-insert: extracted-facts generation activation, inside its maintenance transaction
+    if (rows.length) await tx.insertFacts(rows, { source_id: key.sourceId }); // tenxbrain-allow-direct-insert: extracted-facts generation activation, inside its maintenance transaction
   },
   async retireItems(tx, key, itemKeys) {
     if (!itemKeys.length) return;

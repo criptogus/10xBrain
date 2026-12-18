@@ -763,7 +763,7 @@ describe('Hermes #11431 archive reconciliation and expectedEmpty drift separatio
     const result = await runTranscriptsIngest(engine, { paths, sourceId: 'default', sinceIso: previous });
     expect(result.sessionsImported).toBe(1);
     expect(result.maxSessionTs).toBe(iso(start + 60));
-    await withEnv({ GBRAIN_HOME: extraDir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () =>
+    await withEnv({ TENX_HOME: extraDir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () =>
       runTranscripts(engine, ['ingest', ...paths, '--source', 'default', '--since', 'last', '--quiet']));
     expect({
       driftFiles: result.driftFiles,

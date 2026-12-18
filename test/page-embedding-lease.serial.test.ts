@@ -1,5 +1,5 @@
 /**
- * PR 4 E round 2 (gbrain-evals#180): the per-page embedding lease (src/core/page-embedding-lease.ts) under contention.
+ * PR 4 E round 2 (tenxbrain-evals#180): the per-page embedding lease (src/core/page-embedding-lease.ts) under contention.
  *
  * 1. Protects: a path that finds a page's lease held gives up at its deadline (or after one TTL) with a busy lease
  *    instead of waiting forever; a holder whose lease was taken over during its provider call installs nothing;
@@ -56,8 +56,8 @@ for (const kind of testBackends()) {
       `SELECT cc.chunk_text FROM content_chunks cc JOIN pages p ON p.id=cc.page_id
         WHERE p.source_id=$1 AND p.slug=$2 AND cc.embedding IS NULL AND ${chunkGenerationFilter('p', 'cc')} ORDER BY cc.chunk_index`, [sourceId, slug])).map(r => r.chunk_text);
     const leaseRows = async (pageId: number) => brain.engine.executeRaw<{ acquisition_token: string }>(
-      'SELECT acquisition_token FROM gbrain_cycle_locks WHERE id=$1', [pageEmbeddingLeaseId(pageId)]);
-    const steal = (pageId: number) => brain.engine.executeRaw('UPDATE gbrain_cycle_locks SET acquisition_token=$2::uuid WHERE id=$1', [pageEmbeddingLeaseId(pageId), randomUUID()]);
+      'SELECT acquisition_token FROM tenxbrain_cycle_locks WHERE id=$1', [pageEmbeddingLeaseId(pageId)]);
+    const steal = (pageId: number) => brain.engine.executeRaw('UPDATE tenxbrain_cycle_locks SET acquisition_token=$2::uuid WHERE id=$1', [pageEmbeddingLeaseId(pageId), randomUUID()]);
     const runEffect = async (effectId: string) => {
       // An earlier test's requeued effect (700-1300 ms jittered backoff) can be due again on a slow runner, and the
       // drain claims the oldest due effect first; only the effect under test may be due.
@@ -66,16 +66,16 @@ for (const kind of testBackends()) {
       await runPersistenceEffects(brain.engine, { engine: brain.engine.kind }, { hostId: localHostId(), limit: 1 });
       return (await brain.engine.executeRaw<{ state: string; error_code: string | null }>('SELECT state,error_code FROM persistence_effects WHERE id=$1', [effectId]))[0]!;
     };
-    const pending = () => withEnv({ GBRAIN_HOME: home }, () => pendingEmbedPage(brain.engine, CHUNKS));
+    const pending = () => withEnv({ TENX_HOME: home }, () => pendingEmbedPage(brain.engine, CHUNKS));
 
     beforeAll(async () => {
       brain = await openAppendBrain(kind);
       dims = (await resolveActiveEmbeddingColumnFromEngine(brain.engine)).dimensions;
-      home = mkdtempSync(join(tmpdir(), 'gbrain-embed-lease-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-embed-lease-'));
     }, 600_000);
     afterEach(async () => {
       // A stolen lease row carries a token no holder releases; it would outlive its test until the TTL.
-      await brain.engine.executeRaw("DELETE FROM gbrain_cycle_locks WHERE id LIKE 'embed-page:%'");
+      await brain.engine.executeRaw("DELETE FROM tenxbrain_cycle_locks WHERE id LIKE 'embed-page:%'");
       sent.length = 0;
       pageEmbeddingLeaseProbe.contended = undefined;
       pageEmbeddingLeaseProbe.waitBoundMs = undefined;
@@ -116,7 +116,7 @@ for (const kind of testBackends()) {
       pageEmbeddingLeaseProbe.waitBoundMs = 300;
       let contended = 0;
       pageEmbeddingLeaseProbe.contended = () => { contended++; };
-      const effect = await withEnv({ GBRAIN_HOME: home }, () => runEffect(effectId));
+      const effect = await withEnv({ TENX_HOME: home }, () => runEffect(effectId));
       expect(contended).toBeGreaterThan(0);
       expect(effect).toMatchObject({ state: 'queued', error_code: 'lock_busy' });
       expect(sent).toEqual([]);
@@ -134,7 +134,7 @@ for (const kind of testBackends()) {
     test('the embedding effect whose lease is taken over during the provider call installs nothing and retries', async () => {
       const { sourceId, effectId, pageId } = await pending();
       transport(async () => { await steal(pageId); });
-      const effect = await withEnv({ GBRAIN_HOME: home }, () => runEffect(effectId));
+      const effect = await withEnv({ TENX_HOME: home }, () => runEffect(effectId));
       expect(sent.length).toBe(CHUNKS.length);
       expect(effect).toMatchObject({ state: 'queued', error_code: 'lock_busy' });
       expect(await vectorless(sourceId)).toEqual(CHUNKS);
@@ -146,7 +146,7 @@ for (const kind of testBackends()) {
       await brain.engine.executeRaw("UPDATE persistence_effects SET next_attempt_at=now()-interval '1 minute' WHERE id=$1", [earlier.effectId]);
       const { sourceId, effectId, pageId } = await pending();
       transport(async () => { await steal(pageId); });
-      const effect = await withEnv({ GBRAIN_HOME: home }, () => runEffect(effectId));
+      const effect = await withEnv({ TENX_HOME: home }, () => runEffect(effectId));
       expect(sent.length).toBe(CHUNKS.length);
       expect(effect).toMatchObject({ state: 'queued', error_code: 'lock_busy' });
       expect(await vectorless(sourceId)).toEqual(CHUNKS);
@@ -174,9 +174,9 @@ for (const kind of testBackends()) {
     test('a release deletes the expired embed-page rows a dead holder left, so doctor stale_locks clears; other locks stay', async () => {
       const { sourceId } = await pending();
       const dead = 'embed-page:987654321';
-      const sync = `gbrain-sync:lease-test-${randomUUID()}`;
+      const sync = `tenxbrain-sync:lease-test-${randomUUID()}`;
       for (const id of [dead, sync]) {
-        await brain.engine.executeRaw(`INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
+        await brain.engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
           VALUES ($1, 999999, 'host-a', now() - interval '2 hours', now() - interval '1 hour', now() - interval '1 hour', $2::uuid)`, [id, randomUUID()]);
       }
       expect((await listStaleLocks(brain.engine)).map(l => l.id)).toContain(dead);
@@ -185,25 +185,25 @@ for (const kind of testBackends()) {
       const stale = (await listStaleLocks(brain.engine)).map(l => l.id);
       expect(stale.filter(id => id.startsWith('embed-page:'))).toEqual([]);
       expect(stale).toContain(sync);
-      await brain.engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [sync]);
+      await brain.engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [sync]);
       expect((await checkStaleLocks(brain.engine)).status).toBe('ok');
     }, 30_000);
 
     test('activation legacy locks and deactivation lease blockers leave page embedding leases out, live or expired; a writer lock still shows', async () => {
       const { pageId } = await pending();
       const expired = 'embed-page:987654322';
-      await brain.engine.executeRaw(`INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
+      await brain.engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
         VALUES ($1, 999999, 'host-a', now() - interval '2 hours', now() - interval '1 hour', now() - interval '1 hour', $2::uuid)`, [expired, randomUUID()]);
-      const writer = (await tryAcquireDbLock(brain.engine, `gbrain-sync:lease-test-${randomUUID()}`))!;
+      const writer = (await tryAcquireDbLock(brain.engine, `tenxbrain-sync:lease-test-${randomUUID()}`))!;
       try {
         await using _live = await acquirePageEmbeddingLease(brain.engine, pageId);
-        expect((await brain.engine.executeRaw<{ id: string }>("SELECT id FROM gbrain_cycle_locks WHERE id LIKE 'embed-page:%' ORDER BY id")).map(r => r.id))
+        expect((await brain.engine.executeRaw<{ id: string }>("SELECT id FROM tenxbrain_cycle_locks WHERE id LIKE 'embed-page:%' ORDER BY id")).map(r => r.id))
           .toEqual([pageEmbeddingLeaseId(pageId), expired].sort());
         expect((await inspectLegacyWriterLocks(brain.engine)).map(l => l.id)).toEqual([writer.id]);
         expect((await deactivationBlockers(brain.engine)).filter(b => b.kind === 'lease').map(b => b.id)).toEqual([writer.id]);
       } finally {
         await writer.release();
-        await brain.engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [expired]);
+        await brain.engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [expired]);
       }
     }, 30_000);
 
@@ -215,7 +215,7 @@ for (const kind of testBackends()) {
 
       const effectPage = await pending();
       __setEmbedTransportForTests((async () => { throw new Error('provider refused'); }) as never);
-      const effect = await withEnv({ GBRAIN_HOME: home }, () => runEffect(effectPage.effectId));
+      const effect = await withEnv({ TENX_HOME: home }, () => runEffect(effectPage.effectId));
       expect(effect.state).not.toBe('committed');
       expect(await leaseRows(effectPage.pageId)).toEqual([]);
 

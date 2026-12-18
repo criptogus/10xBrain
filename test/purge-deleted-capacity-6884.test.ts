@@ -1,5 +1,5 @@
 /**
- * #6884: the managed purge (`gbrain pages purge-deleted`, the cycle purge
+ * #6884: the managed purge (`tenxbrain pages purge-deleted`, the cycle purge
  * phase, the Minion job) submitted every expired tombstone whatever the
  * writer's outstanding-request room, so a large backlog became thousands of
  * `queue_capacity` failures, each recorded toward a park, while the admitted
@@ -36,7 +36,7 @@ let engine: PGLiteEngine;
 let dir: string;
 let key: string;
 
-const env = () => ({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+const env = () => ({ TENX_HOME: join(dir, 'home'), TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
   OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
 const ctx = (): OperationContext => ({ engine, sourceId: SOURCE, remote: false, dryRun: false, logger: { info() {}, warn() {}, error() {} },
   config: { engine: engine.kind, embedding_disabled: true } as never });

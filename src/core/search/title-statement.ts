@@ -90,7 +90,7 @@ export function buildSearchTitlesStatement(query: string, opts: SearchOpts | und
   // given name another way still matches every word. The OR fallback rebinds
   // only $1; a variant matches nothing there (the strict query found no page).
   const tsqueries = ['$1', ...titleNameVariants(query).map(v => `$${params.push(v)}`)]
-    .map(p => `websearch_to_tsquery('${ftsLang}', gbrain_fts_input(${p}))`);
+    .map(p => `websearch_to_tsquery('${ftsLang}', tenxbrain_fts_input(${p}))`);
   const tsq = tsqueries.length === 1 ? tsqueries[0] : `(${tsqueries.join(' || ')})`;
   const titleOnly = safeChunks || dialect.relaxed === true;
   const matchSql = titleOnly ? `ts_filter(p.search_vector, '{a}') @@ ${tsq}` : `p.search_vector @@ ${tsq}`;

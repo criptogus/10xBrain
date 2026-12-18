@@ -1,6 +1,6 @@
-# Test audit — LANE=source-grep (gbrain @ 2ede415, read-only)
+# Test audit — LANE=source-grep (10xbrain @ 2ede415, read-only)
 
-Method: openclaw `test-audit` skill (discovery mode), gbrain AGENTS.md / CLAUDE.md / docs/TESTING.md
+Method: openclaw `test-audit` skill (discovery mode), 10xbrain AGENTS.md / CLAUDE.md / docs/TESTING.md
 "Coverage responsibilities before consolidation". Every mutation probe below was a temporary edit to
 `src/**`, followed by `bun test <file>` on the grep test and its claimed owner, then `git checkout -- <file>`.
 The tree was verified clean afterwards (`git status --short` → empty). Raw probe log:
@@ -78,7 +78,7 @@ fails in verify.
   - P2a reintroduce the original bug (poll loop reads `job.state`): grep 3/1 fail; `test/remote-cli.test.ts` 6/**3 fail**.
   - P2b behavior-preserving `terminal.includes(String(job.status))`: grep **3/1 fail**; remote-cli **9/0**. The grep test is coupled to the implementation.
 - **Surviving owner:** `test/remote-cli.test.ts` › describe "remote ping poll loop". It returns `get_job {status:'completed'|'failed'}` through a fake MCP server and asserts the exit and JSON status. The describe "remote ping --timeout parsing (behavioral…)" also covers it. Unit lane. The typed-generic assertion is already enforced by `tsc` in verify.
-- **History:** header describes the `status` vs `state` regression in `gbrain remote ping`. Shallow boundary.
+- **History:** header describes the `status` vs `state` regression in `10xbrain remote ping`. Shallow boundary.
 - **Unlocks:** 53 LOC, 1 file. **Cost:** 160 ms. **Risk:** low.
 - **Action:** delete. Validate with `bun test test/remote-cli.test.ts`.
 
@@ -112,12 +112,12 @@ fails in verify.
 - **Unlocks:** ~20 LOC. **Risk:** low.
 
 ### C6. `test/embed-helper-migration.test.ts`: delete, after moving one default into a behavior test
-- **Tests (8):** refactor-history pins ("imports runSlidingPool", "pre-migration `let nextIdx…` shape is gone", "pre-migration Promise.all fan-out is gone", "failureLabel projector uses page.slug", "call sites pass `workers: CONCURRENCY`", "threads the cancellation signal", "calls runSlidingPool at least twice") plus "preserves GBRAIN_EMBED_CONCURRENCY default of 20".
+- **Tests (8):** refactor-history pins ("imports runSlidingPool", "pre-migration `let nextIdx…` shape is gone", "pre-migration Promise.all fan-out is gone", "failureLabel projector uses page.slug", "call sites pass `workers: CONCURRENCY`", "threads the cancellation signal", "calls runSlidingPool at least twice") plus "preserves TENX_EMBED_CONCURRENCY default of 20".
 - **Probes:**
   - P5a rename lambda param `page`→`p` (behavior-preserving): grep 7/**1 fail**; `test/embed.serial.test.ts` **52/0**.
   - P5b force embedAll serial (`workers: 1`): grep 7/1; embed.serial 51/**1 fail**.
   - P5c change embedAll's default concurrency from 20 to 4: grep **8/0** (its regex also matches the second `'20'` site at line 1796) and embed.serial **52/0**. **Neither catches it** (gap G2).
-- **Surviving owner:** `test/embed.serial.test.ts` › "runEmbed --all (parallel)" ("runs embedBatch calls concurrently across pages" measures max concurrent calls ≤ env; "respects GBRAIN_EMBED_CONCURRENCY=1 (serial)") plus the `--stale` abort tests (signal threading).
+- **Surviving owner:** `test/embed.serial.test.ts` › "runEmbed --all (parallel)" ("runs embedBatch calls concurrently across pages" measures max concurrent calls ≤ env; "respects TENX_EMBED_CONCURRENCY=1 (serial)") plus the `--stale` abort tests (signal threading).
 - **Action:** add one behavior test to embed.serial (env unset → max concurrency > 4, or ≤ 20), then delete the file. **Unlocks:** 110 LOC, 1 file. **Cost:** 275 ms. **Risk:** low once the default test lands.
 
 ### C7. `test/worker-lock-renewal-shape.test.ts` › "launchJob calls runLockRenewalTick": merge into the guard
@@ -135,7 +135,7 @@ fails in verify.
 | File › tests | Why | Evidence | Rewrite target |
 |---|---|---|---|
 | **G1** `connection-resilience` › "Supervisor still has the 3-strikes-then-reconnect path" | The only guard on `supervisor.ts` `consecutiveHealthFailures >= 3 → emit health_warn db_connection_degraded + engine.reconnect()`, and it's a literal grep | **P6b: branch unreachable → all supervisor tests pass** | Supervisor harness in `test/supervisor-configuration-blocked.test.ts` (it already sets `consecutiveHealthFailures`): 3 failing health checks → assert the event and the reconnect call |
-| **G2** `embed-helper-migration` › "preserves GBRAIN_EMBED_CONCURRENCY default of 20" | Default contract; the regex matches the wrong site | **P5c: default 20→4 undetected by grep and owner** | `embed.serial.test.ts`, env unset |
+| **G2** `embed-helper-migration` › "preserves TENX_EMBED_CONCURRENCY default of 20" | Default contract; the regex matches the wrong site | **P5c: default 20→4 undetected by grep and owner** | `embed.serial.test.ts`, env unset |
 | `schema-cli-contract.test.ts` (7) | "legacy v0.38 verbs are explicitly NOT in NEW_VERBS" compares two **test-local constants** (a tautology). "EXPERIMENTAL_VERBS set matches…" only checks that the words `init`/`fork`/… appear anywhere in schema.ts | **P7a: EXPERIMENTAL_VERBS emptied → 7/0 pass** (schema-cli.test.ts 15/0, also blind). Behavior coverage of verbs: suggest/diff/review-orphans/downgrade/usage have 0 behavior tests | Table-driven `runSchema([verb,'--json',…])` envelope test (`schema_version:1`, experimental tag) |
 | `extract-workers.test.ts` (10) | Import and "legacy loop gone" pins; no behavior test of `extract --workers` exists | Read: no test calls runExtractCore with workers | `runExtract(['links','--workers','0'])` fails loudly; N>1 runs the pool |
 | `thin-client-routing-audit.test.ts` (13) | Set-membership greps on cli.ts | `test/cli-dispatch-thin-client.test.ts` already spawns refusals for sync/embed/extract/migrate/apply-migrations/repair-jsonb/orphans/integrity/serve/config/jobs-work, but **not** pages/files/eval/code-*/dream/transcripts/storage/takes/sources | Extend that `refusedCommands` batch (one batched spawn) |

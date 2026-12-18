@@ -23,7 +23,7 @@ import postgres from '#postgres';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import type { InventoryEntry, TriggerBypass } from '../../src/core/persistence/engine-graduation.types.ts';
 import { localHostId } from '../../src/core/persistence/identity.ts';
 import { buildHistoryFixture, HISTORY_FIXTURE_TABLES, type HistoryFixture } from '../../scripts/persistence/history-fixture.ts';
@@ -36,8 +36,8 @@ import { requirePostgresTestDatabase } from '../helpers/test-backends.ts';
 
 const databaseUrl = requirePostgresTestDatabase();
 const PAGES = Number(process.env.GRADUATION_COPY_PAGES ?? 1000);
-const priorHome = process.env.GBRAIN_HOME;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-graduation-copy-e2e-'));
+const priorHome = process.env.TENX_HOME;
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-graduation-copy-e2e-'));
 const admin = postgres(databaseUrl, { max: 1, prepare: false, onnotice: () => {} });
 const databases: string[] = [];
 let source: PGLiteEngine;
@@ -46,7 +46,7 @@ let drained: readonly string[] = [];
 const timings: Record<string, number> = {};
 
 async function freshTarget(): Promise<PostgresEngine> {
-  const name = `gbrain_test_graduation_${randomUUID().replace(/-/g, '')}`;
+  const name = `tenxbrain_test_graduation_${randomUUID().replace(/-/g, '')}`;
   await admin.unsafe(`CREATE DATABASE ${name}`);
   databases.push(name);
   const url = new URL(databaseUrl); url.pathname = `/${name}`;
@@ -82,7 +82,7 @@ async function fkOrphans(engine: BrainEngine): Promise<string[]> {
 async function installTestFence(target: BrainEngine, runId: string): Promise<void> {
   await target.executeRaw(`CREATE OR REPLACE FUNCTION test_graduation_fence() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
-      IF current_setting('gbrain.graduation_run', true) IS DISTINCT FROM '${runId}' THEN
+      IF current_setting('tenxbrain.graduation_run', true) IS DISTINCT FROM '${runId}' THEN
         RAISE EXCEPTION 'graduation_in_progress';
       END IF;
       RETURN NULL;
@@ -90,9 +90,9 @@ async function installTestFence(target: BrainEngine, runId: string): Promise<voi
   const tables = await target.executeRaw<{ ident: string }>(`SELECT format('%I', c.relname) AS ident FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relkind = 'r'`);
   for (const t of tables) {
-    await target.executeRaw(`CREATE TRIGGER gbrain_graduation_fence BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${t.ident}
+    await target.executeRaw(`CREATE TRIGGER tenxbrain_graduation_fence BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${t.ident}
       FOR EACH STATEMENT EXECUTE FUNCTION test_graduation_fence()`);
-    await target.executeRaw(`ALTER TABLE ${t.ident} ENABLE ALWAYS TRIGGER gbrain_graduation_fence`);
+    await target.executeRaw(`ALTER TABLE ${t.ident} ENABLE ALWAYS TRIGGER tenxbrain_graduation_fence`);
   }
 }
 
@@ -137,7 +137,7 @@ async function assertEqualCopy(target: PostgresEngine, entries: readonly Invento
 }
 
 beforeAll(async () => {
-  process.env.GBRAIN_HOME = home;
+  process.env.TENX_HOME = home;
   source = new PGLiteEngine();
   await source.connect({});
   await source.initSchema();
@@ -145,7 +145,7 @@ beforeAll(async () => {
   fixture = await buildHistoryFixture(source, { pages: PAGES, seed: 7, sources: 3, worktrees: 2, root: join(home, 'checkouts') });
   timings.fixture_ms = Math.round(performance.now() - t);
   const d = performance.now();
-  const result = await drainForGraduation(source, { timeoutMs: 60_000, hostId: localHostId(), config: { engine: 'pglite', embedding_disabled: true } as GBrainConfig });
+  const result = await drainForGraduation(source, { timeoutMs: 60_000, hostId: localHostId(), config: { engine: 'pglite', embedding_disabled: true } as TenxBrainConfig });
   timings.drain_ms = Math.round(performance.now() - d);
   expect(result.blockers).toEqual([]);
   drained = result.drained;
@@ -158,7 +158,7 @@ afterAll(async () => {
   await source?.disconnect();
   for (const name of databases) await admin.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`).catch(() => {});
   await admin.end();
-  if (priorHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = priorHome;
+  if (priorHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = priorHome;
   rmSync(home, { recursive: true, force: true });
 }, 120_000);
 
@@ -193,7 +193,7 @@ describe(`graduation copy of a ${PAGES}-page history brain`, () => {
       await expect(target.executeRaw("UPDATE config SET value = value WHERE key = 'version'")).rejects.toThrow(/graduation_in_progress/);
       const entries = await graduateInto(target, 'disable_trigger', runId, 'disable_trigger');
       await assertEqualCopy(target, entries);
-      const fences = await target.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'gbrain_graduation_fence' AND tgenabled = 'A'`);
+      const fences = await target.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'tenxbrain_graduation_fence' AND tgenabled = 'A'`);
       expect(Number(fences[0]!.n)).toBeGreaterThan(90);
       await expect(target.executeRaw("DELETE FROM pages WHERE false")).rejects.toThrow(/graduation_in_progress/);
     } finally { await target.disconnect(); }

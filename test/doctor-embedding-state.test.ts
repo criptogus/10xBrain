@@ -95,9 +95,9 @@ describe('doctor embedding_state', () => {
     const c = await run('deep');
     expect(c.status).toBe('warn');
     expect(c.details.code).toBe('deleted_page_chunks_overdue');
-    expect(c.fix?.argv).toEqual(['gbrain', 'pages', 'purge-deleted', '--yes']);
-    expect(c.fix?.preview_argv).toEqual(['gbrain', 'pages', 'purge-deleted', '--dry-run', '--json']);
-    expect(c.fix?.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'embedding_state', '--json']);
+    expect(c.fix?.argv).toEqual(['tenxbrain', 'pages', 'purge-deleted', '--yes']);
+    expect(c.fix?.preview_argv).toEqual(['tenxbrain', 'pages', 'purge-deleted', '--dry-run', '--json']);
+    expect(c.fix?.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'embedding_state', '--json']);
   });
 
   test('#7825: chunks of a held derived retirement past the window are information, not a purge warning', async () => {
@@ -119,7 +119,7 @@ describe('doctor embedding_state', () => {
     const keyed = await run('standard');
     expect(keyed.status).toBe('warn');
     expect(keyed.details.code).toBe('chunkless_pages_healable');
-    expect(keyed.fix?.argv).toEqual(['gbrain', 'embed', '--stale', '--catch-up', '--yes']);
+    expect(keyed.fix?.argv).toEqual(['tenxbrain', 'embed', '--stale', '--catch-up', '--yes']);
     await engine.setConfig('embedding_disabled', 'true');
     const keyless = await run('standard');
     expect(keyless).toMatchObject({ status: 'ok', severity: 'info', readiness_state: 'disabled_by_choice' });
@@ -136,7 +136,7 @@ describe('doctor embedding_state', () => {
     const unknown = await run('ops');
     expect(unknown.status).toBe('warn');
     expect(unknown.details).toMatchObject({ health: 'unknown', exact: false, reason: 'no_covering_index', code: 'embedding_state_unknown', status: 'unknown' });
-    expect(unknown.fix?.argv).toEqual(['gbrain', 'doctor', '--only', 'embedding_state', '--json']);
+    expect(unknown.fix?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'embedding_state', '--json']);
     expect((await run('standard')).details).toMatchObject({ basis: 'exact', active_column: 'embedding_reg8' });
   });
 });

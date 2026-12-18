@@ -1,6 +1,6 @@
 /**
  * Group 5 facts members that read the stamped trust columns, served from the facts store
- * (rust/crates/gbrain-store/src/facts/trust_reads.rs): `listRestatedPrivateCopies`
+ * (rust/crates/tenxbrain-store/src/facts/trust_reads.rs): `listRestatedPrivateCopies`
  * (src/core/engine-sql/facts-trust.ts).
  */
 import type { BrainEngine } from '../../engine.ts';

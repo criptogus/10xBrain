@@ -19,7 +19,7 @@
  *   A4. Same-hash replacement accuracy: a retired managed-reextract atom superseded by a live generation
  *       at the same source_hash is marked replaced=true, restorable=false so atoms-restore never revives
  *       superseded atoms as duplicates.
- *   B1. Doctor atom_retirements_restorable parity with gbrain repair atoms-restore: doctor reports ALL
+ *   B1. Doctor atom_retirements_restorable parity with tenxbrain repair atoms-restore: doctor reports ALL
  *       restorable retirements (both legacy and ledger-covered) with the exact count and origin count
  *       atoms-restore previews, propagates StatementDeadlineError instead of swallowing it, and budget
  *       last-known replay marks exact=false with an explicit stale-count warning.
@@ -31,7 +31,7 @@ import { renameSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ChatOpts, ChatResult } from '../../src/core/ai/gateway.ts';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { runPhaseExtractAtoms } from '../../src/core/cycle/extract-atoms.ts';
 import { renderFactsTable, type ParsedFact } from '../../src/core/facts-fence.ts';
 import { renamePageOntoSlug } from '../../src/commands/sync/rename-collision.ts';
@@ -115,7 +115,7 @@ async function drain(engine: BrainEngine) {
   const pending = await engine.executeRaw<WriteRequest>(
     "SELECT * FROM persistence_requests WHERE source_id='default' AND state IN ('queued','running','recovering')",
   );
-  await waitForWrites(engine, pending, { engine: engine.kind } as GBrainConfig, 60_000);
+  await waitForWrites(engine, pending, { engine: engine.kind } as TenxBrainConfig, 60_000);
   await disposePersistenceConsumer(engine);
 }
 
@@ -253,7 +253,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
         // Record an UNRELATED source-wide ('*') withdrawal strictly newer than Gen 1's scan and edit the prose so canaryprose10922 is rephrased.
         await engine.executeRaw(
-          "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES('default','world','*',gbrain_fact_fingerprint($1), now() + interval '1 second')",
+          "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES('default','world','*',tenxbrain_fact_fingerprint($1), now() + interval '1 second')",
           ['Unrelated claim from a completely different page'],
         );
         const proseV2 = '---\ntype: note\ntitle: Acme example pricing\n---\n\n'
@@ -269,7 +269,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         // Now genuinely withdraw withdrawnClaim on NOTE; empty rescan MUST retire ONLY the withdrawn atom,
         // and stamp retired_by='extract-atoms' (NOT 'managed-reextract') so atoms-restore never revives it.
         await engine.executeRaw(
-          "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES('default','world',$1,gbrain_fact_fingerprint($2), now() + interval '2 seconds')",
+          "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES('default','world',$1,tenxbrain_fact_fingerprint($2), now() + interval '2 seconds')",
           [NOTE, withdrawnClaim],
         );
         expect((await extract(engine, [])).status).toBe('ok');
@@ -357,7 +357,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
         // Re-offer the EXACT SAME content_hash via a world withdrawal, and emit a different atom title.
         await engine.executeRaw(
-          "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES('default','world',$1,gbrain_fact_fingerprint($2))",
+          "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES('default','world',$1,tenxbrain_fact_fingerprint($2))",
           [NOTE, claim],
         );
         expect((await extract(engine, [{ title: 'New same hash title' }])).status).toBe('ok');
@@ -573,7 +573,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect(before[0]!.live).toBe(true);
 
         await engine.executeRaw(
-          "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES('default','world',$1,gbrain_fact_fingerprint($2))",
+          "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES('default','world',$1,tenxbrain_fact_fingerprint($2))",
           [NOTE, claim],
         );
         for (let edit = 1; edit <= 6; edit++) await putNote(ctx, body(`withdrawn-removed-edit-${edit}`));
@@ -609,11 +609,11 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
           await engine.executeRaw("UPDATE pages SET updated_at='2026-01-01T00:00:00Z'::timestamptz WHERE source_id='default' AND slug='atoms/cutoff-a'");
           await engine.executeRaw("UPDATE pages SET updated_at='2026-01-03T00:00:00Z'::timestamptz WHERE source_id='default' AND slug='atoms/cutoff-b'");
           await engine.executeRaw(
-            "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES('default','world',$1,gbrain_fact_fingerprint($2),'2026-01-02T00:00:00Z'::timestamptz)",
+            "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES('default','world',$1,tenxbrain_fact_fingerprint($2),'2026-01-02T00:00:00Z'::timestamptz)",
             [cutoffNote, claimB],
           );
           await engine.executeRaw(
-            "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES('default','world',$1,gbrain_fact_fingerprint($2),'2026-01-04T00:00:00Z'::timestamptz)",
+            "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES('default','world',$1,tenxbrain_fact_fingerprint($2),'2026-01-04T00:00:00Z'::timestamptz)",
             [cutoffNote, claimA],
           );
           const { withdrawnQuoteAtoms } = await import('../../src/core/cycle/extract-atoms-page-state.ts');
@@ -808,7 +808,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         const { writeFileSync, mkdtempSync, rmSync } = await import('node:fs');
         const { tmpdir } = await import('node:os');
         const { join } = await import('node:path');
-        const tDir = mkdtempSync(join(tmpdir(), 'gbrain-h6-transcript-'));
+        const tDir = mkdtempSync(join(tmpdir(), 'tenxbrain-h6-transcript-'));
         try {
         const tFile = join(tDir, '2026-12-02-standup.txt');
         const tContent1 = 'Speaker A: Always keep transcript replacement atoms bound to source_path v1.';

@@ -20,7 +20,7 @@ import {
 import { DerivedLinkEndpointChangedError, DerivedLinkRepairRequiredError, DerivedLinkSettingsChangedError } from '../../derived-links.ts';
 import { RetryAbortError } from '../../retry.ts';
 import { EmbeddingColumnNotRegisteredError } from '../../search/embedding-column.ts';
-import { GBrainError } from '../../types.ts';
+import { TenxBrainError } from '../../types.ts';
 import { ReadDeadlineError } from '../../read-deadline.ts';
 import { StatementDeadlineError } from '../../statement-deadline.ts';
 
@@ -62,7 +62,7 @@ const domainErrorClasses = (): Record<string, new (...args: never[]) => Error> =
   PageMissingError, PageRevisionConflictError, RevisionBackfillPendingError, PageProjectionConflictError,
   PageSnapshotAmbiguousError, PageSourceMissingError,
   DerivedLinkEndpointChangedError, DerivedLinkSettingsChangedError, DerivedLinkRepairRequiredError,
-  EmbeddingColumnNotRegisteredError, GBrainError, RetryAbortError,
+  EmbeddingColumnNotRegisteredError, TenxBrainError, RetryAbortError,
 });
 
 let errorClasses: Record<string, ErrorConstructor | (new (...args: never[]) => Error)> | undefined;

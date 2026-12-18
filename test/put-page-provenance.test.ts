@@ -35,9 +35,9 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { OperationError } from '../src/core/operations.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-provenance-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-provenance-'));
 const put = operations.find((o) => o.name === 'put_page')!;
-const putPageOp = { ...put, handler: (ctx: OperationContext, p: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home }, () => put.handler(ctx, p)) };
+const putPageOp = { ...put, handler: (ctx: OperationContext, p: Record<string, unknown>) => withEnv({ TENX_HOME: home }, () => put.handler(ctx, p)) };
 
 let engine: PGLiteEngine;
 
@@ -290,7 +290,7 @@ describe('put_page provenance — CV12 COALESCE-preserve UPDATE', () => {
 
   test('a remote timeline entry, tag or link keeps the page provenance and ignores supplied stamps (#8667)', async () => {
     const run = (name: string, ctx: OperationContext, p: Record<string, unknown>) =>
-      withEnv({ GBRAIN_HOME: home }, () => operations.find((o) => o.name === name)!.handler(ctx, p));
+      withEnv({ TENX_HOME: home }, () => operations.find((o) => o.name === name)!.handler(ctx, p));
     const slug = 'wiki/p3a-local-then-remote-meta';
     await putPageOp.handler(makeCtx({ remote: false }), {
       slug, content: '---\ntype: note\ntitle: V1\n---\n\nbody', source_kind: 'capture-cli', source_uri: 'file:///tmp/v1.md', ingested_via: 'put_page',

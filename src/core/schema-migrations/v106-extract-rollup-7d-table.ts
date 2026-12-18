@@ -4,7 +4,7 @@ export const v106: Migration = {
   version: 106,
   name: 'extract_rollup_7d_table',
   // v0.41.23 — Per-day rollup of extract events for fast doctor reads.
-  // Audit JSONL at ~/.gbrain/audit/extract-rounds-YYYY-Www.jsonl remains
+  // Audit JSONL at ~/.tenxbrain/audit/extract-rounds-YYYY-Www.jsonl remains
   // the SOURCE OF TRUTH (forensic, append-only, crash-safe). This DB
   // table is a best-effort cache for doctor's <100ms read budget on
   // heavy brains (per F-OUT-19 dual-write posture, JSONL primary).

@@ -49,9 +49,9 @@ function fixture() {
 }
 
 async function managed<T>(work: (home: string) => Promise<T>): Promise<T> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-atom-retry-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-atom-retry-'));
   try {
-    return await withEnv({ GBRAIN_HOME: home }, () => work(home));
+    return await withEnv({ TENX_HOME: home }, () => work(home));
   } finally {
     __setChatTransportForTests(null);
     await stopPersistenceConsumer(engine);
@@ -133,7 +133,7 @@ test('three malformed replies settle the page held_failed: out of the backlog, n
     expect(doctor.message).toContain('held_failed');
     expect(doctor.details?.items).toEqual([expect.objectContaining({ source_id: 'default', kind: 'page', locator: page.slug,
       request_id: (await checkpoints())[0].request_id, attempts: MAX_DETERMINISTIC_FAILURES })]);
-    expect(doctor.fix).toMatchObject({ consent: ['paid'], argv: ['gbrain', 'jobs', 'submit', 'extract-atoms-drain', '--params',
+    expect(doctor.fix).toMatchObject({ consent: ['paid'], argv: ['tenxbrain', 'jobs', 'submit', 'extract-atoms-drain', '--params',
       JSON.stringify({ sourceId: 'default', retryRequestId: (await checkpoints())[0].request_id })] });
 
     // A content change is a new identity: discovery offers it and the count starts over.
@@ -202,7 +202,7 @@ for (const stop of ['caller', 'deadline'] as const) test(`explicit retry ${stop}
     expect(signals[0].aborted).toBe(true);
     expect(await checkpoints()).toEqual([before]);
     expect(await atomCount()).toBe(0);
-    expect(await engine.executeRaw("SELECT id FROM gbrain_cycle_locks WHERE id='gbrain-cycle:default'")).toEqual([]);
+    expect(await engine.executeRaw("SELECT id FROM tenxbrain_cycle_locks WHERE id='tenxbrain-cycle:default'")).toEqual([]);
   });
 }, 60_000);
 

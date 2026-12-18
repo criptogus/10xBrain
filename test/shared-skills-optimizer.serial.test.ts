@@ -40,9 +40,9 @@ interface Fixture {
   mode: (value: 'normal' | 'provider_error' | 'budget_error' | 'invalid') => void;
 }
 async function fixture(run: (f: Fixture) => Promise<void>) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-shared-optimizer-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-optimizer-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine(), engine = isolated.engine;
       let calls = 0, sourceReads = 0, mode = 'normal';
       let hook: (() => Promise<void>) | undefined;
@@ -91,7 +91,7 @@ async function fixture(run: (f: Fixture) => Promise<void>) {
           return reply(request, request.system?.includes('IMPROVED') ? 'PASS' : 'FAIL');
         });
         _resetAuditWriterForTests();
-        await run({ local, remote, opts, root, home: join(dir, 'home', '.gbrain'), calls: () => calls, tools,
+        await run({ local, remote, opts, root, home: join(dir, 'home', '.tenxbrain'), calls: () => calls, tools,
           sourceReads: () => sourceReads, candidateHook: fn => { hook = fn; }, mode: value => { mode = value; } });
       } finally { __setChatTransportForTests(null); await disposePersistenceConsumer(engine); await isolated.close(); }
     });

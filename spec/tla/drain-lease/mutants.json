@@ -18,7 +18,7 @@
           {
             "file": "src/core/persistence/sync-lease.ts",
             "before": "fenceLockRow(tx, lease.lockId, lease.token)",
-            "after": "tx.executeRaw('SELECT 1 FROM gbrain_cycle_locks WHERE id=$1 AND $2::uuid IS NOT NULL AND ttl_expires_at > now() FOR KEY SHARE', [lease.lockId, lease.token])"
+            "after": "tx.executeRaw('SELECT 1 FROM tenxbrain_cycle_locks WHERE id=$1 AND $2::uuid IS NOT NULL AND ttl_expires_at > now() FOR KEY SHARE', [lease.lockId, lease.token])"
           }
         ],
         "tests": [
@@ -44,7 +44,7 @@
           {
             "file": "src/core/persistence/sync-pass-fold.ts",
             "before": "fenceLockRow(tx, syncLockId(row.source_id), stamp.leaseToken)",
-            "after": "tx.executeRaw('SELECT 1 FROM gbrain_cycle_locks WHERE id=$1 AND $2::uuid IS NOT NULL AND ttl_expires_at > now() FOR KEY SHARE', [syncLockId(row.source_id), stamp.leaseToken])"
+            "after": "tx.executeRaw('SELECT 1 FROM tenxbrain_cycle_locks WHERE id=$1 AND $2::uuid IS NOT NULL AND ttl_expires_at > now() FOR KEY SHARE', [syncLockId(row.source_id), stamp.leaseToken])"
           }
         ],
         "tests": [
@@ -76,7 +76,7 @@
           {
             "file": "src/core/persistence/sync-prepare.ts",
             "before": "fenceLockRow(tx, syncLockId(row.source_id), stamp.leaseToken)",
-            "after": "tx.executeRaw('SELECT 1 FROM gbrain_cycle_locks WHERE id=$1 AND $2::uuid IS NOT NULL AND ttl_expires_at > now() FOR KEY SHARE', [syncLockId(row.source_id), stamp.leaseToken])"
+            "after": "tx.executeRaw('SELECT 1 FROM tenxbrain_cycle_locks WHERE id=$1 AND $2::uuid IS NOT NULL AND ttl_expires_at > now() FOR KEY SHARE', [syncLockId(row.source_id), stamp.leaseToken])"
           }
         ],
         "tests": [
@@ -109,7 +109,7 @@
           {
             "file": "src/core/persistence/sync-pass-fold.ts",
             "before": "fenceLockRow(tx, syncLockId(row.source_id), stamp.leaseToken)",
-            "after": "tx.executeRaw('SELECT 1 FROM gbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at > now()', [syncLockId(row.source_id), stamp.leaseToken])"
+            "after": "tx.executeRaw('SELECT 1 FROM tenxbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at > now()', [syncLockId(row.source_id), stamp.leaseToken])"
           }
         ],
         "tests": [
@@ -137,7 +137,7 @@
           {
             "file": "src/core/persistence/sync-prepare.ts",
             "before": "fenceLockRow(tx, syncLockId(row.source_id), stamp.leaseToken)",
-            "after": "tx.executeRaw('SELECT 1 FROM gbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at > now()', [syncLockId(row.source_id), stamp.leaseToken])"
+            "after": "tx.executeRaw('SELECT 1 FROM tenxbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at > now()', [syncLockId(row.source_id), stamp.leaseToken])"
           }
         ],
         "tests": [
@@ -164,7 +164,7 @@
           {
             "file": "src/core/persistence/sync-lease.ts",
             "before": "fenceLockRow(tx, lease.lockId, lease.token)",
-            "after": "tx.executeRaw('SELECT 1 FROM gbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at > now()', [lease.lockId, lease.token])"
+            "after": "tx.executeRaw('SELECT 1 FROM tenxbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at > now()', [lease.lockId, lease.token])"
           }
         ],
         "tests": [
@@ -248,7 +248,7 @@
         "edits": [
           {
             "file": "src/core/engine-sql/cycle-locks.ts",
-            "before": "         WHERE gbrain_cycle_locks.ttl_expires_at < NOW()\n           AND (gbrain_cycle_locks.last_refreshed_at IS NULL\n                OR gbrain_cycle_locks.last_refreshed_at < NOW() - $5 * INTERVAL '1 second')",
+            "before": "         WHERE tenxbrain_cycle_locks.ttl_expires_at < NOW()\n           AND (tenxbrain_cycle_locks.last_refreshed_at IS NULL\n                OR tenxbrain_cycle_locks.last_refreshed_at < NOW() - $5 * INTERVAL '1 second')",
             "after": "         WHERE $5::int IS NOT NULL"
           }
         ],
@@ -279,8 +279,8 @@
         "edits": [
           {
             "file": "src/core/engine-sql/cycle-locks.ts",
-            "before": "const RELEASE_SQL = `DELETE FROM gbrain_cycle_locks WHERE id = $1 AND holder_pid = $2 AND acquisition_token = $3::uuid`;",
-            "after": "const RELEASE_SQL = `DELETE FROM gbrain_cycle_locks WHERE id = $1 AND holder_pid = $2 AND $3::uuid IS NOT NULL`;"
+            "before": "const RELEASE_SQL = `DELETE FROM tenxbrain_cycle_locks WHERE id = $1 AND holder_pid = $2 AND acquisition_token = $3::uuid`;",
+            "after": "const RELEASE_SQL = `DELETE FROM tenxbrain_cycle_locks WHERE id = $1 AND holder_pid = $2 AND $3::uuid IS NOT NULL`;"
           }
         ],
         "tests": [

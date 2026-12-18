@@ -87,10 +87,10 @@ const NON_BODY_STATUS_VALUES = new Set([
 
 const PAGE_BODY_STRING_KEYS = ['compiled_truth', 'raw_markdown', 'content', 'timeline'] as const;
 const CATALOG_WRAPPER_KEYS = ['pages', 'matches', 'results', 'resolved', 'slugs', 'links', 'backlinks', 'items'] as const;
-// 4-column `gbrain list` (slug, type, date|?, title) and 5-column `gbrain find` (slug, source_id, type, date|?|empty, title).
+// 4-column `tenxbrain list` (slug, type, date|?, title) and 5-column `tenxbrain find` (slug, source_id, type, date|?|empty, title).
 const TSV_LIST_LINE = /^\S+\t[^\t]*\t(?:\d{4}-\d{2}-\d{2}|\?)\t/;
 const TSV_FIND_LINE = /^\S+\t[^\t]+\t[^\t]*\t(?:\d{4}-\d{2}-\d{2}|\?|)\t/;
-const NOTICE_TRAILER_PREFIX = '[gbrain ';
+const NOTICE_TRAILER_PREFIX = '[tenxbrain ';
 const MAX_TRAILER_JSON_CUT_ATTEMPTS = 8;
 const SLUG_LINE_ANCHOR_RE = /#line=[1-9]\d*(?:-[1-9]\d*)?$/;
 const SHELL_PARTIAL_GET_FLAG_RE = /(?:^|\s)--(?:grep|section|lines|bytes|around[-_]chunk[-_]id|cursor|outline[-_]from)(?:=|\s|$)/i;
@@ -98,8 +98,8 @@ const SHELL_PARTIAL_GET_BODY_RE = /(?:^|\s)--body(?:=|\s+)['"]?(?:none|outline|w
 const SHELL_KNOWN_AS_OF_FLAG_RE = /(?:^|\s)--known[-_]as[-_]of(?:=|\s|$)/i;
 const SHELL_LINE_ANCHOR_CAPTURE_RE = /(#line=[1-9]\d*(?:-[1-9]\d*)?)(?:['"\s]|$)/;
 const SHELL_GLOBAL_VALUE_FLAGS = new Set(['--brain', '--source', '--timeout', '--config', '--home', '--cwd']);
-const CLI_PARTIAL_HEADER_RE = /^\[gbrain\] (?:partial page[:( ]|grep |section )/;
-const CLI_STATUS_HEADER_PREFIX = '[gbrain] ';
+const CLI_PARTIAL_HEADER_RE = /^\[tenxbrain\] (?:partial page[:( ]|grep |section )/;
+const CLI_STATUS_HEADER_PREFIX = '[tenxbrain] ';
 const CLI_GREP_BLOCK_RE = /^-- lines \d+-\d+ \(match at \d+/;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -147,10 +147,10 @@ function normalizeToolName(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim().toLowerCase();
   if (!trimmed) return null;
-  // Strip MCP / namespace prefixes (e.g. mcp__gbrain__list_pages, gbrain:list_pages, gbrain.list_pages).
+  // Strip MCP / namespace prefixes (e.g. mcp__tenxbrain__list_pages, tenxbrain:list_pages, tenxbrain.list_pages).
   const segment = trimmed.split(/(?:__|[:./])/).filter(Boolean).pop() ?? trimmed;
   const normalized = segment.replace(/-/g, '_');
-  return normalized.startsWith('gbrain_') ? normalized.slice('gbrain_'.length) : normalized;
+  return normalized.startsWith('tenxbrain_') ? normalized.slice('tenxbrain_'.length) : normalized;
 }
 
 function isToolResultBlock(block: Record<string, unknown>): boolean {
@@ -168,7 +168,7 @@ function isNoticeContinuationLine(line: string): boolean {
   );
 }
 
-function stripGbrainNoticeTrailer(text: string): string {
+function striptenxbrainNoticeTrailer(text: string): string {
   let trimmed = text.trim();
   if (!trimmed) return '';
   while (trimmed.startsWith(NOTICE_TRAILER_PREFIX)) {
@@ -193,10 +193,10 @@ function stripGbrainNoticeTrailer(text: string): string {
 }
 
 function extractToolResultPayloadText(content: unknown): string {
-  if (typeof content === 'string') return stripGbrainNoticeTrailer(content);
+  if (typeof content === 'string') return striptenxbrainNoticeTrailer(content);
   if (Array.isArray(content)) {
     return content
-      .map((b) => (isRecord(b) && typeof b.text === 'string' ? stripGbrainNoticeTrailer(b.text) : ''))
+      .map((b) => (isRecord(b) && typeof b.text === 'string' ? striptenxbrainNoticeTrailer(b.text) : ''))
       .filter(Boolean)
       .join('\n');
   }
@@ -211,19 +211,19 @@ function extractToolResultBlockText(block: Record<string, unknown>): string {
 }
 
 function extractToolResultBlockPayloadText(block: Record<string, unknown>): string {
-  if (typeof block.content === 'string') return stripGbrainNoticeTrailer(block.content);
+  if (typeof block.content === 'string') return striptenxbrainNoticeTrailer(block.content);
   if (Array.isArray(block.content)) return extractToolResultPayloadText(block.content);
-  if (typeof block.text === 'string') return stripGbrainNoticeTrailer(block.text);
+  if (typeof block.text === 'string') return striptenxbrainNoticeTrailer(block.text);
   return '';
 }
 
-function parseJsonIgnoringGbrainTrailer(core: string): { ok: true; value: unknown } | { ok: false } {
+function parseJsonIgnoringtenxbrainTrailer(core: string): { ok: true; value: unknown } | { ok: false } {
   if (!core.startsWith('[') && !core.startsWith('{')) return { ok: false };
   try {
     return { ok: true, value: JSON.parse(core) };
-  } catch { // silent-read-ok: non-JSON or space-joined [gbrain ...] trailer falls through
-    // Hosts that join MCP text blocks with a space produce `[{...}] [gbrain notice ...]`.
-    // Try cutting before a trailing `[gbrain ` immediately after a closing JSON delimiter.
+  } catch { // silent-read-ok: non-JSON or space-joined [tenxbrain ...] trailer falls through
+    // Hosts that join MCP text blocks with a space produce `[{...}] [tenxbrain notice ...]`.
+    // Try cutting before a trailing `[tenxbrain ` immediately after a closing JSON delimiter.
   }
   const cutPoints: number[] = [];
   let pos = 0;
@@ -239,7 +239,7 @@ function parseJsonIgnoringGbrainTrailer(core: string): { ok: true; value: unknow
   for (let i = cutPoints.length - 1; i >= start; i--) {
     try {
       return { ok: true, value: JSON.parse(core.slice(0, cutPoints[i])) };
-    } catch { // silent-read-ok: candidate `[gbrain ` appeared inside a JSON string; try earlier cut
+    } catch { // silent-read-ok: candidate `[tenxbrain ` appeared inside a JSON string; try earlier cut
     }
   }
   return { ok: false };
@@ -258,12 +258,12 @@ function stripLeadingCliStatusHeaders(core: string): string {
 }
 
 function parseToolPayload(text: string): ParsedToolPayload {
-  const rawCore = stripGbrainNoticeTrailer(text);
+  const rawCore = striptenxbrainNoticeTrailer(text);
   if (!rawCore) return { core: '', jsonObj: null, jsonParsed: null };
   const core = stripLeadingCliStatusHeaders(rawCore);
   if (!core) return { core: rawCore, jsonObj: null, jsonParsed: null };
   if (core.startsWith('{') || core.startsWith('[')) {
-    const jsonParsed = parseJsonIgnoringGbrainTrailer(core);
+    const jsonParsed = parseJsonIgnoringtenxbrainTrailer(core);
     const jsonObj = jsonParsed.ok && isRecord(jsonParsed.value) ? jsonParsed.value : null;
     return { core, jsonObj, jsonParsed };
   }
@@ -310,7 +310,7 @@ function getShellCommand(rawArgs: unknown): string | null {
   return null;
 }
 
-interface ShellGbrainGetMatch {
+interface ShelltenxbrainGetMatch {
   segment: string;
   stage: string;
   hasPipe: boolean;
@@ -323,8 +323,8 @@ function stripShellQuotes(token: string): string {
   return token;
 }
 
-function findShellGbrainGetSegments(cmd: string): ShellGbrainGetMatch[] {
-  const matches: ShellGbrainGetMatch[] = [];
+function findShelltenxbrainGetSegments(cmd: string): ShelltenxbrainGetMatch[] {
+  const matches: ShelltenxbrainGetMatch[] = [];
   const segments = cmd.split(/&&|\|\||[;\n]/);
   for (const rawSeg of segments) {
     const segment = rawSeg.trim();
@@ -337,7 +337,7 @@ function findShellGbrainGetSegments(cmd: string): ShellGbrainGetMatch[] {
     while (idx < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[idx]!)) idx++;
     if (idx >= tokens.length) continue;
     const bin = stripShellQuotes(tokens[idx]!).toLowerCase();
-    if (bin !== 'gbrain' && !bin.endsWith('/gbrain')) continue;
+    if (bin !== 'tenxbrain' && !bin.endsWith('/tenxbrain')) continue;
     idx++;
     while (idx < tokens.length) {
       const tok = tokens[idx]!;
@@ -360,7 +360,7 @@ function findShellGbrainGetSegments(cmd: string): ShellGbrainGetMatch[] {
   return matches;
 }
 
-function isExplicitPartialShellGet(match: ShellGbrainGetMatch): boolean {
+function isExplicitPartialShellGet(match: ShelltenxbrainGetMatch): boolean {
   if (match.hasPipe) return true;
   if (SHELL_PARTIAL_GET_BODY_RE.test(match.stage)) return true;
   // Historical reads (`--known-as-of`) set aside current-page selectors and return the full recorded page.
@@ -368,7 +368,7 @@ function isExplicitPartialShellGet(match: ShellGbrainGetMatch): boolean {
   return SHELL_PARTIAL_GET_FLAG_RE.test(match.stage);
 }
 
-function getShellLineAnchorSuffix(match: ShellGbrainGetMatch): string | null {
+function getShellLineAnchorSuffix(match: ShelltenxbrainGetMatch): string | null {
   if (SHELL_KNOWN_AS_OF_FLAG_RE.test(match.stage)) return null;
   const m = SHELL_LINE_ANCHOR_CAPTURE_RE.exec(match.stage);
   return m?.[1] ?? null;
@@ -412,7 +412,7 @@ function isExplicitPartialPageCall(normToolName: string | null, rawArgs: unknown
   }
   if (!normToolName || SHELL_TOOL_NAMES.has(normToolName)) {
     const cmd = getShellCommand(rawArgs);
-    const matches = cmd ? findShellGbrainGetSegments(cmd) : [];
+    const matches = cmd ? findShelltenxbrainGetSegments(cmd) : [];
     if (matches.some(isExplicitPartialShellGet)) return true;
   }
   return false;
@@ -529,8 +529,8 @@ function isPartialPayloadParsed(parsed: ParsedToolPayload): boolean {
 /**
  * Detect partial, filtered, sliced, or truncated page-read payloads (JSON
  * `get_page` grep/section/window/outline/none responses, truncated `fetch`
- * windows, and CLI `gbrain get` partial stderr/slice outputs), stripping
- * `[gbrain ...]` notice trailers in linear time.
+ * windows, and CLI `tenxbrain get` partial stderr/slice outputs), stripping
+ * `[tenxbrain ...]` notice trailers in linear time.
  */
 export function isPartialPagePayload(text: string): boolean {
   return isPartialPayloadParsed(parseToolPayload(text));
@@ -588,7 +588,7 @@ function isCatalogPayloadParsed(parsed: ParsedToolPayload): boolean {
 /**
  * Fallback shape check for unnamed / shell-wrapped tool results: returns true
  * when a tool output is a catalog listing (JSON array/wrapper of slug metadata
- * without page bodies, or TSV `gbrain list` output).
+ * without page bodies, or TSV `tenxbrain list` output).
  */
 export function isCatalogToolPayload(text: string): boolean {
   return isCatalogPayloadParsed(parseToolPayload(text));
@@ -616,7 +616,7 @@ function isOpenedPageParsed(parsed: ParsedToolPayload): boolean {
     return parsed.jsonObj !== null && !isPartialPageRecord(parsed.jsonObj) && hasPageBodyField(parsed.jsonObj);
   }
   if (isPartialCliPageText(parsed.core)) return false;
-  // Plain markdown page body opened via shell (e.g. `gbrain get <slug>`) starts with YAML frontmatter.
+  // Plain markdown page body opened via shell (e.g. `tenxbrain get <slug>`) starts with YAML frontmatter.
   return /^---\r?\n[\s\S]+?\r?\n---(?:\r?\n|$)/.test(parsed.core);
 }
 
@@ -644,7 +644,7 @@ function shouldIncludeToolResult(
     if (isExplicitPartialPageCall(norm, rawToolArgs)) return false;
     const parsed = parseToolPayload(getPayloadText());
     const cmd = getShellCommand(rawToolArgs);
-    const shellGets = cmd ? findShellGbrainGetSegments(cmd) : [];
+    const shellGets = cmd ? findShelltenxbrainGetSegments(cmd) : [];
     if (shellGets.length > 0) {
       const anchors = shellGets.map(getShellLineAnchorSuffix).filter((a): a is string => a !== null);
       if (anchors.length > 0) {
@@ -690,7 +690,7 @@ function shouldIncludeToolResultBlock(
     if (isExplicitPartialPageCall(norm, rawToolArgs)) return false;
     const parsed = parseToolPayload(getPayloadText());
     const cmd = getShellCommand(rawToolArgs);
-    const shellGets = cmd ? findShellGbrainGetSegments(cmd) : [];
+    const shellGets = cmd ? findShelltenxbrainGetSegments(cmd) : [];
     if (shellGets.length > 0) {
       const anchors = shellGets.map(getShellLineAnchorSuffix).filter((a): a is string => a !== null);
       if (anchors.length > 0) {

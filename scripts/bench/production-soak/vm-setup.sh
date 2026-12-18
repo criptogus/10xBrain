@@ -13,7 +13,7 @@ BUN_VERSION="${BUN_VERSION:-1.4.4}"
 t0=$(date +%s)
 step() { echo "[soak-setup +$(( $(date +%s) - t0 ))s] $*"; }
 
-echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/99-gbrain-soak >/dev/null
+echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/99-tenxbrain-soak >/dev/null
 sudo rm -f /var/lib/man-db/auto-update
 apt_get() { sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get -qq -o Acquire::Languages=none "$@" >/dev/null; }
 

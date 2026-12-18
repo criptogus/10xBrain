@@ -3,7 +3,7 @@
  * /admin/handoff cookie CSRF & revocation, B6a-B8b cross-run isolation,
  * and HMAC-chained verifyLevel1Participation on Postgres 16.
  *
- * Run: DATABASE_URL=... GBRAIN_TEST_ALLOW_DATABASE_URL=1 \
+ * Run: DATABASE_URL=... TENX_TEST_ALLOW_DATABASE_URL=1 \
  *        bun test test/e2e/mcp-relay-level1-handoff-postgres.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -48,7 +48,7 @@ describeE2E('M1B PR 2/2 Level 1 Asks/Handoff lifecycle & B6a-B8b on real Postgre
 
   beforeAll(async () => {
     engine = await setupDB();
-    tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-relay-pr2-pg16-'));
+    tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-pr2-pg16-'));
     auditDbPath = join(tmpDir, 'audit.sqlite');
     auditSink = createRelayAuditSink({
       writer: createSqliteAuditWriter(auditDbPath),
@@ -121,7 +121,7 @@ describeE2E('M1B PR 2/2 Level 1 Asks/Handoff lifecycle & B6a-B8b on real Postgre
   });
 
   test('runs 5-worker two-source QA, post-handoff participation, B6a-B8b isolation, CSRF, and revocation on Postgres 16', async () => {
-    await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+    await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
       const ns = generateOpaqueId128();
       const runId = 'run-pg16-pr2-001';
       const adminHeaders = { Authorization: `Bearer ${relayAdminToken}`, 'Content-Type': 'application/json' };
@@ -133,7 +133,7 @@ describeE2E('M1B PR 2/2 Level 1 Asks/Handoff lifecycle & B6a-B8b on real Postgre
         body: JSON.stringify({ token: bootstrapToken }),
       });
       expect(loginRes.status).toBe(200);
-      const cookie = /gbrain_admin=[^;]+/.exec(loginRes.headers.get('set-cookie') ?? '')![0];
+      const cookie = /tenxbrain_admin=[^;]+/.exec(loginRes.headers.get('set-cookie') ?? '')![0];
       const csrfRes = await fetch(`${base}/admin/handoff`, {
         method: 'POST',
         headers: { Cookie: cookie, 'Content-Type': 'text/plain', Origin: 'http://127.0.0.1:9999', 'Sec-Fetch-Site': 'same-site' },

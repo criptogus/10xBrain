@@ -17,8 +17,8 @@ async function fixture() {
   const repo = join(root, 'repo');
   const home = join(root, 'home');
   mkdirSync(join(repo, 'customers'), { recursive: true });
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://invalid.invalid:1/not_a_brain' }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://invalid.invalid:1/not_a_brain' }));
   writeFileSync(join(repo, 'customers/acme-example.md'), '---\ntype: customer\ntitle: Acme Example\n---\nA fictional account.\n');
   await makeGitFixture(repo);
   execFileSync('git', ['-C', repo, 'add', '.']);
@@ -28,9 +28,9 @@ async function fixture() {
 
 function run(home: string, args: string[]) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-    !key.startsWith('GBRAIN_') && !key.startsWith('GIT_') && !['DATABASE_URL', 'PGLITE_DATA_DIR'].includes(key)));
+    !key.startsWith('TENX_') && !key.startsWith('GIT_') && !['DATABASE_URL', 'PGLITE_DATA_DIR'].includes(key)));
   const result = Bun.spawnSync([process.execPath, cli, 'sources', ...args], {
-    env: { ...env, GBRAIN_HOME: home, GBRAIN_NO_BANNER: '1' },
+    env: { ...env, TENX_HOME: home, TENX_NO_BANNER: '1' },
     cwd: home,
     timeout: 20_000,
     stdout: 'pipe', stderr: 'pipe', stdin: 'ignore',
@@ -52,7 +52,7 @@ describe('company repository inspection CLI', () => {
   test('inspects without opening a configured unreachable database or changing source content', async () => {
     const f = await fixture();
     const original = readFileSync(join(f.repo, 'customers/acme-example.md'));
-    const config = readFileSync(join(f.home, '.gbrain/config.json'));
+    const config = readFileSync(join(f.home, '.tenxbrain/config.json'));
     const result = run(f.home, ['inspect', f.repo, '--profile', 'company-brain', '--json']);
     expect(result.code).toBe(0);
     const value = JSON.parse(result.out);
@@ -60,8 +60,8 @@ describe('company repository inspection CLI', () => {
     expect(value.plan.counts).toMatchObject({ tracked: 1, included: 1 });
     expect(result.out).not.toContain('\u001b');
     expect(readFileSync(join(f.repo, 'customers/acme-example.md'))).toEqual(original);
-    expect(readFileSync(join(f.home, '.gbrain/config.json'))).toEqual(config);
-    expect(readdirSync(join(f.home, '.gbrain'))).toEqual(['config.json']);
+    expect(readFileSync(join(f.home, '.tenxbrain/config.json'))).toEqual(config);
+    expect(readdirSync(join(f.home, '.tenxbrain'))).toEqual(['config.json']);
     expect(execFileSync('git', ['-C', f.repo, 'status', '--porcelain'], { encoding: 'utf8' })).toBe('');
   }, 30_000);
 
@@ -96,7 +96,7 @@ describe('company repository inspection CLI', () => {
   test('help is database-free and thin clients refuse before inspection', async () => {
     const f = await fixture();
     expect(run(f.home, ['inspect', '--help']).out).toContain('No database');
-    writeFileSync(join(f.home, '.gbrain/config.json'), JSON.stringify({ engine: 'mcp', remote_mcp: { mcp_url: 'https://example.invalid/mcp' } }));
+    writeFileSync(join(f.home, '.tenxbrain/config.json'), JSON.stringify({ engine: 'mcp', remote_mcp: { mcp_url: 'https://example.invalid/mcp' } }));
     const denied = run(f.home, ['inspect', f.repo, '--json']);
     expect(denied.code).toBe(1);
     expect(JSON.parse(denied.out).code).toBe('permission_denied');

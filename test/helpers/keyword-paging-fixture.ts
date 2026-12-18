@@ -100,7 +100,7 @@ export function federatedMcpOpts(opts: { surface?: McpSurface; allowedSources?: 
 }
 
 export function visibleNextFromMcp(res: ToolResult): Record<string, unknown> | undefined {
-  const line = res.content.map(c => c.text).find(t => t.startsWith('[gbrain search] ')) ?? '';
+  const line = res.content.map(c => c.text).find(t => t.startsWith('[tenxbrain search] ')) ?? '';
   const at = line.indexOf('next = ');
   return at < 0 ? undefined : JSON.parse(line.slice(at + 'next = '.length)) as Record<string, unknown>;
 }
@@ -126,7 +126,7 @@ export async function walkKeywordMcp(
     keys.push(...rows.map(r => `${r.source_id ?? 'default'}:${r.slug}`));
     const ret = (res._meta as { retrieval?: Record<string, unknown> } | undefined)?.retrieval;
     totals.push(ret?.total as number | null | undefined);
-    const line = res.content.map(c => c.text).find(t => t.startsWith('[gbrain search] ')) ?? '';
+    const line = res.content.map(c => c.text).find(t => t.startsWith('[tenxbrain search] ')) ?? '';
     const shownMatch = /showing (\d+)-(\d+),/.exec(line);
     shownRanges.push(shownMatch ? [Number(shownMatch[1]), Number(shownMatch[2])] : [undefined, undefined]);
     args = visibleNextFromMcp(res);

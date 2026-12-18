@@ -1,12 +1,12 @@
 /**
  * types.ts — the transcript-adapter seam (cathedral-4).
  *
- * One contract for every dead-log format gbrain can import: coding-harness
+ * One contract for every dead-log format tenxbrain can import: coding-harness
  * session logs (Claude Code, Codex, OpenClaw, Hermes, Grok) and consumer chat
  * exports (ChatGPT, Claude.ai). Each adapter is a leaf module in this
  * directory; the registry in detect.ts is the only place formats are
  * enumerated. Every adapter carries a DATED SPEC_TARGET (the
- * bootstrap/host-specs.ts discipline) because these are host formats gbrain
+ * bootstrap/host-specs.ts discipline) because these are host formats tenxbrain
  * does not control.
  *
  * Cardinality: one FILE may contain MANY sessions (Hermes state.db, ChatGPT
@@ -187,7 +187,7 @@ export function transcriptFullId(sourceId: string, provider?: string): string {
 const TITLE_SLUG_MAX = 48;
 
 /**
- * Normalize an adapter's source timestamp to UTC (gbrain-evals N12-2). A
+ * Normalize an adapter's source timestamp to UTC (tenxbrain-evals N12-2). A
  * string carrying an explicit offset ('2026-08-10T22:30:00-07:00') becomes
  * its UTC ISO instant, so the date and the hour downstream come from the
  * same instant. Everything else passes through unchanged: UTC strings stay

@@ -18,7 +18,7 @@ import { operationsByName, type OperationContext } from '../src/core/operations.
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { upsertOpenLoop } from '../src/core/loops/loops-store.ts';
 import { __resetHotMemoryCacheForTests } from '../src/core/facts/meta-hook.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 const PRIVATE_LOOP = 'PRIVATE-LOOP-SENTINEL send the signed term sheet';
 const GRANT_LOOP = 'OUT-OF-GRANT-LOOP-SENTINEL reply owed about the offer';
@@ -28,7 +28,7 @@ let engine: PGLiteEngine;
 const loopIds: number[] = [];
 const noop = { info: () => {}, warn: () => {}, error: () => {} };
 const local = (): OperationContext =>
-  ({ engine, config: {} as GBrainConfig, logger: noop, dryRun: false, remote: false, sourceId: 'default' }) as OperationContext;
+  ({ engine, config: {} as TenxBrainConfig, logger: noop, dryRun: false, remote: false, sourceId: 'default' }) as OperationContext;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();

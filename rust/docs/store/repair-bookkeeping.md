@@ -1,7 +1,7 @@
 # Repair bookkeeping
 
 The engine members the bookkeeping repair kinds call (`src/core/engine-sql/repair-bookkeeping.ts`,
-plus `listSourceIncarnations` in `engine-sql/sources.ts`): `gbrain repair orphan-bindings`,
+plus `listSourceIncarnations` in `engine-sql/sources.ts`): `10xbrain repair orphan-bindings`,
 `loop-facts` and `connector-checkpoints`, and the doctor checks of the same names. The
 managed-sync-orphan and owned-content members (`engine-sql/managed-sync-orphans.ts`,
 `engine-sql/owned-content.ts`; Rust side `store-members/managed-sync-orphans.ts`) have their own
@@ -55,7 +55,7 @@ What still runs through `executeRaw` and so refuses on a Rust brain: `migrateCon
 
 ## Managed-sync orphans
 
-`gbrain repair managed-sync-orphans` (`src/core/persistence/managed-sync-orphans.ts`) and the
+`10xbrain repair managed-sync-orphans` (`src/core/persistence/managed-sync-orphans.ts`) and the
 failure-ledger prune read and retire the managed-sync `op_checkpoints` rows: `managed-sync` cursors,
 `managed-sync-pass` rows, `managed-sync-failure` rows and `managed-sync-manifest` rows.
 
@@ -124,7 +124,7 @@ Both targets lists are checked on every arm: a target outside `PAGE_CHILD_FK_TAR
 
 ## Alias targets
 
-`gbrain repair aliases` and doctor's `dangling_aliases` check read the alias targets whose page is
+`10xbrain repair aliases` and doctor's `dangling_aliases` check read the alias targets whose page is
 not live (`src/core/engine-sql/alias-orphans.ts`). Unlike the page child rows above, alias rows have
 no foreign key to their page on any engine, and the store keeps them past a hard delete (the module
 comment of `aliases.rs`), so both members run store code (`aliases/orphans.rs`), not an invariant.
@@ -139,8 +139,8 @@ Pinned by `test/engine-parity/repair-aliases.test.ts` and the store test
 
 ## Repair page scans
 
-The plans of `gbrain repair safe-chunks`, `gbrain repair origin-twins`, `gbrain repair ghost-pages` and
-`gbrain repair legacy-twins` read pages
+The plans of `10xbrain repair safe-chunks`, `10xbrain repair origin-twins`, `10xbrain repair ghost-pages` and
+`10xbrain repair legacy-twins` read pages
 (`src/core/engine-sql/repair-page-scans.ts`). The store scans every page record and filters it as
 the SQL's `WHERE` does (`repair_scans.rs`); it does not use the origin index, which leaves out an
 empty `source_path` that SQL's `IS NOT NULL` keeps.
@@ -154,7 +154,7 @@ empty `source_path` that SQL's `IS NOT NULL` keeps.
 | `countLiveFileBackedPages(sourceId, { nonBlank? })` | live pages recording a `source_path`; with `nonBlank`, one that is not empty after trimming spaces |
 | `listRepairScanPages(sourceId, q)` | the page rows the ghost-pages and legacy-twins scans read (no TypeScript calls it yet; both still read through `executeRaw`), by id: `{ afterId, limit }` live pages after an id, `legacy: true` only those with a blank origin and no `database_only_reason`; `{ slugs }` live pages at the slugs with a non-blank origin; `{ ids }` pages in any state, with `deleted` set. Each row carries the revision, content hash, origin, the revision's write request id and `updated_ms` |
 | `listTwinMergeLosers(survivorId, twinId)` | what merging the twin into the survivor would land on: each moving link and link transition (an endpoint or origin on the twin, not an edge between the two) whose key, with the twin mapped to the survivor, another row already holds (a moving row only when its id is lower), with whether every such row says the same thing; each twin timeline entry whose date, summary and source the survivor holds with another detail; each twin raw-data source the survivor holds with other data. Ids ascend; raw sources sort in byte order |
-| `listFileTombstones(sourceId, { before, limit })` | the tombstones `gbrain repair uncommitted-deletions` reads: soft-deleted pages recording a `source_path` that is not empty after trimming spaces, below page id `before` (all when null), by id descending, at most `limit`. `deleted_at` is ISO 8601 cut to milliseconds, as the SQL engines' `Date` is. `by_sync` is the SQL's `syncDeleteOrigin`: the page's `sync-delete-tombstone` record names its current `deleted_at` (a record time that does not parse is refused, as the SQL's cast refuses it), or a committed, uncompacted `managed_sync_delete` receipt of the same page and slug completed at or after it |
+| `listFileTombstones(sourceId, { before, limit })` | the tombstones `10xbrain repair uncommitted-deletions` reads: soft-deleted pages recording a `source_path` that is not empty after trimming spaces, below page id `before` (all when null), by id descending, at most `limit`. `deleted_at` is ISO 8601 cut to milliseconds, as the SQL engines' `Date` is. `by_sync` is the SQL's `syncDeleteOrigin`: the page's `sync-delete-tombstone` record names its current `deleted_at` (a record time that does not parse is refused, as the SQL's cast refuses it), or a committed, uncompacted `managed_sync_delete` receipt of the same page and slug completed at or after it |
 
 ### Repair fence scans
 
@@ -172,7 +172,7 @@ as the SQL filters its rows (`repair_fence_scans.rs`).
 A segmented page has no compiled truth on any engine, so an atom whose source page is segmented
 counts as `origin_unread` everywhere.
 
-The origin-twins repair does not run on a Rust brain yet. `gbrain repair origin-twins` (`src/core/repair/origin-twins.ts`)
+The origin-twins repair does not run on a Rust brain yet. `10xbrain repair origin-twins` (`src/core/repair/origin-twins.ts`)
 plans and applies through `executeRaw`, and the twin merge it calls (`mergeTwinInto`,
 `src/core/persistence/twin-merge.ts`, shared with the legacy-twins and moved-pages repairs) also runs raw SQL; this
 engine refuses `executeRaw`. No TypeScript calls the typed members below, and no engine-parity test covers the Rust twin
@@ -213,7 +213,7 @@ engine-parity test covers either kind on Rust.
 
 ## Repair plan scans
 
-The plans of `gbrain repair frontmatter` and `gbrain repair segmented-tiling`, and every sync hold
+The plans of `10xbrain repair frontmatter` and `10xbrain repair segmented-tiling`, and every sync hold
 reader, read through four members (`src/core/engine-sql/repair-plan-scans.ts`). The store scans its
 page, manifest and checkpoint records and filters them as the SQL's `WHERE` does
 (`repair_plan_scans.rs`).
@@ -235,7 +235,7 @@ store test `repair_plan_scans` builds malformed damage directly.
 
 ### Attribution backfill
 
-The plan of `gbrain repair attribution-backfill` reads through two members
+The plan of `10xbrain repair attribution-backfill` reads through two members
 (`src/core/engine-sql/repair-plan-scans.ts`); the store answers from `repair_attribution.rs`.
 For each table (`pages`, `page_versions`, `facts`) a row is unfilled when its attribution columns
 are null; a committed request proves a row as the SQL phase does (a page operation that is not a
@@ -254,7 +254,7 @@ The store has no query planner, so the repair does not set `enable_nestloop` on 
 
 ### Failed writes
 
-The plan of `gbrain repair failed-writes` and its one-request replay read the journal through
+The plan of `10xbrain repair failed-writes` and its one-request replay read the journal through
 `listFailedWriteRequests(sourceIds, { replayable, factsMovedMessages?, id? })`
 (`src/core/engine-sql/repair-plan-scans.ts`); the store answers from `repair_failed_writes.rs`.
 A row is a request of the scope's sources that is not compacted, still has its intent, and is a
@@ -276,7 +276,7 @@ test `persistence`
 ### Drift conflicts
 
 The drift-conflict audit (`auditDriftConflicts` in `src/core/persistence/drift-conflicts.ts`, behind
-`gbrain repair file-drift`'s survey, `gbrain sources reconcile --audit --conflicts` and MCP
+`10xbrain repair file-drift`'s survey, `10xbrain sources reconcile --audit --conflicts` and MCP
 `list_write_conflicts`) reads the journal through three members
 (`src/core/engine-sql/repair-plan-scans.ts`); the store answers from `drift_conflicts.rs`.
 
@@ -343,7 +343,7 @@ order on every engine; the busy set is a set, so no output changes. Pinned by
 
 ## Repair kinds by batch
 
-The plan of record for moving the 67 `gbrain repair` kinds onto the engine contract. Flags are the
+The plan of record for moving the 67 `10xbrain repair` kinds onto the engine contract. Flags are the
 kind's spec flags (E explicit only, P preview bound, D destructive consent, L spends LLM, A approval
 unbound, U unlisted). Doctor is how doctor reaches the kind (RUN: `--remediate --include-repairs`
 runs it; FIX: a doctor check or fix command names it; LIST: a notice names its preview). Batch is

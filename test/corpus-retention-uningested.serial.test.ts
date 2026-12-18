@@ -7,7 +7,7 @@
  * retention and doctor `memory_writeback` warns while it waits.
  *
  * Imports only modules that exist on the pre-fix tree, so it fails there.
- * SERIAL: mutates GBRAIN_HOME.
+ * SERIAL: mutates TENX_HOME.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
@@ -23,17 +23,17 @@ let savedHome: string | undefined;
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'gb-corpus-ret-'));
-  savedHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmp;
+  savedHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmp;
   mkdirSync(join(tmp, 'ws'), { recursive: true });
 });
 afterEach(() => {
-  if (savedHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedHome;
+  if (savedHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedHome;
   rmSync(tmp, { recursive: true, force: true });
 });
 
-const corpus = () => join(tmp, '.gbrain', 'transcripts', 'corpus');
+const corpus = () => join(tmp, '.tenxbrain', 'transcripts', 'corpus');
 
 function aged(name: string, ageDays: number, ingested: boolean): string {
   mkdirSync(corpus(), { recursive: true });
@@ -87,8 +87,8 @@ describe('E-N1: doctor memory_writeback names the un-extracted backlog before it
 
   test('files past retention without a sidecar warn with counts, age, the deletion day and the extract command', async () => {
     await engine.setConfig('memory.auto_writeback', 'salient');
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
     aged('old-waiting.txt', 40, false);
     aged('fresh-waiting.txt', 2, false);
     aged('old-done.txt', 40, true);
@@ -96,14 +96,14 @@ describe('E-N1: doctor memory_writeback names the un-extracted backlog before it
     expect(check.status).toBe('warn');
     expect(check.message).toContain('1 of 2 captured session file(s) are older than the 30-day corpus retention');
     expect(check.message).toContain('deleted at 90d');
-    expect(check.message).toContain('gbrain sweep --once');
+    expect(check.message).toContain('tenxbrain sweep --once');
     expect(check.details?.corpus_backlog).toMatchObject({ pending: 2, past_retention: 1, oldest_pending_days: 40, deleted_after_days: 90 });
   });
 
   test('a backlog inside retention is reported in details and stays ok', async () => {
     await engine.setConfig('memory.auto_writeback', 'salient');
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
     aged('fresh-waiting.txt', 2, false);
     const check = await buildMemoryWritebackCheck(engine);
     expect(check.status).toBe('ok');

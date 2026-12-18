@@ -30,7 +30,7 @@ function readSharedNotices(ctx: OperationContext): Notice[] {
     kind: 'degraded',
     why: 'This connection reads every shared source, but the list of shared sources could not be read, so this answer comes from its own listed sources only. '
       + 'A missing page is not proof the brain has nothing on it. Tell the user; the brain host checks the database (command in fix).',
-    fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'host_admin', requires_exclusive: false,
+    fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'host_admin', requires_exclusive: false,
       why: 'Read-only: reports why the sources table could not be read on the brain host.' },
   }];
 }
@@ -50,10 +50,10 @@ function folderPolicyNotices(ctx: OperationContext): Notice[] {
       why: `Folder rules of source ${sources.join(', ')} are being applied (or its policy file does not validate), so pages under the affected folders read as nobody for now. `
         + 'A missing page there is not proof the brain has nothing on it. Retry in a minute; if it stays this way, the brain host finishes it (command in fix).',
       fix: {
-        argv: ['gbrain', 'access', 'rule', 'status', '--source', source, '--json'], consent: [], actor: 'provider', requires_exclusive: false,
+        argv: ['tenxbrain', 'access', 'rule', 'status', '--source', source, '--json'], consent: [], actor: 'provider', requires_exclusive: false,
         why: 'The apply finishes on its own; check again shortly.',
-        then: hostFix(ctx, ['gbrain', 'access', 'resume', '--source', source],
-          `Finishes an interrupted narrowing (database store); on a git store run gbrain sync --source ${source} --no-pull, and for an invalid file fix .gbrain/access.yml.`),
+        then: hostFix(ctx, ['tenxbrain', 'access', 'resume', '--source', source],
+          `Finishes an interrupted narrowing (database store); on a git store run tenxbrain sync --source ${source} --no-pull, and for an invalid file fix .tenxbrain/access.yml.`),
       },
     }];
   } catch {

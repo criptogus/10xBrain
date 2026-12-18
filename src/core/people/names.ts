@@ -1,5 +1,5 @@
 /**
- * #9906: the free name-mention pass of `gbrain people candidates`. Conversation facts that name nobody the extractor could
+ * #9906: the free name-mention pass of `tenxbrain people candidates`. Conversation facts that name nobody the extractor could
  * key (`entity_slug` NULL: "Sam moved to Denver", "my sister starts college") are grouped by the people their claim text
  * mentions: capitalised name words (two or more make a full name, one a first name) and a small relationship lexicon
  * read only after an owner possessive ("my sister", "the user's mother"). Keyless, read-only and pure: no model, no

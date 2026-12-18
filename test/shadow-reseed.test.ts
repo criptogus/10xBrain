@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow reseed` (src/commands/engine-shadow-reseed.ts): the one command that replaces the four manual
+ * `tenxbrain engine shadow reseed` (src/commands/engine-shadow-reseed.ts): the one command that replaces the four manual
  * reseed steps (stop --delete, seed, start --plan, start --yes --expect).
  *
  * Protects: the command refuses before it changes anything when the brain's Rust store is authoritative, when free disk is
@@ -91,9 +91,9 @@ interface Case {
 
 /** A shadow directory with a finished seed (id `old-seed`), an old store of one MiB, and shadow mode off unless `on`. */
 async function inCase(fn: (c: Case) => Promise<void>, o: { on?: boolean; seed?: boolean; store?: boolean; engine?: 'pglite' | 'rust'; databaseUrl?: string } = {}): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-reseed-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reseed-'));
   homes.push(home);
-  await withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, TENX_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
     const config: Case['config'] = o.databaseUrl
       ? { engine: 'postgres', database_url: o.databaseUrl }
       : { engine: o.engine ?? 'pglite', database_path: join(home, 'brain.pglite') };
@@ -117,7 +117,7 @@ async function inCase(fn: (c: Case) => Promise<void>, o: { on?: boolean; seed?: 
 
 const planHashOf = (c: Case): string => /plan_hash: ([0-9a-f]{16})/.exec(c.out.join('\n'))![1]!;
 
-describe('gbrain engine shadow reseed: refusals change nothing', () => {
+describe('tenxbrain engine shadow reseed: refusals change nothing', () => {
   test('a brain whose Rust store is authoritative (configured engine is rust) is refused, names the rule and the next step', async () => {
     await inCase(async c => {
       const before = snapshot(c.dir);
@@ -324,7 +324,7 @@ describe('gbrain engine shadow reseed: refusals change nothing', () => {
         c.err.length = 0;
         expect(await c.run(args)).toBe(3);
         expect(c.err.join('\n')).toContain('plan_changed');
-        expect(c.err.join('\n')).toContain('gbrain engine shadow reseed --plan');
+        expect(c.err.join('\n')).toContain('tenxbrain engine shadow reseed --plan');
         expect(snapshot(c.dir)).toEqual(before);
       }
     }, { on: true });
@@ -335,7 +335,7 @@ describe('gbrain engine shadow reseed: refusals change nothing', () => {
       const before = snapshot(c.dir);
       expect(await c.run(['reseed', '--plan'])).toBe(1);
       expect(c.err.join('\n')).toContain('no_seed');
-      expect(c.err.join('\n')).toContain('gbrain engine shadow seed');
+      expect(c.err.join('\n')).toContain('tenxbrain engine shadow seed');
       expect(snapshot(c.dir)).toEqual(before);
     }, { seed: false, store: false });
   });
@@ -346,7 +346,7 @@ describe('gbrain engine shadow reseed: refusals change nothing', () => {
       expect(await c.run(['reseed', '--plan'])).toBe(1);
       const text = c.err.join('\n');
       expect(text).toContain('partial_store');
-      expect(text).toContain('gbrain engine shadow seed --restart');
+      expect(text).toContain('tenxbrain engine shadow seed --restart');
       expect(snapshot(c.dir)).toEqual(before);
     }, { seed: false });
   });
@@ -363,7 +363,7 @@ describe('gbrain engine shadow reseed: refusals change nothing', () => {
       expect(text).not.toContain('partial_store');
       expect(`${text}${JSON.stringify(env)}`).not.toContain('--restart');
       expect(env.suggestion).toContain('backup');
-      expect(env.suggestion).toContain('gbrain engine shadow seed');
+      expect(env.suggestion).toContain('tenxbrain engine shadow seed');
       expect(snapshot(c.dir)).toEqual(before);
       // seed --restart refuses this layout too, and its text points at the same manual step, not back at the reseed.
       c.err.length = 0;
@@ -415,7 +415,7 @@ describe('gbrain engine shadow reseed: refusals change nothing', () => {
     });
   });
 
-  test('a store this build cannot open (a newer format another gbrain may hold) refuses with store_unreadable, before anything moves', async () => {
+  test('a store this build cannot open (a newer format another tenxbrain may hold) refuses with store_unreadable, before anything moves', async () => {
     await inCase(async c => {
       const before = snapshot(c.dir);
       const newer = { openStore: async (_addon: object, path: string) => { if (path === join(c.dir, 'store')) throw Object.assign(new Error('format 9 is not read by this build'), { code: 'format_unknown' }); return fakeStore() as never; } };
@@ -444,7 +444,7 @@ describe('gbrain engine shadow reseed: refusals change nothing', () => {
   });
 });
 
-describe('gbrain engine shadow reseed opens only the brain it planned for (second-model review)', () => {
+describe('tenxbrain engine shadow reseed opens only the brain it planned for (second-model review)', () => {
   test('a config that names another brain once the run has begun is never opened, read or unhooked by the reseed', async () => {
     await inCase(async c => {
       const other = join(c.home, 'other.pglite');
@@ -462,7 +462,7 @@ describe('gbrain engine shadow reseed opens only the brain it planned for (secon
   });
 });
 
-describe('gbrain engine shadow reseed pins the exact connection it first opened', () => {
+describe('tenxbrain engine shadow reseed pins the exact connection it first opened', () => {
   test('a connection URL that differs only in its search_path after the run began is never opened: brain_changed', async () => {
     await inCase(async c => {
       const first = 'postgres://user@db.internal:5432/brain';
@@ -486,7 +486,7 @@ describe('gbrain engine shadow reseed pins the exact connection it first opened'
   });
 });
 
-describe('gbrain engine shadow reseed --plan', () => {
+describe('tenxbrain engine shadow reseed --plan', () => {
   test('prints the steps and a plan_hash, writes nothing, and the hash is the same every time', async () => {
     await inCase(async c => {
       const before = snapshot(c.dir);
@@ -494,17 +494,17 @@ describe('gbrain engine shadow reseed --plan', () => {
       const text = c.out.join('\n');
       expect(text).toContain('old-seed');
       expect(text).toMatch(/retired\/<date-time>/);
-      expect(text).toContain('gbrain engine shadow seed');
+      expect(text).toContain('tenxbrain engine shadow seed');
       expect(text).toContain('sample rate 0.3');
       expect(text).toContain('queue bound 64');
-      expect(text).toMatch(/gbrain engine shadow reseed --yes --expect [0-9a-f]{16}/);
+      expect(text).toMatch(/tenxbrain engine shadow reseed --yes --expect [0-9a-f]{16}/);
       const first = planHashOf(c);
       c.out.length = 0;
       await c.run(['reseed', '--plan']);
       expect(planHashOf(c)).toBe(first);
       expect(snapshot(c.dir)).toEqual(before);
       expect(text).not.toContain(c.home);
-      expect(text).toContain('$GBRAIN_HOME/');
+      expect(text).toContain('$TENX_HOME/');
     }, { on: true });
   });
 
@@ -542,11 +542,11 @@ describe('gbrain engine shadow reseed --plan', () => {
 });
 
 describe('the reseed message and steps point at the one command', () => {
-  test('seed --reseed names gbrain engine shadow reseed --plan, not the four manual steps', async () => {
+  test('seed --reseed names tenxbrain engine shadow reseed --plan, not the four manual steps', async () => {
     await inCase(async c => {
       expect(await c.run(['seed', '--reseed'])).toBe(3); // the preview of the one-step reseed (it moves the old store aside and stops shadow mode for nobody)
       const text = c.out.join('\n');
-      expect(text).toContain('gbrain engine shadow reseed --plan');
+      expect(text).toContain('tenxbrain engine shadow reseed --plan');
       expect(text).not.toContain('stop --delete');
     });
   });
@@ -563,7 +563,7 @@ function stoppedAfterNewSeed(c: Case): void {
   });
 }
 
-describe('gbrain engine shadow reseed checks the new store before it finishes', () => {
+describe('tenxbrain engine shadow reseed checks the new store before it finishes', () => {
   /** A store that answers for the seed it holds: `relationEntries` refuses another seed's id the way the engine does. */
   const storeOf = (seedId: string | null): NonNullable<EngineShadowDeps['openStore']> => async () => ({
     ...(await fakeStore()),

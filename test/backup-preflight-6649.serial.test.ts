@@ -1,10 +1,10 @@
 /**
- * #6649: `gbrain backup create` on PGLite refuses a brain its archive format
+ * #6649: `tenxbrain backup create` on PGLite refuses a brain its archive format
  * cannot hold before it takes the writer lock or opens the database:
  *
  * - a flat config home or a data dir reached through a symlink is
  *   `unmanaged_database_path` (before: a flat home got a one-line refusal and
- *   a symlinked `.gbrain` alias got the generic `symlink_path`, neither naming
+ *   a symlinked `.tenxbrain` alias got the generic `symlink_path`, neither naming
  *   a recovery);
  * - an estimated archive over the 8 GiB cap is `backup_too_large` (before: the
  *   dump ran, was materialized in memory, and failed late or opaquely).
@@ -50,43 +50,43 @@ beforeAll(() => { temporary = realpathSync(mkdtempSync(join(tmpdir(), 'g6649-'))
 afterAll(() => { rmSync(temporary, { recursive: true, force: true }); });
 
 describe('layout preflight', () => {
-  test('a symlinked .gbrain alias (the reported layout) is unmanaged_database_path with the runbook, not symlink_path, and writes nothing', async () => {
+  test('a symlinked .tenxbrain alias (the reported layout) is unmanaged_database_path with the runbook, not symlink_path, and writes nothing', async () => {
     const physical = join(temporary, 'volume', 'brain-home');
     const root = join(temporary, 'alias-user');
     await makeBrain(join(physical, 'brain.pglite'), join(physical, 'config.json'));
     mkdirSync(root);
-    symlinkSync(physical, join(root, '.gbrain'), process.platform === 'win32' ? 'junction' : 'dir');
-    privateWrite(join(physical, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(root, '.gbrain', 'brain.pglite'), embedding_disabled: true }));
-    expect(pgliteBackupLayout(root, join(root, '.gbrain', 'brain.pglite'))).toBe('symlinked');
-    const output = join(temporary, 'alias.gbrain-backup');
+    symlinkSync(physical, join(root, '.tenxbrain'), process.platform === 'win32' ? 'junction' : 'dir');
+    privateWrite(join(physical, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(root, '.tenxbrain', 'brain.pglite'), embedding_disabled: true }));
+    expect(pgliteBackupLayout(root, join(root, '.tenxbrain', 'brain.pglite'))).toBe('symlinked');
+    const output = join(temporary, 'alias.tenxbrain-backup');
     const error = await failure(createPgliteBackup({ root, output }));
     expect(error.code).toBe('unmanaged_database_path');
     expect(error.message).toContain('symlink');
     expect(error.fix?.ask_user).toBe(true);
-    expect(error.fix?.user_message).toContain('stop every gbrain writer');
+    expect(error.fix?.user_message).toContain('stop every tenxbrain writer');
     expect(error.fix?.docs).toContain('quiesced-physical-copy');
-    expect(error.fix?.verify?.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(error.fix?.verify?.argv).toEqual(['tenxbrain', 'doctor', '--json']);
     expect(existsSync(output)).toBe(false);
-    expect(readdirSync(join(physical, 'brain.pglite'))).not.toContain('.gbrain-lock');
+    expect(readdirSync(join(physical, 'brain.pglite'))).not.toContain('.tenxbrain-lock');
   });
 
-  test('a flat config home whose database_path is outside <root>/.gbrain is unmanaged_database_path', async () => {
+  test('a flat config home whose database_path is outside <root>/.tenxbrain is unmanaged_database_path', async () => {
     const root = join(temporary, 'flat');
-    mkdirSync(join(root, '.gbrain'), { recursive: true });
+    mkdirSync(join(root, '.tenxbrain'), { recursive: true });
     const elsewhere = join(temporary, 'flat-data', 'brain.pglite');
     mkdirSync(elsewhere, { recursive: true });
-    privateWrite(join(root, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: elsewhere }));
-    const error = await failure(createPgliteBackup({ root, output: join(temporary, 'flat.gbrain-backup') }));
+    privateWrite(join(root, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: elsewhere }));
+    const error = await failure(createPgliteBackup({ root, output: join(temporary, 'flat.tenxbrain-backup') }));
     expect(error.code).toBe('unmanaged_database_path');
     expect(error.message).toContain(elsewhere);
   });
 
-  test('both refusals are registered codes with a runbook fix, so `gbrain errors` and the contract cover them', () => {
+  test('both refusals are registered codes with a runbook fix, so `tenxbrain errors` and the contract cover them', () => {
     for (const code of ['unmanaged_database_path', 'backup_too_large']) {
       const entry = codeEntry(code);
       expect(entry?.class).toBe('host_only');
       expect(entry?.docs).toContain('quiesced-physical-copy');
-      expect(entry?.fix?.verify?.argv).toEqual(['gbrain', 'doctor', '--json']);
+      expect(entry?.fix?.verify?.argv).toEqual(['tenxbrain', 'doctor', '--json']);
     }
   });
 });
@@ -98,8 +98,8 @@ describe('size preflight', () => {
 
   beforeAll(async () => {
     root = join(temporary, 'large');
-    dataDir = join(root, '.gbrain', 'brain.pglite');
-    await makeBrain(dataDir, join(root, '.gbrain', 'config.json'));
+    dataDir = join(root, '.tenxbrain', 'brain.pglite');
+    await makeBrain(dataDir, join(root, '.tenxbrain', 'config.json'));
   });
   afterEach(() => { rmSync(sparse(), { force: true }); });
 
@@ -128,16 +128,16 @@ describe('size preflight', () => {
   test('a data dir over the 8 GiB cap is refused as backup_too_large before the lock, the dump or any output', async () => {
     writeFileSync(sparse(), '');
     truncateSync(sparse(), BACKUP_ARCHIVE_MAX_BYTES + 1);
-    const output = join(temporary, 'large.gbrain-backup');
+    const output = join(temporary, 'large.tenxbrain-backup');
     const started = Date.now();
     const error = await failure(createPgliteBackup({ root, output }));
     expect(error.code).toBe('backup_too_large');
     expect(error.message).toContain('8.00 GiB cap');
-    expect(error.fix?.user_message).toContain('copy the whole data directory and config.json into a new, isolated GBRAIN_HOME');
+    expect(error.fix?.user_message).toContain('copy the whole data directory and config.json into a new, isolated TENX_HOME');
     expect(Date.now() - started).toBeLessThan(10_000);
     expect(existsSync(output)).toBe(false);
-    expect(readdirSync(temporary).some(name => name.startsWith('.gbrain-backup-'))).toBe(false);
-    expect(readdirSync(dataDir)).not.toContain('.gbrain-lock');
+    expect(readdirSync(temporary).some(name => name.startsWith('.tenxbrain-backup-'))).toBe(false);
+    expect(readdirSync(dataDir)).not.toContain('.tenxbrain-lock');
   });
 
   test('managed files count toward the cap', () => {
@@ -155,29 +155,29 @@ describe('doctor pglite_data_dir near-cap warning', () => {
     expect(near.message).toContain('will refuse it soon');
     const over = backupSizeCheck(dir, BACKUP_ARCHIVE_MAX_BYTES + 1)!;
     expect(over.details).toMatchObject({ over_limit: true, limit_bytes: BACKUP_ARCHIVE_MAX_BYTES });
-    expect((over.fix as { verify?: { argv?: string[] } }).verify?.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect((over.fix as { verify?: { argv?: string[] } }).verify?.argv).toEqual(['tenxbrain', 'doctor', '--json']);
   });
 });
 
 describe('restore drill: the quiesced physical-copy runbook', () => {
   test('stop writers, copy into an isolated managed home, verify, then archive and restore the copy', async () => {
-    // The reported layout: a physical home on another volume reached through a .gbrain alias.
+    // The reported layout: a physical home on another volume reached through a .tenxbrain alias.
     const physical = join(temporary, 'drill-volume', 'brain-home');
     const aliasRoot = join(temporary, 'drill-user');
     await makeBrain(join(physical, 'brain.pglite'), join(physical, 'config.json'));
     mkdirSync(aliasRoot);
-    symlinkSync(physical, join(aliasRoot, '.gbrain'), process.platform === 'win32' ? 'junction' : 'dir');
+    symlinkSync(physical, join(aliasRoot, '.tenxbrain'), process.platform === 'win32' ? 'junction' : 'dir');
 
     // 1. Writers stopped: nothing holds the PGLite lock (makeBrain disconnected), so a fresh open would succeed.
-    expect(readdirSync(join(physical, 'brain.pglite'))).not.toContain('.gbrain-lock');
+    expect(readdirSync(join(physical, 'brain.pglite'))).not.toContain('.tenxbrain-lock');
 
     // 2. Copy the physical data dir (resolved through the alias) and config into a new isolated managed home.
     const copyRoot = join(temporary, 'drill-copy');
-    const copyData = join(copyRoot, '.gbrain', 'brain.pglite');
-    mkdirSync(join(copyRoot, '.gbrain'), { recursive: true, mode: 0o700 });
-    cpSync(realpathSync(join(aliasRoot, '.gbrain', 'brain.pglite')), copyData, { recursive: true });
+    const copyData = join(copyRoot, '.tenxbrain', 'brain.pglite');
+    mkdirSync(join(copyRoot, '.tenxbrain'), { recursive: true, mode: 0o700 });
+    cpSync(realpathSync(join(aliasRoot, '.tenxbrain', 'brain.pglite')), copyData, { recursive: true });
     const config = JSON.parse(readFileSync(join(physical, 'config.json'), 'utf8'));
-    privateWrite(join(copyRoot, '.gbrain', 'config.json'), JSON.stringify({ ...config, database_path: copyData }));
+    privateWrite(join(copyRoot, '.tenxbrain', 'config.json'), JSON.stringify({ ...config, database_path: copyData }));
 
     // 3. Verify the copy opens in its isolated home with the data intact.
     const engine = new PGLiteEngine();
@@ -188,11 +188,11 @@ describe('restore drill: the quiesced physical-copy runbook', () => {
 
     // 4. The copy is the managed layout: backup create archives it and restore brings it back in a third root.
     expect(pgliteBackupLayout(copyRoot, copyData)).toBe('managed');
-    const archive = join(temporary, 'drill.gbrain-backup');
+    const archive = join(temporary, 'drill.tenxbrain-backup');
     await createPgliteBackup({ root: copyRoot, output: archive });
     const restored = await restorePgliteBackup({ archive, into: join(temporary, 'drill-restored') });
     const check = new PGLiteEngine();
-    await check.connect({ engine: 'pglite', database_path: join(restored.root, '.gbrain', 'brain.pglite') });
+    await check.connect({ engine: 'pglite', database_path: join(restored.root, '.tenxbrain', 'brain.pglite') });
     try {
       expect((await check.getPage('people/alice-example'))?.compiled_truth).toContain('Survives the physical copy.');
     } finally { await check.disconnect(); }

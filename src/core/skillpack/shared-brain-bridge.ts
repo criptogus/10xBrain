@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync } from 'nod
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { BrainEngine } from '../engine.ts';
-import { configDir, type GBrainConfig } from '../config.ts';
+import { configDir, type TenxBrainConfig } from '../config.ts';
 import { checkedRoot, confinedPath, sha256, privateWrite, readFileConfigState } from '../agent-install/state.ts';
 import { findBridgeEntry, loadBridgeState } from './bridge-state.ts';
 import { ownedBridgeSlugs, SHARED_DEP_LEDGER_KEY } from './harness-bridge.ts';
@@ -23,7 +23,7 @@ async function bindBridgeTarget(engine: BrainEngine, brainId: string, adapter: s
   if (registration.lane !== 'cli' || typeof registration.credential !== 'string' || !/^[a-f0-9-]{36}$/i.test(registration.id)) {
     throw opError('bridge_ownership_conflict', 'The private local CLI registration is invalid.',
       `The private CLI registration for brain ${brainId} is malformed, so no bridge was bound. Inspect the local writer registrations; re-registering is the user's decision.`,
-      { fix: { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'], consent: [], actor: 'agent', why: 'Shows the local writer registrations and whether the CLI one is active.', requires_exclusive: false } });
+      { fix: { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'], consent: [], actor: 'agent', why: 'Shows the local writer registrations and whether the CLI one is active.', requires_exclusive: false } });
   }
   let verified = false;
   try { await verifyLocalWriter(engine, registration); verified = true; }
@@ -41,7 +41,7 @@ async function bindBridgeTarget(engine: BrainEngine, brainId: string, adapter: s
   if (!verified) {
     throw opError('bridge_ownership_conflict', 'Restore writer access to verify legacy bridge ownership before attempting cleanup.',
       'The CLI writer registration could not be verified, so legacy bridge ownership cannot be checked; nothing was changed. Inspect the local writer registrations before trying again.',
-      { fix: { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'], consent: [], actor: 'agent', why: 'Shows whether the CLI writer registration is active.', requires_exclusive: false } });
+      { fix: { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'], consent: [], actor: 'agent', why: 'Shows whether the CLI writer registration is active.', requires_exclusive: false } });
   }
   const [member] = await engine.executeRaw<{ installation_id: string }>(
     "SELECT installation_id FROM shared_skill_members WHERE principal_kind='local_cli' AND principal_id=$1 AND adapter=$2", [registration.id, adapter]);
@@ -58,7 +58,7 @@ async function bindBridgeTarget(engine: BrainEngine, brainId: string, adapter: s
     const directories = existsSync(parent) ? readdirSync(parent).filter(name => /^[a-f0-9]{32}$/.test(name)) : [];
     if (directories.length > 4096) {
       throw opError('bridge_ownership_conflict', 'The legacy bridge inventory exceeds the ownership inspection limit.',
-        `${parent} holds more than 4096 legacy bridge directories, beyond what gbrain inspects. Ask the user to archive old copies there before installing again; nothing was changed.`);
+        `${parent} holds more than 4096 legacy bridge directories, beyond what tenxbrain inspects. Ask the user to archive old copies there before installing again; nothing was changed.`);
     }
     const matching: string[] = [];
     for (const directory of directories) {
@@ -84,7 +84,7 @@ async function bindBridgeTarget(engine: BrainEngine, brainId: string, adapter: s
 
 export async function sharedBrainBridgePlan(options: {
   engine: BrainEngine | null;
-  config: GBrainConfig | null;
+  config: TenxBrainConfig | null;
   harness: string;
   dest?: string;
   statePath?: string;
@@ -138,7 +138,7 @@ export async function sharedBrainBridgePlan(options: {
 
 export async function installSharedBrainBridge(options: {
   engine: BrainEngine | null;
-  config: GBrainConfig | null;
+  config: TenxBrainConfig | null;
   harness: string;
   dest?: string;
   policy?: 'follow' | 'memory-only';
@@ -187,7 +187,7 @@ export async function installSharedBrainBridge(options: {
   if (policy === 'memory-only' && !existsSync(join(root, 'shared-skills', 'receipt.json'))) return {
     ...plan, reason: 'memory_only', next_action: 'Shared following is disabled. Memory and unrelated native skills are unchanged.',
   };
-  const launcher = confinedPath(root, 'gbrain');
+  const launcher = confinedPath(root, 'tenxbrain');
   const sourceCli = fileURLToPath(new URL('../../cli.ts', import.meta.url));
   const content = renderAgentLauncher({ root: home, sourceId: source.source_id, bunPath: process.execPath,
     cliPath: sourceCli.includes('$bunfs') ? undefined : sourceCli });
@@ -208,7 +208,7 @@ export async function installSharedBrainBridge(options: {
           const nativePath = confinedPath(state, 'native-router.json');
           if (existsSync(nativePath)) {
             const native = JSON.parse(readPrivateText(nativePath, 65536));
-            const name = `gbrain-shared-${sha256(JSON.stringify([brain.brain_id, cached.installation_id, adapterId, `bridge-${key}`])).slice(0, 24)}`;
+            const name = `tenxbrain-shared-${sha256(JSON.stringify([brain.brain_id, cached.installation_id, adapterId, `bridge-${key}`])).slice(0, 24)}`;
             if (native.version !== 1 || native.name !== name || native.skills_dir !== dest || native.brain_id !== brain.brain_id ||
               native.installation_id !== cached.installation_id || native.adapter !== adapterId) throw new Error('foreign native router ownership');
           } else if (cached.native_router_path) throw new Error('missing native router ownership');

@@ -273,7 +273,7 @@ async function planEntity(
       const same = (t: string) => t.normalize('NFC').trim().toLowerCase();
       if (legacyPage && same(legacyPage.title ?? '') === same(request.entityName)) { slug = legacySlug; existingPage = legacyPage; legacyFound = true; }
     }
-    // An over-budget name an older gbrain minted at its cut slug with no hash tag; that slug is shared by every name with the same prefix.
+    // An over-budget name an older tenxbrain minted at its cut slug with no hash tag; that slug is shared by every name with the same prefix.
     const untagged = `${prefix}/${portableSegment(base, true, request.entityType)}`;
     if (!legacyFound && !existingPage && untagged !== candidateSlug) {
       const untaggedSlug = await engine.resolveSlugWithAlias(untagged, sourceId);
@@ -365,7 +365,7 @@ async function planEntity(
       // must never regress the batch — the pre-#3994 direct write still
       // produces a page (unchunked, but present + reviewable). Warn loudly:
       // silence here would hide that the stub is invisible to vector recall
-      // until the next `gbrain embed --stale` / re-import sweep.
+      // until the next `tenxbrain embed --stale` / re-import sweep.
       process.stderr.write(
         `[enrich] import pipeline failed for stub ${slug} (${e instanceof Error ? e.message : String(e)}); ` +
         'falling back to a direct unchunked write — the page exists but is not chunked/embedded until re-imported.\n',
@@ -387,7 +387,7 @@ async function planEntity(
     // #5575 B3: the caller's context lands on the entity page, so it passes the write gate at the derived tier.
     const assessment = assessTimelineForGate(entry, derivedGateInput(derivation.trust), await derivedGateConfig(engine));
     const write = async (tx: BrainEngine) => {
-      const added = await tx.addTimelineEntry(slug, entry, scope); // gbrain-allow-direct-insert: auto-timeline reconciliation triggered by entity reference in source markdown
+      const added = await tx.addTimelineEntry(slug, entry, scope); // tenxbrain-allow-direct-insert: auto-timeline reconciliation triggered by entity reference in source markdown
       if (added) await recordTimelineFlag(tx, assessment, { slug, source_id: sourceId, ...entry });
       return true;
     };
@@ -399,7 +399,7 @@ async function planEntity(
   // 5. Add backlink from entity to source
   let backlinkCreated = false;
   if (!opts?.sourceHidden) try {
-    await engine.addLink(slug, request.sourceSlug, `Entity mention from ${request.sourceSlug}`, undefined, undefined, undefined, undefined, opts?.sourceId ? { fromSourceId: opts.sourceId, toSourceId: opts.sourceId } : undefined); // gbrain-allow-direct-insert: auto-link reconciliation triggered by entity reference in source markdown
+    await engine.addLink(slug, request.sourceSlug, `Entity mention from ${request.sourceSlug}`, undefined, undefined, undefined, undefined, opts?.sourceId ? { fromSourceId: opts.sourceId, toSourceId: opts.sourceId } : undefined); // tenxbrain-allow-direct-insert: auto-link reconciliation triggered by entity reference in source markdown
     backlinkCreated = true;
   } catch {
     // Link might already exist

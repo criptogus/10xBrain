@@ -1,10 +1,10 @@
 /**
  * write_gate_holds_stranded: a held write (a fact or take the write gate quarantined) is held for a page, and the hold
  * remembers that page by id (`write_gate_holds.page_id`; see write-gate-binding.ts). A rename (sync Git renames,
- * `gbrain repair rename-identity`) leaves a bound hold on its page, and an unbound hold (one recorded before any page had
+ * `tenxbrain repair rename-identity`) leaves a bound hold on its page, and an unbound hold (one recorded before any page had
  * its name) is matched through the same source's rename record, so neither is lifted by a rename. This check finds the
  * holds that no live page matches under the readers' own rule (`holdAppliesToPageSql`), and it ignores every hold that
- * does. Read-only: the one next action is the read-only `gbrain trust review`, which lists the held writes.
+ * does. Read-only: the one next action is the read-only `tenxbrain trust review`, which lists the held writes.
  *
  * What is counted: held rows (`status = 'held'`, non-empty slug) in the selected sources that no live page matches.
  * Each hold is counted once, in the first class that fits:
@@ -166,9 +166,9 @@ function sweepNote(scan: Scan): string {
   return scan.awaitingSweep ? ` ${scan.awaitingSweep} of them were kept by a purge for another page and are noted for a recheck by the next maintenance run (bookkeeping_gc).` : '';
 }
 
-const NEXT_STEP = 'This check only detects and changes nothing. The one next step is the read-only gbrain trust review, which lists the held writes.';
+const NEXT_STEP = 'This check only detects and changes nothing. The one next step is the read-only tenxbrain trust review, which lists the held writes.';
 
-const reviewFix = () => agentFix(['gbrain', 'trust', 'review'],
+const reviewFix = () => agentFix(['tenxbrain', 'trust', 'review'],
   'Lists the held writes with their pages, read-only; it releases and drops nothing.', NAME);
 
 function describeItem(i: Item): string {
@@ -204,8 +204,8 @@ function report(scan: Scan): Omit<Check, 'name'> {
   if (scan.hidden.length) {
     return { status: 'warn', details: { health: 'unknown', reason: 'row_level_security', count: 'unknown', complete: false, hidden_tables: scan.hidden },
       fix_unavailable_reason: 'operator_judgement',
-      message: `gbrain could not check whether a live page holds each held write: row-level security hides ${scan.hidden.join(', ')} from this database role, so what it would read is incomplete and the count is unknown, not zero. `
-        + 'Row security is active for this role on them, and gbrain does not judge policies. Run gbrain as the table owner, or as a role that bypasses row security. Nothing was read and nothing was changed.' };
+      message: `tenxbrain could not check whether a live page holds each held write: row-level security hides ${scan.hidden.join(', ')} from this database role, so what it would read is incomplete and the count is unknown, not zero. `
+        + 'Row security is active for this role on them, and tenxbrain does not judge policies. Run tenxbrain as the table owner, or as a role that bypasses row security. Nothing was read and nothing was changed.' };
   }
   const ordered = scan.items;
   const { counts, bySource } = tally(ordered);
@@ -216,7 +216,7 @@ function report(scan: Scan): Omit<Check, 'name'> {
     const why = scan.stopped === 'row_limit' ? `the row limit of ${ROW_BUDGET} held writes` : 'its time limit';
     return { status: 'warn', details: { ...boundUnknownDetails(scan.stopped), complete: false, scanned: scan.scanned, found_so_far: counts, by_source: bySource,
         items: ordered.slice(0, ITEM_CAP), items_truncated: ordered.length > ITEM_CAP, row_budget: ROW_BUDGET },
-      message: `gbrain could not count the held writes that no live page holds: the scan stopped at ${why} after reading ${scan.scanned} held write(s). `
+      message: `tenxbrain could not count the held writes that no live page holds: the scan stopped at ${why} after reading ${scan.scanned} held write(s). `
         + `${found ? `Found so far: at least ${found} that no live page holds.${otherClasses(counts)}` : 'None were found in the part it read.'} `
         + `The total is unknown, not zero. ${NEXT_STEP}`,
       fix: reviewFix() };
@@ -224,7 +224,7 @@ function report(scan: Scan): Omit<Check, 'name'> {
   if (found > 0) {
     return { status: 'ok', severity: 'info', readiness_state: 'degraded', details: { complete: true, ...base },
       message: `No held write is lifted by a rename: holds follow their page.${otherClasses(counts)} Held: ${[examples(ordered, 'page_deleted'), examples(ordered, 'no_page')].filter(Boolean).join('; ')}. `
-        + `Nothing is leaking through these, and the check does not change them; gbrain trust review lists them.${sweepNote(scan)}`,
+        + `Nothing is leaking through these, and the check does not change them; tenxbrain trust review lists them.${sweepNote(scan)}`,
       fix: reviewFix() };
   }
   return { status: 'ok', details: { complete: true, ...base },
@@ -239,7 +239,7 @@ function failure(error: unknown): Omit<Check, 'name'> {
   }
   if (isEngineCapabilityRefusal(error)) {
     return { status: 'warn', details: { ...unknown, reason: 'engine_capability_missing' }, fix_unavailable_reason: 'check_errored',
-      message: 'gbrain could not check whether a live page holds each held write: this engine refused the raw SQL read (engine_capability_missing), so the count is unknown, not zero.' };
+      message: 'tenxbrain could not check whether a live page holds each held write: this engine refused the raw SQL read (engine_capability_missing), so the count is unknown, not zero.' };
   }
   const { name: _name, ...rest } = checkError(NAME, 'check whether a live page holds each held write (the count is unknown, not zero)', error, { details: unknown });
   return rest;

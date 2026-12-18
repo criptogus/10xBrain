@@ -28,7 +28,7 @@ import * as synthesize from '../../src/core/cycle/synthesize.ts';
 import * as wait from '../../src/core/minions/wait-for-completion.ts';
 import { groundTimelineAppends, runPhasePatterns, type TimelineAppend } from '../../src/core/cycle/patterns.ts';
 import { renderTimelineEntry } from '../../src/core/timeline-write-through.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { buildBrainTools } from '../../src/core/minions/tools/brain-allowlist.ts';
 import { retainToolWriteRequestId } from '../../src/core/minions/tool-write-identity.ts';
 import { persistToolExecComplete, persistToolExecPending } from '../../src/core/minions/handlers/subagent-persistence.ts';
@@ -43,9 +43,9 @@ const HOLDS_KEY = 'dream.patterns.grounding_holds.default';
 const EVIDENCE_KEY = 'dream.patterns.last_evidence_ts';
 
 async function withPatternsBrain(databaseUrl: string | undefined, run: (engine: BrainEngine, brainDir: string) => Promise<void>): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-a23-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-a23-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, ANTHROPIC_API_KEY: 'sk-ant-test' }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, ANTHROPIC_API_KEY: 'sk-ant-test' }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         await engine.setConfig('models.dream.patterns', 'anthropic:claude-sonnet-4-6');
@@ -104,7 +104,7 @@ describe('A-23 patterns grounding isolates one page whose write-back is refused'
         expect(result.status).toBe('warn');
         const failed = result.details.grounding_failed as GroundingRow[];
         expect(failed).toHaveLength(1);
-        expectItemFailure({ key: failed[0]!.slug, code: failed[0]!.code, fix: failed[0]!.fix }, { key: LEFTOVER, code: 'invalid_data', fix: /^gbrain dream --phase patterns --once --source default$/ });
+        expectItemFailure({ key: failed[0]!.slug, code: failed[0]!.code, fix: failed[0]!.fix }, { key: LEFTOVER, code: 'invalid_data', fix: /^tenxbrain dream --phase patterns --once --source default$/ });
         expect((await engine.getPage(FRESH))!.frontmatter.quote_verified_at).toBe('2026-10-15');
         expect((await engine.getPage(LEFTOVER))!.frontmatter.quote_verified_at).toBeUndefined();
         expect(await engine.getConfig(EVIDENCE_KEY)).not.toBeNull();
@@ -130,7 +130,7 @@ describe('A-23 patterns grounding isolates one page whose write-back is refused'
         expect(result.status).toBe('warn');
         const held = result.details.grounding_held as GroundingRow[];
         expectItemFailure({ key: held[0]!.slug, code: held[0]!.code, fix: held[0]!.fix },
-          { key: LEFTOVER, code: 'invalid_data', fix: new RegExp('^gbrain config unset ' + HOLDS_KEY.replace(/\./g, '\\.') + ' && gbrain dream --phase patterns --once --source default$') });
+          { key: LEFTOVER, code: 'invalid_data', fix: new RegExp('^tenxbrain config unset ' + HOLDS_KEY.replace(/\./g, '\\.') + ' && tenxbrain dream --phase patterns --once --source default$') });
         await allowWrites(engine);
         await leftover(engine, LEFTOVER, 'Small pieces recur, edited.');
         const cleared = await withCompletedChild(engine, () => patterns(engine, brainDir));
@@ -261,7 +261,7 @@ async function withAppendingChild<T>(engine: BrainEngine, databaseUrl: string | 
     children++;
     const [job] = await e.executeRaw<{ id: number }>('SELECT id FROM minion_jobs WHERE queue = $1 ORDER BY id DESC LIMIT 1', [queueName]);
     const jobId = Number(job!.id);
-    const tool = buildBrainTools({ subagentId: jobId, engine: e, config: { engine: databaseUrl ? 'postgres' : 'pglite' } as GBrainConfig,
+    const tool = buildBrainTools({ subagentId: jobId, engine: e, config: { engine: databaseUrl ? 'postgres' : 'pglite' } as TenxBrainConfig,
       allowedSlugPrefixes: [PREFIX + '/*'], sourceId: 'default' }).find(t => t.name === 'brain_add_timeline_entry')!;
     const input: Record<string, unknown> = { slug: APPENDED, date: '2026-10-1' + children, summary: 'You wrote "always test on staging" again (run ' + children + ')', source: 'wiki/personal/reflections/r3' };
     retainToolWriteRequestId(input, jobId, 1, 0, 'toolu_0', tool.name);
@@ -320,7 +320,7 @@ describe('A-23 a timeline append whose grounding write-back failed is retried on
         expect(held.result.details.grounding_failed).toEqual([]);
         const rows = held.result.details.grounding_held as Array<GroundingRow & { timeline_appends?: number }>;
         expect(rows.map(r => ({ slug: r.slug, code: r.code, timeline_appends: r.timeline_appends }))).toEqual([{ slug: APPENDED, code: 'invalid_data', timeline_appends: 1 }]);
-        expectItemFailure({ key: rows[0]!.slug, code: rows[0]!.code, fix: rows[0]!.fix }, { key: APPENDED, code: 'invalid_data', fix: /^gbrain get --source default -- wiki\/personal\/patterns\/a-theme$/ });
+        expectItemFailure({ key: rows[0]!.slug, code: rows[0]!.code, fix: rows[0]!.fix }, { key: APPENDED, code: 'invalid_data', fix: /^tenxbrain get --source default -- wiki\/personal\/patterns\/a-theme$/ });
         expect((await pendingAppends(engine)).items?.[APPENDED]).toMatchObject({ attempts: 3 });
 
         await allowWrites(engine);

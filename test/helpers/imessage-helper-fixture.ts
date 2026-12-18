@@ -1,5 +1,5 @@
 /**
- * A synthetic GBrain Helper behind the two iMessage routes the imessage source calls, answering in the helper's own wire
+ * A synthetic TenxBrain Helper behind the two iMessage routes the imessage source calls, answering in the helper's own wire
  * shape (snake_case JSON envelopes, problem+json refusals). Placeholder names and reserved numbers only; never real data.
  */
 import { json } from './connector-fixture.ts';

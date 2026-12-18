@@ -1,5 +1,5 @@
 /**
- * v0.21.0 Cathedral II Layer 13 (E2) — `gbrain reindex-code`.
+ * v0.21.0 Cathedral II Layer 13 (E2) — `tenxbrain reindex-code`.
  *
  * Explicit backfill for v0.19.0 → v0.21.0 brains. Layer 12's
  * `sources.chunker_version` gate forces a re-walk next sync on any source
@@ -94,7 +94,7 @@ export interface ReindexCodeResult {
  * Voyage publishes voyage-code-3, a code-specialized embedding model that
  * outperforms their general flagships on code retrieval. Per-worktree code
  * brains (Topology 3) are pure source-code, so the recommendation is clean.
- * The nudge surfaces this from `gbrain reindex --code` on dry-run AND
+ * The nudge surfaces this from `tenxbrain reindex --code` on dry-run AND
  * execute paths so an agent sees it before spending Anthropic/OpenAI tokens.
  *
  * Allowlist matches against the BARE model name (what getEmbeddingModelName()
@@ -124,9 +124,9 @@ export function shouldNudgeCodeModel(bareModelName: string | undefined | null): 
 function printCodeModelNudge(decision: Extract<NudgeDecision, { shouldNudge: true }>): void {
   process.stderr.write(
     `[reindex-code] Configured embedding model is \`${decision.currentModel}\`. For pure code retrieval, Voyage's code-tuned \`voyage-code-3\` typically outperforms general-purpose models. Switch:\n` +
-      `  gbrain config set embedding_model ${decision.recommendedModel}\n` +
-      `  gbrain config set embedding_dimensions 1024\n` +
-      `Suppress with GBRAIN_NO_CODE_MODEL_NUDGE=1.\n`,
+      `  tenxbrain config set embedding_model ${decision.recommendedModel}\n` +
+      `  tenxbrain config set embedding_dimensions 1024\n` +
+      `Suppress with TENX_NO_CODE_MODEL_NUDGE=1.\n`,
   );
 }
 
@@ -227,7 +227,7 @@ export async function runReindexCode(
     totalPages > 0 &&
     !opts.json &&
     !opts.noEmbed &&
-    process.env.GBRAIN_NO_CODE_MODEL_NUDGE !== '1'
+    process.env.TENX_NO_CODE_MODEL_NUDGE !== '1'
   ) {
     const decision = shouldNudgeCodeModel(model);
     if (decision.shouldNudge) printCodeModelNudge(decision);
@@ -464,7 +464,7 @@ export async function runReindexCodeCli(engine: BrainEngine, args: string[]): Pr
       if (match) cap = mergeCapFlag(cap, parseCapFlag(match[1]!, match[2] ?? args[++i]));
     }
   } catch (error) {
-    console.error(`gbrain reindex-code: ${(error as Error).message}`);
+    console.error(`tenxbrain reindex-code: ${(error as Error).message}`);
     setCliExitVerdict(2);
     return;
   }
@@ -528,8 +528,8 @@ export async function runReindexCodeCli(engine: BrainEngine, args: string[]): Pr
         why: `Rebuilds code chunks and their embeddings (~${preview.totalTokens.toLocaleString()} tokens on ${route}) so code search uses current chunking.`,
         risk: `Spends money (${showCost(costUsd)}) with the embedding provider. Pages are kept; --no-embed rebuilds the text and symbol metadata for free.`,
         user_message: `Re-embed? ${previewMsg} (--no-embed does the free text-only rebuild instead.)`,
-        argv: ['gbrain', 'reindex-code', ...args.filter(a => a !== '--yes' && a !== '-y')],
-        preview_argv: ['gbrain', 'reindex-code', ...args.filter(a => a !== '--yes' && a !== '-y' && a !== '--json'), '--dry-run', '--json'],
+        argv: ['tenxbrain', 'reindex-code', ...args.filter(a => a !== '--yes' && a !== '-y')],
+        preview_argv: ['tenxbrain', 'reindex-code', ...args.filter(a => a !== '--yes' && a !== '-y' && a !== '--json'), '--dry-run', '--json'],
         est_usd: costUsd,
         args: consentArgs,
       }, { json, env: engineConsentEnv(engine, await tokenmaxUncappedEnv(engine, maxCostUsd !== undefined)) });

@@ -17,7 +17,7 @@ import { addGroup, addMember, bindCredential, removeGroup, removeGroupMembers } 
 import { KNOWN_CONFIG_KEYS } from '../src/core/config.ts';
 import { setOwner } from '../src/core/access/owner.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
 import { makeContextPackIpcHandler } from '../src/mcp/context-pack-handler.ts';
@@ -32,7 +32,7 @@ import { AS_OF, EXPECTED_TEAM_A, EXPECTED_TEAM_A_COUNTS, MEMBER_A, MEMBER_B, OWN
 type Remote = { isError: boolean; text: string; json: any };
 
 function remoteFor(engine: PGLiteEngine, tokens: Record<string, string>) {
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   return async (who: string, op: string, params: Record<string, unknown>): Promise<Remote> => {
     const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
     const out = await dispatchToolCall(engine, op, params, { remote: true, transport: 'http', auth, sourceId: 'default', takesHoldersAllowList: ['world'], inboundFrameBytes: 4 * 1024 * 1024 } as never);
@@ -132,21 +132,21 @@ describe('team records need a brain that serves several people (R2-L)', () => {
     const e = await refusal(handleToolCall(engine, 'household_add', { kind: 'deadline', title: 'Quarterly report', due: '2026-12-03', team: TEAM_A }));
     expect(e.code).toBe('household_team_needs_members');
     expect(e.reason).toBe('too_few_members');
-    expect(e.fix.argv).toEqual(['gbrain', 'access', 'serves']);
-    expect(e.fix.then.argv.slice(0, 4)).toEqual(['gbrain', 'access', 'member', 'add']);
+    expect(e.fix.argv).toEqual(['tenxbrain', 'access', 'serves']);
+    expect(e.fix.then.argv.slice(0, 4)).toEqual(['tenxbrain', 'access', 'member', 'add']);
     expect(e.fix.then.actor).toBe('host_admin');
     expect(await engine.listPages({ type: 'household' as never })).toEqual([]);
   }, 60_000);
 
-  test('an explicitly personal brain (access.serves one): adding a member would not help, so the refusal names gbrain access serves several', async () => {
+  test('an explicitly personal brain (access.serves one): adding a member would not help, so the refusal names tenxbrain access serves several', async () => {
     await addMember(engine, MEMBER_A, { remote: false });
     await addGroup(engine, TEAM_A, [MEMBER_A]);
     await engine.setConfig('access.serves', 'one');
     const e = await refusal(handleToolCall(engine, 'household_add', { kind: 'deadline', title: 'Quarterly report', due: '2026-12-03', team: TEAM_A }));
     expect(e.code).toBe('household_team_needs_members');
     expect(e.reason).toBe('serves_one_explicit');
-    expect(e.fix.argv).toEqual(['gbrain', 'access', 'serves']);
-    expect(e.fix.then.argv.slice(0, 4)).toEqual(['gbrain', 'access', 'serves', 'several']);
+    expect(e.fix.argv).toEqual(['tenxbrain', 'access', 'serves']);
+    expect(e.fix.then.argv.slice(0, 4)).toEqual(['tenxbrain', 'access', 'serves', 'several']);
   }, 60_000);
 });
 
@@ -348,7 +348,7 @@ describe('pre-landing review fixes', () => {
   }, 60_000);
   afterAll(async () => { await engine.disconnect(); });
 
-  test('gbrain config set accepts context.at_risk, the documented off switch', () => {
+  test('tenxbrain config set accepts context.at_risk, the documented off switch', () => {
     expect(KNOWN_CONFIG_KEYS).toContain('context.at_risk');
   });
 

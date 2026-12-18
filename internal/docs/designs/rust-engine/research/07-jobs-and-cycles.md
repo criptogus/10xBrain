@@ -1,8 +1,8 @@
 # 07 Jobs, Minions queue, autopilot, and cycle phases
 
-Line numbers refer to gbrain 36bd05806a.
+Line numbers refer to 10xbrain 36bd05806a.
 
-Reference: `garrytan/gbrain` at commit `36bd05806a` (v0.60.733.0), read-only.
+Reference: `garrytan/10xbrain` at commit `36bd05806a` (v0.60.733.0), read-only.
 Method: source reading only. I did not run the TypeScript code or its tests. Statements
 without an "(inferred)" tag were checked against the cited code. Line numbers are
 approximate to within a few lines where a function spans a block.
@@ -25,7 +25,7 @@ approximate to within a few lines where a function spans a block.
   direct (non-pooler) Postgres session. Everywhere else it polls. A general job waits up to
   5 s (`pollInterval` default, `src/core/minions/worker.ts:310`); the sync-wake poll is 1 s.
 - Autopilot is a daemon that sleeps 300 s by default, dispatches per-source `sync` jobs and
-  a remediation plan on each tick, and supervises a `gbrain jobs work` child process.
+  a remediation plan on each tick, and supervises a `10xbrain jobs work` child process.
 - The dream cycle (`runCycle`, `src/core/cycle.ts:1904`) has 32 phases. 14 are paid (chat or
   embedding model calls), 10 are free, 6 need a git checkout, and 2 delete rows or files.
 - Of 42 handler names registered in `registerBuiltinHandlers` (`src/commands/jobs.ts:543-700`),
@@ -93,7 +93,7 @@ delay_until <= now()` becomes `waiting`. The worker runs it at the top of every 
   `min(lockDuration/6, 30 s)` (`src/core/minions/lock-renewal-tick.ts:168-186`). A failed
   renewal is verified before the job is evicted.
 - Stall sweep: `handleStalled` (`queue.ts:2166`) selects `status='active' AND lock_until <
-  now() - grace`. The grace is `GBRAIN_MINION_STALL_RECLAIM_GRACE_MS`, default 15 s
+  now() - grace`. The grace is `TENX_MINION_STALL_RECLAIM_GRACE_MS`, default 15 s
   (`queue.ts:91`). If `stalled_counter + 1 < max_stalled` the row goes back to `waiting`. Otherwise
   it goes to `dead` with `error_text='max stalled count exceeded'`. Parents are locked first,
   sorted. A `SKIP LOCKED` subselect protects the update.
@@ -103,7 +103,7 @@ delay_until <= now()` becomes `waiting`. The worker runs it at the top of every 
 - Sweep order per worker tick: `handleStalled`, then `handleTimeouts`, then
   `handleWallClockTimeouts` (`worker.ts:557-602`). The worker's `stalledInterval` default is
   30 s (`worker.ts:308`).
-- A lease beacon queue `gbrain-drain-lease` (`protected-names.ts:20`) holds drain-lease records
+- A lease beacon queue `10xbrain-drain-lease` (`protected-names.ts:20`) holds drain-lease records
   and is excluded from all sweeps.
 
 ### 2.4 Retries and terminal states
@@ -187,18 +187,18 @@ rate leases `pg_advisory_xact_lock($1::bigint)` (`rate-leases.ts:81`, lease TTL 
   (`chooseSyncQueueWake`, lines 37-47). It verifies with a probe NOTIFY within 3 s, else falls
   back. A payload wakes the loop only if `name='sync' AND status='waiting' AND queue=<worker queue>`
   (`isSyncWakePayload`, `sync-queue-wake.ts:56`).
-- Fallback poll: 1 s by default (`GBRAIN_WORKER_SYNC_WAKE_POLL_MS`, clamped to 250 ms-5 s), a
+- Fallback poll: 1 s by default (`TENX_WORKER_SYNC_WAKE_POLL_MS`, clamped to 250 ms-5 s), a
   single indexed read for a waiting `sync` job (`sync-queue-wake.ts:24`, `:52`).
 - General idle wait: `IdleWaiter` (`idle-wait.ts`) waits `pollInterval` (default 5000 ms,
   `worker.ts:310`; `jobs work` does not override it, `commands/jobs/work.ts:200`). A
   `wake()` call ends the wait early.
-- Off on PGLite and when `GBRAIN_WORKER_SYNC_WAKE=0`. PGLite drains in the foreground instead
+- Off on PGLite and when `TENX_WORKER_SYNC_WAKE=0`. PGLite drains in the foreground instead
   (`drainPgliteQueue`, `commands/jobs/work.ts:355`, 200 ms poll).
 
 ## 3. Worker and supervisors
 
 - `MinionWorker` (`src/core/minions/worker.ts`, 1,792 lines). `start()` at `:506`; claim loop
-  at `:805`. Concurrency comes from `--concurrency` or `GBRAIN_WORKER_CONCURRENCY`, default 1
+  at `:805`. Concurrency comes from `--concurrency` or `TENX_WORKER_CONCURRENCY`, default 1
   (`commands/jobs/shared.ts:91-92`).
 - Long-job lane (`lanes.ts`): default long names are `autopilot-cycle`,
   `autopilot-global-maintenance`, `embed-backfill`, `connector-sync`, `extract`, `doctor-refresh`.
@@ -206,10 +206,10 @@ rate leases `pg_advisory_xact_lock($1::bigint)` (`rate-leases.ts:81`, lease TTL 
   (`minions.short_job_reserved_slots`).
 - Job isolation: `jobIsolation: 'process'` runs each job in a SIGKILL-able child
   (`job-isolation.ts`, kill grace 25 s). RSS watchdog and `maxRssMb` trigger graceful exit.
-- `ChildWorkerSupervisor` (`child-worker-supervisor.ts`, 845 lines) spawns `gbrain jobs work`.
+- `ChildWorkerSupervisor` (`child-worker-supervisor.ts`, 845 lines) spawns `10xbrain jobs work`.
   Crash backoff is `min(1000·2^n, 60000) ms` plus 10% jitter (`supervisor.ts:245-249`).
   Startup readiness timeout is 120 s (`WORKER_STARTUP_READY_TIMEOUT_MS`).
-- `MinionSupervisor` (`supervisor.ts`, 1,497 lines) is the standalone `gbrain jobs supervisor`.
+- `MinionSupervisor` (`supervisor.ts`, 1,497 lines) is the standalone `10xbrain jobs supervisor`.
   It owns a PID lock, watches queue health, and restarts the child.
 
 ## 4. Handlers
@@ -323,9 +323,9 @@ Loop (`autopilot-daemon.ts`):
 3. `adaptiveInterval` (`autopilot-daemon.ts:672-680`): score ≥ 90 doubles the interval;
    score < 70 uses `max(base/2, 60 s)`; unknown score keeps the base.
 4. Sleep: `sleepWatchingHeads` watches git HEADs every 3 s
-   (`GBRAIN_AUTOPILOT_HEAD_PROBE_MS`, range 1-30 s), so a new commit can wake it early.
+   (`TENX_AUTOPILOT_HEAD_PROBE_MS`, range 1-30 s), so a new commit can wake it early.
 
-Supervision: `ChildWorkerSupervisor` runs `gbrain jobs work`. After 5 consecutive crashes
+Supervision: `ChildWorkerSupervisor` runs `10xbrain jobs work`. After 5 consecutive crashes
 autopilot exits 1 (`autopilot-daemon.ts:419-423`). The daemon writes a heartbeat by touching
 its lock file. A foreign PID lock is taken over after 10 min
 (`AUTOPILOT_FOREIGN_PID_TAKEOVER_GRACE_MS`, `autopilot.ts:290`). Status calls the daemon stale
@@ -337,7 +337,7 @@ PGLite, `--inline`) runs sync, extract, and embed inline.
 
 Install targets (`detectInstallTarget`, `autopilot.ts:667-690`): `macos` (launchd plist),
 `linux-systemd` (user unit), `ephemeral-container`, `linux-cron` (crontab). The generated wrapper
-script sources a `GBRAIN_ENV_TEMPLATE` env file before exec (`writeWrapperScript`, `:783`).
+script sources a `TENX_ENV_TEMPLATE` env file before exec (`writeWrapperScript`, `:783`).
 
 ## 6. Cycle phases: `src/core/cycle.ts` and `src/core/cycle/`
 
@@ -392,7 +392,7 @@ Phase notes:
 - `orphans` warns only when more than half the corpus is orphaned (`cycle.ts:1839+`).
 - Per-phase budgets are in `src/core/cycle/budget-meter.ts` (named in the comment at
   `cycle.ts:185`, not read in full).
-- Cycle lock: `gbrain-cycle` (`cycle/lock-set.ts:23`), a row in `gbrain_cycle_locks` with
+- Cycle lock: `10xbrain-cycle` (`cycle/lock-set.ts:23`), a row in `10xbrain_cycle_locks` with
   `LOCK_TTL_MINUTES = 5` (`cycle.ts:684`). Per-source ids come from `cycleLockIdFor`.
 - Heavy phases yield to the event loop between phases, so lock renewal keeps running
   (`handlers/autopilot-cycle.ts:17-19`).
@@ -405,7 +405,7 @@ in progress (`handlers/autopilot-global-maintenance.ts:177-421`). It stamps
 
 ## 7. Dream and subagent jobs
 
-`gbrain dream` (`src/commands/dream.ts`, 937 lines) is a thin alias over `runCycle`. Flags
+`10xbrain dream` (`src/commands/dream.ts`, 937 lines) is a thin alias over `runCycle`. Flags
 include `--phase`, `--source`, `--once`, `--drain` (atom backlog), `--pull`, `--dry-run`,
 `--reconcile-queue`, `--cancel-unmatched`, and `--json`.
 
@@ -419,7 +419,7 @@ Subagent jobs (`handlers/subagent.ts`):
   `subagent_messages` and `subagent_tool_executions`. Resume trusts `complete` or `failed` rows
   and re-runs `pending` tools only if idempotent (header at `subagent.ts:1-22`).
 - Rate lease on `anthropic:messages`, TTL 120 s, max in-flight from
-  `GBRAIN_ANTHROPIC_MAX_INFLIGHT` (default 8). Table `subagent_rate_leases`.
+  `TENX_ANTHROPIC_MAX_INFLIGHT` (default 8). Table `subagent_rate_leases`.
 - Defaults: model `claude-sonnet-4-6` (`:86`), 20 turns (`:87`), 8192 output tokens (`:88`).
   A `models.subagent` config can override.
 - Admission: param-coalescing on and 48 h waiting TTL (`admission.ts:45-52`).

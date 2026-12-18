@@ -1,5 +1,5 @@
 /**
- * GBRA-585 E: `gbrain auth create <name> --member <id>` without --scopes mints read and write only.
+ * GBRA-585 E: `tenxbrain auth create <name> --member <id>` without --scopes mints read and write only.
  *
  * 1. Protects: the documented way to give a person a key (access-designations.md, ADMIN.md) no longer mints an admin
  *    key; an explicit --scopes still wins (admin included), and a token without --member keeps today's grant.
@@ -17,7 +17,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
 import type { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { openBrainFile } from './helpers/setup-serves-box.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { operationsByName } from '../src/core/operations.ts';
@@ -32,12 +32,12 @@ afterAll(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, f
 interface Brain { env: Record<string, string | undefined>; engine: () => Promise<BrainEngine>; close: () => Promise<void> }
 
 async function brain(kind: string): Promise<Brain> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-auth-member-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-auth-member-'));
   roots.push(home);
-  const base = { HOME: home, GBRAIN_HOME: home, GBRAIN_SOURCE: undefined };
+  const base = { HOME: home, TENX_HOME: home, TENX_SOURCE: undefined };
   if (kind === 'postgres') {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
-    return { env: { ...base, GBRAIN_DATABASE_URL: pg.databaseUrl, DATABASE_URL: pg.databaseUrl }, engine: async () => pg.engine, close: pg.close };
+    return { env: { ...base, TENX_DATABASE_URL: pg.databaseUrl, DATABASE_URL: pg.databaseUrl }, engine: async () => pg.engine, close: pg.close };
   }
   const init = await runCli(['init', '--pglite', '--no-embedding', '--json'], { env: base, timeoutMs: 120_000 });
   expect(init.exitCode).toBe(0);
@@ -52,10 +52,10 @@ async function brain(kind: string): Promise<Brain> {
   };
 }
 
-const tokenOf = (stdout: string) => stdout.match(/gbrain_[0-9a-f]{16,}/)![0];
+const tokenOf = (stdout: string) => stdout.match(/tenxbrain_[0-9a-f]{16,}/)![0];
 
 async function call(engine: BrainEngine, token: string, tool: string, params: Record<string, unknown>): Promise<{ isError: boolean; text: string }> {
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const auth = await provider.verifyAccessToken(token) as unknown as AuthInfo;
   if (!operationScopesAllowed(auth.scopes, operationsByName[tool]!)) return { isError: true, text: 'insufficient_scope (the serve --http scope gate)' };
   const out = await dispatchToolCall(engine, tool, params, { remote: true, transport: 'http', auth, sourceId: auth.sourceId ?? 'default', takesHoldersAllowList: auth.takesHoldersAllowList ?? ['world'] });

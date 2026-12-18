@@ -10,7 +10,7 @@ import type { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { defineCapabilityCases } from '../helpers/engine-sql-capability-cases.ts';
 import { hasDatabase, setupDB, teardownDB } from './helpers.ts';
 
-const backend = process.env.GBRAIN_TEST_BACKEND ?? 'postgres-direct';
+const backend = process.env.TENX_TEST_BACKEND ?? 'postgres-direct';
 
 (hasDatabase() ? describe : describe.skip)(`engine-sql capabilities [${backend}]`, () => {
   let engine: PostgresEngine;

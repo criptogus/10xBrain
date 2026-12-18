@@ -7,7 +7,7 @@
  * credentials.json must never be silently reset — that would orphan refresh
  * tokens the user cannot recover).
  *
- * Every test points GBRAIN_HOME at a fresh mkdtemp dir so the vault path
+ * Every test points TENX_HOME at a fresh mkdtemp dir so the vault path
  * (configDir()/credentials.json) is hermetic; env is restored afterwards.
  * All fixture values are synthetic (a@example.com, GOCSPX-test..., etc.).
  */
@@ -63,20 +63,20 @@ function makeClient(overrides: Partial<ProviderClientRecord> = {}): ProviderClie
   };
 }
 
-// ── Env harness: fresh GBRAIN_HOME per test ─────────────────────────────────
+// ── Env harness: fresh TENX_HOME per test ─────────────────────────────────
 
 let home: string;
 let priorHome: string | undefined;
 
 beforeEach(() => {
-  priorHome = process.env.GBRAIN_HOME;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-creds-vault-'));
-  process.env.GBRAIN_HOME = home;
+  priorHome = process.env.TENX_HOME;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-creds-vault-'));
+  process.env.TENX_HOME = home;
 });
 
 afterEach(() => {
-  if (priorHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = priorHome;
+  if (priorHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = priorHome;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -200,7 +200,7 @@ describe('FileVaultBackend provider client records', () => {
 describe('FileVaultBackend corrupt / unknown / missing files', () => {
   function seedRawVaultFile(content: string): string {
     const path = credentialsPath();
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     writeFileSync(path, content);
     return path;
   }

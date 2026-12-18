@@ -1,17 +1,17 @@
 /**
  * #9389: the Gmail-to-page path with google.gmail.redact_credentials on and off,
- * on a managed DB-only (repo-less) brain fed by a synthetic gbrain.io mailbox.
+ * on a managed DB-only (repo-less) brain fed by a synthetic tenxbrain.io mailbox.
  *
  * Protects: with the key on, a one-time code and a magic sign-in link never
  * reach the page body, its chunks or its versions, including after a reply
  * re-renders the thread; ordinary text in the same message is kept.
  * Regression it catches: the redaction moving after the write, or a re-sync
  * rendering the raw body again. With the key unset the page is unchanged.
- * Seam: gbrainioRunner.run (the terminal), as in google-gbrainio-ingest.test.ts.
+ * Seam: tenxbrainioRunner.run (the terminal), as in google-tenxbrainio-ingest.test.ts.
  */
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
 import { parseGoogleSourceConfig, runGoogleSync } from '../src/core/google/google-source.ts';
-import { gbrainioRunner, type GbrainioRun, type GbrainioRunResult } from '../src/core/google/gbrainio-gmail.ts';
+import { tenxbrainioRunner, type tenxbrainioRun, type tenxbrainioRunResult } from '../src/core/google/tenxbrainio-gmail.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { createConnectorFixture, options, settleConnectorWrites } from './helpers/connector-fixture.ts';
@@ -23,8 +23,8 @@ afterAll(teardown);
 const OWNER = 'owner@example.invalid';
 const NOW_MS = Math.floor(Date.now() / 1000) * 1000;
 const HOUR = 3_600_000;
-const realRun = gbrainioRunner.run;
-afterEach(() => { gbrainioRunner.run = realRun; });
+const realRun = tenxbrainioRunner.run;
+afterEach(() => { tenxbrainioRunner.run = realRun; });
 
 const CODE = '482913';
 const TOKEN = ['Zk81Qp', '2Lm9Xa', '77Rt4Bv0'].join('');
@@ -37,10 +37,10 @@ const BODY = [
 
 interface Msg { id: string; tid: string; ms: number; from: string; subject: string; body: string }
 
-function fakeGbrainio(mail: Msg[]): void {
-  const run: GbrainioRun = async (_command, args) => {
+function faketenxbrainio(mail: Msg[]): void {
+  const run: tenxbrainioRun = async (_command, args) => {
     const account = args[args.indexOf('-a') + 1]!;
-    const out = (body: Record<string, unknown>): GbrainioRunResult => ({ exitCode: 0, stdout: JSON.stringify({ account, ...body }), stderr: '' });
+    const out = (body: Record<string, unknown>): tenxbrainioRunResult => ({ exitCode: 0, stdout: JSON.stringify({ account, ...body }), stderr: '' });
     const row = (m: Msg) => ({ account, id: m.id, thread_id: m.tid, received_at: new Date(m.ms).toISOString(), from: m.from, to: OWNER, cc: '',
       subject: m.subject, state: 'received' });
     const [, , verb, sub] = args;
@@ -61,7 +61,7 @@ function fakeGbrainio(mail: Msg[]): void {
     }
     return { exitCode: 2, stdout: '', stderr: 'unexpected fixture command' };
   };
-  gbrainioRunner.run = run;
+  tenxbrainioRunner.run = run;
 }
 
 async function stored(engine: BrainEngine, id: string): Promise<{ body: string; chunks: string; versions: string }> {
@@ -75,14 +75,14 @@ async function stored(engine: BrainEngine, id: string): Promise<{ body: string; 
   return { body: page!.compiled_truth, chunks: chunks.map((c) => c.chunk_text).join('\n'), versions: versions.map((v) => v.compiled_truth).join('\n') };
 }
 
-const config = { kind: 'google', g_account: OWNER, g_access: 'gbrainio', g_history_days: 30, g_ingest_tiers: false };
+const config = { kind: 'google', g_account: OWNER, g_access: 'tenxbrainio', g_history_days: 30, g_ingest_tiers: false };
 const mailbox = (): Msg[] => [{ id: 'a9a9a9a9a9a9a901', tid: 'a9a9a9a9a9a9a900', ms: NOW_MS - 5 * HOUR,
   from: 'Acme Example <hello@acme-example.invalid>', subject: 'Sign in to Acme', body: BODY }];
 
 test('key unset: the Gmail body lands as it is', async () => withEnv(env, async () => {
   for (const engine of engines) {
     const f = await source(engine, config);
-    fakeGbrainio(mailbox());
+    faketenxbrainio(mailbox());
     expect((await runGoogleSync(engine, f.id, parseGoogleSourceConfig(config, f.dir), options)).status).not.toBe('partial');
     const { body, chunks } = await stored(engine, f.id);
     expect(body).toContain(CODE);
@@ -97,7 +97,7 @@ test('key on: codes and sign-in links never reach the page, its chunks or its ve
     try {
       const f = await source(engine, config);
       const mail = mailbox();
-      fakeGbrainio(mail);
+      faketenxbrainio(mail);
       const run = () => runGoogleSync(engine, f.id, parseGoogleSourceConfig(config, f.dir), options);
       expect((await run()).status).not.toBe('partial');
       mail.push({ id: 'a9a9a9a9a9a9a902', tid: 'a9a9a9a9a9a9a900', ms: NOW_MS - HOUR, from: 'Acme Example <hello@acme-example.invalid>',

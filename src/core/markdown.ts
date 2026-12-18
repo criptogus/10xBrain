@@ -56,9 +56,9 @@ export interface ParseOpts {
   /**
    * v0.39 T1.5 — active schema pack to drive type inference. When set,
    * `inferType` uses the pack's `page_types[].path_prefixes` instead of
-   * the hardcoded gbrain-base table. When unset, falls back to the
+   * the hardcoded tenxbrain-base table. When unset, falls back to the
    * pre-v0.39 hardcoded behavior (preserves byte-for-byte parity gate
-   * `test/regressions/gbrain-base-equivalence.test.ts`).
+   * `test/regressions/tenxbrain-base-equivalence.test.ts`).
    *
    * Callers thread this from `loadActivePack(ctx)` once per command —
    * NEVER per file inside sync, per codex perf finding #7.
@@ -189,7 +189,7 @@ export function frontmatterBodyOffset(content: string): number {
  * only one (syntactically invalid) block was ever written. The single most
  * common trigger is a raw email/message subject line landing unquoted in
  * `title:` — "Re: ..." is close to universal in reply subjects.
- * See github.com/garrytan/gbrain/issues/3708.
+ * See github.com/garrytan/tenxbrain/issues/3708.
  *
  * Fix: quote any single-line `key: value` frontmatter scalar whose value
  * isn't already quoted, a flow collection (`[...]`/`{...}`), or a block
@@ -533,8 +533,8 @@ export function contentSizeHold(byteLength: number, maxBytes: number, codeFile =
 const HOLD_GUIDANCE: Record<InvalidFrontmatterReason, string> = {
   yaml_parse: 'Fix that line in the file (quote a value that contains ": " or starts with a special character), then import it again.',
   needs_interpretation: 'Reading it would mean guessing, so it was not imported. Keep one line per key with its whole value quoted on that line, then import it again.',
-  ambiguous_identity_key: 'gbrain never guesses which page a file is. Keep exactly one line for that key, then import it again.',
-  ambiguous_protected_key: 'gbrain never guesses who may read a page or where it came from. Write that key on its own line with one quoted value, then import it again.',
+  ambiguous_identity_key: 'tenxbrain never guesses which page a file is. Keep exactly one line for that key, then import it again.',
+  ambiguous_protected_key: 'tenxbrain never guesses who may read a page or where it came from. Write that key on its own line with one quoted value, then import it again.',
 };
 
 const HOLD_MESSAGE = new RegExp(`^Invalid YAML frontmatter: (?:ambiguous (?:protected|identity) key(?: "[\\w-]{1,100}")? at line \\d+`
@@ -855,7 +855,7 @@ function hasFrontmatterFieldSyntax(fmBody: string): boolean {
  *   1. `<!-- timeline -->` — preferred, unambiguous, what serializeMarkdown emits
  *   2. `--- timeline ---` — decorated separator
  *   3. `---` ONLY when the next non-empty line is `## Timeline` or `## History`
- *      (backward-compat fallback for older gbrain-written files)
+ *      (backward-compat fallback for older tenxbrain-written files)
  *   4. #2225 fallback (no sentinel anywhere): the first bare `## Timeline` /
  *      `## History` heading, outside code fences, with a non-empty prefix,
  *      whose section content (up to the next H2 or EOF) is timeline-shaped —
@@ -1045,16 +1045,16 @@ export function serializeMarkdown(
 // v0.38 T7a (Phase B): inferType is now pack-aware.
 //
 // The original hardcoded behavior is preserved IDENTICALLY when the
-// pack is gbrain-base (or when no pack is provided — back-compat
+// pack is tenxbrain-base (or when no pack is provided — back-compat
 // callers). Schema packs can extend the path → type mapping by
 // declaring `page_types[].path_prefixes` in their manifest; users
 // who add `paper: { path_prefixes: [papers/, literature/] }` get
 // papers/foo.md → type 'paper' without forking the engine.
 //
 // inferType (legacy sync wrapper) → calls inferTypeWithPrefixes with
-//   the GBRAIN_BASE_PATH_PREFIXES table below, which reproduces the
+//   the TENX_BASE_PATH_PREFIXES table below, which reproduces the
 //   pre-v0.38 hardcoded behavior byte-for-byte (parity-pinned by
-//   test/regressions/gbrain-base-equivalence.test.ts).
+//   test/regressions/tenxbrain-base-equivalence.test.ts).
 // inferTypeFromPack(filePath, manifest) → new primitive that walks
 //   the active pack's page_types[].path_prefixes. Priority: pack
 //   declarations are scanned in order they appear in the manifest;
@@ -1063,16 +1063,16 @@ export function serializeMarkdown(
 // Callers in async paths (import-file.ts, sync.ts, cycle phases) can
 // adopt inferTypeFromPack(path, pack) to honor user-defined types.
 // The bare inferType(path) call site remains for sync legacy paths
-// and matches gbrain-base by construction.
+// and matches tenxbrain-base by construction.
 
 /**
  * Hardcoded path-prefix table mirroring pre-v0.38 inferType behavior.
- * MUST stay in lockstep with the gbrain-base.yaml `path_prefixes` field
- * (parity-pinned by test/regressions/gbrain-base-equivalence.test.ts).
+ * MUST stay in lockstep with the tenxbrain-base.yaml `path_prefixes` field
+ * (parity-pinned by test/regressions/tenxbrain-base-equivalence.test.ts).
  * Order matters: wiki subtypes + writing scan first (stronger signal
  * than ancestor directories).
  */
-const GBRAIN_BASE_PATH_PREFIXES: ReadonlyArray<{ prefixes: string[]; type: PageType }> = [
+const TENX_BASE_PATH_PREFIXES: ReadonlyArray<{ prefixes: string[]; type: PageType }> = [
   { prefixes: ['/writing/'], type: 'writing' },
   { prefixes: ['/wiki/analysis/'], type: 'analysis' },
   { prefixes: ['/wiki/guides/', '/wiki/guide/'], type: 'guide' },
@@ -1098,19 +1098,19 @@ const GBRAIN_BASE_PATH_PREFIXES: ReadonlyArray<{ prefixes: string[]; type: PageT
 ];
 
 function inferType(filePath?: string): PageType {
-  return inferTypeWithPrefixes(filePath, GBRAIN_BASE_PATH_PREFIXES);
+  return inferTypeWithPrefixes(filePath, TENX_BASE_PATH_PREFIXES);
 }
 
 /**
  * Pack-aware variant. Callers with access to the active pack pass it
  * here to honor user-declared types. Empty `page_types` array (no
- * `extends: null` pack) falls back to gbrain-base defaults.
+ * `extends: null` pack) falls back to tenxbrain-base defaults.
  *
  * Algorithm: each pack page_type contributes its `path_prefixes` array
  * in declaration order. First prefix that matches wins. Default
  * 'concept' applies when nothing matches.
  *
- * Note on prefix shape: gbrain-base stores prefixes WITHOUT the
+ * Note on prefix shape: tenxbrain-base stores prefixes WITHOUT the
  * leading `/` (e.g. `people/`). For matching, we lower-case the path
  * with a leading `/` prepended (matches the original behavior) and
  * test against `'/' + prefix` so `people/` matches `/people/` inside
@@ -1121,9 +1121,9 @@ export function inferTypeFromPack(
   pack: { page_types: ReadonlyArray<{ name: string; path_prefixes: ReadonlyArray<string> }> },
 ): PageType {
   if (!filePath) return 'concept';
-  // Empty pack → fall back to gbrain-base hardcoded defaults.
+  // Empty pack → fall back to tenxbrain-base hardcoded defaults.
   if (pack.page_types.length === 0) {
-    return inferTypeWithPrefixes(filePath, GBRAIN_BASE_PATH_PREFIXES);
+    return inferTypeWithPrefixes(filePath, TENX_BASE_PATH_PREFIXES);
   }
   const lower = ('/' + filePath).toLowerCase();
   for (const pt of pack.page_types) {
@@ -1170,7 +1170,7 @@ export function inferTypeAndSubtypeFromPack(
   if (!filePath) return { type: 'concept' };
   // Empty pack → legacy fallback; no subtype info available.
   if (pack.page_types.length === 0) {
-    return { type: inferTypeWithPrefixes(filePath, GBRAIN_BASE_PATH_PREFIXES) };
+    return { type: inferTypeWithPrefixes(filePath, TENX_BASE_PATH_PREFIXES) };
   }
   const lower = ('/' + filePath).toLowerCase();
   // Stage 1: prefix-match wins (same as inferTypeFromPack)
@@ -1417,7 +1417,7 @@ export function resolvePageFilePath(
  *
  * Segment splitting is platform-aware (`pathSep`), not a blanket
  * `[\\/]+` split: on POSIX, `\` is a legal filename character (real
- * gbrain data has Apple Notes titles containing one), not a directory
+ * tenxbrain data has Apple Notes titles containing one), not a directory
  * separator, so splitting on it there reconstructs a path that doesn't
  * exist on disk even though the file does (issue: undeclared_db_only_pages
  * false positive + silent restore/export failure for any such file). On

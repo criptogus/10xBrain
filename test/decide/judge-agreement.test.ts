@@ -1,5 +1,5 @@
 /**
- * `gbrain decide judge-agreement` math and input parsing (pure; no provider).
+ * `tenxbrain decide judge-agreement` math and input parsing (pure; no provider).
  *
  * Protects: Cohen's kappa and its large-sample 95% CI on hand-computed
  * tables, the degenerate cases (no items, both judges constant), per-slice
@@ -17,7 +17,7 @@ import { loadJudgeItems } from '../../src/commands/decide/judge-agreement.ts';
 const pairs = (spec: Array<[boolean, boolean, number]>, slice?: string): AgreementPair[] =>
   spec.flatMap(([reference, predicted, n]) => Array.from({ length: n }, () => ({ reference, predicted, ...(slice ? { slice } : {}) })));
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-judge-agreement-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-judge-agreement-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('kappa', () => {

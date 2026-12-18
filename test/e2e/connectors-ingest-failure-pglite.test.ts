@@ -32,14 +32,14 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
 });
 beforeEach(async () => {
   await resetPgliteState(engine);
   tmp = mkdtempSync(join(tmpdir(), 'gb-connectors-ingest-fail-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmp;
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmp;
   saveCredential({ provider: 'chatgpt', strategy: 'browser-session', cookie: 'sessionKey=fixture', savedAt: new Date(0).toISOString() });
 });
 afterEach(() => {

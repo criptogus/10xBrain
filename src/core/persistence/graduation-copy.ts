@@ -11,7 +11,7 @@
  *   keyset order by primary key with COLLATE "C" under the digest session
  *   settings), so what is copied is exactly what verify digests.
  * - Each table copies in one target transaction that carries the run's fence
- *   identity (`gbrain.graduation_run`), bypasses user triggers
+ *   identity (`tenxbrain.graduation_run`), bypasses user triggers
  *   (`session_replication_role = replica`, or DISABLE/ENABLE TRIGGER by name
  *   inside the same transaction, never the fence), deletes the target's rows
  *   for that table (initSchema seed rows included) and inserts the source rows.
@@ -38,7 +38,7 @@ export const GRADUATION_DEFERRED_INDEXES_KEY = 'graduation.deferred_indexes';
 /** Default copy batch size in bytes of canonical text. */
 export const DEFAULT_COPY_BATCH_BYTES = 4 * 1024 * 1024;
 const MAX_BATCH_ROWS = 5000;
-const FENCE_TRIGGER_PREFIX = 'gbrain_graduation_fence';
+const FENCE_TRIGGER_PREFIX = 'tenxbrain_graduation_fence';
 
 type Sql = Pick<BrainEngine, 'executeRaw'>;
 
@@ -101,7 +101,7 @@ export async function detectTriggerBypass(target: BrainEngine): Promise<TriggerB
 }
 
 async function setFence(tx: Sql, runId: string): Promise<void> {
-  await tx.executeRaw("SELECT set_config('gbrain.graduation_run', $1::text, true)", [runId]);
+  await tx.executeRaw("SELECT set_config('tenxbrain.graduation_run', $1::text, true)", [runId]);
 }
 
 /** The run id the target fence admits: explicit, else the target's `persistence_graduation` row. */
@@ -334,7 +334,7 @@ export async function deferIndexes(target: BrainEngine, opts: { runId?: string }
 /**
  * Builds the deferred indexes one at a time, removing each from the pending
  * row once valid, so a killed run resumes where it stopped. HNSW indexes go
- * through the deferred-ANN build of `gbrain migrate embeddings` (invalid
+ * through the deferred-ANN build of `tenxbrain migrate embeddings` (invalid
  * remnant cleanup, CONCURRENTLY on Postgres, per-type dimension caps); GIN
  * indexes build plainly without a statement timeout.
  */

@@ -78,7 +78,7 @@ export interface DiscoverOpts extends TranscriptDateFilter {
    */
   excludeDirs?: string[];
   /**
-   * #5413: session ids of gbrain's own claude-cli subprocess sessions
+   * #5413: session ids of tenxbrain's own claude-cli subprocess sessions
    * (`claudeCliSelfSessionIds`). A `.txt` corpus file of one of these
    * sessions (`corpusFileSessionId`) is a self-capture and is skipped.
    */
@@ -160,7 +160,7 @@ export function isLsdOutput(content: string): boolean {
   return LSD_OUTPUT_MARKER_RE.test(content);
 }
 
-/** True iff this content carries the brainstorm frontmatter marker (saved by `gbrain brainstorm --save`). */
+/** True iff this content carries the brainstorm frontmatter marker (saved by `tenxbrain brainstorm --save`). */
 export function isBrainstormOutput(content: string): boolean {
   return BRAINSTORM_OUTPUT_MARKER_RE.test(content);
 }
@@ -343,7 +343,7 @@ function listTextFiles(dir: string): string[] {
  *  - have a date outside the requested window or floor (basename prefix, else frontmatter `date`;
  *    the floor also accepts file mtime, and the window accepts it for writeback files)
  *  - have content shorter than `minChars`
- *  - are gbrain claude-cli self-captures (`selfCaptureSessionIds`) or sit under a
+ *  - are tenxbrain claude-cli self-captures (`selfCaptureSessionIds`) or sit under a
  *    dream output directory (`excludeDirs`); each class is counted in one stderr line
  *  - carry the `dream_generated: true` self-consumption marker (unless `bypassGuard`)
  *  - match any compiled exclude pattern (case-insensitive word-boundary by default);
@@ -420,7 +420,7 @@ export function discoverTranscripts(opts: DiscoverOpts): DiscoveredTranscript[] 
 
   tally.report();
   if (selfCaptureSkips > 0) {
-    process.stderr.write(`[dream] skipped ${selfCaptureSkips} corpus file(s) captured from gbrain's own claude-cli sessions\n`);
+    process.stderr.write(`[dream] skipped ${selfCaptureSkips} corpus file(s) captured from tenxbrain's own claude-cli sessions\n`);
   }
   if (outputSkips > 0) {
     process.stderr.write(`[dream] skipped ${outputSkips} file(s) under dream output directories (self-consumption guard)\n`);
@@ -429,7 +429,7 @@ export function discoverTranscripts(opts: DiscoverOpts): DiscoveredTranscript[] 
 }
 
 /**
- * Read a single ad-hoc transcript file (`gbrain dream --input <file>`).
+ * Read a single ad-hoc transcript file (`tenxbrain dream --input <file>`).
  * Bypasses the corpus-dir scan and CLI date window but still applies the configured floor,
  * minChars + exclude_patterns when provided. The self-consumption guard
  * also still fires unless `bypassGuard` is set explicitly.
@@ -525,25 +525,25 @@ function transcriptSpeaker(filePath: string): { speaker?: string } {
  * Dream's synthesize phase discovers imported `type: conversation`
  * pages from the database, beside the filesystem corpus walk.
  *
- * `gbrain transcripts ingest` (and the chat connectors) already parse,
+ * `tenxbrain transcripts ingest` (and the chat connectors) already parse,
  * role-filter, redact and render each session as a conversation page; this
  * section hands those page bodies to synthesis as transcripts so a native
  * import needs no parallel `.txt` exporter. Discovery is scoped to the
  * cycle's source, filters dates on the page's `date` frontmatter, applies
  * the same min_chars / exclude_patterns / self-consumption rules as the
- * corpus walk, and keys each page as `gbrain-page://<source>/<slug>` with a
+ * corpus walk, and keys each page as `tenxbrain-page://<source>/<slug>` with a
  * sha256 of its body, so the verdict cache and synthesis idempotency keys
  * stay stable until the page changes.
  */
 
-export const CONVERSATION_PAGE_URI_PREFIX = 'gbrain-page://';
+export const CONVERSATION_PAGE_URI_PREFIX = 'tenxbrain-page://';
 
 export interface ConversationPageDiscoverOpts extends TranscriptDateFilter {
   sourceId: string;
   minChars?: number;
   excludePatterns?: string[];
   bypassGuard?: boolean;
-  /** #5413: gbrain's own claude-cli session ids; their imported pages are self-captures. */
+  /** #5413: tenxbrain's own claude-cli session ids; their imported pages are self-captures. */
   selfCaptureSessionIds?: ReadonlySet<string>;
 }
 
@@ -614,7 +614,7 @@ export async function discoverConversationPages(
     process.stderr.write(`[dream] excluded ${excluded} conversation page(s) matching exclude_patterns; set dream.synthesize.exclude_patterns to change\n`);
   }
   if (guarded > 0) {
-    process.stderr.write(`[dream] skipped ${guarded} conversation page(s): dream output or gbrain's own sessions (self-consumption guard)\n`);
+    process.stderr.write(`[dream] skipped ${guarded} conversation page(s): dream output or tenxbrain's own sessions (self-consumption guard)\n`);
   }
   return out;
 }
@@ -661,7 +661,7 @@ export async function conversationPagesNotConsumed(engine: BrainEngine, sourceId
   if (await conversationPagesSetting(engine)) return null;
   const n = await countConversationPages(engine, sourceId);
   if (n === 0) return null;
-  const fix = 'gbrain config set dream.synthesize.conversation_pages true';
+  const fix = 'tenxbrain config set dream.synthesize.conversation_pages true';
   return {
     phase: 'synthesize',
     status: 'warn',

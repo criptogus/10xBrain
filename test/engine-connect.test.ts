@@ -17,30 +17,30 @@ import { connectEngineForServe, ONE_SHOT_READ_SHARED_BUFFERS, takeStartupConfigS
 import { runCall } from '../src/commands/call.ts';
 import { withoutRequestConfigSnapshot } from '../src/core/config-snapshot.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { stubSourceMembers } from './helpers/source-members-stub.ts';
 
 const hooks = (completeStartup: (e: BrainEngine) => Promise<void> = async () => {}): EngineConnectHooks => ({
-  SELECTED_CONFIG_BY_ENGINE: new WeakMap<BrainEngine, GBrainConfig>(), completeStartup,
+  SELECTED_CONFIG_BY_ENGINE: new WeakMap<BrainEngine, TenxBrainConfig>(), completeStartup,
 });
 
 describe('connectEngineForServe', () => {
   test('no config throws no_brain with the keyless-init fix instead of exiting', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-engine-connect-none-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-connect-none-'));
     try {
       await withEnv({
         HOME: home,
-        GBRAIN_HOME: home,
+        TENX_HOME: home,
         CLAUDE_CONFIG_DIR: undefined,
         CODEX_HOME: undefined,
         XDG_CONFIG_HOME: undefined,
         DATABASE_URL: undefined,
-        GBRAIN_DATABASE_URL: undefined,
+        TENX_DATABASE_URL: undefined,
       }, async () => {
         const err = await connectEngineForServe(hooks()).then(() => null, (e: unknown) => e as { code?: string; fix?: { argv?: string[] } });
         expect(err?.code).toBe('no_brain');
-        expect(err?.fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+        expect(err?.fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
       });
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -48,11 +48,11 @@ describe('connectEngineForServe', () => {
   });
 
   test('a startup failure after the connect disconnects the engine, so the next connect opens the brain', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-engine-connect-partial-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-connect-partial-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }));
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }));
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         let failed: BrainEngine | null = null;
         const err = await connectEngineForServe(hooks(async e => { failed = e; throw new Error('startup failed'); })).then(() => null, (e: Error) => e);
         expect(err?.message).toBe('startup failed');
@@ -70,11 +70,11 @@ describe('connectEngineForServe', () => {
   }, 60_000);
 
   test('a one-shot read opens PGLite with the small buffer pool; every other connect keeps the data directory default', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-engine-connect-buffers-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-connect-buffers-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }));
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }));
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const sharedBuffers = async (opts: EngineConnectOptions) => {
           const engine = await connectEngineForServe(hooks(), opts);
           try { return (await engine.executeRaw<{ shared_buffers: string }>('SHOW shared_buffers'))[0]!.shared_buffers; }
@@ -91,11 +91,11 @@ describe('connectEngineForServe', () => {
   }, 60_000);
 
   test('a one-shot read hands its startup config snapshot to the read, once; other connects keep none', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-engine-connect-snapshot-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-connect-snapshot-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }));
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }));
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const configReads: string[] = [];
         const startup = hooks(async e => {
           await withoutRequestConfigSnapshot(() => e.initSchema());
@@ -124,7 +124,7 @@ describe('connectEngineForServe', () => {
   }, 60_000);
 });
 
-describe('gbrain call sizes its connect by the operation scope', () => {
+describe('tenxbrain call sizes its connect by the operation scope', () => {
   const stub = {
     ...stubSourceMembers([{ id: 'default' }]),
     executeRaw: async () => [],
@@ -135,9 +135,9 @@ describe('gbrain call sizes its connect by the operation scope', () => {
   test('a read-scope operation asks for a one-shot read connect, an admin-scope one does not', async () => {
     const asked: (EngineConnectOptions | undefined)[] = [];
     const connect = async (opts?: EngineConnectOptions) => { asked.push(opts); return stub; };
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-engine-connect-call-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-connect-call-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         await runCall(connect, ['--source', 'default', 'get_tags', '{"slug":"notes/x"}'], async () => {});
         await runCall(connect, ['--source', 'default', 'get_stats'], async () => {});
       });

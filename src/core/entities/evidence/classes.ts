@@ -1,6 +1,6 @@
 /**
  * Dedupe v2 (GST-3609): every candidate pair with its evidence, its verdict and its classes, plus the counts
- * `gbrain dedupe classes` prints and the seeded sample `gbrain dedupe sample` exports for labelling. Read-only: nothing
+ * `tenxbrain dedupe classes` prints and the seeded sample `tenxbrain dedupe sample` exports for labelling. Read-only: nothing
  * here links, edits or removes anything; the only write is the Exa cache and spend total of a live Exa run.
  *
  * Steps: people.ts builds the pairs and their base class; C4 (same full name with two or more words, the same company,

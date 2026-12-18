@@ -58,7 +58,7 @@ afterAll(async () => {
 describe('evidence delivery off path', () => {
   test('a config-level chunk unit is byte-identical to the pre-feature release', async () => {
     const got = await withChunkConfig(engine, () => captureOffPath(engine));
-    if (process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1') {
+    if (process.env.TENX_TEST_UPDATE_GOLDENS === '1') {
       mkdirSync(dirname(FIXTURE), { recursive: true });
       writeFileSync(FIXTURE, JSON.stringify(got, null, 2) + '\n');
     }
@@ -110,9 +110,9 @@ describe('evidence delivery off path', () => {
   test('a once-per-process notice landing on recall leaves the frozen recall bytes intact', async () => {
     const want = JSON.parse(readFileSync(FIXTURE, 'utf8')) as Record<string, string>;
     __resetProcessNoticeLedgerForTests();
-    const res = await withChunkConfig(engine, () => withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const res = await withChunkConfig(engine, () => withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: 'ocelot' }, { remote: true, transport: 'stdio', sourceId: 'default' })));
-    expect(res._meta?.gbrain_notices).toBeDefined();
+    expect(res._meta?.tenxbrain_notices).toBeDefined();
     expect(offPathMcpBytes(res)).toBe(withCostWave('mcp-recall', want['mcp-recall']));
   });
 });

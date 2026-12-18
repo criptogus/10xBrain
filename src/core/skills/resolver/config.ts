@@ -1,4 +1,4 @@
-/** Thin wrapper over @gskills/core/resolver/config adapting gbrain home -> configFile. */
+/** Thin wrapper over @gskills/core/resolver/config adapting tenxbrain home -> configFile. */
 import { join } from 'node:path';
 import {
   readResolverSection as coreReadResolverSection,

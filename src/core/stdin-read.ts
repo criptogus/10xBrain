@@ -20,7 +20,7 @@ export function stdinFailureMessage(read: Exclude<StdinRead, { kind: 'data' } | 
   if (read.kind === 'timeout' && read.phase === 'first_byte') {
     return 'stdin was open but silent: no input arrived, so nothing was read or written. '
       + `Pipe the content (${example}), redirect stdin from a file or </dev/null, or pass it as an argument. `
-      + 'Set GBRAIN_STDIN_TIMEOUT_MS=<ms> to wait longer for the first byte.';
+      + 'Set TENX_STDIN_TIMEOUT_MS=<ms> to wait longer for the first byte.';
   }
   if (read.kind === 'timeout') {
     return `stdin went silent after ${read.bytes} byte(s) without closing, so the partial input was discarded and nothing was written. `
@@ -34,7 +34,7 @@ function credentialStdinFailureMessage(read: Exclude<StdinRead, { kind: 'data' }
   const never = 'Never put the credential on the command line; it would be visible in the process list and shell history.';
   if (read.kind === 'timeout' && read.phase === 'first_byte') {
     return 'stdin was open but silent: no credential arrived, so nothing was read or saved. '
-      + `Pipe it on stdin (${example}). ${never} Set GBRAIN_STDIN_TIMEOUT_MS=<ms> to wait longer for the first byte.`;
+      + `Pipe it on stdin (${example}). ${never} Set TENX_STDIN_TIMEOUT_MS=<ms> to wait longer for the first byte.`;
   }
   if (read.kind === 'timeout') {
     return `stdin went silent after ${read.bytes} byte(s) without closing, so the partial credential was discarded and nothing was saved. `

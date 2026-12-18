@@ -8,8 +8,8 @@
  * are cache-readers only: one aggregate finding, no source ids, no local
  * paths, and NEVER a nag-state write.
  *
- * Isolation: tmp GBRAIN_HOME (configDir() appends '.gbrain') plus the
- * status-file __set...ForTests path seams, so the real ~/.gbrain is never
+ * Isolation: tmp TENX_HOME (configDir() appends '.tenxbrain') plus the
+ * status-file __set...ForTests path seams, so the real ~/.tenxbrain is never
  * touched. No mock.module → plain .test.ts (not serial).
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -31,7 +31,7 @@ import {
   type BackupStatus,
 } from '../src/core/backup/status-file.ts';
 
-const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_BACKUP_CHECK', 'GBRAIN_BACKUP_CHECK_DAYS'] as const;
+const ENV_KEYS = ['TENX_HOME', 'TENX_BACKUP_CHECK', 'TENX_BACKUP_CHECK_DAYS'] as const;
 
 let tmp: string;
 let saved: Record<string, string | undefined>;
@@ -45,7 +45,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp; // configDir() → tmp/.gbrain (receipt, bridge state, config all isolated)
+  process.env.TENX_HOME = tmp; // configDir() → tmp/.tenxbrain (receipt, bridge state, config all isolated)
   statusPath = join(tmp, 'backup-status.json');
   nagPath = join(tmp, 'backup-nag-state.json');
   __setBackupStatusPathForTests(statusPath);
@@ -153,7 +153,7 @@ function warnCache(over: Partial<BackupStatus> = {}): BackupStatus {
   return {
     schema_version: BACKUP_STATUS_SCHEMA_VERSION,
     checked_at: '2026-06-01T00:00:00Z',
-    gbrain_version: '0.0.0',
+    tenxbrain_version: '0.0.0',
     interval_days: 30,
     computed_by: 'cli',
     overall: 'warn',
@@ -212,7 +212,7 @@ describe('collectBackupCoverage local (remote:false)', () => {
     expect(noRemoteFinding?.title).toContain('zebra-no-remote-src');
     // The recipe detail (plain repo, not bootstrap-initialized → argv null).
     expect(noRemoteFinding?.detail).toContain('git remote add origin <url>');
-    expect(noRemoteFinding?.detail).toContain('gbrain sources harden');
+    expect(noRemoteFinding?.detail).toContain('tenxbrain sources harden');
     expect(noRemoteFinding?.fix.command_argv).toBeNull();
 
     const unpushedFinding = findings.find((f) => f.id === 'backup_unpushed_work');
@@ -240,7 +240,7 @@ describe('collectBackupCoverage local (remote:false)', () => {
     expect(f.id).toBe('backup_db_content_unbacked');
     expect(f.severity).toBe('warn');
     expect(f.detail).toContain('42 pages');
-    expect(f.fix.command_argv).toEqual(['gbrain', 'bootstrap', 'repo']);
+    expect(f.fix.command_argv).toEqual(['tenxbrain', 'bootstrap', 'repo']);
     expect(f.ask_user).toBe(true);
     expect(f.collector).toBe('backup-coverage');
   });
@@ -420,7 +420,7 @@ describe('collectBackupCoverage nag ceiling', () => {
 
 /** Install receipt at configDir()/bootstrap/receipt.json (readReceipt shape). */
 function writeReceipt(ws: string, extra: Record<string, unknown> = {}): void {
-  const dir = join(tmp, '.gbrain', 'bootstrap');
+  const dir = join(tmp, '.tenxbrain', 'bootstrap');
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, 'receipt.json'),
@@ -469,7 +469,7 @@ describe('collectBackupCoverage local — workspace and db_only findings', () =>
   test('db_only source alongside a no-remote repo → backup_db_only_caveat info rides the warn batch', async () => {
     const noRemote = makeNoRemoteRepo('plain-repo');
     const tiered = makeNoRemoteRepo('tiered-repo');
-    writeFileSync(join(tiered, 'gbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
+    writeFileSync(join(tiered, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
 
     const { engine } = makeEngine({
       sources: [
@@ -494,9 +494,9 @@ describe('collectBackupCoverage local — workspace and db_only findings', () =>
 
 // ── Kill switch: disabled → [] on BOTH branches ──────────────────────────────
 
-describe('collectBackupCoverage — GBRAIN_BACKUP_CHECK=0', () => {
+describe('collectBackupCoverage — TENX_BACKUP_CHECK=0', () => {
   test('disabled → [] on local AND remote branches even with a warn cache; engine untouched, no nag write', async () => {
-    process.env.GBRAIN_BACKUP_CHECK = '0';
+    process.env.TENX_BACKUP_CHECK = '0';
     saveBackupStatus(warnCache()); // a stale warn cache must go silent too
 
     // Any engine touch (compute attempt) blows the test up.

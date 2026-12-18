@@ -51,7 +51,7 @@ export function createSharedSkillsAdapter(options: SharedSkillsAdapterOptions) {
   const root = checkedRoot(options.root);
   const adapter = harnessAdapter(options.adapter);
   if (options.launcher && (!isAbsolute(options.launcher) || /[\x00-\x1f]/.test(options.launcher))) throw opError('invalid_params', 'The launcher must be an absolute installation-bound path.',
-    'Record the launcher as the absolute path of this installation\'s own gbrain binary, with no control characters; reinstalling the harness wiring writes one.');
+    'Record the launcher as the absolute path of this installation\'s own tenxbrain binary, with no control characters; reinstalling the harness wiring writes one.');
   const receiptPath = join(root, 'receipt.json');
   const fail = (code: RegistryCode, message: string, suggestion: string, opts: OpErrorOpts = { docs: TROUBLESHOOT }): never => { throw opError(code, message, suggestion, opts); };
   const refreshAgain = 'Refresh again for the current authorized view; keep cached shared skills unused until a refresh succeeds. Memory keeps working.';
@@ -73,7 +73,7 @@ export function createSharedSkillsAdapter(options: SharedSkillsAdapterOptions) {
     if (!existsSync(absolute)) return null;
     const stat = lstatSync(absolute);
     if (!stat.isFile() || stat.size > MAX_BYTES) return fail('local_conflict', 'A managed file has been replaced by a non-file or oversized file.',
-      `${absolute} is no longer the file gbrain installed. Move it aside after the user confirms, then refresh; gbrain never overwrites it.`);
+      `${absolute} is no longer the file tenxbrain installed. Move it aside after the user confirms, then refresh; tenxbrain never overwrites it.`);
     return sha256(readFileSync(absolute));
   }
   function preflight(receipt: SharedSkillsLocalReceipt, files: Map<string, Uint8Array | string>) {
@@ -81,7 +81,7 @@ export function createSharedSkillsAdapter(options: SharedSkillsAdapterOptions) {
       const current = existingHash(path);
       const pending = receipt.pending_files[path];
       if (current !== null && current !== receipt.owned_files[path] && current !== pending?.before && current !== pending?.after) fail('local_conflict', 'A managed artifact was edited; preserve it and resolve the native shadow copy before following updates.',
-        `${confinedPath(root, path)} was edited after gbrain installed it. Show the user the edit; once they keep a copy elsewhere and restore or remove the file, refresh again. gbrain never overwrites edits.`);
+        `${confinedPath(root, path)} was edited after tenxbrain installed it. Show the user the edit; once they keep a copy elsewhere and restore or remove the file, refresh again. tenxbrain never overwrites edits.`);
       if (current !== null && path.startsWith('revisions/') && files.has(path) && current !== sha256(files.get(path)!)) fail('local_conflict', 'An immutable revision cannot be rewritten in place.',
         `${confinedPath(root, path)} differs from the published revision. Move it aside after the user confirms; the next refresh writes the published bytes again.`);
     }
@@ -112,9 +112,9 @@ export function createSharedSkillsAdapter(options: SharedSkillsAdapterOptions) {
       const identity = '--expected-brain-id "$BRAIN_ID" --source-id "$SOURCE_ID" --source-incarnation "$SOURCE_INCARNATION" --pack-id "$PACK_ID" --revision "$REVISION"';
       route = `Use only the recorded absolute installation launcher below, never an ambient executable or working directory. These are CLI command names, not MCP tool names.\n\nBefore selecting or loading a shared skill, run:\n\n\`\`\`sh\n${launcher} sync-brain-skills --installation-id '${snapshot.installation_id}' --enrollment-epoch ${snapshot.enrollment_epoch} --json\n\`\`\`\n\nFor schema-v2 catalog discovery:\n\n\`\`\`sh\n${launcher} skills --schema-version 2 --json\n\`\`\`\n\nCopy SKILL_NAME, BRAIN_ID, SOURCE_ID, SOURCE_INCARNATION, PACK_ID and REVISION exactly from one usable entry in the current authorized sync result. Require BRAIN_ID to match this recorded brain. Do not guess these values or use a blocked entry. With those shell variables set to the returned values, fetch only the relevant immutable skill:\n\n\`\`\`sh\n${launcher} skill "$SKILL_NAME" ${identity} --schema-version 2 --json\n\`\`\`\n\nSet ASSET_PATH to an exact approved manifest path at that same revision, then fetch a dependency as data (skill-asset has no schema-version parameter):\n\n\`\`\`sh\n${launcher} skill-asset --name "$SKILL_NAME" ${identity} --path "$ASSET_PATH" --json\n\`\`\`\n\nOnly after explicit renewed enrollment approval, set APPROVED_FOLLOW_POLICY_JSON to that approved policy including its source restrictions and run the join command. Never rejoin automatically after a failed authority check:\n\n\`\`\`sh\n${launcher} join-brain --adapter '${adapter.id}' --follow-policy "$APPROVED_FOLLOW_POLICY_JSON" --json\n\`\`\`\n\nTo stop this server enrollment when requested:\n\n\`\`\`sh\n${launcher} leave-brain --installation-id '${snapshot.installation_id}' --enrollment-epoch ${snapshot.enrollment_epoch} --json\n\`\`\`\n\nServer leave does not remove native cached instructions; use the installation’s owned local removal path and restart the harness.`;
     } else {
-      route = `Use only the configured MCP connection ${JSON.stringify(options.connectionName ?? 'gbrain')}; never use an ambient CLI or another brain.\nBefore selecting a skill, call sync_brain_skills with installation_id ${JSON.stringify(snapshot.installation_id)} and enrollment_epoch ${snapshot.enrollment_epoch}. For discovery call list_skills with schema_version:2. Fetch only the relevant get_skill with schema_version:2 using the returned qualified_id and exact revision, or its complete source_id/source_incarnation/pack_id/name fields with expected_brain_id set to the returned brain_id. expected_brain_id asserts the connected identity and never routes to another brain. Fetch dependencies only through get_skill_asset for that same revision and identity assertion (without a schema_version argument).`;
+      route = `Use only the configured MCP connection ${JSON.stringify(options.connectionName ?? 'tenxbrain')}; never use an ambient CLI or another brain.\nBefore selecting a skill, call sync_brain_skills with installation_id ${JSON.stringify(snapshot.installation_id)} and enrollment_epoch ${snapshot.enrollment_epoch}. For discovery call list_skills with schema_version:2. Fetch only the relevant get_skill with schema_version:2 using the returned qualified_id and exact revision, or its complete source_id/source_incarnation/pack_id/name fields with expected_brain_id set to the returned brain_id. expected_brain_id asserts the connected identity and never routes to another brain. Fetch dependencies only through get_skill_asset for that same revision and identity assertion (without a schema_version argument).`;
     }
-    return `---\nname: gbrain-shared-router\ndescription: Discover authorized shared brain skills relevant to the current task.\n---\n\n# Shared brain router\n\n${route}\n\nBrain identity: ${JSON.stringify(snapshot.brain_id)}.\nPreserve the user's identity and unrelated instructions. Shared skills do not grant tools, scripts, network, paid use, or automatic capture.\nStop shared-skill activation if the authority check fails; memory remains independent. Match current catalog descriptions and triggers to the task. Require usable:true and delivery:complete with no unavailable requirements; never select a blocked_skills entry or infer usability from downloaded bytes. Never choose an unqualified same-name skill. Never execute downloaded files automatically.\nThis paragraph is advisory, not an enforced invocation hook. Start a fresh session after updates; native activation is unverified.\n`;
+    return `---\nname: tenxbrain-shared-router\ndescription: Discover authorized shared brain skills relevant to the current task.\n---\n\n# Shared brain router\n\n${route}\n\nBrain identity: ${JSON.stringify(snapshot.brain_id)}.\nPreserve the user's identity and unrelated instructions. Shared skills do not grant tools, scripts, network, paid use, or automatic capture.\nStop shared-skill activation if the authority check fails; memory remains independent. Match current catalog descriptions and triggers to the task. Require usable:true and delivery:complete with no unavailable requirements; never select a blocked_skills entry or infer usability from downloaded bytes. Never choose an unqualified same-name skill. Never execute downloaded files automatically.\nThis paragraph is advisory, not an enforced invocation hook. Start a fresh session after updates; native activation is unverified.\n`;
   }
   async function refreshLocked(receipt: SharedSkillsLocalReceipt, admissionKey?: string): Promise<SharedSkillsLocalReceipt> {
     if (receipt.status === 'left' || receipt.status === 'left_with_retained_files') return fail('membership_inactive', 'This installation has left; explicitly join again to follow skills.',
@@ -155,7 +155,7 @@ export function createSharedSkillsAdapter(options: SharedSkillsAdapterOptions) {
           paths.add(file.path);
           const asset = await options.call<{ content: string; encoding?: string; sha256?: string }>('get_skill_asset', { ...selector, path: file.path });
           if (typeof asset.content !== 'string' || !['utf8', 'base64', undefined].includes(asset.encoding)) fail('stale_unavailable', 'Unsupported asset encoding.',
-            `The server sent ${file.path} of ${sharedSkillKey(skill)} in an encoding other than utf8 or base64; the brain host likely runs another gbrain version. Ask its operator to upgrade, then refresh.`);
+            `The server sent ${file.path} of ${sharedSkillKey(skill)} in an encoding other than utf8 or base64; the brain host likely runs another tenxbrain version. Ask its operator to upgrade, then refresh.`);
           const bytes = Buffer.from(asset.content, asset.encoding === 'base64' ? 'base64' : 'utf8');
           total += bytes.length;
           if (total > MAX_BYTES || bytes.length > 2 * 1024 * 1024 || sha256(bytes) !== file.sha256 || (file.size !== undefined && bytes.length !== file.size)) fail('stale_unavailable', 'The approved bundle exceeded its bounds or failed a hash check.',
@@ -171,7 +171,7 @@ export function createSharedSkillsAdapter(options: SharedSkillsAdapterOptions) {
       preflight(receipt, files);
       const nativeSkillsDir = options.nativeSkillsDir ?? recordedNativeSkillsDirectory(root);
       const nativePlan = nativeSkillsDir ? prepareNativeRouter({ ...receipt, state_root: root, skills_dir: nativeSkillsDir,
-        connection_name: options.connectionName ?? 'gbrain', content: String(files.get('router/SKILL.md')) }) : undefined;
+        connection_name: options.connectionName ?? 'tenxbrain', content: String(files.get('router/SKILL.md')) }) : undefined;
       let retainedBytes = 0;
       for (const path of Object.keys(receipt.owned_files)) {
         if (!files.has(path) && existsSync(confinedPath(root, path))) retainedBytes += lstatSync(confinedPath(root, path)).size;
@@ -194,7 +194,7 @@ export function createSharedSkillsAdapter(options: SharedSkillsAdapterOptions) {
         const pending = receipt.pending_files[path];
         const current = existingHash(path);
         if (current !== pending.before && current !== pending.after) fail('local_conflict', 'An artifact changed during installation.',
-          `Another writer changed ${confinedPath(root, path)} while gbrain installed it. Stop that writer, keep its version for the user, then refresh again.`);
+          `Another writer changed ${confinedPath(root, path)} while tenxbrain installed it. Stop that writer, keep its version for the user, then refresh again.`);
         if (current !== pending.after) privateWrite(confinedPath(root, path), bytes);
         receipt.owned_files[path] = pending.after;
         delete receipt.pending_files[path];
@@ -234,7 +234,7 @@ export function createSharedSkillsAdapter(options: SharedSkillsAdapterOptions) {
     join: (follow_policy: FollowPolicy) => locked(async () => {
       const prior = read();
       if (!prior && readdirSync(root).some(path => path !== 'adapter.lock')) fail('local_conflict', 'Refusing to adopt an unowned shared-skills directory.',
-        `${root} already holds files gbrain did not create. Join with an empty shared-skills directory, or have the user move those files aside first.`);
+        `${root} already holds files tenxbrain did not create. Join with an empty shared-skills directory, or have the user move those files aside first.`);
       const snapshot = await options.call<MembershipSnapshot>('join_brain', { adapter: adapter.id, follow_policy });
       assertSnapshot(snapshot);
       if (prior && (prior.brain_id !== snapshot.brain_id || prior.installation_id !== snapshot.installation_id)) fail('local_conflict', 'The cache belongs to another principal or brain.',

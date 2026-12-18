@@ -8,7 +8,7 @@
  * only when the fixture lets it). Protects: the member is released at
  * `persistence.sync_preparation_ms` with `preparation_deadline` and one
  * counted attempt while its root keeps publishing the pages before it; while
- * it hangs, `gbrain sources writer status --json` names the step
+ * it hangs, `tenxbrain sources writer status --json` names the step
  * (`origin_check`), what it waits on (`db`) and the owner process; the second
  * cut-off finishes the request `failed`/`preparation_stalled` within
  * budget x attempts plus slack (so the run ends `blocked` on that page instead
@@ -33,7 +33,7 @@ import { hasDatabase } from './helpers.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { waitFor } from '../helpers/wait-for.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-prep-deadline-e2e-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-prep-deadline-e2e-'));
 let engine: BrainEngine | undefined;
 let closePostgres: (() => Promise<void>) | undefined;
 const sources: string[] = [];
@@ -85,7 +85,7 @@ beforeAll(async () => {
   resetWriteSwitches();
 }, 120_000);
 afterAll(async () => {
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -96,7 +96,7 @@ afterAll(async () => {
 
 describe.skipIf(!hasDatabase())('managed catch-up preparation deadlines (Postgres, #6278)', () => {
   for (const shape of ['honours', 'ignores'] as const) {
-    test(`one sync member whose preparation ${shape} cancellation is released at the budget and finished preparation_stalled on its second cut-off while the root keeps publishing`, async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+    test(`one sync member whose preparation ${shape} cancellation is released at the budget and finished preparation_stalled on its second cut-off while the root keeps publishing`, async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
       if (!engine) return;
       const f = await fixture(engine, 200);
       const stuckPath = 'notes/n050.md';
@@ -121,7 +121,7 @@ describe.skipIf(!hasDatabase())('managed catch-up preparation deadlines (Postgre
       const stuck = rows.find(row => row.slug === stuckSlug)!;
       expect(stuck).toMatchObject({ state: 'failed', error_code: 'preparation_stalled', preparation_attempts: 2 });
       expect(stuck.error_message).toContain('step origin_check (waiting on db)');
-      expect(stuck.error_message).toContain(`gbrain sources retry-held ${f.id}`);
+      expect(stuck.error_message).toContain(`tenxbrain sources retry-held ${f.id}`);
       expect(hold.holds()).toBe(2);
       // Time from the first cut-off attempt to the terminal receipt stays inside budget x attempts plus slack.
       expect(ended - held[0]!).toBeLessThan(BUDGET_MS * 2 + 20_000);
@@ -140,7 +140,7 @@ describe.skipIf(!hasDatabase())('managed catch-up preparation deadlines (Postgre
     }), 300_000);
   }
 
-  test('while a member prepares past one renewal, writer status names its step, wait cause, owner and budget; a preparation inside its budget still publishes', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+  test('while a member prepares past one renewal, writer status names its step, wait cause, owner and budget; a preparation inside its budget still publishes', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
     if (!engine) return;
     const budget = 15_000;
     await engine.setConfig('persistence.sync_preparation_ms', String(budget));
@@ -171,7 +171,7 @@ describe.skipIf(!hasDatabase())('managed catch-up preparation deadlines (Postgre
     }
   }), 300_000);
 
-  test('with the preparation_deadlines switch off the member keeps its root for as long as the claim renews (the pre-#6278 behaviour), until the fixture lets it go', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4', GBRAIN_PREPARATION_DEADLINES: '0' }, async () => {
+  test('with the preparation_deadlines switch off the member keeps its root for as long as the claim renews (the pre-#6278 behaviour), until the fixture lets it go', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4', TENX_PREPARATION_DEADLINES: '0' }, async () => {
     if (!engine) return;
     resetWriteSwitches();
     const f = await fixture(engine, 40);

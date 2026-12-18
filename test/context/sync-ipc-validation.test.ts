@@ -70,7 +70,7 @@ describe('validateDelegatedSyncOptions', () => {
   test.each([
     ['repoPath', { repoPath: '/tmp/evil', timeoutSeconds: 60 }],
     ['skipLock', { skipLock: true, timeoutSeconds: 60 }],
-    ['lockId', { lockId: 'gbrain-cycle', timeoutSeconds: 60 }],
+    ['lockId', { lockId: 'tenxbrain-cycle', timeoutSeconds: 60 }],
     ['concurrency', { concurrency: 8, timeoutSeconds: 60 }],
     ['srcSubpath', { srcSubpath: '../escape', timeoutSeconds: 60 }],
     ['exclude', { exclude: ['*'], timeoutSeconds: 60 }],

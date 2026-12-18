@@ -11,14 +11,14 @@
  *   bun scripts/postgres-unit-arms.ts mine [--postgres-only] <job.log>…
  *                                                              rewrite the cell's weights from unit-postgres-arms job logs
  *
- * `run` starts one worker per URL in GBRAIN_ARM_DATABASE_URLS (space-separated,
+ * `run` starts one worker per URL in TENX_ARM_DATABASE_URLS (space-separated,
  * one PostgreSQL server each; the job runs ARM_WORKERS). Workers take files
  * heaviest first from one queue, one Bun process per file with DATABASE_URL set
  * to the worker's server; each file's output is buffered and printed in queue
  * order inside a `::group::` block that ends with an `ARM_FILE` line carrying
- * its measured duration. With GBRAIN_TEST_RECEIPT_DIR set, each file writes its
+ * its measured duration. With TENX_TEST_RECEIPT_DIR set, each file writes its
  * own executed-test receipt (scripts/lib/test-env.sh describes the format).
- * `--postgres-only` sets GBRAIN_TEST_BACKEND=postgres, so
+ * `--postgres-only` sets TENX_TEST_BACKEND=postgres, so
  * testBackends() suites run only their PostgreSQL side; their PGLite side runs
  * in the unit and serial lanes, and files that read DATABASE_URL directly keep
  * both arms.
@@ -163,9 +163,9 @@ function beginReceipt(dir: string, lane: string, shard: number, of: number, file
 }
 
 async function run(root: string, shard: number, of: number, postgresOnly: boolean): Promise<number> {
-  const urls = (process.env.GBRAIN_ARM_DATABASE_URLS ?? '').split(/\s+/).filter(Boolean);
+  const urls = (process.env.TENX_ARM_DATABASE_URLS ?? '').split(/\s+/).filter(Boolean);
   if (!urls.length) {
-    console.error(`::error::GBRAIN_ARM_DATABASE_URLS is empty. Why: each worker runs its files against its own PostgreSQL server. Fix: list one URL per worker (the job runs ${ARM_WORKERS}). Docs: ${DOCS}`);
+    console.error(`::error::TENX_ARM_DATABASE_URLS is empty. Why: each worker runs its files against its own PostgreSQL server. Fix: list one URL per worker (the job runs ${ARM_WORKERS}). Docs: ${DOCS}`);
     return 2;
   }
   const weights = armWeights(root, postgresOnly);
@@ -175,14 +175,14 @@ async function run(root: string, shard: number, of: number, postgresOnly: boolea
     console.error(`::error::shard ${shard}/${of} selected no files from ${ARMS_LIST}. Why: an empty shard would pass without running any PostgreSQL arm. Fix: run 'bun scripts/postgres-unit-arms.ts shard ${shard} ${of}' locally and correct the list. Docs: ${DOCS}`);
     return 1;
   }
-  const receiptDir = process.env.GBRAIN_TEST_RECEIPT_DIR ?? '';
+  const receiptDir = process.env.TENX_TEST_RECEIPT_DIR ?? '';
   if (receiptDir) mkdirSync(receiptDir, { recursive: true });
-  const timingsOut = process.env.GBRAIN_ARM_TIMINGS_OUT ?? '';
-  const lane = process.env.GBRAIN_TEST_RECEIPT_LANE || 'pg-arms';
-  const env: Record<string, string | undefined> = { ...process.env, ...(postgresOnly ? { GBRAIN_TEST_BACKEND: 'postgres' } : {}) };
-  for (const name of ['GBRAIN_TEST_RECEIPT_DIR', 'GBRAIN_TEST_RECEIPT_LANE', 'GBRAIN_ARM_DATABASE_URLS', 'GBRAIN_ARM_TIMINGS_OUT', 'GBRAIN_SHARD_WEIGHTS_DIR']) delete env[name];
+  const timingsOut = process.env.TENX_ARM_TIMINGS_OUT ?? '';
+  const lane = process.env.TENX_TEST_RECEIPT_LANE || 'pg-arms';
+  const env: Record<string, string | undefined> = { ...process.env, ...(postgresOnly ? { TENX_TEST_BACKEND: 'postgres' } : {}) };
+  for (const name of ['TENX_TEST_RECEIPT_DIR', 'TENX_TEST_RECEIPT_LANE', 'TENX_ARM_DATABASE_URLS', 'TENX_ARM_TIMINGS_OUT', 'TENX_SHARD_WEIGHTS_DIR']) delete env[name];
   const workers = Math.min(urls.length, files.length);
-  console.log(`postgres-unit-arms: shard ${shard}/${of}, ${files.length} files, ${workers} workers${postgresOnly ? ', PostgreSQL side only (GBRAIN_TEST_BACKEND=postgres)' : ''}`);
+  console.log(`postgres-unit-arms: shard ${shard}/${of}, ${files.length} files, ${workers} workers${postgresOnly ? ', PostgreSQL side only (TENX_TEST_BACKEND=postgres)' : ''}`);
 
   const results: Array<FileRun | undefined> = new Array(files.length);
   const running = new Map<number, { file: string; worker: number; chunks: Buffer[] }>();
@@ -242,8 +242,8 @@ async function run(root: string, shard: number, of: number, postgresOnly: boolea
     mkdirSync(dirname(timingsOut), { recursive: true });
     writeFileSync(timingsOut, `${JSON.stringify(timings, null, 2)}\n`);
   }
-  const backend = postgresOnly ? 'GBRAIN_TEST_BACKEND=postgres ' : '';
-  for (const file of failed) console.log(`::error file=${file}::PostgreSQL arm failed. Reproduce: DATABASE_URL=<pgvector test database> GBRAIN_TEST_ALLOW_DATABASE_URL=1 ${backend}${ARM_TEST_COMMAND.join(' ')} ${file}`);
+  const backend = postgresOnly ? 'TENX_TEST_BACKEND=postgres ' : '';
+  for (const file of failed) console.log(`::error file=${file}::PostgreSQL arm failed. Reproduce: DATABASE_URL=<pgvector test database> TENX_TEST_ALLOW_DATABASE_URL=1 ${backend}${ARM_TEST_COMMAND.join(' ')} ${file}`);
   console.log(`ARM_SHARD shard=${shard}/${of} workers=${workers} files=${files.length} wall_ms=${Date.now() - started} busy_ms=${busy.join(',')} failed=${failed.length}`);
   return failed.length ? 1 : 0;
 }

@@ -1,5 +1,5 @@
 /**
- * GBRA-161 PR 1a: the generation primitive and `gbrain repair generations`.
+ * GBRA-161 PR 1a: the generation primitive and `tenxbrain repair generations`.
  *
  * Protects: a derived result replaces the live generation only whole and only when it may: a complete successor retires
  * what it dropped (versioned, stamped, preimage on the ledger) in the transaction that activates it; a shrink below the
@@ -38,9 +38,9 @@ const items = (spec: Record<string, string>) => Object.entries(spec).map(([name,
 const input = (pin: string, size = 100) => ({ pin, size });
 
 async function withBrain(databaseUrl: string | undefined, run: (engine: BrainEngine) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-g1-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-g1-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -218,7 +218,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         generationsPreviewArgv({ kind: 'atom' }), generationsPreviewArgv({ kind: 'atom', sourceId: 'default' }, 'release-held'),
         generationsPreviewArgv({ kind: 'atom', ownerKey: 'source_slug:notes/a', sourceId: 'default' })];
       for (const argv of commands) {
-        expect(argv.slice(0, 3)).toEqual(['gbrain', 'repair', 'generations']);
+        expect(argv.slice(0, 3)).toEqual(['tenxbrain', 'repair', 'generations']);
         const parsed = parseRepairArgs(argv.slice(2));
         expect(parsed.kind).toBe('generations');
         expect(parsed.generationKind).toBe('atom');

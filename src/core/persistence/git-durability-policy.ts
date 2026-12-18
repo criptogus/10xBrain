@@ -56,11 +56,11 @@ export async function gitDurabilityPolicy(binding: Pick<WorktreeBinding, 'git_du
 }
 
 /**
- * GST-3743: whether gbrain's own derived writes into a source (managed atom pages and their retirements, a sync import's
+ * GST-3743: whether tenxbrain's own derived writes into a source (managed atom pages and their retirements, a sync import's
  * canonical write-back) must stay database-only because nothing this writer runs would commit them: a source other than
  * `default` whose root lies in a Git checkout that is neither git-canonical (`config.canonical = "git"`, whose door commits
  * each file before its row) nor durable on this host (gitDurabilityPolicy: its Git effect skips the commit). Such a
- * checkout is fed from another writer's remote, so a file gbrain wrote there would stay untracked or dirty, block its
+ * checkout is fed from another writer's remote, so a file tenxbrain wrote there would stay untracked or dirty, block its
  * fast-forward, and be committed by whoever commits next. A plain folder (one a checkout only encloses included), a
  * durable or git-canonical checkout and the `default` source (the user's own brain) keep their files; an unreadable
  * checkout counts as a Git one (fail closed).

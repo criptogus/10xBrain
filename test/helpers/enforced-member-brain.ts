@@ -1,7 +1,7 @@
 /**
  * The shared fixture of the enforced member mode suites (GST-2476 G2): one repo-less brain on disk (PGLite, or one
  * isolated Postgres database), seeded with pages each member can or cannot read, and a spawner that runs the real
- * src/cli.ts as a child under GBRAIN_ENFORCED_MEMBER in a temp GBRAIN_HOME.
+ * src/cli.ts as a child under TENX_ENFORCED_MEMBER in a temp TENX_HOME.
  *
  * Each suite file that calls enforcedMemberBrain() inside its describe gets its own brain, seeded the same way, so a
  * file never sees another file's writes. Used by test/enforced-member.serial.test.ts (reads and refusals),
@@ -26,11 +26,11 @@ import { isolatedPersistencePostgres } from './persistence-postgres.ts';
 export const CLI = join(resolve(import.meta.dir, '..', '..'), 'src', 'cli.ts');
 export const MEMBER = 'alice-example';
 export const OWNER = 'owner-example';
-export const FIRST = (who: string, command: string) => 'gbrain: refused under GBRAIN_ENFORCED_MEMBER=' + who + ': ' + command + ' [GBRAIN_ENFORCED_REFUSED]';
-export const NOTICE = 'gbrain: results limited to what GBRAIN_ENFORCED_MEMBER=' + MEMBER + ' may read';
-export const REMEMBER_FIRST = 'gbrain: refused under GBRAIN_ENFORCED_MEMBER=' + MEMBER + ': remember saves a fact only with --entity <slug of a page you can read>; nothing was saved [GBRAIN_ENFORCED_REFUSED]';
-export const WRITES_OFF_FIRST = 'gbrain: refused under GBRAIN_ENFORCED_MEMBER=' + MEMBER + ': writes are off for members on this brain; nothing was saved [GBRAIN_ENFORCED_REFUSED]';
-export const REMEMBER_RETRY = 'Retry: gbrain remember "<one fact>" --entity <exact slug of a page you can read, from gbrain find or gbrain search> --provenance "<where you learned it>"';
+export const FIRST = (who: string, command: string) => 'tenxbrain: refused under TENX_ENFORCED_MEMBER=' + who + ': ' + command + ' [TENX_ENFORCED_REFUSED]';
+export const NOTICE = 'tenxbrain: results limited to what TENX_ENFORCED_MEMBER=' + MEMBER + ' may read';
+export const REMEMBER_FIRST = 'tenxbrain: refused under TENX_ENFORCED_MEMBER=' + MEMBER + ': remember saves a fact only with --entity <slug of a page you can read>; nothing was saved [TENX_ENFORCED_REFUSED]';
+export const WRITES_OFF_FIRST = 'tenxbrain: refused under TENX_ENFORCED_MEMBER=' + MEMBER + ': writes are off for members on this brain; nothing was saved [TENX_ENFORCED_REFUSED]';
+export const REMEMBER_RETRY = 'Retry: tenxbrain remember "<one fact>" --entity <exact slug of a page you can read, from tenxbrain find or tenxbrain search> --provenance "<where you learned it>"';
 
 export const PAGES = {
   open: { slug: 'notes/open-example', title: 'Open example plan', canary: 'canaryemopen', fm: {} as Record<string, unknown>, source: 'default' },
@@ -50,7 +50,7 @@ export const HIDDEN_MARKS = [...HIDDEN.flatMap(k => [PAGES[k].slug, PAGES[k].tit
 export const leaks = (text: string) => HIDDEN_MARKS.filter(m => text.toLowerCase().includes(m.toLowerCase()));
 
 export interface EnforcedMemberBrain {
-  /** The temp directory holding the brain, its GBRAIN_HOME and any scratch files a case writes. */
+  /** The temp directory holding the brain, its TENX_HOME and any scratch files a case writes. */
   readonly root: string;
   /** A read-scope token bound to OWNER, for reading back what a member wrote. */
   readonly ownerToken: string;
@@ -68,13 +68,13 @@ export function enforcedMemberBrain(kind: TestBackend): EnforcedMemberBrain {
   function env(extra: Record<string, string | undefined>): Record<string, string> {
     const out: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined) out[k] = v;
-    for (const k of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GEMINI_API_KEY', 'GBRAIN_ENFORCED_MEMBER']) delete out[k];
-    const merged: Record<string, string | undefined> = { ...out, HOME: home, GBRAIN_HOME: home, GBRAIN_SELF_UPGRADE_MODE: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0', GBRAIN_CLI_SOCKET: '0', ...extra };
+    for (const k of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GEMINI_API_KEY', 'TENX_ENFORCED_MEMBER']) delete out[k];
+    const merged: Record<string, string | undefined> = { ...out, HOME: home, TENX_HOME: home, TENX_SELF_UPGRADE_MODE: 'off', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0', TENX_CLI_SOCKET: '0', ...extra };
     return Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined)) as Record<string, string>;
   }
   async function cli(args: string[], opts: { member?: string | null; stdin?: string; env?: Record<string, string>; preload?: string } = {}) {
     const member = opts.member === undefined ? MEMBER : opts.member;
-    const proc = Bun.spawn(['bun', 'run', ...(opts.preload ? ['--preload', opts.preload] : []), CLI, ...args], { cwd: root, env: env({ GBRAIN_ENFORCED_MEMBER: member ?? undefined, ...opts.env }),
+    const proc = Bun.spawn(['bun', 'run', ...(opts.preload ? ['--preload', opts.preload] : []), CLI, ...args], { cwd: root, env: env({ TENX_ENFORCED_MEMBER: member ?? undefined, ...opts.env }),
       stdin: opts.stdin === undefined ? 'ignore' : new Blob([opts.stdin]), stdout: 'pipe', stderr: 'pipe' });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
     return { stdout, stderr, exitCode };
@@ -88,7 +88,7 @@ export function enforcedMemberBrain(kind: TestBackend): EnforcedMemberBrain {
   beforeAll(async () => {
     root = mkdtempSync(join(tmpdir(), 'gb-enforced-'));
     home = join(root, 'home');
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     if (kind === 'postgres') {
       const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
       await pg.engine.disconnect();
@@ -97,7 +97,7 @@ export function enforcedMemberBrain(kind: TestBackend): EnforcedMemberBrain {
     } else {
       config = { engine: 'pglite', database_path: join(root, 'db') };
     }
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
     await withBrain(async engine => {
       if (kind === 'pglite') await engine.initSchema();
       await engine.executeRaw("INSERT INTO sources (id, name, config) VALUES ('bob-dm', 'bob-dm', '{\"federated\": true}'::jsonb) ON CONFLICT (id) DO NOTHING");

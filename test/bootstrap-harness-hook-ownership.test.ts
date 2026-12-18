@@ -1,5 +1,5 @@
 /**
- * Harness hook entries that lost their `_gbrain` marker (#6092, #6171).
+ * Harness hook entries that lost their `_tenxbrain` marker (#6092, #6171).
  * Claude Code can drop unknown keys when it rewrites settings.json, so the
  * harness lane recognizes its own unmarked entries by an anchored parse of
  * exactly the command buildClaudeHookCommand writes, scoped per event and
@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import {
   buildClaudeHookCommand,
   classifyHarnessHook,
-  groupsCarryGbrainHook,
+  groupsCarrytenxbrainHook,
   harnessHookIdentity,
   parseClaudeHookCommand,
   removeClaudeHooksAt,
@@ -25,15 +25,15 @@ import {
 import {
   CLAUDE_HOOK_EVENTS,
   CLAUDE_HOOK_SUBCOMMAND,
-  GBRAIN_HARNESS_MARKER_VALUE,
-  GBRAIN_HOOK_MARKER_KEY,
+  TENX_HARNESS_MARKER_VALUE,
+  TENX_HOOK_MARKER_KEY,
   type ClaudeHookEvent,
 } from '../src/core/bootstrap/host-specs.ts';
 
-const BIN = '/opt/fake/gbrain';
-const OLD_BIN = '/home/alice-example/gbrain-clone/bin/gbrain';
+const BIN = '/opt/fake/tenxbrain';
+const OLD_BIN = '/home/alice-example/tenxbrain-clone/bin/tenxbrain';
 const ME: HarnessHookIdentity = { launchers: [BIN], sources: ['default'] };
-const HARNESS_ENV: ClaudeHookEnv = { GBRAIN_SOURCE: 'default', GBRAIN_HOOK_LANE: 'harness' };
+const HARNESS_ENV: ClaudeHookEnv = { TENX_SOURCE: 'default', TENX_HOOK_LANE: 'harness' };
 
 function tmpFile(): string {
   return join(mkdtempSync(join(tmpdir(), 'gb-hook-own-')), 'settings.json');
@@ -59,17 +59,17 @@ function flat(settings: Record<string, unknown>, event: string): Array<Record<st
 
 describe('parseClaudeHookCommand (inverse of buildClaudeHookCommand)', () => {
   test('round-trips every event, env combination and quoted launcher', () => {
-    const bins = [BIN, '/Users/alice example/.bun/bin/gbrain', "/tmp/it's here/gbrain", '/opt/a@b:c/gbrain'];
+    const bins = [BIN, '/Users/alice example/.bun/bin/tenxbrain', "/tmp/it's here/tenxbrain", '/opt/a@b:c/tenxbrain'];
     const envs: ClaudeHookEnv[] = [];
     for (const source of [undefined, '', 'default', 'acme-notes']) {
       for (const home of [undefined, '/srv/brain home']) {
         for (const lane of [undefined, 'harness']) {
           for (const seat of [undefined, 'alice-desk']) {
             envs.push({
-              ...(source !== undefined ? { GBRAIN_SOURCE: source } : {}),
-              ...(home ? { GBRAIN_HOME: home } : {}),
-              ...(lane ? { GBRAIN_HOOK_LANE: lane } : {}),
-              ...(seat ? { GBRAIN_SEAT: seat } : {}),
+              ...(source !== undefined ? { TENX_SOURCE: source } : {}),
+              ...(home ? { TENX_HOME: home } : {}),
+              ...(lane ? { TENX_HOOK_LANE: lane } : {}),
+              ...(seat ? { TENX_SEAT: seat } : {}),
             });
           }
         }
@@ -81,7 +81,7 @@ describe('parseClaudeHookCommand (inverse of buildClaudeHookCommand)', () => {
         for (const event of CLAUDE_HOOK_EVENTS) {
           const command = buildClaudeHookCommand(bin, event, env);
           const parsed = parseClaudeHookCommand(command);
-          expect(parsed).toEqual({ gbrainBin: bin, subcommand: CLAUDE_HOOK_SUBCOMMAND[event], env });
+          expect(parsed).toEqual({ tenxbrainBin: bin, subcommand: CLAUDE_HOOK_SUBCOMMAND[event], env });
           n++;
         }
       }
@@ -98,15 +98,15 @@ describe('parseClaudeHookCommand (inverse of buildClaudeHookCommand)', () => {
       `${good} `,
       ` ${good}`,
       good.replace('env ', 'env  '),
-      `env GBRAIN_SOURCE=default GBRAIN_SOURCE=other GBRAIN_HOOK_LANE=harness ${BIN} hook stop`,
-      `env GBRAIN_HOOK_LANE=harness GBRAIN_SOURCE=default ${BIN} hook stop`,
-      `env FOO=1 GBRAIN_HOOK_LANE=harness ${BIN} hook stop`,
-      `env 'GBRAIN_SOURCE=default' GBRAIN_HOOK_LANE=harness ${BIN} hook stop`,
-      `env GBRAIN_HOOK_LANE=harness gbrain hook stop`,
-      `env GBRAIN_HOOK_LANE=harness ${BIN} hook stop extra`,
-      `env GBRAIN_HOOK_LANE=harness ${BIN} hook not-an-event`,
-      `GBRAIN_HOOK_LANE=harness ${BIN} hook stop`,
-      `env GBRAIN_HOME= GBRAIN_HOOK_LANE=harness ${BIN} hook stop`,
+      `env TENX_SOURCE=default TENX_SOURCE=other TENX_HOOK_LANE=harness ${BIN} hook stop`,
+      `env TENX_HOOK_LANE=harness TENX_SOURCE=default ${BIN} hook stop`,
+      `env FOO=1 TENX_HOOK_LANE=harness ${BIN} hook stop`,
+      `env 'TENX_SOURCE=default' TENX_HOOK_LANE=harness ${BIN} hook stop`,
+      `env TENX_HOOK_LANE=harness tenxbrain hook stop`,
+      `env TENX_HOOK_LANE=harness ${BIN} hook stop extra`,
+      `env TENX_HOOK_LANE=harness ${BIN} hook not-an-event`,
+      `TENX_HOOK_LANE=harness ${BIN} hook stop`,
+      `env TENX_HOME= TENX_HOOK_LANE=harness ${BIN} hook stop`,
     ]) {
       expect(parseClaudeHookCommand(bad)).toBeNull();
     }
@@ -117,7 +117,7 @@ describe('classifyHarnessHook: grammar is not ownership', () => {
   const stop = (bin = BIN, env: ClaudeHookEnv = HARNESS_ENV) => entry(buildClaudeHookCommand(bin, 'Stop', env));
 
   test('marked, owned command, and identity-free shape match', () => {
-    expect(classifyHarnessHook({ ...stop(), [GBRAIN_HOOK_MARKER_KEY]: GBRAIN_HARNESS_MARKER_VALUE }, 'Stop', ME)?.ownership).toBe('marked');
+    expect(classifyHarnessHook({ ...stop(), [TENX_HOOK_MARKER_KEY]: TENX_HARNESS_MARKER_VALUE }, 'Stop', ME)?.ownership).toBe('marked');
     const owned = classifyHarnessHook(stop(), 'Stop', ME);
     expect(owned?.ownership).toBe('command');
     expect(owned?.why).not.toContain(BIN);
@@ -127,9 +127,9 @@ describe('classifyHarnessHook: grammar is not ownership', () => {
   test('differing launchers, homes, sources and seats are unowned', () => {
     expect(classifyHarnessHook(stop(OLD_BIN), 'Stop', ME)?.ownership).toBe('unowned');
     expect(classifyHarnessHook(stop('/custom/tool'), 'Stop', ME)?.ownership).toBe('unowned');
-    expect(classifyHarnessHook(stop(BIN, { ...HARNESS_ENV, GBRAIN_HOME: '/srv/other' }), 'Stop', ME)?.ownership).toBe('unowned');
-    expect(classifyHarnessHook(stop(BIN, { GBRAIN_SOURCE: 'acme-notes', GBRAIN_HOOK_LANE: 'harness' }), 'Stop', ME)?.ownership).toBe('unowned');
-    const seated = stop(BIN, { ...HARNESS_ENV, GBRAIN_SEAT: 'alice-desk' });
+    expect(classifyHarnessHook(stop(BIN, { ...HARNESS_ENV, TENX_HOME: '/srv/other' }), 'Stop', ME)?.ownership).toBe('unowned');
+    expect(classifyHarnessHook(stop(BIN, { TENX_SOURCE: 'acme-notes', TENX_HOOK_LANE: 'harness' }), 'Stop', ME)?.ownership).toBe('unowned');
+    const seated = stop(BIN, { ...HARNESS_ENV, TENX_SEAT: 'alice-desk' });
     expect(classifyHarnessHook(seated, 'Stop', { ...ME, seats: [''] })?.ownership).toBe('unowned');
     expect(classifyHarnessHook(seated, 'Stop', { ...ME, seats: ['alice-desk'] })?.ownership).toBe('command');
     expect(classifyHarnessHook(seated, 'Stop', ME)?.ownership).toBe('command');
@@ -139,8 +139,8 @@ describe('classifyHarnessHook: grammar is not ownership', () => {
     expect(classifyHarnessHook(stop(), 'SubagentStop', ME)).toBeNull();
     expect(classifyHarnessHook(stop(), 'SessionStart', ME)?.ownership).toBe('unowned');
     expect(classifyHarnessHook(entry(`${buildClaudeHookCommand(BIN, 'Stop', HARNESS_ENV)} | tee log`), 'Stop', ME)?.ownership).toBe('unowned');
-    expect(classifyHarnessHook({ ...stop(), [GBRAIN_HOOK_MARKER_KEY]: 'bootstrap-v1' }, 'Stop', ME)).toBeNull();
-    expect(classifyHarnessHook(entry(buildClaudeHookCommand(BIN, 'Stop', { GBRAIN_SOURCE: 'ws' })), 'Stop', ME)).toBeNull();
+    expect(classifyHarnessHook({ ...stop(), [TENX_HOOK_MARKER_KEY]: 'bootstrap-v1' }, 'Stop', ME)).toBeNull();
+    expect(classifyHarnessHook(entry(buildClaudeHookCommand(BIN, 'Stop', { TENX_SOURCE: 'ws' })), 'Stop', ME)).toBeNull();
     expect(classifyHarnessHook(entry('echo hi'), 'Stop', ME)).toBeNull();
   });
 
@@ -170,7 +170,7 @@ describe('writeClaudeHooksAt converges over marker-stripped entries (#6171)', ()
     const userStop = { matcher: '', hooks: [entry('/usr/local/bin/notify-done')] };
     const original = {
       model: 'opus',
-      permissions: { allow: ['Bash(ls:*)', 'mcp__gbrain'] },
+      permissions: { allow: ['Bash(ls:*)', 'mcp__tenxbrain'] },
       enabledPlugins: { 'other@market': true },
       hooks: { Stop: [userStop], SubagentStop: [{ hooks: [entry(buildClaudeHookCommand(BIN, 'Stop', HARNESS_ENV))] }] } as Record<string, unknown[]>,
     };
@@ -179,13 +179,13 @@ describe('writeClaudeHooksAt converges over marker-stripped entries (#6171)', ()
     }
     writeFileSync(path, JSON.stringify(original, null, 2));
 
-    const r = writeClaudeHooksAt(path, { gbrainBin: BIN, env: HARNESS_ENV, marker: GBRAIN_HARNESS_MARKER_VALUE, identity: ME });
+    const r = writeClaudeHooksAt(path, { tenxbrainBin: BIN, env: HARNESS_ENV, marker: TENX_HARNESS_MARKER_VALUE, identity: ME });
     expect(r.removedPrior).toBe(CLAUDE_HOOK_EVENTS.length);
     const after = readJson(path);
     for (const event of CLAUDE_HOOK_EVENTS) {
-      const ours = flat(after, event).filter((e) => typeof e.command === 'string' && (e.command as string).includes('GBRAIN_HOOK_LANE=harness'));
+      const ours = flat(after, event).filter((e) => typeof e.command === 'string' && (e.command as string).includes('TENX_HOOK_LANE=harness'));
       expect(ours).toHaveLength(1);
-      expect(ours[0]![GBRAIN_HOOK_MARKER_KEY]).toBe(GBRAIN_HARNESS_MARKER_VALUE);
+      expect(ours[0]![TENX_HOOK_MARKER_KEY]).toBe(TENX_HARNESS_MARKER_VALUE);
     }
     const { hooks, ...rest } = after;
     const { hooks: originalHooks, ...originalRest } = original;
@@ -198,10 +198,10 @@ describe('writeClaudeHooksAt converges over marker-stripped entries (#6171)', ()
   test('another launcher, home or source survives the install, and the note names the code', () => {
     const path = tmpFile();
     const hooks = strippedHarnessHooks(OLD_BIN);
-    hooks.SessionStart = [{ hooks: [entry(buildClaudeHookCommand(BIN, 'SessionStart', { ...HARNESS_ENV, GBRAIN_HOME: '/srv/other' }))] }];
-    hooks.UserPromptSubmit = [{ hooks: [entry(buildClaudeHookCommand(BIN, 'UserPromptSubmit', { GBRAIN_SOURCE: 'acme-notes', GBRAIN_HOOK_LANE: 'harness' }))] }];
+    hooks.SessionStart = [{ hooks: [entry(buildClaudeHookCommand(BIN, 'SessionStart', { ...HARNESS_ENV, TENX_HOME: '/srv/other' }))] }];
+    hooks.UserPromptSubmit = [{ hooks: [entry(buildClaudeHookCommand(BIN, 'UserPromptSubmit', { TENX_SOURCE: 'acme-notes', TENX_HOOK_LANE: 'harness' }))] }];
     writeFileSync(path, JSON.stringify({ hooks }));
-    const r = writeClaudeHooksAt(path, { gbrainBin: BIN, env: HARNESS_ENV, marker: GBRAIN_HARNESS_MARKER_VALUE, identity: ME });
+    const r = writeClaudeHooksAt(path, { tenxbrainBin: BIN, env: HARNESS_ENV, marker: TENX_HARNESS_MARKER_VALUE, identity: ME });
     expect(r.removedPrior).toBe(0);
     expect(r.notes.filter((n) => n.includes('harness_hook_unowned'))).toHaveLength(CLAUDE_HOOK_EVENTS.length);
     for (const event of CLAUDE_HOOK_EVENTS) expect(flat(readJson(path), event)).toHaveLength(2);
@@ -211,17 +211,17 @@ describe('writeClaudeHooksAt converges over marker-stripped entries (#6171)', ()
     const path = tmpFile();
     writeFileSync(path, JSON.stringify({ hooks: strippedHarnessHooks(OLD_BIN) }));
     const identity = harnessHookIdentity({ source_id: 'default' }, { launcher: OLD_BIN }, { launcher: BIN, source: 'default' });
-    const r = writeClaudeHooksAt(path, { gbrainBin: BIN, env: HARNESS_ENV, marker: GBRAIN_HARNESS_MARKER_VALUE, identity });
+    const r = writeClaudeHooksAt(path, { tenxbrainBin: BIN, env: HARNESS_ENV, marker: TENX_HARNESS_MARKER_VALUE, identity });
     expect(r.removedPrior).toBe(CLAUDE_HOOK_EVENTS.length);
     for (const event of CLAUDE_HOOK_EVENTS) expect(flat(readJson(path), event).map((e) => e.command)).toEqual([buildClaudeHookCommand(BIN, event, HARNESS_ENV)]);
   });
 
   test('the seat an unmarked entry carried is kept on re-run', () => {
     const path = tmpFile();
-    writeFileSync(path, JSON.stringify({ hooks: strippedHarnessHooks(BIN, { ...HARNESS_ENV, GBRAIN_SEAT: 'alice-desk' }) }));
-    const r = writeClaudeHooksAt(path, { gbrainBin: BIN, env: HARNESS_ENV, marker: GBRAIN_HARNESS_MARKER_VALUE, identity: ME });
+    writeFileSync(path, JSON.stringify({ hooks: strippedHarnessHooks(BIN, { ...HARNESS_ENV, TENX_SEAT: 'alice-desk' }) }));
+    const r = writeClaudeHooksAt(path, { tenxbrainBin: BIN, env: HARNESS_ENV, marker: TENX_HARNESS_MARKER_VALUE, identity: ME });
     expect(r.seat).toBe('alice-desk');
-    expect(r.installed.every((i) => i.command.includes('GBRAIN_SEAT=alice-desk'))).toBe(true);
+    expect(r.installed.every((i) => i.command.includes('TENX_SEAT=alice-desk'))).toBe(true);
   });
 });
 
@@ -239,12 +239,12 @@ describe('removeClaudeHooksAt removes unmarked-but-ours entries (#6092)', () => 
 
   test('removes ours, lists each by event without command text, keeps and reports the near-miss', () => {
     const { path } = fixture();
-    const r = removeClaudeHooksAt(path, GBRAIN_HARNESS_MARKER_VALUE, { identity: ME });
+    const r = removeClaudeHooksAt(path, TENX_HARNESS_MARKER_VALUE, { identity: ME });
     expect(r.removed).toBe(CLAUDE_HOOK_EVENTS.length);
     expect(r.unmarked.map((u) => u.event).sort()).toEqual([...CLAUDE_HOOK_EVENTS].sort());
     for (const u of r.unmarked) {
       expect(u.why).not.toContain(BIN);
-      expect(u.why).not.toContain('GBRAIN_HOOK_LANE');
+      expect(u.why).not.toContain('TENX_HOOK_LANE');
     }
     expect(r.unowned).toEqual(['Stop']);
     const after = readJson(path);
@@ -256,7 +256,7 @@ describe('removeClaudeHooksAt removes unmarked-but-ours entries (#6092)', () => 
 
   test('dryRun reports the same list and writes nothing', () => {
     const { path, before } = fixture();
-    const r = removeClaudeHooksAt(path, GBRAIN_HARNESS_MARKER_VALUE, { identity: ME, dryRun: true });
+    const r = removeClaudeHooksAt(path, TENX_HARNESS_MARKER_VALUE, { identity: ME, dryRun: true });
     expect(r.removed).toBe(CLAUDE_HOOK_EVENTS.length);
     expect(r.unmarked).toHaveLength(CLAUDE_HOOK_EVENTS.length);
     expect(r.unowned).toEqual(['Stop']);
@@ -266,16 +266,16 @@ describe('removeClaudeHooksAt removes unmarked-but-ours entries (#6092)', () => 
 
   test('without an identity removal stays marker-only (workspace lane unchanged)', () => {
     const { path, before } = fixture();
-    expect(removeClaudeHooksAt(path, GBRAIN_HARNESS_MARKER_VALUE).removed).toBe(0);
+    expect(removeClaudeHooksAt(path, TENX_HARNESS_MARKER_VALUE).removed).toBe(0);
     expect(readFileSync(path, 'utf8')).toBe(before);
   });
 });
 
-describe('scanHarnessHookCarrier and groupsCarryGbrainHook (read-only probes)', () => {
+describe('scanHarnessHookCarrier and groupsCarrytenxbrainHook (read-only probes)', () => {
   test('counts marked, owned and unowned per event; an unparseable file says so', () => {
     const path = tmpFile();
     const hooks = strippedHarnessHooks();
-    hooks.Stop!.push({ hooks: [entry(buildClaudeHookCommand(BIN, 'Stop', HARNESS_ENV), { [GBRAIN_HOOK_MARKER_KEY]: GBRAIN_HARNESS_MARKER_VALUE })] });
+    hooks.Stop!.push({ hooks: [entry(buildClaudeHookCommand(BIN, 'Stop', HARNESS_ENV), { [TENX_HOOK_MARKER_KEY]: TENX_HARNESS_MARKER_VALUE })] });
     hooks.PreCompact!.push({ hooks: [entry(buildClaudeHookCommand(OLD_BIN, 'PreCompact', HARNESS_ENV))] });
     writeFileSync(path, JSON.stringify({ hooks }));
     const scan = scanHarnessHookCarrier(path, ME);
@@ -287,10 +287,10 @@ describe('scanHarnessHookCarrier and groupsCarryGbrainHook (read-only probes)', 
     expect(scanHarnessHookCarrier(path, ME).state).toBe('unparseable');
   });
 
-  test('an unmarked harness command counts as a gbrain hook for carrier overlap', () => {
+  test('an unmarked harness command counts as a tenxbrain hook for carrier overlap', () => {
     const event: ClaudeHookEvent = 'SessionStart';
-    expect(groupsCarryGbrainHook([{ hooks: [entry(buildClaudeHookCommand(BIN, event, HARNESS_ENV))] }], event)).toBe(true);
-    expect(groupsCarryGbrainHook([{ hooks: [entry('echo hi')] }], event)).toBe(false);
-    expect(groupsCarryGbrainHook([{ hooks: [entry('x', { [GBRAIN_HOOK_MARKER_KEY]: 'bootstrap-v1' })] }], event)).toBe(true);
+    expect(groupsCarrytenxbrainHook([{ hooks: [entry(buildClaudeHookCommand(BIN, event, HARNESS_ENV))] }], event)).toBe(true);
+    expect(groupsCarrytenxbrainHook([{ hooks: [entry('echo hi')] }], event)).toBe(false);
+    expect(groupsCarrytenxbrainHook([{ hooks: [entry('x', { [TENX_HOOK_MARKER_KEY]: 'bootstrap-v1' })] }], event)).toBe(true);
   });
 });

@@ -49,7 +49,7 @@ for (const backend of testBackends()) describe(`[${backend}] G6: inbox-folder ca
 
   test('three dropped files: every captured page at HEAD, clean tree, no census gap, one commit per group', () => managedBrain(async ({ engine, root }) => {
     await strictSource(engine);
-    const inbox = mkdtempSync(join(tmpdir(), 'gbrain-g6-inbox-'));
+    const inbox = mkdtempSync(join(tmpdir(), 'tenxbrain-g6-inbox-'));
     try {
       const stub = stubWatcher();
       const harness = new IngestionTestHarness();

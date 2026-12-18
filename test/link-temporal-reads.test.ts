@@ -69,7 +69,7 @@ describe('get_links / get_backlinks', () => {
     const notice = notices.find(n => n.code === 'former_relationships_hidden')!;
     expect(notice.why).toContain('1 relationship');
     expect(notice.fix?.mcp).toEqual({ tool: 'get_links', arguments: { slug: 'people/alice-example', link_type: 'works_at', status: 'all' } });
-    expect((meta['gbrain.temporal'] as { hidden: number }).hidden).toBe(1);
+    expect((meta['tenxbrain.temporal'] as { hidden: number }).hidden).toBe(1);
   });
 
   test('status all, ended, as_of and during', async () => {

@@ -21,7 +21,7 @@ import type { AddressInfo } from 'node:net';
 import { createHash, randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -49,7 +49,7 @@ for (const kind of testBackends()) {
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
     const tokenIds: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     async function call(who: string, op: string, params: Record<string, unknown>) {
       const auth = await provider().verifyAccessToken(tokens[who]) as unknown as AuthInfo;
@@ -231,7 +231,7 @@ for (const kind of testBackends()) {
         const body = await refused.json();
         expect(body).toMatchObject({ error: 'permission_denied', code: 'permission_denied', message: expect.stringContaining('write source is ' + FEDERATED),
           docs: 'docs/guides/multi-source-brains.md#lay-out-sources-by-who-may-read-them',
-          fix: { actor: 'host_admin', next: 'tell_user_to_run', argv: ['gbrain', 'auth', 'rescope-token', '--id', tokenIds['alice-a'], '--sources', '<sources>'],
+          fix: { actor: 'host_admin', next: 'tell_user_to_run', argv: ['tenxbrain', 'auth', 'rescope-token', '--id', tokenIds['alice-a'], '--sources', '<sources>'],
             inputs: [{ name: 'sources', how: expect.any(String) }] } });
         expect(typeof body.suggestion).toBe('string');
         const [after] = await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM minion_jobs WHERE name = 'ingest_capture'");

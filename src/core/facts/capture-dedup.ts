@@ -5,7 +5,7 @@
  *
  * Write side (`applyCaptureDedup`, called by the backstop before its
  * managed/unmanaged branch): an extracted candidate is DROPPED only when an
- * active fact in the same source has the same `gbrain_fact_fingerprint` and
+ * active fact in the same source has the same `tenxbrain_fact_fingerprint` and
  *   - sits on the same entity (or both have none), or on a different entity
  *     whose page title or alias the claim names (subject-relative claims such
  *     as "Prefers email" captured for two people are never merged);
@@ -293,7 +293,7 @@ export async function findCaptureDuplicate(scope: CaptureScope, candidate: Captu
   const visibilities = candidate.visibility === 'world' ? ['world'] : ['world', 'private'];
   const rows = await scope.engine.executeRaw<{ id: number; entity_slug: string | null; source: string; source_session: string | null; created_at: Date | string }>(
     `SELECT id,entity_slug,source,source_session,created_at FROM facts WHERE source_id=$1 AND visibility=ANY($2::text[])
-      AND gbrain_fact_fingerprint(fact)=gbrain_fact_fingerprint($3) AND expired_at IS NULL AND (valid_until IS NULL OR valid_until>now())
+      AND tenxbrain_fact_fingerprint(fact)=tenxbrain_fact_fingerprint($3) AND expired_at IS NULL AND (valid_until IS NULL OR valid_until>now())
       AND ($4::text IS NULL OR attributed_to IS NULL OR attributed_to=$4)
       AND ($5::text IS NULL OR source_markdown_slug IS DISTINCT FROM $5 OR source NOT LIKE 'cli:extract-conversation-facts%')
       AND NOT ${onOwnedMemoryPageSql('facts')}
@@ -484,7 +484,7 @@ export async function collapseFactReads<R extends FactReadRow>(engine: BrainEngi
   let computed: string[] = [];
   try {
     if (missing.length) computed = (await engine.executeRaw<{ fp: string }>(
-      'SELECT gbrain_fact_fingerprint(c) AS fp FROM unnest($1::text[]) WITH ORDINALITY AS t(c, n) ORDER BY n', [missing.map(r => r.fact)])).map(r => r.fp);
+      'SELECT tenxbrain_fact_fingerprint(c) AS fp FROM unnest($1::text[]) WITH ORDINALITY AS t(c, n) ORDER BY n', [missing.map(r => r.fact)])).map(r => r.fp);
   } catch (err) {
     if (scope?.beforeDate) rethrowCapabilityRefusal(err);
     return rows;

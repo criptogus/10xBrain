@@ -2,7 +2,7 @@
  * Discussion #8194 (GBRA-575 part 2): the per-credential private-facts grant (`private_facts: granted_sources`).
  *
  * 1. Protects: a remote token or OAuth client whose grant carries `private_facts: granted_sources` (set only by the
- *    local `gbrain auth rescope --private-facts`) reads facts stamped `visibility = 'private'` in the sources its grant
+ *    local `tenxbrain auth rescope --private-facts`) reads facts stamped `visibility = 'private'` in the sources its grant
  *    names explicitly, without any stored fact changing; every other remote caller keeps world-only facts. Facts held
  *    on, provenanced from or about a private, reader-restricted or member page stay hidden with the grant on.
  *    `--private-facts none` turns it off on the next request; an upgraded brain starts every credential at none; no MCP
@@ -25,7 +25,7 @@ import { createEngine } from '../src/core/engine-factory.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { parseRescopeTokenArgs, rescopeLegacyToken } from '../src/core/grants/legacy-token.ts';
@@ -85,7 +85,7 @@ const worldPage = (title: string) => '---\ntype: company\ntitle: ' + title + '\n
 
 async function dbFact(engine: BrainEngine, sourceId: string, fact: string, visibility: 'private' | 'world', holder: string | null, opts: { source?: string; session?: string } = {}): Promise<void> {
   await engine.transaction(tx => withCoordinatedWrite(tx, [sourceId], () => tx.executeRaw(
-    'INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, source, source_session, source_markdown_slug) VALUES ($1, $2, $3, \'fact\', $4, $5, $6, $7)', // gbrain-allow-direct-insert: legacy database-only fact fixture
+    'INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, source, source_session, source_markdown_slug) VALUES ($1, $2, $3, \'fact\', $4, $5, $6, $7)', // tenxbrain-allow-direct-insert: legacy database-only fact fixture
     [sourceId, ENTITY, fact, visibility, opts.source ?? 'mcp:extract_facts', opts.session ?? null, holder]), TEST_WRITE_ATTRIBUTION));
 }
 
@@ -97,7 +97,7 @@ for (const kind of testBackends()) {
     const clients: Record<string, string> = {};
     const setupErrors: string[] = [];
 
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const verify = async (token: string) => await provider().verifyAccessToken(token) as unknown as AuthInfo & { privateFacts?: unknown };
     const rescopeToken = async (name: string, ...args: string[]) => rescopeLegacyToken(engine, parseRescopeTokenArgs([name, ...args]));
     const rescopeClient = async (clientId: string, ...args: string[]) =>
@@ -231,7 +231,7 @@ for (const kind of testBackends()) {
     }, 120_000);
 
     test('the page exclusions are the grant\'s own: they hold with the remote privacy hatch on, which relaxes only private pages', async () => {
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         const bot = await call(tokens['facts-bot'], 'recall', { entity: ENTITY });
         expect({ opens: bot.text.includes(OPENS), closed: closedSeen(bot.text) }).toEqual({ opens: true, closed: [] });
         const plain = await call(tokens['facts-plain'], 'recall', { entity: ENTITY });
@@ -334,7 +334,7 @@ for (const kind of testBackends()) {
 
 describe('private_facts migration and operator output', () => {
   let root: string, home: string, db: string;
-  const env = () => ({ GBRAIN_HOME: home, HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined });
+  const env = () => ({ TENX_HOME: home, HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined });
   const GRANTED_LABEL = 'granted-sources (private facts in the sources this grant names)';
   async function withBrain<T>(run: (engine: BrainEngine) => Promise<T>): Promise<T> {
     const config = { engine: 'pglite' as const, database_path: db };
@@ -356,8 +356,8 @@ describe('private_facts migration and operator output', () => {
     root = mkdtempSync(join(tmpdir(), 'gb-private-facts-'));
     home = join(root, 'home');
     db = join(root, 'db');
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
     await withBrain(async engine => {
       await engine.initSchema();
       await mintLegacyToken(engine, { name: 'alice-example', scopes: ['read'], takesHolders: ['world'], sourceGrant: ['default'] });

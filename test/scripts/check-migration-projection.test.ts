@@ -21,14 +21,14 @@ afterEach(() => {
 
 function run(root?: string) {
   const env = { ...process.env };
-  if (root) env.GBRAIN_GUARD_ROOT = root;
-  else delete env.GBRAIN_GUARD_ROOT;
+  if (root) env.TENX_GUARD_ROOT = root;
+  else delete env.TENX_GUARD_ROOT;
   const r = spawnSync('bun', [GUARD], { encoding: 'utf8', env });
   return { code: r.status, out: r.stdout + '\n' + r.stderr };
 }
 
 function tree(migrations: string, baseline: string): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-migration-projection-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-migration-projection-'));
   dirs.push(root);
   for (const [rel, body] of [[REGISTRY, 'export const MIGRATIONS = [\n' + migrations + '\n];\n'], [BASELINE, baseline]]) {
     mkdirSync(join(root, rel, '..'), { recursive: true });

@@ -17,7 +17,7 @@ import { runCli, type CliResult } from './helpers/cli-spawn.ts';
 const EVAL_FIXTURES = join(import.meta.dir, 'fixtures', 'eval-baselines');
 const QRELS = join(EVAL_FIXTURES, 'qrels-search.json');
 const CAPTURED = join(EVAL_FIXTURES, 'captured-sample.ndjson');
-const UNREACHABLE_PG = 'postgresql://fixture@127.0.0.1:1/gbrain_test';
+const UNREACHABLE_PG = 'postgresql://fixture@127.0.0.1:1/tenxbrain_test';
 
 function onlyDocument(r: CliResult): Record<string, unknown> {
   const doc = JSON.parse(r.stdout);
@@ -45,12 +45,12 @@ function freshHome(prefix: string): string {
 }
 
 beforeAll(async () => {
-  brain = freshHome('gbrain-json-cmds-brain-');
+  brain = freshHome('tenxbrain-json-cmds-brain-');
   const init = await cli(['init', '--pglite', '--no-embedding', '--json']);
   if (init.exitCode !== 0) throw new Error(`fixture init failed: ${init.stderr}`);
-  pgHome = freshHome('gbrain-json-cmds-pg-');
-  mkdirSync(join(pgHome, '.gbrain'), { recursive: true });
-  writeFileSync(join(pgHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: UNREACHABLE_PG }));
+  pgHome = freshHome('tenxbrain-json-cmds-pg-');
+  mkdirSync(join(pgHome, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(pgHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: UNREACHABLE_PG }));
 }, 150_000);
 
 afterAll(() => {
@@ -69,7 +69,7 @@ describe('apply-migrations --json', () => {
     expect(bad.exitCode).toBe(2);
     const env = onlyDocument(bad);
     expectEnvelope(env, 'invalid_params');
-    expect(env).toMatchObject({ status: 'invalid', fix: { argv: ['gbrain', 'apply-migrations', '--list'] } });
+    expect(env).toMatchObject({ status: 'invalid', fix: { argv: ['tenxbrain', 'apply-migrations', '--list'] } });
   }, 120_000);
 
   test('a real run: one document with per-migration results; --list is a document too', async () => {
@@ -88,7 +88,7 @@ describe('apply-migrations --json', () => {
     expect(ask.exitCode).toBe(3);
     expect(onlyDocument(ask)).toMatchObject({
       code: 'confirmation_required', effects: ['persistent_install'],
-      fix: { argv: ['gbrain', 'apply-migrations', '--migration', '0.11.0', '--yes'], next: 'ask_user' },
+      fix: { argv: ['tenxbrain', 'apply-migrations', '--migration', '0.11.0', '--yes'], next: 'ask_user' },
     });
     const skip = await cli(['apply-migrations', '--migration', '0.11.0', '--no-autopilot-install', '--json'], pgHome);
     expect(skip.exitCode).toBe(1);
@@ -98,7 +98,7 @@ describe('apply-migrations --json', () => {
   }, 120_000);
 
   test('no brain: the unconfigured document (exit 0)', async () => {
-    const empty = freshHome('gbrain-json-cmds-empty-');
+    const empty = freshHome('tenxbrain-json-cmds-empty-');
     try {
       const r = await cli(['apply-migrations', '--json'], empty);
       expect(r.exitCode).toBe(0);
@@ -111,15 +111,15 @@ describe('apply-migrations --json', () => {
 
 describe('post-upgrade --json', () => {
   test('success: one report; a failing apply-migrations: one envelope leading with the report', async () => {
-    const empty = freshHome('gbrain-json-cmds-pu-');
+    const empty = freshHome('tenxbrain-json-cmds-pu-');
     try {
-      const ok = await cli(['post-upgrade', '--json', '--no-autopilot-install'], empty, { GBRAIN_SKIP_REFERENCE_SWEEP: '1' });
+      const ok = await cli(['post-upgrade', '--json', '--no-autopilot-install'], empty, { TENX_SKIP_REFERENCE_SWEEP: '1' });
       expect(ok.exitCode).toBe(0);
       expect(onlyDocument(ok)).toMatchObject({ status: 'ok', warnings: [] });
     } finally {
       rmSync(empty, { recursive: true, force: true });
     }
-    const bad = await cli(['post-upgrade', '--json'], pgHome, { GBRAIN_SKIP_REFERENCE_SWEEP: '1' });
+    const bad = await cli(['post-upgrade', '--json'], pgHome, { TENX_SKIP_REFERENCE_SWEEP: '1' });
     expect(bad.exitCode).toBe(1);
     const env = onlyDocument(bad);
     expectEnvelope(env, 'migration_failed');
@@ -133,13 +133,13 @@ describe('db-repair --json', () => {
     expect(r.exitCode).toBe(1);
     const env = onlyDocument(r);
     expectEnvelope(env, 'database_error');
-    expect(env).toMatchObject({ schema_version: 1, reason: 'conn_refused', tier: 'auto', fixed: false, fix: { argv: ['gbrain', 'db-repair', '--yes', '--brain', 'host'] } });
+    expect(env).toMatchObject({ schema_version: 1, reason: 'conn_refused', tier: 'auto', fixed: false, fix: { argv: ['tenxbrain', 'db-repair', '--yes', '--brain', 'host'] } });
   }, 60_000);
 
   test('a PGLite brain: config_error naming pglite-repair; a bad flag combination: invalid_params (exit 2)', async () => {
     const pglite = await cli(['db-repair', '--json']);
     expect(pglite.exitCode).toBe(1);
-    expect(onlyDocument(pglite)).toMatchObject({ code: 'config_error', fix: { argv: ['gbrain', 'pglite-repair', '--help'] } });
+    expect(onlyDocument(pglite)).toMatchObject({ code: 'config_error', fix: { argv: ['tenxbrain', 'pglite-repair', '--help'] } });
     const flags = await cli(['db-repair', '--apply-rewrites', '--json']);
     expect(flags.exitCode).toBe(2);
     expectEnvelope(onlyDocument(flags), 'invalid_params');
@@ -182,7 +182,7 @@ describe('jobs supervisor start --detach --json', () => {
 
 describe('NDJSON: eval export / replay / gate, bench publish', () => {
   test('eval export: one line per captured row; a bad --since ends with one status:error line (exit 2)', async () => {
-    const capture = await cli(['search', 'hello'], brain, { GBRAIN_CONTRIBUTOR_MODE: '1' });
+    const capture = await cli(['search', 'hello'], brain, { TENX_CONTRIBUTOR_MODE: '1' });
     expect(capture.exitCode).toBe(0);
     const ok = await cli(['eval', 'export', '--json']);
     expect(ok.exitCode).toBe(0);
@@ -227,7 +227,7 @@ describe('NDJSON: eval export / replay / gate, bench publish', () => {
   }, 120_000);
 
   test('bench publish: one result line; an existing --to: one status:error line (exit 2)', async () => {
-    const home = freshHome('gbrain-json-cmds-bench-');
+    const home = freshHome('tenxbrain-json-cmds-bench-');
     try {
       const args = ['bench', 'publish', '--from', CAPTURED, '--to', 'sample.baseline.ndjson', '--json'];
       const ok = await cli(args, home);

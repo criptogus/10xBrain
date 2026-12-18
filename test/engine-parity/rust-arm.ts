@@ -1,8 +1,8 @@
 /**
  * The opt-in Rust arm of the parity suite.
  *
- * `GBRAIN_TEST_RUST_ARM=1` adds a Rust engine to every parity file's arms, loading the addon `bun run rust:build` wrote
- * (or the file GBRAIN_TEST_RUST_ENGINE_ADDON names). With the flag set and no addon the run fails: an arm that was asked for never skips.
+ * `TENX_TEST_RUST_ARM=1` adds a Rust engine to every parity file's arms, loading the addon `bun run rust:build` wrote
+ * (or the file TENX_TEST_RUST_ENGINE_ADDON names). With the flag set and no addon the run fails: an arm that was asked for never skips.
  * Without the flag nothing here runs and the parity files compare PGLite (and Postgres) exactly as before.
  *
  * What the Rust arm owes each case:
@@ -22,7 +22,7 @@ import { RUST_ENGINE_MEMBERS } from '../../src/core/rust-engine/members.ts';
 import { STORE_MEMBERS } from '../../src/core/rust-engine/store-members/index.ts';
 import { openRustEngine, RustEngine } from '../../src/core/rust-engine.ts';
 
-export const RUST_ARM_FLAG = 'GBRAIN_TEST_RUST_ARM';
+export const RUST_ARM_FLAG = 'TENX_TEST_RUST_ARM';
 
 export function rustArmRequested(env: Record<string, string | undefined> = process.env): boolean {
   return env[RUST_ARM_FLAG] === '1';
@@ -46,20 +46,20 @@ export function rustRefusal(method: string): string | null {
 let addon: RustAddon | undefined;
 
 /**
- * The addon file for the arm. bunfig.toml's operator-env preload strips GBRAIN_RUST_ENGINE_ADDON from a test run, so the
- * arm reads GBRAIN_TEST_RUST_ENGINE_ADDON, or else the file `bun run rust:build` writes under rust/target/addon.
+ * The addon file for the arm. bunfig.toml's operator-env preload strips TENX_RUST_ENGINE_ADDON from a test run, so the
+ * arm reads TENX_TEST_RUST_ENGINE_ADDON, or else the file `bun run rust:build` writes under rust/target/addon.
  */
 export function rustArmAddonPath(env: Record<string, string | undefined> = process.env): string {
-  if (env.GBRAIN_TEST_RUST_ENGINE_ADDON) return env.GBRAIN_TEST_RUST_ENGINE_ADDON;
+  if (env.TENX_TEST_RUST_ENGINE_ADDON) return env.TENX_TEST_RUST_ENGINE_ADDON;
   const target = detectAddonTarget();
-  return join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${target ?? 'unsupported'}.node`);
+  return join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${target ?? 'unsupported'}.node`);
 }
 
 /** Loads the arm's addon, once; a missing addon fails the run (an arm that was asked for never skips). */
 export async function loadRustArmAddon(): Promise<RustAddon> {
   const path = rustArmAddonPath();
   if (!existsSync(path)) throw new Error(`${RUST_ARM_FLAG}=1 needs the Rust addon, and ${path} does not exist; run bun run rust:build`);
-  return (addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: path } }));
+  return (addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: path } }));
 }
 
 export interface RustBrainDir { engine: RustEngine; dir: string }
@@ -67,7 +67,7 @@ export interface RustBrainDir { engine: RustEngine; dir: string }
 /** A Rust engine on a new brain directory, not connected. `loadRustArmAddon` has run. */
 export function newRustBrain(): RustBrainDir {
   if (!addon) throw new Error('loadRustArmAddon has not run');
-  const engine = openRustEngine({ addon, databasePath: mkdtempSync(join(tmpdir(), 'gbrain-rust-arm-')) });
+  const engine = openRustEngine({ addon, databasePath: mkdtempSync(join(tmpdir(), 'tenxbrain-rust-arm-')) });
   return { engine, dir: engine.databasePath };
 }
 

@@ -79,7 +79,7 @@ describe('archive default resolution', () => {
     expect(heuristic).toMatchObject({ enabled: true, source: 'default', audience: 'personal', serves_several: true });
     expect(heuristic.reason).toContain('brain.audience is unset');
     expect(heuristic.reason).toContain('turns off');
-    expect(heuristic.reason).toContain('gbrain config set brain.audience shared');
+    expect(heuristic.reason).toContain('tenxbrain config set brain.audience shared');
 
     await engine.setConfig('brain.audience', 'personal');
     const declared = await resolveArchiveEnabled(engine, { config: null });
@@ -87,7 +87,7 @@ describe('archive default resolution', () => {
     expect(declared.reason).toContain('brain.audience is set to personal');
     expect(declared.reason).not.toContain('unset');
     expect(declared.reason).not.toContain('turns off');
-    expect(declared.reason).toContain('gbrain config set brain.audience shared');
+    expect(declared.reason).toContain('tenxbrain config set brain.audience shared');
   });
 
   test('a thin client and a remote caller resolve off, even with the switch on', async () => {

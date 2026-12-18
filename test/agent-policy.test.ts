@@ -108,7 +108,7 @@ for (const kind of testBackends()) describe(`agent policy (L1, ${kind}, repo-les
     expect(env.reason).toBe('agent_marker');
     expect(env.fix.next).toBe('tell_user_to_run');
     expect(env.fix.actor).toBe('user');
-    expect(env.fix.command).toBe(`gbrain policy accept ${revision}`);
+    expect(env.fix.command).toBe(`tenxbrain policy accept ${revision}`);
     expect(env.fix.user_message).toContain('Run this in your own terminal, outside the agent session');
     expect(env.fix.user_message).toContain('POST /admin/api/policy/accept');
     expect(JSON.stringify(env)).toContain('marker: CLAUDECODE');
@@ -164,12 +164,12 @@ for (const kind of testBackends()) describe(`agent policy (L1, ${kind}, repo-les
     expect(answer.rule_id).toBe('spend');
   });
 
-  test('a local write that skips gbrain policy is changed_outside_gbrain: the last approval is served until the owner session accepts', async () => {
+  test('a local write that skips tenxbrain policy is changed_outside_tenxbrain: the last approval is served until the owner session accepts', async () => {
     const before = await resolvePolicy(engine, 'owner');
     const page = ['---', 'type: agent_policy', 'title: Agent policy', '---', '', renderPolicyFence([{ id: 'spend-all', verb: 'spend', decision: 'allow' }])].join('\n');
     await submitPageMutation(localCtx(engine), { operation: 'put_page', params: { slug: POLICY_SLUGS.owner, source_id: 'default', content: page, expected_revision: before.page_revision } });
     const after = await resolvePolicy(engine, 'owner');
-    expect(after.state).toBe('changed_outside_gbrain');
+    expect(after.state).toBe('changed_outside_tenxbrain');
     expect(after.served_revision).toBe(before.served_revision);
     expect((await checkPolicy(engine, { verb: 'spend', amount: { amount: 250, currency: 'USD' } }, ['owner'])).decision).toBe('ask');
     const stale = await caught(() => acceptRevision(engine, 'owner', before.page_revision!, { proof: d => ownerSessionProof(d, 'test') }));
@@ -184,7 +184,7 @@ for (const kind of testBackends()) describe(`agent policy (L1, ${kind}, repo-les
   test('a malformed page serves ask for every verb, and doctor policy_valid warns with the fix', async () => {
     const ok = await runPolicyValidDoctor({ engine } as never);
     expect(ok[0]!.status).toBe('ok');
-    const broken = ['---', 'type: agent_policy', 'title: Agent policy', '---', '', '<!--- gbrain:policy:v1:begin -->', '| id | verb | decision |', '|---|---|---|', '| a | fly | allow |', '<!--- gbrain:policy:v1:end -->'].join('\n');
+    const broken = ['---', 'type: agent_policy', 'title: Agent policy', '---', '', '<!--- tenxbrain:policy:v1:begin -->', '| id | verb | decision |', '|---|---|---|', '| a | fly | allow |', '<!--- tenxbrain:policy:v1:end -->'].join('\n');
     await submitPageMutation(localCtx(engine), { operation: 'put_page', params: { slug: POLICY_SLUGS.company, source_id: 'default', content: broken } });
     const served = await resolvePolicy(engine, 'company');
     expect(served.state).toBe('malformed');
@@ -192,7 +192,7 @@ for (const kind of testBackends()) describe(`agent policy (L1, ${kind}, repo-les
     expect((await checkPolicy(engine, { verb: 'send', to: 'known' }, ['owner', 'company'])).decision).toBe('ask');
     const warn = await runPolicyValidDoctor({ engine } as never);
     expect(warn[0]!.status).toBe('warn');
-    expect(warn[0]!.fix?.argv).toEqual(['gbrain', 'policy', 'show', '--check']);
+    expect(warn[0]!.fix?.argv).toEqual(['tenxbrain', 'policy', 'show', '--check']);
   });
 
   test('agent_policy saved versions are never pruned', async () => {
@@ -227,7 +227,7 @@ for (const kind of testBackends()) describe(`agent policy (L1, ${kind}, repo-les
     expect(calls).toBe(0);
   });
 
-  test('gbrain migrate --to carries the approved policy to the new engine', async () => {
+  test('tenxbrain migrate --to carries the approved policy to the new engine', async () => {
     await copyMigrationConfig(engine, migrateTarget);
     expect(await migrateTarget.getConfig('policy.approved.owner')).toBe(await engine.getConfig('policy.approved.owner'));
     expect((await readApproval(migrateTarget, 'owner'))?.digest).toBe((await readApproval(engine, 'owner'))!.digest);
@@ -235,7 +235,7 @@ for (const kind of testBackends()) describe(`agent policy (L1, ${kind}, repo-les
   });
 
   test('a malformed page with an owner approval keeps serving the approved rules', async () => {
-    const broken = ['---', 'type: agent_policy', 'title: Agent policy', '---', '', '<!--- gbrain:policy:v1:begin -->', '| id | verb | decision |', '|---|---|---|', '| a | fly | allow |', '<!--- gbrain:policy:v1:end -->'].join('\n');
+    const broken = ['---', 'type: agent_policy', 'title: Agent policy', '---', '', '<!--- tenxbrain:policy:v1:begin -->', '| id | verb | decision |', '|---|---|---|', '| a | fly | allow |', '<!--- tenxbrain:policy:v1:end -->'].join('\n');
     const expected_revision = (await resolvePolicy(engine, 'owner')).page_revision!;
     await submitPageMutation(localCtx(engine), { operation: 'put_page', params: { slug: POLICY_SLUGS.owner, source_id: 'default', content: broken, expected_revision } });
     const served = await resolvePolicy(engine, 'owner');
@@ -286,7 +286,7 @@ describe('policy scopes for remote callers', () => {
   });
 });
 
-describe('gbrain policy allow|ask|deny rule building', () => {
+describe('tenxbrain policy allow|ask|deny rule building', () => {
   test('every rule the CLI builds parses back, and one it cannot store is refused before anything is written', async () => {
     const roundTrips = (args: string[]) => {
       const rule = ruleFromArgs('allow', args);
@@ -331,13 +331,13 @@ describe('capabilities (d7)', () => {
 });
 
 describe('reserved config key authority fallback', () => {
-  test('non-policy reserved prefixes refuse writes without advising gbrain config set', () => {
+  test('non-policy reserved prefixes refuse writes without advising tenxbrain config set', () => {
     let err: unknown;
     try { assertConfigKeyWritable('rules.confirmed.example'); } catch (e) { err = e; }
     const e = err as { code?: string; suggestion?: string; message?: string };
     expect(e?.code).toBe('policy_approval_reserved');
     expect(e?.suggestion).toBeDefined();
-    expect(e?.suggestion).not.toContain('gbrain config set');
+    expect(e?.suggestion).not.toContain('tenxbrain config set');
     expect(e?.suggestion).toContain('plain config writers cannot change it');
   });
 });

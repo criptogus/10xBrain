@@ -46,7 +46,7 @@ async function rawStemTwin(engine: BrainEngine, same: boolean, frontmatter: Reco
   const [derived] = await engine.executeRaw<{ compiled_truth: string; timeline: string | null; trust_tier: string }>(
     'SELECT compiled_truth, timeline, trust_tier::text AS trust_tier FROM pages WHERE source_id=$1 AND slug=$2', ['default', DERIVED]);
   await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], async () => {
-    await tx.executeRaw("SELECT set_config('gbrain.write_trust_tier', $1, true)", [derived!.trust_tier]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.write_trust_tier', $1, true)", [derived!.trust_tier]);
     await tx.putPage(RAW, { type: 'concept', title: 'Example', compiled_truth: same ? derived!.compiled_truth : 'A different body.', timeline: derived!.timeline ?? '', frontmatter,
       content_hash: crypto.randomUUID() }, { sourceId: 'default' });
     await tx.executeRaw('UPDATE pages SET source_path=$1 WHERE source_id=$2 AND slug=$3', [FILE, 'default', RAW]);
@@ -56,7 +56,7 @@ async function rawStemTwin(engine: BrainEngine, same: boolean, frontmatter: Reco
 
 describe('#10648 slugPathOccupied: the held file itself is not another document at a twin\'s slug path', () => {
   test('a twin slug path that is the origin file is free; another file there is occupied; no file is free', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-10648-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-10648-'));
     try {
       mkdirSync(join(root, 'notes/2026-01-02'), { recursive: true });
       writeFileSync(join(root, FILE), note('A synthetic note.'));

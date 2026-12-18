@@ -106,7 +106,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
     }, 60_000);
 
     const state = () => segmentedPageState(engine, pageId, sourceId);
-    const call = (name: string, params: Record<string, unknown>) => withEnv({ GBRAIN_HOME: join(fixture, 'home') }, async () => {
+    const call = (name: string, params: Record<string, unknown>) => withEnv({ TENX_HOME: join(fixture, 'home') }, async () => {
       const response = await withVerifiedLocalRegistration(engine, cli, () => dispatchToolCall(engine, name, params, {
         remote: false, config: { engine: kind }, sourceId, logger: { info() {}, warn() {}, error() {} },
       }));

@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import { loadConfig, loadConfigFileOnly, loadConfigWithEngine, type GBrainConfig } from '../config.ts';
+import { loadConfig, loadConfigFileOnly, loadConfigWithEngine, type TenxBrainConfig } from '../config.ts';
 import { loadOperatorLiterals } from '../content-sanity-literals.ts';
 import { parseMarkdown } from '../markdown.ts';
 import { alignWithStored } from './align-stored.ts';
@@ -68,7 +68,7 @@ const CYCLE_STAMP_KEYS = ['last_source_cycle_at', 'last_full_cycle_at'];
  * (credentials, connection targets, model and gateway choices) stays out: none of it changes what a reconcile writes, and
  * a consumer whose environment differed from the previewing process's read every preview stale.
  */
-function reconcilePolicyBase(): GBrainConfig | null {
+function reconcilePolicyBase(): TenxBrainConfig | null {
   const file = loadConfigFileOnly();
   const sanity = loadConfig()?.content_sanity;
   return sanity ? { ...(file ?? { engine: 'postgres' }), content_sanity: sanity } : file;
@@ -85,7 +85,7 @@ export async function reconcilePolicyDigest(engine: BrainEngine, sourceId: strin
     sourceConfig = Object.fromEntries(Object.entries(sourceConfig).filter(([key]) => !CYCLE_STAMP_KEYS.includes(key)));
   }
   const source = row ? { ...row, config: sourceConfig } : row;
-  return digest({ version: 1, config, source, literals: loadOperatorLiterals(), disabled: process.env.GBRAIN_NO_SANITY ?? null });
+  return digest({ version: 1, config, source, literals: loadOperatorLiterals(), disabled: process.env.TENX_NO_SANITY ?? null });
 }
 /**
  * #6712 wave: the `raw_file_hash` pin of a preview that observed the canonical file absent (`readReconcileState` with
@@ -181,8 +181,8 @@ function insideGitCheckout(root: string): boolean {
  * `repair file-drift`.
  */
 export function missingFileRoute(sourceId: string, slug: string, rel: string, state: ReturnType<typeof canonicalDeletionState>): string {
-  const fileDrift = `gbrain repair file-drift --source ${sourceId} --slug ${slug} --prefer database`;
-  const ghosts = `gbrain repair ghost-pages --source ${sourceId}`;
+  const fileDrift = `tenxbrain repair file-drift --source ${sourceId} --slug ${slug} --prefer database`;
+  const ghosts = `tenxbrain repair ghost-pages --source ${sourceId}`;
   if (state === 'in_head') return `${rel} is deleted in the worktree but still committed, so this is not file drift: to keep the page, restore the file from Git (git checkout HEAD -- '${rel}') and sync; to remove it, commit the deletion and sync (${ghosts} lists it apart and removes nothing while HEAD still holds the file).`;
   if (state === 'gone') return `${rel} is gone from the last commit. Preview the resolution with ${fileDrift} (recreates the file from the page) or with --prefer file (soft-deletes the page), then apply the printed command after the user decides.`;
   return `Git could not say whether the deletion of ${rel} is committed. If it is (gone from HEAD), preview ${fileDrift} or --prefer file; if it is deleted only in the worktree, restore it (git checkout HEAD -- '${rel}') or commit the deletion and sync.`;
@@ -238,8 +238,8 @@ export async function readReconcileState(engine: BrainEngine, sourceId: string, 
   // Wave B: a page stored in segments is compared and merged as strings up to 24 MiB; a larger one refuses.
   const snapshot = await wholeBodySnapshot(engine, await engine.readPageSnapshot(slug, { sourceId, includeDeleted: true }), 'sources reconcile');
   if (!snapshot || snapshot.page.deleted_at) throw opError('page_not_found', 'Reconciliation requires an existing live page; use the separate restore workflow for deleted pages.',
-    `Page ${slug} in '${sourceId}' is deleted or missing; nothing changed. If it was deleted by mistake, restore it (gbrain restore, within the 72-hour window) and then preview it again.`,
-    { fix: readFix('Shows whether the page exists or is soft-deleted in this source.', { argv: ['gbrain', 'get', '--source', sourceId, '--include-deleted', '--', slug] }) });
+    `Page ${slug} in '${sourceId}' is deleted or missing; nothing changed. If it was deleted by mistake, restore it (tenxbrain restore, within the 72-hour window) and then preview it again.`,
+    { fix: readFix('Shows whether the page exists or is soft-deleted in this source.', { argv: ['tenxbrain', 'get', '--source', sourceId, '--include-deleted', '--', slug] }) });
   if (binding.source_incarnation !== snapshot.sourceIncarnation) staleReconcile('source binding incarnation');
   const [storedPage] = await engine.executeRaw<Record<string, unknown>>(`SELECT id,source_id,slug,type,title,compiled_truth,timeline,frontmatter,
     content_hash,source_path,source_kind,source_uri,ingested_via,ingested_at,knowledge_revision,deleted_at FROM pages WHERE id=$1 AND source_id=$2`, [snapshot.page.id, sourceId]);
@@ -255,8 +255,8 @@ export async function readReconcileState(engine: BrainEngine, sourceId: string, 
   const path = recordedPath ?? derived?.path ?? null;
   if (!path || !isWriteTargetContained(path, root)) throw opError('source_changed', 'The page has no unambiguous confined recorded Markdown origin.',
     `Page ${slug} in '${sourceId}' records no Markdown file inside the source checkout, so there is nothing to reconcile it against; nothing changed. ${!recordedPath && !marked && recordsNoFileOrigin(snapshot.page) && opts.adoptSlugPath !== true
-      ? `If the file at its slug path is this page's canonical file, preview again with --adopt-slug-path (gbrain sources reconcile ${sourceId} ${slug} --preview --adopt-slug-path) to adopt it; otherwise check its recorded source path with the command in fix.` : 'Check its recorded source path with the command in fix.'}`,
-    { fix: readFix('Shows the page and its recorded source path.', { argv: ['gbrain', 'get', '--source', sourceId, '--', slug] }) });
+      ? `If the file at its slug path is this page's canonical file, preview again with --adopt-slug-path (tenxbrain sources reconcile ${sourceId} ${slug} --preview --adopt-slug-path) to adopt it; otherwise check its recorded source path with the command in fix.` : 'Check its recorded source path with the command in fix.'}`,
+    { fix: readFix('Shows the page and its recorded source path.', { argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug] }) });
   let size: number;
   try {
     const info = lstatSync(path);
@@ -301,7 +301,7 @@ export async function readReconcileState(engine: BrainEngine, sourceId: string, 
     // #5966 (W14 P1.7): a well-formed file whose path derives another slug is a legacy render of a slug the
     // path cannot derive, written before renders stamped `slug:`; the frontmatter repair proposes the stamp.
     throw opError('source_changed', 'The canonical file carries no slug stamp, so its path derives a different slug.',
-      `Nothing changed. The file of ${slug} in '${sourceId}' reads as ${parsed.slug} from its path. Preview the stamp with gbrain repair frontmatter --source ${sourceId} --only ${relative(root, path)} (a safe repair), apply it, then preview the page again.`,
+      `Nothing changed. The file of ${slug} in '${sourceId}' reads as ${parsed.slug} from its path. Preview the stamp with tenxbrain repair frontmatter --source ${sourceId} --only ${relative(root, path)} (a safe repair), apply it, then preview the page again.`,
       { detail: 'slug_rule_mismatch' });
   }
   if (errors.length || parsed.errors?.some(e => e.code === 'MISSING_CLOSE') || parsed.slug !== slug) {
@@ -332,13 +332,13 @@ export function reconcilePreviewAdopts(artifact: Pick<ReconcileArtifact, 'preima
 export async function assertReconcileRevision(engine: BrainEngine, snapshot: PageSnapshot, sourceId: string, slug: string): Promise<void> {
   if (snapshot.revision !== REVISION_BACKFILL_PENDING) return;
   const exhausted = await revisionBackfillExhausted(engine, Number(snapshot.page.id));
-  const verify = { argv: ['gbrain', 'doctor', '--only', 'revision_backfill', '--json'] };
+  const verify = { argv: ['tenxbrain', 'doctor', '--only', 'revision_backfill', '--json'] };
   throw opError('revision_backfill_pending', 'Reconciliation requires the page revision, and this page has none yet.',
     `Nothing changed. Page ${slug} in '${sourceId}' was written before page revisions and the revision backfill has not reached it, so no reconcile preview can bind to it. `
-      + (exhausted ? 'The backfill used every attempt on this row (usually a torn page body): preview gbrain repair orphan-children (the command in fix) and recover the page from a backup or a re-sync, then preview it again.'
+      + (exhausted ? 'The backfill used every attempt on this row (usually a torn page body): preview tenxbrain repair orphan-children (the command in fix) and recover the page from a backup or a re-sync, then preview it again.'
         : `Resume the backfill on the brain host with ${REVISION_BACKFILL_RESUME_COMMAND} (the command in fix), then preview the page again.`),
     { fix: exhausted
-      ? { ...readFix('Previews orphaned child rows and lists torn page bodies (torn_pages) without changing anything.', { argv: ['gbrain', 'repair', 'orphan-children'] }), verify, docs: 'docs/guides/repair.md#orphan-children' }
+      ? { ...readFix('Previews orphaned child rows and lists torn page bodies (torn_pages) without changing anything.', { argv: ['tenxbrain', 'repair', 'orphan-children'] }), verify, docs: 'docs/guides/repair.md#orphan-children' }
       : { argv: REVISION_BACKFILL_RESUME_COMMAND.split(' '), consent: [], actor: 'agent', requires_exclusive: true, verify, docs: 'docs/guides/write-refusals.md#revision-backfill',
         why: 'Re-runs the schema migration pass on the brain host, which resumes the page revision backfill and prints its progress; it changes no page content.' } });
 }
@@ -409,7 +409,7 @@ export function validateReconcileArtifact(value: unknown): ReconcileArtifact {
  * #6605: the file side of a reconciliation, read the way the importer stored it. A frontmatter-less file under a
  * directory-inference rule was imported with the frontmatter its path infers, so its raw bytes would show every
  * inferred key as a difference. The inferred reading is used when the stored row carries every key it adds (an
- * inferring import wrote the row); a row imported without inference (`gbrain reindex` on an unmanaged brain) is
+ * inferring import wrote the row); a row imported without inference (`tenxbrain reindex` on an unmanaged brain) is
  * compared with the raw bytes. An inferred `type:` is not one the file declared: the caller keeps the stored type.
  */
 /** GBRA-133: a canonical file's text as `readReconcileState` reads it (the reconcile canonical form of the page it imports). */

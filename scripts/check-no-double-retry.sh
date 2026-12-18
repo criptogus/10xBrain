@@ -22,7 +22,7 @@ cd "$ROOT"
 # W0 fix-wave (Tier-1 #11): self-test seam. The guard harness points this at
 # a known-bad fixture tree and asserts exit 1 — the guard can no longer rot
 # into a permanently-green no-op unnoticed.
-SCAN_ROOT="${GBRAIN_GUARD_ROOT:-src/}"
+SCAN_ROOT="${TENX_GUARD_ROOT:-src/}"
 
 # Match: withRetry(...) wrapping any of the 3 engine batch methods.
 #
@@ -50,8 +50,8 @@ if grep -rEn "$PATTERN" "$SCAN_ROOT" --include='*.ts' 2>/dev/null; then
   echo "         await engine.addLinks(batch, { auditSite: 'extract.links_inc' }); // example"
   echo
   echo "       Audit JSONL records the retries silently at "
-  echo "       ~/.gbrain/audit/batch-retry-YYYY-Www.jsonl; check"
-  echo "       \`gbrain doctor\` for the batch_retry_health surface."
+  echo "       ~/.tenxbrain/audit/batch-retry-YYYY-Www.jsonl; check"
+  echo "       \`tenxbrain doctor\` for the batch_retry_health surface."
   exit 1
 fi
 

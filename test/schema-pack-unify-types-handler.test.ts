@@ -3,7 +3,7 @@
 // Coverage: preflight rejects missing mapping_rules; dry-run no mutation;
 // apply runs all 4 phases (retype-explicit, retype-catch-all, page-to-link,
 // page-to-alias) + final sync; active-pack flip (D13); celebration summary;
-// gbrain-unify lock held; verify-step thresholds.
+// tenxbrain-unify lock held; verify-step thresholds.
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { withEnv } from './helpers/with-env.ts';
@@ -17,17 +17,17 @@ import { parseSchemaPackManifest, parseYamlMini } from '../src/core/schema-pack/
 let engine: PGLiteEngine;
 let fileHome: string;
 
-// apply:true flips the active pack with saveConfig() into $GBRAIN_HOME. The
-// preload's GBRAIN_HOME is shared by every file in the bun process, so a
+// apply:true flips the active pack with saveConfig() into $TENX_HOME. The
+// preload's TENX_HOME is shared by every file in the bun process, so a
 // leaked schema_pack there changes the active pack for later files
-// (link-source-namespaced-regex saw gbrain-base-v2 instead of gbrain-base).
+// (link-source-namespaced-regex saw tenxbrain-base-v2 instead of tenxbrain-base).
 // Every call in this file therefore runs against a file-private home.
 function runUnifyTypes(...args: Parameters<typeof runUnifyTypesRaw>) {
-  return withEnv({ GBRAIN_HOME: fileHome }, () => runUnifyTypesRaw(...args));
+  return withEnv({ TENX_HOME: fileHome }, () => runUnifyTypesRaw(...args));
 }
 
 beforeAll(async () => {
-  fileHome = mkdtempSync(join(tmpdir(), 'gbrain-unify-file-home-'));
+  fileHome = mkdtempSync(join(tmpdir(), 'tenxbrain-unify-file-home-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -39,19 +39,19 @@ afterAll(async () => {
   _resetPackCacheForTests();
 });
 
-// runUnifyTypes(apply) flips the active pack in ~/.gbrain/config.json. Each
-// test gets its own GBRAIN_HOME so that flip never reaches later test files
-// sharing the process (they would resolve gbrain-base-v2's vocabulary).
+// runUnifyTypes(apply) flips the active pack in ~/.tenxbrain/config.json. Each
+// test gets its own TENX_HOME so that flip never reaches later test files
+// sharing the process (they would resolve tenxbrain-base-v2's vocabulary).
 let unifyHome: string;
 beforeEach(async () => {
   await resetPgliteState(engine);
   _resetPackCacheForTests();
-  unifyHome = mkdtempSync(join(tmpdir(), 'gbrain-unify-home-'));
+  unifyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-unify-home-'));
 });
 afterEach(() => { rmSync(unifyHome, { recursive: true, force: true }); });
 
 function unify(input: Parameters<typeof runUnifyTypes>[1]) {
-  return withEnv({ GBRAIN_HOME: unifyHome }, () => runUnifyTypes(ctxOf(), input));
+  return withEnv({ TENX_HOME: unifyHome }, () => runUnifyTypes(ctxOf(), input));
 }
 
 function ctxOf() {
@@ -76,9 +76,9 @@ async function seed(slug: string, type: string, fm: Record<string, unknown> = {}
 describe('runUnifyTypes', () => {
   describe('preflight', () => {
     it('refuses target pack with no mapping_rules', async () => {
-      // gbrain-base has no mapping_rules
+      // tenxbrain-base has no mapping_rules
       await expect(unify({
-        target_pack: 'gbrain-base',
+        target_pack: 'tenxbrain-base',
         apply: false,
       })).rejects.toThrow(/mapping_rules/);
     });
@@ -95,7 +95,7 @@ describe('runUnifyTypes', () => {
     it('returns shape with would_apply counts; no mutation', async () => {
       await seed('tweets/a', 'tweet-single');
       const result = await unify({
-        target_pack: 'gbrain-base-v2',
+        target_pack: 'tenxbrain-base-v2',
         apply: false,
       });
       expect(result.apply).toBe(false);
@@ -120,12 +120,12 @@ describe('runUnifyTypes', () => {
         {},
         '[[wiki/concepts/canonical]] redirect body that is long enough to pass min char gates');
       const result = await unify({
-        target_pack: 'gbrain-base-v2',
+        target_pack: 'tenxbrain-base-v2',
         apply: true,
       });
       expect(result.apply).toBe(true);
       expect(result.active_pack_flipped).toBe(true);
-      expect(result.pack_identity_after).toContain('gbrain-base-v2');
+      expect(result.pack_identity_after).toContain('tenxbrain-base-v2');
       // Retype: tweets/a → tweet, articles/x → media, atoms/a → atom, note/civic-1 → note
       expect(result.per_phase.retype_explicit.applied).toBeGreaterThanOrEqual(4);
       // Page-to-alias: wiki/concepts/redirect-1 → slug_aliases row
@@ -152,7 +152,7 @@ describe('runUnifyTypes', () => {
     it('catch-all rule retypes unknown types to note with legacy_type', async () => {
       await seed('odd/x', 'some-weird-type');  // not in any explicit rule
       const result = await unify({
-        target_pack: 'gbrain-base-v2',
+        target_pack: 'tenxbrain-base-v2',
         apply: true,
       });
       expect(result.per_phase.retype_catch_all.synthesized_rules).toBeGreaterThanOrEqual(1);
@@ -168,12 +168,12 @@ describe('runUnifyTypes', () => {
     it('second apply run is mostly no-op', async () => {
       await seed('tweets/a', 'tweet-single');
       const r1 = await unify({
-        target_pack: 'gbrain-base-v2',
+        target_pack: 'tenxbrain-base-v2',
         apply: true,
       });
       expect(r1.per_phase.retype_explicit.applied).toBeGreaterThan(0);
       const r2 = await unify({
-        target_pack: 'gbrain-base-v2',
+        target_pack: 'tenxbrain-base-v2',
         apply: true,
       });
       // Second run: no more pages to retype
@@ -186,7 +186,7 @@ describe('runUnifyTypes', () => {
 // #2184 — conversation-shaped types must survive the v2 migration. The
 // conversation-facts pipeline (ALLOWED_TYPES in src/core/facts/
 // conversation-types.ts) walks pages by type ∈ {conversation, meeting,
-// slack, email, imessage, imessage-daily}. Pre-fix, gbrain-base-v2
+// slack, email, imessage, imessage-daily}. Pre-fix, tenxbrain-base-v2
 // declared neither `meeting` nor `conversation` and had no explicit
 // retype rule for them, so the D12 catch-all retyped both to `note`
 // (legacy_type stamp) — silently emptying the facts-extraction backlog
@@ -197,7 +197,7 @@ describe('#2184 conversation-shaped types survive v2 unify', () => {
     await seed('conversations/imessage/alice-example', 'conversation');
     await seed('slack/general-2026-04-03', 'slack');
     await unify({
-      target_pack: 'gbrain-base-v2',
+      target_pack: 'tenxbrain-base-v2',
       apply: true,
     });
     const rows = await engine.executeRaw<{ slug: string; type: string }>(
@@ -213,8 +213,8 @@ describe('#2184 conversation-shaped types survive v2 unify', () => {
     }
   });
 
-  it('gbrain-base-v2 statically declares meeting + conversation (temporal, extractable)', () => {
-    const p = new URL('../src/core/schema-pack/base/gbrain-base-v2.yaml', import.meta.url);
+  it('tenxbrain-base-v2 statically declares meeting + conversation (temporal, extractable)', () => {
+    const p = new URL('../src/core/schema-pack/base/tenxbrain-base-v2.yaml', import.meta.url);
     const manifest = parseSchemaPackManifest(parseYamlMini(readFileSync(p, 'utf-8')), {
       path: p.pathname,
     });
@@ -230,7 +230,7 @@ describe('#2184 conversation-shaped types survive v2 unify', () => {
 
 // #1575 — the jobs worker registration must honor the handler's documented
 // dry-run default. `apply: data.apply ?? true` made the canonical operator
-// invocation (`gbrain jobs submit unify-types --params
+// invocation (`tenxbrain jobs submit unify-types --params
 // '{"target_pack":...}'`) destructively retype pages by default while
 // UnifyTypesOpts.apply documents 'Default false (dry-run)'. Structural pin —
 // the worker source must default apply to false.
@@ -247,10 +247,10 @@ import { join } from 'node:path';
 import { surfaceFileSource } from './helpers/source-surface.ts';
 
 function filteredCatchAllPack(name: string, filterLines: string): string {
-  return `api_version: gbrain-schema-pack-v1
+  return `api_version: tenxbrain-schema-pack-v1
 name: ${name}
 version: 1.0.0
-description: catch-all retype scoped by disambiguation filters (regression pack for gbrain#4651)
+description: catch-all retype scoped by disambiguation filters (regression pack for tenxbrain#4651)
 page_types:
   - name: note
     primitive: concept
@@ -268,12 +268,12 @@ describe('#4651 catch-all retype carries slug_filter/path_filter into synthesize
   let home: string;
 
   beforeEach(() => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-unify-4651-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-unify-4651-'));
     for (const [name, filterLines] of [
       ['unify-catchall-slugfilter', '    slug_filter: "inbox/%"'],
       ['unify-catchall-pathfilter', '    path_filter: "inbox/%"'],
     ] as const) {
-      const dir = join(home, '.gbrain', 'schema-packs', name);
+      const dir = join(home, '.tenxbrain', 'schema-packs', name);
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, 'pack.yaml'), filteredCatchAllPack(name, filterLines));
     }
@@ -286,7 +286,7 @@ describe('#4651 catch-all retype carries slug_filter/path_filter into synthesize
   it('dry-run: slug_filter scopes the synthesized rules — out-of-filter pages are not counted', async () => {
     await seed('inbox/legacy-a', 'widget-legacy');
     await seed('keep/legacy-b', 'widget-legacy');
-    const result = await withEnv({ GBRAIN_HOME: home }, () => runUnifyTypesRaw(ctxOf(), {
+    const result = await withEnv({ TENX_HOME: home }, () => runUnifyTypesRaw(ctxOf(), {
       target_pack: 'unify-catchall-slugfilter',
       apply: false,
     }));
@@ -298,7 +298,7 @@ describe('#4651 catch-all retype carries slug_filter/path_filter into synthesize
   it('apply: path_filter parity — a same-type page outside the filter keeps its type', async () => {
     await seed('inbox/legacy-a', 'widget-legacy');
     await seed('keep/legacy-b', 'widget-legacy');
-    const result = await withEnv({ GBRAIN_HOME: home }, () => runUnifyTypesRaw(ctxOf(), {
+    const result = await withEnv({ TENX_HOME: home }, () => runUnifyTypesRaw(ctxOf(), {
       target_pack: 'unify-catchall-pathfilter',
       apply: true,
     }));

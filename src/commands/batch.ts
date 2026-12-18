@@ -1,12 +1,12 @@
 /**
- * gbrain batch: the opt-in Anthropic batch route's operator surface (#9820).
+ * tenxbrain batch: the opt-in Anthropic batch route's operator surface (#9820).
  *
- *   gbrain batch status [--source <id>] [--json]
- *   gbrain batch cancel <id>
- *   gbrain batch release <id> [--yes]
- *   gbrain batch pickup [--source <id>] [--wait <seconds>] [--json]
- *   gbrain batch allow <source-id> [--yes]
- *   gbrain batch revoke <source-id>
+ *   tenxbrain batch status [--source <id>] [--json]
+ *   tenxbrain batch cancel <id>
+ *   tenxbrain batch release <id> [--yes]
+ *   tenxbrain batch pickup [--source <id>] [--wait <seconds>] [--json]
+ *   tenxbrain batch allow <source-id> [--yes]
+ *   tenxbrain batch revoke <source-id>
  *
  * Local owner CLI only (no MCP operation). `pickup` collects ended batches and
  * applies stored answers through extract_atoms' own code, capturing nothing
@@ -26,7 +26,7 @@ export const BATCH_POLL_MS = 30_000;
 
 export function printUsage(): void {
   process.stdout.write([
-    'gbrain batch — the opt-in Anthropic batch route (half the per-token price, answers within a day)',
+    'tenxbrain batch — the opt-in Anthropic batch route (half the per-token price, answers within a day)',
     '  status  [--source <id>] [--json]       batches with phase, source, request outcomes, money held and spent, next step',
     '  cancel  <id>                           ask Anthropic to cancel one batch; confirmed unbilled requests release their hold',
     '  release <id> [--yes]                   free an unconfirmed or quarantined batch: delete it at Anthropic, ask its requests again',
@@ -34,7 +34,7 @@ export function printUsage(): void {
     '  allow   <source-id> [--yes]            let a private source batch (prints the 29-day retention warning first)',
     '  revoke  <source-id>                    stop batching that private source',
     '',
-    'Turn the route on: gbrain config set cycle.extract_atoms.route batch',
+    'Turn the route on: tenxbrain config set cycle.extract_atoms.route batch',
   ].join('\n') + '\n');
 }
 
@@ -45,11 +45,11 @@ function flag(args: string[], name: string): string | undefined {
 
 function nextStep(b: ledger.BatchRow): string {
   switch (b.state) {
-    case 'in_progress': return 'waiting on Anthropic (usually within an hour, at most a day); gbrain batch pickup collects it';
-    case 'ended': return 'answers are ready: gbrain batch pickup';
-    case 'collected': return 'answers stored; gbrain batch pickup deletes the batch at Anthropic';
-    case 'unknown_submission': return `the send did not confirm; gbrain batch pickup adopts it once Anthropic ends it, or after 25 hours with no match asks its requests again; gbrain batch release ${b.id} --yes does that now`;
-    case 'quarantined': return `held: ${b.last_error ?? 'its results did not match its manifest'}; nothing is applied; gbrain batch release ${b.id} --yes deletes it at Anthropic and asks its requests again`;
+    case 'in_progress': return 'waiting on Anthropic (usually within an hour, at most a day); tenxbrain batch pickup collects it';
+    case 'ended': return 'answers are ready: tenxbrain batch pickup';
+    case 'collected': return 'answers stored; tenxbrain batch pickup deletes the batch at Anthropic';
+    case 'unknown_submission': return `the send did not confirm; tenxbrain batch pickup adopts it once Anthropic ends it, or after 25 hours with no match asks its requests again; tenxbrain batch release ${b.id} --yes does that now`;
+    case 'quarantined': return `held: ${b.last_error ?? 'its results did not match its manifest'}; nothing is applied; tenxbrain batch release ${b.id} --yes deletes it at Anthropic and asks its requests again`;
     case 'preparing': return 'never sent (a crash before the send); its hold is kept until reviewed';
     default: return '';
   }
@@ -64,7 +64,7 @@ export async function batchStatus(engine: BrainEngine, args: string[]): Promise<
       created_at: b.created_at, expires_at: b.expires_at, last_error: b.last_error, next: nextStep(b) });
   }
   if (args.includes('--json')) { process.stdout.write(JSON.stringify({ batches: out, held_usd: await ledger.heldUsd(engine, flag(args, '--source') ?? null) }, null, 2) + '\n'); return; }
-  if (out.length === 0) { process.stdout.write('No batches. Turn the route on with: gbrain config set cycle.extract_atoms.route batch\n'); return; }
+  if (out.length === 0) { process.stdout.write('No batches. Turn the route on with: tenxbrain config set cycle.extract_atoms.route batch\n'); return; }
   for (const b of out) {
     const counts = Object.entries(b.outcomes).map(([k, v]) => `${v} ${k}`).join(', ');
     process.stdout.write(`${b.id}  ${b.phase}  source=${b.source_id}  ${b.state}  ${b.requests} requests (${counts})  held $${b.reserved_usd.toFixed(4)}  spent $${b.settled_usd.toFixed(4)}\n`);
@@ -74,22 +74,22 @@ export async function batchStatus(engine: BrainEngine, args: string[]): Promise<
 
 export async function batchCancel(engine: BrainEngine, args: string[]): Promise<void> {
   const id = args[1];
-  if (!id) { process.stderr.write('Usage: gbrain batch cancel <id>\n'); setCliExitVerdict(2); return; }
+  if (!id) { process.stderr.write('Usage: tenxbrain batch cancel <id>\n'); setCliExitVerdict(2); return; }
   const res = await cancelBatch(engine, id);
-  if (!res.ok) { process.stderr.write(`gbrain batch cancel: ${res.reason}\n`); setCliExitVerdict(1); return; }
-  process.stdout.write(`Asked Anthropic to cancel ${res.batch.id}. Requests it confirms unbilled release their hold when gbrain batch pickup collects the batch; those pages run again later.\n`);
+  if (!res.ok) { process.stderr.write(`tenxbrain batch cancel: ${res.reason}\n`); setCliExitVerdict(1); return; }
+  process.stdout.write(`Asked Anthropic to cancel ${res.batch.id}. Requests it confirms unbilled release their hold when tenxbrain batch pickup collects the batch; those pages run again later.\n`);
 }
 
 export async function batchRelease(engine: BrainEngine, args: string[], deps?: BatchLaneDeps): Promise<void> {
   const id = args[1];
-  if (!id) { process.stderr.write('Usage: gbrain batch release <id> [--yes]\n'); setCliExitVerdict(2); return; }
+  if (!id) { process.stderr.write('Usage: tenxbrain batch release <id> [--yes]\n'); setCliExitVerdict(2); return; }
   const apply = args.includes('--yes');
   const res = await releaseBatch(engine, id, { apply, deps });
-  if (!res.ok) { process.stderr.write(`gbrain batch release: ${res.reason}\n`); setCliExitVerdict(1); return; }
+  if (!res.ok) { process.stderr.write(`tenxbrain batch release: ${res.reason}\n`); setCliExitVerdict(1); return; }
   const what = `${res.batch.id} (${res.batch.state}, ${res.requests} request(s), $${Math.max(res.batch.reserved_usd - res.batch.settled_usd, 0).toFixed(4)} held)`;
   if (!apply) {
     process.stdout.write(`Would release ${what}: ${res.batch.provider_batch_id ? 'delete it at Anthropic, ' : ''}free its hold and ask its requests again on a later run.` +
-      (res.batch.state === 'unknown_submission' ? ' If Anthropic did receive it, those requests are paid twice.' : '') + `\nNothing changed. To release it: gbrain batch release ${res.batch.id} --yes\n`);
+      (res.batch.state === 'unknown_submission' ? ' If Anthropic did receive it, those requests are paid twice.' : '') + `\nNothing changed. To release it: tenxbrain batch release ${res.batch.id} --yes\n`);
     return;
   }
   process.stdout.write(`Released ${what}. Its requests are asked again on a later run.\n`);
@@ -129,18 +129,18 @@ export async function batchPickup(connect: () => Promise<BrainEngine>, release: 
 
 export async function batchAllow(engine: BrainEngine, args: string[]): Promise<void> {
   const sourceId = args[1];
-  if (!sourceId) { process.stderr.write('Usage: gbrain batch allow <source-id> [--yes]\n'); setCliExitVerdict(2); return; }
+  if (!sourceId) { process.stderr.write('Usage: tenxbrain batch allow <source-id> [--yes]\n'); setCliExitVerdict(2); return; }
   const incarnation = await ledger.sourceIncarnation(engine, sourceId);
-  if (!incarnation) { process.stderr.write(`gbrain batch allow: no source ${sourceId}\n`); setCliExitVerdict(1); return; }
+  if (!incarnation) { process.stderr.write(`tenxbrain batch allow: no source ${sourceId}\n`); setCliExitVerdict(1); return; }
   process.stdout.write(`${RETENTION_WARNING}\nAllowing source ${sourceId} lets its private and owner-only text (transcripts included) go into batches.\n`);
-  if (!args.includes('--yes')) { process.stdout.write(`Nothing changed. To allow it: gbrain batch allow ${sourceId} --yes\n`); return; }
+  if (!args.includes('--yes')) { process.stdout.write(`Nothing changed. To allow it: tenxbrain batch allow ${sourceId} --yes\n`); return; }
   await ledger.setSourceGrant(engine, sourceId, incarnation, RETENTION_WARNING_VERSION);
-  process.stdout.write(`Allowed. The grant holds for this source only as it exists now; a source deleted and recreated under the same id needs a fresh grant. Undo: gbrain batch revoke ${sourceId}\n`);
+  process.stdout.write(`Allowed. The grant holds for this source only as it exists now; a source deleted and recreated under the same id needs a fresh grant. Undo: tenxbrain batch revoke ${sourceId}\n`);
 }
 
 export async function batchRevoke(engine: BrainEngine, args: string[]): Promise<void> {
   const sourceId = args[1];
-  if (!sourceId) { process.stderr.write('Usage: gbrain batch revoke <source-id>\n'); setCliExitVerdict(2); return; }
+  if (!sourceId) { process.stderr.write('Usage: tenxbrain batch revoke <source-id>\n'); setCliExitVerdict(2); return; }
   const removed = await ledger.revokeSourceGrant(engine, sourceId);
   process.stdout.write(removed ? `Revoked. Private text from ${sourceId} no longer batches; requests already sent finish and are deleted at Anthropic once collected.\n` : `Source ${sourceId} had no batch grant.\n`);
 }

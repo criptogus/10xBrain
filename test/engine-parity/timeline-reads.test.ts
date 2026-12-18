@@ -1,6 +1,6 @@
 /**
  * BrainEngine parity: the timeline reads and delete of engine-sql/timeline-reads.ts, which doctor
- * (effective_date_health, timeline_history), the canonical projection, `gbrain repair timeline` and
+ * (effective_date_health, timeline_history), the canonical projection, `tenxbrain repair timeline` and
  * `extract timeline --prune-orphans` used to run through `engine.executeRaw`.
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):

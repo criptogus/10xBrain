@@ -39,8 +39,8 @@ describe('runLintCore engine reuse (issue #1678)', () => {
       executeRaw: async (sql: string) => sql.includes('FROM persistence_brain') ? [{ enabled: false }] : [], // #6482: the strict mode reader needs one well-formed unmanaged row.
       sql: async (parts: TemplateStringsArray, ...params: unknown[]) => {
         const statement = parts.join('?');
-        if (statement.includes('INSERT INTO gbrain_cycle_locks')) return [{ id: params[0], fence: 'test-fence' }];
-        if (statement.includes('DELETE FROM gbrain_cycle_locks')) return [];
+        if (statement.includes('INSERT INTO tenxbrain_cycle_locks')) return [{ id: params[0], fence: 'test-fence' }];
+        if (statement.includes('DELETE FROM tenxbrain_cycle_locks')) return [];
         throw new Error('Unexpected SQL in lint shared-engine fixture');
       },
       executeRawDirect: async () => [{ id: 'test-lock' }],

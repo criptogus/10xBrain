@@ -24,7 +24,7 @@ import { cellId, runCell, type BrainShape, type Engine, type Fault, type Keys } 
 import { CHECKS, loadKnownExceptions, summarize, type CellSummary } from './upgrade-matrix/verdict.ts';
 import { AGENT_FILED_LABEL } from './lib/gh-issue.ts';
 
-const REPO = 'garrytan/gbrain';
+const REPO = 'garrytan/tenxbrain';
 const ROOT = resolve(import.meta.dir, '..');
 const BT = '\x60';
 export { ISSUE_LABEL, ISSUE_MARKER };
@@ -47,7 +47,7 @@ const commitVersion = (sha: string) => git('show', sha + ':VERSION').split('\n')
 const commitTime = (sha: string) => new Date(Number(git('log', '-1', '--format=%ct', sha)) * 1000).toISOString();
 
 export interface Plan {
-  schema: 'gbrain-upgrade-matrix-plan/1';
+  schema: 'tenxbrain-upgrade-matrix-plan/1';
   harness: { sha: string; dirty: boolean; workflow_ref: string | null; workflow_sha: string | null; event: string | null; run_url: string | null };
   candidate: Candidate;
   profile: Profile | 'explicit';
@@ -100,7 +100,7 @@ async function plan(): Promise<void> {
   const jobs = withSha.flatMap(f => (['pglite', 'postgres'] as Engine[]).flatMap(engine => keys.map(k => ({ from: f.tag, engine, keys: k, brain }))));
   const cells = jobs.flatMap(j => (j.brain === 'both' ? ['repo-less', 'repo'] : [j.brain]).map(b => cellId({ from: { tag: j.from }, engine: j.engine, keys: j.keys, brain: b })));
   const out: Plan = {
-    schema: 'gbrain-upgrade-matrix-plan/1',
+    schema: 'tenxbrain-upgrade-matrix-plan/1',
     harness: {
       sha: git('rev-parse', 'HEAD'), dirty: git('status', '--porcelain', '--untracked-files=no').length > 0,
       workflow_ref: process.env.GITHUB_WORKFLOW_REF ?? null, workflow_sha: process.env.GITHUB_WORKFLOW_SHA ?? null, event: process.env.GITHUB_EVENT_NAME ?? null,
@@ -181,8 +181,8 @@ function loadReceipts(dir: string): any[] {
 }
 
 export function buildSummary(p: Plan, receipts: any[]): any {
-  const doors = receipts.filter(r => r.schema === 'gbrain-upgrade-matrix-door/1');
-  const cellReceipts = receipts.filter(r => r.schema === 'gbrain-upgrade-matrix-cell/1');
+  const doors = receipts.filter(r => r.schema === 'tenxbrain-upgrade-matrix-door/1');
+  const cellReceipts = receipts.filter(r => r.schema === 'tenxbrain-upgrade-matrix-cell/1');
   const foreign = [...cellReceipts, ...doors].filter(r => r.candidate?.sha !== p.candidate.sha || r.harness_sha !== p.harness.sha);
   const cells: CellSummary[] = cellReceipts.filter(r => !foreign.includes(r)).map(r => ({
     id: r.id, from: r.from.tag, roles: r.from.roles, shape: [r.shape.engine, r.shape.keys, r.shape.brain].join(' '), verdict: r.verdict,
@@ -192,7 +192,7 @@ export function buildSummary(p: Plan, receipts: any[]): any {
   const doorRed = doors.filter(d => !foreign.includes(d) && d.verdict === 'fail');
   const doorHold = doors.filter(d => !foreign.includes(d) && d.verdict === 'hold');
   return {
-    schema: 'gbrain-upgrade-matrix-run/1', harness: p.harness, candidate: p.candidate, profile: p.profile, from: p.from, skipped: p.skipped,
+    schema: 'tenxbrain-upgrade-matrix-run/1', harness: p.harness, candidate: p.candidate, profile: p.profile, from: p.from, skipped: p.skipped,
     status: s.red.length || foreign.length || doorRed.length ? 'red' : s.holds.length || doorHold.length ? 'hold' : 'green',
     cells, red: [...s.red.map(c => c.id), ...doorRed.map(d => 'door:' + d.door)], holds: [...s.holds.map(c => c.id), ...doorHold.map(d => 'door:' + d.door)], foreign_receipts: foreign.map(r => r.id ?? r.door),
     doors: doors.map(d => ({ door: d.door, verdict: d.verdict, reason: d.reason ?? null })),
@@ -236,7 +236,7 @@ async function issue(): Promise<void> {
   const auth = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   const api = async (method: string, path: string, body?: unknown) => {
     const res = await fetch('https://api.github.com/repos/' + (process.env.GITHUB_REPOSITORY ?? REPO) + path, {
-      method, headers: { accept: 'application/vnd.github+json', 'user-agent': 'gbrain-upgrade-matrix', ...(auth ? { authorization: 'Bearer ' + auth } : {}) }, body: body ? JSON.stringify(body) : undefined,
+      method, headers: { accept: 'application/vnd.github+json', 'user-agent': 'tenxbrain-upgrade-matrix', ...(auth ? { authorization: 'Bearer ' + auth } : {}) }, body: body ? JSON.stringify(body) : undefined,
     });
     if (!res.ok) throw new Error(method + ' ' + path + ' returned HTTP ' + res.status + ': ' + (await res.text()).slice(0, 300));
     return res.status === 204 ? null : res.json();

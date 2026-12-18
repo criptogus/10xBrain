@@ -2,9 +2,9 @@
 
 Part of the store contract in [rust/README.md](../README.md) ("The brain store"): the rules there apply to every method here.
 
-These were statements `gbrain guests init` and `promote_guest_note` ran through `executeRaw` on the `guest_sources` table
+These were statements `10xbrain guests init` and `promote_guest_note` ran through `executeRaw` on the `guest_sources` table
 (`src/core/guests/schema.ts`). The TypeScript statements are in `src/core/engine-sql/collate-guest-sources.ts`; the store
-module is `rust/crates/gbrain-store/src/guest_sources.rs`.
+module is `rust/crates/10xbrain-store/src/guest_sources.rs`.
 
 Keys: `keys::GUEST_SOURCE` (`0`, a digit because every letter tag is taken), then the source id, holds the source's one row as
 JSON `{writers, trust_ceiling}`. A BTree scan of the tag is the source ids in byte order. A source delete removes its row
@@ -27,7 +27,7 @@ The row is also read by:
   `guest_source_database_only`, the guard trigger on `sources`).
 - The trust stamp's guest-source rules ([trust.md](trust.md)): a page in a guest source is created or has a content column
   other than `deleted_at` changed only by a principal on the row's writers (`source_writer_restricted`), and only as a
-  guest note, `gbrain.guest_note` equal to `gbrain.write_request` (`guest_attribution_missing`). A `putPage` of an existing
+  guest note, `10xbrain.guest_note` equal to `10xbrain.write_request` (`guest_attribution_missing`). A `putPage` of an existing
   page is checked as the insert attempt first, as the trigger fires `BEFORE INSERT` on `INSERT ... ON CONFLICT`. Every
   stamped page tier is capped at the row's ceiling. A fact, take or timeline row in a guest source is refused on insert and
   on a content change (`guest_page_immutable`). Each refusal is the store code `guest_source_guard:<table>` with the

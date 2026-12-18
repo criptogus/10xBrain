@@ -2,12 +2,12 @@
  * checkStaleLocks (src/commands/doctor/checks/routing-federation.ts) —
  * per-lock break hints. First coverage of this check's hint dispatch:
  *
- *   - cycle locks (`gbrain-cycle`, `gbrain-cycle:<source>`) point at
- *     `gbrain doctor --fix`. The removed hint `gbrain dream --break-lock`
+ *   - cycle locks (`tenxbrain-cycle`, `tenxbrain-cycle:<source>`) point at
+ *     `tenxbrain doctor --fix`. The removed hint `tenxbrain dream --break-lock`
  *     must NEVER come back: dream never implemented the flag, so a pasting
  *     operator ran a full (paid) dream cycle instead of breaking a lock.
- *   - sync locks (`gbrain-sync:<source>`) get the paste-ready
- *     `gbrain sync --break-lock --source <source>` command.
+ *   - sync locks (`tenxbrain-sync:<source>`) get the paste-ready
+ *     `tenxbrain sync --break-lock --source <source>` command.
  *   - any other lock id falls back to the swept-at-next-acquire text.
  *
  * Runs without opts.fix so no reaping happens — the hints render for rows
@@ -39,7 +39,7 @@ beforeEach(async () => {
 
 async function seedStaleLock(id: string): Promise<void> {
   await engine.executeRaw(
-    `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+    `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
      VALUES ($1, 43210, 'dead-host', NOW() - INTERVAL '2 hours', NOW() - INTERVAL '1 hour')`,
     [id],
   );
@@ -49,8 +49,8 @@ describe('checkStaleLocks — per-lock break hints', () => {
   it('ok with no stale rows', async () => {
     // A live (unexpired) lock is not stale.
     await engine.executeRaw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
-       VALUES ('gbrain-cycle', 1234, 'live-host', NOW(), NOW() + INTERVAL '30 minutes')`,
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+       VALUES ('tenxbrain-cycle', 1234, 'live-host', NOW(), NOW() + INTERVAL '30 minutes')`,
     );
     const check = await checkStaleLocks(engine as unknown as BrainEngine);
     expect(check.status).toBe('ok');
@@ -58,22 +58,22 @@ describe('checkStaleLocks — per-lock break hints', () => {
   });
 
   it('stale cycle locks hint at doctor --fix, never the removed dream --break-lock', async () => {
-    await seedStaleLock('gbrain-cycle');
-    await seedStaleLock('gbrain-cycle:src');
+    await seedStaleLock('tenxbrain-cycle');
+    await seedStaleLock('tenxbrain-cycle:src');
     const check = await checkStaleLocks(engine as unknown as BrainEngine);
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('gbrain-cycle');
-    expect(check.message).toContain('gbrain-cycle:src');
-    expect(check.message).toContain('gbrain doctor --fix');
+    expect(check.message).toContain('tenxbrain-cycle');
+    expect(check.message).toContain('tenxbrain-cycle:src');
+    expect(check.message).toContain('tenxbrain doctor --fix');
     // The circular hint that ran a full paid dream cycle when pasted.
     expect(check.message).not.toContain('dream --break-lock');
   });
 
   it('a stale sync lock gets the paste-ready break command with its source id', async () => {
-    await seedStaleLock('gbrain-sync:foo');
+    await seedStaleLock('tenxbrain-sync:foo');
     const check = await checkStaleLocks(engine as unknown as BrainEngine);
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('gbrain sync --break-lock --source foo');
+    expect(check.message).toContain('tenxbrain sync --break-lock --source foo');
   });
 
   it('any other stale lock id falls back to the swept-at-next-acquire text', async () => {

@@ -171,7 +171,7 @@ describe('journaled memory publication, both engines', () => {
     for (const engine of engines) {
       const slug = 'people/concurrent-example';
       const hidden = upsertFactRow('Biography', { claim: 'Private sentinel', kind: 'fact', visibility: 'private', confidence: 1, notability: 'medium' }).body
-        + '\n<!--- gbrain:takes:begin -->\nOpaque private take\n<!--- gbrain:takes:end -->\n';
+        + '\n<!--- tenxbrain:takes:begin -->\nOpaque private take\n<!--- tenxbrain:takes:end -->\n';
       const before = await setupPage(engine, slug, hidden);
       const responses = await Promise.all(Array.from({ length: 6 }, (_, index) => submitRememberMutation(context(engine, index % 2 === 0), {
         fact: `Independent remembered preference ${index}`, provenance: 'test conversation', entity: slug, request_id: randomUUID(),
@@ -414,7 +414,7 @@ describe('journaled memory publication, both engines', () => {
         slug, pageId: snapshot.page.id, callerIntent: p, intent: p, authority, requestId: randomUUID() });
       const row = (await claimNextWrite(engine, randomUUID()))!;
       const prepared = await prepareMemoryMutation(engine, row, context(engine).config);
-      // A current forget queues behind the claimed remember on its root; a gbrain before G4 sharing the brain still commits
+      // A current forget queues behind the claimed remember on its root; a tenxbrain before G4 sharing the brain still commits
       // its withdrawal database-first, at any moment. The publication must refuse the withdrawn claim either way.
       await legacyForget(context(engine), Number(old.id));
       const result = await publishMutation(engine, row, prepared);

@@ -2,7 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { flushDirectory } from '../fs-durable.ts';
 import { shouldDropAgentEnv } from './environment.ts';
 import { shellQuote } from '../mcp-registration.ts';
@@ -126,7 +126,7 @@ export function privateWrite(path: string, contents: string | Uint8Array, mode =
   }
 }
 
-export function installReceiptPath(root: string): string { return join(root, '.gbrain', 'agent-install', 'receipt.json'); }
+export function installReceiptPath(root: string): string { return join(root, '.tenxbrain', 'agent-install', 'receipt.json'); }
 
 /** A data inventory cannot include installer internals, credentials or another inventory root. */
 export function checkedManagedPaths(root: string | null, input: unknown): string[] {
@@ -136,14 +136,14 @@ export function checkedManagedPaths(root: string | null, input: unknown): string
     if (root === null) checkedRelativePath(path);
     else confinedPath(root, path);
     const first = path.split('/')[0].toLowerCase();
-    if (['.gbrain', 'runtime', 'bin', 'restore-receipt.json'].includes(first) || first.startsWith('.restore-') || first.startsWith('.gbrain-')) throw new AgentInstallError('invalid_managed_paths', 'Managed data cannot include installer, credential or restore state.');
+    if (['.tenxbrain', 'runtime', 'bin', 'restore-receipt.json'].includes(first) || first.startsWith('.restore-') || first.startsWith('.tenxbrain-')) throw new AgentInstallError('invalid_managed_paths', 'Managed data cannot include installer, credential or restore state.');
   }
   const keys = paths.map(path => path.normalize('NFC').toLowerCase());
   if (keys.some((path, i) => keys.some((other, j) => i !== j && (path === other || path.startsWith(other + '/'))))) throw new AgentInstallError('invalid_managed_paths', 'Managed inventory paths overlap.');
   return paths;
 }
 
-/** `databaseName` is the data directory under `.gbrain` the receipt must name: `brain.pglite` unless a Rust backup reads it. */
+/** `databaseName` is the data directory under `.tenxbrain` the receipt must name: `brain.pglite` unless a Rust backup reads it. */
 export function readInstallReceipt(root: string, databaseName = 'brain.pglite'): AgentInstallReceipt | null {
   const path = installReceiptPath(root);
   assertNoSymlinks(path);
@@ -155,7 +155,7 @@ export function readInstallReceipt(root: string, databaseName = 'brain.pglite'):
     throw new AgentInstallError('invalid_receipt', `Unsupported or invalid install receipt: ${path}`);
   }
   if (value.skills_policy !== undefined && !['follow', 'memory-only'].includes(value.skills_policy)) throw new AgentInstallError('invalid_receipt', 'Invalid recorded shared-skills choice; preserve the receipt before recovery.');
-  if (value.root !== root || value.database_path !== join(root, '.gbrain', databaseName)) {
+  if (value.root !== root || value.database_path !== join(root, '.tenxbrain', databaseName)) {
     throw new AgentInstallError('receipt_mismatch', 'Install receipt belongs to a different root/database; use backup restore to relocate it.');
   }
   checkedManagedPaths(root, value.managed_paths);
@@ -177,22 +177,22 @@ export function writeInstallReceipt(receipt: AgentInstallReceipt): void {
     ...(receipt.skills_policy === undefined ? ['approve_shared_skills_follow'] : []),
     'enable_native_skill', 'enable_native_maintenance', 'verify_new_conversation',
   ];
-  const helper = join(receipt.root, 'bin', 'gbrain-setup');
+  const helper = join(receipt.root, 'bin', 'tenxbrain-setup');
   let helperOwned = false;
   try {
     assertNoSymlinks(helper);
-    helperOwned = sha256(readFileSync(helper)) === receipt.owned_files['bin/gbrain-setup'];
+    helperOwned = sha256(readFileSync(helper)) === receipt.owned_files['bin/tenxbrain-setup'];
   } catch { /* A missing or changed helper is repaired from the recorded package. */ }
   const ref = /^[a-f0-9]{40}$/.test(receipt.artifact?.source_ref ?? '') ? receipt.artifact!.source_ref : INSTALL_REF;
   const command = helperOwned ? `bash ${shellQuote(helper)} --json`
-    : `curl -fsSL https://raw.githubusercontent.com/garrytan/gbrain/${ref}/scripts/setup-in-agent.sh | bash -s -- --root ${shellQuote(receipt.root)} --harness ${shellQuote(receipt.harness)} --json`;
+    : `curl -fsSL https://raw.githubusercontent.com/garrytan/tenxbrain/${ref}/scripts/setup-in-agent.sh | bash -s -- --root ${shellQuote(receipt.root)} --harness ${shellQuote(receipt.harness)} --json`;
   receipt.recovery = { command, action: receipt.last_failure
     ? 'Preserve memory and owned files. Resolve the reported failure, then run the recorded repair command; never remove a live lock.'
     : 'Run the recorded command to repair software without reinitializing memory. Complete pending native and search-mode steps separately.' };
   privateWrite(installReceiptPath(receipt.root), JSON.stringify(receipt, null, 2) + '\n');
 }
 
-export type ConfigState = { kind: 'absent' } | { kind: 'invalid' } | { kind: 'present'; config: GBrainConfig };
+export type ConfigState = { kind: 'absent' } | { kind: 'invalid' } | { kind: 'present'; config: TenxBrainConfig };
 export function readFileConfigState(path: string): ConfigState {
   if (!existsSync(path)) return { kind: 'absent' };
   try {
@@ -202,11 +202,11 @@ export function readFileConfigState(path: string): ConfigState {
   } catch { return { kind: 'invalid' }; }
 }
 
-/** A child receives only its selected installation's GBrain environment. */
+/** A child receives only its selected installation's TenxBrain environment. */
 export function isolatedAgentEnv(root: string, inherited: NodeJS.ProcessEnv = process.env): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(inherited)) {
     if (value !== undefined && !shouldDropAgentEnv(key)) env[key] = value;
   }
-  return { ...env, GBRAIN_HOME: root, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: 'default', GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+  return { ...env, TENX_HOME: root, TENX_BRAIN_ID: 'host', TENX_SOURCE: 'default', TENX_SKIP_STARTUP_HOOKS: '1' };
 }

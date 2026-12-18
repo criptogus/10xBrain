@@ -3,7 +3,7 @@
  * against the page's stored timeline rows as they stream, instead of keeping every entry the body yields.
  *
  * 1. Protects: on an 18 MiB page of dated bullets whose rows are all stored, the prune pass (timeline retraction) and
- *    the managed publication's plan (gbrain extract timeline --source db on a managed brain, the sweep's publication)
+ *    the managed publication's plan (tenxbrain extract timeline --source db on a managed brain, the sweep's publication)
  *    keep, while they read the body, only what differs from the stored rows: the heap after a full collection, sampled
  *    before each segment read, stays under the page's bytes: one key digest per stored row (TimelineKeySet), not every
  *    parsed entry, key and canonical entry (2.4-7.9 MiB held at 18 MiB, against 22-51 MiB before).
@@ -50,7 +50,7 @@ for (const kind of testBackends()) {
   describe('maintenance timeline heap over a segmented page (' + kind + ')', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-timeline-heap-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-timeline-heap-'));
 
     beforeAll(async () => {
       if (kind === 'postgres') {
@@ -103,7 +103,7 @@ for (const kind of testBackends()) {
       const root = join(dir, 'brain');
       mkdirSync(root, { recursive: true });
       const sourceId = 'heap-' + kind;
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         const { content, bullets } = bulletPage(18 * MB);

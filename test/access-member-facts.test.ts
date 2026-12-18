@@ -23,7 +23,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall, type ToolResult } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -66,7 +66,7 @@ for (const kind of testBackends()) {
   describe('member facts and member-scoped reads (' + kind + ', repo-less)', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const tokens: Record<string, string> = {};
     const verify = async (bearer: string) => await provider().verifyAccessToken(bearer) as unknown as AuthInfo;
 
@@ -249,7 +249,7 @@ for (const kind of testBackends()) {
       await engine.insertFact({ fact: orphan, kind: 'fact', entity_slug: ACME, source: 'test', visibility: 'private' }, { source_id: SRC });
       await engine.executeRaw('UPDATE facts SET source_markdown_slug = $1 WHERE fact = $2', ['memory/members/carol-example', orphan]);
       for (const hatch of [undefined, '1']) {
-        await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: hatch }, async () => {
+        await withEnv({ TENX_REMOTE_PRIVATE_PAGES: hatch }, async () => {
           __resetPrivateVisibilityCacheForTests();
           for (const as of [who.alice(), who.bob(), who.bobToken(), who.bare(), who.unbound()]) {
             for (const params of [{ query: 'harbor ledger budget' }, { entity: ACME }, { since: '2000-01-01' }]) {
@@ -283,7 +283,7 @@ for (const kind of testBackends()) {
       expect(narrowed!.page_readers).toEqual(['group:team-a']);
       try {
         for (const hatch of [undefined, '1']) {
-          await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: hatch }, async () => {
+          await withEnv({ TENX_REMOTE_PRIVATE_PAGES: hatch }, async () => {
             __resetPrivateVisibilityCacheForTests();
             for (const params of [{ query: 'harbor' }, { entity: ACME }, { since: '2000-01-01' }]) expect((await call(who.bobToken(), 'recall', params)).all).not.toContain(CANARY.bob);
           });
@@ -296,7 +296,7 @@ for (const kind of testBackends()) {
     }, 60_000);
 
     test('the operator hatch on: an attested or member-bound caller still never reads another member\'s fact', async () => {
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         __resetPrivateVisibilityCacheForTests();
         __resetHotMemoryCacheForTests();
         for (const as of [who.bob(), who.bobToken(), who.bare(), who.unbound()]) {

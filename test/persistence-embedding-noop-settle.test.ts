@@ -43,7 +43,7 @@ for (const kind of testBackends()) {
     let scratch: string;
     let close: (() => Promise<void>) | undefined;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-noop-settle-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-noop-settle-'));
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(databaseUrl!));
       else {
         engine = new PGLiteEngine();
@@ -56,7 +56,7 @@ for (const kind of testBackends()) {
       if (scratch) rmSync(scratch, { recursive: true, force: true });
     });
     afterEach(() => installFaultHook(undefined));
-    const check = (name: string, fn: () => Promise<void>) => test(name, () => withEnv({ GBRAIN_HOME: scratch }, fn), 120_000);
+    const check = (name: string, fn: () => Promise<void>) => test(name, () => withEnv({ TENX_HOME: scratch }, fn), 120_000);
 
     /** One published page with its sealed projection; `embedded` installs current vectors. Returns its embedding effect. */
     async function page(slug: string, embedded: boolean) {

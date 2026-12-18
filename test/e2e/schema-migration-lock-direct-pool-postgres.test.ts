@@ -21,7 +21,7 @@ describe.skipIf(!DATABASE_URL)('schema migration lock on a one-connection direct
     const profile = directPoolProfile();
     try {
       setDirectPoolProfile('short_lived');
-      await withEnv({ GBRAIN_DIRECT_DATABASE_URL: db.url }, async () => {
+      await withEnv({ TENX_DIRECT_DATABASE_URL: db.url }, async () => {
         await a.connect({ database_url: db.url, poolSize: 4 });
         await b.connect({ database_url: db.url, poolSize: 4 });
       });

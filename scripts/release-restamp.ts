@@ -34,10 +34,10 @@
  * nothing to change commits nothing. It never touches a database: generators
  * run with database URLs and provider keys removed.
  *
- * Test seams (test/scripts/release-restamp.test.ts): GBRAIN_RESTAMP_STEPS and
- * GBRAIN_RESTAMP_CHECKS (JSON arrays of { name, argv, env?, migrationsOnly? })
- * replace the generator and drift-check commands; GBRAIN_RESTAMP_DATE pins the
- * CHANGELOG date; GBRAIN_RESTAMP_PR_TITLE replaces the `gh pr view` lookup.
+ * Test seams (test/scripts/release-restamp.test.ts): TENX_RESTAMP_STEPS and
+ * TENX_RESTAMP_CHECKS (JSON arrays of { name, argv, env?, migrationsOnly? })
+ * replace the generator and drift-check commands; TENX_RESTAMP_DATE pins the
+ * CHANGELOG date; TENX_RESTAMP_PR_TITLE replaces the `gh pr view` lookup.
  *
  * Exit: 0 done (or nothing to change), 1 stopped (FAIL/Why/Fix/See printed), 2 usage.
  * Docs: docs/RELEASING.md#release-restamp
@@ -73,7 +73,7 @@ Docs: ${RESTAMP_DOCS}`;
 export const DEFAULT_STEPS: Step[] = [
   { name: 'schema migration registry', argv: ['bun', 'run', 'scripts/build-schema-migrations.ts'] },
   { name: 'pglite fresh schema snapshot', argv: ['bun', 'run', 'build:pglite-fresh-schema'], migrationsOnly: true },
-  { name: 'migrations golden (records.json)', argv: ['bun', 'test', '--timeout=60000', 'test/migrations-golden.test.ts'], env: { GBRAIN_TEST_UPDATE_GOLDENS: '1' }, migrationsOnly: true },
+  { name: 'migrations golden (records.json)', argv: ['bun', 'test', '--timeout=60000', 'test/migrations-golden.test.ts'], env: { TENX_TEST_UPDATE_GOLDENS: '1' }, migrationsOnly: true },
   { name: 'bun.lock', argv: ['bun', 'install', '--lockfile-only'] },
   { name: 'bootstrap template repo', argv: ['bun', 'run', 'scripts/generate-template-repo.ts', '--out', 'templates/bootstrap/template-repo'] },
   { name: 'regen:all (plugin trees, llms, registries)', argv: ['bun', 'scripts/regen-all.ts'] },
@@ -133,7 +133,7 @@ class Ctx {
   constructor(readonly root: string, readonly log: (line: string) => void, readonly env: Record<string, string | undefined>) {}
 
   run(argv: string[], extraEnv: Record<string, string> = {}, input?: string): { code: number; out: string } {
-    const r = Bun.spawnSync(argv, { cwd: this.root, env: { ...offlineEnv(this.env), GBRAIN_GUARD_ROOT: this.root, GBRAIN_BOOTSTRAP_GUARD_ROOT: this.root, ...extraEnv }, stdout: 'pipe', stderr: 'pipe', stdin: input === undefined ? 'ignore' : new TextEncoder().encode(input) });
+    const r = Bun.spawnSync(argv, { cwd: this.root, env: { ...offlineEnv(this.env), TENX_GUARD_ROOT: this.root, TENX_BOOTSTRAP_GUARD_ROOT: this.root, ...extraEnv }, stdout: 'pipe', stderr: 'pipe', stdin: input === undefined ? 'ignore' : new TextEncoder().encode(input) });
     return { code: r.exitCode ?? 1, out: `${r.stdout.toString()}${r.stderr.toString()}` };
   }
 
@@ -159,7 +159,7 @@ class Ctx {
   }
 
   get statePath(): string {
-    return resolve(this.root, this.git('rev-parse', '--git-path', 'gbrain-restamp.json').trim());
+    return resolve(this.root, this.git('rev-parse', '--git-path', 'tenxbrain-restamp.json').trim());
   }
 
   loadState(): State | null {
@@ -170,7 +170,7 @@ class Ctx {
     writeFileSync(this.statePath, JSON.stringify(state, null, 2) + '\n');
   }
 
-  steps(key: 'GBRAIN_RESTAMP_STEPS' | 'GBRAIN_RESTAMP_CHECKS', fallback: Step[]): Step[] {
+  steps(key: 'TENX_RESTAMP_STEPS' | 'TENX_RESTAMP_CHECKS', fallback: Step[]): Step[] {
     const raw = this.env[key];
     return raw ? (JSON.parse(raw) as Step[]) : fallback;
   }
@@ -271,7 +271,7 @@ function describeRefs(refs: LeftoverRef[], mapping: State['mapping']): string[] 
 }
 
 function prTitle(ctx: Ctx, version: string): string {
-  const fromEnv = ctx.env.GBRAIN_RESTAMP_PR_TITLE;
+  const fromEnv = ctx.env.TENX_RESTAMP_PR_TITLE;
   let current = fromEnv ?? '';
   if (fromEnv === undefined) {
     const r = Bun.spawnSync(['gh', 'pr', 'view', '--json', 'title', '--jq', '.title'], { cwd: ctx.root, stdout: 'pipe', stderr: 'ignore', timeout: 20_000 });
@@ -413,7 +413,7 @@ function mergeLimitsWithMastersNoticeRow(ctx: Ctx): string | null {
   const [base, ours, theirs] = [stage(1), stage(2), stage(3)];
   const master = limitLine(theirs);
   const pin = (text: string) => { const own = limitLine(text); return own && master ? text.replace(own, master) : text; };
-  const dir = resolve(ctx.root, ctx.git('rev-parse', '--git-path', 'gbrain-unstamp-limits').trim());
+  const dir = resolve(ctx.root, ctx.git('rev-parse', '--git-path', 'tenxbrain-unstamp-limits').trim());
   const at = (name: string) => join(dir, name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(at('base'), pin(base));
@@ -521,7 +521,7 @@ function restampTree(ctx: Ctx, state: State, opts: { acceptRefs: boolean; date: 
   }
 
   const hasMigrations = migrations.branch.length > 0;
-  for (const step of ctx.steps('GBRAIN_RESTAMP_STEPS', DEFAULT_STEPS)) {
+  for (const step of ctx.steps('TENX_RESTAMP_STEPS', DEFAULT_STEPS)) {
     if (step.migrationsOnly && !hasMigrations) continue;
     if (mode !== 'restamp' && !(hasMigrations && (step.migrationsOnly || step.name === 'schema migration registry'))) continue;
     const r = ctx.run(step.argv, step.env);
@@ -553,7 +553,7 @@ function restampTree(ctx: Ctx, state: State, opts: { acceptRefs: boolean; date: 
 
   const drift = mode === 'restamp' ? driftProblems(ctx, version, masterVersion, state)
     : mode === 'unstamp' ? STAMPS.flatMap((stamp) => { const v = stamp.read(ctx.read(stamp.file)); return v === masterVersion ? [] : [`${stamp.file} says ${v ?? '<none>'}, expected master's ${masterVersion}`]; }) : [];
-  for (const check of ctx.steps('GBRAIN_RESTAMP_CHECKS', mode === 'restamp' ? DEFAULT_CHECKS : mode === 'unstamp' ? UNSTAMP_CHECKS : hasMigrations ? RENUMBER_CHECKS : [])) {
+  for (const check of ctx.steps('TENX_RESTAMP_CHECKS', mode === 'restamp' ? DEFAULT_CHECKS : mode === 'unstamp' ? UNSTAMP_CHECKS : hasMigrations ? RENUMBER_CHECKS : [])) {
     const r = ctx.run(check.argv, check.env);
     if (r.code !== 0) drift.push(`${check.name} (${check.argv.join(' ')}, exit ${r.code}):\n${r.out.trim().split('\n').slice(-10).map((l) => `      | ${l}`).join('\n')}`);
   }
@@ -622,9 +622,9 @@ function printDryRun(ctx: Ctx, state: State, date: string): void {
     if (refs.length) L(`References that will stop the run until edited:\n${describeRefs(refs, mapping).join('\n')}`);
   }
   L('Regenerate:');
-  for (const s of ctx.steps('GBRAIN_RESTAMP_STEPS', DEFAULT_STEPS)) L(`  ${s.argv.join(' ')}${s.migrationsOnly ? ' (branch has migrations only)' : ''}`);
+  for (const s of ctx.steps('TENX_RESTAMP_STEPS', DEFAULT_STEPS)) L(`  ${s.argv.join(' ')}${s.migrationsOnly ? ' (branch has migrations only)' : ''}`);
   L('Drift checks:');
-  for (const s of ctx.steps('GBRAIN_RESTAMP_CHECKS', DEFAULT_CHECKS)) L(`  ${s.argv.join(' ')}`);
+  for (const s of ctx.steps('TENX_RESTAMP_CHECKS', DEFAULT_CHECKS)) L(`  ${s.argv.join(' ')}`);
   L(`Commit: one commit "v${version} chore(release): restamp onto master v${masterVersion}" (--no-commit leaves it staged).`);
   L(`PR title: ${prTitle(ctx, version)}`);
   L('Run it: bun run release:restamp');
@@ -660,7 +660,7 @@ function report(ctx: Ctx, state: State, outcome: Outcome, committed: string | nu
 }
 
 /** Generated trees whose stamp lines name the release; their other bytes do not depend on VERSION. */
-export const GENERATED_STAMP_ROOTS = ['plugin', 'plugin-variants', 'plugins/gbrain-context-engine', 'templates/bootstrap/template-repo'];
+export const GENERATED_STAMP_ROOTS = ['plugin', 'plugin-variants', 'plugins/tenxbrain-context-engine', 'templates/bootstrap/template-repo'];
 
 /**
  * The release stamp under merge: direct: every STAMPS row and every stamp line of the generated trees moves from the
@@ -682,7 +682,7 @@ export function stampOnly(root: string, version: string, from: string[] = []): s
   }
   const olds = [...new Set([old, ...from])].filter((v) => v && v !== version);
   if (olds.length === 0) return written;
-  const lines = olds.flatMap((v) => [`"version": "${v}"`, `<!-- gbrain-plugin-tree-stamp: ${v} -->`, `<!-- gbrain-template-stamp: ${v} -->`]);
+  const lines = olds.flatMap((v) => [`"version": "${v}"`, `<!-- tenxbrain-plugin-tree-stamp: ${v} -->`, `<!-- tenxbrain-template-stamp: ${v} -->`]);
   const walk = (rel: string): string[] => readdirSync(join(root, rel), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(rel, e.name)) : e.isFile() && /\.(json|md)$/.test(e.name) ? [join(rel, e.name)] : []);
   for (const dir of GENERATED_STAMP_ROOTS.filter(d => existsSync(join(root, d)))) {
     for (const rel of walk(dir)) {
@@ -728,11 +728,11 @@ export function main(argv: string[], opts: { cwd?: string; env?: Record<string, 
   }
   const top = Bun.spawnSync(['git', 'rev-parse', '--show-toplevel'], { cwd: opts.cwd ?? process.cwd(), stdout: 'pipe', stderr: 'pipe' });
   if (top.exitCode !== 0) {
-    log(`FAIL: not inside a git checkout\nWhy:  restamp edits and commits the current branch.\nFix:  cd into your gbrain checkout and rerun: bun run release:restamp\nSee:  ${RESTAMP_DOCS}`);
+    log(`FAIL: not inside a git checkout\nWhy:  restamp edits and commits the current branch.\nFix:  cd into your tenxbrain checkout and rerun: bun run release:restamp\nSee:  ${RESTAMP_DOCS}`);
     return 1;
   }
   const ctx = new Ctx(top.stdout.toString().trim(), log, env);
-  const date = env.GBRAIN_RESTAMP_DATE ?? new Date().toISOString().slice(0, 10);
+  const date = env.TENX_RESTAMP_DATE ?? new Date().toISOString().slice(0, 10);
   try {
     let state = ctx.loadState();
     if (flags.has('--abort')) {

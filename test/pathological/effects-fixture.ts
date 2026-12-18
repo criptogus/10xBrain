@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import type { OperationContext } from '../../src/core/ops/contract.ts';
 import { renderFactsTable } from '../../src/core/facts-fence.ts';
 import { serializePageToMarkdown } from '../../src/core/markdown.ts';
@@ -50,9 +50,9 @@ const body = (slug: string) => `# ${slug}\n\n${renderFactsTable([{ rowNum: 1, cl
  * `untracked` pages keep their files on disk but out of the seed commit, so a later commit of their bytes shows in the history.
  */
 export async function withdrawalBrain(databaseUrl: string | undefined, run: (brain: WithdrawalBrain) => Promise<void>, opts: { untracked?: string[] } = {}): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-pathological-effects-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pathological-effects-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(home, 'home'), GBRAIN_AUDIT_DIR: join(home, 'audit'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(home, 'home'), TENX_AUDIT_DIR: join(home, 'audit'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       const root = join(home, 'brain'); mkdirSync(join(root, 'notes'), { recursive: true });
       try {
@@ -107,7 +107,7 @@ export async function due(engine: BrainEngine): Promise<void> {
  * Runs `passes` effect passes (limit 20 each unless `limit` is given), every effect due before each, with the given embedding stub; the
  * projections a withdrawal invalidated are rebuilt first unless `projections` is false (an archived source refuses them).
  */
-export async function drain(engine: BrainEngine, passes: number, opts: { embed?: Embed; config?: GBrainConfig; projections?: boolean; limit?: number } = {}): Promise<void> {
+export async function drain(engine: BrainEngine, passes: number, opts: { embed?: Embed; config?: TenxBrainConfig; projections?: boolean; limit?: number } = {}): Promise<void> {
   for (let i = 0; i < passes; i++) {
     await due(engine);
     if (opts.projections !== false) await rebuildProjections(engine);
@@ -134,7 +134,7 @@ export function failLocks(engine: BrainEngine, slugs: Set<string>, error: () => 
 }
 
 /** Runs `n` effect passes of a managed brain (no embedding stub), every effect due before each. */
-export async function passes(engine: BrainEngine, config: GBrainConfig, n: number): Promise<void> {
+export async function passes(engine: BrainEngine, config: TenxBrainConfig, n: number): Promise<void> {
   for (let i = 0; i < n; i++) {
     await due(engine);
     await runPersistenceEffects(engine, config, { hostId: localHostId(), limit: 20 });

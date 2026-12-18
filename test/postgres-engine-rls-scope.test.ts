@@ -1,6 +1,6 @@
 /**
  * withScopedReadTransaction — opt-in Postgres RLS source-scope binding
- * (GBRAIN_RLS_SCOPE_BINDING, lands community PR #2387).
+ * (TENX_RLS_SCOPE_BINDING, lands community PR #2387).
  *
  * Behavioral pins, no real DB (fake postgres.js sql handle):
  *  - flag OFF (default): TRUE pass-through — callback receives the shared
@@ -79,7 +79,7 @@ function setConfigQueries(queries: Recorded[]): Recorded[] {
 
 describe('withScopedReadTransaction / flag off (default)', () => {
   test('true pass-through: callback gets the shared pool handle, no begin, no set_config', async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: undefined }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: undefined }, async () => {
       const fake = makeFakeSql();
       const engine = makeEngine(fake);
       let received: unknown;
@@ -95,7 +95,7 @@ describe('withScopedReadTransaction / flag off (default)', () => {
   });
 
   test('explicit "0" is off too', async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '0' }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: '0' }, async () => {
       const fake = makeFakeSql();
       const engine = makeEngine(fake);
       await engine.withScopedReadTransaction(['a', 'b'], undefined, async () => null);
@@ -105,7 +105,7 @@ describe('withScopedReadTransaction / flag off (default)', () => {
   });
 
   test('alwaysTransaction keeps master\'s sql.begin() wrap, still no set_config', async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: undefined }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: undefined }, async () => {
       const fake = makeFakeSql();
       const engine = makeEngine(fake);
       let received: unknown;
@@ -129,7 +129,7 @@ describe('withScopedReadTransaction / flag off (default)', () => {
 
 describe('withScopedReadTransaction / flag on', () => {
   test('emits set_config(\'app.scopes\', ...) inside a transaction, before the callback', async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
       const fake = makeFakeSql();
       const engine = makeEngine(fake);
       let queriesAtCallback = -1;
@@ -150,7 +150,7 @@ describe('withScopedReadTransaction / flag on', () => {
   });
 
   test('"true" also enables', async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: 'true' }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: 'true' }, async () => {
       const fake = makeFakeSql();
       const engine = makeEngine(fake);
       await engine.withScopedReadTransaction(undefined, 'src-a', async () => null);
@@ -159,7 +159,7 @@ describe('withScopedReadTransaction / flag on', () => {
   });
 
   test('federated array wins over scalar: CSV of sourceIds', async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
       const fake = makeFakeSql();
       const engine = makeEngine(fake);
       await engine.withScopedReadTransaction(['a', 'b', 'c'], 'ignored-scalar', async () => null);
@@ -168,7 +168,7 @@ describe('withScopedReadTransaction / flag on', () => {
   });
 
   test('empty federated array falls back to scalar', async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
       const fake = makeFakeSql();
       const engine = makeEngine(fake);
       await engine.withScopedReadTransaction([], 'src-b', async () => null);
@@ -177,7 +177,7 @@ describe('withScopedReadTransaction / flag on', () => {
   });
 
   test("unscoped (no sourceIds, no sourceId) binds '*'", async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
       const fake = makeFakeSql();
       const engine = makeEngine(fake);
       await engine.withScopedReadTransaction(undefined, undefined, async () => null);
@@ -186,7 +186,7 @@ describe('withScopedReadTransaction / flag on', () => {
   });
 
   test('the scopes CSV is a BOUND PARAMETER, never interpolated into SQL text', async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
       const fake = makeFakeSql();
       const engine = makeEngine(fake);
       const hostile = "x','y'); DROP TABLE pages; --";
@@ -200,7 +200,7 @@ describe('withScopedReadTransaction / flag on', () => {
   });
 
   test('nested scoped reads use savepoints and restore the caller scope', async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
       const fake = makeFakeSql(); const engine = makeEngine(fake);
       await engine.transaction(async outer => {
         await outer.withScopedReadTransaction(undefined, 'parent', async tx => {

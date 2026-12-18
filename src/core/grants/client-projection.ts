@@ -1,7 +1,7 @@
 /**
  * Pure OAuth client grant projection into CoreAuthInfo.
  *
- * Shared by native GBrain OAuth token verification (src/core/oauth-provider.ts)
+ * Shared by native TenxBrain OAuth token verification (src/core/oauth-provider.ts)
  * and external OIDC mapped-client verification (src/core/oidc/grant-projection.ts)
  * so both paths project identical live permissions without duplicating grant math
  * or adding raw SQL.

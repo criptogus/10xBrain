@@ -37,7 +37,7 @@ export interface LearnedItem {
   text: string;
   quoted?: 'transcript';
   evidence: LearnedEvidence[];
-  /** duplicate_to_confirm: the gbrain dedupe commands that answer it (trusted-local; a remote caller gets the text only). */
+  /** duplicate_to_confirm: the tenxbrain dedupe commands that answer it (trusted-local; a remote caller gets the text only). */
   commands?: { confirm?: string[]; reject: string[] };
 }
 
@@ -151,7 +151,7 @@ async function withLiveDuplicates(engine: BrainEngine, f: CallerFilters, sourceI
 
 const familyOf = (kind: LearningKind): LearnedItem['family'] =>
   CHANGE_KINDS.includes(kind) ? 'change' : QUESTION_KINDS.includes(kind) ? 'question' : 'informational';
-const read = (slug: unknown) => (typeof slug === 'string' && slug ? ['gbrain', 'get', slug] : undefined);
+const read = (slug: unknown) => (typeof slug === 'string' && slug ? ['tenxbrain', 'get', slug] : undefined);
 
 /** The pointers in the window whose live target the caller can read, rendered, best first. */
 export async function liveItems(engine: BrainEngine, ctx: OperationContext, f: CallerFilters,
@@ -223,7 +223,7 @@ async function thinContactsLine(engine: BrainEngine, now: Date): Promise<ThinCon
   return {
     count,
     text: count === 1 ? '1 close contact has a thin page; a chat key would fill it.' : count + ' close contacts have thin pages; a chat key would fill them.',
-    commands: [['export', 'ANTHROPIC_API_KEY=<your key>'], ['gbrain', 'config', 'set', 'cycle.enrich_thin.enabled', 'true']],
+    commands: [['export', 'ANTHROPIC_API_KEY=<your key>'], ['tenxbrain', 'config', 'set', 'cycle.enrich_thin.enabled', 'true']],
     cost: { usd: Number(stored.cost_usd), basis: stored.cost_basis === 'daily_cap' ? 'daily_cap' : 'per_page_estimate' },
   };
 }
@@ -249,7 +249,7 @@ export async function readLearned(engine: BrainEngine, ctx: OperationContext,
   return {
     window: { since: since.toISOString(), default: opts.since === undefined },
     count: items.length, items,
-    conflict_backlog: backlog > 0 ? { count: backlog, command: ['gbrain', 'decide', 'proposals', 'list'] } : null,
+    conflict_backlog: backlog > 0 ? { count: backlog, command: ['tenxbrain', 'decide', 'proposals', 'list'] } : null,
     thin_contacts: f.full ? await thinContactsLine(engine, now) : null,
   };
 }

@@ -31,7 +31,7 @@ const GHO = 'gho_' + 'B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9';
 const GH_PAT = 'github_pat_' + '11AAAAAAA0aaaaaaaaaaaa_bbbbbbbbbbbbbbbbbbbbbb';
 const SLACK = 'xoxb-' + '123456789012-abcdefABCDEF';
 const AWS = 'AKIA' + 'IOSFODNN7EXAMPLE';
-const GBRAIN_HEX = '0123456789abcdef'.repeat(4);
+const TENX_HEX = '0123456789abcdef'.repeat(4);
 const PEM = '-----BEGIN RSA PRIVATE KEY-----';
 
 let tmp: string | null = null;
@@ -79,17 +79,17 @@ describe('scanText — pattern classes', () => {
     }
   });
 
-  test("gbrain's own tokens (generateToken prefix family) fire as gbrain_token", () => {
+  test("tenxbrain's own tokens (generateToken prefix family) fire as tenxbrain_token", () => {
     // '' = legacy bearer (auth create / token-mint / serve-http); the rest are
-    // the OAuth forms from oauth-provider.ts, gbrain_at_ being the /mcp bearer.
+    // the OAuth forms from oauth-provider.ts, tenxbrain_at_ being the /mcp bearer.
     for (const infix of ['', 'at_', 'rt_', 'cs_', 'code_', 'rl_', 'rs_', 'l1_']) {
-      const findings = scanText(`Authorization: Bearer gbrain_${infix}${GBRAIN_HEX}`);
-      expect(findings.map((f) => f.pattern)).toEqual(['gbrain_token']);
+      const findings = scanText(`Authorization: Bearer tenxbrain_${infix}${TENX_HEX}`);
+      expect(findings.map((f) => f.pattern)).toEqual(['tenxbrain_token']);
     }
   });
 
-  test('a gbrain_cl_ client id (public identifier) does not fire', () => {
-    expect(scanText(`client_id=gbrain_cl_${GBRAIN_HEX}`)).toEqual([]);
+  test('a tenxbrain_cl_ client id (public identifier) does not fire', () => {
+    expect(scanText(`client_id=tenxbrain_cl_${TENX_HEX}`)).toEqual([]);
   });
 
   test('a Voyage key (pa-…, PROVIDER_KEY_SHAPES shape) fires as voyage', () => {
@@ -112,8 +112,8 @@ describe('scanText — pattern classes', () => {
       'task-management-systems-for-founders-and-agents',
       'xoxo love, the changelog',                            // not xox[baprs]-
       'AKIAXX',                                              // too short
-      `gbrain_${'ab'.repeat(16)} is a 32-hex config id`,     // token body is 64 hex
-      'the gbrain_token pattern name itself',                // identifier, no hex body
+      `tenxbrain_${'ab'.repeat(16)} is a 32-hex config id`,     // token body is 64 hex
+      'the tenxbrain_token pattern name itself',                // identifier, no hex body
       '-----BEGIN CERTIFICATE-----',                         // not a private key
     ].join('\n');
     expect(scanText(text)).toEqual([]);
@@ -336,9 +336,9 @@ describe('glob dialect (shared with the push deny-list)', () => {
     expect(matchesGlob('.env*', 'environments.md')).toBe(false);
     expect(matchesGlob('*.pem', 'certs/server.pem')).toBe(true);
     expect(matchesGlob('*.key', 'k.key')).toBe(true);
-    expect(matchesGlob('.gbrain/**', '.gbrain/brain.db')).toBe(true);
-    expect(matchesGlob('.gbrain/**', '.gbrain/a/b/c')).toBe(true);
-    expect(matchesGlob('.gbrain/**', 'sub/.gbrain/x')).toBe(false); // anchored
+    expect(matchesGlob('.tenxbrain/**', '.tenxbrain/brain.db')).toBe(true);
+    expect(matchesGlob('.tenxbrain/**', '.tenxbrain/a/b/c')).toBe(true);
+    expect(matchesGlob('.tenxbrain/**', 'sub/.tenxbrain/x')).toBe(false); // anchored
     expect(matchesGlob('docs/*.md', 'docs/a.md')).toBe(true);
     expect(matchesGlob('docs/*.md', 'docs/sub/a.md')).toBe(false); // * stays in segment
   });
@@ -403,7 +403,7 @@ describe('high-entropy assignment reaches compound credential keys', () => {
    * rediscovered. The left boundary requires the keyword to START at a
    * non-alphanumeric, so a camelCase compound (`apiAccessToken`) is out of
    * reach here. Dropping the boundary would let the keyword fire mid-word in
-   * ordinary prose, and this pattern is shared with gbrain's corpus scanning.
+   * ordinary prose, and this pattern is shared with tenxbrain's corpus scanning.
    * The consumer's own scrub normalises separators and DOES cover this shape,
    * and it is the last pass before anything leaves the machine. */
   test('camelCase compounds are NOT covered by this rule', () => {
@@ -414,7 +414,7 @@ describe('high-entropy assignment reaches compound credential keys', () => {
   test('leaves paths, commands and hashes alone', () => {
     for (const s of [
       'src/core/context/hook-heartbeat.ts',
-      'cd ~/Documents/GitHub/memorable-gbrain && bun test',
+      'cd ~/Documents/GitHub/memorable-tenxbrain && bun test',
       'commit 3e365f5f1a2b4c8d9e0f1a2b3c4d5e6f70819293',
       'export NODE_OPTIONS=--max-old-space-size=8192',
     ]) {
@@ -517,7 +517,7 @@ describe('format-based detectors — ordering + catch-all attribution', () => {
 
   test('Bearer <vendor key> keeps the vendor attribution (existing contract, pinned against the catch-all)', () => {
     expect(scanText(`Bearer ${ANTHROPIC}`).map((f) => f.pattern)).toEqual(['anthropic']);
-    expect(scanText(`Bearer gbrain_at_${GBRAIN_HEX}`).map((f) => f.pattern)).toEqual(['gbrain_token']);
+    expect(scanText(`Bearer tenxbrain_at_${TENX_HEX}`).map((f) => f.pattern)).toEqual(['tenxbrain_token']);
     expect(scanText(`Bearer ${GHP}`).map((f) => f.pattern)).toEqual(['github_token']);
   });
 
@@ -572,7 +572,7 @@ describe('union coverage — a later span overlapping an earlier claim still cov
   });
 
   test('a FULLY covered later span is skipped: Bearer <vendor key> reports the vendor only, no bearer record', () => {
-    for (const key of [ANTHROPIC, GHP, `gbrain_at_${GBRAIN_HEX}`]) {
+    for (const key of [ANTHROPIC, GHP, `tenxbrain_at_${TENX_HEX}`]) {
       const { text, redactions } = redactFindings(`Authorization: Bearer ${key}`);
       expect(redactions.length).toBe(1);
       expect(redactions[0]!.pattern).not.toBe('bearer');

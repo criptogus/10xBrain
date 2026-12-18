@@ -4,7 +4,7 @@
  * groups). Two rounds over one corpus (frontmatter, aliases, tags, timeline,
  * facts and takes fences, links; then edits, renames, deletes and new files)
  * compare every page-derived row, effect and receipt with ids, timestamps and
- * revisions replaced by stable labels. GBRAIN_TEST_PARITY_DUMP=<file> also writes
+ * revisions replaced by stable labels. TENX_TEST_PARITY_DUMP=<file> also writes
  * the lanes dump, to compare two builds of the publisher.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -21,8 +21,8 @@ import { disposePersistenceConsumer, persistenceConsumerConfig } from '../src/co
 import { installFaultHook } from '../src/core/persistence/fault-points.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dumpFile = process.env.GBRAIN_TEST_PARITY_DUMP;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-row-parity-'));
+const dumpFile = process.env.TENX_TEST_PARITY_DUMP;
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-row-parity-'));
 let engine: BrainEngine | undefined;
 let closePostgres: (() => Promise<void>) | undefined;
 const sources: string[] = [];
@@ -47,13 +47,13 @@ async function fixture(e: BrainEngine, files: Record<string, string>) {
 }
 
 const pad = (i: number) => String(i).padStart(3, '0');
-const facts = (rows: Array<[number, string]>) => ['<!--- gbrain:facts:begin -->',
+const facts = (rows: Array<[number, string]>) => ['<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
-  ...rows.map(([n, claim]) => `| ${n} | ${claim} | fact | 1.0 | world | high | 2026-01-0${n} |  | remember |  |`), '<!--- gbrain:facts:end -->'].join('\n');
-const takes = (rows: Array<[number, string]>) => ['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
+  ...rows.map(([n, claim]) => `| ${n} | ${claim} | fact | 1.0 | world | high | 2026-01-0${n} |  | remember |  |`), '<!--- tenxbrain:facts:end -->'].join('\n');
+const takes = (rows: Array<[number, string]>) => ['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
   '|---|-------|------|-----|--------|-------|--------|', ...rows.map(([n, claim]) => `| ${n} | ${claim} | take | brain | 0.5 | 2026-07 | notes |`),
-  '<!--- gbrain:takes:end -->'].join('\n');
+  '<!--- tenxbrain:takes:end -->'].join('\n');
 /** One page of the corpus; `v` changes its content between rounds. */
 function page(i: number, count: number, v = 0): string {
   const kind = ['note', 'person', 'project'][i % 3]!;
@@ -92,7 +92,7 @@ const VOLATILE = new Set(['id', 'created_at', 'updated_at', 'snapshot_at', 'last
   'next_attempt_at', 'completed_at', 'published_at', 'generation', 'execution_token', 'sequence', 'source_id', 'source_incarnation', 'worktree_id',
   'consumer_host_id', 'admitter_host_id', 'consumer_version', 'admitter_version', 'digest', 'authority', 'intent_bytes', 'terminal_reservation', 'topology_generation',
   'local_path', 'root', 'runId', 'run_id', 'cursorKey', 'ownerEpoch', 'holdObservedAt', 'syncAuthority', 'repoPath', 'lane', 'group', 'from', 'target', 'blobOid', 'blob_oid',
-  'gbrain_version', 'raw_sha256', 'rawHash', 'request_id', 'principal_id', 'revision_principal_id', 'write_principal_id', 'last_write_principal_id', 'archived_principal_id']);
+  'tenxbrain_version', 'raw_sha256', 'rawHash', 'request_id', 'principal_id', 'revision_principal_id', 'write_principal_id', 'last_write_principal_id', 'archived_principal_id']);
 
 /** Every page-derived row of one source, ids and times replaced by labels. */
 async function dump(e: BrainEngine, source: string): Promise<Record<string, unknown[]>> {
@@ -167,7 +167,7 @@ beforeAll(async () => {
   const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL, 'instance', 12); engine = pg.engine; closePostgres = pg.close;
 }, 120_000);
 afterAll(async () => {
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -175,7 +175,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('lanes and --no-lanes publish the same rows, effects and receipts over imports, edits, renames and deletes', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('lanes and --no-lanes publish the same rows, effects and receipts over imports, edits, renames and deletes', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   const laned = await fixture(engine, corpus()), serial = await fixture(engine, corpus());
   const sync = (id: string, lanes: number) => performSync(engine!, { sourceId: id, noPull: true, noEmbed: false, drain: true, lanes });
@@ -205,7 +205,7 @@ test('lanes and --no-lanes publish the same rows, effects and receipts over impo
   expect(live).toHaveLength(COUNT - 3 + 6 + 3);
 }), 600_000);
 
-test('GBRA-133 probe: an embedding effect still claimed when the sync returns is settled before the rows are read', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('GBRA-133 probe: an embedding effect still claimed when the sync returns is settled before the rows are read', async () => withEnv({ TENX_HOME: home }, async () => {
   if (!engine) return;
   const probe = await fixture(engine, { 'meetings/m0.md': meeting(0) });
   let parked!: () => void;

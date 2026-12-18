@@ -136,7 +136,7 @@ const { PGLiteEngine } = await import('../../src/core/pglite-engine.ts');
 // beforeAll/afterAll (below). `truncateCycleLocks` clears the cycle
 // lock row between tests so state doesn't leak across assertions.
 async function truncateCycleLocks(engine: InstanceType<typeof PGLiteEngine>) {
-  await (sharedEngine as any).db.query('DELETE FROM gbrain_cycle_locks');
+  await (sharedEngine as any).db.query('DELETE FROM tenxbrain_cycle_locks');
 }
 
 // One shared PGLite engine for the whole file. Creating a fresh engine
@@ -190,7 +190,7 @@ describe('runCycle — dryRun propagates to every phase', () => {
     // Maintenance should audit backlink gaps but not run the legacy fixer that
     // appends "Referenced in" timeline entries into entity pages. The graph
     // extractor/auto-link path is the canonical link store; filesystem backlink
-    // fixes are still available through `gbrain check-backlinks fix` when a
+    // fixes are still available through `tenxbrain check-backlinks fix` when a
     // human explicitly asks for them.
     expect(backlinksCalls.at(-1)?.action).toBe('check');
     expect(backlinksCalls.at(-1)?.dryRun).toBe(false);
@@ -272,27 +272,27 @@ describe('runCycle — cycle lock acquire/release semantics', () => {
     // the run would also work, but a simpler assertion: no rows ever
     // existed for a read-only-only selection.
     await runCycle(sharedEngine,{ brainDir: '/tmp/brain', phases: ['orphans'] });
-    const { rows } = await (sharedEngine as any).db.query('SELECT COUNT(*)::int AS n FROM gbrain_cycle_locks');
+    const { rows } = await (sharedEngine as any).db.query('SELECT COUNT(*)::int AS n FROM tenxbrain_cycle_locks');
     expect(rows[0].n).toBe(0);
   });
 
   test('phases including lint DOES acquire + release (table empty after run)', async () => {
     await runCycle(sharedEngine,{ brainDir: '/tmp/brain', phases: ['lint'] });
     // Lock is released in finally, so no rows survive the run.
-    const { rows } = await (sharedEngine as any).db.query('SELECT COUNT(*)::int AS n FROM gbrain_cycle_locks');
+    const { rows } = await (sharedEngine as any).db.query('SELECT COUNT(*)::int AS n FROM tenxbrain_cycle_locks');
     expect(rows[0].n).toBe(0);
   });
 
   test('phases including sync DOES acquire + release the lock', async () => {
     await runCycle(sharedEngine,{ brainDir: '/tmp/brain', phases: ['sync'] });
-    const { rows } = await (sharedEngine as any).db.query('SELECT COUNT(*)::int AS n FROM gbrain_cycle_locks');
+    const { rows } = await (sharedEngine as any).db.query('SELECT COUNT(*)::int AS n FROM tenxbrain_cycle_locks');
     expect(rows[0].n).toBe(0);
   });
 
   test('phases: [fence_repair] holds the cycle lock while it writes (#6188)', async () => {
     let held = -1;
     await runCycle(sharedEngine, { brainDir: '/tmp/brain', phases: ['fence_repair'], yieldBetweenPhases: async () => {
-      const { rows } = await (sharedEngine as any).db.query(`SELECT COUNT(*)::int AS n FROM gbrain_cycle_locks WHERE id = 'gbrain-cycle'`);
+      const { rows } = await (sharedEngine as any).db.query(`SELECT COUNT(*)::int AS n FROM tenxbrain_cycle_locks WHERE id = 'tenxbrain-cycle'`);
       held = rows[0].n;
     } });
     expect(held).toBe(1);
@@ -309,8 +309,8 @@ describe('runCycle — cycle_already_running skip', () => {
   test('returns status=skipped when lock is held by live pid in the future', async () => {
     // Seed a lock row that looks live (far-future TTL, different PID).
     await (sharedEngine as any).db.query(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
-       VALUES ('gbrain-cycle', 99999, 'other-host', NOW(), NOW() + INTERVAL '1 hour')`
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+       VALUES ('tenxbrain-cycle', 99999, 'other-host', NOW(), NOW() + INTERVAL '1 hour')`
     );
 
     const report = await runCycle(sharedEngine,{ brainDir: '/tmp/brain' });
@@ -326,8 +326,8 @@ describe('runCycle — cycle_already_running skip', () => {
   test('TTL-expired lock is auto-claimed (crashed holder)', async () => {
     // Seed a lock row that looks stale (TTL already past).
     await (sharedEngine as any).db.query(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
-       VALUES ('gbrain-cycle', 99999, 'crashed-host', NOW() - INTERVAL '2 hours', NOW() - INTERVAL '1 hour')`
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+       VALUES ('tenxbrain-cycle', 99999, 'crashed-host', NOW() - INTERVAL '2 hours', NOW() - INTERVAL '1 hour')`
     );
 
     const report = await runCycle(sharedEngine,{ brainDir: '/tmp/brain' });
@@ -343,7 +343,7 @@ describe('runCycle — cycle_already_running skip', () => {
       phases: ['lint'],
       yieldBetweenPhases: async () => {
         const { rows } = await (sharedEngine as any).db.query(
-          `SELECT EXTRACT(EPOCH FROM (ttl_expires_at - NOW()))::float AS s FROM gbrain_cycle_locks WHERE id = 'gbrain-cycle'`,
+          `SELECT EXTRACT(EPOCH FROM (ttl_expires_at - NOW()))::float AS s FROM tenxbrain_cycle_locks WHERE id = 'tenxbrain-cycle'`,
         );
         ttlSeconds = rows[0]?.s ?? null;
       },
@@ -357,13 +357,13 @@ describe('runCycle — cycle_already_running skip', () => {
 // ─── Engine null path ─────────────────────────────────────────────
 
 describe('runCycle — engine = null (filesystem-only mode)', () => {
-  // Resolve the lock path the way production does (gbrainPath honors
-  // GBRAIN_HOME — which the test preload points at per-run scratch). The
+  // Resolve the lock path the way production does (tenxbrainPath honors
+  // TENX_HOME — which the test preload points at per-run scratch). The
   // old homedir()-based literal wrote lock files into the operator's REAL
-  // ~/.gbrain and stopped matching the code's path once tests were
+  // ~/.tenxbrain and stopped matching the code's path once tests were
   // home-isolated.
-  const { gbrainPath } = require('../../src/core/config.ts') as typeof import('../../src/core/config.ts');
-  const lockFile = gbrainPath('cycle.lock');
+  const { tenxbrainPath } = require('../../src/core/config.ts') as typeof import('../../src/core/config.ts');
+  const lockFile = tenxbrainPath('cycle.lock');
 
   afterEach(() => {
     if (existsSync(lockFile)) { try { unlinkSync(lockFile); } catch { /* */ } }

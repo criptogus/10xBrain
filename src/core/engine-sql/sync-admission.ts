@@ -5,7 +5,7 @@
  *    (`writeSyncAdmission`, inside its transaction after the config write);
  *  - `readSyncAdmissionEffects`: `sync status`'s two `effective` probes of a restricted value (`syncAdmissionStatus`).
  * Each runs on the engine's own `executeRaw`, so inside `transaction()` it runs on the transaction's connection. A Rust
- * brain serves both from its store (rust/crates/gbrain-store/src/persistence/sync_run_reads.rs).
+ * brain serves both from its store (rust/crates/tenxbrain-store/src/persistence/sync_run_reads.rs).
  */
 import type { BrainEngine } from '../engine.ts';
 import { syncAdmissionEffectsSql } from '../persistence/sync-admission-sql.ts';

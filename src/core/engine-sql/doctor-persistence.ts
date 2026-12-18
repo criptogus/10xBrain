@@ -1,10 +1,10 @@
 /**
- * Doctor persistence reads: the statements the persistence checks of `gbrain doctor` (and the reads under them) ran through
+ * Doctor persistence reads: the statements the persistence checks of `tenxbrain doctor` (and the reads under them) ran through
  * `executeRaw`, each with the same text and parameters, on the engine's own `executeRaw`; only their home moved
  * (src/commands/doctor/checks/**, src/core/persistence/**, src/core/repair/failed-writes.ts). Every statement is copied byte for
  * byte from its caller (test/doctor-persistence-sql.test.ts pins the composed fragments against the helpers they were built from).
  *
- * The Rust engine answers the members from the store (rust/crates/gbrain-store/src/cli_reads/doctor_persistence.rs,
+ * The Rust engine answers the members from the store (rust/crates/tenxbrain-store/src/cli_reads/doctor_persistence.rs,
  * rust/docs/store/cli-reads-doctor-per.md) in three ways:
  * - Served: the store keeps `persistence_requests` and `persistence_counters`, so the request and counter reads are answered
  *   from them, with `now()` and `EXTRACT(EPOCH ...)` read off the store clock.

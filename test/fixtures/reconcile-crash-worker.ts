@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import postgres from '#postgres'
 import { CRASH_BOUNDARIES, childEnvironment } from '../../scripts/persistence/validate.ts';
 import { assertConservation } from '../../scripts/persistence/harness.ts';
-import { configDir, type GBrainConfig } from '../../src/core/config.ts';
+import { configDir, type TenxBrainConfig } from '../../src/core/config.ts';
 import type { BrainEngine } from '../../src/core/engine.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
 import { parseMarkdown, serializePageToMarkdown } from '../../src/core/markdown.ts';
@@ -49,7 +49,7 @@ function stopSynchronously(event: WorkerEvent): never {
   for (;;) Atomics.wait(blocked, 0, 0);
 }
 
-function engineConfig(config: WorkerConfig): GBrainConfig {
+function engineConfig(config: WorkerConfig): TenxBrainConfig {
   return config.kind === 'pglite' ? { engine: 'pglite', database_path: config.dataDir }
     : { engine: 'postgres', database_url: config.databaseUrl };
 }
@@ -285,7 +285,7 @@ function spawnWorker(configPath: string, home: string, mode: 'crash' | 'recover'
 }
 
 export async function runReconcileCrashCase(options: CaseOptions): Promise<Record<string, unknown>> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-crash-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-crash-'));
   const home = join(root, 'home');
   mkdirSync(home, { mode: 0o700 });
   const children: ReturnType<typeof spawnWorker>[] = [];
@@ -299,7 +299,7 @@ export async function runReconcileCrashCase(options: CaseOptions): Promise<Recor
       assert(options.databaseUrl, 'Postgres crash coverage requires an explicit test DATABASE_URL');
       assertSafeE2eDatabaseUrl(options.databaseUrl);
       admin = postgres(options.databaseUrl, { max: 1, prepare: false, onnotice() {} });
-      const name = `gbrain_test_reconcile_crash_${randomUUID().replaceAll('-', '')}`;
+      const name = `tenxbrain_test_reconcile_crash_${randomUUID().replaceAll('-', '')}`;
       await admin.unsafe(`CREATE DATABASE ${name}`);
       database = name;
       const url = new URL(options.databaseUrl);
@@ -345,7 +345,7 @@ export async function runReconcileCrashCase(options: CaseOptions): Promise<Recor
       finally {
         await admin?.end({ timeout: 1 });
         rmSync(root, { recursive: true, force: true });
-        const directory = process.env.GBRAIN_TEST_RECONCILE_CRASH_MANIFEST_DIR;
+        const directory = process.env.TENX_TEST_RECONCILE_CRASH_MANIFEST_DIR;
         if (directory) {
           mkdirSync(directory, { recursive: true });
           writeFileSync(join(directory, `${options.kind}-${options.enabled ? 'enabled' : 'claimed'}-${options.boundary}.json`), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -361,7 +361,7 @@ if (import.meta.main) {
   try {
     assert(CRASH_BOUNDARIES.includes(config.boundary));
     assert.equal(process.env.HOME, join(config.root, 'home'));
-    assert.equal(process.env.GBRAIN_HOME, process.env.HOME);
+    assert.equal(process.env.TENX_HOME, process.env.HOME);
     if (mode === 'crash') await crash(config);
     else { assert.equal(mode, 'recover'); emit({ event: 'done', result: await recover(config) }); }
   } catch (error) {

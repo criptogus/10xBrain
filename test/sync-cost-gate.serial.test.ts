@@ -1,5 +1,5 @@
 /**
- * `gbrain sync` cost-gate wiring regressions (PGLite).
+ * `tenxbrain sync` cost-gate wiring regressions (PGLite).
  *
  * Pure shouldBlockSync / willEmbedSynchronously / parseUsdLimit logic is pinned
  * in test/sync-cost-preview.test.ts. THIS file pins the end-to-end wiring in
@@ -70,7 +70,7 @@ beforeEach(async () => {
     embedding_dimensions: 1536,
     env: { OPENAI_API_KEY: 'sk-test-costgate' },
   });
-  repoPath = mkdtempSync(join(tmpdir(), 'gbrain-costgate-'));
+  repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-costgate-'));
   execSync('git init', { cwd: repoPath, stdio: 'pipe' });
   execSync('git config user.email "t@t.com"', { cwd: repoPath, stdio: 'pipe' });
   execSync('git config user.name "T"', { cwd: repoPath, stdio: 'pipe' });
@@ -82,7 +82,7 @@ beforeEach(async () => {
   execSync('git add -A && git commit -m initial', { cwd: repoPath, stdio: 'pipe' });
   headSha = execSync('git rev-parse HEAD', { cwd: repoPath, stdio: 'pipe' }).toString().trim();
 
-  repoPathTwo = mkdtempSync(join(tmpdir(), 'gbrain-costgate-two-'));
+  repoPathTwo = mkdtempSync(join(tmpdir(), 'tenxbrain-costgate-two-'));
   execSync('git init', { cwd: repoPathTwo, stdio: 'pipe' });
   execSync('git config user.email "t@t.com"', { cwd: repoPathTwo, stdio: 'pipe' });
   execSync('git config user.name "T"', { cwd: repoPathTwo, stdio: 'pipe' });
@@ -305,7 +305,7 @@ describe('v0.41.31 — sync --all cost gate wiring', () => {
         embed_backfill: {
           status: 'manual_drain_required',
           reason: 'auto_submit_disabled',
-          command: 'gbrain embed --stale --source vault',
+          command: 'tenxbrain embed --stale --source vault',
         },
       }),
     ]);
@@ -397,7 +397,7 @@ describe('v0.41.31 — sync --all cost gate wiring', () => {
     });
     expect(outcome).toEqual({
       status: 'manual_drain_required',
-      command: 'gbrain embed --stale --source vault',
+      command: 'tenxbrain embed --stale --source vault',
       reason: 'auto_submit_disabled',
     });
     await expectNoEmbedBackfillRow();
@@ -445,8 +445,8 @@ describe('v0.41.31 — sync --all cost gate wiring', () => {
 
     expect(exitCode).not.toBe(2);
     expect(stdout).toContain('"gate":"manual_drain_required"');
-    expect(stdout).toContain('gbrain embed --stale --source vault');
-    expect(stdout).toContain('gbrain embed --stale --source vault-two');
+    expect(stdout).toContain('tenxbrain embed --stale --source vault');
+    expect(stdout).toContain('tenxbrain embed --stale --source vault-two');
     expect(stdout).not.toContain('"gate":"confirmation_required"');
     const final = jsonLines(stdout).find((line) => line.schema_version === 1 && Array.isArray(line.sources));
     expect(final).toBeDefined();
@@ -454,11 +454,11 @@ describe('v0.41.31 — sync --all cost gate wiring', () => {
     expect(finalSources).toHaveLength(2);
     expect(finalSources[0]).toMatchObject({
       source_id: 'vault', sync_status: 'first_sync',
-      embed_backfill: { status: 'manual_drain_required', command: 'gbrain embed --stale --source vault' },
+      embed_backfill: { status: 'manual_drain_required', command: 'tenxbrain embed --stale --source vault' },
     });
     expect(finalSources[1]).toMatchObject({
       source_id: 'vault-two', sync_status: 'first_sync',
-      embed_backfill: { status: 'manual_drain_required', command: 'gbrain embed --stale --source vault-two' },
+      embed_backfill: { status: 'manual_drain_required', command: 'tenxbrain embed --stale --source vault-two' },
     });
     await expectNoEmbedBackfillRow();
   }, 60_000);
@@ -546,7 +546,7 @@ describe('v0.41.31 — sync --all cost gate wiring', () => {
     expect(exitCode).not.toBe(2);
     expect(stdout).not.toContain('"gate":'); // no JSON envelope without --json
     expect(stdout.toLowerCase()).toContain('manual drain required');
-    expect(stdout).toContain('gbrain embed --stale --source vault');
+    expect(stdout).toContain('tenxbrain embed --stale --source vault');
     expect(stdout).toContain('spend.posture'); // self-describing hint present
   }, 60_000);
 
@@ -559,13 +559,13 @@ describe('v0.41.31 — sync --all cost gate wiring', () => {
 
     expect(exitCode).not.toBe(2);
     expect(stdout).toContain('"gate":"manual_drain_required"');
-    expect(stdout).toContain('gbrain embed --stale --source vault');
+    expect(stdout).toContain('tenxbrain embed --stale --source vault');
     const final = jsonLines(stdout).find((line) => line.schema_version === 1 && line.source_id === 'vault');
     expect(final).toMatchObject({
       sync_status: 'first_sync',
       embed_backfill: {
         status: 'manual_drain_required',
-        command: 'gbrain embed --stale --source vault',
+        command: 'tenxbrain embed --stale --source vault',
       },
     });
     await expectNoEmbedBackfillRow();
@@ -594,7 +594,7 @@ describe('v0.41.31 — sync --all cost gate wiring', () => {
       cost_gate: { gate: 'below_floor', mode: 'inline' },
       embed_backfill: {
         status: 'manual_drain_required',
-        command: 'gbrain embed --stale --source vault',
+        command: 'tenxbrain embed --stale --source vault',
       },
     });
     await expectNoEmbedBackfillRow();
@@ -663,7 +663,7 @@ describe('v0.41.31 — sync --all cost gate wiring', () => {
         embedded: 0,
         embed_backfill: {
           status: 'manual_drain_required',
-          command: 'gbrain embed --stale --source vault',
+          command: 'tenxbrain embed --stale --source vault',
           reason: 'no_worker_surface',
         },
       }),

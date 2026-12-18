@@ -223,7 +223,7 @@ for (const kind of testBackends()) describe('policy enforcement (' + kind + ', r
       const held = await caught(() => agentPurge(engine, params));
       expect(code(held)).toBe('policy_approval_required');
       const approvalId = approvalIdOf(held);
-      expect((held as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['gbrain', 'policy', 'approve', approvalId]);
+      expect((held as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['tenxbrain', 'policy', 'approve', approvalId]);
       expect(await engine.readPageSnapshot('notes/purge-approved', { sourceId: 'default' })).not.toBeNull();
 
       expect(code(await caught(() => agentPurge(engine, { ...params, approval_id: approvalId })))).toBe('policy_approval_invalid');
@@ -478,7 +478,7 @@ for (const kind of testBackends()) describe('policy enforcement (' + kind + ', r
       expect((await checkPolicy(engine, { verb: 'remind' }, ['owner'])).decision).toBe('ask');
       const view = await describePolicy(engine, ['owner']) as unknown as { scopes: Array<{ code?: string }>; fix?: { argv?: string[] } };
       expect(view.scopes[0]!.code).toBe('policy_upgrade_reapproval');
-      expect(view.fix?.argv?.slice(0, 3)).toEqual(['gbrain', 'policy', 'accept']);
+      expect(view.fix?.argv?.slice(0, 3)).toEqual(['tenxbrain', 'policy', 'accept']);
     } finally {
       await withReservedConfigWrite(() => engine.setConfig('policy.approved.owner', raw));
     }
@@ -542,7 +542,7 @@ for (const kind of testBackends()) describe('policy enforcement (' + kind + ', r
     expect(write.isError).toBe(true);
     expect(JSON.stringify(body(write))).toContain('ledger_log_action_only');
   });
-  test('gbrain policy enforce and approve from an agent session fail and change nothing', async () => {
+  test('tenxbrain policy enforce and approve from an agent session fail and change nothing', async () => {
     await withEnv({ ...ownerEnv(), CLAUDECODE: '1' }, async () => {
       for (const args of [['enforce', 'enforced'], ['approve', randomUUID()]]) {
         _resetCliExitVerdictForTests();
@@ -565,7 +565,7 @@ for (const kind of testBackends()) describe('policy enforcement (' + kind + ', r
     await new Promise<void>(r => server.once('listening', () => r()));
     const base = 'http://127.0.0.1:' + (server.address() as { port: number }).port;
     const post = async (path: string, payload: unknown, asOwner = true) => {
-      const res = await fetch(base + path, { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'application/json', ...(asOwner ? { Cookie: 'gbrain_admin=owner-session' } : {}) } });
+      const res = await fetch(base + path, { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'application/json', ...(asOwner ? { Cookie: 'tenxbrain_admin=owner-session' } : {}) } });
       const text = await res.text();
       return { status: res.status, json: (text.startsWith('{') ? JSON.parse(text) : {}) as Record<string, any> };
     };

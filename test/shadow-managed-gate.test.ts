@@ -1,5 +1,5 @@
 /**
- * `readManagedStorage` and its report helpers (src/shadow/managed-gate.ts): what `gbrain engine shadow start` records
+ * `readManagedStorage` and its report helpers (src/shadow/managed-gate.ts): what `tenxbrain engine shadow start` records
  * about managed storage.
  *
  * Protects: shadow mode gathers evidence on managed brains too, so nothing here refuses. A managed brain reads
@@ -31,7 +31,7 @@ describe('readManagedStorage', () => {
   });
 
   test('a query error is managed: null with the error code, and does not throw', async () => {
-    const busy = Object.assign(new Error('A running gbrain holds the PGLite lock at /home/someone/brain'), { code: 'pglite_busy' });
+    const busy = Object.assign(new Error('A running tenxbrain holds the PGLite lock at /home/someone/brain'), { code: 'pglite_busy' });
     expect(await readManagedStorage(engineThrowing(busy), AT)).toEqual({ managed: null, checked_at: AT.toISOString(), reason: 'pglite_busy' });
     expect(await readManagedStorage(engineThrowing(new Error('relation "persistence_brain" does not exist')), AT))
       .toEqual({ managed: null, checked_at: AT.toISOString(), reason: 'read_failed' });

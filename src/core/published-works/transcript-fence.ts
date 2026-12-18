@@ -10,8 +10,8 @@ import { sanitizeForJsonb } from '../batch-rows.ts';
 import { neutralizeOutsideText } from '../outside-content.ts';
 import type { Page } from '../types.ts';
 
-export const OWNER_TRANSCRIPT_FENCE_START = '<!-- gbrain:owner-transcript:start -->';
-export const OWNER_TRANSCRIPT_FENCE_END = '<!-- gbrain:owner-transcript:end -->';
+export const OWNER_TRANSCRIPT_FENCE_START = '<!-- tenxbrain:owner-transcript:start -->';
+export const OWNER_TRANSCRIPT_FENCE_END = '<!-- tenxbrain:owner-transcript:end -->';
 
 const OWNER_TRANSCRIPT_HEADING = '## Transcript (Owner Attached)';
 
@@ -36,7 +36,7 @@ export function stripOwnerTranscriptBlock(body: string): string {
   return [before, after].filter(Boolean).join('\n\n');
 }
 
-/** Every gbrain fence a provider-captions section must never swallow: its rows are not caption text. */
+/** Every tenxbrain fence a provider-captions section must never swallow: its rows are not caption text. */
 const PROTECTED_FENCE_PAIRS: readonly FencePair[] = [
   { begin: FACTS_FENCE_BEGIN, end: FACTS_FENCE_END },
   { begin: TAKES_FENCE_BEGIN, end: TAKES_FENCE_END },
@@ -45,7 +45,7 @@ const PROTECTED_FENCE_PAIRS: readonly FencePair[] = [
   { begin: OWNER_TRANSCRIPT_FENCE_START, end: OWNER_TRANSCRIPT_FENCE_END },
 ];
 
-const PROTECTED_FENCE_MARKER_RE = /<!--+\s*gbrain:/i;
+const PROTECTED_FENCE_MARKER_RE = /<!--+\s*tenxbrain:/i;
 const PROVIDER_TRANSCRIPT_HEADING_RE = /^##\s+Transcript\s*$/i;
 
 interface ProviderTranscriptSpan {
@@ -53,9 +53,9 @@ interface ProviderTranscriptSpan {
   start: number;
   /** Offset of the first line under the heading. */
   contentStart: number;
-  /** Where the captions stop: the next `## ` heading, a protected fence, a stray gbrain marker, or the end of the body. */
+  /** Where the captions stop: the next `## ` heading, a protected fence, a stray tenxbrain marker, or the end of the body. */
   end: number;
-  /** A gbrain marker that pairs with no fence sits at or after `end`: what the section holds cannot be told apart from fence rows. */
+  /** A tenxbrain marker that pairs with no fence sits at or after `end`: what the section holds cannot be told apart from fence rows. */
   ambiguous: boolean;
 }
 
@@ -95,7 +95,7 @@ function providerTranscriptSpan(body: string, from = 0): ProviderTranscriptSpan 
 /**
  * Extract existing provider captions under `## Transcript` (never `## Transcript (Owner Attached)`), or null.
  * Rows of a facts, takes, links, policy or owner-transcript fence are never caption text, heading or not; a section
- * that runs into an unpaired gbrain marker is not reused at all.
+ * that runs into an unpaired tenxbrain marker is not reused at all.
  */
 export function extractProviderTranscript(body: string | null | undefined): string | null {
   if (!body) return null;
@@ -107,7 +107,7 @@ export function extractProviderTranscript(body: string | null | undefined): stri
 
 /**
  * Remove every provider captions `## Transcript` section: from the heading to the next `## ` heading, the first
- * gbrain fence or marker, or EOF. A fence that follows the captions stays in the body.
+ * tenxbrain fence or marker, or EOF. A fence that follows the captions stays in the body.
  */
 export function stripProviderTranscriptSection(body: string): string {
   let out = body;

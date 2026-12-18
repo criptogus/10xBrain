@@ -54,11 +54,11 @@ Body.
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Founded a widget company | fact | 1.0 | world | high | 2017-01-01 |  | notes |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 async function seedFencedPage(): Promise<void> {
@@ -84,9 +84,9 @@ describe('extract_facts batch-embed failure (#3044)', () => {
 
   test('cycle wrapper folds the embed warning into a warn phase status + warning count', async () => {
     await seedFencedPage();
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-embed-warn-home-'));
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-embed-warn-home-'));
     try {
-      await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+      await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
         const report = await runCycle(engine, {
           brainDir: null,
           phases: ['extract_facts'],
@@ -99,7 +99,7 @@ describe('extract_facts batch-embed failure (#3044)', () => {
         expect(warnings.some(w => w.includes('extract_facts batch embed failed'))).toBe(true);
       });
     } finally {
-      rmSync(gbrainHome, { recursive: true, force: true });
+      rmSync(tenxbrainHome, { recursive: true, force: true });
     }
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Tests for the half-migrated Minions detection checks added to
- * `gbrain doctor` in v0.11.1.
+ * `tenxbrain doctor` in v0.11.1.
  *
  * Two branches:
  *   - Filesystem-only (check #3): `completed.jsonl` has a status:"partial"
@@ -11,8 +11,8 @@
  *
  * JSON-shape assertions drive the exported `buildChecks()` seam in-process
  * (the same seam test/doctor-behavioral.test.ts uses) under a withEnv-scoped
- * temp GBRAIN_HOME — the check reads completed.jsonl at call time through
- * gbrainPath(), so no subprocess is needed. Exit-code parity is exact:
+ * temp TENX_HOME — the check reads completed.jsonl at call time through
+ * tenxbrainPath(), so no subprocess is needed. Exit-code parity is exact:
  * runDoctor's verdict is computeDoctorReport(checks).status === 'unhealthy'
  * ? 1 : 0 (doctor.ts:outputResults) and buildChecks receives the same args
  * the --fast CLI dispatch passes. Two real CLI spawns remain, each pinning a
@@ -36,11 +36,11 @@ let tmp: string;
 
 /**
  * In-process equivalent of the old `bun run src/cli.ts doctor --fast --json`
- * child. Both HOME and GBRAIN_HOME are scoped to the fixture dir — gbrainPath
- * prefers GBRAIN_HOME and appends '.gbrain', so either root resolves to the
- * same `<tmp>/.gbrain` the fixtures seed — and the DB URLs are stripped so
+ * child. Both HOME and TENX_HOME are scoped to the fixture dir — tenxbrainPath
+ * prefers TENX_HOME and appends '.tenxbrain', so either root resolves to the
+ * same `<tmp>/.tenxbrain` the fixtures seed — and the DB URLs are stripped so
  * doctor runs filesystem-only (half-migrated checks need no DB). Sibling test
- * files' env mutations can't poison this: withEnv overrides GBRAIN_HOME for
+ * files' env mutations can't poison this: withEnv overrides TENX_HOME for
  * the duration of the call instead of inheriting a leaked value. exitCode is
  * derived exactly the way runDoctor derives it (unhealthy → 1), and
  * getDbUrlSource() is computed inside the env scope, matching the --fast
@@ -48,7 +48,7 @@ let tmp: string;
  */
 async function runFastChecks(): Promise<{ exitCode: number; checks: Check[] }> {
   return withEnv(
-    { HOME: tmp, GBRAIN_HOME: tmp, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined },
+    { HOME: tmp, TENX_HOME: tmp, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined },
     async () => {
       const checks = await buildChecks(null, ['--fast', '--json'], getDbUrlSource());
       return {
@@ -60,18 +60,18 @@ async function runFastChecks(): Promise<{ exitCode: number; checks: Check[] }> {
 }
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-doctor-minions-test-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-minions-test-'));
 });
 
 afterEach(() => {
   try { rmSync(tmp, { recursive: true, force: true }); } catch { /* best-effort */ }
 });
 
-describe('gbrain doctor — half-migrated Minions detection', () => {
+describe('tenxbrain doctor — half-migrated Minions detection', () => {
   test('filesystem: partial completed.jsonl entry with no matching complete → FAIL', async () => {
-    // Seed ~/.gbrain/migrations/completed.jsonl with a single status:"partial"
+    // Seed ~/.tenxbrain/migrations/completed.jsonl with a single status:"partial"
     // entry — the classic signal the stopgap ran but apply-migrations didn't.
-    const migrationsDir = join(tmp, '.gbrain', 'migrations');
+    const migrationsDir = join(tmp, '.tenxbrain', 'migrations');
     mkdirSync(migrationsDir, { recursive: true });
     writeFileSync(
       join(migrationsDir, 'completed.jsonl'),
@@ -94,14 +94,14 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
     expect(minions).toBeDefined();
     expect(minions!.status).toBe('fail');
     expect(minions!.message).toContain('MINIONS HALF-INSTALLED');
-    expect(minions!.message).toContain('gbrain apply-migrations --yes');
+    expect(minions!.message).toContain('tenxbrain apply-migrations --yes');
     expect(minions!.message).toContain('0.11.0');
   });
 
   test('filesystem: partial followed by complete → NO warning', async () => {
     // The stopgap wrote partial, then v0.11.1 apply-migrations wrote
     // complete. Doctor should stay quiet.
-    const migrationsDir = join(tmp, '.gbrain', 'migrations');
+    const migrationsDir = join(tmp, '.tenxbrain', 'migrations');
     mkdirSync(migrationsDir, { recursive: true });
     writeFileSync(
       join(migrationsDir, 'completed.jsonl'),
@@ -134,13 +134,13 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
   });
 
   test('regression: fresh install with schema-applied DB but no prefs must NOT fail', async () => {
-    // CI regression. `gbrain init` against Postgres applies schema v7 but
+    // CI regression. `tenxbrain init` against Postgres applies schema v7 but
     // doesn't write preferences.json (the migration orchestrator does that
     // via apply-migrations). For that brief window, schema is v7 with no
     // prefs — a valid state that must NOT trigger a FAIL check.
     //
     // This pins the bug that broke Tier 1 CI (mechanical.test.ts
-    // "gbrain doctor exits 0 on healthy DB"): the old "schema v7+ no
+    // "tenxbrain doctor exits 0 on healthy DB"): the old "schema v7+ no
     // preferences.json → FAIL" rule was too aggressive. Only a concrete
     // "partial without complete" entry in completed.jsonl counts as
     // half-migrated.
@@ -159,7 +159,7 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
     // flag v0.11 by name. The forward-progress override only kicks in
     // when a NEWER version completed; v0.10 is older than v0.11 so the
     // partial still stands.
-    const migrationsDir = join(tmp, '.gbrain', 'migrations');
+    const migrationsDir = join(tmp, '.tenxbrain', 'migrations');
     mkdirSync(migrationsDir, { recursive: true });
     writeFileSync(
       join(migrationsDir, 'completed.jsonl'),
@@ -186,11 +186,11 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
     // Without this override, every install that ever went through a
     // v0.11.0 stopgap and then upgraded carries the FAIL flag forever,
     // even on installs that have been at v0.22+ for months. Real cause:
-    // long-running gbrain installs accumulate partial entries from
+    // long-running tenxbrain installs accumulate partial entries from
     // historical stopgap runs; a doctor flag with no time decay or
     // forward-progress detection becomes meaningless once you've
     // moved past those versions.
-    const migrationsDir = join(tmp, '.gbrain', 'migrations');
+    const migrationsDir = join(tmp, '.tenxbrain', 'migrations');
     mkdirSync(migrationsDir, { recursive: true });
     writeFileSync(
       join(migrationsDir, 'completed.jsonl'),
@@ -219,7 +219,7 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
     // The override only fires when a >= partial version has completed.
     // Older completes (e.g. v0.10 complete + v0.16 partial) do NOT
     // supersede the partial; the partial still indicates a real problem.
-    const migrationsDir = join(tmp, '.gbrain', 'migrations');
+    const migrationsDir = join(tmp, '.tenxbrain', 'migrations');
     mkdirSync(migrationsDir, { recursive: true });
     writeFileSync(
       join(migrationsDir, 'completed.jsonl'),
@@ -238,7 +238,7 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
   });
 
   function seedLedger(entries: Array<Record<string, unknown>>): void {
-    const migrationsDir = join(tmp, '.gbrain', 'migrations');
+    const migrationsDir = join(tmp, '.tenxbrain', 'migrations');
     mkdirSync(migrationsDir, { recursive: true });
     writeFileSync(join(migrationsDir, 'completed.jsonl'), entries.map(e => JSON.stringify(e)).join('\n') + '\n');
   }
@@ -257,7 +257,7 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
     const result = await runFastChecks();
     const minions = result.checks.find(c => c.name === 'minions_migration');
     expect(minions!.status).toBe('warn');
-    expect(minions!.message).toBe('1 host migration(s) not run yet: 0.46.3. Run: gbrain apply-migrations --yes');
+    expect(minions!.message).toBe('1 host migration(s) not run yet: 0.46.3. Run: tenxbrain apply-migrations --yes');
     expect(result.exitCode).toBe(0);
   });
 
@@ -265,7 +265,7 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
     seedLedger(MIGRATION_VERSIONS.filter(v => v !== '0.46.3').map(version => ({ version, status: 'complete' })));
     const minions = (await runFastChecks()).checks.find(c => c.name === 'minions_migration');
     expect(minions!.status).toBe('warn');
-    expect(minions!.message).toBe('1 host migration(s) not run yet: 0.46.3. Run: gbrain apply-migrations --yes');
+    expect(minions!.message).toBe('1 host migration(s) not run yet: 0.46.3. Run: tenxbrain apply-migrations --yes');
     expect((minions!.details as { pending: string[] }).pending).toEqual(['0.46.3']);
   });
 
@@ -274,7 +274,7 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
     // includes the exact banner phrase an OpenClaw host's cron script
     // can grep for. This is the file's real-CLI wiring smoke: render +
     // process exit code go through src/cli.ts, which buildChecks can't reach.
-    const migrationsDir = join(tmp, '.gbrain', 'migrations');
+    const migrationsDir = join(tmp, '.tenxbrain', 'migrations');
     mkdirSync(migrationsDir, { recursive: true });
     writeFileSync(
       join(migrationsDir, 'completed.jsonl'),
@@ -284,7 +284,7 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
     const result = await runCli(['doctor', '--fast'], { home: tmp });
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toContain('MINIONS HALF-INSTALLED');
-    expect(result.stdout).toContain('gbrain apply-migrations --yes');
+    expect(result.stdout).toContain('tenxbrain apply-migrations --yes');
   }, 60_000);
 
   test('DB-connect failure announces the filesystem-only fallback on stderr, credentials redacted', async () => {
@@ -294,18 +294,18 @@ describe('gbrain doctor — half-migrated Minions detection', () => {
     // output is what users paste into issues and CI logs). Must be a real
     // spawn: the note + redaction live in src/cli.ts's doctor dispatch,
     // not in buildChecks.
-    const gbrainDir = join(tmp, '.gbrain');
-    mkdirSync(gbrainDir, { recursive: true });
+    const tenxbrainDir = join(tmp, '.tenxbrain');
+    mkdirSync(tenxbrainDir, { recursive: true });
     // Assembled at runtime so the source never contains a scannable
     // credential-URL span (the value is synthetic).
     const fakeUrl = ['postgresql:/', '/alice:sekrit-hunter2', '@127.0.0.1:1/refused'].join('');
     writeFileSync(
-      join(gbrainDir, 'config.json'),
+      join(tenxbrainDir, 'config.json'),
       JSON.stringify({ engine: 'postgres', database_url: fakeUrl }) + '\n',
     );
 
-    // runCli strips DATABASE_URL/GBRAIN_DATABASE_URL and points HOME +
-    // GBRAIN_HOME at the fixture dir; it captures stderr regardless of the
+    // runCli strips DATABASE_URL/TENX_DATABASE_URL and points HOME +
+    // TENX_HOME at the fixture dir; it captures stderr regardless of the
     // exit code, which this pin needs.
     const res = await runCli(['doctor', '--json'], { home: tmp });
     expect(res.stderr).toContain('[doctor] DB-backed doctor run failed');

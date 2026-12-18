@@ -35,7 +35,7 @@ afterAll(async () => {
 
 for (const backend of backends) test(`[${backend}] a throwing onFileResult counts that file by its own outcome; the import resolves and the other files import`, async () => {
   const engine = engines[backends.indexOf(backend)]!;
-  const repo = mkdtempSync(join(tmpdir(), 'gbrain-a66-'));
+  const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-a66-'));
   execFileSync('git', ['-C', repo, 'init', '-q']);
   writeFileSync(join(repo, 'alpha.md'), '---\ntype: note\n---\n# Alpha\n\nbody\n');
   writeFileSync(join(repo, 'boom.md'), '---\ntype: note\n---\n# Boom\n\nbody\n');
@@ -52,7 +52,7 @@ for (const backend of backends) test(`[${backend}] a throwing onFileResult count
   const err = spyOn(console, 'error').mockImplementation((...parts: unknown[]) => { logged.push(parts.map(String).join(' ')); });
   const seen: string[] = [];
   try {
-    const result = await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-a66-home-')) }, () => runImport(engine, [repo, '--no-embed', '--json'], {
+    const result = await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-a66-home-')) }, () => runImport(engine, [repo, '--no-embed', '--json'], {
       managedBookmark: true,
       onFileResult: async path => { seen.push(path); throw new Error('simulated hold bookkeeping failure'); },
     }));

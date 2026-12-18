@@ -56,7 +56,7 @@ test('symbols that carry meaning in names keep their claims distinct; sentence p
 
 test('the JS overlay normalization matches the database for every folding rule', async () => {
   const claims = ['knows c++.', 'knows c#!', 'uses .net.', 'uses node.js, daily', 'prefers email...', 'e.g. this', 'a . b', '"quoted" — dash…', 'rated 3.5 stars.', 'tokyo 東京。'];
-  const rows = await engine.executeRaw<{ claim: string; norm: string }>(`SELECT c AS claim,gbrain_fact_normalize(c) AS norm
+  const rows = await engine.executeRaw<{ claim: string; norm: string }>(`SELECT c AS claim,tenxbrain_fact_normalize(c) AS norm
     FROM unnest($1::text[]) c`, [claims]);
   expect(rows.map(row => normalizeLoweredClaim(row.claim))).toEqual(rows.map(row => row.norm));
 });
@@ -76,7 +76,7 @@ test('exact legacy ledger rows keep matching and v174 adds folded rows wherever 
   const kept = await engine.insertFact({ fact: 'Legacy claim, here.', visibility: 'world', source: 'synthetic' }, { source_id: sourceId });
   await engine.executeRaw('UPDATE facts SET expired_at=now() WHERE id=$1', [kept.id]);
   await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,fact_hash)
-    VALUES ($1,'world',gbrain_fact_fingerprint_v1('Legacy claim, here.')),($1,'world',gbrain_fact_fingerprint_v1('Orphan legacy claim.'))`, [sourceId]);
+    VALUES ($1,'world',tenxbrain_fact_fingerprint_v1('Legacy claim, here.')),($1,'world',tenxbrain_fact_fingerprint_v1('Orphan legacy claim.'))`, [sourceId]);
   expect(await isFactWithdrawn(engine, sourceId, 'world', 'legacy claim,   HERE.', null)).toBe(true);
   expect(await isFactWithdrawn(engine, sourceId, 'world', 'Orphan legacy claim.', null)).toBe(true);
   const variant = await engine.insertFact({ fact: 'Legacy claim here', visibility: 'world', source: 'synthetic' }, { source_id: sourceId });

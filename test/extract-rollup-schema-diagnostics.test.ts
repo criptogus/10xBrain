@@ -106,9 +106,9 @@ test('sync freshness surfaces real errors from the owned-content probe instead o
       };
     },
   }) as BrainEngine;
-  const denied = Object.assign(new Error('role "gbrain_reader" does not exist'), { code: '42704' });
+  const denied = Object.assign(new Error('role "tenxbrain_reader" does not exist'), { code: '42704' });
   const deniedCheck = await checkSyncFreshness(failing(denied));
-  expect(deniedCheck.message).toContain('role "gbrain_reader" does not exist');
+  expect(deniedCheck.message).toContain('role "tenxbrain_reader" does not exist');
   const missing = Object.assign(new Error('relation "persistence_worktrees" does not exist'), { code: '42P01' });
   const oldCheck = await checkSyncFreshness(failing(missing));
   expect(oldCheck.message).not.toContain('Could not');

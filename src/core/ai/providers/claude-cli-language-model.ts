@@ -13,7 +13,7 @@
  * Tool use is supported via system-prompt-instructed JSON emission:
  *   The recipe injects a fenced instruction block into the system prompt
  *   that teaches the model the `<use_tools>[{name,input}, ...]</use_tools>`
- *   emission format (ids are gbrain-minted, never model-authored — #4155). The adapter parses those blocks back into ai-sdk
+ *   emission format (ids are tenxbrain-minted, never model-authored — #4155). The adapter parses those blocks back into ai-sdk
  *   `tool-call` content parts. Parallel tool calls (multiple entries in
  *   the JSON array) round-trip cleanly — this is the case that breaks
  *   on the codex-proxy / litellm GPT-5.x bridge today.
@@ -26,9 +26,9 @@
  *   `--setting-sources ""` keeps user-level ~/.claude/CLAUDE.md, memory and
  *   settings out of the child (#8342) without `--bare`, which forces
  *   ANTHROPIC_API_KEY auth; an older CLI still loads them, and
- *   GBRAIN_CLAUDE_CLI_USER_SETTINGS=1 loads them again. #4119: to isolate
+ *   TENX_CLAUDE_CLI_USER_SETTINGS=1 loads them again. #4119: to isolate
  *   the whole config dir (SkillOpt rollouts), set
- *   GBRAIN_CLAUDE_CLI_HERMETIC_CONFIG — see resolveHermeticConfigDir.
+ *   TENX_CLAUDE_CLI_HERMETIC_CONFIG — see resolveHermeticConfigDir.
  *
  * doStream is not yet implemented; the model declares no streaming. Callers
  * (gateway.toolLoop primarily) use doGenerate.
@@ -55,7 +55,7 @@ import type {
 } from '@ai-sdk/provider';
 
 function claudeBin(): string {
-  return process.env.GBRAIN_CLAUDE_CLI_BIN ?? 'claude';
+  return process.env.TENX_CLAUDE_CLI_BIN ?? 'claude';
 }
 // #4472: the per-PID dir names + the transcript-fingerprint predicate live in
 // claude-cli-scratch.ts so transcript discovery can exclude the sessions these
@@ -65,7 +65,7 @@ let cwdEnsured = false;
 function ensureCleanCwd(): string {
   if (!cwdEnsured) {
     // #4472: the per-PID naming leaks one scratch dir per crashed/killed
-    // gbrain process forever — sweep dead-PID leftovers once per process at
+    // tenxbrain process forever — sweep dead-PID leftovers once per process at
     // provider init. Best-effort: a sweep failure never breaks a chat call.
     try { sweepDeadClaudeCliScratchDirs(); } catch { /* best-effort */ }
     mkdirSync(CLAUDE_CWD, { recursive: true });
@@ -79,7 +79,7 @@ const CLAUDE_HERMETIC_CONFIG = claudeCliConfigDir();
 let hermeticEnsured = false;
 /**
  * Resolve the CLAUDE_CONFIG_DIR the child should run with when
- * GBRAIN_CLAUDE_CLI_HERMETIC_CONFIG is set (#4119). Returns null when the
+ * TENX_CLAUDE_CLI_HERMETIC_CONFIG is set (#4119). Returns null when the
  * knob is unset/off — the child then inherits the user's real config dir
  * (today's behavior). `1`/`true` → a per-process empty tmpdir; any other
  * non-empty value is used verbatim as the config-dir path.
@@ -94,7 +94,7 @@ let hermeticEnsured = false;
  * docs/guides/skillopt.md, "Hermetic claude-cli rollouts".
  */
 export function resolveHermeticConfigDir(
-  raw: string | undefined = process.env.GBRAIN_CLAUDE_CLI_HERMETIC_CONFIG,
+  raw: string | undefined = process.env.TENX_CLAUDE_CLI_HERMETIC_CONFIG,
 ): string | null {
   const v = raw?.trim();
   if (!v || v === '0' || v.toLowerCase() === 'false') return null;
@@ -535,11 +535,11 @@ function runClaude(
       // full Claude Code agent. `--tools ""` disables every built-in tool
       // (Bash/Read/WebSearch/...); `--strict-mcp-config` ignores all user-level
       // MCP servers (without it, each call would boot the user's MCP servers —
-      // including gbrain's own MCP → recursion + PGLite single-writer lock
+      // including tenxbrain's own MCP → recursion + PGLite single-writer lock
       // contention). Verified against claude CLI 2.1.145 --help.
       '--tools', '',
       '--strict-mcp-config',
-      // #5820: the child must not run the user's Claude Code hooks — gbrain's
+      // #5820: the child must not run the user's Claude Code hooks — tenxbrain's
       // own Stop hook would bank this call's prompt as a "conversation" and
       // extracting it spawns another call. Unlike --bare this keeps the
       // subscription login (credentials are not settings). Accepted by every
@@ -551,7 +551,7 @@ function runClaude(
     }
     // Env scrub: guarantee the CLI authenticates via its own OAuth session
     // (subscription), never via an inherited API key. Without this, an
-    // ANTHROPIC_API_KEY in gbrain's env (the exact setup this recipe is meant
+    // ANTHROPIC_API_KEY in tenxbrain's env (the exact setup this recipe is meant
     // to replace) silently flips billing to per-token API usage.
     //
     // Also scrub the CLAUDE_CODE_USE_* backend-switch flags: Bedrock, Vertex
@@ -566,7 +566,7 @@ function runClaude(
     delete env.ANTHROPIC_BASE_URL;
     // Prefix wipe, not a denylist (review hardening): the backend-switch
     // family grows one CLAUDE_CODE_USE_* flag per new cloud backend, and any
-    // future switch inherited from gbrain's env would silently re-route the
+    // future switch inherited from tenxbrain's env would silently re-route the
     // child's billing. Subscription-only is the recipe's contract.
     for (const k of Object.keys(env)) {
       if (k.startsWith('CLAUDE_CODE_USE_')) delete env[k];
@@ -581,9 +581,9 @@ function runClaude(
     if (thinkingOff) env.MAX_THINKING_TOKENS = '0';
     // #8342: load no settings source, so the user's own ~/.claude/CLAUDE.md,
     // memory and settings.json never steer this call. Unlike --bare this
-    // keeps the subscription login. GBRAIN_CLAUDE_CLI_USER_SETTINGS=1 opts
+    // keeps the subscription login. TENX_CLAUDE_CLI_USER_SETTINGS=1 opts
     // back in (no flag, no version probe).
-    if (process.env.GBRAIN_CLAUDE_CLI_USER_SETTINGS !== '1') {
+    if (process.env.TENX_CLAUDE_CLI_USER_SETTINGS !== '1') {
       let useSettingSources: boolean;
       try {
         useSettingSources = takesNoSettingSources(env, reprobeSettingSources);

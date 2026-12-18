@@ -25,7 +25,7 @@ let globalRepo: string;
 let outsideDir: string;
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-3911-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-3911-'));
   sourceRepo = join(root, 'source-repo');
   globalRepo = join(root, 'global-repo');
   outsideDir = join(root, 'outside');

@@ -73,7 +73,7 @@ export const ROUTERS: Readonly<Record<string, RouterInventory>> = {
   guests: { subcommands: GUESTS_SUBCOMMANDS, bareHelpFirst: true },
   people: { subcommands: PEOPLE_SUBCOMMANDS, bareHelpFirst: true },
   claims: { subcommands: CLAIMS_SUBCOMMANDS, bareHelpFirst: true },
-  // `gbrain correct "<rule>"` takes free text; a one-word rule `help` prints usage instead, so --help never opens the brain.
+  // `tenxbrain correct "<rule>"` takes free text; a one-word rule `help` prints usage instead, so --help never opens the brain.
   correct: { subcommands: CORRECT_SUBCOMMANDS, bareHelpFirst: true },
   rules: { subcommands: RULES_SUBCOMMANDS, bareHelpFirst: true },
 };
@@ -99,7 +99,7 @@ export function subcommandHelpRequested(args: readonly string[], router?: Router
   return router.subcommands.includes(args[0] ?? '') && args[1] === 'help';
 }
 
-/** The help decision for `gbrain <command> ...args`, made once in cli.ts before any side effect. */
+/** The help decision for `tenxbrain <command> ...args`, made once in cli.ts before any side effect. */
 export function cliHelpRequested(command: string, args: readonly string[]): boolean {
   return subcommandHelpRequested(args, ROUTERS[command]);
 }

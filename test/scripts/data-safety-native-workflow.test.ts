@@ -45,16 +45,16 @@ describe('data-safety native CI coverage', () => {
     expect(stop).toBe(job.steps.length - 1);
     const env = {
       GH_TOKEN: '${{ github.token }}',
-      GBRAIN_HEARTBEAT_ENABLED: "${{ (github.event.pull_request.head.repo.full_name || github.repository) == github.repository && '1' || '0' }}",
-      GBRAIN_HEARTBEAT_SHA: '${{ github.event.pull_request.head.sha || github.sha }}',
-      GBRAIN_HEARTBEAT_CELL: '${{ matrix.target }}/${{ matrix.bun }}',
+      TENX_HEARTBEAT_ENABLED: "${{ (github.event.pull_request.head.repo.full_name || github.repository) == github.repository && '1' || '0' }}",
+      TENX_HEARTBEAT_SHA: '${{ github.event.pull_request.head.sha || github.sha }}',
+      TENX_HEARTBEAT_CELL: '${{ matrix.target }}/${{ matrix.bun }}',
     };
     expect(job.steps[start]).toEqual({ name: 'Start the diagnostic heartbeat', if: "matrix.target == 'darwin-x64'", env, run: 'bash scripts/native/heartbeat.sh start' });
     expect(job.steps[stop]).toEqual({ name: 'Stop the diagnostic heartbeat', if: "always() && matrix.target == 'darwin-x64'", env,
       run: 'bash scripts/native/heartbeat.sh stop "${{ job.status }}"' });
     for (const step of job.steps) if (step !== job.steps[start] && step !== job.steps[stop]) expect(JSON.stringify(step)).not.toContain('github.token');
     const safety = job.steps.find(entry => entry.name === 'Verify native data-safety contracts')!;
-    expect(safety.run).toContain('  GBRAIN_HEARTBEAT_ENABLED=1 bash scripts/native/heartbeat.sh mark "$1" || true\n  bun --no-env-file test --timeout=180000 "$1" &');
+    expect(safety.run).toContain('  TENX_HEARTBEAT_ENABLED=1 bash scripts/native/heartbeat.sh mark "$1" || true\n  bun --no-env-file test --timeout=180000 "$1" &');
     const caller = (load(readFileSync(join(import.meta.dir, '../../.github/workflows/test.yml'), 'utf8')) as {
       jobs: Record<string, { uses?: string; permissions?: Record<string, string> }> }).jobs['native-locks']!;
     expect(caller.uses).toBe('./.github/workflows/native-locks.yml');
@@ -70,8 +70,8 @@ describe('data-safety native CI coverage', () => {
     const step = finalize.steps.at(-1)!;
     expect(step).toEqual({ name: 'Finalize darwin-x64 heartbeats left pending', run: 'bun scripts/native/heartbeat-finalize.ts', env: {
       GH_TOKEN: '${{ github.token }}',
-      GBRAIN_HEARTBEAT_ENABLED: "${{ (github.event.pull_request.head.repo.full_name || github.repository) == github.repository && '1' || '0' }}",
-      GBRAIN_HEARTBEAT_SHA: '${{ github.event.pull_request.head.sha || github.sha }}',
+      TENX_HEARTBEAT_ENABLED: "${{ (github.event.pull_request.head.repo.full_name || github.repository) == github.repository && '1' || '0' }}",
+      TENX_HEARTBEAT_SHA: '${{ github.event.pull_request.head.sha || github.sha }}',
     } });
     for (const other of finalize.steps.slice(0, -1)) expect(JSON.stringify(other)).not.toContain('github.token');
   });
@@ -88,24 +88,24 @@ describe('data-safety native CI coverage', () => {
     expect(step!.if).toBeUndefined();
     expect(step!['continue-on-error']).toBeUndefined();
     expect(step!.shell).toBe('bash');
-    expect(step!.env).toEqual({ GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1', GBRAIN_TEST_BACKUP_CONSOLE_PROBE: '1' });
+    expect(step!.env).toEqual({ TENX_CI_DISABLE_TEST_ENV_FILE: '1', TENX_TEST_BACKUP_CONSOLE_PROBE: '1' });
     expect(step!.run!.trim().split('\n')).toEqual([
       "bun --no-env-file test --timeout=180000 --test-name-pattern '^private ACL setup compares hidden and visible PowerShell windows$' test/backup-portability-native.serial.test.ts 2>&1 | tee \"$RUNNER_TEMP/backup-console.log\"",
       "grep -Fq 'Windows backup console controls:' \"$RUNNER_TEMP/backup-console.log\"",
     ]);
     const fixture = readFileSync(join(import.meta.dir, '../backup-portability-native.serial.test.ts'), 'utf8');
-    expect(fixture).toContain("test.skipIf(process.platform !== 'win32' || process.env.GBRAIN_TEST_BACKUP_CONSOLE_PROBE !== '1')('private ACL setup compares hidden and visible PowerShell windows'");
-    expect(workflow.jobs.native.steps.some(entry => entry.env?.GBRAIN_TEST_BACKUP_CONSOLE_PROBE !== undefined)).toBe(false);
+    expect(fixture).toContain("test.skipIf(process.platform !== 'win32' || process.env.TENX_TEST_BACKUP_CONSOLE_PROBE !== '1')('private ACL setup compares hidden and visible PowerShell windows'");
+    expect(workflow.jobs.native.steps.some(entry => entry.env?.TENX_TEST_BACKUP_CONSOLE_PROBE !== undefined)).toBe(false);
   });
 
   for (const [exitCode, observation] of [[0, true], [1, true], [0, false]] as const) test(`console probe refuses failed or unexecuted diagnostics (${exitCode}, ${observation})`, () => {
-    const temporary = mkdtempSync(join(tmpdir(), 'gbrain-console-workflow-'));
+    const temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-console-workflow-'));
     try {
       const step = workflow.jobs['windows-backup-console'].steps.find(entry => entry.name === 'Compare native hidden-window launch behavior')!;
       const result = Bun.spawnSync(['bash', '-e', '-o', 'pipefail', '-c', `
-        bun() { if [[ "$GBRAIN_TEST_OBSERVATION" == 1 ]]; then printf '%s\\n' 'Windows backup console controls: synthetic'; fi; return "$GBRAIN_TEST_EXIT"; }
+        bun() { if [[ "$TENX_TEST_OBSERVATION" == 1 ]]; then printf '%s\\n' 'Windows backup console controls: synthetic'; fi; return "$TENX_TEST_EXIT"; }
         ${step.run}
-      `], { env: { PATH: process.env.PATH ?? '', RUNNER_TEMP: temporary, GBRAIN_TEST_OBSERVATION: observation ? '1' : '0', GBRAIN_TEST_EXIT: String(exitCode) } });
+      `], { env: { PATH: process.env.PATH ?? '', RUNNER_TEMP: temporary, TENX_TEST_OBSERVATION: observation ? '1' : '0', TENX_TEST_EXIT: String(exitCode) } });
       expect(result.exitCode).toBe(exitCode === 0 && observation ? 0 : 1);
     } finally { rmSync(temporary, { recursive: true, force: true }); }
   });
@@ -122,16 +122,16 @@ describe('data-safety native CI coverage', () => {
     expect(step!.if).toBeUndefined();
     expect(step!['continue-on-error']).toBeUndefined();
     expect(step!.shell).toBe('bash');
-    expect(step!.env).toEqual({ GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1', GBRAIN_TEST_BACKUP_DOTNET_PROBE: '1' });
+    expect(step!.env).toEqual({ TENX_CI_DISABLE_TEST_ENV_FILE: '1', TENX_TEST_BACKUP_DOTNET_PROBE: '1' });
     expect(step!.run!.trim().split('\n')).toEqual([
       "bun --no-env-file test --timeout=180000 --test-name-pattern '^private (directory|file) ACL setup compares cmdlet and direct dotnet calls$' test/backup-portability-native.serial.test.ts 2>&1 | tee \"$RUNNER_TEMP/backup-dotnet.log\"",
       "grep -Fq 'Windows backup dotnet controls: {\"kind\":\"directory\",' \"$RUNNER_TEMP/backup-dotnet.log\"",
       "grep -Fq 'Windows backup dotnet controls: {\"kind\":\"file\",' \"$RUNNER_TEMP/backup-dotnet.log\"",
     ]);
     const fixture = readFileSync(join(import.meta.dir, '../backup-portability-native.serial.test.ts'), 'utf8');
-    expect(fixture).toContain("for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform !== 'win32' || process.env.GBRAIN_TEST_BACKUP_DOTNET_PROBE !== '1')(`private ${kind} ACL setup compares cmdlet and direct dotnet calls`");
-    expect(workflow.jobs.native.steps.some(entry => entry.env?.GBRAIN_TEST_BACKUP_DOTNET_PROBE !== undefined)).toBe(false);
-    expect(workflow.jobs['windows-backup-console'].steps.some(entry => entry.env?.GBRAIN_TEST_BACKUP_DOTNET_PROBE !== undefined)).toBe(false);
+    expect(fixture).toContain("for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform !== 'win32' || process.env.TENX_TEST_BACKUP_DOTNET_PROBE !== '1')(`private ${kind} ACL setup compares cmdlet and direct dotnet calls`");
+    expect(workflow.jobs.native.steps.some(entry => entry.env?.TENX_TEST_BACKUP_DOTNET_PROBE !== undefined)).toBe(false);
+    expect(workflow.jobs['windows-backup-console'].steps.some(entry => entry.env?.TENX_TEST_BACKUP_DOTNET_PROBE !== undefined)).toBe(false);
   });
 
   // GitHub counts "Set up job" against timeout-minutes: one windows-11-arm job spent 218 s there and the old 5-minute
@@ -155,19 +155,19 @@ describe('data-safety native CI coverage', () => {
   });
 
   for (const [exitCode, observation] of [[0, true], [1, true], [0, false]] as const) test(`dotnet probe refuses failed or unexecuted diagnostics (${exitCode}, ${observation})`, () => {
-    const temporary = mkdtempSync(join(tmpdir(), 'gbrain-dotnet-workflow-'));
+    const temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-dotnet-workflow-'));
     try {
       const step = workflow.jobs['windows-backup-dotnet'].steps.find(entry => entry.name === 'Compare cmdlet and direct dotnet ACL programs')!;
       const result = Bun.spawnSync(['bash', '-e', '-o', 'pipefail', '-c', `
-        bun() { if [[ "$GBRAIN_TEST_OBSERVATION" == 1 ]]; then printf '%s\\n' 'Windows backup dotnet controls: {"kind":"directory",' 'Windows backup dotnet controls: {"kind":"file",'; fi; return "$GBRAIN_TEST_EXIT"; }
+        bun() { if [[ "$TENX_TEST_OBSERVATION" == 1 ]]; then printf '%s\\n' 'Windows backup dotnet controls: {"kind":"directory",' 'Windows backup dotnet controls: {"kind":"file",'; fi; return "$TENX_TEST_EXIT"; }
         ${step.run}
-      `], { env: { PATH: process.env.PATH ?? '', RUNNER_TEMP: temporary, GBRAIN_TEST_OBSERVATION: observation ? '1' : '0', GBRAIN_TEST_EXIT: String(exitCode) } });
+      `], { env: { PATH: process.env.PATH ?? '', RUNNER_TEMP: temporary, TENX_TEST_OBSERVATION: observation ? '1' : '0', TENX_TEST_EXIT: String(exitCode) } });
       expect(result.exitCode).toBe(exitCode === 0 && observation ? 0 : 1);
     } finally { rmSync(temporary, { recursive: true, force: true }); }
   });
 
   for (const kind of ['directory', 'file']) for (const copies of [1, 2]) test(`dotnet probe refuses execution of only ${kind}${copies === 2 ? ' twice' : ''}`, () => {
-    const temporary = mkdtempSync(join(tmpdir(), 'gbrain-dotnet-partial-'));
+    const temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-dotnet-partial-'));
     try {
       const step = workflow.jobs['windows-backup-dotnet'].steps.find(entry => entry.name === 'Compare cmdlet and direct dotnet ACL programs')!;
       const result = Bun.spawnSync(['bash', '-e', '-o', 'pipefail', '-c', `
@@ -190,9 +190,9 @@ describe('data-safety native CI coverage', () => {
     expect(step!['continue-on-error']).toBeUndefined();
     expect(step!.shell).toBe('bash');
     expect(step!.env).toEqual({
-      GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1',
-      GBRAIN_TEST_REQUIRE_CASE_INSENSITIVE: "${{ runner.os != 'Linux' && '1' || '0' }}",
-      GBRAIN_NATIVE_SUITE_BOUND_S: expect.stringContaining('[matrix.target]'),
+      TENX_CI_DISABLE_TEST_ENV_FILE: '1',
+      TENX_TEST_REQUIRE_CASE_INSENSITIVE: "${{ runner.os != 'Linux' && '1' || '0' }}",
+      TENX_NATIVE_SUITE_BOUND_S: expect.stringContaining('[matrix.target]'),
     });
     const lines = step!.run!.trim().split('\n');
     expect(lines[0]).toBe('status=0');
@@ -204,7 +204,7 @@ describe('data-safety native CI coverage', () => {
   test('every native target has its own suite bound, above that target\'s slowest measured suite and inside the job timeout', () => {
     const job = workflow.jobs.native as unknown as { steps: Step[]; strategy: { matrix: { target: string[] } }; 'timeout-minutes': number };
     const step = job.steps.find(entry => entry.name === 'Verify native data-safety contracts')!;
-    const mapping = /fromJSON\('(\{.*\})'\)\[matrix\.target\]/.exec(step.env!.GBRAIN_NATIVE_SUITE_BOUND_S!)![1]!;
+    const mapping = /fromJSON\('(\{.*\})'\)\[matrix\.target\]/.exec(step.env!.TENX_NATIVE_SUITE_BOUND_S!)![1]!;
     const bounds = JSON.parse(mapping) as Record<string, string>;
     expect(Object.keys(bounds).sort()).toEqual([...job.strategy.matrix.target].sort());
     // Slowest observed backup-portability-native durations (seconds) per target, 68-78 runs each, 2026-10-19.
@@ -222,7 +222,7 @@ describe('data-safety native CI coverage', () => {
       ${step.run}
     `], { env: { PATH: process.env.PATH ?? '' } });
     expect(result.exitCode).toBe(1);
-    expect(result.stdout.toString()).toContain('::error::GBRAIN_NATIVE_SUITE_BOUND_S is not set for this target');
+    expect(result.stdout.toString()).toContain('::error::TENX_NATIVE_SUITE_BOUND_S is not set for this target');
     expect(result.stdout.toString()).not.toContain('test/');
   });
 
@@ -230,9 +230,9 @@ describe('data-safety native CI coverage', () => {
     const step = workflow.jobs.native.steps.find(entry => entry.name === 'Verify native data-safety contracts')!;
     const stuck = suites[2]!;
     const result = Bun.spawnSync(['bash', '-e', '-o', 'pipefail', '-c', `
-      bun() { if [[ "$4" == "$GBRAIN_TEST_STUCK_SUITE" ]]; then exec sleep 600; fi; printf '%s\\n' "$4"; }
+      bun() { if [[ "$4" == "$TENX_TEST_STUCK_SUITE" ]]; then exec sleep 600; fi; printf '%s\\n' "$4"; }
       ${step.run}
-    `], { env: { GBRAIN_JOB_DEADLINE: String(Math.floor(Date.now() / 1000) + 3600), PATH: process.env.PATH ?? '', GBRAIN_TEST_STUCK_SUITE: stuck, GBRAIN_NATIVE_SUITE_BOUND_S: '2' }, timeout: 60_000 });
+    `], { env: { TENX_JOB_DEADLINE: String(Math.floor(Date.now() / 1000) + 3600), PATH: process.env.PATH ?? '', TENX_TEST_STUCK_SUITE: stuck, TENX_NATIVE_SUITE_BOUND_S: '2' }, timeout: 60_000 });
     expect(result.exitCode).toBe(1);
     const stdout = result.stdout.toString();
     expect(stdout).toContain(`::error::${stuck} was still running after 2 s, this target's bound`);
@@ -247,7 +247,7 @@ describe('data-safety native CI coverage', () => {
     const result = Bun.spawnSync(['bash', '-e', '-o', 'pipefail', '-c', `
       bun() { exec sleep 600; }
       ${step.run}
-    `], { env: { PATH: process.env.PATH ?? '', GBRAIN_NATIVE_SUITE_BOUND_S: '3', GBRAIN_JOB_DEADLINE: String(Math.floor(Date.now() / 1000) + 90 + 5) }, timeout: 120_000 });
+    `], { env: { PATH: process.env.PATH ?? '', TENX_NATIVE_SUITE_BOUND_S: '3', TENX_JOB_DEADLINE: String(Math.floor(Date.now() / 1000) + 90 + 5) }, timeout: 120_000 });
     const seconds = (performance.now() - started) / 1000;
     const stdout = result.stdout.toString();
     expect(result.exitCode).toBe(1);
@@ -261,10 +261,10 @@ describe('data-safety native CI coverage', () => {
     const stuck = suites[1]!;
     const started = performance.now();
     const result = Bun.spawnSync(['bash', '-e', '-o', 'pipefail', '-c', `
-      bun() { if [[ "$4" == "$GBRAIN_TEST_STUCK_SUITE" ]]; then exec sleep 40 >/dev/null 2>&1; fi; printf '%s\\n' "$4"; }
+      bun() { if [[ "$4" == "$TENX_TEST_STUCK_SUITE" ]]; then exec sleep 40 >/dev/null 2>&1; fi; printf '%s\\n' "$4"; }
       kill() { case "$1" in -TERM|-KILL) return 0 ;; *) command kill "$@" ;; esac; }
       ${step.run}
-    `], { env: { PATH: process.env.PATH ?? '', GBRAIN_TEST_STUCK_SUITE: stuck, GBRAIN_NATIVE_SUITE_BOUND_S: '2', GBRAIN_JOB_DEADLINE: String(Math.floor(Date.now() / 1000) + 3600) }, timeout: 90_000 });
+    `], { env: { PATH: process.env.PATH ?? '', TENX_TEST_STUCK_SUITE: stuck, TENX_NATIVE_SUITE_BOUND_S: '2', TENX_JOB_DEADLINE: String(Math.floor(Date.now() / 1000) + 3600) }, timeout: 90_000 });
     const stdout = result.stdout.toString();
     expect(result.exitCode).toBe(1);
     expect(stdout).toContain(`::error::${stuck} is still running after SIGKILL`);
@@ -276,15 +276,15 @@ describe('data-safety native CI coverage', () => {
     const job = workflow.jobs.native as unknown as { steps: Step[]; 'timeout-minutes': number };
     expect(job.steps[0]!.name).toBe('Record the job deadline');
     expect(job.steps[0]!.shell).toBe('bash');
-    expect(job.steps[0]!.run!.trim()).toBe(`echo "GBRAIN_JOB_DEADLINE=$(( $(date +%s) + ${job['timeout-minutes']} * 60 ))" >> "$GITHUB_ENV"`);
+    expect(job.steps[0]!.run!.trim()).toBe(`echo "TENX_JOB_DEADLINE=$(( $(date +%s) + ${job['timeout-minutes']} * 60 ))" >> "$GITHUB_ENV"`);
   });
 
   for (const failed of ['', ...suites]) test(`every native safety suite runs and failures remain fatal (${failed || 'all pass'})`, () => {
     const step = workflow.jobs.native.steps.find(entry => entry.name === 'Verify native data-safety contracts')!;
     const result = Bun.spawnSync(['bash', '-e', '-o', 'pipefail', '-c', `
-      bun() { printf '%s\\n' "$4"; [[ "$4" != "$GBRAIN_TEST_FAILED_SUITE" ]]; }
+      bun() { printf '%s\\n' "$4"; [[ "$4" != "$TENX_TEST_FAILED_SUITE" ]]; }
       ${step.run}
-    `], { env: { GBRAIN_JOB_DEADLINE: String(Math.floor(Date.now() / 1000) + 3600), PATH: process.env.PATH ?? '', GBRAIN_TEST_FAILED_SUITE: failed, GBRAIN_NATIVE_SUITE_BOUND_S: '60' } });
+    `], { env: { TENX_JOB_DEADLINE: String(Math.floor(Date.now() / 1000) + 3600), PATH: process.env.PATH ?? '', TENX_TEST_FAILED_SUITE: failed, TENX_NATIVE_SUITE_BOUND_S: '60' } });
     expect(result.exitCode).toBe(failed ? 1 : 0);
     expect(result.stdout.toString().trim().split('\n')).toEqual(suites);
   });
@@ -297,8 +297,8 @@ describe('data-safety native CI coverage', () => {
     expect(step).toBeDefined();
     expect(step!.if).toBeUndefined();
     expect(step!['continue-on-error']).toBeUndefined();
-    expect(step!.env?.GBRAIN_TEST_ALLOW_DATABASE_URL).toBe('1');
-    expect(step!.env?.DATABASE_URL).toMatch(/^postgres:\/\/.+\/gbrain_test$/);
+    expect(step!.env?.TENX_TEST_ALLOW_DATABASE_URL).toBe('1');
+    expect(step!.env?.DATABASE_URL).toMatch(/^postgres:\/\/.+\/tenxbrain_test$/);
     const result = Bun.spawnSync(['bash', '-e', '-o', 'pipefail', '-c', `
       bun() { printf '%s\\n' "$@"; return ${exitCode}; }
       ${step!.run}
@@ -335,8 +335,8 @@ describe('data-safety native CI coverage', () => {
     expect(step).toBeDefined();
     expect(step!.if).toBeUndefined();
     expect(step!['continue-on-error']).toBeUndefined();
-    expect(step!.env?.GBRAIN_TEST_ALLOW_DATABASE_URL).toBe('1');
-    expect(step!.env?.DATABASE_URL).toMatch(/^postgres:\/\/.+\/gbrain_test$/);
+    expect(step!.env?.TENX_TEST_ALLOW_DATABASE_URL).toBe('1');
+    expect(step!.env?.DATABASE_URL).toMatch(/^postgres:\/\/.+\/tenxbrain_test$/);
     expect(step!.run!.trim().split('\n')).toEqual([
       ': "${DATABASE_URL:?Data-safety tests require the explicit test database}"',
       'bun --no-env-file test --timeout=180000 test/persistence-publication-native.serial.test.ts',
@@ -378,7 +378,7 @@ describe('data-safety native CI coverage', () => {
     expect(step?.env?.ROBOT_EXPLORE).toBe("${{ github.event_name == 'schedule' && 'nightly' || '' }}");
     expect(step?.env?.ROBOT_CONCURRENCY).toBe("${{ matrix.engine == 'pglite' && '4' || '2' }}");
     expect((job as unknown as { 'runs-on': string })['runs-on']).toBe("${{ matrix.engine == 'pglite' && 'ubicloud-standard-8-ubuntu-2404' || 'ubicloud-standard-4-ubuntu-2404' }}");
-    expect(step?.env?.GBRAIN_PGBOUNCER_URL).toContain(':55433/');
+    expect(step?.env?.TENX_PGBOUNCER_URL).toContain(':55433/');
     const argv = (env: Record<string, string>) => Bun.spawnSync(['bash', '-e', '-o', 'pipefail', '-c', `
       bun() { printf '%s\\n' "$@"; }
       ${step!.run!.replaceAll('${{ matrix.engine }}', 'postgres')}
@@ -400,13 +400,13 @@ describe('data-safety native CI coverage', () => {
     expect(job.services.pgbouncer?.env?.POOL_MODE).toBe('transaction');
     const step = job.steps.find(entry => entry.run?.includes('test/e2e/pooled-pg-topology-regression.test.ts'));
     expect(step).toBeDefined();
-    expect(step?.env?.GBRAIN_CI_REQUIRE_PGBOUNCER).toBe('1');
-    expect(step?.env?.GBRAIN_TEST_ALLOW_DATABASE_URL).toBe('1');
-    expect(step?.env?.GBRAIN_PGBOUNCER_URL).toContain(':55433/');
-    expect(step?.env?.GBRAIN_PGBOUNCER_DIRECT_URL).toContain(':5432/');
-    expect(step?.env?.GBRAIN_TEST_RECEIPT_DIR).toBe('${{ runner.temp }}/pooled-pg-topology-receipts');
+    expect(step?.env?.TENX_CI_REQUIRE_PGBOUNCER).toBe('1');
+    expect(step?.env?.TENX_TEST_ALLOW_DATABASE_URL).toBe('1');
+    expect(step?.env?.TENX_PGBOUNCER_URL).toContain(':55433/');
+    expect(step?.env?.TENX_PGBOUNCER_DIRECT_URL).toContain(':5432/');
+    expect(step?.env?.TENX_TEST_RECEIPT_DIR).toBe('${{ runner.temp }}/pooled-pg-topology-receipts');
     expect(step?.run).toContain('scripts/run-with-receipt.sh pooled-pg-topology pgbouncer --');
     expect(step?.run).toContain('bun --no-env-file test --timeout=180000 test/e2e/pooled-pg-topology-regression.test.ts');
-    expect(step?.run).toContain('bun scripts/require-executed-tests.ts "${GBRAIN_TEST_RECEIPT_DIR}" pooled-pg-topology');
+    expect(step?.run).toContain('bun scripts/require-executed-tests.ts "${TENX_TEST_RECEIPT_DIR}" pooled-pg-topology');
   });
 });

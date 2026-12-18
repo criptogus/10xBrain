@@ -9,7 +9,7 @@
  * selector errors; sources outside the grant are never read; a remote
  * `__all__` stays fail-closed; two different entities sharing a slug in two
  * sources pack side by side, each named by its source; a stdio binding or a
- * thin client's .gbrain-source orders the walk without narrowing it and says
+ * thin client's .tenxbrain-source orders the walk without narrowing it and says
  * so when its source missed; remote cards never carry loop-backed threads.
  * Privacy invariant: each pack card's activation verdict, newer mentions and
  * enrichment come from its OWN source, never a same-slug page at home.
@@ -144,9 +144,9 @@ describe('#6723 federated entity resolution', () => {
     expect((await call('entity', ctx({ remote: false, sourceId: '__all__' }), { name: 'Zoe Example' })).card.entity.source_id).toBe('wiki');
   });
 
-  test('a stdio .gbrain-source binding orders the walk without narrowing it, and says when its source missed', async () => {
+  test('a stdio .tenxbrain-source binding orders the walk without narrowing it, and says when its source missed', async () => {
     const notices: Notice[] = [];
-    const bound = ctx({ binding: { sourceId: 'default', via: '.gbrain-source', sourceIds: ['default', 'wiki'], optedOut: [] }, notices });
+    const bound = ctx({ binding: { sourceId: 'default', via: '.tenxbrain-source', sourceIds: ['default', 'wiki'], optedOut: [] }, notices });
     expect((await call('entity', bound, { name: 'Zoe Example' })).card.entity.source_id).toBe('wiki');
     const narrowed = notices.filter(n => n.code === 'source_binding_narrowed');
     expect(narrowed).toHaveLength(1);
@@ -156,13 +156,13 @@ describe('#6723 federated entity resolution', () => {
     expect(notices.filter(n => n.code === 'source_binding_narrowed')).toEqual([]);
   });
 
-  test("a thin client's .gbrain-source becomes a preference, never a pin", async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-entity-ambient-'));
+  test("a thin client's .tenxbrain-source becomes a preference, never a pin", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-entity-ambient-'));
     try {
-      writeFileSync(join(dir, '.gbrain-source'), 'default\n');
+      writeFileSync(join(dir, '.tenxbrain-source'), 'default\n');
       for (const op of ['entity', 'context_pack']) {
         const params: Record<string, unknown> = op === 'entity' ? { name: 'Zoe Example' } : { entities: 'Zoe Example' };
-        await withEnv({ GBRAIN_SOURCE: undefined }, () => { applyThinClientSourceScope(operationsByName[op]!, params, dir); });
+        await withEnv({ TENX_SOURCE: undefined }, () => { applyThinClientSourceScope(operationsByName[op]!, params, dir); });
         expect(params).toMatchObject({ prefer_source_id: 'default' });
         expect(params.source_id).toBeUndefined();
         const notices: Notice[] = [];

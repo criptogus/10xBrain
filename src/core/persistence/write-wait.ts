@@ -4,7 +4,7 @@
  * before it knows whether a resident owner, a remote server or its own engine
  * will run the write.
  */
-import { loadConfig, type GBrainConfig } from '../config.ts';
+import { loadConfig, type TenxBrainConfig } from '../config.ts';
 import { getCliOptions } from '../cli-options.ts';
 import { PENDING_WRITE_EXIT_CODE } from '../exit-codes.ts';
 import { OperationError, provesNotAdmitted } from '../ops/contract.ts';
@@ -20,16 +20,16 @@ export const CLI_WRITE_WAIT_MS = 30_000;
 export const MAX_WRITE_WAIT_MS = 600_000;
 /** Transport budget beyond the wait for identity checks and admission (O-DX-1). */
 export const WRITE_ADMISSION_HEADROOM_MS = 15_000;
-export const WRITE_WAIT_ENV = 'GBRAIN_WRITE_WAIT_MS';
+export const WRITE_WAIT_ENV = 'TENX_WRITE_WAIT_MS';
 export const WRITE_WAIT_CONFIG_KEY = 'persistence.write_wait_ms';
-export const ACCEPT_PENDING_ENV = 'GBRAIN_ACCEPT_PENDING';
+export const ACCEPT_PENDING_ENV = 'TENX_ACCEPT_PENDING';
 
 export const WRITE_EXIT_DOCS = 'docs/protocol/MEMORY_VERBS_v1.md#cli-exit-status-for-writes';
 
 function invalidWriteWait(where: string, value: unknown): OperationError {
   return new OperationError('invalid_write_wait',
     `${where} must be a whole number of milliseconds from 0 to ${MAX_WRITE_WAIT_MS} (got ${JSON.stringify(value)}).`,
-    where === WRITE_WAIT_ENV ? `unset ${WRITE_WAIT_ENV}, or set it to e.g. 30000` : `gbrain config set ${WRITE_WAIT_CONFIG_KEY} 30000`,
+    where === WRITE_WAIT_ENV ? `unset ${WRITE_WAIT_ENV}, or set it to e.g. 30000` : `tenxbrain config set ${WRITE_WAIT_CONFIG_KEY} 30000`,
     'docs/guides/write-refusals.md#invalid_write_wait');
 }
 
@@ -56,9 +56,9 @@ export function parseWireWriteWaitMs(value: unknown): number | undefined {
   return value;
 }
 
-/** CLI write wait: `--wait <s>` > GBRAIN_WRITE_WAIT_MS > persistence.write_wait_ms (file plane) > 30 s. */
+/** CLI write wait: `--wait <s>` > TENX_WRITE_WAIT_MS > persistence.write_wait_ms (file plane) > 30 s. */
 export function resolveCliWriteWaitMs(opts: {
-  flagMs?: number | null; env?: NodeJS.ProcessEnv; config?: GBrainConfig | null;
+  flagMs?: number | null; env?: NodeJS.ProcessEnv; config?: TenxBrainConfig | null;
 } = {}): number {
   if (opts.flagMs !== undefined && opts.flagMs !== null) return opts.flagMs;
   const env = opts.env ?? process.env;
@@ -67,7 +67,7 @@ export function resolveCliWriteWaitMs(opts: {
     ?? CLI_WRITE_WAIT_MS;
 }
 
-/** An explicitly configured wait (`--wait`, GBRAIN_WRITE_WAIT_MS, persistence.write_wait_ms), else `fallbackMs`. */
+/** An explicitly configured wait (`--wait`, TENX_WRITE_WAIT_MS, persistence.write_wait_ms), else `fallbackMs`. */
 export function configuredWriteWaitMs(fallbackMs: number): number {
   const flagMs = getCliOptions().writeWaitMs;
   if (flagMs !== undefined && flagMs !== null) return flagMs;
@@ -99,7 +99,7 @@ export function writeExchangeBudget(waitMs: number, explicitTimeoutMs?: number |
   return { waitMs: Math.max(0, Math.min(waitMs, explicitTimeoutMs - WRITE_ADMISSION_HEADROOM_MS)), timeoutMs: explicitTimeoutMs };
 }
 
-/** `--accept-pending` / `--no-accept-pending` beat GBRAIN_ACCEPT_PENDING=1. */
+/** `--accept-pending` / `--no-accept-pending` beat TENX_ACCEPT_PENDING=1. */
 export function acceptPendingRequested(flag: boolean | null | undefined, env: NodeJS.ProcessEnv = process.env): boolean {
   if (flag !== undefined && flag !== null) return flag;
   return /^(1|true|yes|on)$/i.test(env[ACCEPT_PENDING_ENV]?.trim() ?? '');
@@ -135,14 +135,14 @@ export function writeErrorExitCode(error: unknown, acceptPending: boolean): numb
 
 /**
  * The copy-paste poll command for a pending receipt (#6255): the same
- * `gbrain write-request [--brain <id>] -- <request_id>` argv the error
+ * `tenxbrain write-request [--brain <id>] -- <request_id>` argv the error
  * envelope's `fix` carries. A `fix.argv` that reads this receipt wins, so the
  * two never disagree; otherwise the receipt command is pinned to `routing`.
  * Each argument is shell-quoted, so the line pastes as the argv it names.
  */
 export function pollCommand(requestId: string, fix?: { argv?: readonly string[] }, routing?: FixRouting): string {
-  const argv = fix?.argv?.[0] === 'gbrain' && fix.argv[1] === 'write-request' && fix.argv.includes(requestId)
-    ? fix.argv : pinRouting(['gbrain', 'write-request', '--', requestId], routing);
+  const argv = fix?.argv?.[0] === 'tenxbrain' && fix.argv[1] === 'write-request' && fix.argv.includes(requestId)
+    ? fix.argv : pinRouting(['tenxbrain', 'write-request', '--', requestId], routing);
   return argv.map(shellQuote).join(' ');
 }
 

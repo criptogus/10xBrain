@@ -99,7 +99,7 @@ beforeAll(async () => {
 }, 600_000);
 
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: dir }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
+  await withEnv({ TENX_HOME: dir }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
   await closePostgres?.();
   rmSync(dir, { recursive: true, force: true });
 });
@@ -273,7 +273,7 @@ describe('fence reconcile of a segmented page (full-pass mode)', () => {
       const sourceId = `fences-${engines.indexOf(engine)}`;
       const root = join(dir, sourceId);
       mkdirSync(join(root, 'people'), { recursive: true });
-      await withEnv({ GBRAIN_HOME: dir }, async () => {
+      await withEnv({ TENX_HOME: dir }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('pages.segmented_storage', 'on');
         await registerLocalWriter(engine, 'cli');

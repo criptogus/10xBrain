@@ -30,9 +30,9 @@ beforeEach(async () => { await resetPgliteState(engine); await engine.setConfig(
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
 
 async function fixture(run: (root: string) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-admin-lock-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-admin-lock-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const root = join(home, 'canonical'); mkdirSync(root);
       writeFileSync(join(root, 'example.md'), 'generic example');
       await engine.executeRaw('UPDATE sources SET local_path=$1 WHERE id=$2', [root, 'default']);
@@ -173,7 +173,7 @@ test('the automatic first write to an unbound PGLite source still claims while l
   await unlock();
   await runPersistenceAdministration(engine, 'writer_activate', { confirm_quiesced: true, ...await reviewedWriterIntent(engine, 'writer_activate') });
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw("UPDATE sources SET local_path=$1 WHERE id='second-example'", [second]);
   });
   await lock();

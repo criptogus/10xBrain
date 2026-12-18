@@ -9,7 +9,7 @@
  *     full — search-the-brain-before-answering with the actual brain tools —
  *     so a Codex agent with no hooks still pulls context every turn.
  *  2. `registerCodexMcp` argv pins `serve --surface full` (registrationProfile('codex'), I1:
- *     every tool, since Codex never calls one request_tools unlocks; never a narrowed `verbs`) and binds GBRAIN_SOURCE so a
+ *     every tool, since Codex never calls one request_tools unlocks; never a narrowed `verbs`) and binds TENX_SOURCE so a
  *     GUI-spawned serve (which inherits no shell env) writes to the workspace
  *     source [G1, CX-P1.4].
  */
@@ -32,7 +32,7 @@ const REQUIRED_ANSWERS: Record<string, string> = {
 };
 
 function answeredWs(): string {
-  const ws = mkdtempSync(join(tmpdir(), 'gbrain-codex-door-'));
+  const ws = mkdtempSync(join(tmpdir(), 'tenxbrain-codex-door-'));
   for (const [key, value] of Object.entries(REQUIRED_ANSWERS)) {
     const r = setAnswer(ws, key, value);
     if (!r.ok) throw new Error(`setup failed for ${key}: ${r.message}`);
@@ -81,37 +81,37 @@ describe('Codex door — rendered AGENTS.md pull protocol (Gate 3)', () => {
   });
 });
 
-describe('Codex door — registerCodexMcp argv (--surface core + GBRAIN_SOURCE)', () => {
-  const BIN = '/opt/gbrain/bin/gbrain';
+describe('Codex door — registerCodexMcp argv (--surface core + TENX_SOURCE)', () => {
+  const BIN = '/opt/tenxbrain/bin/tenxbrain';
 
   test('user-global stdio registration binds the source and pins the core surface', () => {
-    const argvs = registerCodexMcp({ gbrainBin: BIN, sourceId: 'workspace' });
+    const argvs = registerCodexMcp({ tenxbrainBin: BIN, sourceId: 'workspace' });
     expect(argvs.length).toBe(1);
     const argv = argvs[0]!;
     // Exact shape — codex has no scope flag (user-global), env rides the add.
     expect(argv).toEqual([
-      'codex', 'mcp', 'add', 'gbrain',
-      '--env', 'GBRAIN_SOURCE=workspace',
+      'codex', 'mcp', 'add', 'tenxbrain',
+      '--env', 'TENX_SOURCE=workspace',
       '--', BIN, 'serve', '--surface', 'core',
     ]);
     // The two contracts, asserted independently so a reshuffle can't hide a drop.
     const joined = argv.join(' ');
-    expect(joined).toContain('--env GBRAIN_SOURCE=workspace');
+    expect(joined).toContain('--env TENX_SOURCE=workspace');
     expect(joined).toContain('serve --surface core');
     // `serve` argv must NOT narrow to the verbs surface.
     expect(joined).not.toContain('--surface verbs');
   });
 
-  test('isolated install also threads GBRAIN_HOME onto the registration [CX2-8]', () => {
-    const argv = registerCodexMcp({ gbrainBin: BIN, sourceId: 'workspace', gbrainHome: '/home/me/agent' })[0]!;
-    expect(argv).toContain('GBRAIN_HOME=/home/me/agent');
-    // GBRAIN_HOME is a second --env, GBRAIN_SOURCE still present, surface intact.
+  test('isolated install also threads TENX_HOME onto the registration [CX2-8]', () => {
+    const argv = registerCodexMcp({ tenxbrainBin: BIN, sourceId: 'workspace', tenxbrainHome: '/home/me/agent' })[0]!;
+    expect(argv).toContain('TENX_HOME=/home/me/agent');
+    // TENX_HOME is a second --env, TENX_SOURCE still present, surface intact.
     expect(argv.filter((a) => a === '--env').length).toBe(2);
-    expect(argv).toContain('GBRAIN_SOURCE=workspace');
+    expect(argv).toContain('TENX_SOURCE=workspace');
     expect(argv.join(' ')).toContain('serve --surface core');
   });
 
-  test('a non-absolute gbrain binary is refused (GUI hosts inherit no PATH) [CX-P1.4]', () => {
-    expect(() => registerCodexMcp({ gbrainBin: 'gbrain', sourceId: 'workspace' })).toThrow(/absolute path/);
+  test('a non-absolute tenxbrain binary is refused (GUI hosts inherit no PATH) [CX-P1.4]', () => {
+    expect(() => registerCodexMcp({ tenxbrainBin: 'tenxbrain', sourceId: 'workspace' })).toThrow(/absolute path/);
   });
 });

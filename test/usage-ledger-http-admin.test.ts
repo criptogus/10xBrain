@@ -1,7 +1,7 @@
 /**
  * Wave 1B (GST-5756): Loopback-only admin HTTP routes for usage ledger
  * (/admin/api/usage/{summary,sessions,sessions/:id,sessions/:id/timeseries,cache-health,runs,status})
- * reusing requireAdmin / GBRAIN_ADMIN_BOOTSTRAP_TOKEN unchanged.
+ * reusing requireAdmin / TENX_ADMIN_BOOTSTRAP_TOKEN unchanged.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
@@ -15,7 +15,7 @@ import { buildServeHttpApp } from '../src/commands/serve-http.ts';
 import { ingestUsageRecords, resolveUsageDbPath } from '../src/core/usage-ledger/index.ts';
 import { WAVE1B_FIXTURES as FIXTURES } from './fixtures/usage-ledger/wave1b-contract-v1.fixtures.ts';
 
-const ROOT = mkdtempSync(join(tmpdir(), 'gbrain-usage-http-'));
+const ROOT = mkdtempSync(join(tmpdir(), 'tenxbrain-usage-http-'));
 const USAGE_HOME = join(ROOT, 'usage-home');
 const BAD_SCHEMA_HOME = join(ROOT, 'bad-schema-home');
 
@@ -35,7 +35,7 @@ let badSchemaCookie: string;
 
 beforeAll(async () => {
   mkdirSync(USAGE_HOME, { recursive: true });
-  mkdirSync(join(BAD_SCHEMA_HOME, '.gbrain'), { recursive: true, mode: 0o700 });
+  mkdirSync(join(BAD_SCHEMA_HOME, '.tenxbrain'), { recursive: true, mode: 0o700 });
 
   const nowTs = Date.now();
   const ocRunRef = 'openclaw:oc-run-101';
@@ -60,10 +60,10 @@ beforeAll(async () => {
       input_tokens: 10000,
       output_tokens: 2000,
     },
-  ], { gbrainHome: USAGE_HOME });
+  ], { tenxbrainHome: USAGE_HOME });
 
   // Create a too-new schema DB to verify 503 degraded response
-  const badDb = new Database(resolveUsageDbPath({ gbrainHome: BAD_SCHEMA_HOME }));
+  const badDb = new Database(resolveUsageDbPath({ tenxbrainHome: BAD_SCHEMA_HOME }));
   badDb.exec('PRAGMA user_version = 99;');
   badDb.close();
 
@@ -82,7 +82,7 @@ beforeAll(async () => {
     tokenTtl: 3600,
     enableDcr: false,
     publicUrl: loopbackBase,
-    usageGbrainHome: USAGE_HOME,
+    usagetenxbrainHome: USAGE_HOME,
   });
   const login1 = await fetch(`${loopbackBase}/admin/login`, {
     method: 'POST',
@@ -117,7 +117,7 @@ beforeAll(async () => {
     tokenTtl: 3600,
     enableDcr: false,
     publicUrl: nonLoopbackBase,
-    usageGbrainHome: USAGE_HOME,
+    usagetenxbrainHome: USAGE_HOME,
   });
   const login2 = await fetch(`${nonLoopbackBase}/admin/login`, {
     method: 'POST',
@@ -137,7 +137,7 @@ beforeAll(async () => {
     tokenTtl: 3600,
     enableDcr: false,
     publicUrl: badSchemaBase,
-    usageGbrainHome: BAD_SCHEMA_HOME,
+    usagetenxbrainHome: BAD_SCHEMA_HOME,
   });
   const login3 = await fetch(`${badSchemaBase}/admin/login`, {
     method: 'POST',

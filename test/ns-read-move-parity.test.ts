@@ -18,7 +18,7 @@
  *    raw SQL to run master's text. write-misc-sql-pin.test.ts checks fragments of the text, not the rows.
  * 4. Seam: none. Real engines, the typed members as the "after", `executeRaw` with master's text as the "before".
  *    Rust: listOpenLoops and readEntityOpenLoops are the members Rust serves among these; with
- *    GBRAIN_TEST_RUST_ARM=1 the Rust members are compared with master's text run on a PGLite brain holding the same
+ *    TENX_TEST_RUST_ARM=1 the Rust members are compared with master's text run on a PGLite brain holding the same
  *    loops. The other members are `raw_sql` on Rust and refuse `engine_capability_missing`, so no Rust row is compared.
  *    `open_loops` has no visibility column and master's two loop reads carry no privacy filter (entity-card.ts skips the
  *    read for a world-only caller in JavaScript, `remote ? [] : ...`, a line this move does not touch), so there is no

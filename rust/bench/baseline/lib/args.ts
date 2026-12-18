@@ -24,12 +24,12 @@ export const USAGE = `usage: bun rust/bench/baseline/run.ts --engine pglite|post
   --database-url <url>   postgres only: connection string of the benchmark database
   --create-db            postgres only: create the database if missing (comment-marked; --fresh may drop only such a database)
   --data-dir <dir>       pglite only: data directory (default <scratch>/pglite-<scale>)
-  --scratch <dir>        scratch directory for GBRAIN_HOME and the default data dir (default /var/tmp/gbrain-bakeoff)
+  --scratch <dir>        scratch directory for TENX_HOME and the default data dir (default /var/tmp/tenxbrain-bakeoff)
   --fresh                start from an empty store (removes a store this runner created; refuses anything else)
   --only a,b,c           run only these metrics against an existing store
-  --hnsw inline|deferred|skip   how the HNSW index meets the import (default inline = gbrain's real behavior)
+  --hnsw inline|deferred|skip   how the HNSW index meets the import (default inline = tenxbrain's real behavior)
   --import-workers <n>   concurrent import transactions (default 1)
-  --pool-max <n>         postgres pool size (default 20; gbrain's own default is 10)
+  --pool-max <n>         postgres pool size (default 20; tenxbrain's own default is 10)
   --pg-data-dir <dir>    postgres cluster dir, for server memory and WAL size (default /var/tmp/w1/pg16)
   --limit-pages <n>      use only the first n corpus pages
   --max-seconds <n>      cap per single-client metric (default 120)
@@ -65,7 +65,7 @@ export function parseArgs(argv: string[], metricNames: string[]): Args {
   const hnsw = str('hnsw') ?? 'inline';
   if (hnsw !== 'inline' && hnsw !== 'deferred' && hnsw !== 'skip') fail('--hnsw must be inline, deferred or skip');
   const scale = need('scale');
-  const scratch = str('scratch') ?? '/var/tmp/gbrain-bakeoff';
+  const scratch = str('scratch') ?? '/var/tmp/tenxbrain-bakeoff';
   const only = str('only')?.split(',').map(s => s.trim()).filter(Boolean);
   if (only) for (const n of only) if (!metricNames.includes(n)) fail(`unknown metric ${n}; known: ${metricNames.join(', ')}`);
   const quick = flags.has('quick');

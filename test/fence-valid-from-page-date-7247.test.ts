@@ -21,11 +21,11 @@ async function call(name: string, params: Record<string, unknown>) {
   return { isError: res.isError === true, body: JSON.parse(res.content[0]!.text!) as Record<string, any> };
 }
 const fence = (validFrom: string) => [
-  '## Facts', '', '<!--- gbrain:facts:begin -->',
+  '## Facts', '', '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   `| 1 | Acme Example ARR was 100 units | fact | 1.0 | private | medium | ${validFrom} |  | test |  |`,
-  '<!--- gbrain:facts:end -->', ''].join('\n');
+  '<!--- tenxbrain:facts:end -->', ''].join('\n');
 async function validFromOf(slug: string): Promise<string | null> {
   const [r] = await engine.executeRaw<{ valid_from: Date | string | null }>('SELECT valid_from FROM facts WHERE source_markdown_slug = $1', [slug]);
   return r!.valid_from === null ? null : new Date(r!.valid_from).toISOString().slice(0, 10);

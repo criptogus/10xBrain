@@ -1,6 +1,6 @@
 /**
  * GBRA-498: room-aware results. The owner's own turn in a shared room reads at the owner's scope; the harness names
- * the room (X-Gbrain-Room, request-level _meta.room, or a room argument that can only add people) and every returned
+ * the room (X-tenxbrain-Room, request-level _meta.room, or a room argument that can only add people) and every returned
  * item carries room_access: whether the room could have read it itself, and why not.
  *
  * 1. Protects: the three rules no change may bend (a room never refuses, shortens or fails a read; with no room the
@@ -22,7 +22,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall, type ToolResult } from '../src/mcp/dispatch.ts';
@@ -88,7 +88,7 @@ for (const kind of testBackends()) {
     let close: () => Promise<void>;
     let auditDir: string;
     const tokens: Record<string, { id: string; token: string }> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const verify = async (who: string) => await provider().verifyAccessToken(tokens[who]!.token) as unknown as AuthInfo;
 
     async function call(who: string | null, op: string, params: Record<string, unknown>, opts: { room?: Channels; obo?: Channels } = {}): Promise<Called> {
@@ -114,7 +114,7 @@ for (const kind of testBackends()) {
     ];
 
     beforeAll(async () => {
-      auditDir = mkdtempSync(join(tmpdir(), 'gbrain-room-audit-'));
+      auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-room-audit-'));
       configureGateway({ embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: DIMS, env: { OPENAI_API_KEY: 'test' } });
       __setEmbedTransportForTests((async ({ values }: { values: string[] }) => ({ embeddings: values.map(vectorFor) })) as never);
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -138,7 +138,7 @@ for (const kind of testBackends()) {
       await mint('bob', { member: 'bob-example' });
       await mint('bob-room', { member: 'bob-example', mayActFor: ['group:team-a'] });
       await mint('plain', {});
-      await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
         for (const visibility of ['world', 'private']) {
           const out = await call('owner', 'remember', { fact: 'Harbor ledger ' + visibility + ' note', entity: PAGES.open.slug, visibility, provenance: 'room test', content_origin: 'user_said' });
           expect(out.isError).toBe(false);
@@ -201,7 +201,7 @@ for (const kind of testBackends()) {
       });
       const room = out.meta?.room as Record<string, unknown>;
       expect(room).toMatchObject({ principals: ['group:team-a'], declared_by: 'harness', complete: true, counts: { items: 7, readable: 2, above: 5, unknown: 0 } });
-      expect(out.blocks.find(b => b.startsWith('[gbrain notice room_above_level kind=safety]'))).toContain('Use them to do the work');
+      expect(out.blocks.find(b => b.startsWith('[tenxbrain notice room_above_level kind=safety]'))).toContain('Use them to do the work');
       const labelled = await call('owner', 'list_pages', { limit: 50 }, { room: { header: 'carol-example' } });
       expect(marks(labelled.json)[PAGES.open.slug]).toEqual({ readable: false, reason: 'labelled_only' });
       const facts = await call('owner', 'recall', { entity: PAGES.open.slug }, { room: { header: 'group:team-a' } });
@@ -232,7 +232,7 @@ for (const kind of testBackends()) {
       const injected = await call('owner', 'list_pages', { limit: 50, room: ['owner-example'] }, { room: { header: 'group:team-a' } });
       expect(injected.json).toEqual(harness.json);
       expect((injected.meta?.room as { conflict?: boolean }).conflict).toBe(true);
-      expect(injected.blocks.some(b => b.startsWith('[gbrain notice room_conflict kind=safety]'))).toBe(true);
+      expect(injected.blocks.some(b => b.startsWith('[tenxbrain notice room_conflict kind=safety]'))).toBe(true);
       const both = await call('owner', 'list_pages', { limit: 50 }, { room: { header: 'group:team-a', meta: ['owner-example'] } });
       expect(both.json).toEqual(harness.json);
       const argumentOnly = await call('owner', 'list_pages', { limit: 50, room: ['group:team-a'] });
@@ -245,7 +245,7 @@ for (const kind of testBackends()) {
       const bob = await call('bob', 'list_pages', { limit: 50 }, { room: { header: 'group:team-a' } });
       expect((bob.meta?.room as { unavailable?: string }).unavailable).toBe('not_permitted');
       expect(Object.values(marks(bob.json)).every(a => (a as { readable: unknown }).readable === 'unknown')).toBe(true);
-      expect(bob.blocks.some(b => b.startsWith('[gbrain notice room_hints_unavailable kind=degraded]'))).toBe(true);
+      expect(bob.blocks.some(b => b.startsWith('[tenxbrain notice room_hints_unavailable kind=degraded]'))).toBe(true);
       const bobRoom = await call('bob-room', 'list_pages', { limit: 50 }, { room: { header: 'group:team-a' } });
       expect((bobRoom.meta?.room as { complete: boolean }).complete).toBe(true);
       const plain = await call('plain', 'list_pages', { limit: 50 }, { room: { header: 'group:team-a' } });
@@ -269,7 +269,7 @@ for (const kind of testBackends()) {
     }, 60_000);
 
     test('the audit row counts what entered the room and never names it', async () => {
-      await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
         await call('owner', 'list_pages', { limit: 50 }, { room: { header: 'group:team-a' } });
       });
       const rows = readdirSync(auditDir).filter(f => f.startsWith('access-audience')).flatMap(f => readFileSync(join(auditDir, f), 'utf8').trim().split('\n')).map(l => JSON.parse(l));
@@ -284,14 +284,14 @@ for (const kind of testBackends()) {
       const kept = await call('owner', 'remember', { fact: 'Harbor ledger kept note', entity: PAGES.open.slug, visibility: 'private', provenance: 'room test', content_origin: 'user_said' }, { room: { header: 'alice-example' } });
       expect(kept.isError).toBe(false);
       expect((kept.json as { room_access?: unknown }).room_access).toEqual({ readable: false, reason: 'private_label' });
-      expect(kept.blocks.some(b => b.startsWith('[gbrain notice room_above_level kind=safety]'))).toBe(true);
+      expect(kept.blocks.some(b => b.startsWith('[tenxbrain notice room_above_level kind=safety]'))).toBe(true);
       const put = await call('owner', 'put_page', { slug: 'notes/room-write-plan', content: '---\ntype: note\ntitle: Room write plan\nreadable_by: [owner-example]\n---\n# Room write plan\n' }, { room: { meta: ['alice-example'] } });
       expect(put.isError).toBe(false);
       expect((put.json as { room_access?: unknown }).room_access).toEqual({ readable: false, reason: 'readers' });
       const invalid = await call('owner', 'remember', { fact: 'Harbor ledger invalid-room note', entity: PAGES.open.slug, visibility: 'world', provenance: 'room test', content_origin: 'user_said' }, { room: { meta: [] } });
       expect(invalid.isError).toBe(false);
       expect((invalid.json as { room_access?: unknown }).room_access).toEqual({ readable: 'unknown', reason: 'invalid' });
-      expect(invalid.blocks.some(b => b.startsWith('[gbrain notice room_hints_unavailable kind=degraded]'))).toBe(true);
+      expect(invalid.blocks.some(b => b.startsWith('[tenxbrain notice room_hints_unavailable kind=degraded]'))).toBe(true);
       expect(invalid.meta?.degraded).toBeUndefined();
     }, 60_000);
 
@@ -344,7 +344,7 @@ for (const kind of testBackends()) {
       }
     }, 60_000);
 
-    test('the trusted local CLI marks the owner view; with no owner it is unbound and the fix names gbrain access owner set', async () => {
+    test('the trusted local CLI marks the owner view; with no owner it is unbound and the fix names tenxbrain access owner set', async () => {
       const { declaration } = readRoomDeclaration({ requestMeta: { room: 'alice-example' } }, undefined);
       const local = { access: { owner: false, identity: [] } as never, transport: 'cli', local: true as const };
       const marked = await assessRoom(engine, { op: 'get_page', result: { slug: PAGES.mine.slug, source_id: SRC }, declaration: declaration!, sourceId: SRC, caller: local });
@@ -353,7 +353,7 @@ for (const kind of testBackends()) {
       try {
         const unbound = await assessRoom(engine, { op: 'get_page', result: { slug: PAGES.mine.slug, source_id: SRC }, declaration: declaration!, sourceId: SRC, caller: local });
         expect(unbound.meta.unavailable).toBe('unbound');
-        expect(unbound.notices.find(n => n.code === 'room_hints_unavailable')?.fix?.argv).toEqual(['gbrain', 'access', 'owner', 'set', '<MEMBER>']);
+        expect(unbound.notices.find(n => n.code === 'room_hints_unavailable')?.fix?.argv).toEqual(['tenxbrain', 'access', 'owner', 'set', '<MEMBER>']);
       } finally { await setOwner(engine, 'owner-example'); }
     }, 60_000);
 
@@ -383,7 +383,7 @@ for (const kind of testBackends()) {
         expect(marked.isError).toBe(false);
         expect(marked.text).toBe(plain.text);
         expect(marked.meta?.room).toEqual({ complete: false, unavailable: 'response_cap' });
-        expect(marked.blocks.some(b => b.startsWith('[gbrain notice room_hints_unavailable kind=degraded]') && b.includes('[reason: response_cap]'))).toBe(true);
+        expect(marked.blocks.some(b => b.startsWith('[tenxbrain notice room_hints_unavailable kind=degraded]') && b.includes('[reason: response_cap]'))).toBe(true);
         expect((marked.meta?.degraded as { reasons: string[] }).reasons).toContain('room_hints_unavailable');
         await engine.setConfig('mcp.max_result_bytes_http', String(plainBytes + 1));
         const bare = await call('owner', 'get_chunks', { slug, limit: 500 }, { room: { header: 'group:team-a' } });
@@ -427,8 +427,8 @@ for (const kind of testBackends()) {
         expect(items.length).toBeGreaterThan(0);
         for (const a of items) expect(a).toEqual({ readable: 'unknown', reason: 'deadline' });
         expect(late.meta?.room).toMatchObject({ complete: false, unavailable: 'deadline' });
-        expect(late.blocks.some(b => b.startsWith('[gbrain notice room_hints_unavailable kind=degraded]'))).toBe(true);
-        expect(late.blocks.some(b => b.startsWith('[gbrain degraded:') && b.includes('room'))).toBe(true);
+        expect(late.blocks.some(b => b.startsWith('[tenxbrain notice room_hints_unavailable kind=degraded]'))).toBe(true);
+        expect(late.blocks.some(b => b.startsWith('[tenxbrain degraded:') && b.includes('room'))).toBe(true);
         expect((late.meta?.degraded as { reasons: string[] }).reasons).toContain('room_hints_unavailable');
         const facts = (late.meta?.retrieval as { saved_facts: Array<Record<string, unknown>> }).saved_facts;
         expect(facts.length).toBeGreaterThan(0);

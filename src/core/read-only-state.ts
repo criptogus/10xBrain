@@ -13,7 +13,7 @@ export interface ReadOnlyEngineOptions {
   /** Optional observer invoked immediately before throwing ReadOnlyEngineViolationError. */
   onViolation?: (err: ReadOnlyEngineViolationError) => void;
   /**
-   * Narrow ENG-O1 boundary for bare `gbrain repair` previews (without --dry-run/--preview):
+   * Narrow ENG-O1 boundary for bare `tenxbrain repair` previews (without --dry-run/--preview):
    * keeps the engine fully read-only for all callers while allowing `saveApprovedSet` alone
    * to persist its `repair-approval` checkpoint so `--apply --expect <hash>` succeeds.
    */

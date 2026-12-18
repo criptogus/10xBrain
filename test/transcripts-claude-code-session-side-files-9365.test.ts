@@ -14,7 +14,7 @@ const SESSION = '123e4567-e89b-42d3-a456-426614174000';
 
 describe('Claude Code per-session side files', () => {
   test('ingest discovery skips them and keeps every other .json file', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-cc-side-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-cc-side-'));
     try {
       const s = join(root, SESSION);
       mkdirSync(join(s, 'subagents'), { recursive: true });

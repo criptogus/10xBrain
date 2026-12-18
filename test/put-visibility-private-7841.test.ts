@@ -35,7 +35,7 @@ const engines: BrainEngine[] = [];
 let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-7841-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-7841-db-'));
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
@@ -68,12 +68,12 @@ const put = (ctx: OperationContext, slug: string, content: string, expectedRevis
 /** A source per run: repo-less (no Git) or a managed checkout with Git. */
 async function brain(managed: boolean, run: (ctx: OperationContext, engine: BrainEngine) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-7841-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-7841-'));
     const root = join(dir, 'brain');
     mkdirSync(root);
     const sourceId = `source-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         if (managed) { writeFileSync(join(root, '.gitignore'), 'tmp/\n'); durableGitRepo(root, ['.gitignore']); }
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);

@@ -2,9 +2,9 @@
 # Vector-search bench step: one `searchVector` (and the `cosinesByChunkIds` re-score the hybrid
 # pipeline sends after it) on an invented brain, before and after the bounded scan.
 #
-# "Before" is the full scan (`GBRAIN_RUST_VECTOR_SCAN=full`), the path every call took before the
+# "Before" is the full scan (`TENX_RUST_VECTOR_SCAN=full`), the path every call took before the
 # bounded scan; "after" is the default path. Both run the same binary on the same store, one fresh
-# process each. The tool is `rust/crates/gbrain-store/examples/vector_scale.rs`; its header
+# process each. The tool is `rust/crates/tenxbrain-store/examples/vector_scale.rs`; its header
 # explains the corpus, the modes and what `verify` compares.
 #
 # Usage (from anywhere): rust/bench/vector-scan.sh [sizes=10000,50000] [queries=40] [limit=50]
@@ -21,10 +21,10 @@ limit="${3:-50}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 scratch="${VECTOR_BENCH_DIR:-${TMPDIR:-/var/tmp}}"
 mkdir -p "$scratch"
-root="$(mktemp -d "$scratch/gbrain-vector-bench.XXXXXX")"
+root="$(mktemp -d "$scratch/tenxbrain-vector-bench.XXXXXX")"
 trap 'rm -rf "$root"' EXIT
 
-(cd "$here" && cargo build --release --locked -q -p gbrain-store --example vector_scale)
+(cd "$here" && cargo build --release --locked -q -p tenxbrain-store --example vector_scale)
 tool="$here/target/release/examples/vector_scale"
 results="$root/results.jsonl"
 : >"$results"
@@ -34,7 +34,7 @@ for size in ${sizes//,/ }; do
   echo "loading $size pages into $store" >&2
   "$tool" load "$store" "$size" 2 1536 >"$root/load-$size.json"
   for filter in none small-source type; do
-    GBRAIN_RUST_VECTOR_SCAN=full "$tool" run "$store" "$queries" "$limit" "$filter" >>"$results"
+    TENX_RUST_VECTOR_SCAN=full "$tool" run "$store" "$queries" "$limit" "$filter" >>"$results"
     "$tool" run "$store" "$queries" "$limit" "$filter" >>"$results"
   done
   if [ "${VECTOR_BENCH_VERIFY:-1}" != 0 ]; then

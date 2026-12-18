@@ -1,7 +1,7 @@
 /**
  * #6764: how a free conversation relink survives re-extraction.
  *
- * `gbrain facts relink --conversation` links a derived conversation row in
+ * `tenxbrain facts relink --conversation` links a derived conversation row in
  * place (entity_slug set, `entity relinked from <tier>` appended to its
  * context; the row stays the page's derived row, so it has no fence to lose
  * and fence projection never touches it). A replacement of the page's batch
@@ -10,7 +10,7 @@
  * every other prior row of the batch, and
  * each inserted row with no entity whose claim matches one of them inherits
  * its entity and note. The relink holds, and the page never carries two active
- * copies of the claim. A row `gbrain people promote` linked (#9906) is carried the
+ * copies of the claim. A row `tenxbrain people promote` linked (#9906) is carried the
  * same way and keeps its promote note. A row the GST-3216 owner guard left speaker-unknown inherits nothing: the guard
  * found no proof of its subject, and an earlier link must not restore one.
  */
@@ -18,7 +18,7 @@ import type { BrainEngine } from '../engine.ts';
 import { appendContextNote, CONTEXT_NOTE_SEPARATOR } from './subject-infer.ts';
 import { OWNER_FALLBACK_NOTE, OWNER_MOVE_NOTE, OWNER_RELINK_NOTE, SPEAKER_UNKNOWN_NOTE } from './conversation-owner-guard.ts';
 
-/** The context note `gbrain people promote` puts on each row it links, followed by the candidate id (#9906). */
+/** The context note `tenxbrain people promote` puts on each row it links, followed by the candidate id (#9906). */
 export const PROMOTE_NOTE = 'entity promoted from candidate';
 
 /** The SQL predicate (on alias `f`) of a derived row the free conversation relink or a people promote linked (never owner relink/move). */

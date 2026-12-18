@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import type { PostgresEngine } from '../../src/core/postgres-engine.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { encodeDeepResearchId } from '../../src/core/deep-research-id.ts';
 import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts';
@@ -17,7 +17,7 @@ const databaseUrl = process.env.DATABASE_URL;
   let server: ReturnType<typeof Bun.spawn> | undefined;
   let home: string;
   let base: string;
-  let provider: GBrainOAuthProvider;
+  let provider: TenxBrainOAuthProvider;
   let clientId: string;
   let token: string;
 
@@ -29,7 +29,7 @@ const databaseUrl = process.env.DATABASE_URL;
       await engine.putPage('notes/shared-example', { type: 'note', title: sourceId, compiled_truth: body }, { sourceId });
       await installFixtureChunks(engine, 'notes/shared-example', [{ chunk_index: 0, chunk_source: 'compiled_truth', chunk_text: body }], { sourceId });
     }
-    provider = new GBrainOAuthProvider({
+    provider = new TenxBrainOAuthProvider({
       sql: sqlQueryForEngine(engine),
       transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
     });
@@ -39,7 +39,7 @@ const databaseUrl = process.env.DATABASE_URL;
     const [{ name }] = await engine.executeRaw<{ name: string }>('SELECT current_database() AS name');
     const fixtureUrl = new URL(databaseUrl!);
     fixtureUrl.pathname = '/' + name;
-    home = mkdtempSync(join(tmpdir(), 'gbrain-deep-http-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-deep-http-'));
     const probe = Bun.serve({ port: 0, fetch: () => new Response('fixture') });
     const port = probe.port!;
     probe.stop(true);
@@ -48,7 +48,7 @@ const databaseUrl = process.env.DATABASE_URL;
       cmd: [process.execPath, '--no-env-file', join(import.meta.dir, '../../src/cli.ts'), 'serve', '--http', '--port', String(port), '--public-url', base],
       cwd: home,
       env: keylessBrainEnv(process.env, home, {
-        DATABASE_URL: fixtureUrl.toString(), GBRAIN_DATABASE_URL: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1',
+        DATABASE_URL: fixtureUrl.toString(), TENX_DATABASE_URL: undefined, TENX_SKIP_STARTUP_HOOKS: '1',
       }),
       stdin: 'ignore', stdout: 'ignore', stderr: 'ignore',
     });
@@ -94,7 +94,7 @@ const databaseUrl = process.env.DATABASE_URL;
     expect(page.id).toBe(hits[0].id);
     expect(page.metadata.source_id).toBe('beta');
     expect(page.text).toContain('Zirconiumneedle beta evidence.');
-    expect(page.url).toBe('gbrain://page/beta/notes/shared-example');
+    expect(page.url).toBe('tenxbrain://page/beta/notes/shared-example');
     await provider.rescopeClient(clientId, { federatedRead: ['default'] });
     const denied = await call('fetch', { id: hits[0].id });
     const missing = await call('fetch', { id: encodeDeepResearchId('default', 'notes/missing') });

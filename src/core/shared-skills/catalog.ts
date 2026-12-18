@@ -69,7 +69,7 @@ async function readSnapshot(ctx: OperationContext, selector: SharedSkillSelector
   if (ctx.remote !== false && !enabled) {
     throw opError('permission_denied', 'Shared skills are not published by this brain.',
       'The brain owner has not enabled mcp.publish_skills, so connections like this one see no shared skills. Ask the user whether the owner wants to publish them; only the brain host can turn it on.',
-      { fix: hostFix(ctx, ['gbrain', 'config', 'set', 'mcp.publish_skills', 'true'], 'Publishes the owner-approved shared skills to authenticated MCP connections; each source\'s publication policy still limits what they see.', { consent: ['egress'] }) });
+      { fix: hostFix(ctx, ['tenxbrain', 'config', 'set', 'mcp.publish_skills', 'true'], 'Publishes the owner-approved shared skills to authenticated MCP connections; each source\'s publication policy still limits what they see.', { consent: ['egress'] }) });
   }
   const principal = skillPrincipal(ctx);
   const { sharedSkillToolAccess } = await import('./tool-access.ts');

@@ -1,14 +1,14 @@
 /**
  * Harness registration, MCP surface, wiring smoke, and turn-hook verification
- * helpers for `gbrain setup verify` (split out of `setup-verify.ts` for clarity
+ * helpers for `tenxbrain setup verify` (split out of `setup-verify.ts` for clarity
  * and strict module/function size limits).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import { loadConfigFileOnly } from '../core/config.ts';
-import { resolveGbrainBin } from '../core/gbrain-bin.ts';
+import { resolvetenxbrainBin } from '../core/tenxbrain-bin.ts';
 import { msysToNativePath, realpathOrResolve } from '../core/path-confine.ts';
 import { registeredAdvertise, registeredSurface } from '../core/mcp-registration.ts';
 import { claudeUserMcpConfigPath, codexConfigPath } from '../core/bootstrap/host-specs.ts';
@@ -55,7 +55,7 @@ export interface ResolvedHarnessTargets {
 
 const MAX_STDIO_PROBES = 4;
 /** The only registration env vars setup writes; nothing else from a harness config reaches the smoke child. */
-const SAFE_REG_ENV_KEYS = new Set(['GBRAIN_HOME', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'GBRAIN_HOOK_LANE']);
+const SAFE_REG_ENV_KEYS = new Set(['TENX_HOME', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'TENX_HOOK_LANE']);
 
 export function readReceiptExtras(path: string): ReceiptExtras | null {
   try {
@@ -140,11 +140,11 @@ export function resolveSetupRegistrations(
 
   const bareRegistrations: TaggedRegistration[] = [];
   for (const reg of [
-    readClaudeRegAt(claudeUserMcpConfigPath(), 'gbrain', 'user'),
-    readCodexRegAt(codexConfigPath(), 'gbrain'),
-    readOpencodeUserReg('gbrain'),
+    readClaudeRegAt(claudeUserMcpConfigPath(), 'tenxbrain', 'user'),
+    readCodexRegAt(codexConfigPath(), 'tenxbrain'),
+    readOpencodeUserReg('tenxbrain'),
   ]) {
-    if (reg) bareRegistrations.push({ name: 'gbrain', reg });
+    if (reg) bareRegistrations.push({ name: 'tenxbrain', reg });
   }
   return { receiptTargets, bareRegistrations };
 }
@@ -162,48 +162,48 @@ function resolveExecutable(cmd: string): string | null {
   return found ? realpathOrResolve(found) : null;
 }
 
-/** The directory the stdio smoke child starts in: the user's home, else the gbrain home; never the caller's working directory, whose bunfig.toml and .env Bun would load. */
-export function trustedSmokeCwd(gbrainHomeDir: string, env: NodeJS.ProcessEnv = process.env): string {
-  return [env.HOME, homedir(), gbrainHomeDir].find((dir) => !!dir && isAbsolute(dir) && existsSync(dir)) ?? gbrainHomeDir;
+/** The directory the stdio smoke child starts in: the user's home, else the tenxbrain home; never the caller's working directory, whose bunfig.toml and .env Bun would load. */
+export function trustedSmokeCwd(tenxbrainHomeDir: string, env: NodeJS.ProcessEnv = process.env): string {
+  return [env.HOME, homedir(), tenxbrainHomeDir].find((dir) => !!dir && isAbsolute(dir) && existsSync(dir)) ?? tenxbrainHomeDir;
 }
 
 /**
- * Confirm a stdio MCP registration invokes a verified gbrain launcher with
+ * Confirm a stdio MCP registration invokes a verified tenxbrain launcher with
  * `serve` before spawning it — refuses arbitrary/tampered commands. The hook
- * launcher script is trusted only while its text is the one gbrain writes.
+ * launcher script is trusted only while its text is the one tenxbrain writes.
  */
-export function isTrustedGbrainStdio(
+export function isTrustedtenxbrainStdio(
   reg: HarnessRegistration,
   expectedLauncher: string | undefined,
-  gbrainHomeDir: string,
+  tenxbrainHomeDir: string,
 ): boolean {
   if (reg.kind !== 'stdio' || !reg.command) return false;
   const cmdReal = resolveExecutable(reg.command);
   if (!cmdReal) return false;
   const args = reg.args ?? [];
   const trustedBins = new Set<string>();
-  for (const cand of [expectedLauncher, resolveGbrainBin()]) {
+  for (const cand of [expectedLauncher, resolvetenxbrainBin()]) {
     const native = cand ? launcherArgPath(cand) : '';
     if (native && existsSync(native)) trustedBins.add(realpathOrResolve(native));
   }
   if (trustedBins.size === 0) return false;
 
   // A stale or tampered script at the hook launcher path is never run, whichever way the registration names it.
-  const hookPath = hookLauncherPath(gbrainHomeDir);
+  const hookPath = hookLauncherPath(tenxbrainHomeDir);
   const hookReal = existsSync(hookPath) ? realpathOrResolve(hookPath) : null;
   const hookCurrent = hookReal !== null && hookLauncherState(hookPath).state === 'current';
   if (hookReal !== null && !hookCurrent) trustedBins.delete(hookReal);
 
-  // Direct invocation: <gbrain-bin> serve ...
+  // Direct invocation: <tenxbrain-bin> serve ...
   if (trustedBins.has(cmdReal) && args[0] === 'serve') return true;
   if (!hookCurrent) return false;
 
-  // Hook launcher invocation: <gbrain-hook> <gbrain-bin> serve ...
+  // Hook launcher invocation: <tenxbrain-hook> <tenxbrain-bin> serve ...
   if (cmdReal === hookReal && args.length >= 2) {
     const innerReal = resolveExecutable(args[0]!);
     return !!innerReal && trustedBins.has(innerReal) && args[1] === 'serve';
   }
-  // Windows Git Bash wrapper: <bash.exe> <gbrain-hook> <gbrain-bin> serve ...
+  // Windows Git Bash wrapper: <bash.exe> <tenxbrain-hook> <tenxbrain-bin> serve ...
   let winStart: { command: string; args: string[] };
   try {
     winStart = launcherStdioCommand(hookPath);
@@ -265,9 +265,9 @@ export function checkSetupMcpSurface(resolved: ResolvedHarnessTargets): VerifyCh
 
 export async function checkSetupHarnessWiring(
   resolved: ResolvedHarnessTargets,
-  cfg: GBrainConfig,
+  cfg: TenxBrainConfig,
   liveServePid: number | null,
-  gbrainHomeDir: string,
+  tenxbrainHomeDir: string,
 ): Promise<VerifyCheck> {
   const id = 'harness_wiring';
   const failures: string[] = [];
@@ -276,7 +276,7 @@ export async function checkSetupHarnessWiring(
 
   for (const { receipt, extras, reg } of resolved.receiptTargets) {
     if (receipt.status === 'prepared') {
-      failures.push(`setup for ${receipt.harness} ('${receipt.name}') is incomplete (status: prepared) — re-run \`gbrain setup ${receipt.harness}\``);
+      failures.push(`setup for ${receipt.harness} ('${receipt.name}') is incomplete (status: prepared) — re-run \`tenxbrain setup ${receipt.harness}\``);
       continue;
     }
     if (extras?.mcp_plugin) {
@@ -286,13 +286,13 @@ export async function checkSetupHarnessWiring(
         continue;
       }
       if (!reg) {
-        failures.push(`plugin '${extras.mcp_plugin}' recorded for ${receipt.harness} ('${receipt.name}') is no longer enabled — re-enable it or re-run \`gbrain setup ${receipt.harness}\``);
+        failures.push(`plugin '${extras.mcp_plugin}' recorded for ${receipt.harness} ('${receipt.name}') is no longer enabled — re-enable it or re-run \`tenxbrain setup ${receipt.harness}\``);
         continue;
       }
     }
     if (!reg) {
       const scopeHint = receipt.scope === 'project' && receipt.projectDir ? ` in project ${receipt.projectDir}` : '';
-      failures.push(`setup receipt for ${receipt.harness} ('${receipt.name}'${scopeHint}) exists, but no MCP entry was found — re-run \`gbrain setup ${receipt.harness}\``);
+      failures.push(`setup receipt for ${receipt.harness} ('${receipt.name}'${scopeHint}) exists, but no MCP entry was found — re-run \`tenxbrain setup ${receipt.harness}\``);
       continue;
     }
     toProbe.push({ name: receipt.name, reg, expectedLauncher: extras?.launcher });
@@ -301,7 +301,7 @@ export async function checkSetupHarnessWiring(
   if (failures.length > 0) return { id, ok: false, detail: failures.join('; ') };
   if (toProbe.length === 0) {
     if (details.length > 0) return { id, ok: true, detail: details.join('; ') };
-    return { id, ok: true, detail: 'no harness wired yet — run `gbrain setup claude-code` or `gbrain setup codex` to connect one' };
+    return { id, ok: true, detail: 'no harness wired yet — run `tenxbrain setup claude-code` or `tenxbrain setup codex` to connect one' };
   }
 
   let allOk = true;
@@ -314,13 +314,13 @@ export async function checkSetupHarnessWiring(
       details.push(`${reg.harness}: ${outcome.message}`);
       continue;
     }
-    if (!isTrustedGbrainStdio(reg, expectedLauncher, gbrainHomeDir)) {
+    if (!isTrustedtenxbrainStdio(reg, expectedLauncher, tenxbrainHomeDir)) {
       allOk = false;
-      details.push(`${reg.harness}: refusing to spawn unverified stdio command '${reg.command ?? ''}' — re-run \`gbrain setup ${reg.harness}\``);
+      details.push(`${reg.harness}: refusing to spawn unverified stdio command '${reg.command ?? ''}' — re-run \`tenxbrain setup ${reg.harness}\``);
       continue;
     }
     if (liveServePid !== null) {
-      details.push(`${reg.harness}: live gbrain serve (PID ${liveServePid}) holds the brain`);
+      details.push(`${reg.harness}: live tenxbrain serve (PID ${liveServePid}) holds the brain`);
       continue;
     }
     const filteredEnv = safeRegEnv(reg.env);
@@ -335,7 +335,7 @@ export async function checkSetupHarnessWiring(
     const outcome = await smokeStdioRegistration(
       { ...reg, env: filteredEnv },
       HARNESS_SMOKE_TIMEOUT_MS,
-      { envBase: hookEnv(), recallArgs: { entity: '__gbrain_install_check__' }, cwd: trustedSmokeCwd(gbrainHomeDir) },
+      { envBase: hookEnv(), recallArgs: { entity: '__tenxbrain_install_check__' }, cwd: trustedSmokeCwd(tenxbrainHomeDir) },
     );
     if (!outcome.ok) allOk = false;
     details.push(`${reg.harness}: ${outcome.message}`);
@@ -344,7 +344,7 @@ export async function checkSetupHarnessWiring(
 }
 
 function isInstructionsDeclined(harness: 'claude-code' | 'codex', scope?: 'user' | 'project', projectDir?: string): boolean {
-  if (process.env.GBRAIN_AGENT_INSTRUCTIONS === '0') return true;
+  if (process.env.TENX_AGENT_INSTRUCTIONS === '0') return true;
   const target = brainFirstTarget(harness, scope === 'project' && projectDir ? { scope: 'project', projectDir } : {});
   if ('error' in target) return false;
   const ledger = readBrainFirstLedger();
@@ -353,8 +353,8 @@ function isInstructionsDeclined(harness: 'claude-code' | 'codex', scope?: 'user'
 
 export function checkSetupTurnHooks(resolved: ResolvedHarnessTargets): VerifyCheck {
   const id = 'turn_hook';
-  if (process.env.GBRAIN_HOOKS === '0') {
-    return { id, ok: true, warn: true, detail: 'GBRAIN_HOOKS=0 is set — per-turn hooks are disabled' };
+  if (process.env.TENX_HOOKS === '0') {
+    return { id, ok: true, warn: true, detail: 'TENX_HOOKS=0 is set — per-turn hooks are disabled' };
   }
   type HookTarget = { harness: 'claude-code' | 'codex'; scope?: 'user' | 'project'; projectDir?: string; hooksDeclined: boolean };
   const targets: HookTarget[] = [];

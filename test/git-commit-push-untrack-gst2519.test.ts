@@ -1,10 +1,10 @@
 /**
- * GST-2519 item 1: `gbrain git commit-push --untrack`.
+ * GST-2519 item 1: `tenxbrain git commit-push --untrack`.
  * Protects:
  *   - #7753 (ported unchanged from the wave 2 door): in an ordinary checkout `--untrack` removes exactly the named paths
  *     from the index and Git, keeps the files on disk, and leaves through the same commit lock and publish as an ordinary
  *     commit; a commit carrying anything else is taken back; the dry run refuses what the real run refuses.
- *   - In a managed canonical worktree it untracks only files under a storage.db_only dir that gbrain.yml at HEAD declares
+ *   - In a managed canonical worktree it untracks only files under a storage.db_only dir that tenxbrain.yml at HEAD declares
  *     and .gitignore ignores (refused `untrack_not_db_only` otherwise, the index as it was), commits there and never
  *     pushes. Every page stays live with its content hash, with no hold, after a sync and a full sync, on strict and
  *     non-strict sources; `git revert` of the untrack commit brings the files back to Git with the pages still live.
@@ -31,7 +31,7 @@ import { runCli } from './helpers/cli-spawn.ts';
 const env = gitChildEnv();
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env }).trim();
 const dirs: string[] = [];
-const scratch = (name: string) => { const dir = realpathSync(mkdtempSync(join(tmpdir(), `gbrain-door2-${name}-`))); dirs.push(dir); return dir; };
+const scratch = (name: string) => { const dir = realpathSync(mkdtempSync(join(tmpdir(), `tenxbrain-door2-${name}-`))); dirs.push(dir); return dir; };
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function put(root: string, path: string, body: string): void {
@@ -58,7 +58,7 @@ function checkout(files: Record<string, string>, remote = true): { root: string;
 }
 
 const cli = (root: string, args: string[], extra: Record<string, string> = {}) =>
-  runCli(['git', 'commit-push', '--path', root, '--json', ...args], { home: scratch('home'), env: { GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1', ...extra } });
+  runCli(['git', 'commit-push', '--path', root, '--json', ...args], { home: scratch('home'), env: { TENX_GIT_ALLOW_FILE_TRANSPORT: '1', ...extra } });
 const status = (root: string) => execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8', env }).split('\n').filter(Boolean).sort();
 const changed = (root: string, rev = 'HEAD') => git(root, 'diff-tree', '-r', '--no-commit-id', '--no-renames', '--name-status', '-z', rev).split('\0').filter(Boolean);
 const refusalOf = (fn: () => unknown): { code?: string; message?: string; fix?: { argv: string[] } } => {
@@ -139,7 +139,7 @@ describe('#7753: --untrack keeps the files on disk', () => {
     const { root } = checkout({ 'gen/out.json': 'out\n' });
     const lock = acquireCommitLock(root, 0);
     try {
-      const busy = await cli(root, ['--untrack', '-m', 'm', '--', 'gen/out.json'], { GBRAIN_COMMIT_LOCK_WAIT_SECONDS: '0' });
+      const busy = await cli(root, ['--untrack', '-m', 'm', '--', 'gen/out.json'], { TENX_COMMIT_LOCK_WAIT_SECONDS: '0' });
       expect(busy.exitCode).toBe(1);
       expect(JSON.parse(busy.stdout)).toMatchObject({ code: 'commit_lock_busy' });
     } finally { lock.release(); }
@@ -218,8 +218,8 @@ const staged = (root: string) => git(root, 'ls-files', '-s');
 /** A managed brain whose checkout declares D (ignored) and D2 (not ignored) under storage.db_only, tracks a page in each and one outside, and pushed to a bare origin. */
 function declared({ root }: { root: string }): void {
   writeFileSync(join(root, '.gitignore'), `${D}\n`);
-  writeFileSync(join(root, 'gbrain.yml'), `storage:\n  db_only:\n    - ${D}\n    - ${D2}\n`);
-  durableGitRepo(root, ['.gitignore', 'gbrain.yml']);
+  writeFileSync(join(root, 'tenxbrain.yml'), `storage:\n  db_only:\n    - ${D}\n    - ${D2}\n`);
+  durableGitRepo(root, ['.gitignore', 'tenxbrain.yml']);
   for (const slug of [A, B, C, PLAIN]) put(root, `${slug}.md`, page(slug, 'canary'));
   commitFiles(root, [A, B, C, PLAIN].map(slug => `${slug}.md`), 'pages, committed before their folders were declared db_only');
   const bare = join(dirname(root), 'origin.git');
@@ -236,7 +236,7 @@ describe('GST-2519: a removal staged by hand (git rm --cached)', () => {
     git(root, 'rm', '-q', '--cached', 'arch/a.md');
     const refused = refusalOf(() => commitAndPush({ repo: root, cwd: root, paths: ['arch/a.md'], message: 'm' })) as { code?: string; suggestion?: string; docs?: string };
     expect(refused.code).toBe('commit_paths_skipped');
-    expect(refused.suggestion).toContain('gbrain git commit-push --untrack -m <msg> -- arch/a.md');
+    expect(refused.suggestion).toContain('tenxbrain git commit-push --untrack -m <msg> -- arch/a.md');
     expect(refused.docs).toBe('docs/guides/shared-checkout-git.md#untrack');
     expect(commitAndPush({ repo: root, cwd: root, paths: ['arch/a.md'], message: 'untrack arch', untrack: true }).outcome).toBe('pushed');
     expect(changed(bare!, 'main')).toEqual(['D', 'arch/a.md']);
@@ -246,8 +246,8 @@ describe('GST-2519: a removal staged by hand (git rm --cached)', () => {
 });
 
 describe('GST-2519: --untrack in a managed canonical worktree, with a page root below the checkout root', () => {
-  test('the storage.db_only admission reads gbrain.yml and the slugs relative to the managed root', () => {
-    const { root } = checkout({ 'brain/gbrain.yml': `storage:\n  db_only:\n    - ${D}\n`, [`brain/${A}.md`]: 'a\n', [`${A}.md`]: 'outside the managed root\n' });
+  test('the storage.db_only admission reads tenxbrain.yml and the slugs relative to the managed root', () => {
+    const { root } = checkout({ 'brain/tenxbrain.yml': `storage:\n  db_only:\n    - ${D}\n`, [`brain/${A}.md`]: 'a\n', [`${A}.md`]: 'outside the managed root\n' });
     put(root, 'brain/.gitignore', `${D}\n`);
     put(root, '.gitignore', `${D}\n`);
     const managed = { root: join(root, 'brain'), evidence: 'test' };
@@ -296,7 +296,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2519: --untrack
     const before = await rows(engine);
     const head = git(root, 'rev-parse', 'HEAD');
     const index = staged(root);
-    writeFileSync(join(root, 'gbrain.yml'), `storage:\n  db_only:\n    - ${D}\n    - ${D2}\n    - notes/\n`);
+    writeFileSync(join(root, 'tenxbrain.yml'), `storage:\n  db_only:\n    - ${D}\n    - ${D2}\n    - notes/\n`);
     writeFileSync(join(root, '.gitignore'), `${D}\nnotes/\n`);
     const cases: Array<[string[], string, string[]]> = [
       [[`${PLAIN}.md`], 'untrack_not_db_only', [`${PLAIN}.md`]],
@@ -324,21 +324,21 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2519: --untrack
 
   test('a folder whose page slugs fall outside the declared spelling, or that only HEAD still declares, refuses; no page is deleted', () => managedBrain(async ({ engine, root }) => {
     const spaced = 'sources/Spaced Example/', slug = 'sources/spaced-example/one-example';
-    writeFileSync(join(root, 'gbrain.yml'), `storage:\n  db_only:\n    - ${D}\n    - ${D2}\n    - ${spaced}\n`);
+    writeFileSync(join(root, 'tenxbrain.yml'), `storage:\n  db_only:\n    - ${D}\n    - ${D2}\n    - ${spaced}\n`);
     writeFileSync(join(root, '.gitignore'), `${D}\n${spaced}\n`);
     put(root, `${spaced}one example.md`, page(slug, 'canary'));
-    commitFiles(root, ['gbrain.yml', '.gitignore', `${spaced}one example.md`], 'a db_only folder spelled with a space');
+    commitFiles(root, ['tenxbrain.yml', '.gitignore', `${spaced}one example.md`], 'a db_only folder spelled with a space');
     await syncAll(engine);
     await strictSource(engine);
     const before = await rows(engine);
     expect(before[slug]).toMatchObject({ deleted: false });
     const spacedAnswer = await answer(engine, root, [spaced.slice(0, -1)]);
     expect(refusalOf(() => commitAndPush({ repo: root, cwd: root, paths: [spaced.slice(0, -1)], message: 'untrack', untrack: true, untrackPages: spacedAnswer })).code).toBe('untrack_not_db_only');
-    writeFileSync(join(root, 'gbrain.yml'), `storage:\n  db_only:\n    - ${D2}\n`);
+    writeFileSync(join(root, 'tenxbrain.yml'), `storage:\n  db_only:\n    - ${D2}\n`);
     const archiveAnswer = await answer(engine, root, [D.slice(0, -1)]);
     expect(refusalOf(() => commitAndPush({ repo: root, cwd: root, paths: [D.slice(0, -1)], message: 'untrack', untrack: true, untrackPages: archiveAnswer })).code).toBe('untrack_not_db_only');
     expect(git(root, 'ls-files', '--', D).split('\n')).toEqual([`${A}.md`, `${B}.md`]);
-    git(root, 'checkout', '--', 'gbrain.yml');
+    git(root, 'checkout', '--', 'tenxbrain.yml');
     await syncAll(engine);
     expect(await rows(engine)).toEqual(before);
   }, { databaseUrl, setup: declared }), 180_000);

@@ -10,7 +10,7 @@
  *   at_risk        (read)  — what needs you this week, at home and on your teams: household_due's scan, assessment and
  *                            ranking over home and team records, each item naming its audience and team.
  *
- * GBrain never acts: no op here buys, pays, books, calls or sends. Every write goes through put_page's admission.
+ * TenxBrain never acts: no op here buys, pays, books, calls or sends. Every write goes through put_page's admission.
  */
 import { opError, OperationError, type Operation, type OperationContext } from './contract.ts';
 import type { Action, Notice } from '../agent-output.ts';
@@ -53,7 +53,7 @@ const KIND_EVENTS: Record<HouseholdKind, readonly HouseholdEvent[]> = {
 };
 
 function dueFix(why: string, args: Record<string, unknown> = {}): Action {
-  return readFix(why, { argv: ['gbrain', 'household', 'due', '--json'], mcp: { tool: 'household_due', arguments: args } });
+  return readFix(why, { argv: ['tenxbrain', 'household', 'due', '--json'], mcp: { tool: 'household_due', arguments: args } });
 }
 
 /** The brain's calendar day for `asOf` (or now), and the zone it was computed in. An unset or unknown zone is UTC with a notice. */
@@ -76,7 +76,7 @@ function timezoneNotice(configured: string | null): Notice {
     code: 'timezone_unset', kind: 'info',
     why: configured ? 'brain.timezone names a zone this runtime does not know, so household dates were computed in UTC.'
       : 'brain.timezone is not set, so household dates were computed in UTC; a bill due today may read as due tomorrow.',
-    fix: { argv: ['gbrain', 'config', 'set', 'brain.timezone', '<tz>'], inputs: [{ name: 'tz', how: 'The household\'s IANA zone, e.g. America/Los_Angeles' }],
+    fix: { argv: ['tenxbrain', 'config', 'set', 'brain.timezone', '<tz>'], inputs: [{ name: 'tz', how: 'The household\'s IANA zone, e.g. America/Los_Angeles' }],
       consent: [], actor: 'user', requires_exclusive: false, why: 'Sets the zone household dates are computed in.' },
   };
 }
@@ -86,7 +86,7 @@ function assertRemoteScope(ctx: OperationContext, requested: string | undefined,
   if (ctx.remote === false) return;
   const allowed = ctx.auth?.allowedSources;
   const granted = allowed && allowed.length > 0 ? [...allowed] : ctx.sourceId ? [ctx.sourceId] : [];
-  const sourcesFix = readFix('Lists the sources this connection can read.', { argv: ['gbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } });
+  const sourcesFix = readFix('Lists the sources this connection can read.', { argv: ['tenxbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } });
   if (requested !== undefined && requested !== '__all__' && !granted.includes(requested)) {
     throw opError('permission_denied', `household_due: source '${requested}' is outside your granted sources`,
       `Pass source_id as one of your granted sources (${granted.join(', ') || 'none'}), or omit it.`, { fix: sourcesFix });
@@ -238,7 +238,7 @@ async function scanAndAssess(ctx: OperationContext, tool: string, p: Record<stri
   }
   if (stale.length) ctx.emitNotice?.({ code: 'household_placement_stale', kind: 'degraded',
     why: `${stale.length} household record(s) were left out: their stored readers are wider than the placement table now allows (a subject was reclassified, or they were written before the brain served several people). Ask the brain's owner to run the fix.`,
-    fix: { argv: ['gbrain', 'household', 'replace'], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'Recomputes every household record\'s readers from the placement table.' } });
+    fix: { argv: ['tenxbrain', 'household', 'replace'], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'Recomputes every household record\'s readers from the placement table.' } });
   const counts: Record<HouseholdState | 'invalid', number> = { overdue: 0, at_risk: 0, upcoming: 0, ok: 0, unknown: 0, invalid: invalid.length };
   for (const a of assessed) counts[a.state]++;
   return { partial: false, day, timezone, limit, invalid, counts, records: new Map(records.map(r => [`${r.source_id}:${r.slug}`, r])),
@@ -248,12 +248,12 @@ async function scanAndAssess(ctx: OperationContext, tool: string, p: Record<stri
 const AUDIENCES = ['home', 'team', 'all'] as const;
 
 function atRiskFix(why: string, args: Record<string, unknown>): Action {
-  return readFix(why, { argv: ['gbrain', 'at-risk', '--json'], mcp: { tool: 'at_risk', arguments: args } });
+  return readFix(why, { argv: ['tenxbrain', 'at-risk', '--json'], mcp: { tool: 'at_risk', arguments: args } });
 }
 
 function renderAtRisk(items: Array<HouseholdAssessment & { team: string | null }>, counts: Record<string, number>, asOf: string, empty: boolean): string {
   if (empty) return [`No home or team records yet, so nothing needs you as of ${asOf}. Add one, for example:`,
-    '  gbrain household add renewal --title "Design tool seats" --cancel-by 2026-12-10 --recurs yearly --amount 240 USD',
+    '  tenxbrain household add renewal --title "Design tool seats" --cancel-by 2026-12-10 --recurs yearly --amount 240 USD',
     'Docs: docs/guides/household.md (a practice brain: scripts/synthetic-household.ts).'].join('\n');
   if (!(counts.overdue || counts.at_risk || counts.upcoming)) return `Nothing at home or on your teams is overdue, at risk or coming up as of ${asOf}.`;
   const lines = [`What needs you as of ${asOf}: ${counts.overdue} overdue, ${counts.at_risk} at risk, ${counts.upcoming} coming up.`];
@@ -525,7 +525,7 @@ const household_add: Operation = {
     if (existing && !existing.page.deleted_at && !replay) {
       throw opError('household_exists', `A page already exists at ${slug}, so nothing was written.`,
         'Record an event on the existing record with household_mark, or pass slug to name this one differently.',
-        { fix: readFix('Shows the existing household records.', { argv: ['gbrain', 'household', 'list', '--json'], mcp: { tool: 'household_due', arguments: { include: 'all' } } }) });
+        { fix: readFix('Shows the existing household records.', { argv: ['tenxbrain', 'household', 'list', '--json'], mcp: { tool: 'household_due', arguments: { include: 'all' } } }) });
     }
     const body = capText(p.note, 2_000) ?? `# ${title}`;
     const recordParams: Record<string, unknown> = { slug, source_id: sourceId, content: serializeRecord(fm, title, body, '', tags),
@@ -545,7 +545,7 @@ const household_add: Operation = {
         if (remote) for (const row of await ctx.engine.listPages({ type: HOUSEHOLD_TYPE as never, sourceId, sort: 'slug', limit: 100_000, omitBodies: true }) as unknown as HouseholdPage[]) {
           if (!aboutOf(row.frontmatter?.about).includes(subject) || !await remoteTargetHidden(ctx.engine, ctx.remote, sourceId, row.slug)) continue;
           throw opError('household_reclassify', `A household record about ${subject} is not readable by this connection, so it cannot be narrowed here, and nothing was written.`,
-            `Run gbrain household replace --about ${subject} --role child on the brain host.`);
+            `Run tenxbrain household replace --about ${subject} --role child on the brain host.`);
         }
         continue;
       }
@@ -663,10 +663,10 @@ const household_replace: Operation = {
   },
   scope: 'write',
   localOnly: true,
-  cliOnly: { argv: ['gbrain', 'household', 'replace'] },
+  cliOnly: { argv: ['tenxbrain', 'household', 'replace'] },
   handler: async (ctx, p) => {
-    if (ctx.remote !== false) throw opError('permission_denied', 'household_replace runs only on the brain host.', 'Ask the brain\'s owner to run gbrain household replace.');
-    rejectDryRun(ctx, p, 'household_replace', 'Run gbrain household list to inspect the current records.');
+    if (ctx.remote !== false) throw opError('permission_denied', 'household_replace runs only on the brain host.', 'Ask the brain\'s owner to run tenxbrain household replace.');
+    rejectDryRun(ctx, p, 'household_replace', 'Run tenxbrain household list to inspect the current records.');
     const sourceId = pageMutationSource(ctx, p, 'household_replace');
     const about = parseAboutSubjects(ctx, 'household_replace', p.about, { allowEmptyArray: false });
     const role = p.role as string | undefined;

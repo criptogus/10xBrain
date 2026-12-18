@@ -24,7 +24,7 @@
  * A test/postgres-unit-arms.txt row that is malformed, duplicated, unsorted,
  * names a missing file or a file with no gated arm fails too.
  *
- * test/fixtures/ is never scanned. Seam: GBRAIN_GUARD_ROOT (fixture tree root);
+ * test/fixtures/ is never scanned. Seam: TENX_GUARD_ROOT (fixture tree root);
  * in a fixture tree `*.test.fixture.ts` files count as their `*.test.ts` names,
  * so committed self-test fixtures stay out of bun's test discovery.
  */
@@ -34,8 +34,8 @@ import { load } from 'js-yaml';
 import ts from 'typescript';
 import { ARMS_LIST, readArmsList } from './postgres-unit-arms.ts';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
-const TEST_FILE = process.env.GBRAIN_GUARD_ROOT ? /\.test(\.fixture)?\.ts$/ : /\.test\.ts$/;
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
+const TEST_FILE = process.env.TENX_GUARD_ROOT ? /\.test(\.fixture)?\.ts$/ : /\.test\.ts$/;
 const DOCS = 'docs/TESTING.md#coverage-responsibilities-before-consolidation';
 const LIST_DOCS = 'docs/TESTING.md#postgres-arm-lanes';
 

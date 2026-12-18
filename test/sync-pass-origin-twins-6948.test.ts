@@ -41,7 +41,7 @@ async function twin(engine: BrainEngine, slug: string, same: boolean): Promise<v
   const [a] = await engine.executeRaw<{ compiled_truth: string; timeline: string | null; trust_tier: string }>(
     "SELECT compiled_truth, timeline, trust_tier::text AS trust_tier FROM pages WHERE source_id='default' AND slug='notes/a'");
   await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], async () => {
-    await tx.executeRaw("SELECT set_config('gbrain.write_trust_tier', $1, true)", [a!.trust_tier]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.write_trust_tier', $1, true)", [a!.trust_tier]);
     await tx.putPage(slug, { type: 'concept', title: 'Example', compiled_truth: same ? a!.compiled_truth : 'A different body.', timeline: a!.timeline ?? '', frontmatter: {},
       content_hash: crypto.randomUUID() }, { sourceId: 'default' });
     await tx.executeRaw("UPDATE pages SET source_path='notes/a.md' WHERE source_id='default' AND slug=$1", [slug]);

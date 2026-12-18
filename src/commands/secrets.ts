@@ -1,13 +1,13 @@
 /**
- * `gbrain secrets` (GST-2988): the secret store from the trusted local CLI.
+ * `tenxbrain secrets` (GST-2988): the secret store from the trusted local CLI.
  *
- *   gbrain secrets list [--source <id>] [--slug <slug>] [--json]     entries and where they occur, never a value
- *   gbrain secrets reveal <id> [--json]                              the original behind <REDACTED:rule:id> (audited)
- *   gbrain secrets restore <id> [--apply --expect <hash>] [--json]   put a false positive back; preview first
- *   gbrain secrets key status [--json]                               which keys this host can read
- *   gbrain secrets key export [<key_id>] --out <file> --passphrase-stdin
- *   gbrain secrets key import <file> --passphrase-stdin
- *   gbrain secrets backup [--restore <object>] [--json]             encrypted export to the configured storage backend
+ *   tenxbrain secrets list [--source <id>] [--slug <slug>] [--json]     entries and where they occur, never a value
+ *   tenxbrain secrets reveal <id> [--json]                              the original behind <REDACTED:rule:id> (audited)
+ *   tenxbrain secrets restore <id> [--apply --expect <hash>] [--json]   put a false positive back; preview first
+ *   tenxbrain secrets key status [--json]                               which keys this host can read
+ *   tenxbrain secrets key export [<key_id>] --out <file> --passphrase-stdin
+ *   tenxbrain secrets key import <file> --passphrase-stdin
+ *   tenxbrain secrets backup [--restore <object>] [--json]             encrypted export to the configured storage backend
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { BrainEngine } from '../core/engine.ts';
@@ -17,7 +17,7 @@ import { exportKeyEscrow, importKeyEscrow, keyringStatus, markEscrowExported, ty
 import { countsByRule, keysInUse, listEntries, reveal } from '../core/secret-store/store.ts';
 import { applyRestore, previewRestore } from '../core/secret-store/restore.ts';
 
-const HELP = `Usage: gbrain secrets <command>
+const HELP = `Usage: tenxbrain secrets <command>
 
 The secret store keeps the originals that redaction replaced with <REDACTED:rule:ss_...> markers,
 encrypted with a key kept on this machine (never in the database or a backup).
@@ -42,7 +42,7 @@ function flag(args: string[], name: string): string | undefined {
 }
 
 async function passphrase(args: string[]): Promise<string> {
-  if (!args.includes('--passphrase-stdin')) throw opError('invalid_params', 'Pass the escrow passphrase on stdin with --passphrase-stdin.', 'Example: printf %s "$PASS" | gbrain secrets key export --out key.json --passphrase-stdin');
+  if (!args.includes('--passphrase-stdin')) throw opError('invalid_params', 'Pass the escrow passphrase on stdin with --passphrase-stdin.', 'Example: printf %s "$PASS" | tenxbrain secrets key export --out key.json --passphrase-stdin');
   const read = await readStdinBounded({ maxBytes: 4096 });
   if (read.kind !== 'data') throw opError('invalid_params', 'No passphrase arrived on stdin.', 'Pipe the passphrase into the command.');
   return read.text.replace(/\r?\n$/, '');
@@ -57,7 +57,7 @@ export async function runSecrets(engine: BrainEngine, args: string[]): Promise<v
   if (sub === 'list') {
     const entries = await listEntries(engine, { sourceId: flag(rest, '--source'), slug: flag(rest, '--slug') });
     const spooled = (await import('../core/secret-store/spool.ts')).undrainedCount();
-    const spoolLine = spooled ? [`${spooled} original(s) a publish redacted wait in this machine's spool for the store; maintenance or the next push moves them (gbrain secrets reveal reads them meanwhile).`] : [];
+    const spoolLine = spooled ? [`${spooled} original(s) a publish redacted wait in this machine's spool for the store; maintenance or the next push moves them (tenxbrain secrets reveal reads them meanwhile).`] : [];
     const by_rule = await countsByRule(engine, flag(rest, '--source'));
     const publish_redactions = await (await import('../core/git/redact-finish.ts')).publishRedactionCounts(engine, flag(rest, '--source'));
     const ruleLines = [
@@ -71,14 +71,14 @@ export async function runSecrets(engine: BrainEngine, args: string[]): Promise<v
   }
   if (sub === 'reveal') {
     const id = rest.find(a => !a.startsWith('--'));
-    if (!id) throw opError('invalid_params', 'gbrain secrets reveal needs an entry id.', 'gbrain secrets list shows the ids.');
+    if (!id) throw opError('invalid_params', 'tenxbrain secrets reveal needs an entry id.', 'tenxbrain secrets list shows the ids.');
     const out = await reveal(engine, id, 'local-cli');
     print(json, out, out.value);
     return;
   }
   if (sub === 'restore') {
     const id = rest.find(a => !a.startsWith('--') && a !== flag(rest, '--expect'));
-    if (!id) throw opError('invalid_params', 'gbrain secrets restore needs an entry id.', 'gbrain secrets list shows the ids.');
+    if (!id) throw opError('invalid_params', 'tenxbrain secrets restore needs an entry id.', 'tenxbrain secrets list shows the ids.');
     if (!rest.includes('--apply')) {
       const preview = await previewRestore(engine, id);
       print(json, preview, [`Restore ${preview.id} (${preview.rule}) in ${preview.pages.length} page(s):`,
@@ -87,7 +87,7 @@ export async function runSecrets(engine: BrainEngine, args: string[]): Promise<v
       return;
     }
     const expect = flag(rest, '--expect');
-    if (!expect) throw opError('invalid_params', 'gbrain secrets restore --apply restores only the set a preview printed.', `Preview first: gbrain secrets restore ${id}`);
+    if (!expect) throw opError('invalid_params', 'tenxbrain secrets restore --apply restores only the set a preview printed.', `Preview first: tenxbrain secrets restore ${id}`);
     const out = await applyRestore(engine, id, expect, 'local-cli');
     print(json, out, `Restored ${out.id} in ${out.restored.length} page(s); later redactions leave this value alone.`);
     return;
@@ -109,7 +109,7 @@ export async function runSecrets(engine: BrainEngine, args: string[]): Promise<v
     }
     if (action === 'export') {
       const out = flag(more, '--out');
-      if (!out) throw opError('invalid_params', 'gbrain secrets key export needs --out <file>.', 'Name a file outside the brain repository.');
+      if (!out) throw opError('invalid_params', 'tenxbrain secrets key export needs --out <file>.', 'Name a file outside the brain repository.');
       const id = more.find(a => !a.startsWith('--') && a !== out) ?? keyringStatus().current;
       if (!id) throw opError('secret_store_key_missing', 'This host has no secret store key yet, so there is nothing to export.', 'A key is made on the first redaction.');
       writeFileSync(out, JSON.stringify(exportKeyEscrow(id, await passphrase(more)), null, 2) + '\n', { mode: 0o600 });
@@ -119,7 +119,7 @@ export async function runSecrets(engine: BrainEngine, args: string[]): Promise<v
     }
     if (action === 'import') {
       const file = more.find(a => !a.startsWith('--'));
-      if (!file) throw opError('invalid_params', 'gbrain secrets key import needs the file key export wrote.', 'gbrain secrets key import <file> --passphrase-stdin');
+      if (!file) throw opError('invalid_params', 'tenxbrain secrets key import needs the file key export wrote.', 'tenxbrain secrets key import <file> --passphrase-stdin');
       const id = importKeyEscrow(JSON.parse(readFileSync(file, 'utf8')) as KeyEscrow, await passphrase(more));
       print(json, { imported: id }, `Imported key ${id}.`);
       return;
@@ -144,5 +144,5 @@ export async function runSecrets(engine: BrainEngine, args: string[]): Promise<v
     print(json, out, `Uploaded ${out.object}: ${out.entries} entr${out.entries === 1 ? 'y' : 'ies'}, ${out.occurrences} occurrence(s), sealed with key ${out.key_id}. It restores only where that key is.`);
     return;
   }
-  throw opError('invalid_params', `Unknown gbrain secrets command: ${args.join(' ')}`, 'Use gbrain secrets list, gbrain secrets reveal ss_ID, gbrain secrets restore, gbrain secrets key status|export|import, or gbrain secrets backup.');
+  throw opError('invalid_params', `Unknown tenxbrain secrets command: ${args.join(' ')}`, 'Use tenxbrain secrets list, tenxbrain secrets reveal ss_ID, tenxbrain secrets restore, tenxbrain secrets key status|export|import, or tenxbrain secrets backup.');
 }

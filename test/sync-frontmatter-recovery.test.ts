@@ -1,6 +1,6 @@
 /**
  * #5988 Lane A: managed sync publication uses the shared content screen.
- * A file whose frontmatter gbrain can read by quoting (the issue's exact
+ * A file whose frontmatter tenxbrain can read by quoting (the issue's exact
  * `author:` line) syncs instead of blocking; a file it would have to guess at
  * is refused with the typed, location-only `Invalid YAML frontmatter:`
  * message, which sync output and `get_write_request` show as is, and which
@@ -30,10 +30,10 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-fm-recovery-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fm-recovery-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 const author = 'PYMNTS (citing Reuters / Bloomberg) (original: https://x.com/a/status/1)';
 

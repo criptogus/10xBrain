@@ -188,7 +188,7 @@ run('GST-6937 Track B (Postgres 16 E2E + EXPLAIN plan proof)', () => {
     try {
       // Cache isolation on real PG16 across OFF -> ON -> OFF (both config and env)
       const qCache = 'pgflume7731';
-      await withEnv({ GBRAIN_SEARCH_SUPERSESSION_PROMOTE: undefined }, async () => {
+      await withEnv({ TENX_SEARCH_SUPERSESSION_PROMOTE: undefined }, async () => {
         await engine.setConfig('search.supersession_promote', 'false');
         const pgOff1 = await hybridSearchCached(engine, qCache, { limit: 10, useCache: true, _embeddingOptedOut: true });
         expect(pgOff1.some((r) => r.slug === 'notes/pg-v3')).toBe(false);
@@ -198,13 +198,13 @@ run('GST-6937 Track B (Postgres 16 E2E + EXPLAIN plan proof)', () => {
         expect(pgOnCfg[0]?.slug).toBe('notes/pg-v3');
       });
 
-      await withEnv({ GBRAIN_SEARCH_SUPERSESSION_PROMOTE: '0' }, async () => {
+      await withEnv({ TENX_SEARCH_SUPERSESSION_PROMOTE: '0' }, async () => {
         const pgOffEnv = await hybridSearchCached(engine, qCache, { limit: 10, useCache: true, _embeddingOptedOut: true });
         expect(pgOffEnv.some((r) => r.slug === 'notes/pg-v3')).toBe(false);
       });
 
       await engine.setConfig('search.supersession_promote', 'false');
-      await withEnv({ GBRAIN_SEARCH_SUPERSESSION_PROMOTE: '1' }, async () => {
+      await withEnv({ TENX_SEARCH_SUPERSESSION_PROMOTE: '1' }, async () => {
         const pgOnEnv = await hybridSearchCached(engine, qCache, { limit: 10, useCache: true, _embeddingOptedOut: true });
         expect(pgOnEnv[0]?.slug).toBe('notes/pg-v3');
       });

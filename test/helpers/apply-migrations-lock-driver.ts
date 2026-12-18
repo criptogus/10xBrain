@@ -9,10 +9,10 @@ const REPO = resolve(import.meta.dir, '..', '..');
 export type LockTestEngine = { engine: 'pglite' } | { engine: 'postgres'; database_url: string };
 
 export function makeHome(engine: LockTestEngine): string {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-am-lock-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-am-lock-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   const config = engine.engine === 'pglite' ? { engine: 'pglite', database_path: join(home, 'brain.pglite') } : engine;
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
   return home;
 }
 
@@ -21,8 +21,8 @@ export function makeHome(engine: LockTestEngine): string {
 /** `rotateOwnToken` instead rewrites only the lease's acquisition token, so the row still names this runner (#6028). */
 export function writeDriver(home: string, opts: { holdMs: number; openDatastore: boolean; fail?: boolean; stealLease?: boolean; rotateOwnToken?: boolean }): string {
   const leaseUpdate = opts.rotateOwnToken
-    ? "UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id='gbrain-apply-migrations'"
-    : "UPDATE gbrain_cycle_locks SET holder_pid=4242, holder_host='host-b', acquisition_token=gen_random_uuid() WHERE id='gbrain-apply-migrations'";
+    ? "UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id='tenxbrain-apply-migrations'"
+    : "UPDATE tenxbrain_cycle_locks SET holder_pid=4242, holder_host='host-b', acquisition_token=gen_random_uuid() WHERE id='tenxbrain-apply-migrations'";
   const driver = join(home, `driver-${Math.random().toString(36).slice(2)}.ts`);
   writeFileSync(driver, `import { mock } from 'bun:test';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -36,7 +36,7 @@ mock.module(${JSON.stringify(join(REPO, 'src/commands/migrations/index.ts'))}, (
       appendFileSync(log, 'start ' + process.pid + '\\n');
       if (${opts.openDatastore}) {
         const { createEngine } = await import(${JSON.stringify(join(REPO, 'src/core/engine-factory.ts'))});
-        const cfg = JSON.parse(readFileSync(${JSON.stringify(join(home, '.gbrain', 'config.json'))}, 'utf8'));
+        const cfg = JSON.parse(readFileSync(${JSON.stringify(join(home, '.tenxbrain', 'config.json'))}, 'utf8'));
         const engine = await createEngine(cfg);
         await engine.connect(cfg);
         await engine.disconnect();
@@ -50,7 +50,7 @@ mock.module(${JSON.stringify(join(REPO, 'src/commands/migrations/index.ts'))}, (
     version: '0.0.1',
     featurePitch: { headline: 'hands the lease to another holder' },
     orchestrator: async () => {
-        const cfg = JSON.parse(readFileSync(${JSON.stringify(join(home, '.gbrain', 'config.json'))}, 'utf8'));
+        const cfg = JSON.parse(readFileSync(${JSON.stringify(join(home, '.tenxbrain', 'config.json'))}, 'utf8'));
         const { createEngine } = await import(${JSON.stringify(join(REPO, 'src/core/engine-factory.ts'))});
         const engine = await createEngine(cfg);
         await engine.connect(cfg);
@@ -70,7 +70,7 @@ process.exit(0);
 export function spawnDriver(home: string, driver: string) {
   return Bun.spawn([process.execPath, '--no-env-file', driver], {
     cwd: home,
-    env: { HOME: home, GBRAIN_HOME: home, PATH: process.env.PATH ?? '/usr/bin:/bin', GBRAIN_SKIP_REFERENCE_SWEEP: '1' },
+    env: { HOME: home, TENX_HOME: home, PATH: process.env.PATH ?? '/usr/bin:/bin', TENX_SKIP_REFERENCE_SWEEP: '1' },
     stdout: 'pipe',
     stderr: 'pipe',
   });

@@ -12,9 +12,9 @@ import {
 } from '../scripts/bench/managed-sync-catchup-phases.ts';
 
 const RTT = 60;
-const DECLARE = "SELECT set_config('gbrain.persistence_protocol','2',true),set_config('synchronous_commit','on',true),\n    set_config('lock_timeout',$1,true),set_config('statement_timeout',$2,true),(SELECT singleton FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain";
+const DECLARE = "SELECT set_config('tenxbrain.persistence_protocol','2',true),set_config('synchronous_commit','on',true),\n    set_config('lock_timeout',$1,true),set_config('statement_timeout',$2,true),(SELECT singleton FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain";
 const GUARD = 'SELECT owner_host_id,owner_epoch,state FROM persistence_worktrees WHERE id=$1::uuid FOR SHARE';
-const ATTRIBUTE = "SELECT set_config('gbrain.write_request',$1,true),set_config('gbrain.write_principal_kind',$2,true),set_config('gbrain.write_principal_id',$3,true)";
+const ATTRIBUTE = "SELECT set_config('tenxbrain.write_request',$1,true),set_config('tenxbrain.write_principal_kind',$2,true),set_config('tenxbrain.write_principal_id',$3,true)";
 const INSERT_PAGE = 'INSERT INTO pages (source_id, slug, type, page_kind, title) VALUES ($1,$2,$3,$4,$5)';
 const SAVE_CURSOR = 'INSERT INTO op_checkpoints(op,fingerprint,completed_keys) VALUES($1,$2,$3::text::jsonb) ON CONFLICT(op,fingerprint) DO UPDATE SET completed_keys=EXCLUDED.completed_keys';
 const TURN = 'SELECT state FROM persistence_requests WHERE principal_kind=$1 AND principal_id=$2 AND request_id=$3::uuid';

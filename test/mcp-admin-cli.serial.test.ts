@@ -11,12 +11,12 @@ import { withEnv } from './helpers/with-env.ts';
 
 const owner = 'fixture-owner-credential-'.repeat(2);
 const base = 'https://brain.example.com';
-const clientId = 'gbrain_cl_admin_fixture';
-const secret = 'gbrain_cs_private_fixture';
+const clientId = 'tenxbrain_cl_admin_fixture';
+const secret = 'tenxbrain_cs_private_fixture';
 const session = 'e'.repeat(64);
 const temporaries: string[] = [];
-const newDirectory = () => { const directory = mkdtempSync(join(tmpdir(), 'gbrain-admin-cli-')); temporaries.push(directory); return directory; };
-const login = () => Response.json({ status: 'authenticated' }, { headers: { 'Set-Cookie': `gbrain_admin=${session}; HttpOnly` } });
+const newDirectory = () => { const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-admin-cli-')); temporaries.push(directory); return directory; };
+const login = () => Response.json({ status: 'authenticated' }, { headers: { 'Set-Cookie': `tenxbrain_admin=${session}; HttpOnly` } });
 const setup = (confidential = false) => ({
   kind: 'oauth-client-setup', version: 1, flow: 'authorization-code', mcp_url: `${base}/mcp`, issuer_url: base,
   scopes: ['read'], harness: 'generic', client: { client_id: clientId, client_name: 'fixture-example',
@@ -47,11 +47,11 @@ test('every admin command routes without opening an engine; env owner credential
   for (const command of ['clients', 'client', 'login-link', 'register', 'setup', 'revoke', 'delete', 'invalidate-tokens']) {
     expect(mcpNeedsEngine(['admin', command], undefined)).toBe(false);
   }
-  await withEnv({ GBRAIN_ADMIN_BOOTSTRAP_TOKEN: undefined }, async () => {
+  await withEnv({ TENX_ADMIN_BOOTSTRAP_TOKEN: undefined }, async () => {
     expect(mcpNeedsEngine(['grant', 'fixture'])).toBe(true);
     expect(mcpNeedsEngine(['grant', 'fixture', '--admin-token-file', '/private/token'])).toBe(false);
   });
-  await withEnv({ GBRAIN_ADMIN_BOOTSTRAP_TOKEN: owner }, async () => {
+  await withEnv({ TENX_ADMIN_BOOTSTRAP_TOKEN: owner }, async () => {
     expect(mcpNeedsEngine(['grant', 'fixture'])).toBe(false);
     const requests: string[] = [];
     const fetchMock = spyOn(globalThis, 'fetch').mockImplementation((async url => {
@@ -270,7 +270,7 @@ test('GST-2407: memory-proposals list, show, approve and deny mirror the owner p
   expect(closed.exitCode).toBe(1);
   _resetCliExitVerdictForTests();
   const unknown = await capture(['memory-proposals', 'deny', id, '--reason', 'no'], () => Response.json({ error: 'administration_unavailable', code: 'administration_unavailable', message: 'The change outcome is unknown.', outcome: 'unknown' }, { status: 503 }));
-  expect(unknown.result).toMatchObject({ status: 'error', outcome: 'unknown', next_action: 'gbrain mcp admin memory-proposals show ' + id + ' --url ' + base });
+  expect(unknown.result).toMatchObject({ status: 'error', outcome: 'unknown', next_action: 'tenxbrain mcp admin memory-proposals show ' + id + ' --url ' + base });
   expect(unknown.exitCode).toBe(1);
   _resetCliExitVerdictForTests();
   const preview = await capture(['memory-proposals', 'approve', id, '--dry-run'], () => Response.json({ applied: false, dry_run: true, would: 'failed', error_code: 'actor_unlinked' }));

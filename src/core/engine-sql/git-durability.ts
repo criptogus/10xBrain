@@ -9,7 +9,7 @@
  * - `setHostBindingDurability` records `enabled`, `disabled` or null on one host binding; null when no binding matched.
  *
  * The Rust store answers the same calls from its effect and host-binding records
- * (rust/crates/gbrain-store/src/persistence/git_durability.rs).
+ * (rust/crates/tenxbrain-store/src/persistence/git_durability.rs).
  */
 import type { BrainEngine } from '../engine.ts';
 
@@ -68,7 +68,7 @@ export const GIT_DURABILITY_REQUEUE_SQL = `
     UPDATE persistence_effects SET state='queued',execution_token=NULL,claim_expires_at=NULL,claim_owner=NULL,error_code=NULL,outcome=NULL,
            next_attempt_at=now(),updated_at=now(),data=data||jsonb_build_object('durability_catch_up',COALESCE((data->>'durability_catch_up')::int,0)+1)
      WHERE id=ANY($1::text[]::bigint[]) AND kind='git' AND state='committed' AND outcome->>'reason'=$4 AND worktree_id=$2::uuid AND source_incarnation=$3::uuid
-       AND recovery IS NULL AND execution_token IS NULL AND set_config('gbrain.persistence_protocol','2',true)='2'
+       AND recovery IS NULL AND execution_token IS NULL AND set_config('tenxbrain.persistence_protocol','2',true)='2'
      RETURNING id::text AS id`;
 
 /** `setHostBindingDurability`: $1 worktree id, $2 host id, $3 the setting. */

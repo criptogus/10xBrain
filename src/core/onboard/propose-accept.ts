@@ -1,7 +1,7 @@
 /**
  * propose-accept.ts: answering a proposed job and seeing what came of it (onboard --propose, PR 1a).
  *
- *   - Every `gbrain propose` listing on the owner's terminal, --json included, stores what it printed
+ *   - Every `tenxbrain propose` listing on the owner's terminal, --json included, stores what it printed
  *     (onboarding.first_session's propose_last_list: an id, the window, per entry the signal, the estimate shown and a
  *     short hash of the pages accepting would store), so
  *     `accept <rank> --expect <signal>@<list id>` resolves against the exact list the owner read and keeps the estimate they
@@ -52,22 +52,22 @@ export async function resolveProposeTarget(engine: BrainEngine, raw: string | un
   const fresh = !!list && now.getTime() - Date.parse(list.at) <= PROPOSE_LIST_MAX_AGE_MS;
   if (expectList && (!fresh || list!.list_id !== expectList)) {
     return fresh
-      ? { ok: false, code: 'propose_list_changed', message: `The list you read (${expectList}) was replaced by a newer listing (${list!.list_id}), so its window, rate or estimate may differ. Nothing was recorded.`, suggestion: `Run gbrain propose --days ${list!.days} and choose again.` }
-      : { ok: false, code: 'propose_list_stale', message: `The list you read (${expectList}) is not the stored list from the last 3 days; nothing was recorded.`, suggestion: 'Run gbrain propose, then answer from the list it prints.' };
+      ? { ok: false, code: 'propose_list_changed', message: `The list you read (${expectList}) was replaced by a newer listing (${list!.list_id}), so its window, rate or estimate may differ. Nothing was recorded.`, suggestion: `Run tenxbrain propose --days ${list!.days} and choose again.` }
+      : { ok: false, code: 'propose_list_stale', message: `The list you read (${expectList}) is not the stored list from the last 3 days; nothing was recorded.`, suggestion: 'Run tenxbrain propose, then answer from the list it prints.' };
   }
   if (isProposeSignal(raw)) {
-    if (expect && expect !== raw) return { ok: false, code: 'invalid_params', message: `${raw} and --expect ${expect} name different jobs; nothing was recorded.`, suggestion: `Pass the signal once, for example gbrain propose accept ${raw}.` };
+    if (expect && expect !== raw) return { ok: false, code: 'invalid_params', message: `${raw} and --expect ${expect} name different jobs; nothing was recorded.`, suggestion: `Pass the signal once, for example tenxbrain propose accept ${raw}.` };
     // Only a named list (signal@id) lends its window and estimate; a bare signal takes the job as found now.
     const entry = expectList ? list!.entries.find(e => e.signal === raw) : undefined;
-    if (expectList && !entry) return { ok: false, code: 'propose_list_changed', message: `The list you read (${expectList}) does not include ${raw}, so there is no listed job to accept. Nothing was recorded.`, suggestion: `Run gbrain propose --days ${list!.days} and choose again, or pass the signal alone: gbrain propose accept ${raw}.` };
+    if (expectList && !entry) return { ok: false, code: 'propose_list_changed', message: `The list you read (${expectList}) does not include ${raw}, so there is no listed job to accept. Nothing was recorded.`, suggestion: `Run tenxbrain propose --days ${list!.days} and choose again, or pass the signal alone: tenxbrain propose accept ${raw}.` };
     return { ok: true, signal: raw, rank: null, days: entry ? list!.days : PROPOSE_DEFAULT_DAYS, estimate: entry?.estimate ?? null, items: entry?.items ?? null, count: entry?.count ?? null, list_id: entry ? list!.list_id : null };
   }
-  if (!raw || !/^[1-9][0-9]{0,2}$/.test(raw)) return { ok: false, code: 'invalid_params', message: `Name the job by its rank in the list or by its signal; nothing was recorded.`, suggestion: `For example gbrain propose accept 1 --expect owe_reply, or one of ${signals}.` };
+  if (!raw || !/^[1-9][0-9]{0,2}$/.test(raw)) return { ok: false, code: 'invalid_params', message: `Name the job by its rank in the list or by its signal; nothing was recorded.`, suggestion: `For example tenxbrain propose accept 1 --expect owe_reply, or one of ${signals}.` };
   const rank = Number(raw);
-  if (!fresh) return { ok: false, code: 'propose_list_stale', message: `There is no ranked list from the last 3 days, so rank ${rank} names no job; nothing was recorded.`, suggestion: 'Run gbrain propose, then answer from the list it prints, or pass the signal instead of the rank.' };
+  if (!fresh) return { ok: false, code: 'propose_list_stale', message: `There is no ranked list from the last 3 days, so rank ${rank} names no job; nothing was recorded.`, suggestion: 'Run tenxbrain propose, then answer from the list it prints, or pass the signal instead of the rank.' };
   const entry = list!.entries[rank - 1];
-  if (!entry || !isProposeSignal(entry.signal)) return { ok: false, code: 'invalid_params', message: `The last list has ${list!.entries.length} jobs, so rank ${rank} names none; nothing was recorded.`, suggestion: `Run gbrain propose --days ${list!.days} and choose again.` };
-  if (expect && expect !== entry.signal) return { ok: false, code: 'propose_list_changed', message: `Rank ${rank} in the last printed list is ${entry.signal}, not ${expect}: a newer listing replaced the one you read. Nothing was recorded.`, suggestion: `Run gbrain propose --days ${list!.days} and choose again, or pass the signal: gbrain propose accept ${expect}.` };
+  if (!entry || !isProposeSignal(entry.signal)) return { ok: false, code: 'invalid_params', message: `The last list has ${list!.entries.length} jobs, so rank ${rank} names none; nothing was recorded.`, suggestion: `Run tenxbrain propose --days ${list!.days} and choose again.` };
+  if (expect && expect !== entry.signal) return { ok: false, code: 'propose_list_changed', message: `Rank ${rank} in the last printed list is ${entry.signal}, not ${expect}: a newer listing replaced the one you read. Nothing was recorded.`, suggestion: `Run tenxbrain propose --days ${list!.days} and choose again, or pass the signal: tenxbrain propose accept ${expect}.` };
   return { ok: true, signal: entry.signal, rank, days: list!.days, estimate: entry.estimate, items: entry.items ?? null, count: entry.count ?? null, list_id: list!.list_id };
 }
 
@@ -168,7 +168,7 @@ export type Measured =
 /** partial: the ledger scan hit its bound, so actions is a floor. */
 export type Logged = { status: 'logged'; actions: number; partial: boolean } | { status: 'unavailable'; why: string };
 export interface StatusRow { signal: ProposeSignal; accepted_at: string; estimate: Estimate | null; items: number; measured: Measured; logged: Logged }
-export interface ProposeStatus { schema: 'gbrain.propose_status'; schema_version: 1; as_of: string; jobs: StatusRow[] }
+export interface ProposeStatus { schema: 'tenxbrain.propose_status'; schema_version: 1; as_of: string; jobs: StatusRow[] }
 
 const MEASURE_WHAT: Partial<Record<ProposeSignal, string>> = {
   owe_reply: 'threads whose reply loop closed as done since you accepted',
@@ -182,7 +182,7 @@ const ISO_START = /^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}([.][
 async function measure(engine: BrainEngine, signal: ProposeSignal, st: ProposalState): Promise<Measured> {
   const items = st.items ?? [];
   const what = MEASURE_WHAT[signal];
-  if (!what) return { status: 'not_measured', why: 'gbrain does not measure this job yet; the logged line shows what agents recorded' };
+  if (!what) return { status: 'not_measured', why: 'tenxbrain does not measure this job yet; the logged line shows what agents recorded' };
   if (!items.length) return { status: 'not_measured', why: 'no items were stored when this job was accepted' };
   try {
     const types = LOOP_TYPES[signal];
@@ -213,7 +213,7 @@ async function measure(engine: BrainEngine, signal: ProposeSignal, st: ProposalS
     return { status: 'measured', done: done.length, of: items.length, what };
   } catch (e) {
     rethrowCapabilityRefusal(e);
-    return { status: 'unavailable', why: `the read failed (${e instanceof Error ? e.name : 'error'}); run gbrain doctor --json` };
+    return { status: 'unavailable', why: `the read failed (${e instanceof Error ? e.name : 'error'}); run tenxbrain doctor --json` };
   }
 }
 
@@ -225,7 +225,7 @@ async function logged(engine: BrainEngine, signal: ProposeSignal, since: string,
     return { status: 'logged', actions: rows.length, partial: scan.partial };
   } catch (e) {
     rethrowCapabilityRefusal(e);
-    return { status: 'unavailable', why: `the ledger read failed (${e instanceof Error ? e.name : 'error'}); run gbrain doctor --json` };
+    return { status: 'unavailable', why: `the ledger read failed (${e instanceof Error ? e.name : 'error'}); run tenxbrain doctor --json` };
   }
 }
 
@@ -238,5 +238,5 @@ export async function proposeStatus(engine: BrainEngine, now = new Date()): Prom
     if (st?.decision !== 'accepted') continue;
     jobs.push({ signal, accepted_at: st.at, estimate: st.estimate ?? null, items: st.items?.length ?? 0, measured: await measure(engine, signal, st), logged: await logged(engine, signal, st.at, now) });
   }
-  return { schema: 'gbrain.propose_status', schema_version: 1, as_of: now.toISOString(), jobs };
+  return { schema: 'tenxbrain.propose_status', schema_version: 1, as_of: now.toISOString(), jobs };
 }

@@ -8,7 +8,7 @@
  * are provisional: the later tiers still run, and a stricter rule there wins.
  *
  * A day, week or month limit is a budget: the amount plus what the window has already used
- * (done actions and live holds the caller can read) must fit under it. A budget gbrain could not
+ * (done actions and live holds the caller can read) must fit under it. A budget tenxbrain could not
  * read answers a provisional ask.
  */
 import type { AgentVerb, RecipientClass } from '../agent-verbs.ts';
@@ -39,7 +39,7 @@ function strictest(matches: Match[]): PolicyVerdict | null {
 function limitOutcome(rule: PolicyRule, q: PolicyQuery, usage?: UsageByRule): Omit<Match, 'rule'> | null {
   if (!rule.limit) return { decision: rule.decision, reason: 'rule matches' };
   if (!q.amount) return null;
-  if (q.amount.currency !== rule.limit.currency) return { decision: 'ask', provisional: true, reason: `the rule's limit is in ${rule.limit.currency} and the amount is in ${q.amount.currency}; gbrain does not convert currencies` };
+  if (q.amount.currency !== rule.limit.currency) return { decision: 'ask', provisional: true, reason: `the rule's limit is in ${rule.limit.currency} and the amount is in ${q.amount.currency}; tenxbrain does not convert currencies` };
   if (rule.window && rule.window !== 'per_action') {
     const used = usage?.get(rule.id);
     if (!used) return { decision: 'ask', provisional: true, reason: `the ${rule.window} budget could not be read from the action ledger, so the agent asks` };

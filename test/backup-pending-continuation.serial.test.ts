@@ -14,8 +14,8 @@ import { makeGitFixture } from './helpers/git-fixture.ts';
 let tmp: string; let oldHome: string | undefined;
 const now = new Date('2026-09-22T12:00:00Z');
 const verified = { localGitProbes: true, verifyRemoteRefs: true, now };
-beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'w17-backup-')); oldHome = process.env.GBRAIN_HOME; process.env.GBRAIN_HOME = tmp; __setBackupStatusPathForTests(join(tmp, 'status.json')); });
-afterEach(() => { if (oldHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = oldHome; __setBackupStatusPathForTests(null); rmSync(tmp, { recursive: true, force: true }); });
+beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), 'w17-backup-')); oldHome = process.env.TENX_HOME; process.env.TENX_HOME = tmp; __setBackupStatusPathForTests(join(tmp, 'status.json')); });
+afterEach(() => { if (oldHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = oldHome; __setBackupStatusPathForTests(null); rmSync(tmp, { recursive: true, force: true }); });
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 async function repository(name: string) {
   const root = join(tmp, name); const remote = join(tmp, `${name}.git`);

@@ -255,7 +255,7 @@ test('#9968: a first GitHub import whose listing returns after the deadline stop
   }
 }), 120_000);
 
-test('#9968: a real retained publication keeps the stop, and the sync refuses within its deadline naming the receipt to read', async () => withEnv({ ...env, GBRAIN_WRITE_WAIT_MS: '30000' }, async () => {
+test('#9968: a real retained publication keeps the stop, and the sync refuses within its deadline naming the receipt to read', async () => withEnv({ ...env, TENX_WRITE_WAIT_MS: '30000' }, async () => {
   for (const engine of engines) {
     const f = await boundSource(engine, githubConfig);
     const cfg = parseGitHubSourceConfig(githubConfig, f.dir);
@@ -278,7 +278,7 @@ test('#9968: a real retained publication keeps the stop, and the sync refuses wi
       expect(performance.now() - started).toBeLessThan(10_000);
       expect(failure?.code).toBe('recovery_required');
       expect(failure?.writeRequest?.request_id).toBe(retained.request_id);
-      expect(failure?.fix?.argv).toEqual(['gbrain', 'write-request', '--', retained.request_id]);
+      expect(failure?.fix?.argv).toEqual(['tenxbrain', 'write-request', '--', retained.request_id]);
       expect(failure?.suggestion).toContain(retained.request_id);
       expect((await connectorState(engine, f.id)).last_failure).toMatchObject({ code: 'recovery_required', consecutive: 4, request_id: retained.request_id });
       const diagnostics = await readWriterDiagnostics(engine);

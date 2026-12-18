@@ -104,7 +104,7 @@ async function frozenEntry(engine: BrainEngine) {
 async function purge(engine: BrainEngine, text: string): Promise<void> {
   const [{ visibility }] = await engine.executeRaw<{ visibility: string }>(
     `SELECT COALESCE((SELECT value FROM config WHERE key='facts.default_visibility'), 'private') AS visibility`);
-  await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ('default', $1, '*', gbrain_fact_fingerprint($2))`,
+  await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ('default', $1, '*', tenxbrain_fact_fingerprint($2))`,
     [visibility, text]);
 }
 

@@ -54,7 +54,7 @@ if (mode === 'trace') {
   };
 } else {
   const engine = new PGLiteEngine();
-  await engine.connect({ engine: 'pglite', database_path: join(root, 'home/.gbrain/brain.pglite') });
+  await engine.connect({ engine: 'pglite', database_path: join(root, 'home/.tenxbrain/brain.pglite') });
   try {
     if (mode === 'seed') {
       await engine.initSchema();

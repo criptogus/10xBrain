@@ -16,7 +16,7 @@ import { claimedHeadOrder, windowPredecessor } from '../src/core/persistence/syn
 import { waitFor } from './helpers/wait-for.ts';
 import { installFaultHook } from '../src/core/persistence/fault-points.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-bulk-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-bulk-'));
 let engine: BrainEngine | undefined;
 let closePostgres: (() => Promise<void>) | undefined;
 const sources: string[] = [];
@@ -40,7 +40,7 @@ beforeAll(async () => {
   const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engine = pg.engine; closePostgres = pg.close;
 }, 120_000);
 afterAll(async () => {
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -63,14 +63,14 @@ test('group sizing follows the transaction budget and bulk settings follow flag 
   expect(nextGroupSize({ ...laned, maxTxnMs: 60_000, maxTxnExplicit: true }, 400)).toBe(12);
   if (!engine) return;
   expect(await resolveBulkSettings(engine, true)).toMatchObject({ enabled: false, reason: 'disabled by --no-bulk' });
-  await withEnv({ GBRAIN_SYNC_BULK: '0' }, async () => expect(await resolveBulkSettings(engine!, false)).toMatchObject({ enabled: false, reason: 'disabled by GBRAIN_SYNC_BULK=0' }));
+  await withEnv({ TENX_SYNC_BULK: '0' }, async () => expect(await resolveBulkSettings(engine!, false)).toMatchObject({ enabled: false, reason: 'disabled by TENX_SYNC_BULK=0' }));
   await engine.setConfig('sync.bulk', 'false');
   try { expect(await resolveBulkSettings(engine, false)).toMatchObject({ enabled: false, reason: 'disabled by config sync.bulk=false' }); }
   finally { await engine.executeRaw("DELETE FROM config WHERE key='sync.bulk'"); }
   expect(await resolveBulkSettings(engine, false)).toMatchObject({ enabled: true, reason: null, size: 16 });
 });
 
-test('a bulk drain publishes groups in one transaction while every page keeps its own request and receipt', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a bulk drain publishes groups in one transaction while every page keeps its own request and receipt', async () => withEnv({ TENX_HOME: home }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(14));
   const result = await performSync(engine, { sourceId: f.id, noPull: true, noEmbed: true, noExtract: true, drain: true });
@@ -110,7 +110,7 @@ async function requestsByPath(e: BrainEngine, id: string): Promise<Map<string, s
 const settledAll = (e: BrainEngine, id: string) => waitFor(async () => (await e.executeRaw("SELECT 1 FROM persistence_requests WHERE source_id=$1 AND state IN ('queued','running','recovering') LIMIT 1", [id])).length === 0,
   { timeoutMs: 60_000, label: 'admitted requests settle' });
 
-test('#6712: a failing member is attributed to its own page; the members before and after it commit on their own fate', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('#6712: a failing member is attributed to its own page; the members before and after it commit on their own fate', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(10, i => i === 3 ? '---\ntitle: Conflict\nslug: notes/other\n---\nA conflicting identity must not be imported.\n' : null));
   // #5988 holds such a file by default; the fail-closed policy keeps it a publication failure inside the group.
@@ -130,7 +130,7 @@ test('#6712: a failing member is attributed to its own page; the members before 
   expect(await engine.getPage('notes/n3', { sourceId: f.id })).toBeNull();
 }), 300_000);
 
-test('a held file ends the group before it: it is held without a request and every other page commits (#5988)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a held file ends the group before it: it is held without a request and every other page commits (#5988)', async () => withEnv({ TENX_HOME: home }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(10, i => i === 3 ? '---\ntitle: Conflict\nslug: notes/n1\n---\nA conflicting identity must not be imported.\n' : null));
   const result = await performSync(engine, { sourceId: f.id, noPull: true, noEmbed: true, noExtract: true, drain: true });
@@ -144,7 +144,7 @@ test('a held file ends the group before it: it is held without a request and eve
   expect(await engine.getPage('notes/n3', { sourceId: f.id })).toBeNull();
 }), 300_000);
 
-test('a draining sync admits the next group while the current one publishes; every page commits in manifest order', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a draining sync admits the next group while the current one publishes; every page commits in manifest order', async () => withEnv({ TENX_HOME: home }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(20));
   const result = await performSync(engine, { sourceId: f.id, noPull: true, noEmbed: true, noExtract: true, drain: true });
@@ -167,7 +167,7 @@ test('a draining sync admits the next group while the current one publishes; eve
   expect(cursor!.n).toBe(0);
 }), 300_000);
 
-test('#6712: a failed page leaves the groups admitted ahead of it in the cursor until their own receipts are read; nothing is admitted twice', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('#6712: a failed page leaves the groups admitted ahead of it in the cursor until their own receipts are read; nothing is admitted twice', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   if (!engine) return;
   const conflict = '---\ntitle: Conflict\nslug: notes/other\n---\nA conflicting identity must not be imported.\n';
   const f = await fixture(engine, notes(40, i => i === 2 ? conflict : null));
@@ -203,7 +203,7 @@ test('#6712: a failed page leaves the groups admitted ahead of it in the cursor 
   } finally { await engine.unsetConfig('sync.holds'); }
 }), 300_000);
 
-test('#6712 (#6565): a database refusal stops the run, and the next plain sync re-freezes every page the same refusal failed, so one run converges once it is lifted', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('#6712 (#6565): a database refusal stops the run, and the next plain sync re-freezes every page the same refusal failed, so one run converges once it is lifted', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(24));
   const opts = { sourceId: f.id, noPull: true, noEmbed: true, noExtract: true, drain: true };
@@ -236,7 +236,7 @@ test('#6712 (#6565): a database refusal stops the run, and the next plain sync r
  * and "read on resume" is that every page keeps exactly the requests it had when the drainer died. The failed page is a content refusal under
  * `sync.holds=fail`, and a preparation that outlives its budget (`preparation_stalled`, held) under the default policy.
  */
-for (const policy of ['fail', 'hold'] as const) test(`#6712: window followers that commit after the failure CAS and a drainer kill are read on resume, never re-admitted (sync.holds=${policy})`, async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+for (const policy of ['fail', 'hold'] as const) test(`#6712: window followers that commit after the failure CAS and a drainer kill are read on resume, never re-admitted (sync.holds=${policy})`, async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   if (!engine) return;
   const e = engine;
   const conflict = '---\ntitle: Conflict\nslug: notes/other\n---\nA conflicting identity must not be imported.\n';
@@ -309,7 +309,7 @@ for (const policy of ['fail', 'hold'] as const) test(`#6712: window followers th
   }
 }), 300_000);
 
-test('#6712: a claimed window head publishes whatever its predecessor became; it is never cancelled for it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('#6712: a claimed window head publishes whatever its predecessor became; it is never cancelled for it', async () => withEnv({ TENX_HOME: home }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(1));
   const [worktree] = await engine.executeRaw<{ worktree_id: string }>('SELECT worktree_id FROM persistence_source_bindings WHERE source_id=$1', [f.id]);
@@ -321,7 +321,7 @@ test('#6712: a claimed window head publishes whatever its predecessor became; it
   expect(await claimedHeadOrder(engine, head, true)).toBeNull();
 }), 300_000);
 
-test('--no-bulk publishes one page per transaction', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('--no-bulk publishes one page per transaction', async () => withEnv({ TENX_HOME: home }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(5));
   const result = await performSync(engine, { sourceId: f.id, noPull: true, noEmbed: true, noExtract: true, drain: true, noBulk: true });

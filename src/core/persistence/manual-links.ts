@@ -1,5 +1,5 @@
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { serializePageToMarkdown } from '../markdown.ts';
 import { opError } from '../ops/contract.ts';
 import { wholeBodySnapshot } from './segmented-apply.ts';
@@ -45,7 +45,7 @@ async function storedFenceState(engine: BrainEngine, pageId: number): Promise<{ 
 function linkDatesUnattributed(edge: FencedEdge, rows: number, operation: string, reason: 'several_rows' | 'dates_do_not_fit') {
   const link = `${edge.to} (${edge.type || 'untyped'})`;
   const why = reason === 'several_rows'
-    ? `The link to ${link} has ${rows} rows on this page and dated statements stored before each row kept its own dates, so gbrain cannot tell which row each date belongs to.`
+    ? `The link to ${link} has ${rows} rows on this page and dated statements stored before each row kept its own dates, so tenxbrain cannot tell which row each date belongs to.`
     : `The link to ${link} has dated statements stored before each row kept its own dates, and they do not fit its one row (more than one start or end, or an end before the start).`;
   const fix = `Add the page's ## Links section with edit_page, one row per source of ${edge.to} with that row's own valid_from and valid_until, then submit ${operation} again.`;
   return opError('link_dates_unattributed', `${why} Nothing was changed. ${fix}`, fix, { reason });
@@ -105,7 +105,7 @@ async function assertRemovalAttributable(engine: BrainEngine, pageId: number, re
  * git; edges a reconciliation producer derives from the page text stay, and the result names them
  * (`derived_from_text`, with `derived_message` saying to edit the page text instead).
  */
-export async function prepareManualLinkMutation(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareManualLinkMutation(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const stored = await engine.readPageSnapshot(row.slug, { sourceId: row.source_id });
   if (!stored || stored.page.id !== row.page_id) throw pageIdentityError(stored != null, 'The accepted page was replaced by another page.');
   const p = row.intent!;

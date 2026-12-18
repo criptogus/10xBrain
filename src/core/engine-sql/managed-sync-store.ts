@@ -1,11 +1,11 @@
 /**
- * The managed sync's statements (`runSyncStatement`): the reads and writes `gbrain sync` of a managed source sends through the
+ * The managed sync's statements (`runSyncStatement`): the reads and writes `tenxbrain sync` of a managed source sends through the
  * rows the sync keeps (the source row, the pages and requests it reads, the `op_checkpoints` rows of its cursor, pass row,
  * holds, markers, failures, tail and ghost report). Each statement keeps the text its caller sent, moved unchanged and named;
  * PGLite and Postgres run that text on the engine's own `executeRaw`, so a statement fault a test injects on the engine
  * reaches it and a transaction-bound engine runs it in its transaction.
  *
- * A Rust brain answers a statement by name from its records (rust/crates/gbrain-store/src/persistence/managed_sync_store.rs),
+ * A Rust brain answers a statement by name from its records (rust/crates/tenxbrain-store/src/persistence/managed_sync_store.rs),
  * one tagged read call and one tagged write call. Row locks (`FOR UPDATE`, `FOR SHARE`) stay in the SQL text here; on Rust
  * each is a stated guarantee instead (the module doc of managed_sync_store.rs): an explicit transaction is Serialized (it holds
  * the store's writer, so no other commit interleaves with what it read) and, under optimistic transactions, the rows read are
@@ -157,7 +157,7 @@ export const SYNC_STATEMENTS = {
   page_writers: { kind: 'read', sql: `SELECT p.id::text AS id, r.intent->>'level' AS level, r.intent->>'path' AS path
     FROM pages p JOIN persistence_requests r ON r.id=p.revision_write_request_id WHERE p.source_id=$1 AND p.id = ANY($2::bigint[])` },
   // The drain lease fence and the database clock (db-lock.ts fenceLockRow, sync-pass-run.ts databaseNow).
-  lease_fence: { kind: 'read', sql: 'SELECT 1 FROM gbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at > now() FOR KEY SHARE' },
+  lease_fence: { kind: 'read', sql: 'SELECT 1 FROM tenxbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at > now() FOR KEY SHARE' },
   database_now: { kind: 'read', sql: 'SELECT now() AS at' },
   // Managed sync, lane LM slice 2 part B (sync-page-fault.ts, sync-prepare.ts, sync-status.ts, sync-dry-run-writer.ts, sync-stop-class.ts, sync-freshness.ts).
   // The page and request reads of the page-fault proofs (sync-page-fault.ts pageChangeProof, idempotentDeletionProof): the text of the typed
@@ -171,7 +171,7 @@ export const SYNC_STATEMENTS = {
   cursor_keys_locked: { kind: 'read', sql: "SELECT completed_keys FROM op_checkpoints WHERE op='managed-sync' AND fingerprint=$1 FOR UPDATE" },
   manifest_length: { kind: 'read', sql: "SELECT jsonb_array_length(completed_keys) AS count FROM op_checkpoints WHERE op='managed-sync-manifest' AND fingerprint=$1" },
   cursor_mark_done: { kind: 'write', sql: "UPDATE op_checkpoints SET completed_keys=jsonb_set(completed_keys,'{0,done}','true'::jsonb),updated_at=now() WHERE op='managed-sync' AND fingerprint=$1" },
-  // `gbrain sync status` (sync-status.ts): the failure's clock against the newest commit and admission, the company-brain test, the live incarnation, the knock-on receipts and the live cursors.
+  // `tenxbrain sync status` (sync-status.ts): the failure's clock against the newest commit and admission, the company-brain test, the live incarnation, the knock-on receipts and the live cursors.
   failure_supersession: { kind: 'read', sql: `SELECT now() AS now_at,
       (SELECT f.updated_at FROM op_checkpoints f WHERE f.op='managed-sync-failure' AND f.fingerprint=$2) AS failure_at,
       (SELECT max(r.completed_at) FROM persistence_source_bindings b JOIN persistence_requests r ON r.worktree_id=b.worktree_id AND r.source_incarnation=b.source_incarnation
@@ -194,7 +194,7 @@ export const SYNC_STATEMENTS = {
   // The dry run's open writer requests (sync-dry-run-writer.ts), the stop a run recorded (sync-stop-class.ts) and the freshness aggregate (sync-freshness.ts; the sample and the visible-chunk predicates written out).
   open_writer_requests: { kind: 'read', sql: `SELECT count(*) AS n, EXTRACT(EPOCH FROM now() - min(created_at)) AS age
     FROM persistence_requests WHERE source_id=$1 AND state IN ('queued','running','recovering')` },
-  recorded_stop: { kind: 'read', sql: "SELECT completed_keys->0->>'gbrain_version' AS gbrain_version FROM op_checkpoints WHERE op='managed-sync-failure' AND fingerprint=$1 AND completed_keys->0->>'run_id'=$2" },
+  recorded_stop: { kind: 'read', sql: "SELECT completed_keys->0->>'tenxbrain_version' AS tenxbrain_version FROM op_checkpoints WHERE op='managed-sync-failure' AND fingerprint=$1 AND completed_keys->0->>'run_id'=$2" },
   // chunk-visibility-ok: chunkVisibleFilter('p', 'cc', currentTextProjectionFilter) written out in the text (test/persistence-journal-statements.test.ts pins it)
   freshness_aggregate: { kind: 'read', sql: `WITH c AS (SELECT key AS target, to_timestamp(value::double precision) AS committed_at FROM jsonb_each_text($4::text::jsonb)),
       sample AS (SELECT r.source_id, r.slug, r.sequence, r.page_id, r.completed_at, c.committed_at
@@ -345,7 +345,7 @@ export const SYNC_STATEMENTS = {
   database_only_pages: { kind: 'read', sql: `SELECT p.id FROM pages p WHERE p.id=ANY($1::bigint[]) AND (p.database_only_reason IS NOT DISTINCT FROM 'unbound_source' AND COALESCE(btrim(p.source_path, (E'\\u0020\\u0009\\u000a\\u000b\\u000c\\u000d' || CASE WHEN current_setting('server_encoding') = 'UTF8' THEN convert_from(decode('c2a0e19a80e28080e28081e28082e28083e28084e28085e28086e28087e28088e28089e2808ae280a8e280a9e280afe2819fe38080efbbbf', 'hex'), 'UTF8') ELSE '' END)), '')='' AND COALESCE(btrim(p.source_uri, (E'\\u0020\\u0009\\u000a\\u000b\\u000c\\u000d' || CASE WHEN current_setting('server_encoding') = 'UTF8' THEN convert_from(decode('c2a0e19a80e28080e28081e28082e28083e28084e28085e28086e28087e28088e28089e2808ae280a8e280a9e280afe2819fe38080efbbbf', 'hex'), 'UTF8') ELSE '' END)), '')='' OR p.database_only_reason IS NOT DISTINCT FROM 'origin_twin')` },
   source_chunker_stamp: { kind: 'write', sql: 'UPDATE sources SET chunker_version=$2 WHERE id=$1' },
   // The claim's lease read (journal.ts claimNextWrite) and the incarnation reads (soak-counters.ts, sync-run.ts).
-  lease_other_holder: { kind: 'read', sql: `SELECT holder_pid, holder_host FROM gbrain_cycle_locks
+  lease_other_holder: { kind: 'read', sql: `SELECT holder_pid, holder_host FROM tenxbrain_cycle_locks
         WHERE id=$1::text AND ttl_expires_at>now() AND NOT (holder_pid=$2::integer AND holder_host IS NOT DISTINCT FROM $3::text)` },
   source_incarnation_text: { kind: 'read', sql: 'SELECT incarnation::text AS incarnation FROM sources WHERE id=$1' },
   source_incarnation_plain: { kind: 'read', sql: 'SELECT incarnation::text FROM sources WHERE id=$1' },

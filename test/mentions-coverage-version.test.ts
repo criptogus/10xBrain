@@ -92,7 +92,7 @@ describe('coverage after a version bump on an unchanged brain', () => {
 
     const coverage = await readMentionCoverage(engine, ['default']);
     expect(coverage).toMatchObject({ state: 'pending', pending_pages: 6, degraded: true });
-    expect(mentionCoverageNotice(coverage)?.fix?.argv).toEqual(['gbrain', 'extract', '--stale', '--catch-up', '--source-id', 'default']);
+    expect(mentionCoverageNotice(coverage)?.fix?.argv).toEqual(['tenxbrain', 'extract', '--stale', '--catch-up', '--source-id', 'default']);
     // The recount is saved once on the status row with this binary's stamp.
     expect(await statusRow()).toMatchObject({ state: 'pending', pending: 6 });
     expect((await statusRow()).policy_fingerprint).toEndWith(`;${INDEX_VERSION_STAMP}`);
@@ -102,13 +102,13 @@ describe('coverage after a version bump on an unchanged brain', () => {
 
     const card = await call('entity', { name: 'QUCO' });
     expect(card.json.card.coverage).toMatchObject({ state: 'pending', pending_pages: 6, degraded: true });
-    expect(card.notices.join('\n')).toContain('[gbrain notice mention_index');
+    expect(card.notices.join('\n')).toContain('[tenxbrain notice mention_index');
     const backlinks = await call('get_backlinks', { slug: 'crm/123', group: 'page' });
     expect(backlinks.json.coverage).toMatchObject({ state: 'pending', pending_pages: 6 });
-    expect(backlinks.notices.join('\n')).toContain('[gbrain notice mention_index');
+    expect(backlinks.notices.join('\n')).toContain('[tenxbrain notice mention_index');
     const notice = (await mentionIndexUpgradeNotice(engine))?.join('\n') ?? '';
     expect(notice).toContain('[AGENT]');
-    expect(notice).toContain('gbrain extract --stale --catch-up');
+    expect(notice).toContain('tenxbrain extract --stale --catch-up');
     expect(notice).toContain('6 page(s)');
 
     await sweep(engine);
@@ -146,7 +146,7 @@ describe('coverage after a version bump on an unchanged brain', () => {
     expect(during).toMatchObject({ state: 'pending', pending_pages: 451, degraded: true });
     expect(interrupted).toMatchObject({ state: 'pending', pages: 200, remaining: 251 });
     expect(await readMentionCoverage(engine, ['default'])).toMatchObject({ state: 'pending', pending_pages: 251, degraded: true });
-    expect((await call('entity', { name: 'QUCO' })).notices.join('\n')).toContain('[gbrain notice mention_index');
+    expect((await call('entity', { name: 'QUCO' })).notices.join('\n')).toContain('[tenxbrain notice mention_index');
     expect((await mentionIndexUpgradeNotice(engine))?.join('\n')).toContain('251 page(s)');
 
     const resumed = await sweep(engine);

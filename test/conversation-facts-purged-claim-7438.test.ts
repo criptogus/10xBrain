@@ -1,7 +1,7 @@
 /**
  * #7438: the conversation-facts lane never checked the purge ledger, so one
  * extracted claim matching a fact_purges tombstone made the facts insert
- * guard (gbrain_guard_inserted_facts) refuse the whole insert statement after
+ * guard (tenxbrain_guard_inserted_facts) refuse the whole insert statement after
  * the model call was paid for: the page's other facts were lost, and on a
  * managed brain every page of the same batch request failed with it. A purged
  * claim is now dropped before the insert and counted; the rest publishes.
@@ -51,7 +51,7 @@ async function extract(slugs: string[], facts: Record<string, string[]>) {
 async function purge(text: string, subject = '*') {
   const [{ visibility }] = await engine.executeRaw<{ visibility: string }>(
     `SELECT COALESCE((SELECT value FROM config WHERE key='facts.default_visibility'), 'private') AS visibility`);
-  await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ('default', $1, $2, gbrain_fact_fingerprint($3))`,
+  await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ('default', $1, $2, tenxbrain_fact_fingerprint($3))`,
     [visibility, subject, text]);
 }
 

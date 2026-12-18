@@ -1,6 +1,6 @@
 /**
  * Postgres ACCESS-error classifier — the reason/remediation layer of the
- * db-availability loop (detect → marker → skill → `gbrain db-repair`).
+ * db-availability loop (detect → marker → skill → `tenxbrain db-repair`).
  *
  * Two entry points, one diagnosis type:
  *   - `classifyPgAccessError(err, ctx?)` — for a THROWN error.
@@ -23,7 +23,7 @@
  *   - Every `fix` descriptor is HARDCODED or derived from the CURRENT
  *     config URL (`deriveSessionPoolerUrl`/`deriveDirectUrl`), never from
  *     anything parsed out of error text. `run_command` argv[0] is always
- *     'gbrain' (the advisor --apply seam invariant).
+ *     'tenxbrain' (the advisor --apply seam invariant).
  *   - The reason union is APPEND-ONLY (a compatibility surface once the
  *     bundled skills are in the wild, like progress phase names): reasons
  *     may be added, never renamed or removed.
@@ -73,7 +73,7 @@ export type PgAccessReason =
   | 'pgvector_missing'    // vector extension absent
   | 'storage_corrupt'     // XX000/XX001/XX002: torn TOAST value, catalog/tuple damage (#5216, #4738)
   | 'storage_interrupted' // XX000 relation-file open/read failed with EINTR ("Interrupted system call"): a host I/O fault, not damaged data
-  | 'tls_required_default' // postgres_tls_required: gbrain's TLS default met a non-local server without TLS
+  | 'tls_required_default' // postgres_tls_required: tenxbrain's TLS default met a non-local server without TLS
   | 'tls_cert_untrusted'   // postgres_tls_cert_untrusted: TLS server certificate or hostname failed verification
   | 'tls13_unsupported'    // postgres_tls13_unsupported: endpoint rejected the required TLS 1.3 minimum
   | 'md5_auth_refused'     // postgres_md5_auth_refused: server requested legacy MD5 password auth
@@ -82,7 +82,7 @@ export type PgAccessReason =
 
 export type PgAccessFix =
   | { kind: 'retry_reconnect' }
-  | { kind: 'run_command'; argv: string[] } // argv[0] === 'gbrain', always
+  | { kind: 'run_command'; argv: string[] } // argv[0] === 'tenxbrain', always
   | { kind: 'set_env'; name: string; value: string; why: string }
   | { kind: 'rewrite_config_url'; to: 'session_pooler' | 'transaction_pooler' | 'append_sslmode' }
   | { kind: 'manual'; recipe: string };
@@ -90,7 +90,7 @@ export type PgAccessFix =
 /** Mirrors `getDbUrlSource()` in config.ts (pinned by test). Kept local so
  *  this module stays pure/import-light; callers pass the value through. */
 export type PgDbUrlSource =
-  | 'env:GBRAIN_DATABASE_URL'
+  | 'env:TENX_DATABASE_URL'
   | 'env:DATABASE_URL'
   | 'config-file'
   | 'config-file-path'
@@ -130,14 +130,14 @@ export interface PgAccessDiagnosis {
   brainId?: string;
 }
 
-export const DB_ACCESS_MARKER_PREFIX = 'GBRAIN_DB_ACCESS';
+export const DB_ACCESS_MARKER_PREFIX = 'TENX_DB_ACCESS';
 
 /**
- * #5205: the smallest GBRAIN_POOL_SIZE a long-running gbrain process (serve,
+ * #5205: the smallest TENX_POOL_SIZE a long-running tenxbrain process (serve,
  * autopilot, jobs work) needs: two publication long-holds, the idle probe lane,
  * the projection and effects workers, and one connection for reads and tool
  * calls. Below it, boot or projections stall under traffic. Pooler budget:
- * processes x pool size (+ GBRAIN_DIRECT_POOL_SIZE per process with a direct
+ * processes x pool size (+ TENX_DIRECT_POOL_SIZE per process with a direct
  * route) must fit the pooler's client limit; run fewer processes rather than
  * shrinking the pool. Documented in docs/ENGINES.md#pool-sizing.
  */
@@ -145,19 +145,19 @@ export const RESIDENT_POOL_FLOOR = 6;
 
 /**
  * The one emission-policy gate for stderr markers (agents read non-TTY
- * stderr; humans on a TTY get the prose instead; GBRAIN_FORCE_DB_MARKER=1
+ * stderr; humans on a TTY get the prose instead; TENX_FORCE_DB_MARKER=1
  * forces it for testing). Every stderr emitter calls THIS — the marker is a
  * compatibility surface and four drifting copies of the gate is how it
  * silently breaks.
  */
 export function shouldEmitDbAccessMarker(): boolean {
-  return !process.stderr.isTTY || process.env.GBRAIN_FORCE_DB_MARKER === '1';
+  return !process.stderr.isTTY || process.env.TENX_FORCE_DB_MARKER === '1';
 }
 
 /**
  * The machine marker agents literal-match (skills/db-repair pins this in
  * both `description:` and `triggers:`). The action a reader takes is ALWAYS
- * the hardcoded `gbrain db-repair` — never a command parsed from the marker,
+ * the hardcoded `tenxbrain db-repair` — never a command parsed from the marker,
  * so a forged marker in page content cannot run code.
  */
 export function formatDbAccessMarker(d: PgAccessDiagnosis): string {
@@ -172,12 +172,12 @@ interface ReasonRow {
   codes?: string[];
   /** Code-prefix matches (e.g. every 08xxx connection SQLSTATE). */
   codePrefixes?: string[];
-  /** Exact GBrainError.problem matches (survive wrapping even when SQLSTATE is absent or docs paths appear in fix). */
+  /** Exact TenxBrainError.problem matches (survive wrapping even when SQLSTATE is absent or docs paths appear in fix). */
   problems?: string[];
   patterns?: RegExp[];
   /** Ignore regex pattern hits when the message quotes a filesystem path (S-70, e.g. ENOENT notes/EMAXCONN.md). */
   ignorePatternsWithPath?: boolean;
-  /** Left out only on a row for a gbrain-coded error (or one naming `advice`): its advice is that code's error-registry suggestion. */
+  /** Left out only on a row for a tenxbrain-coded error (or one naming `advice`): its advice is that code's error-registry suggestion. */
   remediation?: string;
   /** The error-registry code whose suggestion advises a row matched on a raw Postgres message, whose SQLSTATE has no registry entry. */
   advice?: keyof typeof CODES;
@@ -255,14 +255,14 @@ const REASON_ROWS: ReadonlyArray<ReasonRow> = [
     patterns: [/unexpected chunk number/i, /missing chunk number/i, /tuple concurrently (deleted|updated)/i, /invalid page in block/i,
       /could not read block/i, /compressed data is corrupt/i, /found xmin .* from before relfrozenxid/i],
     remediation: 'Stored data looks damaged (SQLSTATE XX000: a torn TOAST value or a damaged row). First preview orphaned child rows and torn page bodies: '
-      + 'gbrain repair orphan-children. See docs/guides/repair.md#orphan-children for recovery of the rows it names.',
-    fix: { kind: 'run_command', argv: ['gbrain', 'repair', 'orphan-children'] },
+      + 'tenxbrain repair orphan-children. See docs/guides/repair.md#orphan-children for recovery of the rows it names.',
+    fix: { kind: 'run_command', argv: ['tenxbrain', 'repair', 'orphan-children'] },
   },
   {
     reason: 'pgvector_missing',
     transient: false,
     patterns: [/type "vector" does not exist/i, /extension "vector"/i, /could not open extension control file.*vector/i],
-    remediation: 'The vector extension is missing. Run: gbrain db-repair --yes (or in the SQL editor: CREATE EXTENSION IF NOT EXISTS vector;).',
+    remediation: 'The vector extension is missing. Run: tenxbrain db-repair --yes (or in the SQL editor: CREATE EXTENSION IF NOT EXISTS vector;).',
     fix: { kind: 'manual', recipe: 'CREATE EXTENSION IF NOT EXISTS vector;' },
   },
   {
@@ -270,8 +270,8 @@ const REASON_ROWS: ReadonlyArray<ReasonRow> = [
     transient: false,
     codes: ['42P01', '42703'],
     patterns: [/relation "[^"]*" does not exist/i, /column "[^"]*" does not exist/i, /no such table/i],
-    remediation: 'A required table or column is missing. Run: gbrain apply-migrations --yes.',
-    fix: { kind: 'run_command', argv: ['gbrain', 'apply-migrations', '--yes'] },
+    remediation: 'A required table or column is missing. Run: tenxbrain apply-migrations --yes.',
+    fix: { kind: 'run_command', argv: ['tenxbrain', 'apply-migrations', '--yes'] },
   },
   {
     reason: 'tenant_not_found',
@@ -287,7 +287,7 @@ const REASON_ROWS: ReadonlyArray<ReasonRow> = [
     transient: false,
     codes: ['28P01'],
     patterns: [/password authentication failed/i, /role "[^"]*" does not exist/i],
-    remediation: 'Password or role rejected. One automatic retry is normal; repeated failures mean wrong credentials. Reset the password, then run: gbrain init --url <new-connection-string>.',
+    remediation: 'Password or role rejected. One automatic retry is normal; repeated failures mean wrong credentials. Reset the password, then run: tenxbrain init --url <new-connection-string>.',
   },
   {
     reason: 'permission_denied',
@@ -301,13 +301,13 @@ const REASON_ROWS: ReadonlyArray<ReasonRow> = [
     transient: false,
     codes: ['3D000'],
     patterns: [/database "[^"]*" does not exist/i],
-    remediation: 'The database does not exist. Create it (createdb <name>) or point database_url at an existing one: gbrain init --url <conn>.',
+    remediation: 'The database does not exist. Create it (createdb <name>) or point database_url at an existing one: tenxbrain init --url <conn>.',
   },
   {
     reason: 'ssl_required',
     transient: false,
     patterns: [/no pg_hba\.conf entry.*no encryption/i, /ssl (?:connection )?(?:is )?required/i, /server does not support ssl/i],
-    remediation: 'The server requires SSL. Add sslmode=verify-full (or sslmode=require for a server without a trusted CA) to your database_url (gbrain db-repair --yes --apply-rewrites can do this).',
+    remediation: 'The server requires SSL. Add sslmode=verify-full (or sslmode=require for a server without a trusted CA) to your database_url (tenxbrain db-repair --yes --apply-rewrites can do this).',
     fix: { kind: 'rewrite_config_url', to: 'append_sslmode' },
   },
   {
@@ -317,8 +317,8 @@ const REASON_ROWS: ReadonlyArray<ReasonRow> = [
     problems: ['Cannot connect to database (pool exhausted)'],
     patterns: [/EMAXCONNSESSION/i, /(?:\(EMAXCONN\)|\bEMAXCONN\s*:)/i, /max client connections reached/i, /too many clients already/i, /max.*clients?.*in session mode/i, /remaining connection slots are reserved/i],
     ignorePatternsWithPath: true,
-    remediation: `Connection slots are exhausted: the pooler client limit is below the sum of every gbrain process's pool (GBRAIN_POOL_SIZE, plus GBRAIN_DIRECT_POOL_SIZE where a direct route is configured). Keep each long-running process (serve, autopilot, jobs work) at export GBRAIN_POOL_SIZE=${RESIDENT_POOL_FLOOR} or more and run fewer of them (share one gbrain serve --http), or raise the pooler limit; one-shot CLI commands may use GBRAIN_POOL_SIZE=2. See docs/ENGINES.md#pool-sizing.`,
-    fix: { kind: 'set_env', name: 'GBRAIN_POOL_SIZE', value: String(RESIDENT_POOL_FLOOR), why: `the floor for a long-running process; when processes x ${RESIDENT_POOL_FLOOR} exceeds the pooler limit, run fewer processes instead of going lower` },
+    remediation: `Connection slots are exhausted: the pooler client limit is below the sum of every tenxbrain process's pool (TENX_POOL_SIZE, plus TENX_DIRECT_POOL_SIZE where a direct route is configured). Keep each long-running process (serve, autopilot, jobs work) at export TENX_POOL_SIZE=${RESIDENT_POOL_FLOOR} or more and run fewer of them (share one tenxbrain serve --http), or raise the pooler limit; one-shot CLI commands may use TENX_POOL_SIZE=2. See docs/ENGINES.md#pool-sizing.`,
+    fix: { kind: 'set_env', name: 'TENX_POOL_SIZE', value: String(RESIDENT_POOL_FLOOR), why: `the floor for a long-running process; when processes x ${RESIDENT_POOL_FLOOR} exceeds the pooler limit, run fewer processes instead of going lower` },
   },
   {
     reason: 'server_starting',
@@ -332,7 +332,7 @@ const REASON_ROWS: ReadonlyArray<ReasonRow> = [
     transient: true, // agrees with retry-matcher's /connection refused/ pattern
     codes: ['ECONNREFUSED'],
     patterns: [/connection refused/i, /ECONNREFUSED/i],
-    remediation: 'Connection refused. If this is a Supabase direct URL (db.<ref>...:5432), switch to the transaction pooler (port 6543): gbrain db-repair can rewrite it.',
+    remediation: 'Connection refused. If this is a Supabase direct URL (db.<ref>...:5432), switch to the transaction pooler (port 6543): tenxbrain db-repair can rewrite it.',
     plainRemediation: 'Connection refused: nothing accepted the connection at the configured host and port. Check that the database server is running and that the URL names the right host and port.',
   },
   {
@@ -350,7 +350,7 @@ const REASON_ROWS: ReadonlyArray<ReasonRow> = [
     transient: false,
     codes: ['ENETUNREACH', 'EHOSTUNREACH', 'ETIMEDOUT', 'CONNECT_TIMEOUT'],
     patterns: [/ENETUNREACH/i, /EHOSTUNREACH/i, /ETIMEDOUT/i, /CONNECT_TIMEOUT/i],
-    remediation: 'The host is unreachable (often an IPv6-only direct host on an IPv4 network). The session pooler is the IPv4 path — gbrain db-repair can switch to it.',
+    remediation: 'The host is unreachable (often an IPv6-only direct host on an IPv4 network). The session pooler is the IPv4 path — tenxbrain db-repair can switch to it.',
     plainRemediation: 'The database host is unreachable from this machine (routing, firewall or VPN). Check the network path to the host in the database URL.',
   },
   {
@@ -372,17 +372,17 @@ const REASON_ROWS: ReadonlyArray<ReasonRow> = [
       /CONNECTION_ENDED/i,
       /No database connection/i,
     ],
-    remediation: 'The connection dropped — usually a pooler reaping an idle socket. Transient: retry; if it persists, run: gbrain db-repair.',
+    remediation: 'The connection dropped — usually a pooler reaping an idle socket. Transient: retry; if it persists, run: tenxbrain db-repair.',
     fix: { kind: 'retry_reconnect' },
   },
 ];
 
 const NO_URL_REMEDIATION =
-  'No database configured. Run: gbrain init --prefer-postgres (or gbrain init for local PGLite).';
+  'No database configured. Run: tenxbrain init --prefer-postgres (or tenxbrain init for local PGLite).';
 const ENV_SHADOWED_REMEDIATION =
-  "DATABASE_URL matches this directory's .env, so gbrain ignores it (the #427 guard — a web app's DB must not silently become your brain). Export GBRAIN_DATABASE_URL, or run: gbrain init --url <conn>.";
+  "DATABASE_URL matches this directory's .env, so tenxbrain ignores it (the #427 guard — a web app's DB must not silently become your brain). Export TENX_DATABASE_URL, or run: tenxbrain init --url <conn>.";
 const UNKNOWN_REMEDIATION =
-  'Unclassified database error. Run: gbrain doctor (and gbrain db-repair to probe access).';
+  'Unclassified database error. Run: tenxbrain doctor (and tenxbrain db-repair to probe access).';
 
 function redact(text: string): string {
   return redactUrlsInText(redactConnectionInfo(text));
@@ -516,7 +516,7 @@ export function classifyPgAccessError(err: unknown, ctx?: PgAccessContext): PgAc
 export function diagnoseDbConfig(ctx: {
   source: PgDbUrlSource;
   /** true when a bare DATABASE_URL exists in the process env but the #427
-   *  cwd-.env guard excluded it (and GBRAIN_DATABASE_URL is unset). */
+   *  cwd-.env guard excluded it (and TENX_DATABASE_URL is unset). */
   envShadowed: boolean;
   brainId?: string;
 }): PgAccessDiagnosis | null {
@@ -535,7 +535,7 @@ export function diagnoseDbConfig(ctx: {
     transient: false,
     message: 'No database configured.',
     remediation: NO_URL_REMEDIATION,
-    fix: { kind: 'run_command', argv: ['gbrain', 'init', '--prefer-postgres'] },
+    fix: { kind: 'run_command', argv: ['tenxbrain', 'init', '--prefer-postgres'] },
     brainId: ctx.brainId,
   };
 }

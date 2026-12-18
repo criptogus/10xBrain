@@ -57,7 +57,7 @@ capture_idea(message_text, source_context):
 
   // 5. SYNC — only for a source with a checkout
   if source_has_checkout:
-    gbrain sync --no-pull --no-embed
+    10xbrain sync --no-pull --no-embed
 ```
 
 ### The Authorship Test
@@ -70,10 +70,10 @@ the what-counts-as-original-thinking criteria) lives in
 [entity-detection.md](entity-detection.md) — the single home for the capture
 taxonomy.
 
-On `gbrain-base-v2`, explicitly write `type: concept` and `subtype: original`
+On `10xbrain-base-v2`, explicitly write `type: concept` and `subtype: original`
 for `originals/`. For `ideas/`, use the following frontmatter. The folder
 does not set the subtype. If you use a different pack, follow its declared
-types; `gbrain-recommended` declares `type: original` for `originals/`.
+types; `10xbrain-recommended` declares `type: original` for `originals/`.
 
 ```markdown
 ---
@@ -174,6 +174,6 @@ search enrichment. No stubs. If you make a page, make it good.
 
 ---
 
-*Part of the [GBrain Skillpack](../GBRAIN_SKILLPACK.md). The bundled
+*Part of the [10xBrain Skillpack](../TENX_SKILLPACK.md). The bundled
 `idea-ingest` skill (`skills/idea-ingest/`) ships this workflow. See also:
 [Entity Detection](entity-detection.md).*

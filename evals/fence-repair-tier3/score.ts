@@ -9,7 +9,7 @@
  * not count; any moved, dropped or changed text does. `exact` is the
  * stricter byte-for-byte comparison, reported alongside.
  *
- * Metrics (preregistered in gbrain-evals, docs/benchmarks/2026-10-06-fence-repair-tier3-preregistration.md,
+ * Metrics (preregistered in tenxbrain-evals, docs/benchmarks/2026-10-06-fence-repair-tier3-preregistration.md,
  * amended for round 2 in 2026-10-06-fence-repair-tier3-amendment-1.md):
  * - gate-pass rate: repairable items that reached Tier 3 and whose Tier 3
  *   repair passed every gate, over repairable items that reached Tier 3.

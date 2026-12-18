@@ -13,7 +13,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { randomBytes } from 'node:crypto';
 import postgres from '#postgres';
 import { startHttpTransport } from '../../src/mcp/http-transport.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { hashToken } from '../../src/core/utils.ts';
 import { hasDatabase, setupDB, teardownDB, getEngine, getConn } from './helpers.ts';
@@ -35,7 +35,7 @@ describeE2E('#5730 token usage UPDATE skips a locked row', () => {
   });
 
   async function seedLockedToken(): Promise<string> {
-    const token = 'gbrain_test_' + randomBytes(16).toString('hex');
+    const token = 'tenxbrain_test_' + randomBytes(16).toString('hex');
     await getConn().unsafe('INSERT INTO access_tokens (name, token_hash) VALUES ($1, $2)',
       ['skip-locked-' + randomBytes(4).toString('hex'), hashToken(token)]);
     let locked!: () => void;
@@ -60,7 +60,7 @@ describeE2E('#5730 token usage UPDATE skips a locked row', () => {
 
   test('OAuth provider legacy-token fallback', async () => {
     const engine = getEngine();
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const token = await seedLockedToken();
     const started = Date.now();
     const auth = await provider.verifyAccessToken(token);

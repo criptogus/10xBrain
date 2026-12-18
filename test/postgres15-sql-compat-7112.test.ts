@@ -1,7 +1,7 @@
 /**
  * #7112: every statement that normalizes `sources.config` used the SQL/JSON `IS JSON` predicate, and the doctor and
  * repair-jsonb damage probes used pg_input_is_valid(); both are Postgres 16+, so on Postgres 15 each of those statements
- * was a syntax error (42601) and managed sync could never publish its checkpoint. gbrain_try_jsonb (schema.sql, v263)
+ * was a syntax error (42601) and managed sync could never publish its checkpoint. tenxbrain_try_jsonb (schema.sql, v263)
  * replaces both on every supported server. It also closes a hole IS JSON left open: text that is valid json but not
  * valid jsonb (a \\u0000 escape) passed the predicate and then failed the cast, so the guarded UPDATE raised anyway.
  */
@@ -37,10 +37,10 @@ for (const kind of testBackends()) describe(`portable jsonb guard (${kind})`, ()
     return typeof row!.config === 'string' ? JSON.parse(row!.config) : row!.config;
   }
 
-  test('gbrain_try_jsonb parses valid jsonb and returns NULL for anything the jsonb cast refuses', async () => {
+  test('tenxbrain_try_jsonb parses valid jsonb and returns NULL for anything the jsonb cast refuses', async () => {
     const [row] = await engine.executeRaw<Record<string, unknown>>(
-      `SELECT gbrain_try_jsonb('{"a":[1,"x"]}')::text AS object, gbrain_try_jsonb('"s"')::text AS scalar, gbrain_try_jsonb('[INFO] fetch complete') AS log_line,
-              gbrain_try_jsonb($1) AS nul_escape, gbrain_try_jsonb(NULL) AS null_input`, [NUL_OBJECT]);
+      `SELECT tenxbrain_try_jsonb('{"a":[1,"x"]}')::text AS object, tenxbrain_try_jsonb('"s"')::text AS scalar, tenxbrain_try_jsonb('[INFO] fetch complete') AS log_line,
+              tenxbrain_try_jsonb($1) AS nul_escape, tenxbrain_try_jsonb(NULL) AS null_input`, [NUL_OBJECT]);
     expect(JSON.parse(row!.object as string)).toEqual({ a: [1, 'x'] });
     expect(JSON.parse(row!.scalar as string)).toBe('s');
     expect(row!.log_line).toBeNull();
@@ -65,12 +65,12 @@ for (const kind of testBackends()) describe(`portable jsonb guard (${kind})`, ()
     expect(Object.keys(JSON.parse(row!.value))).toEqual(['synthesize:cfg-7112']);
   });
 
-  if (kind === 'postgres') test('repair-jsonb refuses on a database without gbrain_try_jsonb instead of reporting 0 rows', async () => {
+  if (kind === 'postgres') test('repair-jsonb refuses on a database without tenxbrain_try_jsonb instead of reporting 0 rows', async () => {
     const engineConfig = { engine: 'postgres' as const, database_url: databaseUrl };
     try {
       expect((await repairJsonb({ dryRun: true, engineConfig })).total_repaired).toBe(0);
-      await engine.executeRaw('DROP FUNCTION gbrain_try_jsonb(text)');
-      await expect(repairJsonb({ dryRun: true, engineConfig })).rejects.toThrow(/gbrain_try_jsonb[\s\S]*gbrain apply-migrations/);
+      await engine.executeRaw('DROP FUNCTION tenxbrain_try_jsonb(text)');
+      await expect(repairJsonb({ dryRun: true, engineConfig })).rejects.toThrow(/tenxbrain_try_jsonb[\s\S]*tenxbrain apply-migrations/);
     } finally {
       await db.disconnect();
     }

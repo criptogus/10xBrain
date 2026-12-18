@@ -35,9 +35,9 @@ const ctx = (engine: BrainEngine, sourceId = SOURCE) => ({ engine, sourceId, con
 interface Brain { engine: BrainEngine; root: string; path: string; render: string; sync(): ReturnType<typeof runGoogleSync> }
 
 async function withPurgedPage(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-8644-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-8644-'));
   try {
-    await withEnv({ GBRAIN_HOME: root, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
+    await withEnv({ TENX_HOME: root, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -107,9 +107,9 @@ for (const backend of testBackends()) describe(`[${backend}] #8644: a purged Gma
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
 
   test('a change to the purged thread brings back neither its page, its open loop nor its grace hold', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-8644-gmail-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-8644-gmail-'));
     try {
-      await withEnv({ GBRAIN_HOME: root, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
+      await withEnv({ TENX_HOME: root, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
         _resetWriteThroughCacheForTest();
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {

@@ -1,5 +1,5 @@
 /**
- * #7619 (real failure path): `gbrain serve` safety flags (and the other
+ * #7619 (real failure path): `tenxbrain serve` safety flags (and the other
  * commands below: auth, consent, schema, agent run) in the `--flag=value`
  * form over a real CLI process on a hermetic PGLite brain. Before the fix the
  * entry accepted these tokens and serve never read them: `--access=read-only`
@@ -26,10 +26,10 @@ function cli(args: string[]) {
 }
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-flag-equals-serve-'));
-  env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined });
-  delete env.GBRAIN_SOURCE;
-  delete env.GBRAIN_SURFACE;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-flag-equals-serve-'));
+  env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined });
+  delete env.TENX_SOURCE;
+  delete env.TENX_SURFACE;
   expect(cli(['init', '--pglite', '--no-embedding', '--non-interactive']).status).toBe(0);
 }, 120_000);
 
@@ -38,7 +38,7 @@ afterAll(() => { if (home) rmSync(home, { recursive: true, force: true }); });
 describe('serve --flag=value', () => {
   test('stdio --access=read-only --surface=verbs serves only read-only verbs and refuses writes', async () => {
     const transport = new StdioClientTransport({ command: 'bun', args: ['--no-env-file', 'run', 'src/cli.ts', 'serve', '--access=read-only', '--surface=verbs'], cwd: process.cwd(), env });
-    const client = new Client({ name: 'gbrain-flag-equals-test', version: '1.0.0' }, { capabilities: {} });
+    const client = new Client({ name: 'tenxbrain-flag-equals-test', version: '1.0.0' }, { capabilities: {} });
     await client.connect(transport);
     try {
       const listed = (await client.listTools()).tools.map(tool => tool.name);
@@ -68,7 +68,7 @@ describe('serve --flag=value', () => {
     const r = cli(['serve', '--http', '--bind', '256.256.256.256', '--access=read-only']);
     expect(r.status).not.toBe(0);
     expect(r.status).not.toBeNull();
-    expect(r.stderr).toContain('gbrain auth rescope-token <name> --operations');
+    expect(r.stderr).toContain('tenxbrain auth rescope-token <name> --operations');
   });
 
   test('--source-guard=true exits 2 naming the bare spelling, before serving', () => {
@@ -105,7 +105,7 @@ describe('serve --flag=value', () => {
 
   // Value: protects=--yes=n refuses instead of consenting and a split value never retargets plain forget (it reads --reason only as two arguments; the purge path keeps the = token whole); brain left intact; fails_when=the entry drops or splits these tokens; why_new=in-process rows never checked the brain afterwards; seam=none; no_claim=a fact-level purge check (no facts in the hermetic brain)
   test('reinit-pglite --yes=n and forget --reason=3 34 refuse before touching the brain', () => {
-    const brainDir = join(home, '.gbrain');
+    const brainDir = join(home, '.tenxbrain');
     const before = readdirSync(brainDir).sort();
     expect(existsSync(join(brainDir, 'brain.pglite'))).toBe(true);
     for (const [args, message] of [
@@ -136,7 +136,7 @@ describe('serve --flag=value', () => {
     const r = cli(['serve', '--http', '--bind', '256.256.256.256', '--', '--access=read-only']);
     expect(r.status).not.toBe(0);
     expect(r.status).not.toBeNull();
-    expect(r.stderr).toContain('gbrain auth rescope-token <name> --operations');
+    expect(r.stderr).toContain('tenxbrain auth rescope-token <name> --operations');
   });
 
   // Value: protects=--help and a bare -- never let a write run with an = token the gate refuses; fails_when=the gate is skipped on help or stops at -- on a sub that reads past it; why_new=only serve (which prints help) was covered; seam=none; no_claim=other self-help handlers (one representative)
@@ -185,12 +185,12 @@ describe('serve --flag=value', () => {
   test('--help still answers when an = token would refuse', () => {
     const r = cli(['serve', '--source-guard=true', '--help']);
     expect(r.status).toBe(0);
-    expect(r.stdout).toContain('gbrain serve');
+    expect(r.stdout).toContain('tenxbrain serve');
   });
 
   // Value: protects=schema add-type's own parser accepting --json=true also prints the JSON document; fails_when=the output mode reads only the exact --json token; why_new=the parser pin never checked the output; seam=none; no_claim=other own parsers
   test('schema add-type --json=true prints the JSON document', () => {
-    expect(cli(['schema', 'fork', 'gbrain-base', 'pack-example']).status).toBe(0);
+    expect(cli(['schema', 'fork', 'tenxbrain-base', 'pack-example']).status).toBe(0);
     const r = cli(['schema', 'add-type', 'widget-example', '--primitive', 'entity', '--no-prefix', '--pack', 'pack-example', '--json=true']);
     expect(r.status).toBe(0);
     expect(JSON.parse(r.stdout)).toMatchObject({ pack: 'pack-example' });

@@ -114,7 +114,7 @@ describe('chat usage ledger + pricing.overrides (#10424)', () => {
   });
 
   test('closing the engine right after a recorded call keeps its ledger row', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-usage-close-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-usage-close-'));
     try {
       const config = { engine: 'pglite' as const, database_path: join(dir, 'brain') };
       const writer = await createEngine(config);

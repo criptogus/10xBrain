@@ -68,7 +68,7 @@ export interface ExtractedEdge {
    * `pkg.F()`) with a receiver the extractor could not type, so `toSymbol`
    * is the bare `m`. A member call never invokes a same-file top-level
    * function, so the within-file resolver leaves these unresolved
-   * (gbrain-evals N13-8: `segments.join("/")` resolved to pathe's `join`).
+   * (tenxbrain-evals N13-8: `segments.join("/")` resolved to pathe's `join`).
    */
   memberCall?: true;
 }

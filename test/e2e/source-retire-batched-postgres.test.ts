@@ -60,9 +60,9 @@ async function counts(engine: BrainEngine, source: string) {
 describe('managed remove/purge of a large source (postgres)', () => {
   async function fixture(run: (engine: BrainEngine, source: string) => Promise<void>) {
     const { engine, close } = await template.clone();
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-retire-batched-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-retire-batched-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         await registerLocalWriter(engine, 'cli');
         for (const id of ['retire-large', 'keep-other']) {
           const root = join(home, id); mkdirSync(root);

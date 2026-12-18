@@ -33,9 +33,9 @@ describeDatabase('#6193 edge-proposals --json on Postgres BigInt ids', () => {
       [id('people/alice-example'), id('companies/acme-example'), id('companies/widget-example')]);
     expect(typeof row.id).toBe('bigint');
     proposalId = Number(row.id);
-    home = mkdtempSync(join(tmpdir(), 'gbrain-edge-proposals-pg-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-edge-proposals-pg-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }));
   }, 60_000);
 
   afterAll(async () => {

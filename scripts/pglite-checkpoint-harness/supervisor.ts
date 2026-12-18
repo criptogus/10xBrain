@@ -25,7 +25,7 @@ function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1]! : fallback;
 }
-const dir = resolve(arg('dir', '/tmp/gbrain-5449-harness'));
+const dir = resolve(arg('dir', '/tmp/tenxbrain-5449-harness'));
 const pages = Number(arg('pages', '3000'));
 const pageKb = Number(arg('page-kb', '40'));
 const sharedBuffers = arg('shared-buffers', '');

@@ -37,7 +37,7 @@ afterAll(async () => {
 });
 
 const lockRow = async (engine: BrainEngine, id: string) =>
-  (await engine.executeRaw('SELECT acquisition_token::text AS token FROM gbrain_cycle_locks WHERE id = $1', [id]))[0] ?? null;
+  (await engine.executeRaw('SELECT acquisition_token::text AS token FROM tenxbrain_cycle_locks WHERE id = $1', [id]))[0] ?? null;
 
 test('release after a reconnect deletes the lock row on the live pool', async () => {
   for (const { engine } of engines) {

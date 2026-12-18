@@ -17,7 +17,7 @@ import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/privat
 import type { BrainEngine } from '../src/core/engine.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-embedded-file-store-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-embedded-file-store-'));
 const storageRoot = join(root, 'store');
 const storage: EngineStorageSettings = { backend: 'local', localPath: storageRoot };
 const unreachable: EngineStorageSettings = { backend: 's3', bucket: 'test', endpoint: 'http://127.0.0.1:1', region: 'us-east-1', accessKeyId: 'test-key', secretAccessKey: 'test-secret' };
@@ -274,7 +274,7 @@ describe('who may call them', () => {
     const bytes = Buffer.from('member attachment');
     store('notes/members/m.txt', bytes);
     await addRow(engine, 'notes/members/m.txt', bytes, 'notes/members');
-    await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+    await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
       __resetPrivateVisibilityCacheForTests();
       const remote = ctxFor(engine, { remote: true });
       expect(await run('file_verify', remote, { slug: 'notes/members' })).toEqual([]);

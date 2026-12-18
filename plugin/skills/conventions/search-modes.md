@@ -13,14 +13,14 @@ type: convention
 
 ## When this fires
 
-Any agent doing search-adjacent work in a gbrain brain consults this convention:
+Any agent doing search-adjacent work in a 10xbrain brain consults this convention:
 
 - `brain-ops` / `query` / `signal-detector` skills: respect the active mode at
   search time. Per-call `SearchOpts` overrides win when set; mode is the default.
 - Skills that recommend tuning ("which search mode fits this brain?"):
-  route operators to `gbrain search tune` rather than rolling their own logic.
+  route operators to `10xbrain search tune` rather than rolling their own logic.
 - New skills that add per-call retrieval overrides: name them explicitly so
-  the resolved-knob attribution dashboard (`gbrain search modes`) reads cleanly.
+  the resolved-knob attribution dashboard (`10xbrain search modes`) reads cleanly.
 
 ## Mode bundle (read-only constants)
 
@@ -61,12 +61,12 @@ and the retained cache knobs remain constant across modes. Modes scale
 
 Agents tuning a brain's retrieval should call these directly:
 
-    gbrain search modes              # dashboard + per-knob source attribution
-    gbrain search modes --reset      # clear search.* overrides (mode is canonical)
-    gbrain search stats [--days N]   # hit rate, intent mix, budget drops
-    gbrain search tune [--apply]     # data-driven recommendations
+    10xbrain search modes              # dashboard + per-knob source attribution
+    10xbrain search modes --reset      # clear search.* overrides (mode is canonical)
+    10xbrain search stats [--days N]   # hit rate, intent mix, budget drops
+    10xbrain search tune [--apply]     # data-driven recommendations
 
-`gbrain search tune` reads the `search_telemetry` rollup (sums + counts of
+`10xbrain search tune` reads the `search_telemetry` rollup (sums + counts of
 last 7 days) + brain size + configured `models.tier.subagent` to suggest
 mode + per-key changes. With `--apply`, it mutates config via `setConfig`
 and prints a paste-ready revert command.
@@ -85,13 +85,13 @@ restore result reuse.
 
 ## Trigger phrases
 
-If an operator or agent asks any of these, route to `gbrain search …`:
+If an operator or agent asks any of these, route to `10xbrain search …`:
 
-- "what search mode is active?" → `gbrain search modes`
-- "is my cache hot?" → `gbrain search stats`
-- "tune my retrieval" → `gbrain search tune`
-- "clear search overrides" → `gbrain search modes --reset`
-- "compare modes" → `gbrain eval compare`
+- "what search mode is active?" → `10xbrain search modes`
+- "is my cache hot?" → `10xbrain search stats`
+- "tune my retrieval" → `10xbrain search tune`
+- "clear search overrides" → `10xbrain search modes --reset`
+- "compare modes" → `10xbrain eval compare`
 
 ## Don't
 
@@ -101,7 +101,7 @@ If an operator or agent asks any of these, route to `gbrain search …`:
   operator approval. Mutation is a trust-boundary crossing
   (`tune --apply` stays CLI-only in v0.32.3 per `[CDX-21]`).
 - Don't add per-call `tokenBudget` overrides on the production `query` op
-  without naming them in `gbrain search modes` output.
+  without naming them in `10xbrain search modes` output.
 
 ## See also
 

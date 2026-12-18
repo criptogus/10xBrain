@@ -1,5 +1,5 @@
 /**
- * Durable SQLite store operations for GBrain Agent Relay v2 Peer Mailbox.
+ * Durable SQLite store operations for TenxBrain Agent Relay v2 Peer Mailbox.
  *
  * Uses RelayV2Store.prepareStatement() / runInImmediateTx() ONLY so every
  * prepared statement finalizes synchronously on store.close(). Zero BrainEngine

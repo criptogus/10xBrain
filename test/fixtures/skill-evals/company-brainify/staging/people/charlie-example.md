@@ -11,8 +11,8 @@ Work email: charlie@acme-example.com.
 
 ## Takes
 
-<!--- gbrain:takes:begin -->
+<!--- 10xbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 2 | Payments v2 settlement ships in Q4 | bet | people/charlie-example | 0.6 | 2026-09 | projects/payments-v2 |
-<!--- gbrain:takes:end -->
+<!--- 10xbrain:takes:end -->

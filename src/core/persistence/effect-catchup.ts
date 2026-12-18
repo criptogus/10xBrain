@@ -3,7 +3,7 @@
  * `writer_busy` with a backoff (effect-journal.ts `retryBusyEffect`), which records when each one's busy streak began.
  * This reads, per source, the effects that have waited on the worktree for over `CATCHUP_STALL_MS` without one take:
  * ordinary writes may still commit beside them, but this backlog does not move. Read by doctor (`parked_effects`) and
- * `gbrain sources writer status`.
+ * `tenxbrain sources writer status`.
  */
 import type { BrainEngine } from '../engine.ts';
 import type { Action } from '../agent-output.ts';
@@ -38,6 +38,6 @@ export async function readStalledCatchups(engine: BrainEngine, sourceIds?: strin
     busy_retries: Number(row.retries),
     fix: readFix(`Lists the processes on this host that hold or wait for source ${row.source_id}'s canonical worktree, and its retrying effects, read-only. `
       + 'A process that keeps the worktree for minutes at a time (a long sync or a stuck job) is what this backlog waits behind.',
-      { argv: ['gbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] }),
+      { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] }),
   }));
 }

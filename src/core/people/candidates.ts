@@ -1,5 +1,5 @@
 /**
- * #9906: `gbrain people candidates`, the free, read-only list of people who keep coming up in a source's chat facts and
+ * #9906: `tenxbrain people candidates`, the free, read-only list of people who keep coming up in a source's chat facts and
  * have no page. Computed on every read, never stored. Three discovery paths, one bounded read per source:
  * - name_key: live conversation facts saved under a bare name key with no page at that key (facts.unbacked_entity_keys);
  *   a key the extractor made from a relationship (`user-s-sister`) joins that relationship's group;

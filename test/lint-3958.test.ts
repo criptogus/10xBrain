@@ -129,7 +129,7 @@ describe('#6257 empty-section ignores headings inside code fences', () => {
   });
 
   test('a section whose only body is a code block is not empty', () => {
-    const content = [...FM, '## Example', '', '```bash', 'gbrain doctor', '```', '', '## Notes', '', 'Text.'].join('\n');
+    const content = [...FM, '## Example', '', '```bash', 'tenxbrain doctor', '```', '', '## Notes', '', 'Text.'].join('\n');
     expect(sections(content)).toEqual([]);
   });
 
@@ -203,7 +203,7 @@ describe('#5433 missing-created accepts any temporal key and is never fixable', 
 describe('#3958 total_fixable + the --fix hint gate', () => {
   let dir: string;
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-lint-3958-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-lint-3958-'));
   });
   afterEach(() => {
     rmSync(dir, { recursive: true, force: true });

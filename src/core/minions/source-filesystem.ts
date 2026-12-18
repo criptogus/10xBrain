@@ -85,7 +85,7 @@ export async function withSourceFilesystemLock<T>(engine: BrainEngine, path: str
   const root = await registeredLockRoot(engine, pathRoot);
   const rootContext = { root, active: true, resolved: new Map([[path, pathRoot]]), foreignManagedRead: foreignRead };
   const held = [...heldRoots.getStore() ?? [], rootContext];
-  const key = `gbrain-fs:${authorityDigest(root)}`;
+  const key = `tenxbrain-fs:${authorityDigest(root)}`;
   const inheritedSignal = currentSourceFilesystemSignal();
   const signal = opts.signal && inheritedSignal ? AbortSignal.any([opts.signal, inheritedSignal]) : opts.signal ?? inheritedSignal;
   const deadline = Date.now() + (opts.waitMs ?? 5000);

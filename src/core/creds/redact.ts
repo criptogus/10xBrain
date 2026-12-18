@@ -16,7 +16,7 @@ export const PROVIDER_SLUG_RE = /^[a-z][a-z0-9_-]{0,47}$/;
 
 /** Providers whose vault namespace is owned by a dedicated OAuth connect command, not `creds set`. */
 export const OAUTH_MANAGED_PROVIDERS: Readonly<Record<string, string>> = {
-  google: 'gbrain google connect',
+  google: 'tenxbrain google connect',
 };
 
 /** POSIX environment variable name for --from-env <VAR> (blocks raw secrets passed as var names). */
@@ -113,7 +113,7 @@ export function formatRedactedErrorTrace(
   secrets: readonly string[],
 ): string {
   const lines: string[] = [
-    `gbrain creds internal error trace`,
+    `tenxbrain creds internal error trace`,
     `at: ${context.at}`,
     `command: ${context.command}`,
   ];

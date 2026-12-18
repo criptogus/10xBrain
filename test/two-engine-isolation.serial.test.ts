@@ -9,11 +9,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { twoEngineIsolationSuite } from './helpers/two-engine.ts';
 
-const processHome = mkdtempSync(join(tmpdir(), 'gbrain-two-engine-process-home-'));
-const savedHome = process.env.GBRAIN_HOME;
-beforeAll(() => { process.env.GBRAIN_HOME = processHome; });
+const processHome = mkdtempSync(join(tmpdir(), 'tenxbrain-two-engine-process-home-'));
+const savedHome = process.env.TENX_HOME;
+beforeAll(() => { process.env.TENX_HOME = processHome; });
 afterAll(() => {
-  if (savedHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = savedHome;
+  if (savedHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = savedHome;
   rmSync(processHome, { recursive: true, force: true });
 });
 

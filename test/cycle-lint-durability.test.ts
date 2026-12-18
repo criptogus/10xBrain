@@ -13,12 +13,12 @@ afterEach(() => {
 });
 
 /**
- * A committed git repo carrying the gbrain durability post-commit hook and
+ * A committed git repo carrying the tenxbrain durability post-commit hook and
  * one page whose only lint issue is fixable (a leading LLM preamble; #5433
  * made `ingested_at` count as temporal provenance, so it is not a finding).
  */
 function hardenedRepoWithNote(opts: { hook?: boolean } = {}): { root: string; page: string } {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-cycle-lint-durability-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-cycle-lint-durability-'));
   roots.push(root);
   const page = join(root, 'note.md');
   writeFileSync(
@@ -36,7 +36,7 @@ function hardenedRepoWithNote(opts: { hook?: boolean } = {}): { root: string; pa
   mkdirSync(join(root, '.git', 'hooks'), { recursive: true });
   writeFileSync(
     hook,
-    '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n',
+    '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n',
   );
   chmodSync(hook, 0o755);
   return { root, page };
@@ -55,17 +55,17 @@ describe('cycle lint durability', () => {
     expect(result.status).toBe('ok');
     expect(result.details?.fixed).toBe(1);
     expect(git(root, 'status', '--porcelain')).toBe('');
-    expect(git(root, 'log', '-1', '--format=%s')).toBe('gbrain: write-through note');
+    expect(git(root, 'log', '-1', '--format=%s')).toBe('tenxbrain: write-through note');
   });
 
-  test('a single-file target (gbrain lint --fix page.md) probes the page\'s directory for the hook', async () => {
+  test('a single-file target (tenxbrain lint --fix page.md) probes the page\'s directory for the hook', async () => {
     const { root, page } = hardenedRepoWithNote();
 
     const result = await runLintCore({ target: page, fix: true });
 
     expect(result.total_fixed).toBe(1);
     expect(git(root, 'status', '--porcelain')).toBe('');
-    expect(git(root, 'log', '-1', '--format=%s')).toBe('gbrain: write-through note');
+    expect(git(root, 'log', '-1', '--format=%s')).toBe('tenxbrain: write-through note');
   });
 
   test('a plain git repo without the durability hook repairs but does NOT commit (#4815 regression)', async () => {

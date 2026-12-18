@@ -9,39 +9,39 @@ const REPO = resolve(import.meta.dir, '..');
 
 describe('upgrade autopilot opt-out propagation', () => {
   test('upgrade forwards the opt-out to package install and post-upgrade, which owns migrations', () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-optout-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-optout-'));
     try {
       const bin = join(home, 'bin');
-      const pkg = join(home, 'node_modules', 'gbrain');
+      const pkg = join(home, 'node_modules', 'tenxbrain');
       mkdirSync(bin);
       mkdirSync(join(pkg, 'src'), { recursive: true });
       mkdirSync(join(home, '.bun', 'install', 'global'), { recursive: true });
-      writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'gbrain', repository: { url: 'https://github.com/garrytan/gbrain' } }));
+      writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'tenxbrain', repository: { url: 'https://github.com/garrytan/tenxbrain' } }));
       const driver = join(pkg, 'src', 'cli.ts');
       writeFileSync(driver, `const { runUpgrade } = await import(${JSON.stringify(join(REPO, 'src/commands/upgrade.ts'))});\nawait runUpgrade(['--no-autopilot-install', '--no-bun-floor-check']);\n`);
-      writeFileSync(join(bin, 'bun'), `#!/bin/sh\nprintf 'bun:%s:no-autopilot=%s\\n' "$*" "$GBRAIN_NO_AUTOPILOT_INSTALL" >> "$HOME/calls.log"\n`, { mode: 0o755 });
-      writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nprintf 'gbrain:%s:no-autopilot=%s\\n' "$*" "$GBRAIN_NO_AUTOPILOT_INSTALL" >> "$HOME/calls.log"\nif [ "$1" = '--version' ]; then echo 'gbrain ${VERSION}'; fi\n`, { mode: 0o755 });
+      writeFileSync(join(bin, 'bun'), `#!/bin/sh\nprintf 'bun:%s:no-autopilot=%s\\n' "$*" "$TENX_NO_AUTOPILOT_INSTALL" >> "$HOME/calls.log"\n`, { mode: 0o755 });
+      writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nprintf 'tenxbrain:%s:no-autopilot=%s\\n' "$*" "$TENX_NO_AUTOPILOT_INSTALL" >> "$HOME/calls.log"\nif [ "$1" = '--version' ]; then echo 'tenxbrain ${VERSION}'; fi\n`, { mode: 0o755 });
       const result = spawnSync(process.execPath, ['--no-env-file', driver], {
         cwd: home,
-        env: { HOME: home, GBRAIN_HOME: home, BUN_INSTALL: join(home, '.bun'), PATH: `${bin}:/usr/bin:/bin`, GBRAIN_RELEASE_CHANNEL: 'alpha' },
+        env: { HOME: home, TENX_HOME: home, BUN_INSTALL: join(home, '.bun'), PATH: `${bin}:/usr/bin:/bin`, TENX_RELEASE_CHANNEL: 'alpha' },
         encoding: 'utf8', timeout: 30_000,
       });
       expect(result.status, result.stderr + result.stdout).toBe(0);
       const calls = readFileSync(join(home, 'calls.log'), 'utf8');
-      expect(calls).toContain('bun:update --backend=copyfile gbrain:no-autopilot=1');
-      expect(calls).not.toContain('gbrain:apply-migrations');
-      expect(calls).toContain('gbrain:post-upgrade --no-autopilot-install:no-autopilot=1');
+      expect(calls).toContain('bun:update --backend=copyfile tenxbrain:no-autopilot=1');
+      expect(calls).not.toContain('tenxbrain:apply-migrations');
+      expect(calls).toContain('tenxbrain:post-upgrade --no-autopilot-install:no-autopilot=1');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
   });
 
   test('post-upgrade passes the opt-out to migrations without rewriting an existing service', () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-post-upgrade-optout-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-post-upgrade-optout-'));
     try {
       const driver = join(home, 'driver.ts');
-      const unitPath = join(home, '.config', 'systemd', 'user', 'gbrain-autopilot.service');
-      const unit = 'Description=GBrain Autopilot\nExecStart=/example/start.sh\nRestart=on-failure\nStandardOutput=append:%h/.gbrain/autopilot.log\n';
+      const unitPath = join(home, '.config', 'systemd', 'user', 'tenxbrain-autopilot.service');
+      const unit = 'Description=TenxBrain Autopilot\nExecStart=/example/start.sh\nRestart=on-failure\nStandardOutput=append:%h/.tenxbrain/autopilot.log\n';
       mkdirSync(dirname(unitPath), { recursive: true });
       writeFileSync(unitPath, unit);
       const bin = join(home, 'bin');
@@ -57,7 +57,7 @@ await runPostUpgrade(['--no-autopilot-install']);
 `);
       const result = spawnSync(process.execPath, ['--no-env-file', driver], {
         cwd: home,
-        env: { HOME: home, GBRAIN_HOME: home, PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, GBRAIN_SKIP_REFERENCE_SWEEP: '1' },
+        env: { HOME: home, TENX_HOME: home, PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, TENX_SKIP_REFERENCE_SWEEP: '1' },
         encoding: 'utf8', timeout: 30_000,
       });
       expect(result.status, result.stderr + result.stdout).toBe(0);
@@ -70,10 +70,10 @@ await runPostUpgrade(['--no-autopilot-install']);
   });
   test('post-upgrade continues past an up-to-date apply-migrations (exit 0): the schema pass still runs; a failure still ends it', () => {
     const run = (exitCode: number) => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-post-upgrade-uptodate-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-post-upgrade-uptodate-'));
       try {
-        mkdirSync(join(home, '.gbrain'), { recursive: true });
-        writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') }));
+        mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+        writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') }));
         const driver = join(home, 'driver.ts');
         writeFileSync(driver, `import { mock } from 'bun:test';
 mock.module(${JSON.stringify(join(REPO, 'src/commands/apply-migrations.ts'))}, () => ({
@@ -84,7 +84,7 @@ await runPostUpgrade(['--no-autopilot-install', '--json']);
 `);
         const result = spawnSync(process.execPath, ['--no-env-file', driver], {
           cwd: home,
-          env: { HOME: home, GBRAIN_HOME: home, PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, GBRAIN_SKIP_REFERENCE_SWEEP: '1', GBRAIN_NO_ONBOARD_NUDGE: '1' },
+          env: { HOME: home, TENX_HOME: home, PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, TENX_SKIP_REFERENCE_SWEEP: '1', TENX_NO_ONBOARD_NUDGE: '1' },
           encoding: 'utf8', timeout: 120_000,
         });
         const docs = result.stdout.split('\n').filter(l => l.trim().startsWith('{')).map(l => JSON.parse(l));

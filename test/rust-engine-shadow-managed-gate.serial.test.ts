@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow start` on a brain that uses managed storage.
+ * `tenxbrain engine shadow start` on a brain that uses managed storage.
  *
  * Protects: shadow mode gathers evidence on managed brains too; only the swap refuses them. The preview, `--plan` and
  * `--yes --expect <hash>` all succeed on a managed brain, print the line "this brain cannot swap while it uses managed
@@ -8,7 +8,7 @@
  * recorded as `managed: null` with a reason. Nothing on this path emits `engine_swap_refused`. And start leaves the
  * primary untouched: every `persistence_*` table and the content root beside the brain are byte-identical before and after.
  * Uses a real PGLite brain on disk and the real default open path (no injected engine) unless a test injects a failure.
- * Serial because it sets GBRAIN_HOME.
+ * Serial because it sets TENX_HOME.
  * Regression it catches: start that refuses over the storage mode, drops the record, or writes to the primary.
  * Not covered elsewhere: test/rust-engine-shadow.serial.test.ts covers start on an unmanaged brain with a fake engine.
  */
@@ -73,11 +73,11 @@ async function run(args: string[], extra: Record<string, unknown> = {}) {
 const reset = (): void => { rmSync(shadowDir(), { recursive: true, force: true }); };
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-shadow-managed-'));
-  const saved = { GBRAIN_HOME: process.env.GBRAIN_HOME, GBRAIN_SHADOW_CHILD: process.env.GBRAIN_SHADOW_CHILD, GBRAIN_RUST_ENGINE_ADDON: process.env.GBRAIN_RUST_ENGINE_ADDON };
-  process.env.GBRAIN_HOME = home;
-  delete process.env.GBRAIN_SHADOW_CHILD;
-  delete process.env.GBRAIN_RUST_ENGINE_ADDON;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-managed-'));
+  const saved = { TENX_HOME: process.env.TENX_HOME, TENX_SHADOW_CHILD: process.env.TENX_SHADOW_CHILD, TENX_RUST_ENGINE_ADDON: process.env.TENX_RUST_ENGINE_ADDON };
+  process.env.TENX_HOME = home;
+  delete process.env.TENX_SHADOW_CHILD;
+  delete process.env.TENX_RUST_ENGINE_ADDON;
   restoreEnv = () => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } };
   config = { engine: 'pglite', database_path: join(home, 'brain.pglite') };
   contentRoot = join(home, 'content-root');
@@ -156,11 +156,11 @@ describe('engine shadow start on a managed-storage brain', () => {
     await onBrain(MANAGED);
     const watched = (): { tree: Record<string, string>; registry: Record<string, string> } => ({
       tree: snapshotTree(contentRoot),
-      registry: existsSync(join(home, '.gbrain', 'persistence')) ? snapshotTree(join(home, '.gbrain', 'persistence')) : {},
+      registry: existsSync(join(home, '.tenxbrain', 'persistence')) ? snapshotTree(join(home, '.tenxbrain', 'persistence')) : {},
     });
-    const markers = (): string[] => [join(contentRoot, '.gbrain-managed'), join(config.database_path!, '.gbrain-managed')].filter((p) => existsSync(p));
-    for (const p of [join(contentRoot, '.gbrain-managed'), join(config.database_path!, '.gbrain-managed')]) rmSync(p, { force: true });
-    rmSync(join(home, '.gbrain', 'persistence'), { recursive: true, force: true });
+    const markers = (): string[] => [join(contentRoot, '.tenxbrain-managed'), join(config.database_path!, '.tenxbrain-managed')].filter((p) => existsSync(p));
+    for (const p of [join(contentRoot, '.tenxbrain-managed'), join(config.database_path!, '.tenxbrain-managed')]) rmSync(p, { force: true });
+    rmSync(join(home, '.tenxbrain', 'persistence'), { recursive: true, force: true });
     const before = watched();
     for (const args of [['start', '--plan'], ['start'], ['start', '--yes', '--expect', planHash()]]) {
       expect((await run(args)).err, args.join(' ')).toEqual([]);
@@ -171,8 +171,8 @@ describe('engine shadow start on a managed-storage brain', () => {
     reset();
     await onBrain(UNMANAGED);
     await onBrain(`DELETE FROM sources WHERE id='checkout'`);
-    rmSync(join(home, '.gbrain', 'persistence'), { recursive: true, force: true });
-    for (const p of [join(contentRoot, '.gbrain-managed'), join(config.database_path!, '.gbrain-managed')]) rmSync(p, { force: true });
+    rmSync(join(home, '.tenxbrain', 'persistence'), { recursive: true, force: true });
+    for (const p of [join(contentRoot, '.tenxbrain-managed'), join(config.database_path!, '.tenxbrain-managed')]) rmSync(p, { force: true });
   });
 
   test('the preview and start leave an open repair episode and its backups alone, and record the mode as unread', async () => {
@@ -280,8 +280,8 @@ describe('a brain whose storage mode cannot be read does not block start', () =>
     await startsWith({ openPrimary: async () => { throw new Error('connection refused by the test'); } }, 'open_failed');
   });
 
-  test('a busy PGLite brain (another gbrain holds it)', async () => {
-    await startsWith({ openPrimary: async () => { throw Object.assign(new Error('A running gbrain holds the PGLite lock.'), { code: 'pglite_busy' }); } }, 'pglite_busy');
+  test('a busy PGLite brain (another tenxbrain holds it)', async () => {
+    await startsWith({ openPrimary: async () => { throw Object.assign(new Error('A running tenxbrain holds the PGLite lock.'), { code: 'pglite_busy' }); } }, 'pglite_busy');
   });
 
   test('a configured PGLite path with no brain: start succeeds and never creates the brain', async () => {

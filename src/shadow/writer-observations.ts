@@ -28,9 +28,9 @@ export const NOTE_LOCK_TIMEOUT_MS = 50;
 export const NOTE_STATEMENT_TIMEOUT_MS = 2_000;
 
 /** The one statement a note runs: insert the row, or refresh last_seen when it is older than the refresh interval. */
-const NOTE_SQL = `INSERT INTO engine_writer_observations (host_id, application_name, process_kind, gbrain_version, write_protocol)
+const NOTE_SQL = `INSERT INTO engine_writer_observations (host_id, application_name, process_kind, tenxbrain_version, write_protocol)
 VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (host_id, application_name) DO UPDATE SET last_seen = now(), process_kind = EXCLUDED.process_kind, gbrain_version = EXCLUDED.gbrain_version, write_protocol = EXCLUDED.write_protocol
+ON CONFLICT (host_id, application_name) DO UPDATE SET last_seen = now(), process_kind = EXCLUDED.process_kind, tenxbrain_version = EXCLUDED.tenxbrain_version, write_protocol = EXCLUDED.write_protocol
 WHERE engine_writer_observations.last_seen < now() - interval '${OBSERVATION_REFRESH_MS / 1000} seconds'`;
 
 /** The write-comparison protocol this build speaks: 2 keeps the per-session obligation of write samples (shadow/write-compare.ts). An observed writer with NULL or less wrote under an older build. */
@@ -47,7 +47,7 @@ export const WRITE_PROTOCOL = 2;
  * role is a superuser, bypasses it, or owns the table and the table does not force it). The session route alone is not
  * enough: a refresh the trigger skips (a row another transaction holds) can only be recorded as a gap. A role's
  * inherited rights count, so a member of pg_write_all_data is judged as itself. A brain table counts as unhooked
- * unless its hook is enabled for ordinary writes, statement-level, unconditional, on all four events and calls gbrain_note_writer().
+ * unless its hook is enabled for ordinary writes, statement-level, unconditional, on all four events and calls tenxbrain_note_writer().
  * A process claim resolves a session only while the claim is inside the window too: an expired claim cannot hide a current writer.
  * $1 window start, $2 hooks expected, $3 evidence tables, $4 trigger name, $5 where legacy writers count from (the window start, or the epoch start less the refresh slack, whichever is later).
  */
@@ -88,7 +88,7 @@ export interface WriterIdentity {
   hostId: string;
   applicationName: string;
   processKind: string;
-  gbrainVersion: string;
+  tenxbrainVersion: string;
   /** The write-comparison protocol this row records: this build's `WRITE_PROTOCOL` unless a test names another. */
   writeProtocol?: number;
 }
@@ -174,7 +174,7 @@ export class WriterObserver {
         // A note must never hold a serving connection: a lock or a slow statement ends it in milliseconds, as a recorded failure.
         await tx.executeRaw(`SET LOCAL lock_timeout = '${NOTE_LOCK_TIMEOUT_MS}ms'`);
         await tx.executeRaw(`SET LOCAL statement_timeout = '${NOTE_STATEMENT_TIMEOUT_MS}ms'`);
-        await tx.executeRaw(NOTE_SQL, [id.hostId, id.applicationName, id.processKind, id.gbrainVersion, id.writeProtocol ?? WRITE_PROTOCOL]);
+        await tx.executeRaw(NOTE_SQL, [id.hostId, id.applicationName, id.processKind, id.tenxbrainVersion, id.writeProtocol ?? WRITE_PROTOCOL]);
       });
     // capability-refusal-ok: a background note on the primary (PGLite or Postgres) must never throw into the caller; any refusal becomes a fault that eligibility counts as unknown
     } catch (error) { // silent-read-ok: not silent; the failure becomes a writer_observation_failed fault that eligibility counts as unknown

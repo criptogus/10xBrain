@@ -6,7 +6,7 @@
  * 1. Protects:
  *    - A secondary sparse clone sharing origin with a registered canonical checkout
  *      refuses `checkout_not_a_source` naming the canonical root (even with tracked
- *      `scripts/brain-commit-push.sh`, `gbrain.sourceRoot`, and explicit `--path`).
+ *      `scripts/brain-commit-push.sh`, `tenxbrain.sourceRoot`, and explicit `--path`).
  *    - A standalone sparse checkout refuses tracked and untracked out-of-cone writes
  *      with `commit_paths_skipped` (`reason: 'sparse_out_of_cone'`) on real run and `--dry-run`.
  *    - `doctor git_convergence` and `readCheckoutState` surface `core.sparseCheckout=true`,
@@ -91,7 +91,7 @@ function makeTwoCloneFixture(baseDir: string, name: string) {
 
   execFileSync('git', ['clone', '-q', '--sparse', remote, secondary], { stdio: 'ignore' });
   git(secondary, 'sparse-checkout', 'set', '--cone', 'docs', 'scripts');
-  git(secondary, 'config', '--local', 'gbrain.sourceRoot', 'people');
+  git(secondary, 'config', '--local', 'tenxbrain.sourceRoot', 'people');
   return { remote, canonical, secondary, home };
 }
 
@@ -128,7 +128,7 @@ describe('GST-7048: doctor git_convergence, readCheckoutState, and brain-push.lo
     expect(hiddenState.skip_worktree_dirty).toContain('people/alice-example.md');
 
     await docEngine.executeRaw("INSERT INTO sources(id, name, local_path) VALUES('sparse-src', 'sparse-src', $1)", [secondary]);
-    const sparseCheck = await withEnv({ GBRAIN_HOME: home }, () => gitConvergenceCheck(docEngine));
+    const sparseCheck = await withEnv({ TENX_HOME: home }, () => gitConvergenceCheck(docEngine));
     expect(sparseCheck?.status).toBe('warn');
     expect(sparseCheck?.message).toContain('sparse-checkout');
     const sparseDetails = sparseCheck?.details as { roots: Array<{ sparse_checkout?: boolean; skip_worktree_dirty?: string[] }> };
@@ -138,7 +138,7 @@ describe('GST-7048: doctor git_convergence, readCheckoutState, and brain-push.lo
     // Swap source to canonical with manual skip-worktree dirty edit.
     await docEngine.executeRaw("DELETE FROM sources WHERE id = 'sparse-src'");
     await docEngine.executeRaw("INSERT INTO sources(id, name, local_path) VALUES('canon-src', 'canon-src', $1)", [canonical]);
-    const hiddenCheck = await withEnv({ GBRAIN_HOME: home }, () => gitConvergenceCheck(docEngine));
+    const hiddenCheck = await withEnv({ TENX_HOME: home }, () => gitConvergenceCheck(docEngine));
     expect(hiddenCheck?.status).toBe('warn');
     const hiddenDetails = hiddenCheck?.details as { roots: Array<{ skip_worktree_dirty?: string[] }> };
     expect(hiddenDetails.roots[0]?.skip_worktree_dirty).toContain('people/alice-example.md');
@@ -146,13 +146,13 @@ describe('GST-7048: doctor git_convergence, readCheckoutState, and brain-push.lo
     // Clear skip-worktree and restore clean checkout; now test bounded >64 KiB brain-push.log failure surfacing & recovery.
     git(canonical, 'update-index', '--no-skip-worktree', '--', 'people/alice-example.md');
     git(canonical, 'checkout', '--', 'people/alice-example.md');
-    const cleanCheck = await withEnv({ GBRAIN_HOME: home }, () => gitConvergenceCheck(docEngine));
+    const cleanCheck = await withEnv({ TENX_HOME: home }, () => gitConvergenceCheck(docEngine));
     expect(cleanCheck?.status).toBe('ok');
 
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       // Pad log past 64 KiB tail window with older ok entries, then append a recent failure.
-      const logPath = join(home, '.gbrain', 'brain-push.log');
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      const logPath = join(home, '.tenxbrain', 'brain-push.log');
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(logPath, `2026-01-01T00:00:00Z [push] ok main 1111111\n`.repeat(2000));
       appendPushLog('skipped', 'main', '2222222', 'commit_paths_skipped: people/alice-example.md (sparse_out_of_cone)');
       expect(getLastPushOutcome('main', canonical).status).toBe('needs_attention');
@@ -227,7 +227,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
       // Explicit --source vault succeeds even from secondary sparse clone.
       const explicitCtx = await makeContext(engine, { slug, source: 'vault' }, editOp);
       expect(explicitCtx.sourceId).toBe('vault');
-      // gbrain import <secondary> and --calls refuse without --allow-noncanonical-root (and suggestion does not claim --source overrides import).
+      // tenxbrain import <secondary> and --calls refuse without --allow-noncanonical-root (and suggestion does not claim --source overrides import).
       await expect(runImport(engine, [secondary, '--no-embed'])).rejects.toThrow(/non-canonical checkout/i);
       await expect(runImport(engine, [secondary, '--calls', '--no-embed'])).rejects.toThrow(/non-canonical checkout/i);
       const { duplicateOriginImportRefusal } = await import('../src/commands/import-source-refusal.ts');
@@ -235,7 +235,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
       expect(impErr?.suggestion).toContain('--allow-noncanonical-root');
       expect(impErr?.suggestion).not.toContain('--source vault');
 
-      // S5: gbrain call blocks mutating admin ops (sync_brain) from sparse clone while allowing read-only write-scoped ops (list_write_requests).
+      // S5: tenxbrain call blocks mutating admin ops (sync_brain) from sparse clone while allowing read-only write-scoped ops (list_write_requests).
       const { runCall } = await import('../src/commands/call.ts');
       const readCallOut: string[] = [];
       await runCall(engine, ['list_write_requests', '{}'], async s => { readCallOut.push(s); });
@@ -245,8 +245,8 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
       expect(mutCallOut.join('')).toContain('non-canonical checkout');
       expect(process.exitCode).not.toBe(0);
       process.exitCode = prevExitCode ?? 0;
-      // Cold gbrain append CLI path (pageWriteCaller) refuses from non-canonical sparse checkout.
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      // Cold tenxbrain append CLI path (pageWriteCaller) refuses from non-canonical sparse checkout.
+      await withEnv({ TENX_HOME: home }, async () => {
         const caller = pageWriteCaller(async () => engine, null, { teardown: false });
         await expect(caller.call('append_page', { slug, text: 'from sparse', request_id: randomUUID() })).rejects.toMatchObject({ code: 'invalid_params' });
       });
@@ -259,10 +259,10 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
     expect(syncRepoOut.isError).toBe(true);
     expect(syncRepoOut.content.map(c => c.text).join('\n')).toContain('non-canonical checkout');
 
-    // Cold gbrain append CLI path from neutral cwd preserves localSourceImplicit and redirects to --source-id vault.
+    // Cold tenxbrain append CLI path from neutral cwd preserves localSourceImplicit and redirects to --source-id vault.
     try {
       process.chdir(workDir);
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const caller = pageWriteCaller(async () => engine, null, { teardown: false });
         await expect(caller.call('append_page', { slug, text: 'from neutral cwd', request_id: randomUUID() })).rejects.toMatchObject({
           code: 'invalid_params',
@@ -289,7 +289,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
     const appendBytes = Buffer.from('New status line.\n', 'utf8');
     const appendSha = createHash('sha256').update(appendBytes).digest('hex');
 
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const editOut = await dispatchToolCall(engine, 'edit_page', {
         slug, expected_revision: snap.revision, edits: [{ old_text: 'acme-example', new_text: 'widget-co' }], request_id: randomUUID(),
       }, { remote: false, sourceId: 'default', localSourceImplicit: true, takesHoldersAllowList: ['world'] });
@@ -385,7 +385,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
     const beforeVersions = await engine.executeRaw<{ c: string }>("SELECT count(*)::text AS c FROM page_versions WHERE page_id = $1", [beforeSnap.page.id]);
 
     // Register canonical checkout in managed-roots (legacy pre-upgrade state where secondary sparse clone still has scripts/brain-commit-push.sh).
-    withEnv({ GBRAIN_HOME: home }, () => {
+    withEnv({ TENX_HOME: home }, () => {
       recordManagedRoots('00000000-0000-4000-8000-000000008510', [{ local_path: canonical, source_id: 'ops-vault' }]);
     });
     mkdirSync(join(secondary, 'people'), { recursive: true });
@@ -399,7 +399,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
     expect(commitEnv.message).toContain(canonicalFilesystemPath(canonical));
 
     // 2. Unsourced local edit_page / append_page against ops-status-example redirects to --source-id ops-vault.
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const editRes = await dispatchToolCall(engine, 'edit_page', {
         slug: opsSlug, expected_revision: beforeSnap.revision, edits: [{ old_text: 'phase-1', new_text: 'phase-2' }], request_id: randomUUID(),
       }, { remote: false, sourceId: 'default', localSourceImplicit: true, takesHoldersAllowList: ['world'] });
@@ -419,11 +419,11 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
     expect(await engine.readPageSnapshot(opsSlug, { sourceId: 'default', includeDeleted: true })).toBeNull();
   });
 
-  test('B1 regression: ordinary linked code-repo worktrees and read-only mirrors stay unblocked while sparse/brain duplicates refuse and opOwnsSource hints GBRAIN_SOURCE', async () => {
+  test('B1 regression: ordinary linked code-repo worktrees and read-only mirrors stay unblocked while sparse/brain duplicates refuse and opOwnsSource hints TENX_SOURCE', async () => {
     const { canonical: vaultCanon, secondary: vaultSparse } = makeTwoCloneFixture(workDir, 'b1');
     await engine.executeRaw("INSERT INTO sources (id, name, local_path, config) VALUES ('vault-b1', 'vault-b1', $1, '{\"federated\": true}'::jsonb) ON CONFLICT (id) DO UPDATE SET local_path = EXCLUDED.local_path, archived = false", [vaultCanon]);
 
-    // Linked git worktree of a plain registered code repo (even one with gbrain.yml like gbrain itself).
+    // Linked git worktree of a plain registered code repo (even one with tenxbrain.yml like tenxbrain itself).
     const appRemote = join(workDir, 'app-b1-remote.git');
     const appMain = join(workDir, 'app-b1-main');
     const appWt = join(workDir, 'app-b1-wt');
@@ -431,7 +431,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
     execFileSync('git', ['clone', '-q', appRemote, appMain], { stdio: 'ignore' });
     git(appMain, 'checkout', '-q', '-b', 'main');
     writeFileSync(join(appMain, 'README.md'), '# App Example\n');
-    writeFileSync(join(appMain, 'gbrain.yml'), 'storage:\n  db_tracked:\n    - docs/\n');
+    writeFileSync(join(appMain, 'tenxbrain.yml'), 'storage:\n  db_tracked:\n    - docs/\n');
     git(appMain, 'add', '.');
     git(appMain, 'commit', '-qm', 'init app repo');
     git(appMain, 'push', '-q', '-u', 'origin', 'main');
@@ -496,16 +496,16 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
       process.chdir(mcSparse);
       await expect(makeContext(engine, { slug: 'notes/from-mc-sparse', content: md('MC', 'Should refuse sparse managed_clone.') }, putOp)).rejects.toMatchObject({ code: 'invalid_params' });
 
-      // Companion issue: opOwnsSource op (add_timeline_entry) from sparse brain clone suggests GBRAIN_SOURCE=vault-b1,
-      // not --source vault-b1, and GBRAIN_SOURCE=vault-b1 escapes cleanly.
+      // Companion issue: opOwnsSource op (add_timeline_entry) from sparse brain clone suggests TENX_SOURCE=vault-b1,
+      // not --source vault-b1, and TENX_SOURCE=vault-b1 escapes cleanly.
       process.chdir(vaultSparse);
       const timelineOp = operations.find(o => o.name === 'add_timeline_entry')!;
       let tlErr: { code?: string; suggestion?: string } | undefined;
       try { await makeContext(engine, { slug: 'people/alice-example', summary: 'x' }, timelineOp); } catch (err) { tlErr = err as typeof tlErr; }
       expect(tlErr?.code).toBe('invalid_params');
-      expect(tlErr?.suggestion).toContain('GBRAIN_SOURCE=vault-b1');
+      expect(tlErr?.suggestion).toContain('TENX_SOURCE=vault-b1');
       expect(tlErr?.suggestion).not.toContain('--source vault-b1');
-      const escapedTlCtx = await withEnv({ GBRAIN_SOURCE: 'vault-b1' }, () => makeContext(engine, { slug: 'people/alice-example', summary: 'x' }, timelineOp));
+      const escapedTlCtx = await withEnv({ TENX_SOURCE: 'vault-b1' }, () => makeContext(engine, { slug: 'people/alice-example', summary: 'x' }, timelineOp));
       expect(escapedTlCtx.sourceId).toBe('vault-b1');
     } finally {
       process.chdir(prevCwd);
@@ -515,7 +515,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
   test('B3 regression: localWriterAllowedSourceIds fails closed (empty Set) on revoked/tampered local CLI writer', async () => {
     const { canonical: vaultCanon, secondary: vaultSparse, home: regHome } = makeTwoCloneFixture(workDir, 'b3');
     await engine.executeRaw("INSERT INTO sources (id, name, local_path, config) VALUES ('vault-b3', 'vault-b3', $1, '{\"federated\": true}'::jsonb) ON CONFLICT (id) DO UPDATE SET local_path = EXCLUDED.local_path, archived = false", [vaultCanon]);
-    await withEnv({ GBRAIN_HOME: regHome }, async () => {
+    await withEnv({ TENX_HOME: regHome }, async () => {
       const reg = await registerLocalWriter(engine, 'cli', {
         sourceIds: ['default'],
         operations: null,
@@ -567,7 +567,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
 
     // Pass 1 (targeted#1): direct unbound stdio MCP (no stdio writer registered) with explicit source_id: 'vault-b4' DOES refuse vaultSparse.
     const unboundHome = join(workDir, 'b4-unbound-stdio-home');
-    await withEnv({ GBRAIN_HOME: unboundHome }, async () => {
+    await withEnv({ TENX_HOME: unboundHome }, async () => {
       const stdioOut = await dispatchToolCall(engine, 'sync_brain', { repo: vaultSparse, source_id: 'vault-b4', dry_run: true }, {
         remote: true,
         transport: 'stdio',
@@ -579,7 +579,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
 
     // Pass 2 (specialist-batched#1): restricted or revoked persisted 'stdio' writer NEVER discloses ungranted 'vault-b4' via sync_brain.
     const stdioHome = join(workDir, 'b4-restricted-stdio-home');
-    await withEnv({ GBRAIN_HOME: stdioHome }, async () => {
+    await withEnv({ TENX_HOME: stdioHome }, async () => {
       const stdioReg = await registerLocalWriter(engine, 'stdio', {
         sourceIds: ['default'],
         operations: null,
@@ -609,7 +609,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
 
     // Also verify restricted local_cli writer (remote=false, no ctx.auth) does not leak ungranted 'vault-b4'.
     const b4Home = join(workDir, 'b4-restricted-home');
-    await withEnv({ GBRAIN_HOME: b4Home }, async () => {
+    await withEnv({ TENX_HOME: b4Home }, async () => {
       await registerLocalWriter(engine, 'cli', {
         sourceIds: ['default'],
         operations: null,
@@ -628,11 +628,11 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
     });
   });
 
-  test('B5 regression: pageWriteCaller, duplicateOriginImportRefusal, and enforced-member mode enforce localWriterAllowedSourceIds and GBRAIN_ENFORCED_MEMBER', async () => {
+  test('B5 regression: pageWriteCaller, duplicateOriginImportRefusal, and enforced-member mode enforce localWriterAllowedSourceIds and TENX_ENFORCED_MEMBER', async () => {
     const { canonical: vaultCanon, secondary: vaultSparse, home: regHome } = makeTwoCloneFixture(workDir, 'b5');
     await engine.executeRaw("INSERT INTO sources (id, name, local_path, config) VALUES ('vault-b5', 'vault-b5', $1, '{\"federated\": true}'::jsonb) ON CONFLICT (id) DO UPDATE SET local_path = EXCLUDED.local_path, archived = false", [vaultCanon]);
     const prevCwd = process.cwd();
-    await withEnv({ GBRAIN_HOME: regHome }, async () => {
+    await withEnv({ TENX_HOME: regHome }, async () => {
       await registerLocalWriter(engine, 'cli', {
         sourceIds: ['default'],
         operations: null,
@@ -651,7 +651,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
         expect(appendErrText).not.toContain('vault-b5');
         expect(appendErrText).not.toContain('non-canonical checkout');
 
-        // Also verify GBRAIN_ENFORCED_MEMBER skips duplicate-checkout preflight in pageWriteCaller even with unrestricted grant.
+        // Also verify TENX_ENFORCED_MEMBER skips duplicate-checkout preflight in pageWriteCaller even with unrestricted grant.
         await registerLocalWriter(engine, 'cli', {
           sourceIds: ['*'],
           operations: null,
@@ -659,7 +659,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-7048 fresh-inst
           slugPrefixes: null,
           replace: true,
         } as never);
-        await withEnv({ GBRAIN_ENFORCED_MEMBER: 'alice-example' }, async () => {
+        await withEnv({ TENX_ENFORCED_MEMBER: 'alice-example' }, async () => {
           const enforcedCaller = pageWriteCaller(async () => engine, null, { teardown: false });
           let enforcedErrText = '';
           try { await enforcedCaller.call('append_page', { slug: 'notes/enforced-b5', text: 'line', request_id: randomUUID() }); } catch (err) {

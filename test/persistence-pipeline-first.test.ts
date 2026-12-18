@@ -47,21 +47,21 @@ describe('isPersistenceDeclaration', () => {
     }));
     expect(texts[1]).toEqual(texts[0]!);
     expect(texts[0]!.map(isPersistenceDeclaration)).toEqual([true, true, true]);
-    expect(texts[0]![0]).toBe("SELECT set_config('gbrain.persistence_protocol','2',true),(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain");
+    expect(texts[0]![0]).toBe("SELECT set_config('tenxbrain.persistence_protocol','2',true),(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain");
   });
 
   test('refuses writes, session settings, other locks and anything after the declaration', () => {
     const share = '(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain';
     for (const statement of [
       'INSERT INTO persistence_requests DEFAULT VALUES',
-      "SELECT set_config('gbrain.persistence_protocol','2',false)",
-      "SELECT set_config('gbrain.persistence_protocol','2',true); DELETE FROM persistence_requests",
-      "SELECT set_config('gbrain.persistence_protocol','2',true),(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR UPDATE) AS brain",
+      "SELECT set_config('tenxbrain.persistence_protocol','2',false)",
+      "SELECT set_config('tenxbrain.persistence_protocol','2',true); DELETE FROM persistence_requests",
+      "SELECT set_config('tenxbrain.persistence_protocol','2',true),(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR UPDATE) AS brain",
       "WITH gone AS (DELETE FROM persistence_requests RETURNING 1) SELECT set_config('lock_timeout','1s',true)",
       "SELECT set_config('lock_timeout',(SELECT 'x'),true)",
       "SELECT set_config('lock_timeout','1s;',true)",
       "SELECT set_config('lock_timeout','1s',true);",
-      `SELECT set_config('gbrain.persistence_protocol','2',true),${share},(SELECT 1)`,
+      `SELECT set_config('tenxbrain.persistence_protocol','2',true),${share},(SELECT 1)`,
       'SELECT 1',
     ]) expect({ statement, accepted: isPersistenceDeclaration(statement) }).toEqual({ statement, accepted: false });
   });
@@ -139,7 +139,7 @@ type Handle = { unsafe(text: string, args?: unknown[]): Promise<unknown>; file(p
   & ((strings: TemplateStringsArray, ...args: unknown[]) => Promise<unknown>);
 const beginFirst = (reserved: postgres.ReservedSql, body: (sql: Handle) => Promise<unknown>) =>
   (reservedTransactions(reserved) as unknown as { begin(o: object, fn: typeof body): Promise<unknown> }).begin({ first: isPersistenceDeclaration }, body);
-const DECLARATION = "SELECT set_config('gbrain.persistence_protocol','2',true)";
+const DECLARATION = "SELECT set_config('tenxbrain.persistence_protocol','2',true)";
 
 describe('reserved transactions: the declaration goes out with BEGIN', () => {
   test('only the accepted declaration is sent before BEGIN\'s answer; the next statement and COMMIT wait', async () => {

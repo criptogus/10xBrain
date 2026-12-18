@@ -48,9 +48,9 @@ interface Brain {
 }
 
 async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d14-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d14-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -92,7 +92,7 @@ function editsAtFirstTransaction(engine: BrainEngine, before: () => void): { eng
 
 const refusedForDrift = (outcome: Awaited<ReturnType<typeof persistSavedIdea>>) => {
   const message = formatSaveOutcome(outcome, { profileLabel: 'lsd', slug: SLUG });
-  return { exit: message.exitCode, named: message.stderr.some(l => l.includes(`${SLUG} (file_database_drift`) && l.includes('gbrain sync --source default')) };
+  return { exit: message.exitCode, named: message.stderr.some(l => l.includes(`${SLUG} (file_database_drift`) && l.includes('tenxbrain sync --source default')) };
 };
 
 for (const { backend, databaseUrl } of pathologicalArms()) {

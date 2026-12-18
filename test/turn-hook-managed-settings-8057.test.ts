@@ -9,12 +9,12 @@ import { turnRuleHookYields } from '../src/core/setup/turn-hook.ts';
 
 // #8057: Claude Code also reads hooks from its managed settings
 // (managed-settings.json and managed-settings.d/*.json in the system
-// directory). A gbrain UserPromptSubmit hook there wires every session.
+// directory). A tenxbrain UserPromptSubmit hook there wires every session.
 
-const promptHook = { hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: '/opt/gbrain/bin/gbrain hook user-prompt', _gbrain: 'setup-v1' }] }] } };
+const promptHook = { hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: '/opt/tenxbrain/bin/tenxbrain hook user-prompt', _tenxbrain: 'setup-v1' }] }] } };
 
 function sandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-managed-8057-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-8057-'));
   const home = join(root, 'home'); const managed = join(root, 'managed'); const project = join(root, 'project');
   for (const d of [join(home, '.claude'), managed, project]) mkdirSync(d, { recursive: true });
   writeFileSync(join(home, '.claude', 'settings.json'), '{}');
@@ -23,7 +23,7 @@ function sandbox() {
 }
 
 describe('Claude Code managed-settings hooks (#8057)', () => {
-  test('a gbrain UserPromptSubmit hook in managed-settings.json counts as wired', async () => {
+  test('a tenxbrain UserPromptSubmit hook in managed-settings.json counts as wired', async () => {
     const s = sandbox();
     writeFileSync(join(s.managed, 'managed-settings.json'), JSON.stringify(promptHook));
     await withEnv(s.env, async () => {
@@ -37,7 +37,7 @@ describe('Claude Code managed-settings hooks (#8057)', () => {
   test('a drop-in under managed-settings.d counts as wired', async () => {
     const s = sandbox();
     mkdirSync(join(s.managed, 'managed-settings.d'));
-    writeFileSync(join(s.managed, 'managed-settings.d', '10-gbrain.json'), JSON.stringify(promptHook));
+    writeFileSync(join(s.managed, 'managed-settings.d', '10-tenxbrain.json'), JSON.stringify(promptHook));
     await withEnv(s.env, async () => {
       expect(inspectTurnHook('claude-code', { managedDir: s.managed }).state).toBe('wired');
       expect(turnRuleHookYields('claude-code', s.project, s.managed)).toBe(true);
@@ -57,7 +57,7 @@ describe('Claude Code managed-settings hooks (#8057)', () => {
 
   test('a turn-rule hook in managed settings never makes the turn-rule lane yield to itself', async () => {
     const s = sandbox();
-    const turnRule = { hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'env GBRAIN_HOOK_LANE=turn-rule /opt/gbrain/bin/gbrain hook user-prompt', _gbrain: 'turn-rule-v1' }] }] } };
+    const turnRule = { hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'env TENX_HOOK_LANE=turn-rule /opt/tenxbrain/bin/tenxbrain hook user-prompt', _tenxbrain: 'turn-rule-v1' }] }] } };
     writeFileSync(join(s.managed, 'managed-settings.json'), JSON.stringify(turnRule));
     await withEnv(s.env, async () => {
       expect(turnRuleHookYields('claude-code', s.project, s.managed)).toBe(false);

@@ -42,8 +42,8 @@ afterEach(() => {
 });
 
 function repo(): { root: string; home: string; lock: string } {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-reclaim-'));
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-reclaim-home-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-reclaim-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reclaim-home-'));
   scratch.push(root, home);
   git(root, 'init', '-q');
   git(root, 'config', 'maintenance.auto', 'false'); git(root, 'config', 'gc.auto', '0');
@@ -113,7 +113,7 @@ test('probe: a git SIGKILLed while it holds the index lock leaves a 0-byte lock,
   dropFilter(root);
   expect(existsSync(lock)).toBe(true);
   expect(statSync(lock).size).toBe(0);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const writer = await writerLock(home);
     const reclaims: unknown[] = [];
     const owner = { writerLock: writer, onReclaim: (receipt: unknown) => { reclaims.push(receipt); } };
@@ -142,7 +142,7 @@ test('probe: a git SIGKILLed while it holds the index lock leaves a 0-byte lock,
 test('probe: a lock a live git holds is never reclaimed, however old, and the refusal names the live git', async () => {
   const { root, home, lock } = repo();
   const held = await gitHoldingLock(root, lock);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const writer = await writerLock(home);
     const owner = { writerLock: writer };
     age(lock, RECLAIM_MIN_AGE_MS + 30_000);
@@ -152,7 +152,7 @@ test('probe: a lock a live git holds is never reclaimed, however old, and the re
     const stale = await commitGitTargets(root, ['a.md'], undefined, undefined, owner).catch(error => error);
     expect(stale).toMatchObject({ code: 'git_index_stale', detail: lock,
       suggestion: expect.stringContaining(blind ?? `process ${held.git} (git`),
-      fix: { ask_user: true, actor: 'user', user_message: expect.stringContaining(lock), verify: { argv: ['gbrain', 'sources', 'writer', 'status', '--json'] } } });
+      fix: { ask_user: true, actor: 'user', user_message: expect.stringContaining(lock), verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'] } } });
     expect(existsSync(lock)).toBe(true);
     expect(alive(held.git)).toBe(true);
     expect(readIndexLockReclaims()).toEqual([]);
@@ -169,7 +169,7 @@ test('probe: a lock any live process holds open is never reclaimed', async () =>
   closeSync(fd);
   await until(() => holder.pid !== undefined && existsSync(`/proc/${holder.pid}/fd/0`) || process.platform !== 'linux');
   age(lock, INDEX_LOCK_GRACE_FOR_TESTS + 60_000);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const writer = await writerLock(home);
     await expect(commitGitTargets(root, ['a.md'], undefined, undefined, { writerLock: writer })).rejects.toMatchObject({ code: 'git_index_stale',
       suggestion: expect.stringContaining(blind ?? `process ${holder.pid} (sleep) has the lock open`) });
@@ -182,9 +182,9 @@ test('probe: a live git running in the checkout, or pointed at it through GIT_DI
   const { root, home, lock } = repo();
   writeFileSync(lock, '');
   age(lock, INDEX_LOCK_GRACE_FOR_TESTS + 60_000);
-  const elsewhere = mkdtempSync(join(tmpdir(), 'gbrain-reclaim-elsewhere-'));
+  const elsewhere = mkdtempSync(join(tmpdir(), 'tenxbrain-reclaim-elsewhere-'));
   scratch.push(elsewhere);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const writer = await writerLock(home);
     for (const [args, options] of [[['-C', root, 'hash-object', '--stdin'], {}], [['cat-file', '--batch'], { cwd: elsewhere, env: { ...process.env, GIT_DIR: join(root, '.git') } }]] as const) {
       const live = spawn('git', [...args], { stdio: ['pipe', 'ignore', 'ignore'], ...options });
@@ -223,7 +223,7 @@ test('probe: a git SIGKILLed mid-commit (holding index.lock in its pre-commit ho
   // one like it, so it is kept as contention until it is older than the stale threshold.
   expect(statSync(lock).size).toBeGreaterThan(0);
   age(lock, RECLAIM_MIN_AGE_MS + 60_000);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const writer = await writerLock(home);
     await expect(commitGitTargets(root, ['a.md'], undefined, undefined, { writerLock: writer })).rejects.toMatchObject({ code: 'git_index_locked' });
     expect(existsSync(lock)).toBe(true);
@@ -246,7 +246,7 @@ test('a lock replaced between the proof and the reclaim (a new git took it) is p
   const { root, home, lock } = repo();
   writeFileSync(lock, '');
   age(lock, RECLAIM_MIN_AGE_MS + 1_000);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const proof = proveIndexLockAbandoned(lock, root, INDEX_LOCK_GRACE_FOR_TESTS);
     if (!(await canProve())) { expect(proof).toMatchObject({ abandoned: false }); return; }
     expect(proof).toMatchObject({ abandoned: true, size: 0 });
@@ -267,7 +267,7 @@ test('a lock replaced between the proof and the reclaim (a new git took it) is p
 
 test('without the writer lock, or with a lock that holds content and is not stale, nothing is reclaimed', async () => {
   const { root, home, lock } = repo();
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     writeFileSync(lock, '');
     age(lock, INDEX_LOCK_GRACE_FOR_TESTS + 60_000);
     const writer = await writerLock(home);
@@ -376,7 +376,7 @@ afterEach(async () => {
   }
 });
 function fixtureProc(pids: Record<string, { uid: number; state?: string; fds?: Record<string, string>; denied?: boolean; environDenied?: boolean }>): string {
-  const proc = mkdtempSync(join(tmpdir(), 'gbrain-reclaim-proc-'));
+  const proc = mkdtempSync(join(tmpdir(), 'tenxbrain-reclaim-proc-'));
   procFixtures.push(proc);
   for (const [pid, p] of Object.entries(pids)) {
     mkdirSync(join(proc, pid, 'fd'), { recursive: true });

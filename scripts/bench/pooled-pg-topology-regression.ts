@@ -6,7 +6,7 @@
  * Opt-in regression tool (zero network calls, 100% synthetic data, zero private
  * deployment profiles). Exercises a parameterized multi-lane Postgres topology:
  *   - Transaction-mode PgBouncer search/read lane (?prepare=false, max_pipeline=0)
- *   - Capped direct control/DDL lane (GBRAIN_DIRECT_DATABASE_URL, directPoolMax)
+ *   - Capped direct control/DDL lane (TENX_DIRECT_DATABASE_URL, directPoolMax)
  *   - Process-isolated background indexing worker(s) (--job-worker)
  *   - Concurrent search (5 query families + 5-bucket outcome telemetry),
  *     background indexing, schema/migration replay bursts, streaming broad
@@ -15,7 +15,7 @@
  * Usage:
  *   bun scripts/bench/pooled-pg-topology-regression.ts --manage-docker [options]
  *   bun scripts/bench/pooled-pg-topology-regression.ts --manage-docker --run-e2e
- *   GBRAIN_PGBOUNCER_URL=... GBRAIN_PGBOUNCER_DIRECT_URL=... bun scripts/bench/pooled-pg-topology-regression.ts
+ *   TENX_PGBOUNCER_URL=... TENX_PGBOUNCER_DIRECT_URL=... bun scripts/bench/pooled-pg-topology-regression.ts
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -88,7 +88,7 @@ function is40P01(err: unknown): boolean {
 // Process-isolated background indexing worker mode (--job-worker)
 // ---------------------------------------------------------------------------
 async function runJobWorkerMode(): Promise<void> {
-  const dbUrl = process.env.GBRAIN_BENCH_WORKER_DB_URL ?? '';
+  const dbUrl = process.env.TENX_BENCH_WORKER_DB_URL ?? '';
   const workerId = numFlag('worker-id', 0);
   const dims = numFlag('dims', 1536);
   const seed = numFlag('seed', 424242);
@@ -97,7 +97,7 @@ async function runJobWorkerMode(): Promise<void> {
   const sourceId = strFlag('worker-source', 'synth-src-0');
   const pauseMs = numFlag('worker-pause-ms', 25);
   if (!dbUrl || !stopFile) {
-    throw new Error('--job-worker requires GBRAIN_BENCH_WORKER_DB_URL env and --stop-file');
+    throw new Error('--job-worker requires TENX_BENCH_WORKER_DB_URL env and --stop-file');
   }
   assertSafeE2eDatabaseUrl(dbUrl);
 
@@ -107,7 +107,7 @@ async function runJobWorkerMode(): Promise<void> {
     env: { OPENAI_API_KEY: 'synthetic-topology-no-network' },
   });
   const workerUrl = new URL(dbUrl);
-  workerUrl.searchParams.set('application_name', 'gbrain_bench_worker');
+  workerUrl.searchParams.set('application_name', 'tenxbrain_bench_worker');
   const engine = new PostgresEngine();
   await engine.connect({ database_url: workerUrl.toString(), poolSize: 1 });
   if (readyFile) {
@@ -227,9 +227,9 @@ async function startDockerPgAndPgBouncer(opts: {
   onCleanupReady?: (cleanup: () => Promise<void>) => void;
 }): Promise<DockerTopologyFixture> {
   const tag = randomBytes(4).toString('hex');
-  const networkName = 'gbrain-pooled-net-' + tag;
-  const pgContainer = 'gbrain-pooled-pg-' + tag;
-  const pgbContainer = 'gbrain-pooled-pgb-' + tag;
+  const networkName = 'tenxbrain-pooled-net-' + tag;
+  const pgContainer = 'tenxbrain-pooled-pg-' + tag;
+  const pgbContainer = 'tenxbrain-pooled-pgb-' + tag;
   const pgPass = 'postgres';
 
   let cleaned = false;
@@ -256,7 +256,7 @@ async function startDockerPgAndPgBouncer(opts: {
       '--shm-size', '512m',
       '-e', 'POSTGRES_USER=postgres',
       '-e', 'POSTGRES_PASSWORD=' + pgPass,
-      '-e', 'POSTGRES_DB=gbrain_test',
+      '-e', 'POSTGRES_DB=tenxbrain_test',
       '-p', '127.0.0.1::5432',
       opts.pgImage,
       'postgres',
@@ -273,7 +273,7 @@ async function startDockerPgAndPgBouncer(opts: {
     const pgPortRes = await runCmd(['docker', 'port', pgContainer, '5432/tcp']);
     const pgPortMatch = pgPortRes.stdout.trim().match(/:([0-9]+)$/);
     if (!pgPortMatch) throw new Error('Could not resolve PG16 port: ' + pgPortRes.stdout);
-    const directAdminUrl = 'postgresql://postgres:' + pgPass + '@127.0.0.1:' + pgPortMatch[1] + '/gbrain_test';
+    const directAdminUrl = 'postgresql://postgres:' + pgPass + '@127.0.0.1:' + pgPortMatch[1] + '/tenxbrain_test';
 
     let pgReady = false;
     for (let attempt = 0; attempt < 60; attempt++) {
@@ -320,7 +320,7 @@ async function startDockerPgAndPgBouncer(opts: {
     const pgbPortRes = await runCmd(['docker', 'port', pgbContainer, '5432/tcp']);
     const pgbPortMatch = pgbPortRes.stdout.trim().match(/:([0-9]+)$/);
     if (!pgbPortMatch) throw new Error('Could not resolve PgBouncer port: ' + pgbPortRes.stdout);
-    const pooledBaseUrl = 'postgresql://postgres:' + pgPass + '@127.0.0.1:' + pgbPortMatch[1] + '/gbrain_test?prepare=false';
+    const pooledBaseUrl = 'postgresql://postgres:' + pgPass + '@127.0.0.1:' + pgbPortMatch[1] + '/tenxbrain_test?prepare=false';
 
     let pgbReady = false;
     for (let attempt = 0; attempt < 60; attempt++) {
@@ -408,8 +408,8 @@ async function waitForWorkerReady(worker: SpawnedWorker, timeoutMs = 20_000): Pr
 
 let dockerFixture: DockerTopologyFixture | null = null;
 let dockerCleanup: (() => Promise<void>) | null = null;
-let directAdminUrl = process.env.GBRAIN_PGBOUNCER_DIRECT_URL ?? '';
-let pooledBaseUrl = process.env.GBRAIN_PGBOUNCER_URL ?? '';
+let directAdminUrl = process.env.TENX_PGBOUNCER_DIRECT_URL ?? '';
+let pooledBaseUrl = process.env.TENX_PGBOUNCER_URL ?? '';
 let activeE2eProc: ReturnType<typeof Bun.spawn> | null = null;
 let activeAdminSql: ReturnType<typeof postgres> | null = null;
 let activeDbName = '';
@@ -500,7 +500,7 @@ try {
     pooledBaseUrl = dockerFixture.pooledBaseUrl;
   } else {
     if (!directAdminUrl || !pooledBaseUrl) {
-      throw new Error('Pass --manage-docker or set GBRAIN_PGBOUNCER_URL and GBRAIN_PGBOUNCER_DIRECT_URL');
+      throw new Error('Pass --manage-docker or set TENX_PGBOUNCER_URL and TENX_PGBOUNCER_DIRECT_URL');
     }
     assertSafeE2eDatabaseUrl(directAdminUrl);
     assertSafeE2eDatabaseUrl(pooledBaseUrl);
@@ -524,9 +524,9 @@ try {
     activeE2eProc = null;
     if (exitCode !== 0) process.exitCode = exitCode;
   } else {
-    const dbName = 'gbrain_test_pooled_profile_' + randomUUID().replaceAll('-', '').slice(0, 12);
+    const dbName = 'tenxbrain_test_pooled_profile_' + randomUUID().replaceAll('-', '').slice(0, 12);
     const adminSql = postgres(directAdminUrl, { max: 2, prepare: false, onnotice: () => {} });
-    const tempDir = mkdtempSync(join(tmpdir(), 'gbrain-pooled-profile-'));
+    const tempDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pooled-profile-'));
     const stopFile = join(tempDir, 'stop');
     activeDbName = dbName;
     activeAdminSql = adminSql;
@@ -545,27 +545,27 @@ try {
       pooledDbUrl.searchParams.set('prepare', 'false');
 
       savedEnvToRestore = {
-        GBRAIN_HOME: process.env.GBRAIN_HOME,
+        TENX_HOME: process.env.TENX_HOME,
         DATABASE_URL: process.env.DATABASE_URL,
-        GBRAIN_DATABASE_URL: process.env.GBRAIN_DATABASE_URL,
-        GBRAIN_DIRECT_DATABASE_URL: process.env.GBRAIN_DIRECT_DATABASE_URL,
-        GBRAIN_DIRECT_POOL_SIZE: process.env.GBRAIN_DIRECT_POOL_SIZE,
-        GBRAIN_DISABLE_DIRECT_POOL: process.env.GBRAIN_DISABLE_DIRECT_POOL,
-        GBRAIN_PREPARE: process.env.GBRAIN_PREPARE,
+        TENX_DATABASE_URL: process.env.TENX_DATABASE_URL,
+        TENX_DIRECT_DATABASE_URL: process.env.TENX_DIRECT_DATABASE_URL,
+        TENX_DIRECT_POOL_SIZE: process.env.TENX_DIRECT_POOL_SIZE,
+        TENX_DISABLE_DIRECT_POOL: process.env.TENX_DISABLE_DIRECT_POOL,
+        TENX_PREPARE: process.env.TENX_PREPARE,
         PGMAX_PIPELINE: process.env.PGMAX_PIPELINE,
-        GBRAIN_AUDIT_DIR: process.env.GBRAIN_AUDIT_DIR,
-        GBRAIN_SYNC_FAILURES_DIR: process.env.GBRAIN_SYNC_FAILURES_DIR,
+        TENX_AUDIT_DIR: process.env.TENX_AUDIT_DIR,
+        TENX_SYNC_FAILURES_DIR: process.env.TENX_SYNC_FAILURES_DIR,
       };
       delete process.env.DATABASE_URL;
-      delete process.env.GBRAIN_DATABASE_URL;
-      delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
-      delete process.env.GBRAIN_PREPARE;
+      delete process.env.TENX_DATABASE_URL;
+      delete process.env.TENX_DISABLE_DIRECT_POOL;
+      delete process.env.TENX_PREPARE;
       delete process.env.PGMAX_PIPELINE;
-      delete process.env.GBRAIN_AUDIT_DIR;
-      delete process.env.GBRAIN_SYNC_FAILURES_DIR;
-      process.env.GBRAIN_HOME = tempDir;
-      process.env.GBRAIN_DIRECT_DATABASE_URL = directDbUrl.toString();
-      process.env.GBRAIN_DIRECT_POOL_SIZE = String(profile.directPoolMax);
+      delete process.env.TENX_AUDIT_DIR;
+      delete process.env.TENX_SYNC_FAILURES_DIR;
+      process.env.TENX_HOME = tempDir;
+      process.env.TENX_DIRECT_DATABASE_URL = directDbUrl.toString();
+      process.env.TENX_DIRECT_POOL_SIZE = String(profile.directPoolMax);
 
       configureGateway({
         embedding_model: MODEL,

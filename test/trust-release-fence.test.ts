@@ -1,5 +1,5 @@
 /**
- * G5 lane C: `gbrain trust release h<id>` of a held fact on a managed brain
+ * G5 lane C: `tenxbrain trust release h<id>` of a held fact on a managed brain
  * publishes through the page-mutation door (trust/release-publish.ts) when the
  * hold's page exists: the released fact becomes a row of that page's
  * `## Facts` fence (stored body and canonical file), and its facts row is
@@ -380,10 +380,10 @@ for (const backend of testBackends()) {
       // A concurrent delete_page committed between admission and preparation: the writer guard is lifted for this one
       // statement and restored, the way the coordinator scopes its own page writes.
       await engine.executeRaw(`CREATE FUNCTION test_delete_page() RETURNS trigger LANGUAGE plpgsql AS $$
-        DECLARE ws text := current_setting('gbrain.write_sources', true); gp text := current_setting('gbrain.git_protocol', true); BEGIN
-        PERFORM set_config('gbrain.write_sources', '["default"]', true); PERFORM set_config('gbrain.git_protocol', '1', true);
+        DECLARE ws text := current_setting('tenxbrain.write_sources', true); gp text := current_setting('tenxbrain.git_protocol', true); BEGIN
+        PERFORM set_config('tenxbrain.write_sources', '["default"]', true); PERFORM set_config('tenxbrain.git_protocol', '1', true);
         UPDATE pages SET deleted_at=now() WHERE source_id='default' AND slug=NEW.slug;
-        PERFORM set_config('gbrain.write_sources', COALESCE(ws, ''), true); PERFORM set_config('gbrain.git_protocol', COALESCE(gp, ''), true);
+        PERFORM set_config('tenxbrain.write_sources', COALESCE(ws, ''), true); PERFORM set_config('tenxbrain.git_protocol', COALESCE(gp, ''), true);
         RETURN NEW; END $$`);
       await engine.executeRaw(`CREATE TRIGGER test_delete_page AFTER INSERT ON persistence_requests FOR EACH ROW
         WHEN (NEW.operation = 'trust_release') EXECUTE FUNCTION test_delete_page()`);
@@ -399,7 +399,7 @@ for (const backend of testBackends()) {
       await seedPage(engine, ctx);
       const ref = await holdRemember(engine, ctx);
       const before = readFileSync(file(root), 'utf8');
-      await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES ('default', 'world', '*', gbrain_fact_fingerprint($1))`, [CLAIM]);
+      await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint($1))`, [CLAIM]);
       const error = await release(engine, ref).then(() => null, (e: { code?: string }) => e);
       expect(error).toMatchObject({ code: 'invalid_params', message: FACT_WITHDRAWN_MESSAGE });
       expect(await holdStatus(engine, ref)).toBe('held');
@@ -430,7 +430,7 @@ for (const backend of testBackends()) {
     test('a release that ended without committing and whose hold was then dropped admits no new attempt: publish returns false, nothing written', () => managedBrain(async ({ engine, ctx }) => {
       await seedPage(engine, ctx);
       const ref = await holdRemember(engine, ctx);
-      const lift = `PERFORM set_config('gbrain.write_sources', '["default"]', true); PERFORM set_config('gbrain.git_protocol', '1', true);`;
+      const lift = `PERFORM set_config('tenxbrain.write_sources', '["default"]', true); PERFORM set_config('tenxbrain.git_protocol', '1', true);`;
       await engine.executeRaw(`CREATE FUNCTION test_delete_page() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN ${lift} UPDATE pages SET deleted_at=now() WHERE source_id='default' AND slug=NEW.slug; RETURN NEW; END $$`);
       await engine.executeRaw(`CREATE TRIGGER test_delete_page AFTER INSERT ON persistence_requests FOR EACH ROW
@@ -450,7 +450,7 @@ for (const backend of testBackends()) {
     test('a release whose request ended without committing can be released again once the cause is fixed: the retry admits a new attempt', () => managedBrain(async ({ engine, ctx, root }) => {
       await seedPage(engine, ctx);
       const ref = await holdRemember(engine, ctx);
-      const lift = `PERFORM set_config('gbrain.write_sources', '["default"]', true); PERFORM set_config('gbrain.git_protocol', '1', true);`;
+      const lift = `PERFORM set_config('tenxbrain.write_sources', '["default"]', true); PERFORM set_config('tenxbrain.git_protocol', '1', true);`;
       await engine.executeRaw(`CREATE FUNCTION test_delete_page() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN ${lift} UPDATE pages SET deleted_at=now() WHERE source_id='default' AND slug=NEW.slug; RETURN NEW; END $$`);
       await engine.executeRaw(`CREATE TRIGGER test_delete_page AFTER INSERT ON persistence_requests FOR EACH ROW
@@ -477,7 +477,7 @@ for (const backend of testBackends()) {
     test('a release that ended without committing twice admits a distinct attempt each time and replays the committed one', () => managedBrain(async ({ engine, ctx, root }) => {
       await seedPage(engine, ctx);
       const ref = await holdRemember(engine, ctx);
-      const lift = `PERFORM set_config('gbrain.write_sources', '["default"]', true); PERFORM set_config('gbrain.git_protocol', '1', true);`;
+      const lift = `PERFORM set_config('tenxbrain.write_sources', '["default"]', true); PERFORM set_config('tenxbrain.git_protocol', '1', true);`;
       const restore = () => engine.executeRaw(`DO $$ BEGIN ${lift} UPDATE pages SET deleted_at=NULL WHERE source_id='default' AND slug='${slug}'; END $$`);
       await engine.executeRaw(`CREATE FUNCTION test_delete_page() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN ${lift} UPDATE pages SET deleted_at=now() WHERE source_id='default' AND slug=NEW.slug; RETURN NEW; END $$`);
@@ -507,9 +507,9 @@ for (const backend of testBackends()) {
     // fails_when=submitTrustRelease's managed-mode check is dropped and every release goes through the door; why_new=no test releases a real hold unmanaged;
     // seam=none; no_claim=the unmanaged page body (only that no fence row and no request appear)
     test('on an unmanaged brain a held fact releases database-only even when its entity page exists', async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-release-unmanaged-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-release-unmanaged-'));
       try {
-        await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           const { engine, close } = await (template ? template.clone() : isolatedSharedSkillsEngine());
           try {
             expect(await managedPersistenceEnabled(engine)).toBe(false);
@@ -566,12 +566,12 @@ for (const backend of testBackends()) {
     // Generated by gstack /ship Step 7 coverage audit (#7511).
     // Value: protects=a release into a page of an archived source refuses source_changed before admission: the fact stays held, no request, the file is unchanged;
     // fails_when=the sources.archived check in submitTrustRelease is dropped or inverted; why_new=no test released with the source archived;
-    // seam=none; no_claim=gbrain sources archive itself (it refuses the default source; a raw UPDATE of sources.archived under gbrain.topology_change stands in)
+    // seam=none; no_claim=tenxbrain sources archive itself (it refuses the default source; a raw UPDATE of sources.archived under tenxbrain.topology_change stands in)
     test('a release into a page of an archived source refuses source_changed: the fact stays held and nothing is admitted', () => managedBrain(async ({ engine, ctx, root }) => {
       await seedPage(engine, ctx);
       const ref = await holdRemember(engine, ctx);
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change', 'on', true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change', 'on', true)");
         await tx.executeRaw("UPDATE sources SET archived=true, archived_at=now() WHERE id='default'");
       });
       const before = readFileSync(file(root), 'utf8');
@@ -592,12 +592,12 @@ for (const backend of testBackends()) {
       const ref = await holdRemember(engine, ctx);
       const [admitted] = await engine.executeRaw<{ id: number }>("SELECT id FROM pages WHERE source_id='default' AND slug=$1", [slug]);
       await engine.executeRaw(`CREATE FUNCTION test_recreate_page() RETURNS trigger LANGUAGE plpgsql AS $$
-        DECLARE ws text := current_setting('gbrain.write_sources', true); gp text := current_setting('gbrain.git_protocol', true); prior jsonb; BEGIN
-        PERFORM set_config('gbrain.write_sources', '["default"]', true); PERFORM set_config('gbrain.git_protocol', '1', true);
+        DECLARE ws text := current_setting('tenxbrain.write_sources', true); gp text := current_setting('tenxbrain.git_protocol', true); prior jsonb; BEGIN
+        PERFORM set_config('tenxbrain.write_sources', '["default"]', true); PERFORM set_config('tenxbrain.git_protocol', '1', true);
         SELECT to_jsonb(p) INTO prior FROM pages p WHERE source_id='default' AND slug=NEW.slug;
         UPDATE pages SET slug=slug || '-replaced', deleted_at=now() WHERE source_id='default' AND slug=NEW.slug;
         INSERT INTO pages SELECT * FROM jsonb_populate_record(NULL::pages, (prior - 'id' - 'knowledge_revision') || jsonb_build_object('id', nextval('pages_id_seq'), 'knowledge_revision', gen_random_uuid()));
-        PERFORM set_config('gbrain.write_sources', COALESCE(ws, ''), true); PERFORM set_config('gbrain.git_protocol', COALESCE(gp, ''), true);
+        PERFORM set_config('tenxbrain.write_sources', COALESCE(ws, ''), true); PERFORM set_config('tenxbrain.git_protocol', COALESCE(gp, ''), true);
         RETURN NEW; END $$`);
       await engine.executeRaw(`CREATE TRIGGER test_recreate_page AFTER INSERT ON persistence_requests FOR EACH ROW
         WHEN (NEW.operation = 'trust_release') EXECUTE FUNCTION test_recreate_page()`);
@@ -717,6 +717,6 @@ describe('the trust_release preparer refuses a request the owner did not confirm
     const row = { operation: 'trust_release', source_id: 'default', slug, page_id: 1, intent, authority: { remote: false } } as never;
     const error = await prepareTrustReleaseMutation(engine, row, { engine: 'pglite' } as never).then(() => null, (e: { code?: string }) => e);
     expect(error).toMatchObject({ code: 'preview_changed', message: expect.stringContaining('h4 was approved before the release preview showed'),
-      suggestion: expect.stringContaining('gbrain trust release h4 again') });
+      suggestion: expect.stringContaining('tenxbrain trust release h4 again') });
   });
 });

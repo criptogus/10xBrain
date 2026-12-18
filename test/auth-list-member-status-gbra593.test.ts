@@ -1,12 +1,12 @@
 /**
- * GBRA-582 item 9d (leaver handover, PR 1): `gbrain auth list` shows a token bound to a disabled member as refused.
+ * GBRA-582 item 9d (leaver handover, PR 1): `tenxbrain auth list` shows a token bound to a disabled member as refused.
  *
  * 1. Protects: `auth list --json` keeps `status` (active or revoked, from revoked_at alone) and adds `member_status`
  *    (the bound member's enabled, disabled or removed, `missing` for a binding to no member row, null when unbound);
  *    the text table prints `refused` for an active token whose member cannot read.
  * 2. Fails when: a disabled member's token lists as plain `active` with nothing beside it, or `status` changes meaning.
  * 3. Existing coverage: auth-private-pages-output pins the field set; access-binding pins the refusal at verification.
- * 4. Real seams: the auth CLI handler on PGLite under a sandboxed GBRAIN_HOME, real members and bindings (console.log captured).
+ * 4. Real seams: the auth CLI handler on PGLite under a sandboxed TENX_HOME, real members and bindings (console.log captured).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ async function auth(args: string[]): Promise<string> {
   const lines: string[] = [];
   const original = console.log;
   console.log = (...parts: unknown[]) => { lines.push(parts.join(' ')); };
-  try { await withEnv({ GBRAIN_HOME: home, HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined }, () => runAuth(args)); }
+  try { await withEnv({ TENX_HOME: home, HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined }, () => runAuth(args)); }
   finally { console.log = original; }
   return lines.join('\n');
 }
@@ -43,8 +43,8 @@ beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), 'gb-auth-member-status-'));
   home = join(root, 'home');
   db = join(root, 'db');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
   await withBrain(async engine => {
     await engine.initSchema();
     for (const id of ['owner-example', 'alice-example', 'bob-example', 'carol-example']) await addMember(engine, id);

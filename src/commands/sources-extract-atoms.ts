@@ -1,5 +1,5 @@
 /**
- * `gbrain sources set-extract-atoms <id> <on|off> [--dry-run] [--expect <on|off>] [--json]` (#9888): sets
+ * `tenxbrain sources set-extract-atoms <id> <on|off> [--dry-run] [--expect <on|off>] [--json]` (#9888): sets
  * `config.extract_atoms`, the per-source switch that keeps a source's pages and transcripts out of provider-based atom
  * extraction (cycle/source-atom-policy.ts) while they stay synced and searchable. Preview-first like `set-sync`: the
  * dry run prints the apply command with `--expect <current>`, and an apply whose state moved refuses `preview_changed`.
@@ -10,7 +10,7 @@ import { OperationError, opError } from '../core/ops/contract.ts';
 import { cliRenderContext, toAgentError } from '../core/agent-output.ts';
 import { extractAtomsOffConfig } from '../core/cycle/source-atom-policy.ts';
 
-const USAGE = 'gbrain sources set-extract-atoms <id> <on|off> [--dry-run] [--expect <on|off>] [--json]';
+const USAGE = 'tenxbrain sources set-extract-atoms <id> <on|off> [--dry-run] [--expect <on|off>] [--json]';
 type Switch = 'on' | 'off';
 const isSwitch = (value: unknown): value is Switch => value === 'on' || value === 'off';
 
@@ -36,11 +36,11 @@ function parseArgs(args: string[]): { sourceId: string; target: Switch; dryRun: 
 async function setExtractAtoms(engine: BrainEngine, opts: ReturnType<typeof parseArgs>): Promise<SetExtractAtomsResult> {
   const src = (await engine.listAllSources()).find(source => source.id === opts.sourceId);
   if (!src) {
-    throw opError('invalid_params', `No active source ${opts.sourceId}.`, 'Name an active source; gbrain sources list prints them.',
-      { fix: { argv: ['gbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the active source ids, read-only.' } });
+    throw opError('invalid_params', `No active source ${opts.sourceId}.`, 'Name an active source; tenxbrain sources list prints them.',
+      { fix: { argv: ['tenxbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the active source ids, read-only.' } });
   }
   const current: Switch = extractAtomsOffConfig(src.config) ? 'off' : 'on';
-  const preview = ['gbrain', 'sources', 'set-extract-atoms', opts.sourceId, opts.target, '--dry-run', '--json'];
+  const preview = ['tenxbrain', 'sources', 'set-extract-atoms', opts.sourceId, opts.target, '--dry-run', '--json'];
   if (opts.expect && opts.expect !== current) {
     throw opError('preview_changed', `Atom extraction of source ${opts.sourceId} is ${current}, not ${opts.expect} as the preview showed; nothing changed.`,
       `Preview again with ${preview.join(' ')} and apply the command it prints.`,
@@ -48,7 +48,7 @@ async function setExtractAtoms(engine: BrainEngine, opts: ReturnType<typeof pars
   }
   const changed = current !== opts.target;
   if (opts.dryRun) return { source_id: opts.sourceId, dry_run: true, current, target: opts.target, changed,
-    apply: ['gbrain', 'sources', 'set-extract-atoms', opts.sourceId, opts.target, '--expect', current] };
+    apply: ['tenxbrain', 'sources', 'set-extract-atoms', opts.sourceId, opts.target, '--expect', current] };
   if (changed) await engine.updateSourceConfig(opts.sourceId, { extract_atoms: opts.target === 'on' });
   return { source_id: opts.sourceId, dry_run: false, current, target: opts.target, changed };
 }

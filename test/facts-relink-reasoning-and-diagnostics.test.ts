@@ -1,5 +1,5 @@
 /**
- * #11241: `gbrain facts relink` model tier on reasoning / OpenAI-compatible
+ * #11241: `tenxbrain facts relink` model tier on reasoning / OpenAI-compatible
  * endpoints — safe output headroom when `thinking: 'off'` cannot confirm
  * reasoning is disabled, single retry on length truncation, tolerant JSON
  * extraction (fenced code blocks, preambles with braces, `<think>` tags,

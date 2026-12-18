@@ -1,7 +1,7 @@
 /**
  * GST-2988 PR 3: the purge cascade. A page purged for good takes its secret store occurrences with it, and every sealed
  * original no other page or commit references; an original another page or a publish commit still references stays.
- * Doctor counts originals nothing references. Runs through gbrain delete --purge (delete_page), the batch hard delete
+ * Doctor counts originals nothing references. Runs through tenxbrain delete --purge (delete_page), the batch hard delete
  * and the tombstone expiry, on PGLite and on Postgres when DATABASE_URL is set. Repo-less and keyless.
  */
 import { describe, expect, test } from 'bun:test';
@@ -70,7 +70,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
       return { slug, other, ids: await seed(b, slug, other, marked) };
     };
 
-    test('gbrain delete --purge removes the page\'s occurrences and the original only it referenced; shared and committed originals stay', async () => {
+    test('tenxbrain delete --purge removes the page\'s occurrences and the original only it referenced; shared and committed originals stay', async () => {
       await brain(async b => {
         const { slug, other, ids } = await pages(b);
         const snapshot = await b.engine.readPageSnapshot(slug, { sourceId: b.sourceId, includeDeleted: true });
@@ -151,7 +151,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a backup restore never brings back an original a purge removed, and leaves a newer local row as it is', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-purge-bucket-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-purge-bucket-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           const { slug, ids } = await pages(b, true);
@@ -191,7 +191,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a restore binds each occurrence to the page that holds its slug, never to whatever page has the backed-up page id, so a later purge removes it', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-rebuild-bucket-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-rebuild-bucket-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           const slug = `notes/rebuilt-${randomUUID().slice(0, 6)}`, unrelated = `notes/unrelated-${randomUUID().slice(0, 6)}`;
@@ -216,7 +216,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a restore adds the occurrences of an entry the store already holds, so a later purge of one page keeps an original another page holds', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-existing-bucket-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-existing-bucket-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           const { slug, other, ids } = await pages(b, true);
@@ -274,7 +274,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a restore keeps two recorded occurrences at one place that differ in origin, and adds neither twice', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-origin-bucket-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-origin-bucket-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           const slug = `notes/two-${randomUUID().slice(0, 6)}`;
@@ -294,7 +294,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a restore whose value the store holds under another id is not reported as a missing page', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-reseal-bucket-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-reseal-bucket-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           const slug = `notes/reseal-${randomUUID().slice(0, 6)}`;
@@ -313,7 +313,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a rename makes the next backup due, so the newest backup names the page by its new slug', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-rename-due-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-rename-due-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           const { slug } = await pages(b, true);
@@ -327,7 +327,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a backup names a place by the slug its page has now, so a page renamed before occurrences moved restores', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-old-rename-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-old-rename-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           const first = `notes/first-${randomUUID().slice(0, 6)}`, now = `notes/now-${randomUUID().slice(0, 6)}`, last = `notes/last-${randomUUID().slice(0, 6)}`;
@@ -366,7 +366,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a restore never ties an original to a page that took its old slug, even one quoting the entry id, and skips it', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-reused-slug-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-reused-slug-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           const foo = `notes/foo-${randomUUID().slice(0, 6)}`, bar = `notes/bar-${randomUUID().slice(0, 6)}`;
@@ -388,7 +388,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a backup that names a page by a slug it had before an older rename skips that entry, and never ties it to the page holding the marker', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-old-backup-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-old-backup-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           const first = `notes/first-${randomUUID().slice(0, 6)}`, now = `notes/now-${randomUUID().slice(0, 6)}`;
@@ -420,7 +420,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a page stored in segments holds a marker only when its segments do, and a store row of the page counts too', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-segmented-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-segmented-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           await b.engine.executeRaw('DELETE FROM secret_store_occurrence WHERE source_id = $1', [b.sourceId]);
@@ -462,7 +462,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a restore that writes an entry whose page is gone before its place lands takes the entry back out', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-takeback-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-takeback-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           await b.engine.executeRaw('DELETE FROM secret_store_occurrence WHERE source_id = $1', [b.sourceId]);
@@ -492,7 +492,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
 
     test('a restore ties a place to the page it checked, never to one that took the slug while it ran', async () => {
       await brain(async b => {
-        const bucket = mkdtempSync(join(tmpdir(), 'gbrain-ss-pin-'));
+        const bucket = mkdtempSync(join(tmpdir(), 'tenxbrain-ss-pin-'));
         try {
           const storage = await createStorage({ backend: 'local', bucket: 'b', localPath: bucket });
           await b.engine.executeRaw('DELETE FROM secret_store_occurrence WHERE source_id = $1', [b.sourceId]);

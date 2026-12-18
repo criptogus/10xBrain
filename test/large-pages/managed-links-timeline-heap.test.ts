@@ -62,7 +62,7 @@ for (const kind of testBackends()) {
   describe('managed stale-link extraction timeline heap over a segmented page (' + kind + ')', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-managed-links-timeline-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-links-timeline-'));
 
     beforeAll(async () => {
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -136,7 +136,7 @@ for (const kind of testBackends()) {
       const root = join(dir, 'brain');
       mkdirSync(root, { recursive: true });
       const sourceId = 'links-' + kind;
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         const warmSourceId = sourceId + '-warm-up';

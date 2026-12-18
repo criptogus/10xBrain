@@ -1,5 +1,5 @@
 /**
- * Roadmap PR 3: the value card (gbrain value, trusted local CLI only in phase 1: no MCP operation, no thin-client
+ * Roadmap PR 3: the value card (tenxbrain value, trusted local CLI only in phase 1: no MCP operation, no thin-client
  * routing). What this brain holds and has done, as rows that are each measured, off (naming the command that turns it
  * on) or unavailable (with a code and a cause, never a 0 standing in for a number that could not be read).
  *
@@ -18,7 +18,7 @@ import { outcomeMarkerSql } from '../facts/audit-sources.ts';
 import { deletedPageProjectionHiddenSql, rederiveHiddenSql } from '../eligibility/sql.ts';
 import { EMPTY_RESULT_MODE, RECALL_TELEMETRY_MODE, RERANK_GATE_TELEMETRY_MODE, SEARCH_OUTCOME_TELEMETRY_MODE } from '../search/telemetry.ts';
 
-export const VALUE_SCHEMA = 'gbrain.value';
+export const VALUE_SCHEMA = 'tenxbrain.value';
 export const VALUE_SCHEMA_VERSION = 1;
 export const VALUE_WINDOW_DAYS = 30;
 export const BEST_EFFORT_NOTE = 'best effort, may undercount';
@@ -92,7 +92,7 @@ async function linksRow(r: Reader): Promise<Measure> {
 
 async function factsRow(r: Reader): Promise<Measure> {
   const withdrawnCheck = isWithdrawnFactSql({ subjectSql: withdrawalCoversFactSql('w', 'f'), fpExpr: 'fp.fp', fpV1Expr: 'fp.fp_v1' });
-  const withdrawn = 'CASE WHEN EXISTS (SELECT 1 FROM fact_withdrawals LIMIT 1) THEN EXISTS (SELECT 1 FROM (SELECT gbrain_fact_fingerprint(f.fact) AS fp, gbrain_fact_fingerprint_v1(f.fact) AS fp_v1 OFFSET 0) fp WHERE ' + withdrawnCheck + ') ELSE false END';
+  const withdrawn = 'CASE WHEN EXISTS (SELECT 1 FROM fact_withdrawals LIMIT 1) THEN EXISTS (SELECT 1 FROM (SELECT tenxbrain_fact_fingerprint(f.fact) AS fp, tenxbrain_fact_fingerprint_v1(f.fact) AS fp_v1 OFFSET 0) fp WHERE ' + withdrawnCheck + ') ELSE false END';
   const [row] = await r.ctx.engine.executeRaw<{ active: number | string; superseded: number | string; withdrawn: number | string }>(
     'SELECT count(*) FILTER (WHERE NOT wd AND live AND superseded_by IS NULL AND expired_at IS NULL AND (valid_until IS NULL OR valid_until > now()))::int AS active,'
     + ' count(*) FILTER (WHERE NOT wd AND superseded_by IS NOT NULL)::int AS superseded, count(*) FILTER (WHERE wd)::int AS withdrawn'
@@ -105,7 +105,7 @@ async function conversationsRow(r: Reader): Promise<Measure> {
   const configured = await archive.configuredSource(r.ctx.engine);
   const units = (await Promise.all([configured, configured + '-owner'].map(id => archive.readArchiveLedger(r.ctx.engine, id)))).flat().filter(e => e.hash && !e.held);
   if (!units.length && !await archive.archiveEnabled(r.ctx.engine)) {
-    return off(['gbrain', 'transcripts', 'archive', 'on'], 'Archives one redacted page per conversation per day from your agent sessions.');
+    return off(['tenxbrain', 'transcripts', 'archive', 'on'], 'Archives one redacted page per conversation per day from your agent sessions.');
   }
   return measured({
     conversations: new Set(units.map(u => u.source_id + '\u0000' + u.harness + '\u0000' + u.conversation_key_hash)).size,
@@ -133,7 +133,7 @@ async function broughtUpRow(r: Reader): Promise<Measure> {
 async function laterRetrievedRow(r: Reader): Promise<Measure> {
   const tracking = ((await r.ctx.engine.getConfig('search.track_retrieval')) ?? '').trim().toLowerCase();
   if (['false', '0', 'off', 'no'].includes(tracking)) {
-    return off(['gbrain', 'config', 'set', 'search.track_retrieval', 'true'], 'Records when a search or read surfaces a page, so a page brought up on its own can be seen being used later.');
+    return off(['tenxbrain', 'config', 'set', 'search.track_retrieval', 'true'], 'Records when a search or read surfaces a page, so a page brought up on its own can be seen being used later.');
   }
   const [row] = await r.ctx.engine.executeRaw<{ n: number | string }>(
     'SELECT count(*)::int AS n FROM (' + VOLUNTEERED + ') x JOIN pages p ON p.source_id = x.source_id AND p.slug = x.slug'
@@ -144,7 +144,7 @@ async function laterRetrievedRow(r: Reader): Promise<Measure> {
 
 async function nightlyRow(r: Reader): Promise<Measure> {
   const { learningTablePresent } = await import('../learning/kinds.ts');
-  if (!await learningTablePresent(r.ctx.engine)) return unavailable('migrations_pending', 'This brain has no learning ledger yet: its schema is older than the learned view. Run gbrain apply-migrations --yes on the brain host.');
+  if (!await learningTablePresent(r.ctx.engine)) return unavailable('migrations_pending', 'This brain has no learning ledger yet: its schema is older than the learned view. Run tenxbrain apply-migrations --yes on the brain host.');
   const { callerFilters, liveItems, LEARNED_MAX_LIMIT } = await import('../learning/read.ts');
   const items = await liveItems(r.ctx.engine, r.ctx, await callerFilters(r.ctx.engine, r.ctx), { sourceIds: null, since: r.since, unseenOnly: false, limit: LEARNED_MAX_LIMIT });
   const counted = items.filter(i => i.kind !== 'you_wrote');
@@ -191,7 +191,7 @@ export async function buildValueCard(ctx: OperationContext, opts: { now?: Date }
   const failures = attempted.filter(r => r.status === 'unavailable');
   if (attempted.length > 0 && failures.length === attempted.length) {
     throw opError('value_unavailable', 'Every count on the value card failed to read, so nothing was counted: ' + failures.map(f => f.id + ' (' + f.code + ')').join(', ') + '.',
-      'Run gbrain doctor --json on the brain host to see why the brain cannot be read.');
+      'Run tenxbrain doctor --json on the brain host to see why the brain cannot be read.');
   }
   return {
     schema: VALUE_SCHEMA, schema_version: VALUE_SCHEMA_VERSION, generated_at: now.toISOString(), window_days: VALUE_WINDOW_DAYS,

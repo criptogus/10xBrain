@@ -93,11 +93,11 @@ const DEFAULT_MAX_SPAWN_DEPTH = 5;
  * the OWNER'S live job. The grace is a HEAD-START for the owner's
  * recovery renewal, not a guarantee: it only covers starvation bursts
  * shorter than the grace, and a healthy second worker's sweep still
- * wins beyond it. Minion analog of `GBRAIN_LOCK_STEAL_GRACE_SECONDS`
+ * wins beyond it. Minion analog of `TENX_LOCK_STEAL_GRACE_SECONDS`
  * (db-lock.ts), adapted because minion_jobs has no last_refreshed_at.
  *
  * Cost: dead-worker recovery becomes lock_until + grace + up to
- * stalledInterval. Env `GBRAIN_MINION_STALL_RECLAIM_GRACE_MS` (0 allowed
+ * stalledInterval. Env `TENX_MINION_STALL_RECLAIM_GRACE_MS` (0 allowed
  * — restores the exact legacy reclaim predicate).
  */
 export const DEFAULT_STALL_RECLAIM_GRACE_MS = 15_000;
@@ -108,7 +108,7 @@ export function deriveWedgeSignal(wedge: {
   waiting: number;
   minutes_since_completion: number | null;
 }, liveness: { workerAlive?: boolean } = {}): { wedged: boolean; no_worker: boolean; wedge_threshold_minutes: number; private_queue: boolean } {
-  const raw = parseInt(process.env.GBRAIN_WEDGED_QUEUE_WARN_MINUTES ?? '', 10);
+  const raw = parseInt(process.env.TENX_WEDGED_QUEUE_WARN_MINUTES ?? '', 10);
   return deriveWedgeSignalWithThreshold(wedge, liveness, Number.isFinite(raw) && raw > 0 ? raw : 15);
 }
 
@@ -121,14 +121,14 @@ export function _resetStallGraceWarningsForTests(): void {
 export function resolveStallReclaimGraceMs(
   env: Record<string, string | undefined> = process.env,
 ): number {
-  const raw = env.GBRAIN_MINION_STALL_RECLAIM_GRACE_MS;
+  const raw = env.TENX_MINION_STALL_RECLAIM_GRACE_MS;
   if (raw === undefined || raw.trim() === '') return DEFAULT_STALL_RECLAIM_GRACE_MS;
   // Unlike the lock-renewal knobs, 0 is a VALID value here (legacy reclaim).
   if (!/^\d+$/.test(raw.trim())) {
     if (!_warnedGraceEnv.has(raw)) {
       _warnedGraceEnv.add(raw);
       process.stderr.write(
-        `[minions] env GBRAIN_MINION_STALL_RECLAIM_GRACE_MS=${JSON.stringify(raw)} is not a non-negative integer; ` +
+        `[minions] env TENX_MINION_STALL_RECLAIM_GRACE_MS=${JSON.stringify(raw)} is not a non-negative integer; ` +
         `falling back to default ${DEFAULT_STALL_RECLAIM_GRACE_MS}\n`,
       );
     }
@@ -143,7 +143,7 @@ export function resolveStallReclaimGraceMs(
     if (!_warnedGraceEnv.has(raw)) {
       _warnedGraceEnv.add(raw);
       process.stderr.write(
-        `[minions] env GBRAIN_MINION_STALL_RECLAIM_GRACE_MS=${JSON.stringify(raw)} exceeds the ${MAX_GRACE_MS}ms cap; clamping\n`,
+        `[minions] env TENX_MINION_STALL_RECLAIM_GRACE_MS=${JSON.stringify(raw)} exceeds the ${MAX_GRACE_MS}ms cap; clamping\n`,
       );
     }
     return MAX_GRACE_MS;
@@ -183,7 +183,7 @@ export class MinionQueue {
     const current = parseInt(ver || '1', 10);
     if (current < MIGRATION_VERSION) {
       throw new Error(
-        `minion_jobs table not found (schema version ${current}, need ${MIGRATION_VERSION}). Run 'gbrain init' to apply migrations.`
+        `minion_jobs table not found (schema version ${current}, need ${MIGRATION_VERSION}). Run 'tenxbrain init' to apply migrations.`
       );
     }
   }
@@ -1889,7 +1889,7 @@ export class MinionQueue {
     return this.engine.transaction(async (tx) => {
       // GBRA-133: a drain-lease holder record whose lease lock is gone or expired outlived a killed holder; nothing else removes it.
       await tx.executeRaw(`DELETE FROM minion_jobs b WHERE b.queue = '${LEASE_BEACON_QUEUE}' AND b.status = 'active' AND b.lock_until < now()
-        AND NOT EXISTS (SELECT 1 FROM gbrain_cycle_locks l WHERE l.acquisition_token::text = b.lock_token AND l.ttl_expires_at > now())`);
+        AND NOT EXISTS (SELECT 1 FROM tenxbrain_cycle_locks l WHERE l.acquisition_token::text = b.lock_token AND l.ttl_expires_at > now())`);
       const candidates = await tx.executeRaw<{ id: number; parent_job_id: number | null; stalled_counter: number; max_stalled: number }>(
         `SELECT id, parent_job_id, stalled_counter, max_stalled
            FROM minion_jobs

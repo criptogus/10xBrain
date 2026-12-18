@@ -11,7 +11,7 @@ import { applyExtractAtomsNoPricing, readExtractAtomsNoPricing } from '../../../
 import { applyFactsReconcileBacklog, readFactsReconcileBacklog } from '../../../core/facts/reconcile-watermark.ts';
 import { managedPersistenceEnabled } from '../../../core/persistence/ownership.ts';
 import { dirname, join } from 'path';
-import { gbrainPath } from '../../../core/config.ts';
+import { tenxbrainPath } from '../../../core/config.ts';
 import { multiSourceDriftCheck, multiSourceDriftNotVerified } from '../schema-pack-checks.ts';
 import { checkPriority } from '../priority.ts';
 import { computeConversationFormatCoverageCheck } from './conversation-coverage.ts';
@@ -40,7 +40,7 @@ async function runStubGuard(ctx: DoctorContext): Promise<Check[]> {
   // fence-write.ts refuses to spawn unprefixed entity pages (bare `alice.md`
   // at brain root); the #4108 arm refuses pages for fallback-resolved slugs
   // no live page backs. Fires append per-arm `reason` lines to
-  // ~/.gbrain/audit/stub-guard-YYYY-Www.jsonl (pre-#4108 lines lack one and
+  // ~/.tenxbrain/audit/stub-guard-YYYY-Www.jsonl (pre-#4108 lines lack one and
   // count as unprefixed). The v0.36 sunset criterion covers 'unprefixed'
   // ONLY; the fallback_resolution arm never sunsets. 'db_only_page' (#6398)
   // records facts routed DB-only for a page with no file; it is counted on
@@ -70,7 +70,7 @@ async function runStubGuard(ctx: DoctorContext): Promise<Check[]> {
         message:
           `Stub guard fired ${all.length}x in last 24h (${reasonSplit}; top: ${topSlugs}). ` +
           `If this stays elevated, the prefix-expansion in resolveEntitySlug is ` +
-          `missing a case. Check ~/.gbrain/audit/stub-guard-*.jsonl for the slugs ` +
+          `missing a case. Check ~/.tenxbrain/audit/stub-guard-*.jsonl for the slugs ` +
           `that hit it.`,
       });
     } else if (all.length > 0) {
@@ -87,7 +87,7 @@ async function runStubGuard(ctx: DoctorContext): Promise<Check[]> {
 
   // 3c. Sync failure trail (Bug 9). sync.ts gates the `sync.last_commit`
   // bookmark when per-file parse errors happen, and appends each failure
-  // to ~/.gbrain/sync-failures.jsonl with the commit hash + exact error.
+  // to ~/.tenxbrain/sync-failures.jsonl with the commit hash + exact error.
   // Without this doctor check, users see "sync blocked" and have no
   // surface showing which files to fix.
   try {
@@ -166,7 +166,7 @@ async function runExtractionBacklogs(ctx: DoctorContext): Promise<Check[]> {
             `${malformed.length} page(s) backed by malformed filenames (bracket/control ` +
             `characters) pollute search: ${preview}` +
             `${malformed.length > 3 ? `, and ${malformed.length - 3} more` : ''}. ` +
-            (poisoned > 0 ? `${poisoned} junk row(s): run a full 'gbrain sync' to reconcile them away. ` : '') +
+            (poisoned > 0 ? `${poisoned} junk row(s): run a full 'tenxbrain sync' to reconcile them away. ` : '') +
             (bare > 0 ? `${bare} bare-bracket row(s) are kept — rename the backing file(s) and re-sync.` : ''),
         });
       }
@@ -188,7 +188,7 @@ async function runExtractionBacklogs(ctx: DoctorContext): Promise<Check[]> {
     let probeEnabled = false;
     try {
       // Dual-plane read, matching the autopilot gate: the DB row (what the
-      // enable hint's `gbrain config set` writes) wins; file plane fallback.
+      // enable hint's `tenxbrain config set` writes) wins; file plane fallback.
       let dbVal: string | null = null;
       try {
         dbVal = engine ? await engine.getConfig('autopilot.nightly_quality_probe.enabled') : null;
@@ -236,7 +236,7 @@ async function runExtractionBacklogs(ctx: DoctorContext): Promise<Check[]> {
   if (engine && want('conversation_facts_backlog')) {
     try {
       const check = await computeConversationFactsBacklogCheck(engine);
-      // Wire a remediation step on WARN so `gbrain doctor --remediate`
+      // Wire a remediation step on WARN so `tenxbrain doctor --remediate`
       // picks it up. The CLI command honors --max-cost-usd; the
       // remediation step caps at $5 default (matches doctor's max_usd
       // default for the remediate flow).
@@ -295,7 +295,7 @@ async function runExtractionBacklogs(ctx: DoctorContext): Promise<Check[]> {
   }
 
   // 3d.4 v0.41.13.0 — progressive_batch_audit_health. Reads last 7
-  // days of `~/.gbrain/audit/progressive-batch-YYYY-Www.jsonl` and
+  // days of `~/.tenxbrain/audit/progressive-batch-YYYY-Www.jsonl` and
   // surfaces operations that aborted with `abort_*` verdicts so
   // operators see what went wrong without grep'ing the JSONL by hand.
   if (want('progressive_batch_audit_health')) try {
@@ -344,7 +344,7 @@ async function runExtractionBacklogs(ctx: DoctorContext): Promise<Check[]> {
         message:
           `${aborts.length}/${events.length} progressive-batch events aborted in last 7d. ` +
           `Breakdown: ${breakdown}. ` +
-          `Inspect: cat ~/.gbrain/audit/progressive-batch-*.jsonl | jq 'select(.verdict != "proceed")'`,
+          `Inspect: cat ~/.tenxbrain/audit/progressive-batch-*.jsonl | jq 'select(.verdict != "proceed")'`,
       });
     }
   } catch (err) {
@@ -403,46 +403,46 @@ async function runHomeDirInWorktree(ctx: DoctorContext): Promise<Check[]> {
   const { entryDeadlineAt } = ctx;
 
   // 3e. home_dir_in_worktree (v0.35.8.0; peeled to doctor/checks/home-worktree.ts).
-  // Walks up from `gbrainPath()` toward $HOME looking for a VALIDATED `.git`
+  // Walks up from `tenxbrainPath()` toward $HOME looking for a VALIDATED `.git`
   // marker (#4683: an empty/invalid `.git` git itself rejects no longer warns).
-  // Honors GBRAIN_HOME via gbrainPath().
+  // Honors TENX_HOME via tenxbrainPath().
   try {
     checks.push(buildHomeDirInWorktreeCheck(
-      gbrainPath(),
+      tenxbrainPath(),
       process.env.HOME || '',
-      Boolean(process.env.GBRAIN_HOME),
+      Boolean(process.env.TENX_HOME),
     ));
   } catch {
     // Best-effort filesystem-hygiene check; never block doctor.
   }
 
-  // 3f. npm_squat (#505). The npm registry name `gbrain` belongs to an
+  // 3f. npm_squat (#505). The npm registry name `tenxbrain` belongs to an
   // unrelated third-party package — this project is NOT distributed on npm.
-  // A reflexive `npm i -g gbrain` / `bun add -g gbrain` installs something
+  // A reflexive `npm i -g tenxbrain` / `bun add -g tenxbrain` installs something
   // unrelated that can shadow the real binary on PATH. Classify every
-  // `gbrain` that `which -a` finds (pure helpers in
+  // `tenxbrain` that `which -a` finds (pure helpers in
   // src/core/npm-squat-check.ts) and warn when an unrelated install wins on
-  // PATH or the entry is broken. The `gbrain` packages under `npm root -g`
+  // PATH or the entry is broken. The `tenxbrain` packages under `npm root -g`
   // and Bun's global dir are classified too, so an unrelated global install
-  // whose bin is not on PATH still warns when no real gbrain is. Skips
+  // whose bin is not on PATH still warns when no real tenxbrain is. Skips
   // silently when neither finds anything (e.g. running via `bun src/cli.ts`).
   try {
     const { homedir } = await import('node:os');
     const bunGlobalRoot = join(process.env.BUN_INSTALL || join(homedir(), '.bun'), 'install', 'global');
-    const globalPackages = [join(bunGlobalRoot, 'node_modules', 'gbrain')];
+    const globalPackages = [join(bunGlobalRoot, 'node_modules', 'tenxbrain')];
     // No npm (or it failed): only Bun's global dir is checked.
     const npmRoot = (await localProbe(entryDeadlineAt, 'npm', ['root', '-g']))?.trim() || undefined;
-    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- npmRoot is the local operator's own `npm root -g` output, joined only to look for an installed gbrain package; trusted local CLI only
-    if (npmRoot) globalPackages.push(join(npmRoot, 'gbrain'));
-    // `which` exits non-zero when gbrain isn't on PATH (or is missing
+    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- npmRoot is the local operator's own `npm root -g` output, joined only to look for an installed tenxbrain package; trusted local CLI only
+    if (npmRoot) globalPackages.push(join(npmRoot, 'tenxbrain'));
+    // `which` exits non-zero when tenxbrain isn't on PATH (or is missing
     // entirely on this platform) — nothing to check.
-    const candidates = ((await localProbe(entryDeadlineAt, 'which', ['-a', 'gbrain'])) ?? '')
+    const candidates = ((await localProbe(entryDeadlineAt, 'which', ['-a', 'tenxbrain'])) ?? '')
       .split('\n')
       .map((s) => s.trim())
       .filter(Boolean);
-    const { assessGbrainBinaries } = await import('../../../core/npm-squat-check.ts');
+    const { assesstenxbrainBinaries } = await import('../../../core/npm-squat-check.ts');
     const { fileURLToPath } = await import('node:url');
-    const assessment = assessGbrainBinaries(candidates, {
+    const assessment = assesstenxbrainBinaries(candidates, {
       globalPackages, bunGlobalRoot, npmRoot, selfDir: dirname(fileURLToPath(import.meta.url)),
     });
     if (assessment.status !== 'skip') {
@@ -458,7 +458,7 @@ async function runHomeDirInWorktree(ctx: DoctorContext): Promise<Check[]> {
   }
 
   // 3g. pglite_leftovers (#3856). A pglite -> postgres migration leaves the
-  // old engine store (`brain.pglite/`) under the gbrain home forever — dead
+  // old engine store (`brain.pglite/`) under the tenxbrain home forever — dead
   // weight roughly the size of the live DB that nothing surfaces, silently
   // riding along in any backup that archives the home dir. Assessment is a
   // pure helper (src/core/pglite-leftovers-check.ts); it warns ONLY for a
@@ -476,14 +476,14 @@ async function runHomeDirInWorktree(ctx: DoctorContext): Promise<Check[]> {
   try {
     const { readFileSync } = await import('node:fs');
     const durableEngine = (
-      JSON.parse(readFileSync(join(gbrainPath(), 'config.json'), 'utf8')) as { engine?: unknown }
+      JSON.parse(readFileSync(join(tenxbrainPath(), 'config.json'), 'utf8')) as { engine?: unknown }
     ).engine;
     const { assessPgliteLeftovers, SIZE_WALK_MAX_ENTRIES } = await import('../../../core/pglite-leftovers-check.ts');
     const { readGraduationManifestSummary, TERMINAL_MANIFEST_STATES } = await import('../../../core/persistence/graduation-serve-guard.ts');
     const manifest = readGraduationManifestSummary();
     const leftovers = assessPgliteLeftovers(
       typeof durableEngine === 'string' ? durableEngine : undefined,
-      gbrainPath(),
+      tenxbrainPath(),
       SIZE_WALK_MAX_ENTRIES,
       manifest ? { inFlight: !TERMINAL_MANIFEST_STATES.has(manifest.state), retainedPath: `${manifest.dataDir}.graduated-${manifest.runId}` } : null,
     );
@@ -499,7 +499,7 @@ async function runHomeDirInWorktree(ctx: DoctorContext): Promise<Check[]> {
           details: { leftovers: leftovers.leftovers, preview: ['du', '-sh', store.path] },
           fix: {
             argv: ['rm', '-rf', store.path], consent: ['destructive'], actor: 'agent', requires_exclusive: false,
-            verify: { argv: ['gbrain', 'doctor', '--only', 'pglite_leftovers', '--json'] }, docs: 'docs/guides/move-to-postgres.md#after-the-move',
+            verify: { argv: ['tenxbrain', 'doctor', '--only', 'pglite_leftovers', '--json'] }, docs: 'docs/guides/move-to-postgres.md#after-the-move',
             why: `${store.path} is the PGLite store the engine migration left behind; the brain reads Postgres (config.json engine), so nothing uses it. Preview its size with du -sh ${store.path}; deleting it frees that disk and cannot be undone.`,
             user_message: `Your brain moved to Postgres, but the old local PGLite copy is still at ${store.path}. Once you have a recent Postgres backup, should I delete it? It cannot be undone.`,
           },
@@ -508,9 +508,9 @@ async function runHomeDirInWorktree(ctx: DoctorContext): Promise<Check[]> {
           details: { retained: leftovers.retained },
           fix: {
             argv: ['rm', '-rf', copy.path], consent: ['destructive'], actor: 'agent', requires_exclusive: false,
-            verify: { argv: ['gbrain', 'doctor', '--only', 'pglite_leftovers', '--json'] }, docs: 'docs/guides/move-to-postgres.md#after-the-move',
+            verify: { argv: ['tenxbrain', 'doctor', '--only', 'pglite_leftovers', '--json'] }, docs: 'docs/guides/move-to-postgres.md#after-the-move',
             why: `${copy.path} is the PGLite brain engine graduation moved to Postgres; it still holds private memory and token hashes. Deleting it frees the disk and ends the option to roll back: afterwards a rollback to PGLite refuses with not_found and the brain stays on Postgres.`,
-            user_message: `After moving your brain to Postgres, gbrain kept the old local copy at ${copy.path}. It still contains your private memory and access-token hashes. Should I delete it? You could then no longer roll back to it.`,
+            user_message: `After moving your brain to Postgres, tenxbrain kept the old local copy at ${copy.path}. It still contains your private memory and access-token hashes. Should I delete it? You could then no longer roll back to it.`,
           },
         } : {}),
       });
@@ -519,11 +519,11 @@ async function runHomeDirInWorktree(ctx: DoctorContext): Promise<Check[]> {
     // Best-effort filesystem-hygiene check; never block doctor (a missing/
     // unparseable config.json lands here and skips, same fail-open posture).
   }
-  // GBRA-108: cron lines (and scripts they run) that call gbrain without GBRAIN_HOME (doctor/checks/cron-gbrain-home.ts).
+  // GBRA-108: cron lines (and scripts they run) that call tenxbrain without TENX_HOME (doctor/checks/cron-tenxbrain-home.ts).
   // No environment gate: a container can run cron too; without a crontab the check emits nothing.
   try {
-    const { cronGbrainHomeCheck } = await import('./cron-gbrain-home.ts');
-    const cron = cronGbrainHomeCheck(await localProbe(entryDeadlineAt, 'crontab', ['-l']), process.env.GBRAIN_HOME || undefined);
+    const { crontenxbrainHomeCheck } = await import('./cron-tenxbrain-home.ts');
+    const cron = crontenxbrainHomeCheck(await localProbe(entryDeadlineAt, 'crontab', ['-l']), process.env.TENX_HOME || undefined);
     if (cron) checks.push(cron);
   } catch {
     // Best-effort: an unreadable crontab never blocks doctor.
@@ -541,7 +541,7 @@ async function runHomeDirInWorktree(ctx: DoctorContext): Promise<Check[]> {
 
 export const homeDirInWorktreeEntry: DoctorEntry = {
   name: 'home_dir_in_worktree',
-  emits: ['home_dir_in_worktree', 'npm_squat', 'pglite_leftovers', 'cron_gbrain_home', 'graduation_interrupted'],
+  emits: ['home_dir_in_worktree', 'npm_squat', 'pglite_leftovers', 'cron_tenxbrain_home', 'graduation_interrupted'],
   run: runHomeDirInWorktree,
 };
 
@@ -601,8 +601,8 @@ async function runDefaultSourcePath(ctx: DoctorContext): Promise<Check[]> {
     checks.push(multiSourceDriftNotVerified(e));
   }
 
-  // 3c. Orphan clone temp dirs (v0.28 P1). `gbrain sources add --url` clones
-  // into $GBRAIN_HOME/clones/.tmp/<id>-<rand>/ and renames atomically; if the
+  // 3c. Orphan clone temp dirs (v0.28 P1). `tenxbrain sources add --url` clones
+  // into $TENX_HOME/clones/.tmp/<id>-<rand>/ and renames atomically; if the
   // process is SIGKILL'd between clone-finish and rename, the temp dir
   // orphans. Surface entries older than 24h so operators notice before the
   // disk fills. The autopilot purge phase nukes these on its cadence; this
@@ -610,7 +610,7 @@ async function runDefaultSourcePath(ctx: DoctorContext): Promise<Check[]> {
   try {
     const fs = await import('fs');
     const cfg = await import('../../../core/config.ts');
-    const tmpRoot = cfg.gbrainPath('clones', '.tmp');
+    const tmpRoot = cfg.tenxbrainPath('clones', '.tmp');
     if (fs.existsSync(tmpRoot)) {
       const STALE_MS = 24 * 3600 * 1000;
       const now = Date.now();
@@ -640,7 +640,7 @@ async function runDefaultSourcePath(ctx: DoctorContext): Promise<Check[]> {
           message:
             `${stale.length} stale clone temp dir(s) in ${tmpRoot}: ` +
             stale.map(s => `${s.name} (${s.ageHours}h)`).join(', ') +
-            `. Run \`gbrain sources purge-orphan-clones\` or wait for the autopilot purge phase.`,
+            `. Run \`tenxbrain sources purge-orphan-clones\` or wait for the autopilot purge phase.`,
         });
       }
     }

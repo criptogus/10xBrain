@@ -1,9 +1,9 @@
 /**
  * GBRA-75 wave 10: Postgres twin of test/doctor-hot-checks-golden.test.ts.
- * Full `gbrain doctor --json` on the hot-check fixture
+ * Full `tenxbrain doctor --json` on the hot-check fixture
  * (test/helpers/doctor-hot-checks-fixture.ts), first run and a second run
  * after edits, on a scratch database per capture
- * (`gbrain_test_doctor_hot_<uuid>`). Captured on 3f960312a before the doctor
+ * (`tenxbrain_test_doctor_hot_<uuid>`). Captured on 3f960312a before the doctor
  * speedups, which must reproduce it after the doctor-json-pg-v1 normalizer.
  *
  * Tier 1 (no API keys). Skips without DATABASE_URL.
@@ -14,7 +14,7 @@ import { randomUUID } from 'node:crypto';
 import postgres from '#postgres';
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 import { defineNormalizer, expectGolden, expectNormalizerStable } from '../helpers/golden.ts';
-import { doctorJsonNormalizer, makeDoctorHome, networkAttempts, runGbrain, type DoctorHome, type GbrainRun } from '../helpers/doctor-json-golden.ts';
+import { doctorJsonNormalizer, makeDoctorHome, networkAttempts, runtenxbrain, type DoctorHome, type tenxbrainRun } from '../helpers/doctor-json-golden.ts';
 import { FENCE_TREND_OP } from '../../src/core/fence-repair/census-store.ts';
 import { buildHotCheckFixture, editHotCheckFixture, stampFixtureHead, stampSoakDays, stampSyncDay, type Sql } from '../helpers/doctor-hot-checks-fixture.ts';
 import { SOAK_COUNTERS_OP } from '../../src/core/persistence/soak-counters.ts';
@@ -30,14 +30,14 @@ afterAll(async () => {
   for (const h of homes) h.cleanup();
 });
 
-interface PgCaptures { first: GbrainRun; second: GbrainRun; url: string; name: string }
+interface PgCaptures { first: tenxbrainRun; second: tenxbrainRun; url: string; name: string }
 
 function pgNormalizer(base: URL) {
   const inner = (url: string, name: string) => doctorJsonNormalizer([
     [url, '<database_url>'],
     [name, '<database>'],
     [`${base.hostname}:${base.port || '5432'}`, '<pg_host>:<pg_port>'],
-    [/\bgbrain_test_doctor_hot_[0-9a-f]{32}\b/g, '<database>'],
+    [/\btenxbrain_test_doctor_hot_[0-9a-f]{32}\b/g, '<database>'],
   ], 'doctor-json-pg-v1');
   return defineNormalizer<PgCaptures>('doctor-json-pg-v1', (c) => {
     const n = inner(c.url, c.name);
@@ -46,7 +46,7 @@ function pgNormalizer(base: URL) {
 }
 
 async function capture(adminUrl: string): Promise<PgCaptures> {
-  const name = `gbrain_test_doctor_hot_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_doctor_hot_${randomUUID().replaceAll('-', '')}`;
   const admin = postgres(adminUrl, { max: 1, prepare: false });
   await admin.unsafe(`CREATE DATABASE ${name}`);
   const target = new URL(adminUrl);
@@ -61,8 +61,8 @@ async function capture(adminUrl: string): Promise<PgCaptures> {
   });
   const h = makeDoctorHome('doctor-hot-checks-pg');
   homes.push(h);
-  const init = await runGbrain(h, ['init', '--non-interactive', '--url', url, '--no-embedding']);
-  if (init.exitCode !== 0) throw new Error(`gbrain init failed (${init.exitCode}): ${init.stderr}`);
+  const init = await runtenxbrain(h, ['init', '--non-interactive', '--url', url, '--no-embedding']);
+  if (init.exitCode !== 0) throw new Error(`tenxbrain init failed (${init.exitCode}): ${init.stderr}`);
   const sql: Sql = async (statements) => {
     const db = postgres(url, { max: 1, prepare: false });
     try {
@@ -72,9 +72,9 @@ async function capture(adminUrl: string): Promise<PgCaptures> {
     }
   };
   const { syncDays } = await buildHotCheckFixture(h, sql);
-  const first = await runGbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
+  const first = await runtenxbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
   await editHotCheckFixture(h, sql);
-  const second = await runGbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
+  const second = await runtenxbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
   expect(networkAttempts(h)).toEqual([]);
   // Real clock here (the server's now() stamps last_sync_at): the fence trend day is checked against the day the sync stamped, then stored as <sync-day>.
   const db = postgres(url, { max: 1, prepare: false });
@@ -88,7 +88,7 @@ async function capture(adminUrl: string): Promise<PgCaptures> {
   return { first, second, url, name };
 }
 
-describeE2E('gbrain doctor --json golden on the hot-check fixture (Postgres)', () => {
+describeE2E('tenxbrain doctor --json golden on the hot-check fixture (Postgres)', () => {
   test('first and second doctor runs match the 3f960312a capture', async () => {
     assertSafeE2eDatabaseUrl(DATABASE_URL!);
     const normalizer = pgNormalizer(new URL(DATABASE_URL!));

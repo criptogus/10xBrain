@@ -120,7 +120,7 @@ async function liveParts(engine: BrainEngine, base: string): Promise<LivePart[]>
 /**
  * A remote agent with read and write scope rewrites a page's `transcript_import` through MCP `put_page`
  * (`remote: true`, a registered writer, bound to the revision `get_page` returned). `dir` null: the current
- * GBRAIN_HOME (a managed brain's, whose host owns the worktree), and its persistence consumer stays up.
+ * TENX_HOME (a managed brain's, whose host owns the worktree), and its persistence consumer stays up.
  */
 async function remoteRewriteImportMeta(engine: BrainEngine, dir: string | null, slug: string, edit: (ti: Record<string, unknown>) => void): Promise<void> {
   const page = await engine.getPage(slug, { sourceId: 'default' });
@@ -140,7 +140,7 @@ async function remoteRewriteImportMeta(engine: BrainEngine, dir: string | null, 
   };
   if (dir === null) await write();
   else {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, write);
+    await withEnv({ TENX_HOME: join(dir, 'home') }, write);
     await disposePersistenceConsumer(engine);
   }
   const stored = await engine.getPage(slug, { sourceId: 'default' });
@@ -149,7 +149,7 @@ async function remoteRewriteImportMeta(engine: BrainEngine, dir: string | null, 
 
 /** A remote agent (`remote: true`, a registered writer) creates a page through MCP `put_page`. */
 async function remoteCreatePage(engine: BrainEngine, dir: string, slug: string, content: string): Promise<void> {
-  await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+  await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
     const registration = await registerLocalWriter(engine, 'stdio', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: null } as never);
     const ctx = { remote: true, config: { engine: engine.kind }, sourceId: 'default', logger: { info() {}, warn() {}, error() {} },
       auth: { token: 'fixture', clientId: 'remote-agent-example', scopes: ['read', 'write'], sourceId: 'default' } } as never;

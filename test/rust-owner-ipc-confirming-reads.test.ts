@@ -213,26 +213,26 @@ describe('the owner errors render a read-only fix and redact host details over H
   // and the HTTP view never shows the socket path or the owner pid; fails_when=the registry row has no fix, the fix
   // is not read-only, or an HTTP envelope keeps a path or pid; why_new=the plan's two partial items; seam=none;
   // no_claim=what doctor prints
-  test('each error renders gbrain doctor --json as its fix, appended to the suggestion', () => {
+  test('each error renders tenxbrain doctor --json as its fix, appended to the suggestion', () => {
     const errors = [
       ownerBusy('queue_full', 'getPage', 8), ownerPeerRefused('peer_uid', 'peer_uid=1001 owner_uid=1000'),
       ownerIpcProtocol('version_mismatch', null, 'client_version=2 owner_version=1'),
     ];
     for (const error of errors) {
-      expect(error.fix?.argv).toEqual(['gbrain', 'doctor', '--json']);
+      expect(error.fix?.argv).toEqual(['tenxbrain', 'doctor', '--json']);
       expect(error.fix?.consent).toEqual([]);
       expect(String(error.fix?.why)).toStartWith('Read-only:');
-      const env = toAgentError(error, { transport: 'cli', command: 'gbrain query', render: cliRenderContext() });
-      expect(env.fix?.command).toBe('gbrain doctor --json');
-      expect(env.suggestion).toContain('Next: gbrain doctor --json');
+      const env = toAgentError(error, { transport: 'cli', command: 'tenxbrain query', render: cliRenderContext() });
+      expect(env.fix?.command).toBe('tenxbrain doctor --json');
+      expect(env.suggestion).toContain('Next: tenxbrain doctor --json');
     }
     for (const code of ['owner_busy', 'owner_ipc_peer_refused', 'owner_ipc_protocol'] as const) {
-      expect(CODES[code].fix.argv).toEqual(['gbrain', 'doctor', '--json']);
+      expect(CODES[code].fix.argv).toEqual(['tenxbrain', 'doctor', '--json']);
     }
   });
 
   test('over HTTP the socket path and the owner pid are redacted', () => {
-    const socket = '/home/user-example/.gbrain/brain/.gbrain-owner.sock';
+    const socket = '/home/user-example/.tenxbrain/brain/.tenxbrain-owner.sock';
     const errors = [
       ownerPeerRefused('socket_owner', `socket=${socket} socket_uid=1001`),
       ownerGone('insertFact', 4242, true),

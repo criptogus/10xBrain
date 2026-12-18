@@ -17,18 +17,18 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { slugifyPath } from '../src/core/sync.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-inferred-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-inferred-'));
 let engine: PGLiteEngine;
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 60_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
 
 const REL = 'Apple Notes/Ideas/2021-06-20 Packing list.md';
 
 test('an untouched inferred-path file reconciles as unchanged; a body edit shows only the body', async () => {
-  await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     const id = `inferred-${randomUUID().slice(0, 8)}`, root = join(home, id);
     mkdirSync(join(root, 'Apple Notes/Ideas'), { recursive: true });
     writeFileSync(join(root, REL), 'Passport, charger, notebook.\n');

@@ -10,7 +10,7 @@
  * - `consolidation`: the dream consolidate phase closes the older members of a cluster at the next member's
  *   `valid_from` (`valid_until`) and marks them consolidated. A cluster whose members are not in strict chronological
  *   order is held (`tie`, #6023); a strict chain records each member's `valid_until`, `consolidated_at` and
- *   `consolidated_into` before it changes them, and `gbrain repair generations --kind consolidation --mode restore` puts
+ *   `consolidated_into` before it changes them, and `tenxbrain repair generations --kind consolidation --mode restore` puts
  *   them back.
  */
 import type { BrainEngine } from '../../engine.ts';
@@ -62,7 +62,7 @@ export async function factPreimages(db: BrainEngine, sourceId: string, ids: read
  * are those attached to the page that the incoming fence no longer holds at the same number and claim (conversation
  * extractor rows only when a fence row claims their number, #5731). #8819: of the others, only a row some fence of the
  * page held, or whose claim the incoming fence states, retires (fence-evidence.ts); a row the fence never held is `kept`
- * active, since no fence edit withdrew it. #8194: a row `gbrain repair open-facts` opens in place (persistence/context.ts
+ * active, since no fence edit withdrew it. #8194: a row `tenxbrain repair open-facts` opens in place (persistence/context.ts
  * openedFactRowSql) is neither retired nor kept: fence-guard moves it to world with its id.
  * Held: the caller expires nothing.
  */

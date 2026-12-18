@@ -3,7 +3,7 @@
  * listPurgeSegmentClaims, listQueuedPagePurges, listPageLinkStreams, insertPageFactPurges, listPageVersionBodiesForPurge,
  * readPurgePageBody, listPageMirrorFacts, listPageMirrorTakeHashes, countPageCascadeRows and listPageVersionSourcePaths;
  * SQL in engine-sql/page-purge.ts), served from the store's fact, take, link, version, chunk, timeline and journal records
- * and its fact purge ledger (gbrain-store `facts/page_purge_reads.rs`, `facts/purge_ledger.rs`; rust/docs/store/facts.md).
+ * and its fact purge ledger (tenxbrain-store `facts/page_purge_reads.rs`, `facts/purge_ledger.rs`; rust/docs/store/facts.md).
  *
  * Each member sends the arguments of its BrainEngine member; the store call keeps its own name (snake case in the
  * store). The members whose SQL has no order (`DISTINCT`, `UNION`) answer sorted by the same comparator as the SQL

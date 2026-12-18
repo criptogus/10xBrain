@@ -11,7 +11,7 @@
  * what v123 stamped on the first: v123 is already recorded as applied, so the
  * migration runner skips it and nothing puts the language back.
  *
- * That second call is not hypothetical — it is what `gbrain init
+ * That second call is not hypothetical — it is what `tenxbrain init
  * --migrate-only` does on every upgrade, and it prints "Schema up to date"
  * while doing it. The write side then tokenizes under a different
  * configuration than `searchKeyword`/`searchTitles`/`searchKeywordChunks`
@@ -35,7 +35,7 @@ import { getPostgresSchema } from '../src/core/postgres-engine.ts';
 import { getPGLiteSchema } from '../src/core/pglite-schema.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 
-const ENV_KEY = 'GBRAIN_FTS_LANGUAGE';
+const ENV_KEY = 'TENX_FTS_LANGUAGE';
 const originalLang = process.env[ENV_KEY];
 
 const TSVECTOR_EN = /to_tsvector\('english',/g;
@@ -117,8 +117,8 @@ describe('initSchema replay preserves the configured FTS language (the upgrade p
     resetFtsLanguageCache();
     // A loaded snapshot short-circuits initSchema() entirely (`_snapshotLoaded`),
     // which would make the replay vacuous. Force the real path.
-    const savedSnapshot = process.env.GBRAIN_PGLITE_SNAPSHOT;
-    delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+    const savedSnapshot = process.env.TENX_PGLITE_SNAPSHOT;
+    delete process.env.TENX_PGLITE_SNAPSHOT;
 
     const engine = new PGLiteEngine();
     try {
@@ -134,7 +134,7 @@ describe('initSchema replay preserves the configured FTS language (the upgrade p
       expect(afterFirst.length).toBe(1);
       expect(afterFirst[0]!.prosrc).toContain("'simple'");
 
-      // Replay — what `gbrain init --migrate-only` does on every upgrade.
+      // Replay — what `tenxbrain init --migrate-only` does on every upgrade.
       // v123 is already recorded as applied, so nothing re-stamps the
       // functions; only the schema template runs, via CREATE OR REPLACE.
       await engine.initSchema();
@@ -147,7 +147,7 @@ describe('initSchema replay preserves the configured FTS language (the upgrade p
       expect(afterReplay[0]!.prosrc).not.toContain("'english'");
     } finally {
       await engine.disconnect();
-      if (savedSnapshot !== undefined) process.env.GBRAIN_PGLITE_SNAPSHOT = savedSnapshot;
+      if (savedSnapshot !== undefined) process.env.TENX_PGLITE_SNAPSHOT = savedSnapshot;
     }
   });
 });

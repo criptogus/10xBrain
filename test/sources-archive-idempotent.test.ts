@@ -1,5 +1,5 @@
 /**
- * #2792 — `gbrain sources archive` idempotency.
+ * #2792 — `tenxbrain sources archive` idempotency.
  *
  * Pre-fix, archiving an already-archived source collapsed into the same
  * reasonless "Failed to archive" exit-4 path as a DB error, pushing operators
@@ -21,7 +21,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   // Cold-init schema path so the archive columns exist (same intent as
   // destructive-guard tests, but env-isolated per check-test-isolation R1).
-  await withEnv({ GBRAIN_PGLITE_SNAPSHOT: undefined }, async () => {
+  await withEnv({ TENX_PGLITE_SNAPSHOT: undefined }, async () => {
     await engine.connect({});
     await engine.initSchema();
   });
@@ -69,7 +69,7 @@ describe('#2792 — sources archive is idempotent', () => {
     expect(exit).toBeNull(); // no process.exit — success path
     const out = logs.join('\n');
     expect(out).toContain('already archived');
-    expect(out).toContain('gbrain sources restore arch-idem');
+    expect(out).toContain('tenxbrain sources restore arch-idem');
     expect(errs.join('\n')).not.toContain('Failed to archive');
   });
 

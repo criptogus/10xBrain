@@ -29,7 +29,7 @@ import { installFaultHook } from '../src/core/persistence/fault-points.ts';
 import { SyncLockBusyError } from '../src/core/sync-lock.ts';
 import type { SyncResult } from '../src/commands/sync.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-stale-head-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-stale-head-'));
 let engine: BrainEngine | undefined;
 let closePostgres: (() => Promise<void>) | undefined;
 const sources: string[] = [];
@@ -75,7 +75,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => {
   installFaultHook(undefined);
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -84,7 +84,7 @@ afterAll(async () => {
 });
 
 for (const lanes of [1, 2]) {
-  test(`a group whose head was already admitted on the single path is dropped and the drain finishes (lanes=${lanes}) → a second sync at the group admission follows the drain lease and admits nothing twice`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test(`a group whose head was already admitted on the single path is dropped and the drain finishes (lanes=${lanes}) → a second sync at the group admission follows the drain lease and admits nothing twice`, async () => withEnv({ TENX_HOME: home }, async () => {
     if (!engine) return;
     const e = engine, sourceId = await fixture(e, 10);
     const held = holdFirstGroupAdmission(sourceId);
@@ -114,7 +114,7 @@ for (const lanes of [1, 2]) {
   }), 120_000);
 }
 
-test('a head admitted under its request ID with a different intent still refuses with idempotency_conflict → a sync job at the group admission refuses on the drain lease with SyncLockBusyError and admits nothing', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a head admitted under its request ID with a different intent still refuses with idempotency_conflict → a sync job at the group admission refuses on the drain lease with SyncLockBusyError and admits nothing', async () => withEnv({ TENX_HOME: home }, async () => {
   if (!engine) return;
   const e = engine, sourceId = await fixture(e, 6);
   const held = holdFirstGroupAdmission(sourceId);
@@ -133,7 +133,7 @@ test('a head admitted under its request ID with a different intent still refuses
   expect(rows.every(row => row.state === 'committed')).toBe(true);
 }), 120_000);
 
-test('a non-bulk pass that read the head before a drain grouped it does not admit the stale intent → a non-bulk sync at the group admission refuses on the drain lease; the head is admitted once, grouped', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a non-bulk pass that read the head before a drain grouped it does not admit the stale intent → a non-bulk sync at the group admission refuses on the drain lease; the head is admitted once, grouped', async () => withEnv({ TENX_HOME: home }, async () => {
   if (!engine) return;
   const e = engine, sourceId = await fixture(e, 10);
   const held = holdFirstGroupAdmission(sourceId);

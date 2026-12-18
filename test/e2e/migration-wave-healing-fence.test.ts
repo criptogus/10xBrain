@@ -17,7 +17,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
     afterAll(async () => { resetGateway(); await fixture?.close(); });
     for (const boundary of ['lease', 'abort', 'deadline'] as const) {
       test(`${boundary} during prepared healing leaves exact projection unchanged and dispatches nothing`, async () => {
-        await withEnv({ GBRAIN_MAX_CHUNK_TOKENS: '128' }, async () => {
+        await withEnv({ TENX_MAX_CHUNK_TOKENS: '128' }, async () => {
           configureGateway({ embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536, env: {} });
           const slug = `synthetic-healing-${boundary}`;
           const body = 'Synthetic oversized canonical recovery paragraph with several distinct words. '.repeat(150);
@@ -40,7 +40,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
             if (method === 'listStaleChunks') armed = true;
             if (!armed || injected || method !== 'getChunks') return;
             injected = true;
-            if (boundary === 'lease') await tx.executeRaw('UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1', [lock.id]);
+            if (boundary === 'lease') await tx.executeRaw('UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1', [lock.id]);
             if (boundary === 'abort') controller.abort();
             if (boundary === 'deadline') opts.deadline = Date.now() - 1;
           });
@@ -51,7 +51,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
             expect(calls).toBe(0);
             expect(await snapshot()).toEqual(before);
           } finally {
-            await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [lock.id]);
+            await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [lock.id]);
             await engine.deletePage(slug);
           }
         });

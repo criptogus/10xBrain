@@ -1,5 +1,5 @@
 /**
- * `gbrain repair extractor-facts` (#5731, CEO-A9, ENG-O8, DX-O4, DX-T1):
+ * `tenxbrain repair extractor-facts` (#5731, CEO-A9, ENG-O8, DX-O4, DX-T1):
  * restore conversation-extractor facts that the pre-fix canonical projection
  * expired.
  *
@@ -10,7 +10,7 @@
  *
  * Candidates: `source` starts with `cli:extract-conversation-facts`,
  * `expired_at` set, `row_num` NULL (the projection's signature), and not
- * retired by `gbrain repair conversation-labels` (its context marker). Each is
+ * retired by `tenxbrain repair conversation-labels` (its context marker). Each is
  * classified, in this order:
  *   - excluded (listed, never restored): the page is missing or deleted; the
  *     fact was superseded (`superseded_by`, E-T5); its claim was withdrawn
@@ -69,7 +69,7 @@ import { maintenanceTransaction } from '../persistence/attribution.ts';
 export const EXTRACTOR_FACTS_INTENT = 'managed_maintenance_restore_extractor_facts';
 export const EXTRACTOR_FACTS_SOURCE_PREFIX = 'cli:extract-conversation-facts';
 const extractorPreviewFix = (sourceId: string) => readFix('Previews the extractor-facts repair without changing anything.',
-  { argv: ['gbrain', 'repair', 'extractor-facts', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'repair', 'extractor-facts', '--source', sourceId, '--json'] });
 
 /** The first release whose canonical projection leaves fenceless extractor facts alone. */
 export const EXTRACTOR_FACTS_FIX_VERSION = '0.60.11.0';
@@ -127,8 +127,8 @@ export async function classifyExtractorFacts(db: BrainEngine, sourceIds: string[
   const rows = await db.executeRaw<CandidateRow>(`
     WITH cand AS MATERIALIZED (
       SELECT f.id, f.source_id, f.source_markdown_slug AS slug, f.fact, f.visibility, f.entity_slug, f.expired_at AS expired,
-             f.superseded_by IS NOT NULL AS superseded, gbrain_fact_fingerprint(f.fact) AS fingerprint,
-             gbrain_fact_fingerprint_v1(f.fact) AS fingerprint_v1
+             f.superseded_by IS NOT NULL AS superseded, tenxbrain_fact_fingerprint(f.fact) AS fingerprint,
+             tenxbrain_fact_fingerprint_v1(f.fact) AS fingerprint_v1
         FROM facts f
        WHERE f.source_id=ANY($1::text[]) AND f.source LIKE '${EXTRACTOR_FACTS_SOURCE_PREFIX}%'
          AND f.expired_at IS NOT NULL AND f.row_num IS NULL AND f.source_markdown_slug IS NOT NULL
@@ -155,7 +155,7 @@ export async function classifyExtractorFacts(db: BrainEngine, sourceIds: string[
             OR EXISTS (SELECT 1 FROM fact_withdrawals w WHERE w.source_id=c.source_id AND w.visibility=c.visibility
              AND w.fact_hash=c.fingerprint_v1 AND (w.subject='*' OR w.subject=c.entity_slug))) AS withdrawn,
            EXISTS (SELECT 1 FROM facts a WHERE a.source_id=c.source_id AND a.visibility=c.visibility
-             AND gbrain_fact_fingerprint(a.fact)=c.fingerprint AND a.source_markdown_slug=c.slug AND a.expired_at IS NULL
+             AND tenxbrain_fact_fingerprint(a.fact)=c.fingerprint AND a.source_markdown_slug=c.slug AND a.expired_at IS NULL
              AND a.entity_slug IS NOT DISTINCT FROM c.entity_slug) AS active_duplicate,
            fenced.slug IS NOT NULL AS fence_history,
            r.request_id AS receipt, r.consumer_version AS receipt_consumer
@@ -216,7 +216,7 @@ function detail(fact: ExtractorFactCandidate): string {
 async function previewCommand(engine: BrainEngine, scope: RepairScope, includeAmbiguous: boolean): Promise<string> {
   const [{ n }] = await engine.executeRaw<{ n: number | string }>('SELECT count(*)::int AS n FROM sources WHERE archived IS NOT TRUE');
   const narrowed = scope.source_ids.length === 1 && Number(n) > 1;
-  return `gbrain repair extractor-facts${narrowed ? ` --source ${scope.source_ids[0]}` : ''}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
+  return `tenxbrain repair extractor-facts${narrowed ? ` --source ${scope.source_ids[0]}` : ''}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
 }
 
 function requestIdFor(hash: string, page: Pick<ExtractorFactsPage, 'source_id' | 'slug'>, attempt: number): string {
@@ -244,7 +244,7 @@ async function mixedVersionWarnings(engine: BrainEngine): Promise<string[]> {
     if (!hosts.has(host)) hosts.set(host, `${row.version_label}, last seen ${row.last_seen}`);
   }
   return [...hosts].map(([host, seen]) => `host ${host} still published writes with a consumer older than this release (${seen}); `
-    + `a consumer older than v${EXTRACTOR_FACTS_FIX_VERSION} expires restored extractor facts again. Upgrade and restart gbrain on that host before applying.`);
+    + `a consumer older than v${EXTRACTOR_FACTS_FIX_VERSION} expires restored extractor facts again. Upgrade and restart tenxbrain on that host before applying.`);
 }
 
 async function hashParts(engine: BrainEngine, scope: RepairScope, includeAmbiguous: boolean, facts: ExtractorFactCandidate[]) {
@@ -306,7 +306,7 @@ export const extractorFactsRepair: RepairHandler = {
     }
     const command = await previewCommand(engine, scope, includeAmbiguous);
     if (!opts.expect) {
-      throw new OperationError('invalid_params', 'gbrain repair extractor-facts --apply restores only the set a preview printed.',
+      throw new OperationError('invalid_params', 'tenxbrain repair extractor-facts --apply restores only the set a preview printed.',
         `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash>`,
         'docs/guides/repair.md#explicit-only-repair-kinds');
     }

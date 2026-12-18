@@ -32,18 +32,18 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { withEnv } from '../helpers/with-env.ts';
 import { conversationBody, conversationPage } from '../helpers/conversation-page.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-withdrawn-delete-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-withdrawn-delete-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const logger = { info() {}, warn() {}, error() {} };
 const SLUG = 'notes/fenced-ledger';
 const WITHDRAWN = 'Door code is 5512';
 const WITHDRAWN_AT = '2026-01-02T23:59:59.999Z';
 
 const ROW = (n: number, claim: string) => '| ' + n + ' | ' + claim + ' | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |';
-const FENCE = (rows: string[]) => '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
-  + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n' + rows.join('\n') + '\n<!--- gbrain:facts:end -->';
+const FENCE = (rows: string[]) => '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
+  + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n' + rows.join('\n') + '\n<!--- tenxbrain:facts:end -->';
 // About 2 MiB: segmented with the switch on, inline (under the 24 MiB ceiling) with it off.
 const FENCED = '---\ntitle: Fenced ledger\ntype: note\n---\n\n# Fenced ledger\n\n' + FENCE([ROW(1, WITHDRAWN), ROW(2, 'Likes green tea')]) + '\n\n'
   + conversationBody(2 * 1024 * 1024, { seed: 5 });
@@ -87,7 +87,7 @@ async function importPage(engine: BrainEngine, f: Fixture, content: string): Pro
 }
 
 const withdraw = (engine: BrainEngine, f: Fixture, subject: string, claim = WITHDRAWN) => engine.executeRaw(
-  "INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash, withdrawn_at) VALUES ($1, 'world', $2, gbrain_fact_fingerprint($3), $4::timestamptz) ON CONFLICT DO NOTHING",
+  "INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash, withdrawn_at) VALUES ($1, 'world', $2, tenxbrain_fact_fingerprint($3), $4::timestamptz) ON CONFLICT DO NOTHING",
   [f.sourceId, subject, claim, WITHDRAWN_AT]);
 
 async function deletion(engine: BrainEngine, f: Fixture, extra: Record<string, unknown> = {}): Promise<string> {

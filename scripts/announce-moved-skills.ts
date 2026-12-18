@@ -41,9 +41,9 @@ export function announcementFiles(registry: MovedRegistry, removeAfter: string, 
       `remove_after: ${removeAfter}`,
       '---',
       `The ${skill} skill moved to ${d.name} (${d.url}). Install it from there with ${code(installFor(registry, skill))}. `
-        + `Until ${removeAfter}, gbrain keeps its own copy: gbrain skillpack scaffold, gbrain skillpack reference and `
-        + 'gbrain bundled-skill still work for it and print where it went. After that date a later release removes the copy; '
-        + 'a copy you already scaffolded stays in your skills folder, and gbrain skillpack reference --update-untouched no longer updates it.',
+        + `Until ${removeAfter}, tenxbrain keeps its own copy: tenxbrain skillpack scaffold, tenxbrain skillpack reference and `
+        + 'tenxbrain bundled-skill still work for it and print where it went. After that date a later release removes the copy; '
+        + 'a copy you already scaffolded stays in your skills folder, and tenxbrain skillpack reference --update-untouched no longer updates it.',
       '',
     ].join('\n');
   }
@@ -52,18 +52,18 @@ export function announcementFiles(registry: MovedRegistry, removeAfter: string, 
     'kind: action',
     '---',
     `${registry.moved.length} bundled skills moved to ${d.name} (${d.url}): ${registry.moved.join(', ')}. `
-      + 'gbrain still includes them for now, and skillpack scaffold, skillpack reference, skillpack status and bundled-skill say where each went. '
-      + `A release on or after ${removeAfter} removes them from gbrain. If you use one, install it from ${d.name} with: ${installFor(registry, '<skill>')}. `
+      + 'tenxbrain still includes them for now, and skillpack scaffold, skillpack reference, skillpack status and bundled-skill say where each went. '
+      + `A release on or after ${removeAfter} removes them from tenxbrain. If you use one, install it from ${d.name} with: ${installFor(registry, '<skill>')}. `
       + 'check-resolvable and doctor accept a resolver row for a moved skill that another skill catalog or a configured skill folder provides.',
     '',
   ].join('\n');
   files[`changelog.d/skills-moved-${stamp}.md`] = [
-    `**${registry.moved.length} bundled skills moved to ${d.name}; gbrain keeps its copies until at least ${removeAfter}.**`,
+    `**${registry.moved.length} bundled skills moved to ${d.name}; tenxbrain keeps its copies until at least ${removeAfter}.**`,
     '',
     '### Changed',
     `- These skills now live in ${d.name} (${d.url}): ${registry.moved.map(code).join(', ')}. `
-      + 'gbrain still includes its copies, and gbrain skillpack scaffold, reference, status, pin and unpin and gbrain bundled-skill print where each one went. '
-      + `Install a moved skill from its new home with ${code(installFor(registry, '<skill>'))}. A release on or after ${removeAfter} removes gbrain's copies (deprecations.d/skill_moved_*.md).`,
+      + 'tenxbrain still includes its copies, and tenxbrain skillpack scaffold, reference, status, pin and unpin and tenxbrain bundled-skill print where each one went. '
+      + `Install a moved skill from its new home with ${code(installFor(registry, '<skill>'))}. A release on or after ${removeAfter} removes tenxbrain's copies (deprecations.d/skill_moved_*.md).`,
     '',
     `<!-- behavior-change: ${rowId} -->`,
     '',

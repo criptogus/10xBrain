@@ -41,11 +41,11 @@ import { storeNativeCached } from '../../src/core/rust-engine/store-members/priv
 
 /** A page whose compiled truth holds the claim in a facts fence, the only body the withdrawal overlay rewrites. */
 const page = (title: string) =>
-  ({ type: 'note' as const, title, compiled_truth: ['## Facts', '<!--- gbrain:facts:begin -->',
+  ({ type: 'note' as const, title, compiled_truth: ['## Facts', '<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
     `| 1 | Purged secret claim about ${title} | fact | 1.0 | world | medium | 2017-01-01 |  | chat |  |`,
-    '<!--- gbrain:facts:end -->', ''].join('\n'), timeline: '', frontmatter: {} });
+    '<!--- tenxbrain:facts:end -->', ''].join('\n'), timeline: '', frontmatter: {} });
 const CLAIM = /Purged secret claim/;
 
 /** A caller record for `member`, captured now, the way a remote request captures it. */
@@ -825,9 +825,9 @@ describe('engine parity: snapshot overlay and caller records under excludePrivat
     const plain = await answers();
     expect(plain).toEqual({ pub: true, priv: false, pending: false });
     // The operator escape hatch (withEnv restores the prior value, also on a throw).
-    const relaxed = await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, answers);
+    const relaxed = await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, answers);
     expect(relaxed).toEqual({ pub: true, priv: false, pending: false });
-    const relaxedPage = await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, pageAnswer);
+    const relaxedPage = await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, pageAnswer);
     expect(relaxedPage).toBe('notes/priv');
     // The config opt-out. In production a remote request start calls remotePrivacyRelaxed(engine) once, which
     // reads the config key and joins the engine to the process registry (exposeEngines) that processPrivacyRelaxed

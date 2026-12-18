@@ -59,7 +59,7 @@ describe('config key family', () => {
     expect(validatePreparationConfigValue(PREPARATION_BUDGET_KEYS.ceilingMs, '150000')).toBeNull();
     const others = new Map([[PREPARATION_BUDGET_KEYS.ceilingMs, '200000']]);
     expect(validatePreparationConfigValue(PREPARATION_BUDGET_KEYS.syncMs, '170000', others)).toBeNull();
-    expect(validatePreparationConfigValue(PREPARATION_BUDGET_KEYS.syncMs, '170001', others)?.suggestion).toContain(`gbrain config set ${PREPARATION_BUDGET_KEYS.ceilingMs} 200001`);
+    expect(validatePreparationConfigValue(PREPARATION_BUDGET_KEYS.syncMs, '170001', others)?.suggestion).toContain(`tenxbrain config set ${PREPARATION_BUDGET_KEYS.ceilingMs} 200001`);
     expect(validatePreparationConfigValue(PREPARATION_BUDGET_KEYS.maintenanceMs, '600000')?.message).toContain('600000');
   });
 });
@@ -68,14 +68,14 @@ describe('preparation_deadlines switch', () => {
   afterEach(() => resetWriteSwitches());
   const engineWith = (rows: Array<{ key: string; value: string }>) => ({ executeRaw: async () => rows as never[] });
   test('is on by default, off through config or environment, and shares the budget snapshot', async () => {
-    expect(WRITE_SWITCHES.preparation_deadlines).toEqual({ key: 'persistence.preparation_deadlines', env: 'GBRAIN_PREPARATION_DEADLINES' });
+    expect(WRITE_SWITCHES.preparation_deadlines).toEqual({ key: 'persistence.preparation_deadlines', env: 'TENX_PREPARATION_DEADLINES' });
     const engine = engineWith([{ key: PREPARATION_BUDGET_KEYS.syncMs, value: '5000' }]);
     expect((await readWriteSwitches(engine)).preparation_deadlines).toBe(true);
     expect(await readPreparationPolicy(engine)).toMatchObject({ syncMs: 5000, maintenanceMs: 120_000 });
     resetWriteSwitches();
     expect((await readWriteSwitches(engineWith([{ key: 'persistence.preparation_deadlines', value: 'false' }]))).preparation_deadlines).toBe(false);
     resetWriteSwitches();
-    await withEnv({ GBRAIN_PREPARATION_DEADLINES: '0' }, async () => {
+    await withEnv({ TENX_PREPARATION_DEADLINES: '0' }, async () => {
       expect((await readWriteSwitches(engineWith([]))).preparation_deadlines).toBe(false);
     });
   });

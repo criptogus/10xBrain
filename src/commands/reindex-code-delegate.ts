@@ -1,4 +1,4 @@
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import { loadMounts } from '../core/brain-registry.ts';
 import { resolveBrainId } from '../core/brain-resolver.ts';
 import { getCliOptions } from '../core/cli-options.ts';
@@ -16,7 +16,7 @@ import { formatUsdAmount } from '../core/budget/format-usd.ts';
 import type { ReindexCodeOpts, ReindexCodeResult } from './reindex-code.ts';
 
 const invalid = (message: string, suggestion: string) => opError('invalid_params', message, suggestion,
-  { fix: readFix('Prints the gbrain reindex-code flags.', { argv: ['gbrain', 'reindex-code', '--help'] }) });
+  { fix: readFix('Prints the tenxbrain reindex-code flags.', { argv: ['tenxbrain', 'reindex-code', '--help'] }) });
 
 export function parseReindexCodeDelegateArgs(args: string[]): ReindexCodeOpts {
   const options: ReindexCodeOpts = {};
@@ -28,7 +28,7 @@ export function parseReindexCodeDelegateArgs(args: string[]): ReindexCodeOpts {
     if (key) { options[key] = true; continue; }
     const capMatch = /^(--max-usd|--max-cost|--max-cost-usd)(?:=(.*))?$/.exec(arg ?? '');
     const flag = capMatch ? capMatch[1]! : arg;
-    if (!capMatch && !['--source', '--workers', '--concurrency'].includes(flag ?? '')) throw invalid('Unsupported owner-delegated reindex-code option. Run gbrain reindex-code --help.',
+    if (!capMatch && !['--source', '--workers', '--concurrency'].includes(flag ?? '')) throw invalid('Unsupported owner-delegated reindex-code option. Run tenxbrain reindex-code --help.',
       `Remove ${(arg ?? '').split('=')[0]}; while the running serve holds the brain, reindex-code accepts --source, --workers, --max-usd, --max-cost, --max-cost-usd, --force, --no-embed, --dry-run, --yes and --json.`);
     const value = capMatch && capMatch[2] !== undefined ? capMatch[2] : args[++i];
     if (!value || value.startsWith('-')) throw invalid(`${flag} requires a value.`,
@@ -52,7 +52,7 @@ export function parseReindexCodeDelegateArgs(args: string[]): ReindexCodeOpts {
   return options;
 }
 
-export async function maybeDelegateReindexCode(hostConfig: GBrainConfig | null, args: string[]): Promise<boolean> {
+export async function maybeDelegateReindexCode(hostConfig: TenxBrainConfig | null, args: string[]): Promise<boolean> {
   const brainId = resolveBrainId(getCliOptions().brain, process.cwd());
   const config = persistenceConfigForBrain(hostConfig, brainId, brainId === 'host' ? [] : loadMounts());
   if (!config || !(await persistenceResidentOwner(config))) return false;
@@ -64,12 +64,12 @@ export async function maybeDelegateReindexCode(hostConfig: GBrainConfig | null, 
       // --max-cost when given, else the printed default cap. The owner re-checks `yes`.
       const auth = await consentGate({
         command: 'reindex-code', effects: ['paid'], actor: 'agent',
-        what: 'Re-embed the code pages through the running gbrain serve',
+        what: 'Re-embed the code pages through the running tenxbrain serve',
         why: 'Rebuilds code chunks and their embeddings so code search uses current chunking; the running serve owns the brain, so it does the work.',
         risk: `Spends with the embedding provider, capped at ${options.maxCostUsd !== undefined ? formatUsdAmount(options.maxCostUsd) : `the default ${formatUsdAmount(DEFAULT_PAID_CAP_USD)}`} (no estimate while the serve holds the brain). --no-embed rebuilds text and symbol metadata for free.`,
         user_message: `Re-embed the brain's code pages (paid embeddings, at most ${options.maxCostUsd !== undefined ? formatUsdAmount(options.maxCostUsd) : formatUsdAmount(DEFAULT_PAID_CAP_USD)})? --no-embed does the free text-only rebuild instead.`,
-        argv: ['gbrain', 'reindex-code', ...args.filter(a => a !== '--yes' && a !== '-y')],
-        preview_argv: ['gbrain', 'reindex-code', ...args.filter(a => a !== '--yes' && a !== '-y' && a !== '--json'), '--dry-run', '--json'],
+        argv: ['tenxbrain', 'reindex-code', ...args.filter(a => a !== '--yes' && a !== '-y')],
+        preview_argv: ['tenxbrain', 'reindex-code', ...args.filter(a => a !== '--yes' && a !== '-y' && a !== '--json'), '--dry-run', '--json'],
         est_usd: null,
         args: [
           ...args.filter((a, i) => {
@@ -89,7 +89,7 @@ export async function maybeDelegateReindexCode(hostConfig: GBrainConfig | null, 
       const paid = !options.noEmbed && !options.dryRun;
       throw opError('owner_unavailable', 'The registered owner stopped before reindex admission. Retry the same command.',
         `Nothing ran: the running serve exited before admitting the reindex. Run the same command again; it opens the brain directly or delegates to the new owner.${paid ? ' Re-embedding stays paid and needs the same approval.' : ''}`,
-        { fix: { argv: ['gbrain', 'reindex-code', ...args], consent: paid ? ['paid'] : [], actor: 'agent', requires_exclusive: false,
+        { fix: { argv: ['tenxbrain', 'reindex-code', ...args], consent: paid ? ['paid'] : [], actor: 'agent', requires_exclusive: false,
           why: 'The owner stopped before admission, so the same reindex has not run yet.' } });
     }
     const result = delegated.result as ReindexCodeResult;

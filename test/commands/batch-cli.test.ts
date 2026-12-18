@@ -1,5 +1,5 @@
 /**
- * #9820: `gbrain batch`, the batch route's owner surface. allow prints the
+ * #9820: `tenxbrain batch`, the batch route's owner surface. allow prints the
  * retention warning and changes nothing without --yes; the grant is bound to
  * the source as it exists now and revoke removes it; status lists batches with
  * their next step; pickup --wait polls until no batch is waiting, reopening the
@@ -37,7 +37,7 @@ async function stdout(fn: () => Promise<void>): Promise<string> {
   return out;
 }
 
-describe('gbrain batch', () => {
+describe('tenxbrain batch', () => {
   test('allow without --yes prints the retention warning and changes nothing; --yes grants; revoke removes it', async () => {
     const preview = await stdout(() => batchAllow(engine, ['allow', 'default']));
     expect(preview).toContain(RETENTION_WARNING);
@@ -65,7 +65,7 @@ describe('gbrain batch', () => {
     const status = JSON.parse(await stdout(() => batchStatus(engine, ['status', '--json'])));
     expect(status.batches).toHaveLength(1);
     expect(status.batches[0]).toMatchObject({ state: 'in_progress', requests: 1 });
-    expect(status.batches[0].next).toContain('gbrain batch pickup');
+    expect(status.batches[0].next).toContain('tenxbrain batch pickup');
     expect(status.held_usd).toBeGreaterThan(0);
 
     let connects = 0, releases = 0;

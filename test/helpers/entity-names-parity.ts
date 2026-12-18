@@ -41,7 +41,7 @@ async function page(engine: BrainEngine, slug: string, type: string, title: stri
     opts.sourceId ? { sourceId: opts.sourceId } : undefined);
 }
 
-/** Seeds the adversarial brain into an engine whose schema pack is gbrain-base-v2. */
+/** Seeds the adversarial brain into an engine whose schema pack is tenxbrain-base-v2. */
 export async function seedParityBrain(engine: BrainEngine): Promise<void> {
   await engine.executeRaw("INSERT INTO sources(id, name) VALUES ('other', 'other') ON CONFLICT DO NOTHING");
   await page(engine, 'accounts/widget-co', 'account', 'Account sheet: Widget Co', 'Account: Widget Co. Nickname used by the team: Copper Fox. Industry: automation. Region: EMEA.');

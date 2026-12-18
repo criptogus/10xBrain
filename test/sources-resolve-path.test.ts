@@ -1,7 +1,7 @@
 /**
- * GBRA-150: `sources_resolve_path` / `gbrain sources resolve-path` answers what gbrain did with each file path by gbrain's
+ * GBRA-150: `sources_resolve_path` / `tenxbrain sources resolve-path` answers what tenxbrain did with each file path by tenxbrain's
  * own rules. The three shapes a copied slug rule gets wrong: a path whose slug
- * gbrain folds (trailing hyphen), a deleted file whose case-folded twin owns the slug (checked by origin, never slug), and a
+ * tenxbrain folds (trailing hyphen), a deleted file whose case-folded twin owns the slug (checked by origin, never slug), and a
  * nested `index.md` sync skips as folder scaffolding. Plus the states a harness must tell apart: missing (a real gap),
  * held, not synced yet. Red on master: the module and the operation do not exist there.
  */
@@ -25,10 +25,10 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-resolve-path-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-resolve-path-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string) => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'content'); return git(root, 'rev-parse', 'HEAD'); };
 const note = (title: string) => `---\ntitle: ${title}\n---\nA synthetic observation about ${title}.\n`;
@@ -80,7 +80,7 @@ const TWIN_LOWER = 'sources/meetings/2026-10-19-call-abcdefghxyz.md';
 const TWIN_MIXED = 'sources/meetings/2026-10-19-call-AbCdEfGhXyZ.md';
 const NESTED_INDEX = 'projects/acme-example/index.md';
 
-test('the slug gbrain folds a trailing hyphen into resolves to the indexed page, not a missing one', () => each(async engine => {
+test('the slug tenxbrain folds a trailing hyphen into resolves to the indexed page, not a missing one', () => each(async engine => {
   const s = await source(engine, { [HYPHEN]: note('Headline') });
   await s.sync();
   const [p] = (await s.resolve(HYPHEN)).paths;
@@ -134,16 +134,16 @@ test('a committed eligible file with no page and no hold is missing (a real gap)
   await s.sync();
   await s.legacy({ 'notes/lost.md': note('Lost') });
   const [lost] = (await s.resolve('notes/lost.md')).paths;
-  expect(lost).toMatchObject({ state: 'missing', searchable: false, page: null, fix: { argv: ['gbrain', 'sources', 'retry-held', s.id, '--unindexed'],
-    then: { argv: ['gbrain', 'sync', '--source', s.id, '--no-pull'] } } });
+  expect(lost).toMatchObject({ state: 'missing', searchable: false, page: null, fix: { argv: ['tenxbrain', 'sources', 'retry-held', s.id, '--unindexed'],
+    then: { argv: ['tenxbrain', 'sync', '--source', s.id, '--no-pull'] } } });
   s.write('investors/fund-a.md', '---\ntitle: Fund A\nslug: fund-a\n---\nA synthetic fund page.\n');
   commit(s.repo);
   const [early] = (await s.resolve('investors/fund-a.md')).paths;
-  expect(early).toMatchObject({ state: 'not_synced_yet', in_synced_commit: false, at_head: true, fix: { argv: ['gbrain', 'sync', '--source', s.id, '--no-pull'] } });
+  expect(early).toMatchObject({ state: 'not_synced_yet', in_synced_commit: false, at_head: true, fix: { argv: ['tenxbrain', 'sync', '--source', s.id, '--no-pull'] } });
   await s.sync();
   const [held] = (await s.resolve('investors/fund-a.md')).paths;
   expect(held).toMatchObject({ state: 'held', searchable: false, hold: { code: 'frontmatter_slug_conflict' }, frontmatter_slug: 'fund-a',
-    fix: { argv: ['gbrain', 'sync', 'status', '--source', s.id, '--json'] } });
+    fix: { argv: ['tenxbrain', 'sync', 'status', '--source', s.id, '--json'] } });
 }), 240_000);
 
 test('the operation is read-scoped, takes paths relative to the source root, and refuses an empty or oversized batch', () => each(async engine => {
@@ -171,7 +171,7 @@ test('a large page whose embedding budget is held reads pending_embedding with t
   expect(held).toMatchObject({ state: 'pending_embedding', searchable: 'keyword', embedding_hold: { state: 'held', reason: 'upgrade_backfill' } });
   expect(held!.page!.unembedded).toBe(held!.page!.chunks);
   expect(held!.page!.chunks).toBeGreaterThan(0);
-  expect(held!.fix!.argv).toEqual(['gbrain', 'embed', '--held', '--dry-run', '--source', s.id]);
+  expect(held!.fix!.argv).toEqual(['tenxbrain', 'embed', '--held', '--dry-run', '--source', s.id]);
   expect(skipped).toMatchObject({ state: 'keyword_only', searchable: 'keyword', embedding_hold: null });
 }), 240_000);
 
@@ -239,7 +239,7 @@ test('a page the caller may not read answers exactly like a path with no file or
 
 
 test('a plain directory with no Git anywhere above it refuses sync_not_applicable plain_directory; a broken .git above it or a source that expects Git keeps the Git error', () => each(async engine => {
-  const plain = mkdtempSync(join(tmpdir(), 'gbrain-resolve-plain-'));
+  const plain = mkdtempSync(join(tmpdir(), 'tenxbrain-resolve-plain-'));
   const broken = join(home, `broken-${randomUUID().slice(0, 8)}`);
   mkdirSync(join(broken, '.git'), { recursive: true }); mkdirSync(join(broken, 'notes'), { recursive: true });
   const register = async (dir: string, config: Record<string, unknown> = {}) => {
@@ -250,7 +250,7 @@ test('a plain directory with no Git anywhere above it refuses sync_not_applicabl
   try {
     const id = await register(plain);
     const refusal = await resolveSourcePaths(engine, id, ['notes/one.md']).then(() => null, (e: any) => e);
-    expect(refusal).toMatchObject({ code: 'sync_not_applicable', reason: 'plain_directory', fix: { argv: ['gbrain', 'sources', 'status', id, '--json'] } });
+    expect(refusal).toMatchObject({ code: 'sync_not_applicable', reason: 'plain_directory', fix: { argv: ['tenxbrain', 'sources', 'status', id, '--json'] } });
     expect(refusal.message).not.toContain(plain);
     for (const [dir, config] of [[join(broken, 'notes'), {}], [plain, { remote_url: 'https://example.invalid/repo.git' }], [plain, { managed_clone: true }]] as const) {
       const other = await resolveSourcePaths(engine, await register(dir, config), ['one.md']).then(() => null, (e: any) => e);

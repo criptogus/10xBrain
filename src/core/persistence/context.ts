@@ -12,18 +12,18 @@ import { WRITE_CONTEXT_SETTINGS } from '../engine-sql/transaction-settings.ts';
 type SettingsEngine = Pick<BrainEngine, 'readTransactionSettings' | 'applyTransactionSettings'>;
 interface PublicationContext { brainId: string; sourceIds: ReadonlySet<string>; active: boolean; }
 const publication = new AsyncLocalStorage<PublicationContext>();
-const ATTRIBUTION_SETTINGS = ['gbrain.write_request', 'gbrain.write_principal_kind', 'gbrain.write_principal_id'] as const;
+const ATTRIBUTION_SETTINGS = ['tenxbrain.write_request', 'tenxbrain.write_principal_kind', 'tenxbrain.write_principal_id'] as const;
 /** The writer's trust declaration (trust/schema.ts reads them in the tier trigger). */
-const TRUST_SETTINGS = ['gbrain.write_trust_tier', 'gbrain.write_origin'] as const;
-const TRUST_PROMOTION_SETTING = 'gbrain.write_trust_promotion';
-const TRUST_BACKFILL_SETTING = 'gbrain.write_trust_backfill';
-const TRUST_KEEP_SETTING = 'gbrain.write_trust_keep';
+const TRUST_SETTINGS = ['tenxbrain.write_trust_tier', 'tenxbrain.write_origin'] as const;
+const TRUST_PROMOTION_SETTING = 'tenxbrain.write_trust_promotion';
+const TRUST_BACKFILL_SETTING = 'tenxbrain.write_trust_backfill';
+const TRUST_KEEP_SETTING = 'tenxbrain.write_trust_keep';
 /**
- * #8194: the fact ids an operator's `gbrain repair open-facts` opens in this transaction. Set only by withOpenFacts, which
- * only that repair's maintenance intent and its unmanaged label door call; never keyed on gbrain.write_trust_keep, which
+ * #8194: the fact ids an operator's `tenxbrain repair open-facts` opens in this transaction. Set only by withOpenFacts, which
+ * only that repair's maintenance intent and its unmanaged label door call; never keyed on tenxbrain.write_trust_keep, which
  * agent fence edits also set.
  */
-const OPEN_FACTS_SETTING = 'gbrain.write_open_facts';
+const OPEN_FACTS_SETTING = 'tenxbrain.write_open_facts';
 
 /**
  * Sets transaction-local settings around `fn` in one round trip each way. An
@@ -72,7 +72,7 @@ export async function withCoordinatedWrite<T>(engine: BrainEngine, sourceIds: st
   if (!brain.brainId) {
     throw opError('writer_not_initialized', 'Persistence identity is missing.',
       'This brain has no persistence identity row, so coordinated writes cannot run and nothing was written. List the pending migrations that create it and ask the user to approve applying them.',
-      { fix: { argv: ['gbrain', 'apply-migrations', '--dry-run', '--json'], consent: [], actor: 'agent', why: 'Lists the pending migrations without applying them.', requires_exclusive: false } });
+      { fix: { argv: ['tenxbrain', 'apply-migrations', '--dry-run', '--json'], consent: [], actor: 'agent', why: 'Lists the pending migrations without applying them.', requires_exclusive: false } });
   }
   const context: PublicationContext = { brainId: brain.brainId, sourceIds: new Set(sourceIds), active: true };
   const previous = brain.previous;
@@ -120,7 +120,7 @@ export function withWriteTrust<T>(engine: SettingsEngine, trust: WriteTrust, fn:
 /** The trust declaration in force on this transaction, or null (rows would be stamped `unknown`). */
 export async function currentWriteTrust(engine: Pick<BrainEngine, 'executeRaw'>): Promise<WriteTrust | null> {
   const [row] = await engine.executeRaw<{ tier: string | null; origin: string | null }>(
-    `SELECT current_setting('gbrain.write_trust_tier',true) AS tier, current_setting('gbrain.write_origin',true) AS origin`);
+    `SELECT current_setting('tenxbrain.write_trust_tier',true) AS tier, current_setting('tenxbrain.write_origin',true) AS origin`);
   return storedWriteTrust(row?.tier ?? '', row?.origin ?? '');
 }
 /**
@@ -133,7 +133,7 @@ export function withTrustPromotion<T>(engine: SettingsEngine, ceiling: TrustTier
 }
 /**
  * ENG-1: inside `fn`, a content rewrite of a row in `tables` keeps its stored
- * tier (it can still lower, never raise). For gbrain-managed fence edits that
+ * tier (it can still lower, never raise). For tenxbrain-managed fence edits that
  * rewrite a page body without authoring it (a remember or takes fence append,
  * a forget or accept strike); the fence row itself carries the writer's tier.
  */
@@ -143,7 +143,7 @@ export function withTrustKeep<T>(engine: SettingsEngine, tables: readonly TrustT
 /**
  * #8194: inside `fn`, the fence projection treats each of `factIds` whose incoming fence cell differs only private to world
  * (same row number, same claim) as opened in place: fence-guard moves it with its new visibility keeping its id and tier,
- * and the fact generation and the projection's expiry do not retire it (openedFactRowSql). Only `gbrain repair open-facts`
+ * and the fact generation and the projection's expiry do not retire it (openedFactRowSql). Only `tenxbrain repair open-facts`
  * calls it.
  */
 export function withOpenFacts<T>(engine: SettingsEngine, factIds: readonly number[], fn: () => Promise<T>): Promise<T> {

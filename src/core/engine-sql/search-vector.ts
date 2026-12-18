@@ -1,5 +1,5 @@
 /**
- * Keyword index rebuild (`gbrain reindex-search-vector`): the row inventory, once for both engines. The trigger
+ * Keyword index rebuild (`tenxbrain reindex-search-vector`): the row inventory, once for both engines. The trigger
  * function replacement, the backfills and the facts keyword index stay in the command (they write).
  *
  * The statement ran on master from `src/commands/reindex-search-vector.ts`. It keeps master's text and runs on

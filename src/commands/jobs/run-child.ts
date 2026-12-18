@@ -1,4 +1,4 @@
-/** `gbrain jobs run-child` (dispatched by runJobs in src/commands/jobs.ts). */
+/** `tenxbrain jobs run-child` (dispatched by runJobs in src/commands/jobs.ts). */
 import { hasFlag, parseFlag, type JobsCommandContext } from './shared.ts';
 import { loadConfig } from '../../core/config.ts';
 import { JOB_CHILD_EXIT_USAGE } from '../../core/minions/worker-exit-codes.ts';
@@ -18,7 +18,7 @@ export async function runJobsRunChild({ args, engine }: JobsCommandContext): Pro
   {
     // --allow-shell-jobs (buildChildArgs pass-through): same re-assert as
     // `work` — this child's preflight re-ran the cwd-.env quarantine.
-    if (hasFlag(args, '--allow-shell-jobs')) process.env.GBRAIN_ALLOW_SHELL_JOBS = '1';
+    if (hasFlag(args, '--allow-shell-jobs')) process.env.TENX_ALLOW_SHELL_JOBS = '1';
     const config = loadConfig();
     if (config?.engine === 'pglite') {
       console.error('[run-child] process isolation requires the Postgres engine.');

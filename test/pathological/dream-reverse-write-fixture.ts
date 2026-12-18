@@ -40,9 +40,9 @@ interface Brain {
 }
 
 async function withBrain(databaseUrl: string | undefined, reverseWrite: ReverseWrite, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-dream-rw-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-rw-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -105,7 +105,7 @@ export function reverseWriteCases(id: string, phase: string, reverseWrite: Rever
         const bodyBefore = await b.body();
         const result = await expectUnitNotAborted(() => b.run());
         const held = heldFor(result.held);
-        expect({ written: result.written, held: held.length, fix: held.some(h => h.includes('gbrain sync --source default')) })
+        expect({ written: result.written, held: held.length, fix: held.some(h => h.includes('tenxbrain sync --source default')) })
           .toEqual({ written: 0, held: 1, fix: true });
         expect({ file: b.file() === edited, body: (await b.body()) === bodyBefore }).toEqual({ file: true, body: true });
       });
@@ -132,7 +132,7 @@ export function reverseWriteCases(id: string, phase: string, reverseWrite: Rever
 
     test(`${id} storage.db_only: a page in a db_only directory gets no file`, async () => {
       await withBrain(databaseUrl, reverseWrite, async b => {
-        writeFileSync(join(b.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - wiki/originals\n');
+        writeFileSync(join(b.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - wiki/originals\n');
         const result = await expectUnitNotAborted(() => b.run());
         expect({ written: result.written, file: existsSync(b.path) }).toEqual({ written: 0, file: false });
       });

@@ -1,11 +1,11 @@
 // Phase 4 (F3): loadConfigWithEngine() DB-merge contract.
 //
 // Verifies precedence (env > file > DB > defaults) for the new v0.27.1
-// multimodal flags so `gbrain config set embedding_multimodal true`
+// multimodal flags so `tenxbrain config set embedding_multimodal true`
 // actually flips the runtime gate even when the file plane is silent.
 
 import { describe, expect, test } from 'bun:test';
-import { loadConfigWithEngine, DB_MERGED_PROVIDER_KEY_FIELDS, type GBrainConfig } from '../src/core/config.ts';
+import { loadConfigWithEngine, DB_MERGED_PROVIDER_KEY_FIELDS, type TenxBrainConfig } from '../src/core/config.ts';
 import { FILE_PLANE_API_KEYS } from '../src/commands/config.ts';
 import { adaptiveReturnFromConfig } from '../src/core/search/return-policy.ts';
 
@@ -29,7 +29,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   test('synthesizes a minimal base when base config is null (v0.36 codex /ship #3)', async () => {
     // Pre-v0.36 this returned null and skipped DB-plane merge entirely.
     // That meant env-only Postgres installs (no file config) couldn't see
-    // DB-plane overrides set via `gbrain config set` — the documented
+    // DB-plane overrides set via `tenxbrain config set` — the documented
     // smoke test for `search_embedding_column` would silently fail.
     // The fix synthesizes a minimal `{ engine: 'postgres' }` base so DB
     // merge still runs; downstream callers either find the DB key or
@@ -41,7 +41,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
 
   test('DB-plane embedding_columns merge works even with null base (codex /ship #3 round-trip)', async () => {
     // The whole point of the synthesized fallback: env-only installs
-    // calling `gbrain config set embedding_columns '...'` get those keys
+    // calling `tenxbrain config set embedding_columns '...'` get those keys
     // back when the resolver re-reads config. Verifies the merge path
     // actually runs (not just that the function returns truthy).
     const engine = makeEngine({
@@ -54,7 +54,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   test('DB flag fills in when file/env did not set it', async () => {
-    const base: GBrainConfig = { engine: 'pglite' };
+    const base: TenxBrainConfig = { engine: 'pglite' };
     const engine = makeEngine({
       embedding_multimodal: 'true',
       embedding_image_ocr: 'false',
@@ -67,7 +67,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   test('file/env precedence: file value wins over DB value', async () => {
-    const base: GBrainConfig = {
+    const base: TenxBrainConfig = {
       engine: 'pglite',
       embedding_multimodal: false,
       embedding_image_ocr_model: 'file-set-model',
@@ -82,7 +82,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   test('partial DB merge: only undefined fields fall through', async () => {
-    const base: GBrainConfig = {
+    const base: TenxBrainConfig = {
       engine: 'pglite',
       embedding_multimodal: true,
       // embedding_image_ocr NOT set in file plane
@@ -99,7 +99,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   test('DB provider_base_urls.<provider> fills the gateway base URL map', async () => {
-    const base: GBrainConfig = { engine: 'pglite' };
+    const base: TenxBrainConfig = { engine: 'pglite' };
     const engine = makeEngine({
       'provider_base_urls.llama-server-reranker': 'http://127.0.0.1:8091/v1',
     });
@@ -108,7 +108,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   test('provider_base_urls merge is per-provider: file value wins and DB fills siblings', async () => {
-    const base: GBrainConfig = {
+    const base: TenxBrainConfig = {
       engine: 'pglite',
       provider_base_urls: {
         'llama-server-reranker': 'http://file.example/v1',
@@ -124,7 +124,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   test('engine.getConfig throwing is non-fatal — file/env config still returned', async () => {
-    const base: GBrainConfig = {
+    const base: TenxBrainConfig = {
       engine: 'pglite',
       embedding_multimodal: true,
     };
@@ -138,7 +138,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   test('null/empty DB values are ignored (not coerced to false)', async () => {
-    const base: GBrainConfig = { engine: 'pglite' };
+    const base: TenxBrainConfig = { engine: 'pglite' };
     const engine = makeEngine({
       embedding_multimodal: null,
       embedding_image_ocr: '',
@@ -151,7 +151,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   test('non-"true" DB string values resolve to false (strict equality)', async () => {
-    const base: GBrainConfig = { engine: 'pglite' };
+    const base: TenxBrainConfig = { engine: 'pglite' };
     const engine = makeEngine({
       embedding_multimodal: 'TRUE', // wrong case
       embedding_image_ocr: '1',     // wrong format
@@ -167,7 +167,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   // embedMultimodal() routes correctly regardless of which plane set it.
   describe('embedding_multimodal_model precedence', () => {
     test('DB value fills in when file/env did not set it', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({
         embedding_multimodal_model: 'voyage:voyage-multimodal-3',
       });
@@ -176,7 +176,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('file value wins over DB value', async () => {
-      const base: GBrainConfig = {
+      const base: TenxBrainConfig = {
         engine: 'pglite',
         embedding_multimodal_model: 'voyage:voyage-multimodal-3',
       };
@@ -188,14 +188,14 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('all unset stays undefined', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({});
       const merged = await loadConfigWithEngine(engine, base);
       expect(merged?.embedding_multimodal_model).toBeUndefined();
     });
 
     test('null/empty DB string is ignored (does not clobber)', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({
         embedding_multimodal_model: '',
       });
@@ -210,7 +210,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   // fix wave). These tests pin that contract.
   describe('dream.* DB-plane merge (v0.41.2.1)', () => {
     test('DB value fills in for dream.synthesize.* keys when base unset', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({
         'dream.synthesize.session_corpus_dir': '/tmp/sessions',
         'dream.synthesize.meeting_transcripts_dir': '/tmp/meetings',
@@ -231,7 +231,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('DB value fills in for both dream.patterns.* keys when base unset', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({
         'dream.patterns.lookback_days': '45',
         'dream.patterns.min_evidence': '4',
@@ -242,7 +242,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('file value wins over DB value (per-key precedence)', async () => {
-      const base: GBrainConfig = {
+      const base: TenxBrainConfig = {
         engine: 'pglite',
         dream: {
           synthesize: { session_corpus_dir: '/from-file' },
@@ -263,7 +263,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('parent objects (cfg.dream, cfg.dream.synthesize, cfg.dream.patterns) are allocated even when file plane has none', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({
         'dream.synthesize.session_corpus_dir': '/just-this-one',
       });
@@ -276,7 +276,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('invalid DB int values fall back to undefined (do not throw)', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({
         'dream.synthesize.max_prompt_tokens': 'abc',
         'dream.patterns.min_evidence': 'not-a-number',
@@ -291,7 +291,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('empty DB values do not clobber unset file plane', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({
         'dream.synthesize.session_corpus_dir': '',
         'dream.synthesize.meeting_transcripts_dir': undefined,
@@ -302,14 +302,14 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('cfg.dream stays undefined when neither plane sets anything', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({});
       const merged = await loadConfigWithEngine(engine, base);
       expect(merged?.dream).toBeUndefined();
     });
 
     test('mixed: file sets synthesize.session_corpus_dir; DB sets patterns.lookback_days', async () => {
-      const base: GBrainConfig = {
+      const base: TenxBrainConfig = {
         engine: 'pglite',
         dream: { synthesize: { session_corpus_dir: '/file-only' } },
       };
@@ -322,7 +322,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('engine.getConfig throwing leaves dream.* unset (non-fatal, mirrors content_sanity)', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine: FakeEngine = {
         async getConfig() {
           throw new Error('config table missing');
@@ -335,36 +335,36 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   // #1475 — `eval.capture` and `eval.scrub_pii` are accepted by
-  // `gbrain config set` (KNOWN_CONFIG_KEYS) and read back by `gbrain config
+  // `tenxbrain config set` (KNOWN_CONFIG_KEYS) and read back by `tenxbrain config
   // get` (which queries engine.getConfig directly), but had no DB-merge
   // branch here. The runtime gate reads the MERGED config
   // (isEvalCaptureEnabled(ctx.config) in operations.ts), so the write landed,
   // read back as `true`, and changed nothing — capture stayed off unless
-  // GBRAIN_CONTRIBUTOR_MODE=1 was also exported.
+  // TENX_CONTRIBUTOR_MODE=1 was also exported.
   describe('eval.* DB-plane merge (#1475)', () => {
     test('DB eval.capture=true fills in when the file plane is silent', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({ 'eval.capture': 'true' });
       const merged = await loadConfigWithEngine(engine, base);
       expect(merged?.eval?.capture).toBe(true);
     });
 
     test('DB eval.capture=false fills in too — the opt-out has to reach the runtime as well', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({ 'eval.capture': 'false' });
       const merged = await loadConfigWithEngine(engine, base);
       expect(merged?.eval?.capture).toBe(false);
     });
 
     test('file plane wins over DB (precedence file > DB, same as every other key here)', async () => {
-      const base: GBrainConfig = { engine: 'pglite', eval: { capture: false } };
+      const base: TenxBrainConfig = { engine: 'pglite', eval: { capture: false } };
       const engine = makeEngine({ 'eval.capture': 'true' });
       const merged = await loadConfigWithEngine(engine, base);
       expect(merged?.eval?.capture).toBe(false);
     });
 
     test('eval.scrub_pii merges independently of capture', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine = makeEngine({ 'eval.scrub_pii': 'false' });
       const merged = await loadConfigWithEngine(engine, base);
       expect(merged?.eval?.scrub_pii).toBe(false);
@@ -374,7 +374,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     test('an unrecognised boolean is treated as unset, not as false', async () => {
       // The privacy-relevant case. `config set` stores whatever it is handed,
       // and the shared dbBool helper maps every non-empty non-'true' value to
-      // FALSE — so `gbrain config set eval.scrub_pii TRUE` would arrive here
+      // FALSE — so `tenxbrain config set eval.scrub_pii TRUE` would arrive here
       // as "scrubbing off". Before this merge branch existed those values were
       // inert; adopting the loose helper would newly activate that footgun.
       for (const bad of ['TRUE', 'True', '1', 'yes', 'tru', 'off', ' true']) {
@@ -393,13 +393,13 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('no eval.* keys leaves cfg.eval undefined (no spurious container)', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const merged = await loadConfigWithEngine(makeEngine({ embedding_multimodal: 'true' }), base);
       expect(merged?.eval).toBeUndefined();
     });
 
     test('engine.getConfig throwing leaves eval.* unset (non-fatal)', async () => {
-      const base: GBrainConfig = { engine: 'pglite' };
+      const base: TenxBrainConfig = { engine: 'pglite' };
       const engine: FakeEngine = {
         async getConfig() {
           throw new Error('config table missing');
@@ -411,14 +411,14 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   // #2119-class read-side merge (also #2137/#4297): DB-plane values that
-  // `gbrain config set` accepted for years, `config get` echoed back, and
+  // `tenxbrain config set` accepted for years, `config get` echoed back, and
   // NOTHING read. Provider credentials, chat/expansion model pins, the chat
   // fallback chain, and flat cycle.* now sparse-merge with env > file > DB
   // precedence. embedding_model/embedding_dimensions stay file-plane-only
   // forever (#4287 plane-split safety).
   describe('#2119 read-side: provider keys / models / chain / cycle.*', () => {
     test('drift guard: every FILE_PLANE_API_KEYS credential participates in the DB read-side merge', () => {
-      // The write side routes these to ~/.gbrain/config.json; the read side
+      // The write side routes these to ~/.tenxbrain/config.json; the read side
       // must still honor a DB row for each (pre-routing writes, direct
       // engine.setConfig, remote setups). A key added to one list but not
       // the other reopens the silent-no-op class.
@@ -440,7 +440,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('file plane wins over DB for credentials (env is folded into the base by loadConfig)', async () => {
-      const base: GBrainConfig = { engine: 'pglite', anthropic_api_key: 'sk-file' };
+      const base: TenxBrainConfig = { engine: 'pglite', anthropic_api_key: 'sk-file' };
       const merged = await loadConfigWithEngine(
         makeEngine({ anthropic_api_key: 'sk-db', openai_api_key: 'sk-db-openai' }),
         base,
@@ -581,7 +581,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
   });
 
   // #4702 — content_sanity.disabled_patterns is a REAL config key: without
-  // this DB-plane resolution, `gbrain config set content_sanity.disabled_patterns`
+  // this DB-plane resolution, `tenxbrain config set content_sanity.disabled_patterns`
   // wrote a row nothing ever read while every sibling knob resolved
   // env > file > DB.
   describe('#4702 content_sanity.disabled_patterns DB-plane resolution', () => {
@@ -602,7 +602,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
     });
 
     test('file plane wins over the DB value (same precedence as sibling knobs)', async () => {
-      const base: GBrainConfig = {
+      const base: TenxBrainConfig = {
         engine: 'pglite',
         content_sanity: { disabled_patterns: ['error_title'] },
       };
@@ -665,7 +665,7 @@ describe('loadConfigWithEngine (Phase 4 / F3)', () => {
 // #4605 — `search.adaptive_return*` are registered DB-plane keys (E5a) and the
 // 0.48.0.0 notes call them "now a real knob", but loadConfigWithEngine never
 // nested a search.* row, and hybrid.ts feeds adaptiveReturnFromConfig(cfg)
-// with THIS merged object — so `gbrain config set search.adaptive_return true`
+// with THIS merged object — so `tenxbrain config set search.adaptive_return true`
 // was accepted, stored, echoed by `config get`, and never read. Same class and
 // same shape as the #1475 eval.* merge above (strict bool, file > DB, no
 // spurious container).
@@ -695,7 +695,7 @@ describe('search.adaptive_return* DB-plane merge (#4605)', () => {
   });
 
   test('file plane wins over DB', async () => {
-    const base: GBrainConfig = { engine: 'pglite', search: { adaptive_return: false, adaptive_return_entity_max: 9 } };
+    const base: TenxBrainConfig = { engine: 'pglite', search: { adaptive_return: false, adaptive_return_entity_max: 9 } };
     const merged = await loadConfigWithEngine(
       makeEngine({ 'search.adaptive_return': 'true', 'search.adaptive_return_entity_max': '1' }),
       base,

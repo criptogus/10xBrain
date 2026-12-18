@@ -15,7 +15,7 @@ import { resolveExistingSupervisorPidFile } from '../src/core/minions/supervisor
 let home: string;
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-brain-id-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-brain-id-'));
 });
 
 afterEach(() => {
@@ -32,13 +32,13 @@ function buildPgUrl(opts: { scheme?: string; user: string; pw?: string; host: st
 }
 
 function writeDbUrl(url: string): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url }));
 }
 
 describe('#9229: canonical currentBrainId()', () => {
   test('same database with different query params, scheme, port default, host case, or password yields identical brain_id', async () => {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       writeDbUrl(buildPgUrl({ user: 'alice', pw: 'pw-one', host: 'db.example.com', db: 'brain' }));
       const base = currentBrainId();
 
@@ -55,7 +55,7 @@ describe('#9229: canonical currentBrainId()', () => {
   });
 
   test('distinct databases, ports, hosts, or pooler usernames keep distinct brain_ids', async () => {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       writeDbUrl(buildPgUrl({ user: 'postgres.projA', pw: 'pw', host: 'pooler.example.com', port: 6543, db: 'postgres' }));
       const a = currentBrainId();
 
@@ -89,7 +89,7 @@ describe('#9229: canonical currentBrainId()', () => {
   });
 
   test('worker registered under one URL spelling is visible to readWorkers() under another equivalent URL', async () => {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       writeDbUrl(buildPgUrl({ user: 'alice', pw: 'old-pw', host: 'db.example.com', port: 5432, db: 'brain', query: 'connect_timeout=10' }));
       const cleanup = registerWorker({
         pid: process.pid,
@@ -110,7 +110,7 @@ describe('#9229: canonical currentBrainId()', () => {
   });
 
   test('readWorkers() stays backward-compatible with an existing worker stamped with the legacy raw URL hash', async () => {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const rawUrl = buildPgUrl({ user: 'alice', pw: 'pw-legacy', host: 'db.example.com', db: 'brain', query: 'connect_timeout=10' });
       writeDbUrl(rawUrl);
       let h = 5381;
@@ -134,8 +134,8 @@ describe('#9229: canonical currentBrainId()', () => {
       }
 
       // Supervisor PID lookup falls back to an existing pre-upgrade legacy PID file until the old supervisor exits.
-      const legacyPidFile = join(home, '.gbrain', `supervisor-${legacyBrainId()}.pid`);
-      const canonicalPidFile = join(home, '.gbrain', `supervisor-${currentBrainId()}.pid`);
+      const legacyPidFile = join(home, '.tenxbrain', `supervisor-${legacyBrainId()}.pid`);
+      const canonicalPidFile = join(home, '.tenxbrain', `supervisor-${currentBrainId()}.pid`);
       expect(legacyPidFile).not.toBe(canonicalPidFile);
       expect(resolveExistingSupervisorPidFile()).toBe(canonicalPidFile);
       writeFileSync(legacyPidFile, `${process.pid}\n`);
@@ -146,7 +146,7 @@ describe('#9229: canonical currentBrainId()', () => {
   });
 
   test('implicit Postgres port honors PGPORT so clusters on nondefault ports never collide with :5432', async () => {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, PGPORT: '6432' }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, PGPORT: '6432' }, async () => {
       writeDbUrl(buildPgUrl({ user: 'alice', pw: 'pw', host: 'db.example.com', db: 'brain' }));
       const implicitWithPgPort = currentBrainId();
 

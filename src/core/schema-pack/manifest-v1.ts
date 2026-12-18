@@ -1,7 +1,7 @@
 // v0.38 Schema Pack Manifest v1
 //
 // Pack file shape (YAML or JSON; loader.ts handles sniffing). The contract
-// here is the SOURCE OF TRUTH for what a `.gbrain-schema` tarball can carry.
+// here is the SOURCE OF TRUTH for what a `.tenxbrain-schema` tarball can carry.
 //
 // Two orthogonal fields per type (E8 refinement):
 //   - `primitive` drives DEFAULTS (link verbs, frontmatter rules, enrichment
@@ -18,7 +18,7 @@
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 
-export const SCHEMA_PACK_API_VERSION = 'gbrain-schema-pack-v1' as const;
+export const SCHEMA_PACK_API_VERSION = 'tenxbrain-schema-pack-v1' as const;
 
 /**
  * Five composable primitives. Closed enum — packs cannot add primitives,
@@ -79,9 +79,9 @@ const ExtractableSpecSchema = z.object({
    * against path traversal at parse + load time. */
   fixture_corpus: z.string().optional(),
   /** Per-kind eval dimensions for the cross-modal eval gate. Open string
-   * array; specific values consumed by `gbrain extract benchmark`. */
+   * array; specific values consumed by `tenxbrain extract benchmark`. */
   eval_dimensions: z.array(z.string()).default([]),
-  /** Optional recall floor for `gbrain extract benchmark` CI gate.
+  /** Optional recall floor for `tenxbrain extract benchmark` CI gate.
    * Defaults to 0.8 at consume site when omitted. */
   benchmark_min_recall: z.number().min(0).max(1).optional(),
   /** RESERVED for a follow-up release: relative path to pack-shipped verifier
@@ -179,10 +179,10 @@ const FilingRuleSchema = z.object({
  * v0.41 T3 — closed registry of calibration aggregator algorithms.
  *
  * Codex outside-voice refinement of D6: domain NAMES stay open (any pack
- * can declare `pricing_judgment` or `hiring_quality` without a gbrain
+ * can declare `pricing_judgment` or `hiring_quality` without a tenxbrain
  * release), but the AGGREGATOR — the actual SQL/code that computes a
  * scorecard for that domain — must be a closed enum. New aggregator
- * algorithms ship via gbrain release; new domain names ship via pack
+ * algorithms ship via tenxbrain release; new domain names ship via pack
  * manifest. This splits the "what" (open) from the "how" (closed),
  * preserving extensibility without SQL injection surface.
  *
@@ -202,7 +202,7 @@ const FilingRuleSchema = z.object({
  *                          there is no "right answer" to score against.
  *
  * Expand this enum in v0.42+ as real lens-pack usage surfaces new
- * aggregation needs. Each addition is a versioned gbrain release.
+ * aggregation needs. Each addition is a versioned tenxbrain release.
  */
 export const AGGREGATOR_KINDS = [
   'scalar_brier',
@@ -227,7 +227,7 @@ const AggregatorKindSchema = z.enum(AGGREGATOR_KINDS);
  *
  * Loaded by the registry at pack-load; validated against AggregatorKindSchema
  * before any aggregator code runs. Unknown aggregator values fail the pack
- * load with a paste-ready `gbrain models doctor`-style hint.
+ * load with a paste-ready `tenxbrain models doctor`-style hint.
  */
 const CalibrationDomainSchema = z.object({
   name: z.string().min(1).regex(/^[a-z][a-z0-9_]*$/, 'domain name must be lowercase snake_case'),
@@ -315,7 +315,7 @@ export type PackResolverSpec = z.infer<typeof ResolverSchema>;
 
 /**
  * v0.42 (T3, plan D7): pack-upgrade declaration. When a pack declares
- * `migration_from: {pack: gbrain-base, version: "1.x"}`, the
+ * `migration_from: {pack: tenxbrain-base, version: "1.x"}`, the
  * `checkPackUpgradeAvailable` onboard check fires for any brain whose
  * active pack matches the (pack, semver-range) tuple. Version supports
  * `M.x` / `M.m.x` shorthand or an exact `M.m.p` literal.
@@ -340,10 +340,10 @@ export const SchemaPackManifestSchema = z.object({
   author: z.string().optional(),
   license: z.string().optional(),
   homepage: z.string().url().optional(),
-  /** v0.38 — minimum gbrain version required to load this pack. */
-  gbrain_min_version: z.string().regex(/^\d+\.\d+\.\d+(?:\.\d+)?$/).default('0.38.0'),
-  /** Parent pack (one of: 'gbrain-base', another installed pack name, or null for full override). */
-  extends: z.string().nullable().default('gbrain-base'),
+  /** v0.38 — minimum tenxbrain version required to load this pack. */
+  tenxbrain_min_version: z.string().regex(/^\d+\.\d+\.\d+(?:\.\d+)?$/).default('0.38.0'),
+  /** Parent pack (one of: 'tenxbrain-base', another installed pack name, or null for full override). */
+  extends: z.string().nullable().default('tenxbrain-base'),
   /** v0.38 — selective borrow of types/link_types from another pack. */
   borrow_from: z.array(z.object({
     pack: z.string(),

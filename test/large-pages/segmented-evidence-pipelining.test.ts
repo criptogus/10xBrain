@@ -103,7 +103,7 @@ describe('segmented evidence reads (PGLite)', () => {
 
   test('a ledger read under a name the page row does not carry is read again under its own', async () => {
     const { id } = pages['chat/pipeline-a']!;
-    await engine.executeRaw("INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', 'chat/pipeline-a', gbrain_fact_fingerprint('zz withdrawn claim')) ON CONFLICT DO NOTHING");
+    await engine.executeRaw("INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', 'chat/pipeline-a', tenxbrain_fact_fingerprint('zz withdrawn claim')) ON CONFLICT DO NOTHING");
     try {
       const own = await readBodyLedger(engine, 'default', 'chat/pipeline-a');
       expect(own.withdrawals.length).toBeGreaterThan(0);

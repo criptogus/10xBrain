@@ -5,7 +5,7 @@
  * PLUS the entire transitive runtime closure of allowlisted helpers (including
  * all secret-scan-*.ts siblings) PLUS src/version.ts and src/commands/relay-v2.ts,
  * together with the build-time forbidden-import and bidirectional isolation
- * verdicts so compiled binaries run `gbrain relay canary --v2` without loose
+ * verdicts so compiled binaries run `tenxbrain relay canary --v2` without loose
  * source files.
  *
  *   bun scripts/build-relay-session-digests.ts          write file (run by `bun run regen:all`)

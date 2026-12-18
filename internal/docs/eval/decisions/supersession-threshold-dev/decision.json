@@ -6,7 +6,7 @@
   "verdict_type": "quality",
   "stage": "dev",
   "candidate": {
-    "gbrain": "garrytan/gbrain@7d2cc1c7049ae6820131b91d146d2c950714583d",
+    "tenxbrain": "garrytan/tenxbrain@7d2cc1c7049ae6820131b91d146d2c950714583d",
     "config": {
       "thresholds": "0.80:0.97:0.01",
       "facts.candidate_fusion": [
@@ -16,7 +16,7 @@
     }
   },
   "baseline": {
-    "gbrain": "garrytan/gbrain@7d2cc1c7049ae6820131b91d146d2c950714583d",
+    "tenxbrain": "garrytan/tenxbrain@7d2cc1c7049ae6820131b91d146d2c950714583d",
     "config": {
       "threshold": 0.95,
       "facts.candidate_fusion": "rrf_free"

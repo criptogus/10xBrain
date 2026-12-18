@@ -46,7 +46,7 @@ beforeAll(async () => {
     chunk_text: 'Mallory runs a stealth family office in Zurich.' }]);
   await eng.addLink('people/mallory-secret', 'companies/widget-co', '', 'invested_in', 'manual');
 
-  // N9-5 (gbrain-evals world-v1): "Acme" collides with "Acme Labs" under
+  // N9-5 (tenxbrain-evals world-v1): "Acme" collides with "Acme Labs" under
   // bare-name prefix expansion; the page titled exactly "Acme" is the seed.
   await eng.putPage('companies/acme-0', { type: 'company', title: 'Acme', compiled_truth: 'A robotics company.', timeline: '' });
   await eng.putPage('companies/acme-labs-50', { type: 'company', title: 'Acme Labs', compiled_truth: 'A research lab.', timeline: '' });

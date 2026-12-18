@@ -294,7 +294,7 @@ describe('planEmbeddingMigration', () => {
 
 describe('applyEmbeddingMigration', () => {
   test('env override refuses BEFORE any mutation', async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MODEL: 'voyage:voyage-3-large' }, async () => {
+    await withEnv({ TENX_EMBEDDING_MODEL: 'voyage:voyage-3-large' }, async () => {
       const plan = await planEmbeddingMigration(engine, { to: 'openai:text-embedding-3-small' });
       const res = await applyEmbeddingMigration(engine, plan);
       expect(res.status).toBe('refused');

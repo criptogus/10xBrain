@@ -108,7 +108,7 @@ describe('entity names[]', () => {
   });
 
   test('the lead drops headings and private fences, redacts secrets and is bounded', () => {
-    const body = '# Heading\n\nFirst line.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Private note | fact | 1.0 | private | medium | 2026-01-01 |  | test |  |\n<!--- gbrain:facts:end -->\n\nSecond line. ' + 'x'.repeat(400);
+    const body = '# Heading\n\nFirst line.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Private note | fact | 1.0 | private | medium | 2026-01-01 |  | test |  |\n<!--- tenxbrain:facts:end -->\n\nSecond line. ' + 'x'.repeat(400);
     const lead = pageLead(body);
     expect(lead.startsWith('First line.')).toBe(true);
     expect(lead).not.toContain('Private note');

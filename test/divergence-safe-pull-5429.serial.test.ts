@@ -8,7 +8,7 @@
  * merge of the two tips is clean; a merge conflict is aborted with
  * `merge --abort` and the tree is restored byte for byte.
  *
- * Local file transport is enabled via GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1 (the
+ * Local file transport is enabled via TENX_GIT_ALLOW_FILE_TRANSPORT=1 (the
  * durable SSRF flags refuse it otherwise); the spy sits on node:child_process,
  * which the launch seam looks up at call time.
  */
@@ -83,8 +83,8 @@ function tipEquivalentDivergence(): { work: string; remoteHead: string; localHea
   return { work, remoteHead, localHead };
 }
 
-beforeAll(() => { process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1'; });
-afterAll(() => { delete process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT; });
+beforeAll(() => { process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1'; });
+afterAll(() => { delete process.env.TENX_GIT_ALLOW_FILE_TRANSPORT; });
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'gd-5429-')); });
 afterEach(() => { rmSync(root, { recursive: true, force: true }); });
 

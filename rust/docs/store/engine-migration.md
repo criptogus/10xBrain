@@ -2,7 +2,7 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-The reads `gbrain migrate --to <engine>` makes of the brain it moves, so a Rust brain can be the source of a migration. The TypeScript statements are in `src/core/engine-sql/engine-migration.ts`; the store module is `rust/crates/gbrain-store/src/engine_migration.rs` (the manual link statements live with the transitions, in `link_queries/link_temporal.rs`), the binding `rust/crates/gbrain-napi/src/families/engine_migration.rs` and the members `src/core/rust-engine/store-members/engine-migration.ts`. The target side of a migration is always a SQL engine and stays raw SQL.
+The reads `10xbrain migrate --to <engine>` makes of the brain it moves, so a Rust brain can be the source of a migration. The TypeScript statements are in `src/core/engine-sql/engine-migration.ts`; the store module is `rust/crates/10xbrain-store/src/engine_migration.rs` (the manual link statements live with the transitions, in `link_queries/link_temporal.rs`), the binding `rust/crates/10xbrain-napi/src/families/engine_migration.rs` and the members `src/core/rust-engine/store-members/engine-migration.ts`. The target side of a migration is always a SQL engine and stays raw SQL.
 
 | JS | Resolves |
 | --- | --- |

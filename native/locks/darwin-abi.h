@@ -5,8 +5,8 @@
  * bsd/sys/{stat.h,fcntl.h,file.h,errno.h}. Both supported macOS ABIs are LP64.
  * Native macOS CI also compiles abi-check.c against the installed SDK.
  */
-#ifndef GBRAIN_DARWIN_ABI_H
-#define GBRAIN_DARWIN_ABI_H
+#ifndef TENX_DARWIN_ABI_H
+#define TENX_DARWIN_ABI_H
 #include <stddef.h>
 #include <stdint.h>
 

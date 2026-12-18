@@ -3,7 +3,7 @@
  * the real CLI and script entry points.
  *
  * Authoring gate: (1) protects what an operator reads when a usage window
- * reaches back past pruned history: `gbrain auth clients --usage` prints the
+ * reaches back past pruned history: `tenxbrain auth clients --usage` prints the
  * truncation with the exact `--days` that is complete and the recovery note,
  * its `--json` carries the same facts in keys only (stdout stays one JSON
  * document), and `scripts/derive-starter-ops.ts` refuses on stderr with a
@@ -12,7 +12,7 @@
  * either entry point before; (4) no production seam.
  *
  * Repo-less: a disk PGLite brain with no git checkout, reached through
- * GBRAIN_HOME's config.json.
+ * TENX_HOME's config.json.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,8 +27,8 @@ let root: string, home: string, db: string;
 function env(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) out[key] = value;
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
-  return { ...out, HOME: home, GBRAIN_HOME: home, GBRAIN_SELF_UPGRADE_MODE: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0' };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
+  return { ...out, HOME: home, TENX_HOME: home, TENX_SELF_UPGRADE_MODE: 'off', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0' };
 }
 
 async function run(argv: string[]) {
@@ -43,8 +43,8 @@ beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), 'gb-mcp-log-retention-'));
   home = join(root, 'home');
   db = join(root, 'db');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
   const config = { engine: 'pglite' as const, database_path: db };
   const engine = await createEngine(config);
   await engine.connect(config);

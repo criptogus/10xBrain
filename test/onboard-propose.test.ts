@@ -1,5 +1,5 @@
 /**
- * gbrain onboard --propose (onboarding roadmap PR 1b, GST-4184): src/core/onboard/onboard-propose.ts and its CLI.
+ * tenxbrain onboard --propose (onboarding roadmap PR 1b, GST-4184): src/core/onboard/onboard-propose.ts and its CLI.
  * Synthetic sessions and mail only (alice-example, acme-example); Google is a fake sync, never a real client.
  *
  * Authoring gate:
@@ -38,7 +38,7 @@ const NOW = new Date('2026-11-20T12:00:00.000Z');
 const roots: string[] = [];
 const tmp = (p: string) => { const d = realpathSync(mkdtempSync(join(tmpdir(), p))); roots.push(d); return d; };
 const home = emptyHome();
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, fn);
 
 let engine: PGLiteEngine;
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema(); });
@@ -68,16 +68,16 @@ async function addMail(slug: string, thread: string, date: string) {
   await engine.executeRaw(`INSERT INTO pages (slug, source_id, type, title, compiled_truth, frontmatter) VALUES ($1, 'mail', 'email', 'Hello from acme-example', 'body', $2::jsonb)`, [slug, JSON.stringify({ thread_id: thread, date })]);
 }
 
-describe('gbrain onboard --propose', () => {
+describe('tenxbrain onboard --propose', () => {
   test('by default it offers the session import and imports nothing; the accept command is the decision', async () => {
     const dir = await fresh();
     const r = await run(await opts(dir));
-    expect(r).toMatchObject({ schema: 'gbrain.onboard_propose', schema_version: 1, days: 7, exit: 0 });
-    expect(stage(r, 'google')).toMatchObject({ status: 'skipped', reason: 'not_connected', next: { argv: ['gbrain', 'google', 'setup'] } });
+    expect(r).toMatchObject({ schema: 'tenxbrain.onboard_propose', schema_version: 1, days: 7, exit: 0 });
+    expect(stage(r, 'google')).toMatchObject({ status: 'skipped', reason: 'not_connected', next: { argv: ['tenxbrain', 'google', 'setup'] } });
     const s = stage(r, 'sessions');
     expect(s.status).toBe('offered');
     const id = (s.detail as { decision_id: string }).decision_id;
-    expect(s.next!.argv).toEqual(['gbrain', 'onboard', '--propose', '--history-decision', id]);
+    expect(s.next!.argv).toEqual(['tenxbrain', 'onboard', '--propose', '--history-decision', id]);
     expect((s.detail as { sessions: number }).sessions).toBeGreaterThan(0);
     expect(await archivedPages(engine)).toHaveLength(0);
     expect(stage(r, 'proposals').status).toBe('done');
@@ -150,7 +150,7 @@ describe('gbrain onboard --propose', () => {
     expect(stage(ok, 'google').status).toBe('done');
     expect(ok.coverage).toEqual([{ source_id: 'mail', gmail: { state: 'not_started' }, calendar: { state: 'not_started' }, threads_active: 0 }]);
     const busy = await run(await opts(empty, { sync: async () => { throw new SyncLockBusyError('busy', syncLockId('mail')); } }));
-    expect(stage(busy, 'google')).toMatchObject({ status: 'skipped', reason: 'sync_running', next: { argv: ['gbrain', 'sync', 'status', '--source', 'mail', '--json'] } });
+    expect(stage(busy, 'google')).toMatchObject({ status: 'skipped', reason: 'sync_running', next: { argv: ['tenxbrain', 'sync', 'status', '--source', 'mail', '--json'] } });
     expect(busy.exit).toBe(0);
     const failed = await run(await opts(empty, { sync: async () => { throw new Error('Quota exceeded (429)'); } }));
     expect(stage(failed, 'google')).toMatchObject({ status: 'failed', code: 'onboard_ingest_google_failed', reason: 'quota' });
@@ -166,7 +166,7 @@ describe('gbrain onboard --propose', () => {
     await addGoogle(tmp('onboard-propose-google-'));
     await engine.executeRaw(`INSERT INTO sources (id, name, local_path, config) VALUES ('mail-b', 'mail-b', $1, $2::jsonb)`, [tmp('onboard-propose-google-b-'), JSON.stringify({ kind: 'google' })]);
     const busyOne = await run(await opts(empty, { sync: async (_e, o) => { if ((o as { sourceId: string }).sourceId === 'mail') throw new SyncLockBusyError('busy', syncLockId('mail')); return { status: 'synced', added: 1, modified: 0 } as never; } }));
-    expect(stage(busyOne, 'google')).toMatchObject({ status: 'partial', reason: 'sync_running', next: { argv: ['gbrain', 'sync', '--source', 'mail'] } });
+    expect(stage(busyOne, 'google')).toMatchObject({ status: 'partial', reason: 'sync_running', next: { argv: ['tenxbrain', 'sync', '--source', 'mail'] } });
     expect(busyOne.degraded).toContain('google_partial');
     const raw = engine.executeRaw.bind(engine);
     const spy = spyOn(engine, 'executeRaw').mockImplementation((async (sql: string, params?: unknown[]) => {
@@ -186,14 +186,14 @@ describe('gbrain onboard --propose', () => {
     const spy = spyOn(historyImport, 'runOnboardImport').mockImplementation((async () => ({ status: 'partial', sessions_imported: 1, days_written: 1, days_accepted: 0, from: '2026-11-07', to: '2026-11-20', receipts: [] })) as never);
     try {
       const r = await run(await opts(dir, { days: 14, history: { mode: 'now' } }));
-      expect(stage(r, 'sessions')).toMatchObject({ status: 'partial', next: { argv: ['gbrain', 'onboard', '--propose', '--import-history', '--days', '14', '--history-dir', dir] } });
+      expect(stage(r, 'sessions')).toMatchObject({ status: 'partial', next: { argv: ['tenxbrain', 'onboard', '--propose', '--import-history', '--days', '14', '--history-dir', dir] } });
     } finally { spy.mockRestore(); }
   }, 120_000);
 
   test('a managed Google sync whose source lease is held reports sync_running, not a failure', async () => {
     await fresh();
     await addGoogle(tmp('onboard-propose-google-'));
-    const r = await run(await opts(tmp('onboard-propose-none-'), { sync: async () => { throw new LockUnavailableError('gbrain-sync:mail'); } }));
+    const r = await run(await opts(tmp('onboard-propose-none-'), { sync: async () => { throw new LockUnavailableError('tenxbrain-sync:mail'); } }));
     expect(stage(r, 'google')).toMatchObject({ status: 'skipped', reason: 'sync_running' });
     expect(r.exit).toBe(0);
   }, 120_000);
@@ -201,9 +201,9 @@ describe('gbrain onboard --propose', () => {
   test('a held lock other than the source\'s own sync lease is a failure, not sync_running', async () => {
     await fresh();
     await addGoogle(tmp('onboard-propose-google-'));
-    const r = await run(await opts(tmp('onboard-propose-none-'), { sync: async () => { throw new LockUnavailableError('gbrain-cycle'); } }));
+    const r = await run(await opts(tmp('onboard-propose-none-'), { sync: async () => { throw new LockUnavailableError('tenxbrain-cycle'); } }));
     expect(stage(r, 'google')).toMatchObject({ status: 'failed' });
-    const wrapped = await run(await opts(tmp('onboard-propose-none-'), { sync: async () => { throw new SyncLockBusyError('busy', 'gbrain-cycle'); } }));
+    const wrapped = await run(await opts(tmp('onboard-propose-none-'), { sync: async () => { throw new SyncLockBusyError('busy', 'tenxbrain-cycle'); } }));
     expect(stage(wrapped, 'google')).toMatchObject({ status: 'failed' });
   }, 120_000);
 
@@ -213,7 +213,7 @@ describe('gbrain onboard --propose', () => {
     const a = await run(await opts(dir, { days: 14 }));
     const id = (stage(a, 'sessions').detail as { decision_id: string }).decision_id;
     const r = await run(await opts(dir, { days: 7, dir: undefined, history: { mode: 'decision', decisionId: id } }));
-    expect(stage(r, 'sessions')).toMatchObject({ status: 'partial', next: { argv: ['gbrain', 'onboard', '--propose', '--import-history', '--days', '14', '--history-dir', dir] } });
+    expect(stage(r, 'sessions')).toMatchObject({ status: 'partial', next: { argv: ['tenxbrain', 'onboard', '--propose', '--import-history', '--days', '14', '--history-dir', dir] } });
   }, 120_000);
 
   test('a conversation with one day written and an older day left for the next run is partial, not done', async () => {
@@ -318,7 +318,7 @@ describe('gbrain onboard --propose', () => {
       log.mockClear();
       await inHome(() => runCli(engine, ['--propose', '--no-ingest', '--json', '--history-dir', dir]));
       const out = JSON.parse(String(log.mock.calls.at(-1)![0]));
-      expect(out).toMatchObject({ schema: 'gbrain.onboard_propose', schema_version: 1, exit: 0 });
+      expect(out).toMatchObject({ schema: 'tenxbrain.onboard_propose', schema_version: 1, exit: 0 });
       expect(out.stages.map((s: { name: string; status: string }) => s.name + ':' + s.status)).toEqual(['google:skipped', 'sessions:skipped', 'proposals:done']);
     } finally { exit.mockRestore(); err.mockRestore(); log.mockRestore(); }
   }, 60_000);

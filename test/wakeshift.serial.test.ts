@@ -4,7 +4,7 @@
  * an already-finished job wakes at once; a revoked principal ends the watch instead of emitting; two watchers never
  * collide; the failure schedule is bounded (5 attempts, then dead and ended); disabled means no tools and no fetch.
  *
- * Serial: points GBRAIN_HOME at a temporary home holding config.json and the 0600 key file.
+ * Serial: points TENX_HOME at a temporary home holding config.json and the 0600 key file.
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -31,21 +31,21 @@ const WATCH_OPS = ['watch_job', 'list_watches', 'unwatch'];
 let engine: PGLiteEngine;
 let fake: FakeWakeshift;
 let home: string;
-const prevHome = process.env.GBRAIN_HOME;
+const prevHome = process.env.TENX_HOME;
 const prevKey = process.env.WAKESHIFT_API_KEY;
 
 function writeConfig(wakeshift: Record<string, unknown> | null): void {
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...(wakeshift ? { wakeshift } : {}) }), { mode: 0o600 });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...(wakeshift ? { wakeshift } : {}) }), { mode: 0o600 });
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-wakeshift-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  process.env.GBRAIN_HOME = home;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-wakeshift-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  process.env.TENX_HOME = home;
   delete process.env.WAKESHIFT_API_KEY;
   resetWakeshiftEnvKeyForTests();
-  writeFileSync(join(home, '.gbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
-  chmodSync(join(home, '.gbrain', 'wakeshift.key'), 0o600);
+  writeFileSync(join(home, '.tenxbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
+  chmodSync(join(home, '.tenxbrain', 'wakeshift.key'), 0o600);
   fake = startFakeWakeshift(KEY);
   engine = new PGLiteEngine();
   await engine.connect({});
@@ -55,7 +55,7 @@ beforeAll(async () => {
 afterAll(async () => {
   fake.stop();
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = prevHome;
   if (prevKey !== undefined) process.env.WAKESHIFT_API_KEY = prevKey;
   rmSync(home, { recursive: true, force: true });
 });
@@ -108,7 +108,7 @@ describe('watch_job → completion → one pointer emit', () => {
 
     const sub = fake.calls.find(c => c.path === '/event-subscriptions')!;
     expect(sub.assertionOk).toBe(true);
-    expect(sub.body).toMatchObject({ name: 'gbrain.job.finished', arguments: { job: id }, once: true, ttl: '7d' });
+    expect(sub.body).toMatchObject({ name: 'tenxbrain.job.finished', arguments: { job: id }, once: true, ttl: '7d' });
     expect(sub.body.call).toMatchObject({ tool: 'watch_job', client: 'claude-code', harness: 'claude-code', meta: { 'claudecode/toolUseId': 't1' } });
     expect(sub.body.call.user).toMatch(/^[0-9a-f]{32}$/);
 
@@ -120,10 +120,10 @@ describe('watch_job → completion → one pointer emit', () => {
     expect(emits()).toHaveLength(1);
     const e = emits()[0]!;
     expect(e.assertionOk).toBe(true);
-    expect(e.body.name).toBe('gbrain.job.finished');
+    expect(e.body.name).toBe('tenxbrain.job.finished');
     expect(e.body.to).toEqual([{ user: sub.body.call.user, subscription: 'sub_1' }]);
-    expect(e.body.text).toMatch(new RegExp(`^gbrain: job ${id} \\(sync\\) finished ok in 3m0[0-9]s\\. Call get_job ${id} for the result\\.$`));
-    expect(e.body.id).toMatch(new RegExp(`^gbrain\\.job\\.finished:${id}:\\d+:completed:\\d+:[0-9a-f]{12}$`));
+    expect(e.body.text).toMatch(new RegExp(`^tenxbrain: job ${id} \\(sync\\) finished ok in 3m0[0-9]s\\. Call get_job ${id} for the result\\.$`));
+    expect(e.body.id).toMatch(new RegExp(`^tenxbrain\\.job\\.finished:${id}:\\d+:completed:\\d+:[0-9a-f]{12}$`));
     const raw = JSON.stringify(e.body);
     expect(raw).not.toContain('alice-example');
     expect(raw).not.toContain('canary');
@@ -628,19 +628,19 @@ describe('off means inert', () => {
     }
     writeConfig({ enabled: true, url: fake.url });
     expect((await disabledOpsForPublishGates(engine, null)).has('watch_job')).toBe(false);
-    chmodSync(join(home, '.gbrain', 'wakeshift.key'), 0o644);
+    chmodSync(join(home, '.tenxbrain', 'wakeshift.key'), 0o644);
     try {
       expect((await disabledOpsForPublishGates(engine, null)).has('watch_job')).toBe(true);
     } finally {
-      chmodSync(join(home, '.gbrain', 'wakeshift.key'), 0o600);
+      chmodSync(join(home, '.tenxbrain', 'wakeshift.key'), 0o600);
     }
   });
 
-  test('a local CLI caller is told to use gbrain jobs wait', async () => {
+  test('a local CLI caller is told to use tenxbrain jobs wait', async () => {
     const id = await seedJob('active');
     const r = await dispatchToolCall(engine, 'watch_job', { id }, { remote: false });
     expect(r.isError).toBe(true);
-    expect(r.content[0]!.text).toContain('gbrain jobs wait');
+    expect(r.content[0]!.text).toContain('tenxbrain jobs wait');
     expect(fake.calls).toHaveLength(0);
   });
 });
@@ -652,14 +652,14 @@ async function cli(args: string[]): Promise<{ out: string; error?: unknown }> {
   try { await runWakeshift(engine, args); return { out }; } catch (error) { return { out, error }; } finally { console.log = orig; }
 }
 
-describe('gbrain wakeshift', () => {
+describe('tenxbrain wakeshift', () => {
   test('enable checks the key, merges the manifest and writes only the file plane; status shows the kid, never the key', async () => {
     writeConfig(null);
     const r = await cli(['enable', '--yes', '--url', fake.url, '--json']);
     expect(r.error).toBeUndefined();
     expect(fake.calls.map(c => c.path)).toEqual(['/app', '/manifest/merge']);
-    expect(fake.calls[1]!.body.events[0].name).toBe('gbrain.job.finished');
-    const cfg = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
+    expect(fake.calls[1]!.body.events[0].name).toBe('tenxbrain.job.finished');
+    const cfg = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
     expect(cfg.wakeshift).toEqual({ enabled: true, url: fake.url, manifest_hash: wakeshiftManifestHash() });
     expect(JSON.stringify(cfg)).not.toContain(KEY.slice(4));
     const st = await cli(['status', '--json']);
@@ -676,7 +676,7 @@ describe('gbrain wakeshift', () => {
       const r = await cli(['enable', '--yes', '--url', fake.url]);
       expect(String((r.error as Error)?.message)).toContain('live access member');
       expect(fake.calls).toHaveLength(0);
-      expect(JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')).wakeshift).toBeUndefined();
+      expect(JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')).wakeshift).toBeUndefined();
     } finally {
       await engine.executeRaw("DELETE FROM access_members WHERE id = 'alice-example'");
     }
@@ -694,11 +694,11 @@ describe('gbrain wakeshift', () => {
     try {
       await expect(runWakeshift(failing, ['disable', '--json'])).rejects.toThrow('db down');
     } finally { console.log = orig; }
-    expect(JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')).wakeshift.enabled).toBe(false);
+    expect(JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')).wakeshift.enabled).toBe(false);
   });
 
-  test('a key in ~/.gbrain/.env is taken out of process.env when config loads, so children never inherit it', async () => {
-    const envFile = join(home, '.gbrain', '.env');
+  test('a key in ~/.tenxbrain/.env is taken out of process.env when config loads, so children never inherit it', async () => {
+    const envFile = join(home, '.tenxbrain', '.env');
     writeFileSync(envFile, `WAKESHIFT_API_KEY=${KEY}\n`, { mode: 0o600 });
     try {
       loadConfig();
@@ -715,7 +715,7 @@ describe('gbrain wakeshift', () => {
 
   test('a shell-exported key leaves process.env on config load with no .env, and keeps precedence over a .env key', async () => {
     const other = encodeWakeshiftKey(Buffer.alloc(32, 7));
-    const envFile = join(home, '.gbrain', '.env');
+    const envFile = join(home, '.tenxbrain', '.env');
     process.env.WAKESHIFT_API_KEY = KEY;
     try {
       loadConfig();
@@ -747,7 +747,7 @@ describe('gbrain wakeshift', () => {
       globalThis.fetch = realFetch;
     }
     expect([...new Set(hosts)]).toEqual(['https://app.wakeshift.ai']);
-    expect(JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')).wakeshift).toEqual({ enabled: true, manifest_hash: wakeshiftManifestHash() });
+    expect(JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')).wakeshift).toEqual({ enabled: true, manifest_hash: wakeshiftManifestHash() });
   });
 
   test('enable without --yes off a terminal refuses through consent, sending nothing', async () => {

@@ -1,5 +1,5 @@
 /**
- * GST-4022: gbrain's own skills that read or write the owner's data carry
+ * GST-4022: tenxbrain's own skills that read or write the owner's data carry
  * `audience: owner` in their front matter, so OpenClaw's resolver never
  * suggests or pins them outside the owner's sessions (and a skill pack that
  * copies them byte for byte inherits the mark). conversation-archive (the
@@ -16,7 +16,7 @@ import { readDirSources } from '../src/core/skills/resolver/sources.ts';
 const SKILLS = join(import.meta.dir, '..', 'skills');
 const OWNER_ONLY = ['briefing', 'cold-start', 'company-brainify', 'conversation-archive', 'daily-task-manager', 'daily-task-prep'];
 
-describe('gbrain skills marked audience: owner', () => {
+describe('tenxbrain skills marked audience: owner', () => {
   test('each owner-data skill parses as audience: owner', () => {
     for (const name of OWNER_ONLY) expect([name, parseSkillDoc(readFileSync(join(SKILLS, name, 'SKILL.md'), 'utf8')).audience]).toEqual([name, 'owner']);
   });

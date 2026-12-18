@@ -1,7 +1,7 @@
 /**
  * #5720: a managed sync of a file whose frontmatter `slug:` conflicts with its
  * path names the conflict, the path's expected slug, the frontmatter slug and
- * the fix, in the sync output and in `gbrain write-request`, instead of the
+ * the fix, in the sync output and in `tenxbrain write-request`, instead of the
  * generic "The write did not commit" fallback and an empty outcome.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -25,10 +25,10 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-slug-conflict-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-slug-conflict-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 
 beforeAll(async () => {

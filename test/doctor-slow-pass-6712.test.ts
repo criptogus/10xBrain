@@ -2,7 +2,7 @@
  * #6712 PR 4b (design v3.1 §9, DX F14; §11 targets): doctor `managed_sync_not_moving` warns when a source's newest pass
  * found no change (`up_to_date`) but took longer than the §11 target for its kind: an idle tick 0.5 s, a full round 2 s
  * (sources up to 100,000 pages). The warning names the pass's `timings_ms`, its fix is the read-only
- * `gbrain sync status --detail`, and it is never a fail. A pass that changed something, or one inside its target, reads ok.
+ * `tenxbrain sync status --detail`, and it is never a fail. A pass that changed something, or one inside its target, reads ok.
  * A real idle tick records its own `timings_ms` (`setup`, `kind`). PGLite.
  */
 import { describe, expect, spyOn, test } from 'bun:test';
@@ -85,7 +85,7 @@ describe('#6712 PR 4b: doctor warns on a slow no-change pass', () => {
     expect(slow.details.slow_passes).toEqual([expect.objectContaining({ source_id: 'default', kind: 'idle', duration_ms: 900, target_ms: 500 })]);
     expect(slow.message).toContain('default (its newest idle pass found no change in 900 ms, over the 500 ms target');
     expect(slow.message).toMatch(/; timings_ms \{("setup":850,"kind":50|"kind":50,"setup":850)\}\)/);
-    expect(slow.fix?.argv).toEqual(['gbrain', 'sync', 'status', '--source', 'default', '--json', '--detail']);
+    expect(slow.fix?.argv).toEqual(['tenxbrain', 'sync', 'status', '--source', 'default', '--json', '--detail']);
 
     // A full round that found no change has the 2 s target; a pass that changed something is not a no-change pass.
     await setTelemetry(engine, { kind: 'full', duration_ms: 1500 });

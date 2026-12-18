@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow reseed` and the PostgreSQL schema a brain resolves to (src/commands/engine-shadow.ts `bindPrimary`,
+ * `tenxbrain engine shadow reseed` and the PostgreSQL schema a brain resolves to (src/commands/engine-shadow.ts `bindPrimary`,
  * src/shadow/reseed-state.ts).
  *
  * Protects: on PostgreSQL the plan hash and the progress file (reseed.json) bind the schema the brain resolves to (the
@@ -55,9 +55,9 @@ interface Case {
 }
 
 async function inCase(fn: (c: Case) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-reseed-schema-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reseed-schema-'));
   homes.push(home);
-  await withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, TENX_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
     const config = { engine: 'postgres' as const, database_url: URL_A };
     const dir = shadowDirFor(shadowBrainKey(config)!);
     mkdirSync(join(dir, 'store'), { recursive: true });
@@ -112,7 +112,7 @@ function snapshot(dir: string): Record<string, string> {
   return out;
 }
 
-describe('gbrain engine shadow reseed binds the PostgreSQL schema to its plan', () => {
+describe('tenxbrain engine shadow reseed binds the PostgreSQL schema to its plan', () => {
   test('the plan names the schema it resolved to, and a different schema or search_path gives a different plan hash', async () => {
     await inCase(async c => {
       const hashA = await c.hash();
@@ -168,7 +168,7 @@ describe('gbrain engine shadow reseed binds the PostgreSQL schema to its plan', 
 
   test('a brain that is not PostgreSQL has no schema identity: its plan is never made with a schema query', async () => {
     await inCase(async c => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-reseed-schema-lite-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reseed-schema-lite-'));
       homes.push(home);
       const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
       const dir = shadowDirFor(shadowBrainKey(config)!);

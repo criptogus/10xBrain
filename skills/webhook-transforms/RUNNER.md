@@ -26,10 +26,10 @@ import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath } from "node:url";
 import { ALLOWED_SOURCES, MAX_BYTES, verify, transform } from "./transforms/core.mjs";
 
-const BASE = process.env.WEBHOOK_STATE_DIR || path.join(process.env.GBRAIN_HOME || os.homedir(), ".gbrain", "webhook-transforms");
+const BASE = process.env.WEBHOOK_STATE_DIR || path.join(process.env.TENX_HOME || os.homedir(), ".tenxbrain", "webhook-transforms");
 const LOCK_STALE_MS = 10 * 60 * 1000;
 const LOCK_GUARD_STALE_MS = 30 * 1000;
-const GBRAIN_TIMEOUT_MS = Number(process.env.WEBHOOK_GBRAIN_TIMEOUT_MS || 15000);
+const TENX_TIMEOUT_MS = Number(process.env.WEBHOOK_TENX_TIMEOUT_MS || 15000);
 const SYNC_TIMEOUT_MS = Number(process.env.WEBHOOK_SYNC_TIMEOUT_MS || 60000);
 const RECONCILE_MAX_RETRIES = Math.max(1, Number(process.env.WEBHOOK_RECONCILE_MAX_RETRIES || 5));
 const RECONCILE_BACKOFF_BASE_MS = Math.max(1000, Number(process.env.WEBHOOK_RECONCILE_BACKOFF_BASE_MS || 30_000));
@@ -47,7 +47,7 @@ const PRUNE_INTERVAL_MS = Math.max(60_000, Number(process.env.WEBHOOK_PRUNE_INTE
 function eventKey(source, eventId) {
   return crypto.createHash("sha256").update(`${source}:${eventId}`).digest("hex");
 }
-// Deterministic RFC 4122 UUID matching GBrain's write-request validator (src/core/persistence/types.ts)
+// Deterministic RFC 4122 UUID matching 10xBrain's write-request validator (src/core/persistence/types.ts)
 function deterministicUuid(seed) {
   const h = crypto.createHash("sha256").update(seed).digest();
   h[6] = (h[6] & 0x0f) | 0x50;
@@ -60,16 +60,16 @@ function putRequestId(source, eventId, slug, attempt = 0) {
   return deterministicUuid(seed);
 }
 function resolveSyncSource() {
-  const src = (process.env.GBRAIN_SYNC_SOURCE || "").trim();
-  if (process.env.GBRAIN_AUTOPILOT_LIVE === "1" && !src) {
-    throw new Error("GBRAIN_SYNC_SOURCE is required when GBRAIN_AUTOPILOT_LIVE=1");
+  const src = (process.env.TENX_SYNC_SOURCE || "").trim();
+  if (process.env.TENX_AUTOPILOT_LIVE === "1" && !src) {
+    throw new Error("TENX_SYNC_SOURCE is required when TENX_AUTOPILOT_LIVE=1");
   }
   return src || null;
 }
-function gbrainEnv(syncSource) {
-  // Never inherit GBRAIN_ACCEPT_PENDING=1, which would mask pending writes as exit 0.
-  const { GBRAIN_ACCEPT_PENDING: _, ...baseEnv } = process.env;
-  return syncSource ? { ...baseEnv, GBRAIN_SOURCE: syncSource } : baseEnv;
+function 10xbrainEnv(syncSource) {
+  // Never inherit TENX_ACCEPT_PENDING=1, which would mask pending writes as exit 0.
+  const { TENX_ACCEPT_PENDING: _, ...baseEnv } = process.env;
+  return syncSource ? { ...baseEnv, TENX_SOURCE: syncSource } : baseEnv;
 }
 function parsePendingReceipt(stdout) {
   try {
@@ -89,11 +89,11 @@ function writeFileAtomic(filePath, content) {
   fs.renameSync(tmp, filePath);
 }
 
-// Non-blocking async GBrain subprocess runner so HTTP handling never blocks on CLI work.
-function runGbrain(args, { env, timeout }) {
+// Non-blocking async 10xBrain subprocess runner so HTTP handling never blocks on CLI work.
+function run10xbrain(args, { env, timeout }) {
   return new Promise((resolve, reject) => {
     execFile(
-      "gbrain",
+      "10xbrain",
       args,
       { env, encoding: "utf8", timeout, maxBuffer: 10 * 1024 * 1024 },
       (err, stdout, stderr) => {
@@ -318,12 +318,12 @@ export function pruneExpiredArtifacts(nowMs = Date.now()) {
 }
 
 function classifyError(err) {
-  if (err?.code === "ETIMEDOUT") return { http: 503, code: "gbrain_timeout", permanent: false };
+  if (err?.code === "ETIMEDOUT") return { http: 503, code: "10xbrain_timeout", permanent: false };
   const raw = `${err?.stdout || ""}\n${err?.stderr || ""}`;
   if (/\b(confirmation_required|exit 3)\b/i.test(raw) || err?.status === 3) return { http: 422, code: "confirmation_required", permanent: true };
   if (/\b(permission_denied|forbidden|auth|unauthorized|source_binding_required|insufficient_scope)\b/i.test(raw)) return { http: 403, code: "auth_or_scope_refused", permanent: true };
   if (/\b(invalid_|usage|unknown option)\b/i.test(raw) || err?.status === 2) return { http: 503, code: "cli_usage", permanent: true };
-  return { http: 503, code: err?.status ? `gbrain_exit_${err.status}` : "internal_error", permanent: false };
+  return { http: 503, code: err?.status ? `10xbrain_exit_${err.status}` : "internal_error", permanent: false };
 }
 
 function openExclusiveLock(lockPath, owner) {
@@ -450,7 +450,7 @@ async function ingestVerified(doc) {
     return { http: 503, status: "in_progress_retry" };
   }
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gbrain-wh-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "10xbrain-wh-"));
   let prev = null;
   try {
     prev = readEventState(doc.source, doc.eventId) || { eventId: doc.eventId, slug: doc.slug, status: "new", timeline_done: [] };
@@ -461,7 +461,7 @@ async function ingestVerified(doc) {
     }
 
     const syncSource = prev.sync_source ?? resolveSyncSource();
-    const env = gbrainEnv(syncSource);
+    const env = 10xbrainEnv(syncSource);
 
     // After explicit operator requeue when the archived replay was missing/corrupt, allow a
     // verified signed provider redelivery to rebuild the continuation at its recorded stage.
@@ -482,7 +482,7 @@ async function ingestVerified(doc) {
       }
     }
 
-    // Handle prior write_pending: poll GBrain write-request state
+    // Handle prior write_pending: poll 10xBrain write-request state
     if (prev.status === "write_pending") {
       if (!prev.request_id) {
         const replay = archiveReplay(pendingPath, doc.source, doc.eventId);
@@ -492,7 +492,7 @@ async function ingestVerified(doc) {
       }
       let st;
       try {
-        const stRaw = await runGbrain(["write-request", String(prev.request_id), "--json"], { env, timeout: GBRAIN_TIMEOUT_MS });
+        const stRaw = await run10xbrain(["write-request", String(prev.request_id), "--json"], { env, timeout: TENX_TIMEOUT_MS });
         st = JSON.parse(stRaw || "{}");
       } catch (err) {
         const raw = `${err?.stdout || ""}\n${err?.stderr || ""}`;
@@ -526,7 +526,7 @@ async function ingestVerified(doc) {
       const putArgs = ["put", doc.slug, "--file", stageMd, "--content-origin", "tool_output", "--request-id", putReqId, "--json", ...(syncSource ? ["--source-id", syncSource] : [])];
       let pendingPutReqId = null;
       try {
-        const putOut = await runGbrain(putArgs, { env, timeout: GBRAIN_TIMEOUT_MS });
+        const putOut = await run10xbrain(putArgs, { env, timeout: TENX_TIMEOUT_MS });
         pendingPutReqId = parsePendingReceipt(putOut);
       } catch (err) {
         if (err.status === 10) {
@@ -583,8 +583,8 @@ async function ingestVerified(doc) {
 
 async function finishPageAndSync(doc, prev, pendingPath) {
   const syncSource = doc.sync_source ?? resolveSyncSource();
-  const env = gbrainEnv(syncSource);
-  // 2. Exact-match person resolution & idempotent timeline-add bound to GBRAIN_SOURCE
+  const env = 10xbrainEnv(syncSource);
+  // 2. Exact-match person resolution & idempotent timeline-add bound to TENX_SOURCE
   if (!prev.timeline_date) {
     prev.timeline_date = doc.timeline_date || new Date().toISOString().slice(0, 10);
     writeEventState(doc.source, doc.eventId, prev);
@@ -598,7 +598,7 @@ async function finishPageAndSync(doc, prev, pendingPath) {
   if (tlPending?.request_id) {
     let st;
     try {
-      const stRaw = await runGbrain(["write-request", String(tlPending.request_id), "--json"], { env, timeout: GBRAIN_TIMEOUT_MS });
+      const stRaw = await run10xbrain(["write-request", String(tlPending.request_id), "--json"], { env, timeout: TENX_TIMEOUT_MS });
       st = JSON.parse(stRaw || "{}");
     } catch (err) {
       const raw = `${err?.stdout || ""}\n${err?.stderr || ""}`;
@@ -631,7 +631,7 @@ async function finishPageAndSync(doc, prev, pendingPath) {
 
   for (const contact of doc.contacts || []) {
     if (prev.timeline_done.includes(contact)) continue;
-    const whoRaw = await runGbrain(["whois", "--", contact, "--json"], { env, timeout: GBRAIN_TIMEOUT_MS });
+    const whoRaw = await run10xbrain(["whois", "--", contact, "--json"], { env, timeout: TENX_TIMEOUT_MS });
     const who = JSON.parse(whoRaw || "{}");
     const match = (Array.isArray(who.matches) && who.matches.length === 1 && !who.ambiguous) ? who.matches[0] : null;
     const sameSource = !syncSource || !match?.source_id || match.source_id === syncSource;
@@ -642,9 +642,9 @@ async function finishPageAndSync(doc, prev, pendingPath) {
       const tlReqId = deterministicUuid(tlSeed);
       let pendingTlId = null;
       try {
-        const tlOut = await runGbrain(
+        const tlOut = await run10xbrain(
           ["timeline-add", slug, entryDate, `Inbound ${doc.source} (${doc.eventId}) -> ${doc.slug}`, "--request-id", tlReqId, "--json"],
-          { env, timeout: GBRAIN_TIMEOUT_MS },
+          { env, timeout: TENX_TIMEOUT_MS },
         );
         pendingTlId = parsePendingReceipt(tlOut);
       } catch (err) {
@@ -678,7 +678,7 @@ async function finishPageAndSync(doc, prev, pendingPath) {
   //    exit-0 resumable/partial outcomes as synced; treat sync_not_applicable as already indexed)
   const syncArgs = syncSource ? ["sync", "--source", syncSource, "--no-pull", "--json"] : ["sync", "--no-pull", "--json"];
   try {
-    const syncOut = await runGbrain(syncArgs, { env, timeout: SYNC_TIMEOUT_MS });
+    const syncOut = await run10xbrain(syncArgs, { env, timeout: SYNC_TIMEOUT_MS });
     let syncRes = null;
     try { syncRes = JSON.parse(String(syncOut || "{}")); } catch {}
     if (syncRes && typeof syncRes === "object") {
@@ -905,11 +905,11 @@ export async function reconcilePending() {
         continue;
       }
       const syncSource = meta.sync_source ?? prev.sync_source ?? resolveSyncSource();
-      const env = gbrainEnv(syncSource);
+      const env = 10xbrainEnv(syncSource);
 
       const itemResult = await withConcurrencyLimit(async () => {
         if (prev.status === "reput_pending") {
-          const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gbrain-wh-reput-"));
+          const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "10xbrain-wh-reput-"));
           let pendingPutReqId = null;
           try {
             const stageMd = path.join(tmpDir, "page.md");
@@ -918,7 +918,7 @@ export async function reconcilePending() {
             const putReqId = putRequestId(meta.source, meta.eventId, meta.slug, putAttempt);
             const putArgs = ["put", meta.slug, "--file", stageMd, "--content-origin", "tool_output", "--request-id", putReqId, "--json", ...(syncSource ? ["--source-id", syncSource] : [])];
             try {
-              const putOut = await runGbrain(putArgs, { env, timeout: GBRAIN_TIMEOUT_MS });
+              const putOut = await run10xbrain(putArgs, { env, timeout: TENX_TIMEOUT_MS });
               pendingPutReqId = parsePendingReceipt(putOut);
             } catch (err) {
               if (err.status === 10) {
@@ -957,7 +957,7 @@ export async function reconcilePending() {
           }
           let st;
           try {
-            const stRaw = await runGbrain(["write-request", String(activeReqId), "--json"], { env, timeout: GBRAIN_TIMEOUT_MS });
+            const stRaw = await run10xbrain(["write-request", String(activeReqId), "--json"], { env, timeout: TENX_TIMEOUT_MS });
             st = JSON.parse(stRaw || "{}");
           } catch (err) {
             const raw = `${err?.stdout || ""}\n${err?.stderr || ""}`;

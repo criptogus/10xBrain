@@ -86,8 +86,8 @@ export function excludeManagedReservedSkillPaths(
   });
   if (excluded.length > 0) {
     console.error(
-      `[gbrain import] ${excluded.length} file(s) skipped: reserved skill path ` +
-      `(publish skills with gbrain put-skill): ` +
+      `[tenxbrain import] ${excluded.length} file(s) skipped: reserved skill path ` +
+      `(publish skills with tenxbrain put-skill): ` +
       excluded.slice(0, 20).map(sanitizePathForDisplay).join(', ') +
       (excluded.length > 20 ? `, … (+${excluded.length - 20} more)` : ''),
     );
@@ -99,7 +99,7 @@ export function excludeManagedReservedSkillPaths(
 export function reportMalformedExcluded(excluded: readonly string[]): void {
   if (excluded.length === 0) return;
   console.error(
-    `[gbrain import] ${excluded.length} file(s) skipped: malformed filename ` +
+    `[tenxbrain import] ${excluded.length} file(s) skipped: malformed filename ` +
     `(brackets/control chars; rename to import): ` +
     excluded.slice(0, 20).map(sanitizePathForDisplay).join(', ') +
     (excluded.length > 20 ? `, … (+${excluded.length - 20} more)` : ''),

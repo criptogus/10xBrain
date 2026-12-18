@@ -4,14 +4,14 @@
  *
  * Kept in a sibling module to avoid growing runConfig in src/commands/config.ts.
  * Writes the authoritative DB plane first, then mirrors to the selected host
- * brain's file plane (`~/.gbrain/config.json`) ONLY when the host brain is
+ * brain's file plane (`~/.tenxbrain/config.json`) ONLY when the host brain is
  * selected (mounted-brain isolation). Never overwrites a corrupt/unreadable
  * host config file — initializes `{ engine: 'pglite' }` only on confirmed ENOENT.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type { BrainEngine } from '../../core/engine.ts';
-import { configPath, loadConfigFileOnly, saveConfig, type GBrainConfig } from '../../core/config.ts';
+import { configPath, loadConfigFileOnly, saveConfig, type TenxBrainConfig } from '../../core/config.ts';
 import { acquireNativeLock } from '../../core/persistence/native-lock.ts';
 import {
   AGENT_NOISE_SCRUBBER_ENV,
@@ -52,7 +52,7 @@ function validateValue(key: string, value: string): string | null {
   return policy.raw;
 }
 
-function cleanEmptyFactsSlot(cfg: GBrainConfig): void {
+function cleanEmptyFactsSlot(cfg: TenxBrainConfig): void {
   if (cfg.facts && Object.keys(cfg.facts).length === 0) delete cfg.facts;
 }
 
@@ -76,21 +76,21 @@ async function withHostMirrorLock<T>(enabled: boolean, fn: () => Promise<T>): Pr
  * ENOENT, and throws on any I/O or JSON parse error so a corrupt config file is
  * never silently clobbered with `{ engine: 'pglite' }`.
  */
-function readHostConfigStrict(): { cfg: GBrainConfig; existed: boolean } {
+function readHostConfigStrict(): { cfg: TenxBrainConfig; existed: boolean } {
   const path = configPath();
   let raw: string;
   try {
     raw = readFileSync(path, 'utf-8');
   } catch (err) {
     const code = (err as NodeJS.ErrnoException)?.code;
-    if (code === 'ENOENT') return { cfg: { engine: 'pglite' } as GBrainConfig, existed: false };
+    if (code === 'ENOENT') return { cfg: { engine: 'pglite' } as TenxBrainConfig, existed: false };
     throw err;
   }
   const parsed = JSON.parse(raw) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error(`${path} must contain a JSON object`);
   }
-  return { cfg: parsed as GBrainConfig, existed: true };
+  return { cfg: parsed as TenxBrainConfig, existed: true };
 }
 
 /** Sweep matching noise-scrubber keys out of the host file mirror during `config unset --pattern`. */
@@ -146,7 +146,7 @@ async function handleGet(
     console.log(dbVal);
     console.error(`[config] source: db plane (authoritative for this key)${envMode ? `; overridden in this process by ${AGENT_NOISE_SCRUBBER_ENV}=${envMode}` : ''}`);
     if (hostPlane && fileVal !== undefined && fileVal !== null && String(fileVal) !== String(dbVal)) {
-      console.error(`[config] WARN: host file mirror disagrees ('${String(fileVal)}') — planes diverged; re-run: gbrain config set ${key} ${String(dbVal)}`);
+      console.error(`[config] WARN: host file mirror disagrees ('${String(fileVal)}') — planes diverged; re-run: tenxbrain config set ${key} ${String(dbVal)}`);
     }
     return;
   }
@@ -155,10 +155,10 @@ async function handleGet(
   console.error(
     envMode
       ? `[config] source: ${AGENT_NOISE_SCRUBBER_ENV} env (process-local override; DB key is unset)`
-      : `[config] source: built-in default (DB key is unset; gbrain config set ${key} <value> overrides it)`,
+      : `[config] source: built-in default (DB key is unset; tenxbrain config set ${key} <value> overrides it)`,
   );
   if (hostPlane && fileVal !== undefined && fileVal !== null) {
-    console.error(`[config] WARN: host file mirror has '${String(fileVal)}' while DB row is unset — planes diverged; re-run: gbrain config set ${key} ${String(fileVal)} or gbrain config unset ${key}`);
+    console.error(`[config] WARN: host file mirror has '${String(fileVal)}' while DB row is unset — planes diverged; re-run: tenxbrain config set ${key} ${String(fileVal)} or tenxbrain config unset ${key}`);
   }
 }
 
@@ -177,7 +177,7 @@ async function handleSet(
   }
   const values = tail.filter((a) => !a.startsWith('-'));
   if (values.length !== 1) {
-    console.error(`Usage: gbrain config set ${key} <value>${values.length > 1 ? ` (unexpected extra argument: '${values[1]}')` : ''}`);
+    console.error(`Usage: tenxbrain config set ${key} <value>${values.length > 1 ? ` (unexpected extra argument: '${values[1]}')` : ''}`);
     process.exit(1);
   }
   const normalized = validateValue(key, values[0]!);
@@ -185,7 +185,7 @@ async function handleSet(
 
   const hostPlane = await hostBrainSelected();
   const exitCode = await withHostMirrorLock(hostPlane, async (): Promise<number> => {
-    let hostCfg: GBrainConfig | null = null;
+    let hostCfg: TenxBrainConfig | null = null;
     if (hostPlane) {
       try {
         hostCfg = readHostConfigStrict().cfg;
@@ -209,7 +209,7 @@ async function handleSet(
         saveConfig(latest);
       } catch (e) {
         console.error(`[config] ERROR: DB plane updated to '${normalized}', but writing the host file mirror failed (${e instanceof Error ? e.message : String(e)}).`);
-        console.error(`[config] Re-run: gbrain config set ${key} ${normalized} after fixing file permissions so engine-free hooks match.`);
+        console.error(`[config] Re-run: tenxbrain config set ${key} ${normalized} after fixing file permissions so engine-free hooks match.`);
         return 1;
       }
     } else if (!hostPlane) {
@@ -228,7 +228,7 @@ async function handleUnset(
 ): Promise<void> {
   const hostPlane = await hostBrainSelected();
   const outcome = await withHostMirrorLock(hostPlane, async (): Promise<{ exitCode: number; dbDeleted: number; fileHad: boolean }> => {
-    let hostState: { cfg: GBrainConfig; existed: boolean } | null = null;
+    let hostState: { cfg: TenxBrainConfig; existed: boolean } | null = null;
     if (hostPlane) {
       try {
         hostState = readHostConfigStrict();
@@ -277,7 +277,7 @@ async function handleUnset(
 }
 
 /**
- * Intercept `gbrain config get|set|unset` for the dual-plane noise-scrubber keys.
+ * Intercept `tenxbrain config get|set|unset` for the dual-plane noise-scrubber keys.
  * Returns true when handled.
  */
 export async function handleNoiseScrubberConfigCli(

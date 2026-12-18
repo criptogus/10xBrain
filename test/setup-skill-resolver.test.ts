@@ -1,5 +1,5 @@
 /**
- * GBRA-377 PR B: `gbrain setup <claude-code|codex> --skill-loading resolve`
+ * GBRA-377 PR B: `tenxbrain setup <claude-code|codex> --skill-loading resolve`
  * (src/core/setup/skill-resolver-setup.ts) and the skills.resolver.* config
  * keys (src/core/setup/skill-resolver-config.ts).
  *
@@ -36,18 +36,18 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 
 interface Box { root: string; home: string; project: string; bin: string; env: Record<string, string | undefined> }
 function box(): Box {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-skill-resolver-setup-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-resolver-setup-'));
   roots.push(root);
   const home = join(root, 'home'), project = join(root, 'project');
   mkdirSync(home, { recursive: true });
   mkdirSync(project, { recursive: true });
   mkdirSync(join(root, 'bin'));
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
   chmodSync(bin, 0o755);
   return { root, home, project, bin, env: {
-    HOME: home, GBRAIN_HOME: home, PATH: '/usr/bin:/bin', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
-    GBRAIN_SKILL_LOADING: undefined, GBRAIN_HOOK_LANE: undefined, GBRAIN_AGENT_INSTRUCTIONS: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+    HOME: home, TENX_HOME: home, PATH: '/usr/bin:/bin', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
+    TENX_SKILL_LOADING: undefined, TENX_HOOK_LANE: undefined, TENX_AGENT_INSTRUCTIONS: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
   } };
 }
 function skill(dir: string, name: string, description: string): void {
@@ -61,12 +61,12 @@ const HARNESS = {
 type H = keyof typeof HARNESS;
 
 async function setup(b: Box, harness: string, extra: string[]) {
-  const r = await runCli(['setup', harness, '--instructions-only', '--gbrain-bin', b.bin, ...extra], { env: b.env, cwd: b.project });
+  const r = await runCli(['setup', harness, '--instructions-only', '--tenxbrain-bin', b.bin, ...extra], { env: b.env, cwd: b.project });
   let doc: any = null;
   try { doc = JSON.parse(r.stdout); } catch { doc = null; }
   return { ...r, doc };
 }
-const gb = (b: Box) => join(b.home, '.gbrain');
+const gb = (b: Box) => join(b.home, '.tenxbrain');
 const configPath = (b: Box) => join(gb(b), 'config.json');
 const read = (p: string) => (existsSync(p) ? readFileSync(p, 'utf8') : null);
 const catalogs = (b: Box) => (existsSync(join(gb(b), 'skill-index')) ? readdirSync(join(gb(b), 'skill-index')).filter((n) => !n.startsWith('.') && n !== 'logs' && n !== 'sessions') : []);
@@ -90,7 +90,7 @@ for (const harness of ['claude-code', 'codex'] as H[]) {
       expect(`${r.stdout}${r.stderr}`).toContain(HARNESS[harness].skills(b));
       expect(read(configPath(b))).toBeNull();
       expect(catalogs(b)).toEqual([]);
-      expect(read(HARNESS[harness].hookFile(b)) ?? '').not.toContain('GBRAIN_HOOK_LANE=skill-resolver');
+      expect(read(HARNESS[harness].hookFile(b)) ?? '').not.toContain('TENX_HOOK_LANE=skill-resolver');
     });
 
     test('an empty skill directory: refuses and leaves no catalog behind', async () => {
@@ -123,7 +123,7 @@ for (const harness of ['claude-code', 'codex'] as H[]) {
       expect(JSON.parse(read(configPath(b))!)).toEqual({ skills: { resolver: { enabled: true, harnesses: [harness] } } });
       expect(catalogs(b)).toEqual([`${harness}-user`]);
       const hooks = read(HARNESS[harness].hookFile(b))!;
-      expect(hooks.split('GBRAIN_HOOK_LANE=skill-resolver').length - 1).toBe(2);
+      expect(hooks.split('TENX_HOOK_LANE=skill-resolver').length - 1).toBe(2);
       if (harness === 'claude-code') expect(hooks).toContain(SKILL_RESOLVER_MARKER);
       else expect(read(join(b.home, '.codex', 'config.toml'))).toContain('skill-resolver');
       const launcherDir = join(gb(b), 'hook-launcher');
@@ -150,7 +150,7 @@ for (const harness of ['claude-code', 'codex'] as H[]) {
       expect(existsSync(join(gb(b), 'skill-index', 'sessions'))).toBe(false);
 
       expect((await setup(b, harness, ['--skill-loading', 'resolve'])).exitCode).toBe(0);
-      const removed = await runCli(['setup', harness, '--remove', '--gbrain-bin', b.bin], { env: b.env, cwd: b.project });
+      const removed = await runCli(['setup', harness, '--remove', '--tenxbrain-bin', b.bin], { env: b.env, cwd: b.project });
       expect(removed.exitCode, removed.stderr).toBe(0);
       expect(read(configPath(b))).toBeNull();
       expect(catalogs(b)).toEqual([]);
@@ -224,15 +224,15 @@ describe('setup --skill-loading resolve: refusals and other keys', () => {
 
 describe('the engine boundary with resolver-only settings', () => {
   test('resolver keys alone configure no brain; an engine, a database or a remote endpoint does', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-resolver-boundary-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-resolver-boundary-'));
     roots.push(dir);
-    const write = (doc: unknown) => { mkdirSync(join(dir, '.gbrain'), { recursive: true }); writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(doc)); };
-    const load = () => withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => loadConfig());
+    const write = (doc: unknown) => { mkdirSync(join(dir, '.tenxbrain'), { recursive: true }); writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(doc)); };
+    const load = () => withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => loadConfig());
     write({ skills: { resolver: { enabled: true, harnesses: ['claude-code'] } } });
     expect(await load()).toBeNull();
     write({ autopilot: { incremental_extract_include_frontmatter: true }, skills: { resolver: { enabled: true } } });
     expect((await load())?.autopilot?.incremental_extract_include_frontmatter).toBe(true);
-    write({ engine: 'pglite', database_path: join(dir, '.gbrain', 'brain.pglite'), skills: { resolver: { enabled: true, harnesses: ['claude-code'] } } });
+    write({ engine: 'pglite', database_path: join(dir, '.tenxbrain', 'brain.pglite'), skills: { resolver: { enabled: true, harnesses: ['claude-code'] } } });
     expect((await load())?.engine).toBe('pglite');
     write({ remote_mcp: { issuer_url: 'https://brain.example.invalid', mcp_url: 'https://brain.example.invalid/mcp', oauth_client_id: 'client-a' }, skills: { resolver: { enabled: true } } });
     expect((await load())?.remote_mcp).toBeTruthy();
@@ -276,7 +276,7 @@ describe('doctor', () => {
     writeFileSync(HARNESS['claude-code'].hookFile(b), JSON.stringify(settings));
     const broken = (await doctor()).checks.find((c: any) => c.name === 'skill_resolver');
     expect(broken.status).toBe('warn');
-    expect(broken.fix.argv).toEqual(['gbrain', 'setup', 'claude-code', '--skill-loading', 'resolve']);
+    expect(broken.fix.argv).toEqual(['tenxbrain', 'setup', 'claude-code', '--skill-loading', 'resolve']);
     writeFileSync(configPath(b), '{ broken');
     const unreadable = (await doctor()).checks.find((c: any) => c.name === 'skill_resolver');
     expect(unreadable).toMatchObject({ status: 'warn', details: { code: 'skill_resolver_config_unreadable' } });
@@ -300,8 +300,8 @@ describe('doctor: an install from before the SessionStart entry', () => {
       expect(outdated.status).toBe('warn');
       expect(outdated.details.harnesses[0]).toMatchObject({ harness, hook: 'outdated' });
       expect(outdated.message).toContain('SessionStart');
-      expect(outdated.message).toContain(`gbrain setup ${harness} --skill-loading resolve`);
-      expect(outdated.fix.argv).toEqual(['gbrain', 'setup', harness, '--skill-loading', 'resolve']);
+      expect(outdated.message).toContain(`tenxbrain setup ${harness} --skill-loading resolve`);
+      expect(outdated.fix.argv).toEqual(['tenxbrain', 'setup', harness, '--skill-loading', 'resolve']);
       const repair = await setup(b, harness, ['--skill-loading', 'resolve', '--json']);
       expect(repair.exitCode, repair.stderr).toBe(0);
       expect(repair.doc.skill_resolver.steps.find((s: any) => s.step === 'hook').action).toBe('write');

@@ -16,7 +16,7 @@
  *   search reads them).
  * - `pending`: a chunk the embed job selects (`staleChunkWhere`: active vector
  *   NULL, page live, no `embed_skip`) on an unquarantined page.
- *   `gbrain embed --stale` drains it. On a brain keyless by choice keyword
+ *   `tenxbrain embed --stale` drains it. On a brain keyless by choice keyword
  *   search is the configured retrieval and reads these chunks, so they are
  *   not counted as unsearchable there.
  * - `keyword_only`: a chunk with no vector on a live `embed_skip` page. By design (#4306: never purged; its
@@ -32,11 +32,11 @@
  *   whose sealed text projection has no chunks (#8473: a body holding only
  *   a protected takes fence).
  * - `deleted_page_chunks`: chunks on a soft-deleted page. The purge lifecycle
- *   (`gbrain pages purge-deleted`, the autopilot purge phase, 72 h) removes
+ *   (`tenxbrain pages purge-deleted`, the autopilot purge phase, 72 h) removes
  *   them; past that window they are overdue.
  * - `chunkless_healable`: a live, unquarantined page with body text, no
  *   chunk rows and no sealed projection of its current revision
- *   (`listChunklessPagesWithContent`'s predicate): `gbrain embed
+ *   (`listChunklessPagesWithContent`'s predicate): `tenxbrain embed
  *   --stale` chunks it before embedding. An `embed_skip` page is included
  *   (#7174): writes keep its chunks (#6722), so none means keyword search
  *   cannot find it; it is chunked and still gets no vectors.
@@ -161,7 +161,7 @@ function ratio(embedded: number | undefined, pending: number): number | null {
   return total === 0 ? null : Math.round(((embedded ?? 0) / total) * 10_000) / 10_000;
 }
 
-/** #7825: chunks past the window that `gbrain pages purge-deleted` would remove, under the purge's own holds (`purgeHoldsSql`); counted as the classifier counts them. */
+/** #7825: chunks past the window that `tenxbrain pages purge-deleted` would remove, under the purge's own holds (`purgeHoldsSql`); counted as the classifier counts them. */
 async function purgeableDeletedChunks(engine: BrainEngine, opts: { mode: 'ops' | 'full'; sourceIds?: string[] }): Promise<number> {
   const { purgeHoldsSql } = await import('./persistence/purge-deleted.ts');
   const [row] = await engine.executeRaw<{ n: string | number }>(`SELECT count(*)::bigint AS n
@@ -181,9 +181,9 @@ async function effectiveBlockThreshold(engine: BrainEngine): Promise<number> {
   }
 }
 
-/** `gbrain pages unsearchable` for one state: the read-only check every fix verifies with. */
+/** `tenxbrain pages unsearchable` for one state: the read-only check every fix verifies with. */
 export function embeddingStateVerify(sourceId: string, state: EmbeddingState): { argv: string[] } {
-  return { argv: ['gbrain', 'pages', 'unsearchable', '--source', sourceId, '--state', state, '--json'] };
+  return { argv: ['tenxbrain', 'pages', 'unsearchable', '--source', sourceId, '--state', state, '--json'] };
 }
 
 /**
@@ -202,7 +202,7 @@ export function embeddingStateFix(state: EmbeddingState, ctx: { sourceId?: strin
     case 'pending':
     case 'chunkless_healable': {
       if (!ctx.embeddingsEnabled) return keylessFix(verify);
-      const run = ['gbrain', 'embed', '--stale', '--catch-up', ...source];
+      const run = ['tenxbrain', 'embed', '--stale', '--catch-up', ...source];
       return { ...base, argv: [...run, '--yes'], preview_argv: [...run, '--dry-run'], consent: ['paid'], actor: 'agent',
         why: state === 'pending'
           ? 'These chunks have no vector in the active embedding column, so vector search cannot see them. The catch-up drain embeds them; it sends their text to the embedding provider and costs money.'
@@ -212,32 +212,32 @@ export function embeddingStateFix(state: EmbeddingState, ctx: { sourceId?: strin
     case 'keyword_only': {
       // A marker written under an older, lower limit: the free backfill clears it; raising the limit to the marker would lower it.
       if (ctx.markerBytes && ctx.blockBytes && ctx.markerBytes <= ctx.blockBytes) {
-        const reindex = ['gbrain', 'reindex', '--oversized', ...source];
+        const reindex = ['tenxbrain', 'reindex', '--oversized', ...source];
         return { ...base, argv: reindex, preview_argv: [...reindex, '--dry-run'], consent: [], actor: 'agent',
           why: `This page was marked embed_skip under an older, lower size limit; at ${ctx.markerBytes} bytes it is under the current content_sanity.bytes_block (${ctx.blockBytes}). The backfill removes the stale marker and re-chunks it on the CPU at no cost; a page over 1 MiB then waits for the user's approval before paid embedding.` };
       }
       const threshold = ctx.markerBytes && ctx.markerBytes > 0 ? String(ctx.markerBytes + 1) : null;
       const why = 'The import gate marked this page embed_skip because its body exceeds content_sanity.bytes_block; keyword search still reads its chunks. Removing the marker alone is undone on the next import. Two exits: split the page into smaller pages, or raise the threshold (a brain-wide setting the operator approves) and re-import, which embeds it.';
-      const reimport: Action = { ...base, argv: ['gbrain', 'sync', ...source, '--full'], consent: ['paid'], actor: 'agent',
+      const reimport: Action = { ...base, argv: ['tenxbrain', 'sync', ...source, '--full'], consent: ['paid'], actor: 'agent',
         why: 'Re-imports the source so the gate re-assesses the page under the new threshold, drops the marker and embeds the page.' };
-      if (!threshold) return { ...base, ask_user: true, argv: ['gbrain', 'config', 'get', 'content_sanity.bytes_block'], consent: [], actor: 'user', why,
+      if (!threshold) return { ...base, ask_user: true, argv: ['tenxbrain', 'config', 'get', 'content_sanity.bytes_block'], consent: [], actor: 'user', why,
         user_message: 'An oversized page is searchable by keyword only. Split it into smaller pages, or raise the size limit for embedding and re-import it?' };
-      return { ...base, ask_user: true, argv: ['gbrain', 'config', 'set', 'content_sanity.bytes_block', threshold], consent: [], actor: 'user', why,
+      return { ...base, ask_user: true, argv: ['tenxbrain', 'config', 'set', 'content_sanity.bytes_block', threshold], consent: [], actor: 'user', why,
         user_message: `A page of ${ctx.markerBytes} bytes is searchable by keyword only. Split it into smaller pages, or raise the size limit for embedding to ${threshold} bytes and re-import it (embedding costs a little money)?`,
         then: reimport };
     }
     case 'quarantined':
-      return { ...base, ask_user: true, argv: ctx.slug ? ['gbrain', 'quarantine', 'clear', ctx.slug, ...(ctx.sourceId ? ['--source-id', ctx.sourceId] : []), '--force'] : ['gbrain', 'quarantine', 'list', '--json'],
-        preview_argv: ['gbrain', 'quarantine', 'list', '--json'], consent: ctx.slug ? ['paid'] : [], actor: 'user',
+      return { ...base, ask_user: true, argv: ctx.slug ? ['tenxbrain', 'quarantine', 'clear', ctx.slug, ...(ctx.sourceId ? ['--source-id', ctx.sourceId] : []), '--force'] : ['tenxbrain', 'quarantine', 'list', '--json'],
+        preview_argv: ['tenxbrain', 'quarantine', 'list', '--json'], consent: ctx.slug ? ['paid'] : [], actor: 'user',
         why: 'The content-quality gate hid this page as junk, so it has no searchable chunks. Clearing is the owner\'s judgement for a false positive; it re-imports and embeds the page.',
         user_message: 'A page was hidden from search as junk. Review it and clear it if it is a false positive?' };
     case 'empty':
-      return { ...base, ask_user: true, argv: ctx.slug ? ['gbrain', 'delete', ctx.slug, ...source, '--force'] : ['gbrain', 'list', '--json'],
+      return { ...base, ask_user: true, argv: ctx.slug ? ['tenxbrain', 'delete', ctx.slug, ...source, '--force'] : ['tenxbrain', 'list', '--json'],
         consent: ['destructive'], actor: 'user',
         why: 'The page has no indexable body text: its body is empty, or holds only content kept out of search (such as a takes fence). Writing content to it chunks it on the next write; delete it only if it is a stub nobody needs (soft delete, restorable).',
         user_message: 'A page is empty, so there is nothing to search. Add content to it, or delete the empty stub?' };
     case 'deleted_page_chunks':
-      return { ...base, argv: ['gbrain', 'pages', 'purge-deleted', '--yes'], preview_argv: ['gbrain', 'pages', 'purge-deleted', '--dry-run', '--json'],
+      return { ...base, argv: ['tenxbrain', 'pages', 'purge-deleted', '--yes'], preview_argv: ['tenxbrain', 'pages', 'purge-deleted', '--dry-run', '--json'],
         consent: ['destructive'], actor: 'agent',
         why: `These chunks belong to soft-deleted pages; search never reads them. The purge lifecycle hard-deletes pages soft-deleted more than ${DELETED_PAGE_PURGE_WINDOW_HOURS}h ago (brain-wide, irreversible), taking their chunks with them.` };
   }
@@ -250,6 +250,6 @@ function keylessFix(verify: { argv: string[] }): Action {
       return { ...embeddingEnablement(cfg), verify, docs: EMBEDDING_STATE_DOCS };
     }
   } catch { /* unreadable config: the read-only fallback below */ }
-  return { argv: ['gbrain', 'doctor', '--only', 'embeddings', '--json'], consent: [], actor: 'agent', verify, docs: EMBEDDING_STATE_DOCS, requires_exclusive: false,
+  return { argv: ['tenxbrain', 'doctor', '--only', 'embeddings', '--json'], consent: [], actor: 'agent', verify, docs: EMBEDDING_STATE_DOCS, requires_exclusive: false,
     why: 'Embeddings are disabled on this brain by choice; keyword search reads these chunks. The embeddings check names the command that turns embeddings on, if the user wants them.' };
 }

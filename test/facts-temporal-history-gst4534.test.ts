@@ -340,7 +340,7 @@ for (const backend of testBackends()) {
       await engine.executeRaw('UPDATE facts SET expired_at = now(), superseded_by = $2, valid_until = $3::timestamptz WHERE id = $1',
         [ids.dana_withdrawn, ids.dana_new, '2024-02-01T00:00:00Z']);
       await engine.executeRaw(
-        "INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', $2, gbrain_fact_fingerprint('Dana Example led the Hardware division.'))",
+        "INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', $2, tenxbrain_fact_fingerprint('Dana Example led the Hardware division.'))",
         [sourceId, 'people/dana-example'],
       );
 

@@ -5,7 +5,7 @@
  * - Rollback keys: a published notice or migration names them as the way back from a default
  *   (`CONFIG_ROLLBACK_WINDOWS` in `src/core/wire-skew.ts` holds each one's window). They stay readable and honored,
  *   but they are not tunables: `config set` says so, and help text and printed fixes never recommend them.
- * - Retired keys: no longer read. Each names its replacement (a `GBRAIN_SYNC_*` environment variable read by the
+ * - Retired keys: no longer read. Each names its replacement (a `TENX_SYNC_*` environment variable read by the
  *   process that syncs, or nothing when the behavior itself was removed). `config set` warns and writes nothing,
  *   `config get` prints the value in effect and where it comes from, and doctor (`sync_config_keys`) reports a value
  *   stored before the upgrade as unapplied.
@@ -37,15 +37,15 @@ export interface RetiredSyncKey {
 
 export const RETIRED_SYNC_KEYS = {
   'sync.bulk_max_txn_ms': { key: 'sync.bulk_max_txn_ms', retired_in: '0.60.266.0', tuned: 'the target time of one bulk group without lanes, in ms',
-    replacement: { env: 'GBRAIN_SYNC_BULK_MAX_TXN_MS', default: '15000' } },
+    replacement: { env: 'TENX_SYNC_BULK_MAX_TXN_MS', default: '15000' } },
   'sync.hold_cap': { key: 'sync.hold_cap', retired_in: '0.60.266.0', tuned: 'how many held files a sync result lists in detail',
-    replacement: { env: 'GBRAIN_SYNC_HOLD_CAP', default: '500' } },
+    replacement: { env: 'TENX_SYNC_HOLD_CAP', default: '500' } },
   'sync.hold_escalate_count': { key: 'sync.hold_escalate_count', retired_in: '0.60.266.0', tuned: 'the held-file count above which a source escalates',
-    replacement: { env: 'GBRAIN_SYNC_HOLD_ESCALATE_COUNT', default: '50' } },
+    replacement: { env: 'TENX_SYNC_HOLD_ESCALATE_COUNT', default: '50' } },
   'sync.hold_escalate_pct': { key: 'sync.hold_escalate_pct', retired_in: '0.60.266.0', tuned: 'the share of a run\'s screened imports above which it escalates, in percent',
-    replacement: { env: 'GBRAIN_SYNC_HOLD_ESCALATE_PCT', default: '5' } },
+    replacement: { env: 'TENX_SYNC_HOLD_ESCALATE_PCT', default: '5' } },
   'sync.parser_regression': { key: 'sync.parser_regression', retired_in: '0.60.266.0', tuned: 'whether sync holds the file (hold) or stops (stop) when bytes that imported before are refused',
-    replacement: { env: 'GBRAIN_SYNC_PARSER_REGRESSION', default: 'hold' } },
+    replacement: { env: 'TENX_SYNC_PARSER_REGRESSION', default: 'hold' } },
   'sync.knock_on_refreeze_limit': { key: 'sync.knock_on_refreeze_limit', retired_in: '0.60.255.0', tuned: 'the knock-on re-freeze budget', replacement: null },
   'sync.knock_on_run_limit': { key: 'sync.knock_on_run_limit', retired_in: '0.60.255.0', tuned: 'the knock-on re-freeze budget per run', replacement: null },
 } as const satisfies Record<string, RetiredSyncKey>;
@@ -74,11 +74,11 @@ const exactOff = (value: string) => value === '0' || value === 'false';
 /** How each rollback key resolves at runtime (the readers' own rules), so `config get` reports what a sync does. */
 const ROLLBACK_RESOLVERS: Record<keyof typeof CONFIG_ROLLBACK_WINDOWS, { env?: string; resolve: (stored: string | null, envValue: string | undefined) => { on: boolean; from: 'env' | 'config' | 'default' } }> = {
   // sync-group.ts resolveGrouping: a non-empty env wins; `0`/`false` exactly turn it off.
-  'sync.bulk': { env: 'GBRAIN_SYNC_BULK', resolve: (stored, envValue) => envValue ? { on: !exactOff(envValue), from: 'env' } : stored !== null ? { on: !exactOff(stored), from: 'config' } : { on: true, from: 'default' } },
+  'sync.bulk': { env: 'TENX_SYNC_BULK', resolve: (stored, envValue) => envValue ? { on: !exactOff(envValue), from: 'env' } : stored !== null ? { on: !exactOff(stored), from: 'config' } : { on: true, from: 'default' } },
   // sync-waivers.ts waiverBatchEnabled: env ?? config; `0`/`false` exactly turn it off.
-  'sync.waive_batch': { env: 'GBRAIN_SYNC_WAIVE_BATCH', resolve: (stored, envValue) => envValue !== undefined ? { on: !exactOff(envValue), from: 'env' } : stored !== null ? { on: !exactOff(stored), from: 'config' } : { on: true, from: 'default' } },
+  'sync.waive_batch': { env: 'TENX_SYNC_WAIVE_BATCH', resolve: (stored, envValue) => envValue !== undefined ? { on: !exactOff(envValue), from: 'env' } : stored !== null ? { on: !exactOff(stored), from: 'config' } : { on: true, from: 'default' } },
   // persistence/switches.ts: env `0|false|1|true` (any case) wins, else config, else on.
-  'sync.foreground_priority': { env: 'GBRAIN_SYNC_FOREGROUND_PRIORITY', resolve: (stored, envValue) => isOff(envValue) || isOn(envValue) ? { on: isOn(envValue), from: 'env' }
+  'sync.foreground_priority': { env: 'TENX_SYNC_FOREGROUND_PRIORITY', resolve: (stored, envValue) => isOff(envValue) || isOn(envValue) ? { on: isOn(envValue), from: 'env' }
     : stored !== null ? { on: !isOff(stored), from: 'config' } : { on: true, from: 'default' } },
   // feature-flags.ts and handlers/sync-job-drain.ts: exactly `false` turns it off.
   'sync.federated_v2': { resolve: stored => stored !== null ? { on: stored !== 'false', from: 'config' } : { on: true, from: 'default' } },
@@ -130,11 +130,11 @@ export function syncKeySetNotice(key: string): { writes: boolean; lines: string[
 /** #7630: the `config set sync.repo_path` refusal for a relative value, or null when it may be stored. */
 export function syncRepoPathRefusal(value: string): string | null {
   if (isHostAbsolutePath(value)) return null;
-  return `sync.repo_path must be an absolute directory (got '${value}'): a relative path names whatever directory gbrain runs from, and sync refuses it (sync_anchor_relative). Nothing was written.`;
+  return `sync.repo_path must be an absolute directory (got '${value}'): a relative path names whatever directory tenxbrain runs from, and sync refuses it (sync_anchor_relative). Nothing was written.`;
 }
 
 /**
- * `gbrain config get|set` of a retired or rollback key. `get` prints the value in effect (stdout) and its origin
+ * `tenxbrain config get|set` of a retired or rollback key. `get` prints the value in effect (stdout) and its origin
  * (stderr); `set` prints the key's notice. True when the command is done: every `get`, and the `set` of a retired key,
  * which writes nothing. A rollback key's `set` returns false so the write goes ahead; any other key returns false.
  * #6712 PR 4b: `get sync.admission` prints the value in effect (`normal` when unset) and when it was set.
@@ -146,7 +146,7 @@ export async function handleSyncKeyConfig(engine: Pick<BrainEngine, 'getConfig' 
     console.log(setting.value);
     console.error(`[config] source: ${setting.stored === null ? 'default (unset)'
       : setting.stored !== setting.value ? `brain config holds ${JSON.stringify(setting.stored.slice(0, 40))}, which is not a value; managed sync reads it as ${setting.value} (fail closed)`
-      : `brain config${setting.set_at ? `, set at ${setting.set_at}` : ' (set_at unknown)'}`}${setting.value === 'normal' ? '' : '. Restore the default with gbrain config set sync.admission normal'}.`);
+      : `brain config${setting.set_at ? `, set at ${setting.set_at}` : ' (set_at unknown)'}`}${setting.value === 'normal' ? '' : '. Restore the default with tenxbrain config set sync.admission normal'}.`);
     return true;
   }
   if (!retiredSyncKey(key) && !rollbackSyncKey(key)) return false;

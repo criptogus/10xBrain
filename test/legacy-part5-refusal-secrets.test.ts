@@ -15,7 +15,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { openRustBrain, removeBrainDir, rustArmRequested, type RustBrainDir } from './engine-parity/rust-arm.ts';
 
 const sql: BrainEngine[] = [];
-const home = mkdtempSync(join(tmpdir(), 'gbrain-part5-secret-refusal-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-part5-secret-refusal-'));
 let closePostgres: (() => Promise<void>) | undefined;
 let rust: RustBrainDir | undefined;
 const runRust = rustArmRequested();
@@ -60,7 +60,7 @@ const backupEntry = (id: string): BackupEntryRow => ({
 });
 
 describe('Part 5 secret legacy SQL refusal boundary', () => {
-  test('each direct secret-store product helper preserves SQL behavior and the actual Rust engine names its first historical boundary', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('each direct secret-store product helper preserves SQL behavior and the actual Rust engine names its first historical boundary', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of sql) {
       const suffix = engine.kind;
       const sealed = await seal(engine, { sourceId: 'default', rule: 'fixture', value: `sealed-${suffix}` });

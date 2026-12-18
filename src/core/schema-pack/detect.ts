@@ -1,11 +1,11 @@
-// v0.39 T2 — gbrain schema detect: SQL-driven heuristic clustering.
+// v0.39 T2 — tenxbrain schema detect: SQL-driven heuristic clustering.
 //
 // Walks pages.source_path prefixes + frontmatter `type:` distribution to
 // propose a candidate schema-pack manifest matching the brain's actual
 // shape. Pure data layer (no LLM); T3's runSuggest layers refinement on top.
 //
 // Output shape mirrors SchemaPackManifest v1 so a candidate can be
-// validated + applied via `gbrain schema use <candidate-name>` after
+// validated + applied via `tenxbrain schema use <candidate-name>` after
 // review-candidates promotes it.
 //
 // Privacy: type names + slug prefixes come from the user's own brain. No
@@ -28,7 +28,7 @@ export interface DetectOpts {
 export interface DetectResult {
   /** Total page count scanned. */
   total_pages: number;
-  /** Page count that already has a frontmatter type matching gbrain-base. */
+  /** Page count that already has a frontmatter type matching tenxbrain-base. */
   typed_pages: number;
   /** Page count with type=null (the "missing schema" signal). */
   untyped_pages: number;
@@ -84,10 +84,10 @@ export function buildCandidate(opts: {
   });
 
   return {
-    api_version: 'gbrain-schema-pack-v1' as const,
+    api_version: 'tenxbrain-schema-pack-v1' as const,
     name: 'detected-candidate',
     version: '0.0.1',
-    description: 'Auto-detected from brain shape via `gbrain schema detect`. Review with `gbrain schema review-candidates` before activating.',
+    description: 'Auto-detected from brain shape via `tenxbrain schema detect`. Review with `tenxbrain schema review-candidates` before activating.',
     page_types,
     takes_kinds: ['fact', 'take', 'bet', 'hunch'],
   };

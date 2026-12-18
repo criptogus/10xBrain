@@ -16,7 +16,7 @@
  *    stdio server bound to a disabled member keeps reading.
  * 3. Existing coverage: test/member-read-access.test.ts checks reads with the
  *    principal lookup only.
- * 4. Real seams: GBrainOAuthProvider.verifyAccessToken, startHttpTransport's
+ * 4. Real seams: TenxBrainOAuthProvider.verifyAccessToken, startHttpTransport's
  *    bearer verifier over a real socket, dispatchToolCall with transport stdio.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -24,7 +24,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -50,7 +50,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, { id: string; token: string }> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const verify = async (token: string) => await provider().verifyAccessToken(token) as unknown as AuthInfo;
     const verifyError = async (token: string) => { try { await verify(token); return 'verified'; } catch (e) { return (e as Error).message; } };
 

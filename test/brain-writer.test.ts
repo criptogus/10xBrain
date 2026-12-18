@@ -208,7 +208,7 @@ describe('writeBrainPage', () => {
   });
 
   test('writes a centralized .bak before mutating an existing file', () => {
-    // v0.36.x #902: backups land under ~/.gbrain/backups/frontmatter/... not
+    // v0.36.x #902: backups land under ~/.tenxbrain/backups/frontmatter/... not
     // next to the source file (pre-fix littered the brain tree with .bak
     // files that broke gitignore expectations). The returned backupPath is
     // the contract — the test asserts both the path shape and that the
@@ -217,7 +217,7 @@ describe('writeBrainPage', () => {
     mkdirSync(join(tmp, 'people'), { recursive: true });
     const original = `${fence}\ntype: person\ntitle: Old\n${fence}\n\nold`;
     writeFileSync(file, original);
-    const backupRoot = mkdtempSync(join(tmpdir(), 'gbrain-test-backups-'));
+    const backupRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-test-backups-'));
     try {
       const { backupPath } = writeBrainPage(
         file,
@@ -366,7 +366,7 @@ describe('scanBrainSources (PGLite)', () => {
     writeFileSync(join(tmp, 'photo.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0x00, 0x01, 0xd9]));
     await registerSource('multimodal', tmp);
 
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, async () => {
       const report = await scanBrainSources(engine);
       const source = report.per_source.find(s => s.source_id === 'multimodal')!;
       expect(source.total).toBe(0);

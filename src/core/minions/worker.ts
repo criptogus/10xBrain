@@ -353,7 +353,7 @@ export class MinionWorker extends EventEmitter {
   }
 
   /**
-   * Read-only handler lookup. `gbrain jobs run-child` registers the builtin
+   * Read-only handler lookup. `tenxbrain jobs run-child` registers the builtin
    * handlers against a throwaway worker (registerBuiltinHandlers's existing
    * contract) and resolves the one it needs through this accessor.
    */
@@ -617,13 +617,13 @@ export class MinionWorker extends EventEmitter {
           console.log(
             `⚠ Waiting-TTL is now active: ${tick.affected ?? 0} queued job(s) currently exceed their TTL and ` +
             `will be cancelled after a ${Math.round(ttlNoticeGraceMs() / 60_000)}min grace window. ` +
-            `Tune: gbrain config set minions.ttl_waiting_hours.<name> <hours|0>.`,
+            `Tune: tenxbrain config set minions.ttl_waiting_hours.<name> <hours|0>.`,
           );
         } else if (tick.phase === 'swept' && tick.cancelled > 0) {
           const breakdown = Object.entries(tick.by_name).map(([n, c]) => `${n}: ${c}`).join(', ');
           console.log(
             `Waiting-TTL: cancelled ${tick.cancelled} job(s) that waited past their TTL (${breakdown}). ` +
-            `Tune: gbrain config set minions.ttl_waiting_hours.<name> <hours|0>. See 'gbrain jobs stats'.`,
+            `Tune: tenxbrain config set minions.ttl_waiting_hours.<name> <hours|0>. See 'tenxbrain jobs stats'.`,
           );
         }
       } catch (e) {
@@ -635,7 +635,7 @@ export class MinionWorker extends EventEmitter {
     // Periodic RSS watchdog — closes the production-freeze regression where
     // all concurrency slots are wedged with zero job completions, so the
     // per-job check in executeJob().finally() never fires. Disabled when
-    // maxRssMb is 0 (default for bare `gbrain jobs work`; supervisor sets 2048).
+    // maxRssMb is 0 (default for bare `tenxbrain jobs work`; supervisor sets 2048).
     let rssTimer: ReturnType<typeof setInterval> | null = null;
     if (this.opts.maxRssMb > 0) {
       rssTimer = setInterval(() => {
@@ -650,7 +650,7 @@ export class MinionWorker extends EventEmitter {
     //      "MY pool is dead" and the supervisor watches a different connection
     //      (issue #1801, fix #2). Disabled only when healthCheckInterval is 0.
     //   2. Worker stall (event loop alive but not claiming/completing jobs) —
-    //      runs only when NOT supervised (GBRAIN_SUPERVISED=1); under a
+    //      runs only when NOT supervised (TENX_SUPERVISED=1); under a
     //      supervisor the progress watchdog owns forward-progress detection.
     //
     // On failure, emits an `'unhealthy'` event with a structured reason. The
@@ -662,7 +662,7 @@ export class MinionWorker extends EventEmitter {
     // setInterval queues callbacks even when the prior is still awaiting; on a
     // hung DB probe that piles up overlapping async checks racing on
     // `consecutiveDbFailures`. The recursive pattern guarantees one tick at a time.
-    const isSupervisedChild = process.env.GBRAIN_SUPERVISED === '1';
+    const isSupervisedChild = process.env.TENX_SUPERVISED === '1';
     let healthTimer: ReturnType<typeof setTimeout> | null = null;
     // issue #1801 (fix #2): the DB-liveness probe (part 1) runs EVEN under a
     // supervisor — it's the worker's own "is MY pool dead" signal, and the
@@ -727,7 +727,7 @@ export class MinionWorker extends EventEmitter {
           // Under a supervisor, the supervisor's progress watchdog (issue #1801)
           // owns forward-progress detection; running the worker's own stall
           // detector too would double-act (and both emitting 'unhealthy' +
-          // supervisor SIGTERM race). Bare `gbrain jobs work` keeps it.
+          // supervisor SIGTERM race). Bare `tenxbrain jobs work` keeps it.
           if (!isSupervisedChild) {
           if (this.jobsCompleted > lastKnownCompleted || autopilotPaused()) { // #7966: a pause holds claims, so its ticks restart the clock
             lastKnownCompleted = this.jobsCompleted;
@@ -830,7 +830,7 @@ export class MinionWorker extends EventEmitter {
         if (!this.running) break;
 
         // Claim jobs up to concurrency limit — unless the system-wide pause
-        // marker is parked. `gbrain migrate` quiesces writers for the copy
+        // marker is parked. `tenxbrain migrate` quiesces writers for the copy
         // window; the marker stops the autopilot dispatch loop, and gating
         // the CLAIM here extends that fence to queued jobs (an already
         // in-flight job finishes and is waited on by the migrate drain).
@@ -1514,7 +1514,7 @@ export class MinionWorker extends EventEmitter {
     // `shutdownSignal` is separate: fires only on worker process SIGTERM/SIGINT.
     // Handlers that need to run cleanup before worker exit (shell handler's
     // SIGTERM→5s→SIGKILL on its child) subscribe to shutdownSignal too.
-    // Builder shared with `gbrain jobs run-child` (job-context.ts) so the
+    // Builder shared with `tenxbrain jobs run-child` (job-context.ts) so the
     // process-isolation child wires the exact same DB-backed callbacks.
     const context: MinionJobContext | null = isolated
       ? null
@@ -1681,7 +1681,7 @@ export class MinionWorker extends EventEmitter {
       // gate and route through `queue.releaseLeaseFullJob` which mirrors
       // `failJob` minus the `attempts_made` increment. Audit row to
       // `minion_lease_pressure_log` so operators see pressure live in
-      // `gbrain doctor` + `gbrain jobs stats lease_pressure`.
+      // `tenxbrain doctor` + `tenxbrain jobs stats lease_pressure`.
       if (err instanceof JobDeferredError) return this.deferJob(job, lockToken, err);
       const isLeaseFull = err instanceof RateLeaseUnavailableError;
       if (isLeaseFull) {
@@ -1700,7 +1700,7 @@ export class MinionWorker extends EventEmitter {
           return;
         }
         // Audit row write is best-effort — never blocks the bypass path.
-        // Denormalized columns persist past `gbrain jobs prune` so post-NULL
+        // Denormalized columns persist past `tenxbrain jobs prune` so post-NULL
         // forensic queries still see context (Eng D8 / codex pass-3 #7).
         await logLeasePressure(this.engine, {
           job_id: job.id,

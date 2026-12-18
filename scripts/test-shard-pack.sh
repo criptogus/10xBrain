@@ -7,9 +7,9 @@
 # UNIT_SHARDS shards on one 4-vCPU runner: a shard is one bun process that
 # keeps 1.1-1.5 cores busy, so a lone shard leaves most of the runner idle.
 # The partition, the coverage lanes and the artifacts stay per shard. Shard s
-# writes everything under $GBRAIN_SHARD_PACK_DIR/<s>/:
+# writes everything under $TENX_SHARD_PACK_DIR/<s>/:
 #   coverage/    its COVERAGE_DIR (lcov and lane-manifest.json, lane shard-<s>)
-#   receipts/    its GBRAIN_TEST_RECEIPT_DIR
+#   receipts/    its TENX_TEST_RECEIPT_DIR
 #   unit.log     its timing capture as job "test (<s>)" (scripts/capture-test-log.ts)
 #   console.txt  its console output, printed as soon as the shard ends so two
 #                shards never interleave their lines or Bun's annotations
@@ -25,7 +25,7 @@ if [ "$#" -lt 2 ]; then
   echo "usage: scripts/test-shard-pack.sh <total-shards> <shard-index>..." >&2
   exit 2
 fi
-: "${GBRAIN_SHARD_PACK_DIR:?set GBRAIN_SHARD_PACK_DIR to the directory for the per-shard outputs}"
+: "${TENX_SHARD_PACK_DIR:?set TENX_SHARD_PACK_DIR to the directory for the per-shard outputs}"
 
 cd "$(dirname "$0")/.."
 
@@ -38,18 +38,18 @@ for s in "$@"; do
   fi
 done
 
-WEIGHTS_DIR="${GBRAIN_SHARD_WEIGHTS_DIR:-}"
-if [ -z "$WEIGHTS_DIR" ] && [ -d "$GBRAIN_SHARD_PACK_DIR/weights" ]; then
-  WEIGHTS_DIR="$GBRAIN_SHARD_PACK_DIR/weights"
+WEIGHTS_DIR="${TENX_SHARD_WEIGHTS_DIR:-}"
+if [ -z "$WEIGHTS_DIR" ] && [ -d "$TENX_SHARD_PACK_DIR/weights" ]; then
+  WEIGHTS_DIR="$TENX_SHARD_PACK_DIR/weights"
 fi
 
 for s in "$@"; do
-  dir="$GBRAIN_SHARD_PACK_DIR/$s"
+  dir="$TENX_SHARD_PACK_DIR/$s"
   mkdir -p "$dir"
   rm -f "$dir/exit"
   (
     rc=0
-    COVERAGE_DIR="$dir/coverage" GBRAIN_TEST_RECEIPT_DIR="$dir/receipts" GBRAIN_SHARD_WEIGHTS_DIR="$WEIGHTS_DIR" \
+    COVERAGE_DIR="$dir/coverage" TENX_TEST_RECEIPT_DIR="$dir/receipts" TENX_SHARD_WEIGHTS_DIR="$WEIGHTS_DIR" \
       bun scripts/capture-test-log.ts --job "test ($s)" --out "$dir/unit.log" -- \
       bash scripts/test-shard.sh "$s" "$total" > "$dir/console.txt" 2>&1 || rc=$?
     echo "$rc" > "$dir/exit"
@@ -61,7 +61,7 @@ pending=("$@")
 while [ "${#pending[@]}" -gt 0 ]; do
   running=()
   for s in "${pending[@]}"; do
-    dir="$GBRAIN_SHARD_PACK_DIR/$s"
+    dir="$TENX_SHARD_PACK_DIR/$s"
     if [ ! -f "$dir/exit" ]; then
       running+=("$s")
       continue

@@ -32,7 +32,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-w3-writers-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-w3-writers-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -59,11 +59,11 @@ function ctxFor(engine: BrainEngine, sourceId: string): OperationContext {
 async function managedFixture(seed: (engine: BrainEngine, sourceId: string, root: string) => Promise<void>,
   run: (engine: BrainEngine, sourceId: string, root: string) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-w3-writers-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-w3-writers-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `w3b-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
@@ -234,7 +234,7 @@ test('#5405: the purge job fails when a coordinated purge fails, after reporting
     const handlers = new Map<string, (job: unknown) => Promise<unknown>>();
     await registerBuiltinHandlers({ register(name: string, fn: (job: unknown) => Promise<unknown>) { handlers.set(name, fn); } } as never, engine);
     // Another host owns the canonical worktree now: the purge cannot publish here.
-    await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-w3-otherhost-')) }, async () => {
+    await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-w3-otherhost-')) }, async () => {
       await expect(handlers.get('purge')!({ id: 1, data: { scope: 'pages' } })).rejects.toThrow(/could not be purged through the coordinator/);
     });
     expect((await engine.readPageSnapshot('notes/stuck', { sourceId, includeDeleted: true }))?.page.deleted_at).toBeTruthy();
@@ -262,11 +262,11 @@ test('#5280: enrich publishes the enriched page through the coordinator', async 
 });
 
 test('enrich carries the page facts and takes fences over the model output (Codex review)', async () => {
-  const facts = ['<!--- gbrain:facts:begin -->', '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
+  const facts = ['<!--- tenxbrain:facts:begin -->', '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
-    '| 1 | Founded WidgetCo | fact | 1.0 | world | high | 2017-01-01 |  | linkedin |  |', '<!--- gbrain:facts:end -->'].join('\n');
-  const takes = ['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
-    '|---|-------|------|-----|--------|-------|--------|', '| 1 | Will ship widgets | take | brain | 0.5 | 2026-07 | notes |', '<!--- gbrain:takes:end -->'].join('\n');
+    '| 1 | Founded WidgetCo | fact | 1.0 | world | high | 2017-01-01 |  | linkedin |  |', '<!--- tenxbrain:facts:end -->'].join('\n');
+  const takes = ['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
+    '|---|-------|------|-----|--------|-------|--------|', '| 1 | Will ship widgets | take | brain | 0.5 | 2026-07 | notes |', '<!--- tenxbrain:takes:end -->'].join('\n');
   await managedFixture(async (engine, sourceId) => {
     await putPage(engine, sourceId, 'people/alice-example', `---\ntitle: Alice Example\ntype: person\n---\nStub.\n\n## Facts\n\n${facts}\n\n## Takes\n\n${takes}\n`);
     await putPage(engine, sourceId, 'meetings/m1', '---\ntitle: M1\ntype: note\n---\nNotes about [[people/alice-example]] and her widget design system work.');
@@ -288,8 +288,8 @@ test('enrich carries the page facts and takes fences over the model output (Code
 
 test('#5280: grade_takes resolves the judged take by page identity when its page is renamed during judging (Codex review)', async () => {
   const { runPhaseGradeTakes } = await import('../src/core/cycle/grade-takes.ts');
-  const takes = (claim: string) => ['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
-    '|---|-------|------|-----|--------|-------|--------|', `| 1 | ${claim} | take | brain | 0.6 | 2025-01 | notes |`, '<!--- gbrain:takes:end -->'].join('\n');
+  const takes = (claim: string) => ['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
+    '|---|-------|------|-----|--------|-------|--------|', `| 1 | ${claim} | take | brain | 0.6 | 2025-01 | notes |`, '<!--- tenxbrain:takes:end -->'].join('\n');
   await managedFixture(async (engine, sourceId) => {
     await putPage(engine, sourceId, 'notes/graded', `---\ntitle: Graded\ntype: note\n---\nDraft.\n\n${takes('Acme will ship widgets')}\n`);
   }, async (engine, sourceId, root) => {
@@ -317,8 +317,8 @@ test('#5280: grade_takes resolves the judged take by page identity when its page
 
 test('#5280: grade_takes never applies a verdict to a fence row replaced before publication, and grades it again next run (Codex review)', async () => {
   const { runPhaseGradeTakes } = await import('../src/core/cycle/grade-takes.ts');
-  const takes = (claim: string) => ['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
-    '|---|-------|------|-----|--------|-------|--------|', `| 1 | ${claim} | take | brain | 0.6 | 2025-01 | notes |`, '<!--- gbrain:takes:end -->'].join('\n');
+  const takes = (claim: string) => ['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
+    '|---|-------|------|-----|--------|-------|--------|', `| 1 | ${claim} | take | brain | 0.6 | 2025-01 | notes |`, '<!--- tenxbrain:takes:end -->'].join('\n');
   await managedFixture(async (engine, sourceId) => {
     await putPage(engine, sourceId, 'notes/regraded', `---\ntitle: Regraded\ntype: note\n---\nDraft.\n\n${takes('Widgets ship in Q3')}\n`);
   }, async (engine, sourceId) => {

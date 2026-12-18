@@ -23,7 +23,7 @@ describe('remediation plan steps carry an Action with their effects', () => {
   test('a paid embed step asks first and runs verbatim once approved', async () => {
     const fix = await jobStepFix({ job: 'embed', params: { stale: true }, est_usd_cost: 0.00005 });
     expect(fix.consent).toEqual(['paid']);
-    expect(fix.argv).toEqual(['gbrain', 'jobs', 'submit', 'embed', '--params', '{"stale":true}', '--follow', '--yes']);
+    expect(fix.argv).toEqual(['tenxbrain', 'jobs', 'submit', 'embed', '--params', '{"stale":true}', '--follow', '--yes']);
     expect(fix.user_message).toBeTruthy();
     expect(renderAction(fix, cliRenderContext()).next).toBe('ask_user');
   });
@@ -40,11 +40,11 @@ describe('remediation plan steps carry an Action with their effects', () => {
   });
 
   test('a repair step is destructive (and paid when it embeds) with a read-only preview', () => {
-    const fix = repairStepFix({ kind: 'timeline', command: 'gbrain repair timeline --apply', paid: true, est_usd_cost: 0.01, affected: 3, checks: ['timeline_history'] });
-    expect(fix.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'timeline_history', '--json']);
+    const fix = repairStepFix({ kind: 'timeline', command: 'tenxbrain repair timeline --apply', paid: true, est_usd_cost: 0.01, affected: 3, checks: ['timeline_history'] });
+    expect(fix.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'timeline_history', '--json']);
     expect(fix.consent).toEqual(['destructive', 'paid']);
-    expect(fix.argv).toEqual(['gbrain', 'repair', 'timeline', '--apply']);
-    expect(fix.preview_argv).toEqual(['gbrain', 'repair', 'timeline']);
+    expect(fix.argv).toEqual(['tenxbrain', 'repair', 'timeline', '--apply']);
+    expect(fix.preview_argv).toEqual(['tenxbrain', 'repair', 'timeline']);
     expect(renderAction(fix, cliRenderContext()).next).toBe('ask_user');
   });
 });
@@ -59,8 +59,8 @@ describe('doctor and embed fixes', () => {
   test('the embedding backlog fix asks first and previews with --dry-run', () => {
     const fix = embedBackfillFix({ backlog: 6, verifyCheck: 'embeddings' });
     expect(fix.consent).toEqual(['paid']);
-    expect(fix.argv).toEqual(['gbrain', 'embed', '--stale', '--catch-up', '--yes']);
-    expect(fix.preview_argv).toEqual(['gbrain', 'embed', '--stale', '--catch-up', '--dry-run']);
+    expect(fix.argv).toEqual(['tenxbrain', 'embed', '--stale', '--catch-up', '--yes']);
+    expect(fix.preview_argv).toEqual(['tenxbrain', 'embed', '--stale', '--catch-up', '--dry-run']);
     expect([...EMBED_BACKFILL_JOB_NAMES].sort()).toEqual(['embed', 'embed-backfill', 'embed-catch-up']);
   });
 });
@@ -79,7 +79,7 @@ describe('local transcripts pointer', () => {
     expect(localTranscriptsNotice({ dirs: [], count: 0 })).toBeNull();
     const n = localTranscriptsNotice({ dirs: ['/host/transcripts'], count: 2 })!;
     expect(n).toMatchObject({ code: 'local_transcripts', kind: 'info' });
-    expect(n.fix?.argv).toEqual(['gbrain', 'transcripts', 'recent', '--json']);
+    expect(n.fix?.argv).toEqual(['tenxbrain', 'transcripts', 'recent', '--json']);
     expect(n.why).toContain('/host/transcripts');
     expect(n.why).toContain('Never answer "no transcripts"');
     expect(NOTICE_CODES.local_transcripts.kind).toBe('info');
@@ -117,9 +117,9 @@ describe('serve status reasons and the repair-failed marker', () => {
     const e = repairFailedRefusal(dataDir, { ts: 0, repair: 'failed-restored' });
     expect(isRepairFailedRefusal(e)).toBe(true);
     expect(e.consent).toMatchObject({ code: 'confirmation_required', effects: ['destructive'], actor: 'agent' });
-    expect(e.consent.fix.argv).toEqual(['gbrain', 'pglite-repair', '--path', dataDir, '--yes', '--expect', e.consent.plan_hash!]);
+    expect(e.consent.fix.argv).toEqual(['tenxbrain', 'pglite-repair', '--path', dataDir, '--yes', '--expect', e.consent.plan_hash!]);
     expect(e.consent.fix.next).toBe('ask_user');
-    expect(e.consent.preview?.argv).toEqual(['gbrain', 'pglite-repair', '--path', dataDir, '--dry-run', '--json']);
+    expect(e.consent.preview?.argv).toEqual(['tenxbrain', 'pglite-repair', '--path', dataDir, '--dry-run', '--json']);
     expect(e.consent.why).toContain('Do not copy, rebuild, move or modify the brain.pglite files yourself');
   });
 });

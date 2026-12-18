@@ -3,7 +3,7 @@
  *
  * Scans markdown pages updated since last run, sends each page's prose to
  * a tuned LLM extractor, writes the extracted gradeable claims to the
- * `take_proposals` queue. User accepts/rejects via `gbrain takes propose`.
+ * `take_proposals` queue. User accepts/rejects via `tenxbrain takes propose`.
  *
  * Idempotency contract (D17 schema spec):
  *   The unique index on (source_id, page_slug, content_hash, prompt_version)
@@ -12,20 +12,20 @@
  *   prompt re-runs proposals on every page.
  *
  * F2 fence dedup:
- *   The phase reads the page's existing `<!-- gbrain:takes:begin -->` fence
+ *   The phase reads the page's existing `<!-- tenxbrain:takes:begin -->` fence
  *   (when present) and passes the canonical take rows to the extractor as
  *   "things you have already captured." This prevents duplicate proposals
  *   when a user adds prose to a page that already has takes.
  *
  * Auto-resolve posture:
  *   propose_takes only WRITES proposals to the queue. Nothing here mutates
- *   the canonical takes table. Operator opt-in via `gbrain takes propose
+ *   the canonical takes table. Operator opt-in via `tenxbrain takes propose
  *   --accept N` is the only path from queue to canonical fence (D17).
  *
  * Prompt tuning status (v0.36.1.0 ship state):
  *   The default extractor prompt was tuned against the synthetic corpus at
  *   test/fixtures/calibration/ and validated via the cat15 propose_takes
- *   eval in the gbrain-evals repo. First live run scored 0.952 F1 on
+ *   eval in the tenxbrain-evals repo. First live run scored 0.952 F1 on
  *   training (target 0.85) and 0.922 F1 on holdout (target 0.80), with a
  *   0.03 train-holdout gap (no overfitting). PROPOSE_TAKES_PROMPT_VERSION
  *   is "v0.36.1.0-tuned-cat15". Re-tuning requires re-running cat15;
@@ -55,7 +55,7 @@ import { normalizeModelId } from '../model-id.ts';
 import { writeReceipt } from '../extract/receipt-writer.ts';
 import { managedPersistenceEnabled } from '../persistence/ownership.ts';
 import { upsertExtractRollup, classifyRunStop, providerHaltReason } from '../extract/rollup-writer.ts';
-import { GBrainError } from '../types.ts';
+import { TenxBrainError } from '../types.ts';
 import { isConfigTruthy } from '../config.ts';
 import { matchingCloseBracket } from '../llm-json.ts';
 import { TAKE_KIND_VALUES } from '../takes-fence.ts';
@@ -89,7 +89,7 @@ export const EMPTY_EXTRACTION_TOMBSTONE_TEXT = '(no gradeable claims)';
 /**
  * Tuned extractor prompt, validated against the hand-labeled synthetic
  * corpus at test/fixtures/calibration/. Measured F1 on first live run
- * via gbrain-evals cat15 (claude-sonnet-4-6 extractor, claude-haiku-4-5
+ * via tenxbrain-evals cat15 (claude-sonnet-4-6 extractor, claude-haiku-4-5
  * matcher judge):
  *
  *   training avg F1: 0.952 (target 0.85, exceeded by 10 points)
@@ -242,7 +242,7 @@ export interface ProposeTakesOpts extends BasePhaseOpts {
   /** Inject epoch-ms clock for deterministic deadline tests (default Date.now). */
   now?: () => number;
   /**
-   * #4102 — `gbrain dream --phase propose_takes --once` bypasses the
+   * #4102 — `tenxbrain dream --phase propose_takes --once` bypasses the
    * `cycle.propose_takes.enabled` off switch for THIS call only (mirrors the
    * conversation_facts_backfill `once` semantics; never reads/writes config).
    */
@@ -368,7 +368,7 @@ export async function proposeTakesTypes(engine: BrainEngine): Promise<string[] |
   } catch {
     // reported below
   }
-  process.stderr.write(`[propose_takes] ignoring ${PROPOSE_TAKES_TYPES_KEY}: expected a JSON array of page types, e.g. gbrain config set ${PROPOSE_TAKES_TYPES_KEY} '["meeting","note"]'\n`);
+  process.stderr.write(`[propose_takes] ignoring ${PROPOSE_TAKES_TYPES_KEY}: expected a JSON array of page types, e.g. tenxbrain config set ${PROPOSE_TAKES_TYPES_KEY} '["meeting","note"]'\n`);
   return null;
 }
 
@@ -402,13 +402,13 @@ export function proposalKey(pageBody: string): string {
 }
 
 /**
- * Detect whether a page already has a complete `<!-- gbrain:takes:begin -->`
+ * Detect whether a page already has a complete `<!-- tenxbrain:takes:begin -->`
  * fence. We DO propose against pages with fences (F2 dedup) but the operator
  * may opt to skip-with-fence pages via skipPagesWithFence:true for a faster
  * pass. The fence shape mirrors src/core/takes-fence.ts.
  */
 export function hasCompleteFence(pageBody: string): boolean {
-  return /<!---?\s*gbrain:takes:begin[\s\S]*?gbrain:takes:end\s*-->/.test(pageBody);
+  return /<!---?\s*tenxbrain:takes:begin[\s\S]*?tenxbrain:takes:end\s*-->/.test(pageBody);
 }
 
 /**
@@ -422,7 +422,7 @@ export function extractExistingTakesForDedup(pageBody: string): Array<{
   holder: string;
   weight: number;
 }> {
-  const fenceMatch = pageBody.match(/<!---?\s*gbrain:takes:begin\s*-->([\s\S]*?)<!---?\s*gbrain:takes:end\s*-->/);
+  const fenceMatch = pageBody.match(/<!---?\s*tenxbrain:takes:begin\s*-->([\s\S]*?)<!---?\s*tenxbrain:takes:end\s*-->/);
   if (!fenceMatch) return [];
   const body = fenceMatch[1] ?? '';
   const rows: Array<{ claim: string; kind: string; holder: string; weight: number }> = [];
@@ -449,7 +449,7 @@ export function extractExistingTakesForDedup(pageBody: string): Array<{
 /** Per-call wall-clock timeout for the extractor LLM call at the base cap. */
 const EXTRACTOR_CALL_TIMEOUT_MS = 90_000;
 /** Ceiling for the scaled timeout: the gateway's own chat default
- *  (GBRAIN_AI_CHAT_TIMEOUT_MS, 300s) bounds the call regardless. */
+ *  (TENX_AI_CHAT_TIMEOUT_MS, 300s) bounds the call regardless. */
 const EXTRACTOR_CALL_TIMEOUT_MAX_MS = 300_000;
 
 /**
@@ -545,7 +545,7 @@ export async function defaultExtractor(
   );
 
   // Bound each call so one stalled provider socket can't pin the phase for the
-  // full gateway default (GBRAIN_AI_CHAT_TIMEOUT_MS, 300s) x pageLimit. The
+  // full gateway default (TENX_AI_CHAT_TIMEOUT_MS, 300s) x pageLimit. The
   // caller already catches per-page errors, logs a warning, and continues.
   // The bound scales with maxTokens so an escalated or configured larger cap
   // gets time to generate what it allows. An operator bound (callBoundMs)
@@ -792,7 +792,7 @@ class ProposeTakesPhase extends BaseCyclePhase {
   protected readonly budgetUsdDefault = 5.0;
 
   protected override mapErrorCode(err: unknown): string {
-    if (err instanceof GBrainError) return err.problem;
+    if (err instanceof TenxBrainError) return err.problem;
     if (err instanceof Error) {
       if (err.message.includes('content_hash')) return 'CALIBRATION_PROPOSAL_DEDUP_FAIL';
       if (err.message.includes('budget') || err.message.includes('Budget')) return 'CALIBRATION_GRADE_BUDGET_EXHAUSTED';
@@ -807,7 +807,7 @@ class ProposeTakesPhase extends BaseCyclePhase {
     opts: ProposeTakesOpts,
   ): Promise<{ summary: string; details: Record<string, unknown>; status?: PhaseStatus }> {
     // #4102 — off switch. The phase is ON by default (it ships in the default
-    // phase list), but `gbrain config set cycle.propose_takes.enabled false`
+    // phase list), but `tenxbrain config set cycle.propose_takes.enabled false`
     // must actually stop the LLM spend. Only an EXPLICIT falsy value skips
     // (unset = default on, fail-open on read errors so a config-plane blip
     // never silently disables the phase); `--once` bypasses for one run.
@@ -823,7 +823,7 @@ class ProposeTakesPhase extends BaseCyclePhase {
           summary: 'propose_takes skipped: cycle.propose_takes.enabled=false',
           details: {
             reason: 'disabled',
-            enable_hint: 'gbrain config set cycle.propose_takes.enabled true',
+            enable_hint: 'tenxbrain config set cycle.propose_takes.enabled true',
             pages_scanned: 0,
             cache_hits: 0,
             cache_misses: 0,
@@ -842,7 +842,7 @@ class ProposeTakesPhase extends BaseCyclePhase {
     const promptVersion = opts.promptVersion ?? `${PROPOSE_TAKES_PROMPT_VERSION}${attributionRules ? PROPOSE_TAKES_ATTRIBUTION_PROMPT_SUFFIX : ''}`;
     const pageLimit = opts.pageLimit ?? 100;
     const skipPagesWithFence = opts.skipPagesWithFence ?? false;
-    // gbrain#4168: explicit test override wins; otherwise the REAL remaining
+    // tenxbrain#4168: explicit test override wins; otherwise the REAL remaining
     // job budget (when the cycle threads deadlineAtMs) clamped to the derived
     // fallback. At the default installed-daemon interval the old 30-min
     // literal was bit-identical to the job timeout floor, and since this
@@ -954,7 +954,7 @@ class ProposeTakesPhase extends BaseCyclePhase {
       deadline_hit: false,
     };
 
-    // gbrain#4168: job budget already inside the reserve window — exit
+    // tenxbrain#4168: job budget already inside the reserve window — exit
     // cleanly before ANY work (the in-loop `elapsed > deadline` check can't
     // fire on the first iteration when the effective deadline is 0).
     if (deadlineMs <= 0) {
@@ -1217,7 +1217,7 @@ class ProposeTakesPhase extends BaseCyclePhase {
           ? `; ${result.rejected_claims_skipped} claim(s) rejected before on the same page not proposed again`
           : '') +
         (result.failure_tombstones_written > 0
-          ? `; ${result.failure_tombstones_written} page(s) held after ${PROPOSE_TAKES_HOLD_RUNS} failed runs (gbrain takes propose --failed)`
+          ? `; ${result.failure_tombstones_written} page(s) held after ${PROPOSE_TAKES_HOLD_RUNS} failed runs (tenxbrain takes propose --failed)`
           : '') +
         (result.aborted_global_error
           ? `; aborted on ${result.aborted_global_error} error after ${result.pages_scanned} page(s)`

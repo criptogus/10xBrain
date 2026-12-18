@@ -42,8 +42,8 @@ const page = (title: string, body: string) => `---\ntitle: ${title}\n---\n# ${ti
 const SECRET_CLAIM = 'Sentinelverbzq9 signed with an example vendor', SECRET_KIND = 'sentinelkindzq9';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-fence-verbs-'));
-const env = { GBRAIN_HOME: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fence-verbs-'));
+const env = { TENX_HOME: home };
 const op = (name: string) => operations.find(o => o.name === name)!;
 
 function ctx(opts: { remote?: boolean; notices?: Notice[] } = {}): OperationContext {
@@ -80,7 +80,7 @@ describe('put_page', () => {
     const notices: Notice[] = [];
     const result = await put('people/fixable-put', page('Fixable', factsFence(fact(1, SECRET_CLAIM, { kind: SECRET_KIND }), fact(1, 'Second claim'))), { notices });
     expect(result.fences_normalized).toMatchObject({ count: 1, by_class: { kind_map: 1, renumber: 1 }, writers: [{ writer: 'local_cli', count: 1 }] });
-    expect(result.fences_normalized.fix.argv).toEqual(['gbrain', 'get', '--source', 'default', '--', 'people/fixable-put']);
+    expect(result.fences_normalized.fix.argv).toEqual(['tenxbrain', 'get', '--source', 'default', '--', 'people/fixable-put']);
     const facts = parseFactsFence(await stored('people/fixable-put')).facts;
     expect(facts.map(f => [f.rowNum, f.claim, f.kind])).toEqual([[1, SECRET_CLAIM, 'fact'], [2, 'Second claim', 'fact']]);
     expect(facts[0]!.context).toBe(`original kind: ${SECRET_KIND}`);
@@ -238,8 +238,8 @@ describe('refuse-only writers (D19)', () => {
     const parsed = parseMarkdown(page('Export', factsFence(fact(1, SECRET_CLAIM, { kind: SECRET_KIND }))), 'people/export.md');
     const error = await refusal(() => assertExportProjectionRoundtrip(engine, parsed, 1, 'default'));
     expect({ code: error.canonicalCode, reason: error.reason }).toEqual({ code: 'invalid_fence', reason: 'enum_unmapped' });
-    expect(error.fix?.argv).toEqual(['gbrain', 'repair', 'fences', '--source', 'default', '--slug', 'people/export']);
-    expect(error.suggestion).toContain('gbrain repair fences --source default --slug people/export');
+    expect(error.fix?.argv).toEqual(['tenxbrain', 'repair', 'fences', '--source', 'default', '--slug', 'people/export']);
+    expect(error.suggestion).toContain('tenxbrain repair fences --source default --slug people/export');
     expectNoSecrets(error.toJSON());
   }));
 });

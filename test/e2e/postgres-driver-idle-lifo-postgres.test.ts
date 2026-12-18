@@ -18,7 +18,7 @@ afterEach(async () => {
 describe.skipIf(!url)('vendored driver: idle connections drain under light traffic', () => {
   test('a pool that opened 4 connections keeps 1 while one statement runs every 200 ms', async () => {
     assertSafeE2eDatabaseUrl(url!);
-    const name = `gbrain-idle-lifo-${randomUUID().slice(0, 8)}`;
+    const name = `tenxbrain-idle-lifo-${randomUUID().slice(0, 8)}`;
     const sql = postgres(url!, {
       max: 4,
       idle_timeout: 1,

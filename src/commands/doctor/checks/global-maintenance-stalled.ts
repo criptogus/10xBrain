@@ -5,10 +5,10 @@
  * the stamp (warn), for a week or more (fail), or passes stamp past a phase
  * that keeps failing (warn). Names the phase, its blocker key and the command
  * that runs it in the foreground (for a synthesize triage deferral,
- * `gbrain dream retriage`, #7307, since a foreground rerun stops at the same
+ * `tenxbrain dream retriage`, #7307, since a foreground rerun stops at the same
  * `dream.triage.max_ms` window); without a phase streak, the failed job to
  * inspect. The verdict comes from core/minions/global-maintenance-stall.ts,
- * which also drives the `gbrain autopilot --status` exit code.
+ * which also drives the `tenxbrain autopilot --status` exit code.
  */
 import type { Check } from '../../doctor.ts';
 import { agentFix, checkError } from '../check-fix.ts';
@@ -23,7 +23,7 @@ async function runGlobalMaintenanceStalled(ctx: DoctorContext): Promise<Check[]>
   try {
     const verdict = await assessGlobalMaintenanceStall(connectedEngine(ctx));
     const retriage = verdict.fix?.[1] === 'dream' && verdict.fix[2] === 'retriage';
-    const phase = !retriage && verdict.fix?.[0] === 'gbrain' && verdict.fix[1] === 'dream' ? verdict.fix[3]! : null;
+    const phase = !retriage && verdict.fix?.[0] === 'tenxbrain' && verdict.fix[1] === 'dream' ? verdict.fix[3]! : null;
     const fix = verdict.status === 'ok' || !verdict.fix ? undefined : retriage
       ? agentFix(verdict.fix, 'Judges every transcript triage keeps deferring in one run, without the dream.triage.max_ms window, so the next pass finds them cached; it pays for one triage call per file, so ask the user first (the preview lists the files without a judge call).', 'global_maintenance_stalled',
         { consent: ['paid'], docs: DOCS, preview_argv: [...verdict.fix, '--dry-run', '--json'] })

@@ -2,7 +2,7 @@
  * #10003: slug re-keys that follow a rename author no text, so the rows they move keep their stored trust tier. The
  * tier trigger counts pages.slug and facts.entity_slug / source_markdown_slug as content, and these paths run with no
  * declared tier, so every row they moved used to drop to `unknown`: the sync rename carry, a rename onto a tombstone
- * (the tombstone and the facts keyed to it) and `gbrain repair facts-rehome`. moveSlugBindings keeps the tier itself,
+ * (the tombstone and the facts keyed to it) and `tenxbrain repair facts-rehome`. moveSlugBindings keeps the tier itself,
  * so every caller is covered.
  *
  * PGLite, and Postgres when DATABASE_URL is set. Synthetic data only.

@@ -10,7 +10,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { LANE_BUSY, PersistenceConsumer } from '../src/core/persistence/consumer.ts';
 import { OperationError } from '../src/core/ops/contract.ts';
 import { resetWriteSwitches } from '../src/core/persistence/switches.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 const dropped = () => Object.assign(new Error('CONNECTION_CLOSED: Connection is no longer owned'), { code: 'CONNECTION_CLOSED' });
 
@@ -30,7 +30,7 @@ function laneEngine() {
   };
   return { engine: engine as unknown as BrainEngine, state };
 }
-const consumerOf = (engine: BrainEngine) => new PersistenceConsumer(engine, {} as GBrainConfig, (async () => { throw new Error('unused'); }) as never, { hostId: 'lane-test' });
+const consumerOf = (engine: BrainEngine) => new PersistenceConsumer(engine, {} as TenxBrainConfig, (async () => { throw new Error('unused'); }) as never, { hostId: 'lane-test' });
 
 test('onLane lends its lane transaction and keeps the lane when the run succeeds on it', async () => {
   resetWriteSwitches();

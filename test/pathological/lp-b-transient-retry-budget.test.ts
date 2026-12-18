@@ -66,11 +66,11 @@ type Row = { state: string; error_code: string | null; error_message: string | n
 for (const { backend, databaseUrl } of pathologicalArms()) describe(`[${backend}] lp-b: transient interruptions have their own bounded retry budget`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-lp-b-${backend}-`));
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-lp-b-${backend}-`));
   let n = 0;
   const context = (): OperationContext => ({ engine, config: { engine: backend, embedding_disabled: true } as never,
     logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: 'default' });
-  const call = (params: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home },
+  const call = (params: Record<string, unknown>) => withEnv({ TENX_HOME: home },
     () => op('put_page').handler(context(), { wait_ms: 30_000, ...params })) as Promise<Record<string, any>>;
   // Read whole (to_jsonb), so a column this build added reads as absent on a build without it instead of failing the read.
   const row = async (requestId: string): Promise<Row> => (await engine.executeRaw<{ j: Row | string }>(
@@ -148,7 +148,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) describe(`[${backend}
     expect(failed.error_message).toContain('6 time(s)');
     expect(failed.error_message).toContain(`${TRANSIENT_KEY} (5)`);
     expect(await engine.readPageSnapshot(slug, { sourceId: 'default' })).toBeNull();
-    const receipt = await withEnv({ GBRAIN_HOME: home }, () => op('get_write_request').handler(context(), { request_id: requestId })) as Record<string, unknown>;
+    const receipt = await withEnv({ TENX_HOME: home }, () => op('get_write_request').handler(context(), { request_id: requestId })) as Record<string, unknown>;
     expect(receipt).toMatchObject({ state: 'failed', write_error: 'write_interrupted' });
     // The source keeps moving.
     expect(await call({ slug: `db/after-${n}`, content: page(`After ${n}`), request_id: randomUUID() })).toMatchObject({ state: 'committed' });

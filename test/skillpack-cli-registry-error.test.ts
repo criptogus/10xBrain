@@ -1,6 +1,6 @@
 /**
- * #9066: `gbrain skillpack search` and `info` must report HTTP 404 registry
- * errors cleanly (never bubbling up as `internal_error` / `gbrain doctor`).
+ * #9066: `tenxbrain skillpack search` and `info` must report HTTP 404 registry
+ * errors cleanly (never bubbling up as `internal_error` / `tenxbrain doctor`).
  */
 import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 async function runCli(args: string[], home: string): Promise<{ status: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn(['bun', 'run', 'src/cli.ts', ...args], {
     cwd: process.cwd(),
-    env: { ...process.env, GBRAIN_HOME: home },
+    env: { ...process.env, TENX_HOME: home },
     stdout: 'pipe',
     stderr: 'pipe',
   });
@@ -26,7 +26,7 @@ describe('#9066: skillpack CLI handles HTTP 404 registry cleanly', () => {
         return new Response('Not Found', { status: 404 });
       },
     });
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-sp-9066-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sp-9066-'));
     try {
       const url = `http://127.0.0.1:${server.port}/registry.json`;
       for (const subcmd of [['search', '--url', url], ['info', 'demo-pack', '--url', url]]) {
@@ -36,7 +36,7 @@ describe('#9066: skillpack CLI handles HTTP 404 registry cleanly', () => {
         expect(combined).toContain('404');
         expect(combined).not.toContain('internal_error');
         expect(combined).not.toContain('First-run installs require network');
-        expect(combined).not.toContain('gbrain doctor');
+        expect(combined).not.toContain('tenxbrain doctor');
       }
 
       const jsonRes = await runCli(['skillpack', 'search', '--url', url, '--json'], home);

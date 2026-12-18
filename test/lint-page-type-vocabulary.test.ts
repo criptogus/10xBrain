@@ -1,5 +1,5 @@
 /**
- * #5626 — `gbrain lint` validates a page's explicit `type` against the active
+ * #5626 — `tenxbrain lint` validates a page's explicit `type` against the active
  * schema pack. Pre-fix, `type: banana` linted clean; the `type-undeclared`
  * rule now flags any type the pack neither declares nor aliases (the same
  * classification as `schema lint --with-db`'s stored_type_undeclared).
@@ -18,7 +18,7 @@ const page = (type: string) => `---\ntitle: Example\ntype: ${type}\ncreated: 202
 
 describe('#5626 type-undeclared lint rule', () => {
   test('flags an undeclared type, never a declared type or an alias', async () => {
-    const pack = (await loadResolvedPackByName('gbrain-base-v2')).manifest;
+    const pack = (await loadResolvedPackByName('tenxbrain-base-v2')).manifest;
     const flagged = (type: string) => lintContent(page(type), 'notes/example.md', { typePack: pack })
       .filter((i) => i.rule === 'type-undeclared');
     const [issue] = flagged('banana');
@@ -26,8 +26,8 @@ describe('#5626 type-undeclared lint rule', () => {
     expect(issue.line).toBe(3);
     expect(issue.fixable).toBe(false);
     expect(issue.message).toContain("'banana'");
-    expect(issue.message).toContain("'gbrain-base-v2'");
-    expect(issue.message).toContain('gbrain schema add-type banana');
+    expect(issue.message).toContain("'tenxbrain-base-v2'");
+    expect(issue.message).toContain('tenxbrain schema add-type banana');
     expect(flagged('note')).toEqual([]);
     expect(flagged('memo')).toEqual([]);
   });
@@ -44,9 +44,9 @@ describe('#5626 type-undeclared lint rule', () => {
       engine = new PGLiteEngine();
       await engine.connect({});
       await engine.initSchema();
-      await engine.setConfig('schema_pack', 'gbrain-base-v2');
-      dir = mkdtempSync(join(tmpdir(), 'gbrain-5626-'));
-      home = mkdtempSync(join(tmpdir(), 'gbrain-5626-home-'));
+      await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
+      dir = mkdtempSync(join(tmpdir(), 'tenxbrain-5626-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-5626-home-'));
       mkdirSync(join(dir, 'notes'));
       writeFileSync(join(dir, 'notes', 'good.md'), page('note'));
       writeFileSync(join(dir, 'notes', 'bad.md'), page('meeting-transcript'));
@@ -60,7 +60,7 @@ describe('#5626 type-undeclared lint rule', () => {
     test('reports one type-undeclared issue for the undeclared page', async () => {
       _resetPackCacheForTests();
       const seen: Array<{ file: string; rule: string }> = [];
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, () => runLintCore({
+      await withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, () => runLintCore({
         target: dir,
         engine,
         contentSanity: { disabled: true },

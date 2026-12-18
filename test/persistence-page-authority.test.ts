@@ -84,7 +84,7 @@ test('accepted visibility is an immutable ceiling and current policy can narrow 
 
 test('sandboxed subagents keep intentional database-only writes despite a configured canonical root', async () => {
   for (const engine of engines) {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-subagent-writer-')); roots.push(root);
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-subagent-writer-')); roots.push(root);
     const sandboxSource = `sandbox-${randomUUID()}`;
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sandboxSource, root]);
     const result = await submitPageMutation({ ...context(engine), sourceId: sandboxSource, viaSubagent: true, subagentId: 7 }, {
@@ -104,7 +104,7 @@ describe('OAuth delegated job namespace (#5920)', () => {
     const clientId = `delegated-${namespace}-${randomUUID()}`;
     await engine.executeRaw(`INSERT INTO oauth_clients (client_id,client_name,client_secret_hash,scope,source_id,bound_source_id,
       federated_read,bound_tools,delegated_namespace,delegated_slug_prefixes)
-      VALUES($1,'example-delegate','fixture-hash','read agent',$2,$2,ARRAY[$2]::text[],ARRAY['mcp__gbrain__put_page'],$3,$4::text[])`,
+      VALUES($1,'example-delegate','fixture-hash','read agent',$2,$2,ARRAY[$2]::text[],ARRAY['mcp__tenxbrain__put_page'],$3,$4::text[])`,
       [clientId, sourceId, namespace, prefixes]);
     return clientId;
   };
@@ -179,7 +179,7 @@ describe('OAuth delegated job namespace (#5920)', () => {
       await write(ctx, `wiki/agents/${JOB}/plan`, request_id);
       const receipt = (await getWriteRequest(engine, ctx.auth!.principal!, request_id))!;
       const changes = [
-        ["bound_tools=ARRAY['mcp__gbrain__get_page']", "bound_tools=ARRAY['mcp__gbrain__put_page']"],
+        ["bound_tools=ARRAY['mcp__tenxbrain__get_page']", "bound_tools=ARRAY['mcp__tenxbrain__put_page']"],
         ["delegated_namespace='prefixes', delegated_slug_prefixes=ARRAY['notes/*']", "delegated_namespace='job', delegated_slug_prefixes=NULL"],
         ["scope='read'", "scope='read agent'"],
         ['deleted_at=now()', 'deleted_at=NULL'],

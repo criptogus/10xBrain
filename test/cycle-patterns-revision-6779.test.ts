@@ -11,7 +11,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { buildBrainTools } from '../src/core/minions/tools/brain-allowlist.ts';
 import { __testing } from '../src/core/cycle/patterns.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
@@ -37,7 +37,7 @@ beforeEach(async () => {
 });
 
 function childTools(readBudgetBytes?: number) {
-  return buildBrainTools({ subagentId: 7, engine, config: { engine: 'pglite' } as GBrainConfig,
+  return buildBrainTools({ subagentId: 7, engine, config: { engine: 'pglite' } as TenxBrainConfig,
     allowedSlugPrefixes: ['wiki/personal/patterns/*'], sourceId: 'default', ...(readBudgetBytes ? { readBudgetBytes } : {}) });
 }
 const ctx = () => ({ engine, jobId: 7, remote: true as const });

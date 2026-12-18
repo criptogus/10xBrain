@@ -1,6 +1,6 @@
 {
   "benchmark": "constrained-relational dev seeds 11 and 13 (phrasing A)",
-  "gbrain": "23d2597e2",
+  "tenxbrain": "23d2597e2",
   "arms": {
     "off": "search.triplet_scoring=false",
     "on": "search.triplet_scoring=true, penalty 3.0"

@@ -9,11 +9,11 @@
  * inside sql-ranking.ts). Defaults grounded in the composition of the
  * canonical brain at ~/git/brain/.
  *
- * Per brain: `gbrain config set search.source_boosts "wiki/:1.3,daily/:1.0"`
+ * Per brain: `tenxbrain config set search.source_boosts "wiki/:1.3,daily/:1.0"`
  * (`none` drops the defaults). Per process (wins over the brain per prefix;
  * `none` drops the defaults here too):
- * GBRAIN_SOURCE_BOOST="originals/:1.8,openclaw/chat/:0.3"
- * Hard-exclude via env: GBRAIN_SEARCH_EXCLUDE="test/,scratch/"
+ * TENX_SOURCE_BOOST="originals/:1.8,openclaw/chat/:0.3"
+ * Hard-exclude via env: TENX_SEARCH_EXCLUDE="test/,scratch/"
  */
 
 export const DEFAULT_SOURCE_BOOSTS: Record<string, number> = {
@@ -71,9 +71,9 @@ export const DEFAULT_SOURCE_BOOSTS: Record<string, number> = {
 /**
  * Underscore-prefixed retired/staging folders and stubs under `atoms/`
  * (`atoms/_culled/`, `atoms/_merged/`, `atoms/_review/`, `atoms/_extraction-*`,
- * and nested `atoms/<sub...>/_*`). Excluded from default search, `gbrain find`,
+ * and nested `atoms/<sub...>/_*`). Excluded from default search, `tenxbrain find`,
  * and `brainstorm`/`lsd` domain-bank sampling; opt back in via
- * `include_slug_prefixes: ['atoms/_']` or a targeted `gbrain find 'atoms/_culled/*'`.
+ * `include_slug_prefixes: ['atoms/_']` or a targeted `tenxbrain find 'atoms/_culled/*'`.
  */
 export const RETIRED_ATOMS_EXCLUDE_PREFIX = 'atoms/_';
 
@@ -97,7 +97,7 @@ export function isHardExcludedSlug(slug: string, prefixes: readonly string[]): b
 }
 
 /**
- * Parse GBRAIN_SOURCE_BOOST env var.
+ * Parse TENX_SOURCE_BOOST env var.
  * Format: comma-separated prefix:factor pairs.
  * Example: "originals/:1.8,openclaw/chat/:0.3"
  *
@@ -119,7 +119,7 @@ export function parseSourceBoostEnv(env: string | undefined): Record<string, num
 }
 
 /**
- * Parse GBRAIN_SEARCH_EXCLUDE env var.
+ * Parse TENX_SEARCH_EXCLUDE env var.
  * Format: comma-separated slug prefixes.
  * Example: "test/,scratch/,private/"
  *
@@ -132,7 +132,7 @@ export function parseHardExcludesEnv(env: string | undefined): string[] {
 
 /**
  * Resolve the effective boost map: defaults, then the brain's
- * `search.source_boosts` config, then the GBRAIN_SOURCE_BOOST env override
+ * `search.source_boosts` config, then the TENX_SOURCE_BOOST env override
  * (both in the same `prefix:factor` format). A bare `none` entry in either
  * one drops the defaults so a brain or process with a different layout starts
  * from a neutral map (#9876: the env value used to ignore it); `none` in the
@@ -140,7 +140,7 @@ export function parseHardExcludesEnv(env: string | undefined): string[] {
  * per prefix.
  */
 export function resolveBoostMap(
-  envValue: string | undefined = process.env.GBRAIN_SOURCE_BOOST,
+  envValue: string | undefined = process.env.TENX_SOURCE_BOOST,
   configValue?: string | null,
 ): Record<string, number> {
   const dropDefaults = [configValue, envValue].some(v => (v ?? '').split(',').some(entry => entry.trim() === 'none'));
@@ -178,7 +178,7 @@ export function matchSourceBoost(
 export function resolveHardExcludes(
   excludeOpt?: string[],
   includeOpt?: string[],
-  envValue: string | undefined = process.env.GBRAIN_SEARCH_EXCLUDE,
+  envValue: string | undefined = process.env.TENX_SEARCH_EXCLUDE,
 ): string[] {
   const envExcludes = parseHardExcludesEnv(envValue);
   const union = new Set<string>([...DEFAULT_HARD_EXCLUDES, ...envExcludes, ...(excludeOpt ?? [])]);

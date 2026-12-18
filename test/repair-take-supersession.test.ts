@@ -1,5 +1,5 @@
 /**
- * #5886 follow-up: `gbrain repair take-supersession` rebuilds
+ * #5886 follow-up: `tenxbrain repair take-supersession` rebuilds
  * `takes.superseded_by` for chains written before the pointer moved onto the
  * old fence row.
  *
@@ -17,7 +17,7 @@
  * Why existing coverage misses it: test/takes-supersede-pointer.test.ts covers
  * new supersessions only; nothing repairs chains already stored.
  * Seams: none; real PGLite (and Postgres through the e2e registration), the
- * shared `managedBrain`, and the same repair runner `gbrain repair` uses.
+ * shared `managedBrain`, and the same repair runner `tenxbrain repair` uses.
  */
 import { describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -151,7 +151,7 @@ for (const backend of testBackends()) {
         ['notes/journal', 'link #2->#3 (journal); drop self-pointer on #3'],
       ]);
       expect(details.ambiguous).toEqual([{ source_id: 'default', slug: 'notes/ambiguous',
-        rows: [{ new_row: 3, candidates: [1, 2] }, { new_row: 4, candidates: [1, 2] }], fix: expect.stringContaining('gbrain get --source default -- notes/ambiguous') }]);
+        rows: [{ new_row: 3, candidates: [1, 2] }, { new_row: 4, candidates: [1, 2] }], fix: expect.stringContaining('tenxbrain get --source default -- notes/ambiguous') }]);
       expect(await revisions()).toEqual(before.revisions);
       expect(await requests()).toBe(before.requests);
       expect(await takeRows(engine, 'default', 'notes/chain')).toEqual(before.chain);
@@ -197,9 +197,9 @@ for (const backend of testBackends()) {
       await check(engine);
     }, { databaseUrl });
 
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-take-supersession-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-take-supersession-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           const root = join(home, 'brain'); mkdirSync(root);
@@ -218,14 +218,14 @@ for (const backend of testBackends()) {
 
   test(`${backend}: #8020: a page that quotes the takes marker in code is repaired, not skipped as unparsed`, async () => {
     await managedBrain(async ({ engine, ctx }) => {
-      const quoted = page('Quoted', CHAIN).replace('Prose.', 'Writers quote the opener as `<!--- gbrain:takes:begin -->` when they explain the format.');
+      const quoted = page('Quoted', CHAIN).replace('Prose.', 'Writers quote the opener as `<!--- tenxbrain:takes:begin -->` when they explain the format.');
       await submit(ctx, 'put_page', { slug: 'notes/quoted', content: quoted });
       expect(parseTakesFence((await engine.readPageSnapshot('notes/quoted', { sourceId: 'default' }))!.page.compiled_truth).takes).toHaveLength(4);
       const preview = await repair(engine, false);
       expect(preview).toMatchObject({ mode: 'dry_run', affected: 1, residuals: { links: 2, unparsed_pages: 0 } });
       expect(await repair(engine, true)).toMatchObject({ applied: 1, outcomes: { repaired: 1 } });
       expect((await takeRows(engine, 'default', 'notes/quoted')).map(r => r.superseded_by)).toEqual([2, 3, null, null]);
-      expect((await engine.readPageSnapshot('notes/quoted', { sourceId: 'default' }))!.page.compiled_truth).toContain('`<!--- gbrain:takes:begin -->`');
+      expect((await engine.readPageSnapshot('notes/quoted', { sourceId: 'default' }))!.page.compiled_truth).toContain('`<!--- tenxbrain:takes:begin -->`');
     }, { databaseUrl });
   }, 120_000);
 }

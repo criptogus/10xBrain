@@ -51,8 +51,8 @@ function generate(seed: number): string {
     else if (k < 0.58) blocks.push(Array.from({ length: 2 + Math.floor(r() * 6) }, () => `- ${words(3 + Math.floor(r() * 10))}`).join('\n'));
     else if (k < 0.63) blocks.push(`**alice-example:** ${sentence()}\n**bob-example:** ${sentence()}`);
     else if (k < 0.67) blocks.push(' \t '.repeat(1 + Math.floor(r() * 40)) + words(5) + '\n'.repeat(1 + Math.floor(r() * 6)) + ' '.repeat(Math.floor(r() * 200)));
-    else if (k < 0.71) blocks.push(`<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n| 1 | ${words(6)} | take | alice-example | 0.8 | 2026-04 | note |\n${r() < 0.8 ? '<!--- gbrain:takes:end -->' : ''}`);
-    else if (k < 0.75) blocks.push(`<!--- gbrain:facts:begin -->\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | ${words(5)} | fact | 1.0 | ${pick(['world', 'private'])} | high | 2026-01-01 |  | note |  |\n| 2 | ${words(5)} | fact | 0.9 | ${pick(['world', 'private'])} | medium | 2026-02-01 |  | note |  |\n<!--- gbrain:facts:end -->`);
+    else if (k < 0.71) blocks.push(`<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n| 1 | ${words(6)} | take | alice-example | 0.8 | 2026-04 | note |\n${r() < 0.8 ? '<!--- tenxbrain:takes:end -->' : ''}`);
+    else if (k < 0.75) blocks.push(`<!--- tenxbrain:facts:begin -->\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | ${words(5)} | fact | 1.0 | ${pick(['world', 'private'])} | high | 2026-01-01 |  | note |  |\n| 2 | ${words(5)} | fact | 0.9 | ${pick(['world', 'private'])} | medium | 2026-02-01 |  | note |  |\n<!--- tenxbrain:facts:end -->`);
     else if (k < 0.79) blocks.push(Array.from({ length: 200 + Math.floor(r() * 2000) }, () => pick(WORDS)).join(' '));
     else if (k < 0.83) blocks.push(Array.from({ length: 500 + Math.floor(r() * 9000) }, () => pick(CJK)).join(''));
     else if (k < 0.86) blocks.push(Array.from({ length: 2000 + Math.floor(r() * 9000) }, () => pick(['A', 'b', '9', '+', '/', '='])).join(''));
@@ -112,8 +112,8 @@ describe('chunkText matches master (df46372d) chunk for chunk', () => {
     const docs = SEEDS.map(generate);
     expect(docs.some(d => chunkText(d).length === 1)).toBe(true);
     expect(docs.some(d => chunkText(d, { maxChars: 300 }).some(c => c.text.length === 300 || c.text.length === 299))).toBe(true);
-    expect(docs.some(d => d.includes('gbrain:takes:begin'))).toBe(true);
-    expect(docs.some(d => d.includes('gbrain:facts:begin') && d.includes('| private |'))).toBe(true);
+    expect(docs.some(d => d.includes('tenxbrain:takes:begin'))).toBe(true);
+    expect(docs.some(d => d.includes('tenxbrain:facts:begin') && d.includes('| private |'))).toBe(true);
     expect(docs.some(d => d.includes('\r\n'))).toBe(true);
     expect(docs.some(d => !d.includes('\n') && d.length > 20_000)).toBe(true);
   });

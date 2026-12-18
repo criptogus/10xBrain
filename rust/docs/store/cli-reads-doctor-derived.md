@@ -5,7 +5,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 These are the statements that doctor checks, the repair scans and the purge ran through `executeRaw` (second set, after
 [cli-reads-doctor.md](cli-reads-doctor.md)). PGLite and Postgres run the same SQL as before
 (`src/core/engine-sql/doctor-derived.ts`; the text is pinned by `test/doctor-derived-sql.test.ts`). The store answers from the records
-each statement read (`crates/gbrain-store/src/cli_reads/doctor_derived.rs`, `doctor_derived_health.rs` and `doctor_derived_ledgers.rs`) and has no keys of its own. The TypeScript side is
+each statement read (`crates/10xbrain-store/src/cli_reads/doctor_derived.rs`, `doctor_derived_health.rs` and `doctor_derived_ledgers.rs`) and has no keys of its own. The TypeScript side is
 `src/core/rust-engine/store-members/doctor-derived.ts`.
 
 A doctor-derived member answers one of two ways on the Rust engine:
@@ -61,7 +61,7 @@ No member is refused any more: the nine that were (wave 1) are served now, and t
   included. `metadata` comes back as the JSON the store keeps (key order is Postgres jsonb order).
 - `listRestorableAtomRetirements`: the store's `restorable_atoms` rule (the same one the purge hold uses, including live
   atom-generation replacement checks) over the pages of the named sources; every restorable retirement is listed, matching
-  `gbrain doctor` and `gbrain repair atoms-restore`.
+  `10xbrain doctor` and `10xbrain repair atoms-restore`.
   `oldest` and `newest` are the min and max of the `retired_at` text by bytes. `hold_until` is the oldest `deleted_at` of the
   group plus 30 days, whole seconds, UTC.
 - `listTimelineHistoryBatch`: an inline page is one with stored text (a segmented page has NULL `compiled_truth` and `timeline`).
@@ -70,7 +70,7 @@ No member is refused any more: the nine that were (wave 1) are served now, and t
   joins the atom's title, compiled truth and `source_quote` with newlines, skipping the NULL ones (`concat_ws`). The statement
   deadline (`timeoutMs`) has no effect: the store answers from one snapshot.
 - `readPageCompiledTruths`: `body` is null for a segmented page.
-- `readEmbedBacklogRows`: the `gbrain sync` pending backlog and the doctor's managed-sync latency. Unlike the backlog age, it counts only
+- `readEmbedBacklogRows`: the `10xbrain sync` pending backlog and the doctor's managed-sync latency. Unlike the backlog age, it counts only
   the page's live body: an inline chunk of a page that is not segmented, or a segment chunk of a published occurrence at or below the
   page's generation. A staged rewrite's chunks do not count. A source with no such chunk has no row.
 - `readEmbeddingBacklogAge`: the store keeps one vector per chunk, so `column` names the only column there is. `age_s` is now minus the
@@ -101,5 +101,5 @@ No member is refused any more: the nine that were (wave 1) are served now, and t
   Groups come by pipeline then kind.
 - `listUnpricedDerivationModels`: the receipts of `page_segment_derivations` on live pages, unpriced models by page count then model.
 
-`crates/gbrain-store/tests/cli_reads_doctor_derived.rs` and `cli_reads_doctor_derived_health.rs` cover each read; `test/engine-parity/doctor-derived.test.ts` compares the
+`crates/10xbrain-store/tests/cli_reads_doctor_derived.rs` and `cli_reads_doctor_derived_health.rs` cover each read; `test/engine-parity/doctor-derived.test.ts` compares the
 engines.

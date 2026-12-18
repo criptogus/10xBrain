@@ -327,7 +327,7 @@ describe('check-skill-refs', () => {
     expect(pass.out).toContain('OK');
   });
 
-  test('cli-refs lane: an unknown gbrain command in a fenced block fails the build (#6197)', () => {
+  test('cli-refs lane: an unknown tenxbrain command in a fenced block fails the build (#6197)', () => {
     // The script derives the known-command set from src/cli.ts +
     // src/core/operations.ts of the CWD repo, so this one runs from the real
     // repo root against a temp skills dir.
@@ -336,7 +336,7 @@ describe('check-skill-refs', () => {
         mkdirSync(join(skills, 'alpha'));
         writeFileSync(
           join(skills, 'alpha', 'SKILL.md'),
-          'Run:\n\n```bash\ngbrain not-a-real-command --flag\n```\n',
+          'Run:\n\n```bash\ntenxbrain not-a-real-command --flag\n```\n',
         );
       },
       '',
@@ -350,7 +350,7 @@ describe('check-skill-refs', () => {
   test('W4.7: the CLI-ref lane fails closed when the CLI surface cannot load', () => {
     const { code, out } = runOn((skills) => {
       mkdirSync(join(skills, 'alpha'));
-      writeFileSync(join(skills, 'alpha', 'SKILL.md'), '```bash\ngbrain no-such-command\n```\n');
+      writeFileSync(join(skills, 'alpha', 'SKILL.md'), '```bash\ntenxbrain no-such-command\n```\n');
     }, '', { cliRefs: true });
     expect(code).toBe(1);
     expect(out).toContain('[cli-refs] could not load the CLI surface');
@@ -359,16 +359,16 @@ describe('check-skill-refs', () => {
   test('W4.7: a paid command that pre-approves spend needs approval wording near it (migrations included)', () => {
     const bad = runOn((skills) => {
       mkdirSync(join(skills, 'alpha'));
-      writeFileSync(join(skills, 'alpha', 'SKILL.md'), 'Rebuild code chunks:\n\n```bash\ngbrain reindex-code --yes\n```\n');
+      writeFileSync(join(skills, 'alpha', 'SKILL.md'), 'Rebuild code chunks:\n\n```bash\ntenxbrain reindex-code --yes\n```\n');
       mkdirSync(join(skills, 'migrations'));
-      writeFileSync(join(skills, 'migrations', 'v9.9.9.md'), 'Run `gbrain embed --stale --yes --max-usd 2` now.\n');
+      writeFileSync(join(skills, 'migrations', 'v9.9.9.md'), 'Run `tenxbrain embed --stale --yes --max-usd 2` now.\n');
     });
     expect(bad.code).toBe(1);
     expect(bad.out).toContain('[paid-consent] skills/alpha/SKILL.md:4');
     expect(bad.out).toContain('[paid-consent] skills/migrations/v9.9.9.md:1');
     const good = runOn((skills) => {
       mkdirSync(join(skills, 'alpha'));
-      writeFileSync(join(skills, 'alpha', 'SKILL.md'), 'Preview first: `gbrain reindex-code --dry-run`.\n\n```bash\n# only after the user agrees:\ngbrain reindex-code --yes\n```\n\nFree runs need nothing: `gbrain reindex --markdown --dry-run`, `gbrain apply-migrations --yes`, `gbrain reindex-frontmatter --yes`.\n');
+      writeFileSync(join(skills, 'alpha', 'SKILL.md'), 'Preview first: `tenxbrain reindex-code --dry-run`.\n\n```bash\n# only after the user agrees:\ntenxbrain reindex-code --yes\n```\n\nFree runs need nothing: `tenxbrain reindex --markdown --dry-run`, `tenxbrain apply-migrations --yes`, `tenxbrain reindex-frontmatter --yes`.\n');
     });
     expect(good.out).not.toContain('paid-consent');
     expect(good.code).toBe(0);

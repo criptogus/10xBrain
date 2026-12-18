@@ -1,7 +1,7 @@
 /**
- * `gbrain engine swap --to rust --plan [--json]` (PR S5a): the read-only swap plan.
+ * `tenxbrain engine swap --to rust --plan [--json]` (PR S5a): the read-only swap plan.
  *
- * Dispatched before connectEngine() from `gbrain engine` (src/cli/commands/engine.ts); it opens the brain itself with a
+ * Dispatched before connectEngine() from `tenxbrain engine` (src/cli/commands/engine.ts); it opens the brain itself with a
  * plain connect (no schema migration) and writes nothing. The run (`--yes --expect <hash>`), `--resume`, `--status`
  * and failback (`--to postgres|pglite`) come with S5b; this build refuses them with `invalid_params`.
  *
@@ -41,23 +41,23 @@ export function parseEngineSwapArgs(args: readonly string[]): EngineSwapArgs {
   return out;
 }
 
-const HELP = `gbrain engine swap — preview moving this brain to the Rust engine (read only)
+const HELP = `tenxbrain engine swap — preview moving this brain to the Rust engine (read only)
 
-  gbrain engine swap --to rust --plan [--json]   the verdict, each readiness criterion, routes and disk; writes nothing
+  tenxbrain engine swap --to rust --plan [--json]   the verdict, each readiness criterion, routes and disk; writes nothing
 
 The run (--yes --expect <hash>), --resume, --status and failback (--to postgres|pglite)
 arrive in a later release. See docs/guides/engine-swap.md.
 `;
 
 function usage(message: string): ReturnType<typeof opError> {
-  return opError('invalid_params', message, 'Run `gbrain engine swap --to rust --plan` to read the plan; the run arrives in a later release.',
+  return opError('invalid_params', message, 'Run `tenxbrain engine swap --to rust --plan` to read the plan; the run arrives in a later release.',
     { docs: 'docs/guides/engine-swap.md#plan' });
 }
 
 export function renderPlanText(p: SwapPlan): string {
   const lines = [
     `Engine swap plan: ${p.from} -> ${p.to}   verdict: ${p.verdict}${p.reason ? ` (${p.reason})` : ''}   plan ${p.plan_hash}`,
-    p.shadow ? '' : 'No shadow runs for this brain, so there is no readiness evidence yet. Seed one with `gbrain engine shadow seed`, then start it with `gbrain engine shadow start`.',
+    p.shadow ? '' : 'No shadow runs for this brain, so there is no readiness evidence yet. Seed one with `tenxbrain engine shadow seed`, then start it with `tenxbrain engine shadow start`.',
     'Worktree refreshes: none unfinished.',
     'Readiness:',
     ...p.criteria.flatMap(c => [`  ${String(c.n).padStart(2)}. [${c.state}] ${c.name}: ${c.detail}`, ...(c.lines ?? []).map(l => `       ${l}`)]),
@@ -72,7 +72,7 @@ export function renderPlanText(p: SwapPlan): string {
   return lines.filter(Boolean).join('\n');
 }
 
-/** launchd and systemd user definitions with gbrain in the name, and the engine-selecting names each one sets. */
+/** launchd and systemd user definitions with tenxbrain in the name, and the engine-selecting names each one sets. */
 export function serviceDefinitions(home: string): ServiceDefinition[] {
   const dirs: Array<[string, ServiceDefinition['kind']]> = [
     [join(home, 'Library', 'LaunchAgents'), 'launchd'],
@@ -83,7 +83,7 @@ export function serviceDefinitions(home: string): ServiceDefinition[] {
     if (!existsSync(dir)) continue;
     let names: string[];
     try { names = readdirSync(dir); } catch { continue; }
-    for (const name of names.filter(n => /gbrain/i.test(n)).sort()) {
+    for (const name of names.filter(n => /tenxbrain/i.test(n)).sort()) {
       let text: string;
       try {
         text = readFileSync(join(dir, name), 'utf8');
@@ -111,7 +111,7 @@ export interface EngineSwapCliDeps extends Pick<SwapPlanInputs, 'readShadowStatu
   dataDir?: string;
   /** Opens the brain without migrating it (default: the configured engine). */
   openEngine?: () => Promise<BrainEngine>;
-  /** Resolves the selected brain id (default: resolveBrainId, which reads --brain, GBRAIN_BRAIN_ID and .gbrain-mount). */
+  /** Resolves the selected brain id (default: resolveBrainId, which reads --brain, TENX_BRAIN_ID and .tenxbrain-mount). */
   resolveBrain?: (explicit: string | null) => string;
   /** The global --brain value (default: getCliOptions().brain). */
   cliBrain?: string | null;
@@ -128,7 +128,7 @@ async function openConfiguredEngine(): Promise<BrainEngine> {
   // An existing directory is not enough: PGLite runs initdb on a directory with no PG_VERSION.
   if (!engineConfig.database_url && (!engineConfig.database_path || !existsSync(join(engineConfig.database_path, 'PG_VERSION')))) {
     throw opError('no_brain', `No brain exists at ${engineConfig.database_path ?? '(no path configured)'}; the swap plan creates nothing.`,
-      'Check the configured path with `gbrain engine status --json`; nothing was created.', { docs: 'docs/guides/engine-swap.md#plan' });
+      'Check the configured path with `tenxbrain engine status --json`; nothing was created.', { docs: 'docs/guides/engine-swap.md#plan' });
   }
   const { createEngine } = await import('../core/engine-factory.ts');
   const engine = await createEngine(engineConfig);

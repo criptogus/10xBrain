@@ -6,7 +6,7 @@
  * get_brain_identity) routes through it, so this file pins the suppression
  * rule centrally: a stale or foreign cache (latest <= running version) must
  * return null. The cache records the version of whatever binary WROTE it —
- * an older gbrain on PATH can write `UPGRADE_AVAILABLE 0.0.1 X` — so the
+ * an older tenxbrain on PATH can write `UPGRADE_AVAILABLE 0.0.1 X` — so the
  * comparison must be against the RUNNING version, never `marker.current`.
  *
  * Also covers the advisor consumer (collect-version.ts): version_drift fires
@@ -26,11 +26,11 @@ import {
 import { collectVersion } from '../src/core/advisor/collect-version.ts';
 import type { AdvisorContext } from '../src/core/advisor/types.ts';
 
-/** Run `fn` with GBRAIN_HOME pointed at a fresh temp dir (env restored after). */
+/** Run `fn` with TENX_HOME pointed at a fresh temp dir (env restored after). */
 async function withHome<T>(fn: (home: string) => T | Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-pending-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-pending-'));
   try {
-    return await withEnv({ GBRAIN_HOME: dir }, () => fn(dir));
+    return await withEnv({ TENX_HOME: dir }, () => fn(dir));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -97,7 +97,7 @@ describe('pendingUpgradeVersion', () => {
 
   test('corrupt cache content → null (never throws)', async () => {
     await withHome((home) => {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(updateCachePath(), 'UPGRADE_AVAILABLE not-a-version; rm -rf /\n');
       expect(pendingUpgradeVersion('0.42.0')).toBeNull();
     });

@@ -10,8 +10,8 @@
  *    test/engine-parity/harness.ts).
  *  - Regression: an engine that drifts on edge dedup, removal counts, link
  *    provenance, traversal order/cycle handling, source isolation, backlink
- *    counts or orphan detection — the graph layer search ranking, `gbrain
- *    graph-query` and `gbrain orphans` read from.
+ *    counts or orphan detection — the graph layer search ranking, `tenxbrain
+ *    graph-query` and `tenxbrain orphans` read from.
  *  - Why existing coverage misses it: test/e2e/engine-parity.test.ts skips
  *    entirely without Postgres and its graph cases hand-roll each engine; the
  *    per-engine unit tests never compare two engines on one scenario.
@@ -508,8 +508,8 @@ describe('engine parity: relational fan-out', () => {
       const people: Array<[string, string]> = [
         ['people/sf-sealed', 'sealed plain body'],
         ['people/sf-unsealed', 'unsealed plain body'],
-        ['people/sf-fenced', 'fenced body\n\n<!--- gbrain:facts:begin -->\n| 1 | owns the vault | fact |\n<!--- gbrain:facts:end -->'],
-        ['people/sf-takes', 'takes body\n\n<!--- gbrain:takes:begin -->\n| 1 | thinks so | take |\n<!--- gbrain:takes:end -->'],
+        ['people/sf-fenced', 'fenced body\n\n<!--- tenxbrain:facts:begin -->\n| 1 | owns the vault | fact |\n<!--- tenxbrain:facts:end -->'],
+        ['people/sf-takes', 'takes body\n\n<!--- tenxbrain:takes:begin -->\n| 1 | thinks so | take |\n<!--- tenxbrain:takes:end -->'],
       ];
       for (const [slug, body] of people) {
         await engine.putPage(slug, page(slug, { type: 'person', compiled_truth: body }));

@@ -3,7 +3,7 @@
  *  (a) an import paused after it installed the imported rulebook (pending coverage committed, no page published yet)
  *      and then publishing its pages, while remote reads run through MCP dispatch on other pool connections: no read
  *      ever returns a page under the restricted prefix to a caller outside the rule, and the end state is stamped;
- *  (b) gbrain access rule migrate (database -> git) interrupted after its git commits and, separately, after the store
+ *  (b) tenxbrain access rule migrate (database -> git) interrupted after its git commits and, separately, after the store
  *      switch: the applied rules never go missing (remote reads stay narrowed), the rerun or the next sync reconciles,
  *      the end state matches an uninterrupted run, and the switch waits for a page write already holding the source.
  */
@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import type { PostgresEngine } from '../src/core/postgres-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { runImport } from '../src/commands/import.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -40,10 +40,10 @@ describe.skipIf(SKIP)('folder rules under concurrent connections (postgres)', ()
   let close: () => Promise<void>;
   const tokens: Record<string, string> = {};
   const dirs: string[] = [];
-  const fresh = (tag: string) => { const d = mkdtempSync(join(tmpdir(), 'gbrain-mp-' + tag + '-')); dirs.push(d); return d; };
+  const fresh = (tag: string) => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-mp-' + tag + '-')); dirs.push(d); return d; };
 
   async function sees(who: string, sourceId: string, canary: string): Promise<boolean> {
-    const auth = await new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) })
+    const auth = await new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) })
       .verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
     const out = await dispatchToolCall(engine, 'search', { query: canary, match: 'keyword', fields: 'full', limit: 50 },
       { remote: true, transport: 'http', auth, sourceId, takesHoldersAllowList: ['world'] });
@@ -90,7 +90,7 @@ describe.skipIf(SKIP)('folder rules under concurrent connections (postgres)', ()
     const dir = fresh('import');
     mkdirSync(join(dir, SECRET), { recursive: true });
     mkdirSync(join(dir, 'notes'), { recursive: true });
-    mkdirSync(join(dir, '.gbrain'), { recursive: true });
+    mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
     for (let i = 0; i < 12; i++) writeFileSync(join(dir, SECRET + 'p' + i + '.md'), page('P' + i, 'canarympsecret'));
     writeFileSync(join(dir, 'notes/open.md'), page('Open', 'canarympopen'));
     writeFileSync(join(dir, POLICY_FILE), ['version: 1', 'rules:', '  - id: secret', '    prefix: ' + SECRET, '    readable_by: [alice-example]', ''].join('\n'));

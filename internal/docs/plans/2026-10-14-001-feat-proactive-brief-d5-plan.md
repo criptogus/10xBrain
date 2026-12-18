@@ -2,7 +2,7 @@
 
 Status: design reviewed with gstack `/plan-eng-review` (2026-10-14) and
 built on this branch. This is wave 5 item D5 of the 10x memory-advantage plan
-(gbrain-evals `docs/plans/2026-10-07-10x-memory-advantage/PLAN.md`), and the
+(10xbrain-evals `docs/plans/2026-10-07-10x-memory-advantage/PLAN.md`), and the
 design phase costs $0.
 
 It ships **off by default** behind one DB-plane key. With the key unset,
@@ -160,7 +160,7 @@ private email does not leave the brain because its thread page is world.
   (`excludePrivate`), and every page and fact passes the proactive
   eligibility (trust floor and activation control). The push hard-codes this
   posture. It does not go through `resolveExcludePrivatePages`, whose operator
-  escape hatch (`GBRAIN_REMOTE_PRIVATE_PAGES` or the remote-private-pages
+  escape hatch (`TENX_REMOTE_PRIVATE_PAGES` or the remote-private-pages
   config) would widen a push. The pull follows `context_pack`'s existing
   `include_private` rule. Remote visibility is unchanged.
 - **Rendering as data.** Stored text is secret-redacted (`redactFindings`,
@@ -349,7 +349,7 @@ REALITY: pr-count pass one PR for D5 docs/plans/2026-10-14-001-feat-proactive-br
   Adding `title-surname` to the gate arms alone stays green, because the
   ≥ 0.8 floor rejects it too (defense in depth).
 - Gaps:
-  - [P2] (7/10) A live `gbrain serve` IPC end-to-end test with
+  - [P2] (7/10) A live `10xbrain serve` IPC end-to-end test with
     `hook user-prompt` is not in this suite; the handler-level and binding
     tests cover the same code path.
   - [P3] (6/10) The hook golden for stdout is not re-pinned; the

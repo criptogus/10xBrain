@@ -5,7 +5,7 @@
  * trust/proposals.ts.
  *
  * The proposer principal and write request are read by the insert itself from the transaction's attribution settings
- * (`gbrain.write_principal_kind`, `gbrain.write_principal_id`, `gbrain.write_request`); no member passes them.
+ * (`tenxbrain.write_principal_kind`, `tenxbrain.write_principal_id`, `tenxbrain.write_request`); no member passes them.
  */
 import type { SqlExecutor } from './executor.ts';
 import type { LegacyUnscopedRead } from './brands.ts';
@@ -92,8 +92,8 @@ export async function insertTrustProposal(exec: SqlExecutor, input: NewTrustProp
     `INSERT INTO trust_proposals (action, source_id, target_table, target_id, related_table, related_id, before_state, after_state, proposer,
         proposer_principal_kind, proposer_principal_id, write_request_id)
       VALUES ($1, $2, $3, $4, $5, $6, $7::text::jsonb, $8::text::jsonb, $9,
-        NULLIF(current_setting('gbrain.write_principal_kind', true), ''), NULLIF(current_setting('gbrain.write_principal_id', true), ''),
-        NULLIF(current_setting('gbrain.write_request', true), '')::uuid)
+        NULLIF(current_setting('tenxbrain.write_principal_kind', true), ''), NULLIF(current_setting('tenxbrain.write_principal_id', true), ''),
+        NULLIF(current_setting('tenxbrain.write_request', true), '')::uuid)
       ON CONFLICT DO NOTHING RETURNING id`, params);
   if (inserted) return { id: Number(inserted.id), created: true };
   const [existing] = await exec.executeRaw<{ id: number }>(

@@ -7,7 +7,7 @@
  */
 import { describe, expect } from 'bun:test';
 import { HISTORY_FIXTURE_TABLES } from '../../scripts/persistence/history-fixture.ts';
-import { custodyPaths, DATABASE_URL, gbrain, graduationTest, planHashOf, TARGET_ENV } from '../helpers/graduation-e2e.ts';
+import { custodyPaths, DATABASE_URL, tenxbrain, graduationTest, planHashOf, TARGET_ENV } from '../helpers/graduation-e2e.ts';
 import { useGraduationCases } from '../helpers/graduation-cli-cases.ts';
 import { doctorFailures, historyCase, withSource, withTarget } from '../helpers/graduation-scenarios.ts';
 import { canonicalRows } from '../fixtures/graduation/legacy-brain.ts';
@@ -20,9 +20,9 @@ describe.skipIf(!DATABASE_URL)('graduation: 1k-page history round trip', () => {
     cleanups.push(() => target.close());
     const env = { [TARGET_ENV]: target.url };
     const t0 = Date.now();
-    const plan = await gbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--json'], { home: fx.home, env });
+    const plan = await tenxbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--json'], { home: fx.home, env });
     expect(plan.code).toBe(3);
-    const run = await gbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--yes', '--expect', String(planHashOf(plan.json)), '--json'],
+    const run = await tenxbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--yes', '--expect', String(planHashOf(plan.json)), '--json'],
       { home: fx.home, env, timeoutMs: 1_800_000 });
     expect({ code: run.code, stderr: run.code === 0 ? '' : run.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
     const doctor = await doctorFailures(fx.home);

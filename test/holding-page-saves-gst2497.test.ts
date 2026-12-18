@@ -102,9 +102,9 @@ async function grownHoldingPage({ engine, ctx, root }: ManagedBrain, rows: numbe
 }
 
 describe('a parsed facts table is reused only as a copy, and only for the same columns and folder (GST-2497)', () => {
-  const table = (entity: string) => ['## Facts', '', '<!--- gbrain:facts:begin -->',
+  const table = (entity: string) => ['## Facts', '', '<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context | entity |',
-    '|---|---|---|---|---|---|---|---|---|---|---|', `| 1 | The deal closes in May. | fact | 1.0 | world | medium | 2026-11-12 |  | chat |  | ${entity} |`, '<!--- gbrain:facts:end -->', ''].join('\n');
+    '|---|---|---|---|---|---|---|---|---|---|---|', `| 1 | The deal closes in May. | fact | 1.0 | world | medium | 2026-11-12 |  | chat |  | ${entity} |`, '<!--- tenxbrain:facts:end -->', ''].join('\n');
   test('a caller that edits its result changes nothing another caller reads', () => {
     const body = table(ENTITY);
     const first = parseFactsFenceFor(body, { slug: FOLDER_HOLD });
@@ -217,7 +217,7 @@ for (const backend of testBackends()) describe(`[${backend}] saves to a holding 
   }), 300_000);
 });
 
-for (const backend of testBackends()) describe(`[${backend}] gbrain repair unwithdrawn-facts on a pruned holding page (GST-2497)`, () => {
+for (const backend of testBackends()) describe(`[${backend}] tenxbrain repair unwithdrawn-facts on a pruned holding page (GST-2497)`, () => {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
   test('a row wrongly retired on a holding page whose versions were pruned is ambiguous, and --include-ambiguous with that preview\'s hash restores it', () => managedBrain(async ({ engine, ctx }) => {
     await engine.executeRaw(`UPDATE sources SET config = config || '{"canonical":"git"}'::jsonb WHERE id='default'`);

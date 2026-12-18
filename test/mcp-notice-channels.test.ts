@@ -3,7 +3,7 @@
  * F3 / F8 / F9): degraded recall, a source binding that narrowed an empty
  * read, and the keyless explanations. Pins the closed DEGRADED_STAGE_GUIDANCE
  * map, the wire shape (content[0] byte-identical, notices as prefixed extra
- * blocks + `_meta.gbrain_notices`), stdio once-per-session vs HTTP
+ * blocks + `_meta.tenxbrain_notices`), stdio once-per-session vs HTTP
  * every-call delivery, and the "never coach on a keyless-by-choice brain" rule.
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
@@ -19,7 +19,7 @@ import {
 import { withEnv } from './helpers/with-env.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { serializeMarkdown } from '../src/core/markdown.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 let engine: PGLiteEngine;
 
@@ -34,9 +34,9 @@ beforeEach(async () => {
   __resetBackupNoticeForTests();
 });
 
-const NO_KEYS = { OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined, GBRAIN_EMBEDDING_MODEL: undefined };
-const keylessByChoice = { engine: 'pglite', embedding_disabled: true } as unknown as GBrainConfig;
-const keylessUnchosen = { engine: 'pglite' } as unknown as GBrainConfig;
+const NO_KEYS = { OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined, TENX_EMBEDDING_MODEL: undefined };
+const keylessByChoice = { engine: 'pglite', embedding_disabled: true } as unknown as TenxBrainConfig;
+const keylessUnchosen = { engine: 'pglite' } as unknown as TenxBrainConfig;
 
 describe('DEGRADED_STAGE_GUIDANCE', () => {
   test('covers every recall-affecting stage and no ranking-only one', () => {
@@ -60,7 +60,7 @@ describe('DEGRADED_STAGE_GUIDANCE', () => {
     expect(n.kind).toBe('degraded');
     expect(n.why).toContain('expansion_failed');
     expect(n.why).toContain('never as "the brain has nothing on this"');
-    expect(n.fix?.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(n.fix?.argv).toEqual(['tenxbrain', 'doctor', '--json']);
   });
 
   test('keyword-only on a brain without a key: the enablement fix asks (credentials + paid)', async () => {
@@ -98,7 +98,7 @@ describe('degraded recall over MCP dispatch (keyless PGLite)', () => {
   async function importPage() {
     await importFromContent(engine, 'notes/alpha', serializeMarkdown({}, 'Alpha body about widgets.', '', { type: 'note', title: 'Alpha', tags: [] }), { noEmbed: true, forceRechunk: true });
   }
-  const noticeBlocks = (res: { content: Array<{ text: string }> }) => res.content.filter(c => c.text.startsWith('[gbrain notice degraded_recall'));
+  const noticeBlocks = (res: { content: Array<{ text: string }> }) => res.content.filter(c => c.text.startsWith('[tenxbrain notice degraded_recall'));
 
   test('stdio: two keyless searches show one degraded_recall notice; a transient stage on the same search rides every call', async () => {
     await withEnv(NO_KEYS, async () => {
@@ -119,21 +119,21 @@ describe('degraded recall over MCP dispatch (keyless PGLite)', () => {
     });
   }, 60_000);
 
-  test('stdio: content[0] unchanged, a prefixed degraded block + _meta.gbrain_notices, once per session', async () => {
+  test('stdio: content[0] unchanged, a prefixed degraded block + _meta.tenxbrain_notices, once per session', async () => {
     await withEnv(NO_KEYS, async () => {
       await importPage();
       const opts = { remote: true, transport: 'stdio' as const, sourceId: 'default', config: keylessUnchosen };
       const first = await dispatchToolCall(engine as any, 'search', { query: 'widgets' }, opts);
       expect(first.isError).toBeUndefined();
       expect(Array.isArray(JSON.parse(first.content[0].text))).toBe(true);
-      const block = first.content.find(c => c.text.startsWith('[gbrain notice degraded_recall kind=degraded]'));
+      const block = first.content.find(c => c.text.startsWith('[tenxbrain notice degraded_recall kind=degraded]'));
       expect(block).toBeDefined();
       expect(block!.text).toContain('embed_unavailable');
-      const meta = first._meta?.gbrain_notices as Array<{ code: string; contract_version: number }>;
+      const meta = first._meta?.tenxbrain_notices as Array<{ code: string; contract_version: number }>;
       expect(meta.some(n => n.code === 'degraded_recall' && n.contract_version === 1)).toBe(true);
       // Process ledger: the stdio session saw it already.
       const second = await dispatchToolCall(engine as any, 'search', { query: 'widgets' }, opts);
-      expect(second.content.some(c => c.text.startsWith('[gbrain notice degraded_recall'))).toBe(false);
+      expect(second.content.some(c => c.text.startsWith('[tenxbrain notice degraded_recall'))).toBe(false);
     });
   }, 60_000);
 
@@ -147,19 +147,19 @@ describe('degraded recall over MCP dispatch (keyless PGLite)', () => {
       };
       for (let i = 0; i < 2; i++) {
         const res = await dispatchToolCall(engine as any, 'search', { query: 'widgets' }, opts);
-        expect(res.content.some(c => c.text.startsWith('[gbrain notice degraded_recall kind=degraded]'))).toBe(true);
+        expect(res.content.some(c => c.text.startsWith('[tenxbrain notice degraded_recall kind=degraded]'))).toBe(true);
       }
     });
   }, 60_000);
 });
 
 describe('source_binding_narrowed', () => {
-  const binding = { sourceId: 'work', via: 'GBRAIN_SOURCE' as const, sourceIds: ['work', 'personal'], optedOut: [] };
+  const binding = { sourceId: 'work', via: 'TENX_SOURCE' as const, sourceIds: ['work', 'personal'], optedOut: [] };
 
   test('an empty unqualified bound read names the binding and the explicit read', () => {
     const n = sourceBindingNarrowedNotice('search', { query: 'x' }, [], binding)!;
     expect(n.code).toBe('source_binding_narrowed');
-    expect(n.why).toContain("bound to source 'work' by GBRAIN_SOURCE");
+    expect(n.why).toContain("bound to source 'work' by TENX_SOURCE");
     expect(n.fix?.mcp).toEqual({ tool: 'search', arguments: { query: 'x', source_id: 'personal' } });
   });
 
@@ -183,7 +183,7 @@ describe('source_binding_narrowed', () => {
       for (let i = 0; i < 2; i++) {
         const res = await dispatchToolCall(engine as any, 'list_pages', {}, opts);
         expect(JSON.parse(res.content[0].text)).toEqual([]);
-        expect(res.content.some(c => c.text.startsWith('[gbrain notice source_binding_narrowed kind=info]'))).toBe(true);
+        expect(res.content.some(c => c.text.startsWith('[tenxbrain notice source_binding_narrowed kind=info]'))).toBe(true);
       }
     });
   }, 60_000);
@@ -208,7 +208,7 @@ describe('keyless answers ask before spending (F8/F9)', () => {
 });
 
 describe('F6 hidden-tool hint (owner stdio only)', () => {
-  test('a tool outside the stdio surface names itself, the request_tools widen, its CLI equivalent and GBRAIN_SURFACE=full', async () => {
+  test('a tool outside the stdio surface names itself, the request_tools widen, its CLI equivalent and TENX_SURFACE=full', async () => {
     // A1: the CLI fix names the served brain explicitly.
     const { STARTER_OPS } = await import('../src/mcp/surface.ts');
     const allowedOps = new Set(STARTER_OPS);
@@ -216,16 +216,16 @@ describe('F6 hidden-tool hint (owner stdio only)', () => {
     const env = JSON.parse(stdio.content[0].text);
     expect(env.code).toBe('unknown_tool');
     expect(env.suggestion).toContain('get_health exists, but this session serves the starter tool surface');
-    expect(env.suggestion).toContain('GBRAIN_SURFACE=full');
+    expect(env.suggestion).toContain('TENX_SURFACE=full');
     expect(env.fix.mcp).toEqual({ tool: 'request_tools', arguments: { surface: 'full' } });
-    expect(env.fix.command).toBe('gbrain doctor --json --brain host');
+    expect(env.fix.command).toBe('tenxbrain doctor --json --brain host');
     expect(env.fix.next).toBe('run');
     // HTTP keeps the opaque envelope (no existence oracle).
     const http = await dispatchToolCall(engine as any, 'get_health', {}, { remote: true, transport: 'http', sourceId: 'default', allowedOps, surface: 'starter' });
     const opaque = JSON.parse(http.content[0].text);
     expect(opaque.code).toBe('unknown_tool');
     expect(opaque.suggestion).not.toContain('exists');
-    expect(opaque.fix?.command).not.toBe('gbrain doctor --json --brain host');
+    expect(opaque.fix?.command).not.toBe('tenxbrain doctor --json --brain host');
   });
 });
 
@@ -248,11 +248,11 @@ describe('F7 coaching reaches agents', () => {
     const { VERSION } = await import('../src/version.ts');
     const { takePostUpgradeMcpNotice, __resetPostUpgradeNoticeForTests } = await import('../src/core/post-upgrade-notice.ts');
     const { renderNotice, cliRenderContext } = await import('../src/core/agent-output.ts');
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-postup-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-postup-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'upgrade-state.json'), JSON.stringify({ last_upgrade: { from: '0.0.1.0', to: VERSION } }));
-      await withEnv({ HOME: home, GBRAIN_HOME: home, GBRAIN_NO_ONBOARD_NUDGE: undefined }, async () => {
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'upgrade-state.json'), JSON.stringify({ last_upgrade: { from: '0.0.1.0', to: VERSION } }));
+      await withEnv({ HOME: home, TENX_HOME: home, TENX_NO_ONBOARD_NUDGE: undefined }, async () => {
         __resetPostUpgradeNoticeForTests();
         const n = takePostUpgradeMcpNotice()!;
         expect(n.code).toBe('post_upgrade');
@@ -278,14 +278,14 @@ describe('F7 coaching reaches agents', () => {
     const { operations } = await import('../src/core/operations.ts');
     const op = operations.find(o => o.name === 'remember')! as { handler: unknown };
     const original = op.handler;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-postup-batch-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-postup-batch-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'upgrade-state.json'), JSON.stringify({ last_upgrade: { from: '0.0.1.0', to: VERSION } }));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'upgrade-state.json'), JSON.stringify({ last_upgrade: { from: '0.0.1.0', to: VERSION } }));
       const { __resetBehaviorNoticeForTests, BEHAVIOR_NOTICE_CODE, takeLocalBehaviorNotice } = await import('../src/core/behavior-change-notice.ts');
       // A brain older than this release has pending behavior changes, so the stdio behavior notice is due.
       await engine.executeRaw("UPDATE sources SET created_at = now() - interval '30 days'");
-      await withEnv({ HOME: home, GBRAIN_HOME: home, GBRAIN_NO_ONBOARD_NUDGE: undefined }, async () => {
+      await withEnv({ HOME: home, TENX_HOME: home, TENX_NO_ONBOARD_NUDGE: undefined }, async () => {
         __resetPostUpgradeNoticeForTests();
         __resetBehaviorNoticeForTests();
         op.handler = async () => ({ status: 'error', error: 'invalid_params', code: 'invalid_params', message: '1 of 2 item(s) failed.',
@@ -305,14 +305,14 @@ describe('F7 coaching reaches agents', () => {
 });
 
 describe('onboarding notices on the stdio channel', () => {
-  test('an onboard_* notice renders as a prefixed block and in _meta.gbrain_notices; first_run_decisions carries its decisions', async () => {
+  test('an onboard_* notice renders as a prefixed block and in _meta.tenxbrain_notices; first_run_decisions carries its decisions', async () => {
     const { mkdtempSync, rmSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');
     const { join } = await import('node:path');
     const { __resetMcpOnboardingForTests, __warmOnboardingCacheForTests } = await import('../src/core/onboard/mcp-onboarding.ts');
     const home = mkdtempSync(join(tmpdir(), 'gb-notice-onboard-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_NO_ONBOARD_NUDGE: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_NO_ONBOARD_NUDGE: undefined }, async () => {
         __resetMcpOnboardingForTests();
         __resetBackupNoticeForTests();
         for (const p of ['alice-example', 'bob-example', 'charlie-example']) {
@@ -321,17 +321,17 @@ describe('onboarding notices on the stdio channel', () => {
         await __warmOnboardingCacheForTests(engine as never);
         const opts = { remote: true, transport: 'stdio' as const, sourceId: 'default' };
         const first = await dispatchToolCall(engine as never, 'get_backlinks', { slug: 'people/alice-example' }, opts);
-        const block = first.content.map(c => c.text).find(t => t.startsWith('[gbrain notice onboard_link_coverage kind=coaching]'));
+        const block = first.content.map(c => c.text).find(t => t.startsWith('[tenxbrain notice onboard_link_coverage kind=coaching]'));
         expect(block).toBeDefined();
         expect(block).toContain('fix: get_health {}');
         expect(block).toContain('user_message: ');
-        const meta = (first._meta?.gbrain_notices as Array<{ code: string; contract_version: number }>).find(n => n.code === 'onboard_link_coverage');
+        const meta = (first._meta?.tenxbrain_notices as Array<{ code: string; contract_version: number }>).find(n => n.code === 'onboard_link_coverage');
         expect(meta?.contract_version).toBe(1);
         const second = await dispatchToolCall(engine as never, 'list_pages', {}, opts);
-        const ask = (second._meta?.gbrain_notices as Array<{ code: string; decisions?: Array<{ id: string; options: Array<{ argv?: string[] }> }> }>).find(n => n.code === 'first_run_decisions');
+        const ask = (second._meta?.tenxbrain_notices as Array<{ code: string; decisions?: Array<{ id: string; options: Array<{ argv?: string[] }> }> }>).find(n => n.code === 'first_run_decisions');
         const writeback = ask?.decisions?.find(d => d.id === 'writeback');
-        expect(writeback?.options.map(o => o.argv)).toContainEqual(['gbrain', 'config', 'set', 'memory.auto_writeback', 'salient']);
-        expect(second.content.some(c => c.text.startsWith('[gbrain notice first_run_decisions kind=ask]'))).toBe(true);
+        expect(writeback?.options.map(o => o.argv)).toContainEqual(['tenxbrain', 'config', 'set', 'memory.auto_writeback', 'salient']);
+        expect(second.content.some(c => c.text.startsWith('[tenxbrain notice first_run_decisions kind=ask]'))).toBe(true);
       });
     } finally {
       rmSync(home, { recursive: true, force: true });

@@ -22,7 +22,7 @@ static int export_file(int fd, const char *suffix) {
 
 ssize_t write(int fd, const void *data, size_t size) {
   ssize_t (*real_write)(int, const void *, size_t) = dlsym(RTLD_NEXT, "write");
-  const char *mode = getenv("GBRAIN_EXPORT_TEST_FAULT");
+  const char *mode = getenv("TENX_EXPORT_TEST_FAULT");
   if (mode && export_file(fd, ".tmp")) {
     staged_write = 1;
     if (!strcmp(mode, "write")) { errno = ENOSPC; return -1; }
@@ -41,7 +41,7 @@ ssize_t write(int fd, const void *data, size_t size) {
 
 int fsync(int fd) {
   int (*real_fsync)(int) = dlsym(RTLD_NEXT, "fsync");
-  const char *mode = getenv("GBRAIN_EXPORT_TEST_FAULT");
+  const char *mode = getenv("TENX_EXPORT_TEST_FAULT");
   if (mode && !strcmp(mode, "flush") && export_file(fd, ".tmp")) { errno = EIO; return -1; }
   struct stat info;
   if (mode && !strcmp(mode, "directory-flush") && staged_write && fstat(fd, &info) == 0 && S_ISDIR(info.st_mode)) {
@@ -49,7 +49,7 @@ int fsync(int fd) {
     return -1;
   }
   static unsigned marker_flushes = 0;
-  if (mode && !strcmp(mode, "complete-flush") && export_file(fd, ".gbrain-export-status") && ++marker_flushes == 2) {
+  if (mode && !strcmp(mode, "complete-flush") && export_file(fd, ".tenxbrain-export-status") && ++marker_flushes == 2) {
     errno = EIO;
     return -1;
   }

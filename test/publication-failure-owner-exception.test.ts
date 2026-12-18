@@ -1,8 +1,8 @@
 /**
  * #5929: an unexpected exception inside the owner's preparation or publication
- * keeps a bounded identity (class, errno, repo-relative top gbrain frame, never
+ * keeps a bounded identity (class, errno, repo-relative top tenxbrain frame, never
  * its message), so the attempt is stamped with the owner's build; remote
- * receipts expose only the allow-listed public keys; `gbrain write-request`
+ * receipts expose only the allow-listed public keys; `tenxbrain write-request`
  * names an owner/CLI build mismatch with a restart fix.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -27,7 +27,7 @@ import { VERSION } from '../src/version.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-exception-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-exception-'));
 const sourceId = `owner-exc-${randomUUID().slice(0, 8)}`;
 const logger = { info() {}, warn() {}, error() {} };
 const ctx = () => ({ engine, sourceId, remote: false, config: { engine: 'pglite', embedding_disabled: true }, dryRun: false, logger }) as never;
@@ -36,7 +36,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
   const root = join(dir, 'brain'); mkdirSync(root);
   await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
-  await withEnv({ GBRAIN_HOME: join(dir, 'home') }, () => claimWorktree(engine, sourceId, root));
+  await withEnv({ TENX_HOME: join(dir, 'home') }, () => claimWorktree(engine, sourceId, root));
 }, 60_000);
 afterAll(async () => { installFaultHook(undefined); await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(dir, { recursive: true, force: true }); });
 
@@ -46,7 +46,7 @@ async function failingWrite(error: Error): Promise<{ thrown: OperationError; row
   installFaultHook(async point => { if (point === 'consumer:prepared') throw error; });
   let thrown: unknown;
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, () => submitPageMutation(ctx(), { operation: 'put_page',
+    await withEnv({ TENX_HOME: join(dir, 'home') }, () => submitPageMutation(ctx(), { operation: 'put_page',
       params: { slug, content: '---\ntype: note\ntitle: Example\n---\nBody.\n', request_id: requestId } }));
   } catch (e) { thrown = e; } finally { installFaultHook(undefined); }
   const [row] = await engine.executeRaw<WriteRequest>('SELECT * FROM persistence_requests WHERE request_id=$1::uuid', [requestId]);
@@ -69,12 +69,12 @@ function withoutGeneratedIdentities(row: WriteRequest): string {
 
 describe('#5929 owner exceptions keep a bounded identity', () => {
   test('a TypeError is stored with its class and repo-relative frame, the attempt is stamped, and its message never leaves the owner', async () => {
-    // As thrown inside gbrain: a dependency frame first, then gbrain's own source under an absolute checkout path.
+    // As thrown inside tenxbrain: a dependency frame first, then tenxbrain's own source under an absolute checkout path.
     const error = Object.assign(new TypeError('cannot read secret-value of undefined'), { stack: [
       'TypeError: cannot read secret-value of undefined',
       '    at parse (/home/alice-example/.bun/install/global/node_modules/yaml/dist/index.js:10:3)',
-      '    at preparePageMutation (/home/alice-example/gbrain/src/core/persistence/page-prepare.ts:120:15)',
-      '    at run (/home/alice-example/gbrain/src/core/persistence/consumer.ts:540:9)'].join('\n') });
+      '    at preparePageMutation (/home/alice-example/tenxbrain/src/core/persistence/page-prepare.ts:120:15)',
+      '    at run (/home/alice-example/tenxbrain/src/core/persistence/consumer.ts:540:9)'].join('\n') });
     const { thrown, row } = await failingWrite(error);
     expect(thrown).toBeInstanceOf(OperationError);
     expect(thrown.code).toBe('storage_error');
@@ -104,9 +104,9 @@ describe('#5929 owner exceptions keep a bounded identity', () => {
   });
 
   test('the public view of today\'s detail shapes is unchanged', () => {
-    const guard = { origin: 'database_guard', sqlstate: 'P0001', raiser: 'gbrain_require_managed_writer', table: 'tags', branch: 'source_scope', op: 'INSERT',
+    const guard = { origin: 'database_guard', sqlstate: 'P0001', raiser: 'tenxbrain_require_managed_writer', table: 'tags', branch: 'source_scope', op: 'INSERT',
       relationship: 'different_source', sources: { target: 'a', old: null, allowed: ['b'] }, stage: 'publication', attempt: { consumer_version: '0.60.1.0', consumer_host_id: 'h' } };
-    expect(JSON.stringify(publicFailureDetail(guard))).toBe(JSON.stringify({ origin: 'database_guard', sqlstate: 'P0001', raiser: 'gbrain_require_managed_writer',
+    expect(JSON.stringify(publicFailureDetail(guard))).toBe(JSON.stringify({ origin: 'database_guard', sqlstate: 'P0001', raiser: 'tenxbrain_require_managed_writer',
       table: 'tags', branch: 'source_scope', op: 'INSERT', relationship: 'different_source', stage: 'publication' }));
     const fence = { origin: 'fence', fence: { version: 1, fence: 'facts', section: 'body', reason: 'malformed_row', rows: [3], issues: [{ row: 3, column: 'kind', problem: 'invalid_enum' }] },
       stage: 'preparation', attempt: { consumer_version: '0.60.1.0', consumer_host_id: 'h' } };
@@ -118,11 +118,11 @@ describe('#5929 owner exceptions keep a bounded identity', () => {
   test('write-request names an owner build that differs from this CLI, with a restart fix', async () => {
     const { row } = await failingWrite(new TypeError('stale owner'));
     await engine.executeRaw(`UPDATE persistence_requests SET error_detail=jsonb_set(error_detail,'{attempt,consumer_version}','"0.60.1.0"') WHERE id=$1::uuid`, [row.id]);
-    const receipt = await withEnv({ GBRAIN_HOME: join(dir, 'home') }, () =>
+    const receipt = await withEnv({ TENX_HOME: join(dir, 'home') }, () =>
       operationsByName.get_write_request.handler(ctx(), { request_id: row.request_id })) as Record<string, any>;
     expect(receipt.owner_build).toMatchObject({ owner: '0.60.1.0', cli: VERSION });
-    expect(receipt.owner_build.why).toContain('gbrain serve');
-    expect(receipt.owner_build.fix).toMatchObject({ actor: 'user', verify: { argv: ['gbrain', 'doctor', '--only', 'writer_version', '--json'] } });
+    expect(receipt.owner_build.why).toContain('tenxbrain serve');
+    expect(receipt.owner_build.fix).toMatchObject({ actor: 'user', verify: { argv: ['tenxbrain', 'doctor', '--only', 'writer_version', '--json'] } });
   });
 });
 
@@ -131,24 +131,24 @@ describe('#6719 owner_exception diagnostics', () => {
     // GST-2314: the stale-plan 0A000 ("cached plan must not change result type") is a transient retry, so any other 0A000 stands in.
     const { row } = await failingWrite(Object.assign(new Error('FOR SHARE is not allowed with aggregate functions'), { code: '0A000' }));
     expect(row.error_detail).toMatchObject({ origin: 'owner_exception', errno: '0A000' });
-    const status = await withEnv({ GBRAIN_HOME: join(dir, 'home') }, () => readWriterDiagnostics(engine));
+    const status = await withEnv({ TENX_HOME: join(dir, 'home') }, () => readWriterDiagnostics(engine));
     const failure = status.recent_failures.find(f => f.request_id === row.request_id)!;
     expect(failure.next_action).not.toContain('database trigger');
     expect(failure.next_action).toContain('owner exception');
-    expect(failure.next_action).toContain(`gbrain write-request ${row.request_id} --json`);
+    expect(failure.next_action).toContain(`tenxbrain write-request ${row.request_id} --json`);
   });
 
   test('an origin that names no database refusal stays unknown instead of guessing a trigger; trigger and guard origins keep their hints', async () => {
     const { row } = await failingWrite(new RangeError('bad offset'));
     const failureFor = async (origin: string) => {
       await engine.executeRaw(`UPDATE persistence_requests SET error_detail=jsonb_set(error_detail,'{origin}',to_jsonb($2::text)) WHERE id=$1::uuid`, [row.id, origin]);
-      const status = await withEnv({ GBRAIN_HOME: join(dir, 'home') }, () => readWriterDiagnostics(engine));
+      const status = await withEnv({ TENX_HOME: join(dir, 'home') }, () => readWriterDiagnostics(engine));
       return status.recent_failures.find(f => f.request_id === row.request_id)!.next_action;
     };
     const unknown = await failureFor('pending_import');
     expect(unknown).not.toContain('database trigger');
     expect(unknown).toContain('not established');
-    expect(unknown).toContain(`gbrain write-request ${row.request_id} --json`);
+    expect(unknown).toContain(`tenxbrain write-request ${row.request_id} --json`);
     expect(await failureFor('database_trigger')).toBe(DATABASE_TRIGGER_HINT);
     expect(await failureFor('database_guard')).toBe(DATABASE_REFUSAL_HINT);
   });
@@ -194,7 +194,7 @@ describe('#7112 a database error keeps its redacted server text and statement, o
     expect(JSON.stringify(row)).not.toContain('secret-literal');
     expect(JSON.stringify(row)).not.toContain('secret-param');
     expect((receiptFor(row) as Record<string, any>).write_error_detail).toEqual({ origin: 'owner_exception', stage: 'publication' });
-    const receipt = await withEnv({ GBRAIN_HOME: join(dir, 'home') }, () =>
+    const receipt = await withEnv({ TENX_HOME: join(dir, 'home') }, () =>
       operationsByName.get_write_request.handler(ctx(), { request_id: row.request_id })) as Record<string, any>;
     expect(receipt.error_detail).toMatchObject({ errno: '42601', error_text: detail.error_text, statement: detail.statement, position: detail.position });
   });

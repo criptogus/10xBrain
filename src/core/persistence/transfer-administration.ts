@@ -1,5 +1,5 @@
 /**
- * Writer transfer administration (`gbrain sources writer transfer prepare|accept|cancel`), dispatched by
+ * Writer transfer administration (`tenxbrain sources writer transfer prepare|accept|cancel`), dispatched by
  * `runPersistenceAdministration`. Prepare drains the owner and records the manifest; accept moves ownership to the
  * successor; cancel (C-5) returns a prepared transfer nobody accepted to active on the owner host. Every non-dry-run
  * change requires its action-specific --admin-intent and the reviewed --expected-state.
@@ -22,13 +22,13 @@ function transferOptions(params: Record<string, unknown>): { selfTransfer: boole
 }
 
 const transferStatusFix = (sourceId: string) =>
-  readFix(`Shows source ${sourceId}'s owner binding and prepared transfer, read-only.`, { argv: ['gbrain', 'sources', 'writer', 'status', sourceId, '--json'] });
+  readFix(`Shows source ${sourceId}'s owner binding and prepared transfer, read-only.`, { argv: ['tenxbrain', 'sources', 'writer', 'status', sourceId, '--json'] });
 
 /** The prepared positive owner epoch a transfer accept or cancel names. */
 function expectedEpoch(params: Record<string, unknown>, sourceId: string): string {
   if (typeof params.expected_epoch !== 'string' || !/^[1-9]\d{0,18}$/.test(params.expected_epoch)
     || BigInt(params.expected_epoch) > 9_223_372_036_854_775_807n) throw invalid('expected_epoch must be the prepared positive owner epoch.',
-    `Pass --expected-epoch with the owner_epoch that gbrain sources writer transfer prepare ${sourceId} printed (a positive integer).`, transferStatusFix(sourceId));
+    `Pass --expected-epoch with the owner_epoch that tenxbrain sources writer transfer prepare ${sourceId} printed (a positive integer).`, transferStatusFix(sourceId));
   return params.expected_epoch;
 }
 
@@ -40,7 +40,7 @@ export async function runWriterTransferAdministration(engine: BrainEngine, opera
     if (params.dry_run) {
       const preview = await cancelWriterTransfer(engine, sourceId, epoch, existingHostIdFor(engine)!, undefined, { dryRun: true });
       return { dry_run: true, action: operation, source_id: sourceId, ...preview,
-        ...(preview.cancellable ? { apply_command: `gbrain sources writer transfer cancel ${sourceId} --expected-epoch ${epoch} --admin-intent writer_transfer_cancel --expected-state <admin_state>` } : {}) };
+        ...(preview.cancellable ? { apply_command: `tenxbrain sources writer transfer cancel ${sourceId} --expected-epoch ${epoch} --admin-intent writer_transfer_cancel --expected-state <admin_state>` } : {}) };
     }
     const expectedState = await requireWriterAdminIntent(engine, operation, params);
     const cancelled = await cancelWriterTransfer(engine, sourceId, epoch, undefined, expectedState);
@@ -56,7 +56,7 @@ export async function runWriterTransferAdministration(engine: BrainEngine, opera
       if (!binding || binding.owner_host_id !== existingHostIdFor(engine) || !binding.local_path) {
         throw opError('permission_denied', 'Only the current owner can prepare a transfer.',
           `This host is not source ${sourceId}'s current owner. Run the transfer prepare on the owner host that writer status names; a transfer is a deliberate topology change the operator reviews.`,
-          { fix: readFix(`Shows which host owns source ${sourceId}, read-only.`, { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }) });
+          { fix: readFix(`Shows which host owns source ${sourceId}, read-only.`, { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }) });
       }
       const { manifest } = await prepareWriterTransfer(engine, sourceId, existingHostIdFor(engine)!, undefined, { ...transfer, dryRun: true });
       return { dry_run: true, action: operation, binding, manifest: { digest: manifest.digest, file_count: manifest.file_count }, ...(transfer.relocated ? { relocated: true } : {}) };
@@ -75,7 +75,7 @@ export async function runWriterTransferAdministration(engine: BrainEngine, opera
   const sourceId = source(params.source_id), root = path(params.path);
   const epoch = expectedEpoch(params, sourceId);
   if (typeof params.manifest !== 'string' || !/^[a-f0-9]{64}$/.test(params.manifest)) throw invalid('manifest must be the prepared SHA-256 manifest digest.',
-    `Pass --manifest with the 64-character manifest digest that gbrain sources writer transfer prepare ${sourceId} printed.`, transferStatusFix(sourceId));
+    `Pass --manifest with the 64-character manifest digest that tenxbrain sources writer transfer prepare ${sourceId} printed.`, transferStatusFix(sourceId));
   if (params.dry_run && params.self_transfer === true) await acceptWriterTransfer(engine, sourceId, root, epoch, params.manifest, existingHostIdFor(engine)!, undefined, { ...transfer, dryRun: true });
   if (params.dry_run) {
     const current = await getWorktreeBinding(engine, sourceId, existingHostIdFor(engine));

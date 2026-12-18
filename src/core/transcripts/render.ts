@@ -43,7 +43,7 @@
  * shared per-session id would make parts 2..N skip as cross-slug duplicates.
  */
 
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { dumpFrontmatterYaml } from '../data-frontmatter.ts';
 import { SPEAKER_OWNER_KEY, speakerOwnerFromTurns, type SpeakerOwnerMarker, type SpeakerOwnerStamp } from '../identity/speaker-owner.ts';
 
@@ -103,7 +103,7 @@ export const TRANSCRIPT_TITLE_MAX_CHARS = 200;
 
 /** Default user-pattern file — the same convention skillpack harvest uses. */
 export function defaultUserPatternsPath(): string {
-  return gbrainPath('harvest-private-patterns.txt');
+  return tenxbrainPath('harvest-private-patterns.txt');
 }
 
 /**
@@ -170,7 +170,7 @@ export function loadImportRedactionPatterns(userPatternsPath?: string): ImportRe
  * Detector classes (all from `secret-scan.ts`, format-based — not just vendor
  * prefixes): vendor key shapes (anthropic/openai/voyage/github/gitlab/slack/
  * aws/google/stripe/sendgrid/twilio/supabase/npm/huggingface/digitalocean/
- * openrouter/groq/xai/perplexity/replicate/gbrain), JWTs,
+ * openrouter/groq/xai/perplexity/replicate/tenxbrain), JWTs,
  * whole-block PEM private keys, `Bearer <token>` headers, connection strings
  * carrying inline credentials, and — opted in for THIS lane — the
  * high-entropy `KEY=`/`TOKEN=`/`PASSWORD=` assignment heuristic (value must

@@ -1,5 +1,5 @@
 /**
- * Deterministic, non-LLM OpenClaw / GHome Triage V1 adapter for `gbrain relay listen`.
+ * Deterministic, non-LLM OpenClaw / GHome Triage V1 adapter for `tenxbrain relay listen`.
  *
  * Security invariants:
  *   - Strictly deterministic with zero LLM calls, zero OpenClaw session turns,

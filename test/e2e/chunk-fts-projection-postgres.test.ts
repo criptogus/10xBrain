@@ -25,7 +25,7 @@
  * - gin_only fallback, <1 ms search.use_chunk_fts='off' kill switch,
  *   non-owner NOBYPASSRLS reader graceful fallback without SELECT on
  *   chunk_fts, unpopulated-replica fallback, doctor keyword_plan, and
- *   gbrain repair chunk-fts preview/apply.
+ *   tenxbrain repair chunk-fts preview/apply.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -134,7 +134,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     expect(resolveChunkFtsCandidateCap(null, undefined, '150000')).toBe(CHUNK_FTS_CANDIDATE_CAP_DEFAULT);
   });
 
-  test('gbrain config set refuses invalid chunk_fts values and writes valid ones', async () => {
+  test('tenxbrain config set refuses invalid chunk_fts values and writes valid ones', async () => {
     const runSet = async (key: string, value: string): Promise<{ exit: number | null; written: Array<[string, string]> }> => {
       const written: Array<[string, string]> = [];
       const engine = {
@@ -277,7 +277,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     expect(routing.indexMode).toBe('btree_gin');
     expect(getAllConfigCalls).toBe(0);
     expect(txCalls).toBe(0);
-    expect(sqls.some(s => s === 'SAVEPOINT gbrain_cf_probe')).toBe(true);
+    expect(sqls.some(s => s === 'SAVEPOINT tenxbrain_cf_probe')).toBe(true);
 
     // B9: peekChunkFtsRoutingKey stays stale-tolerant past 15s TTL, honors kill switch, and returns 'probe' after invalidation
     expect(peekChunkFtsRoutingKey(fakeEngine)).toBe('btree_gin:50000');
@@ -730,7 +730,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     expect(cfgDemote.get(CHUNK_FTS_STATE_KEY)).toBe('building');
 
     // 5. Single-URL ConnectionManager reports no separate direct DDL route so openDedicatedDdlClient avoids startup maintenance_work_mem (PgBouncer 08P01 safe)
-    const cm = new ConnectionManager({ url: 'postgres://localhost:5432/gbrain', settingsConnection: true });
+    const cm = new ConnectionManager({ url: 'postgres://localhost:5432/tenxbrain', settingsConnection: true });
     expect(cm.hasDirectDdlRoute()).toBe(false);
     await cm.disconnect();
   });
@@ -852,7 +852,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     const fns = await engine.executeRaw<{ proname: string; proconfig: string[] }>(
       `SELECT proname, proconfig FROM pg_proc
         WHERE pronamespace = current_schema()::regnamespace
-          AND proname IN ('gbrain_chunk_fts_sync_chunk', 'gbrain_chunk_fts_sync_page_routing')
+          AND proname IN ('tenxbrain_chunk_fts_sync_chunk', 'tenxbrain_chunk_fts_sync_page_routing')
         ORDER BY proname`,
     );
     expect(fns.length).toBe(2);
@@ -1262,7 +1262,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     // 3. Real 42501 NOSUPERUSER btree_gin fallback -> gin_only routing + doctor warning -> admin upgrade to btree_gin
     await engine.executeRaw(`DROP INDEX IF EXISTS ${CHUNK_FTS_INDEX_NAME}`);
     await engine.executeRaw('DROP EXTENSION IF EXISTS btree_gin');
-    const noSupRole = `gbrain_cf_nosup_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+    const noSupRole = `tenxbrain_cf_nosup_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
     const noSupUrl = new URL(dbUrl);
     const noSupDb = noSupUrl.pathname.replace(/^\//, '');
     const noSupAuth = noSupUrl.password ? ` PASSWORD '${noSupUrl.password.replace(/'/g, "''")}'` : '';
@@ -1272,7 +1272,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     await engine.executeRaw(`GRANT ALL ON ALL TABLES IN SCHEMA public TO "${noSupRole}"`);
     await engine.executeRaw(`GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO "${noSupRole}"`);
     await engine.executeRaw(`ALTER TABLE chunk_fts OWNER TO "${noSupRole}"`);
-    for (const t of ['pages', 'content_chunks', 'sources', 'config', 'chunk_fts', 'gbrain_cycle_locks', 'needs_rederive', 'access_pending_coverage']) {
+    for (const t of ['pages', 'content_chunks', 'sources', 'config', 'chunk_fts', 'tenxbrain_cycle_locks', 'needs_rederive', 'access_pending_coverage']) {
       await engine.executeRaw(`CREATE POLICY "${noSupRole}_p_${t}" ON ${t} FOR ALL TO "${noSupRole}" USING (true) WITH CHECK (true)`);
     }
     noSupUrl.username = noSupRole;
@@ -1293,7 +1293,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     } finally {
       await noSupEngine.disconnect().catch(() => {});
       await engine.executeRaw('ALTER TABLE chunk_fts OWNER TO CURRENT_USER').catch(() => {});
-      for (const t of ['pages', 'content_chunks', 'sources', 'config', 'chunk_fts', 'gbrain_cycle_locks', 'needs_rederive', 'access_pending_coverage']) {
+      for (const t of ['pages', 'content_chunks', 'sources', 'config', 'chunk_fts', 'tenxbrain_cycle_locks', 'needs_rederive', 'access_pending_coverage']) {
         await engine.executeRaw(`DROP POLICY IF EXISTS "${noSupRole}_p_${t}" ON ${t}`).catch(() => {});
       }
       await engine.executeRaw(`DROP OWNED BY "${noSupRole}"`).catch(() => {});
@@ -1365,7 +1365,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     expect(kwChunkNodes.some(n => n['Node Type'] === 'Seq Scan' && n['Relation Name'] === 'chunk_fts')).toBe(false);
 
     // 7. Non-owner NOBYPASSRLS reader: (a) privilege_denied (no SELECT) AND (b) rls_unreadable (SELECT granted, RLS on, no policy)
-    const role = `gbrain_cf_nopr_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+    const role = `tenxbrain_cf_nopr_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
     await engine.executeRaw(`CREATE ROLE ${role} NOLOGIN NOSUPERUSER NOBYPASSRLS`);
     try {
       await engine.executeRaw(`GRANT USAGE ON SCHEMA public TO ${role}`);
@@ -1448,7 +1448,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     }
 
     // 9. ENSURE_CHUNK_FTS_RLS_AND_GRANTS_SQL mirrors FORCE RLS and fails closed on incompatible RESTRICTIVE policies
-    const secRole = `gbrain_cf_sec_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+    const secRole = `tenxbrain_cf_sec_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
     await engine.executeRaw(`CREATE ROLE ${secRole} NOLOGIN NOSUPERUSER NOBYPASSRLS`);
     await engine.executeRaw(`GRANT SELECT ON content_chunks TO ${secRole}`);
     await engine.executeRaw(`GRANT SELECT ON chunk_fts TO ${secRole}`);
@@ -1500,7 +1500,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     expect((await buildChunkFtsProjection(engine)).status).toBe('ready');
 
     // 12. Verbatim cloning of documented correlated content_chunks RLS policies (docs/reference/engines-internals.md)
-    const writerRole = `gbrain_cf_writer_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+    const writerRole = `tenxbrain_cf_writer_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
     await engine.executeRaw(`CREATE ROLE ${writerRole} NOLOGIN NOSUPERUSER NOBYPASSRLS`);
     await engine.executeRaw(`GRANT USAGE ON SCHEMA public TO ${writerRole}`);
     await engine.executeRaw(`GRANT SELECT, INSERT, UPDATE, DELETE ON pages TO ${writerRole}`);
@@ -1577,7 +1577,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     expect(vacArgv).toContain('chunk_fts');
 
     // rls_unreadable check on verifyPagePurge: role with GRANT SELECT but RLS enabled & zero policy must report unverified(rls_unreadable), never deleted
-    const rlsBlindRole = `gbrain_cf_blind_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+    const rlsBlindRole = `tenxbrain_cf_blind_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
     await engine.executeRaw(`CREATE ROLE ${rlsBlindRole} NOLOGIN NOSUPERUSER NOBYPASSRLS`);
     await engine.executeRaw(`GRANT USAGE ON SCHEMA public TO ${rlsBlindRole}`);
     await engine.executeRaw(`GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${rlsBlindRole}`);
@@ -1602,7 +1602,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     }
 
     // 15. resolveChunkFtsRouting native SAVEPOINT recovery inside open postgres.js tx (no 25P02 or outer uncaughtError),
-    // 57014 timeout propagation, and GBRAIN_RLS_SCOPE_BINDING scopeKey isolation
+    // 57014 timeout propagation, and TENX_RLS_SCOPE_BINDING scopeKey isolation
     const pgSql = (engine as unknown as { sql: ReturnType<typeof postgres> }).sql;
     await pgSql.begin(async tx => {
       let failOnce = true;
@@ -1741,7 +1741,7 @@ describe('chunk_fts config validation & PGLite no-op', () => {
     }
 
     // 19. B8: checkChunkFtsReadability rejects scoped permissive (non-'true') and RESTRICTIVE policies
-    const rlsCheckRole = `gbrain_cf_rlschk_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+    const rlsCheckRole = `tenxbrain_cf_rlschk_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
     await engine.executeRaw(`CREATE ROLE ${rlsCheckRole} NOLOGIN NOSUPERUSER NOBYPASSRLS`);
     await engine.executeRaw(`GRANT USAGE ON SCHEMA public TO ${rlsCheckRole}`);
     await engine.executeRaw(`GRANT SELECT ON TABLE chunk_fts TO ${rlsCheckRole}`);
@@ -1775,9 +1775,9 @@ describe('chunk_fts config validation & PGLite no-op', () => {
       await engine.executeRaw(`DROP ROLE IF EXISTS ${rlsCheckRole}`).catch(() => {});
     }
 
-    // 20. B7+M2: dedicated DDL client works cleanly when GBRAIN_DIRECT_POOL_SIZE=1 (non-resident CLI max=1)
-    const prevDirectPoolSize = process.env.GBRAIN_DIRECT_POOL_SIZE;
-    process.env.GBRAIN_DIRECT_POOL_SIZE = '1';
+    // 20. B7+M2: dedicated DDL client works cleanly when TENX_DIRECT_POOL_SIZE=1 (non-resident CLI max=1)
+    const prevDirectPoolSize = process.env.TENX_DIRECT_POOL_SIZE;
+    process.env.TENX_DIRECT_POOL_SIZE = '1';
     const cliEngine = new PostgresEngineClass();
     await cliEngine.connect({ database_url: dbUrl, poolSize: 1 });
     try {
@@ -1788,8 +1788,8 @@ describe('chunk_fts config validation & PGLite no-op', () => {
       expect(built.directConnectionUsed).toBe(true);
     } finally {
       await cliEngine.disconnect();
-      if (prevDirectPoolSize === undefined) delete process.env.GBRAIN_DIRECT_POOL_SIZE;
-      else process.env.GBRAIN_DIRECT_POOL_SIZE = prevDirectPoolSize;
+      if (prevDirectPoolSize === undefined) delete process.env.TENX_DIRECT_POOL_SIZE;
+      else process.env.TENX_DIRECT_POOL_SIZE = prevDirectPoolSize;
     }
 
     // 21. B10+L1: dropping chunk_fts while state='indexing' resets state/cursors and repopulates all rows

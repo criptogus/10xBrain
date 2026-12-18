@@ -20,7 +20,7 @@ import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { configureGateway, resetGateway } from '../src/core/ai/gateway.ts';
 import { operations, type OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { OperationError } from '../src/core/ops/contract.ts';
 import { registerLocalWriter } from '../src/core/persistence/identity.ts';
 
@@ -33,7 +33,7 @@ const putPage = operations.find((o) => o.name === 'put_page')!;
 function localCtx(sourceId = 'default'): OperationContext {
   return {
     engine,
-    config: {} as GBrainConfig,
+    config: {} as TenxBrainConfig,
     logger: noopLogger,
     dryRun: false,
     remote: false,
@@ -212,7 +212,7 @@ describe('content_only round trip across sources', () => {
     const error = await refusal(localCtx(), { slug: 'companies/naive-example', content: page.content.replace('only', 'edited'), expected_revision: page.revision });
     expect(error.code).toBe('revision_conflict');
     expect(error.suggestion).toContain('source work');
-    expect(error.fix?.argv).toEqual(['gbrain', 'get', '--source', 'work', '--', 'companies/naive-example']);
+    expect(error.fix?.argv).toEqual(['tenxbrain', 'get', '--source', 'work', '--', 'companies/naive-example']);
     expect(error.fix?.mcp).toEqual({ tool: 'get_page', arguments: { slug: 'companies/naive-example', source_id: 'work', include_content: true } });
     expect(await engine.getPage('companies/naive-example', { sourceId: 'default' })).toBeNull();
     expect((await engine.getPage('companies/naive-example', { sourceId: 'work' }))!.compiled_truth).toContain('Work only.');

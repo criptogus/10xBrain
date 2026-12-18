@@ -1,17 +1,17 @@
 /**
  * MinionSupervisor — Process manager for the Minion worker.
  *
- * Spawns `gbrain jobs work` as a child process and restarts it on crash
+ * Spawns `tenxbrain jobs work` as a child process and restarts it on crash
  * with exponential backoff. Provides health monitoring, PID file locking
  * (kernel lock with O_CREAT|O_EXCL fallback), and graceful shutdown.
  *
  * ENGINE: Postgres only. PGLite uses an exclusive file lock that blocks
- * any separate worker process, so `gbrain jobs supervisor` cannot work
+ * any separate worker process, so `tenxbrain jobs supervisor` cannot work
  * against a PGLite brain — `src/commands/jobs.ts` rejects that combination
  * at the CLI layer. The health-check SQL below assumes Postgres schema.
  *
  * Usage:
- *   gbrain jobs supervisor [--concurrency N] [--queue Q] [--pid-file PATH]
+ *   tenxbrain jobs supervisor [--concurrency N] [--queue Q] [--pid-file PATH]
  *                          [--max-crashes N] [--health-interval N]
  *                          [--allow-shell-jobs] [--json]
  *
@@ -41,7 +41,7 @@ import type { BrainEngine } from '../engine.ts';
 import { tryAcquireDbLock, waitForDbLockTakeover, inspectLock, isLockHolderLive, type DbLockHandle } from '../db-lock.ts';
 import { currentBrainId, legacyBrainId, readWorkers, workerRegistryReadFailure } from './worker-registry.ts';
 import { autopilotOperatorPauseMarkerPath, autopilotPaused } from '../autopilot-paths.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { registerSignalOwner, triggerCleanupAndExit } from '../process-cleanup.ts';
 import { resolveEnvNumber } from '../env-number.ts';
 import {
@@ -74,16 +74,16 @@ export interface SupervisorOpts {
   concurrency: number;
   /** Queue name (passed to child). Default: 'default'. */
   queue: string;
-  /** PID file path. Default: `<gbrain home>/supervisor-<brain-id>.pid`, GBRAIN_HOME honoured (parent dir auto-created). */
+  /** PID file path. Default: `<tenxbrain home>/supervisor-<brain-id>.pid`, TENX_HOME honoured (parent dir auto-created). */
   pidFile: string;
   /** Max consecutive crashes before giving up. Default: 10. */
   maxCrashes: number;
   /** Health check interval in ms. Default: 60000. */
   healthInterval: number;
-  /** Path to the gbrain CLI executable (MUST be a compiled binary; .ts sources cannot be spawned). */
+  /** Path to the tenxbrain CLI executable (MUST be a compiled binary; .ts sources cannot be spawned). */
   cliPath: string;
   cliArgsPrefix?: string[];
-  /** Allow shell jobs on child worker. Default: false. When true, sets GBRAIN_ALLOW_SHELL_JOBS=1 on the
+  /** Allow shell jobs on child worker. Default: false. When true, sets TENX_ALLOW_SHELL_JOBS=1 on the
    *  child env AND passes `--allow-shell-jobs` (buildWorkerArgs) so the worker's cwd-.env quarantine
    *  cannot silently drop the opt-in. */
   allowShellJobs: boolean;
@@ -94,7 +94,7 @@ export interface SupervisorOpts {
    *  resolveDefaultMaxRssMb() (issue #1678) instead of a flat default.
    *  Set to 0 to spawn the worker without a watchdog. */
   maxRssMb: number;
-  /** Niceness (issue #1815) the operator requested via `--nice` / `GBRAIN_NICE`,
+  /** Niceness (issue #1815) the operator requested via `--nice` / `TENX_NICE`,
    *  or undefined to inherit. When set, the worker is spawned with `--nice N` so
    *  it re-applies the value (the supervisor itself is reniced by the CLI layer,
    *  before construction). The apply RESULT is computed in jobs.ts and passed in
@@ -141,7 +141,7 @@ export interface SupervisorOpts {
 }
 
 function defaultSupervisorPidOverride(): string | undefined {
-  const envOverride = process.env.GBRAIN_SUPERVISOR_PID_FILE;
+  const envOverride = process.env.TENX_SUPERVISOR_PID_FILE;
   return envOverride && envOverride.length > 0 ? envOverride : undefined;
 }
 
@@ -156,7 +156,7 @@ export const DEFAULT_PID_FILE: string = (() => {
   // singleton authority; this just removes the common-case footgun.
   let brainId = 'default';
   try { brainId = currentBrainId(); } catch { /* fallback 'default' */ }
-  return gbrainPath(`supervisor-${brainId}.pid`);
+  return tenxbrainPath(`supervisor-${brainId}.pid`);
 })();
 
 /**
@@ -173,9 +173,9 @@ export function resolveExistingSupervisorPidFile(): string {
     canonical = currentBrainId();
     legacy = legacyBrainId();
   } catch { /* fallback 'default' */ }
-  const canonicalPath = gbrainPath(`supervisor-${canonical}.pid`);
+  const canonicalPath = tenxbrainPath(`supervisor-${canonical}.pid`);
   if (canonical !== legacy && !existsSync(canonicalPath)) {
-    const legacyPath = gbrainPath(`supervisor-${legacy}.pid`);
+    const legacyPath = tenxbrainPath(`supervisor-${legacy}.pid`);
     if (existsSync(legacyPath)) return legacyPath;
   }
   return canonicalPath;
@@ -202,7 +202,7 @@ const DEFAULTS: Omit<SupervisorOpts, 'cliPath'> = {
 };
 
 /**
- * Build the argv the supervisor uses to spawn `gbrain jobs work`. Extracted from
+ * Build the argv the supervisor uses to spawn `tenxbrain jobs work`. Extracted from
  * runSuperviseLoop so it's unit-testable (issue #1815, Codex). Appends `--nice N`
  * when the operator requested a niceness, alongside the existing concurrency /
  * queue / max-rss flags. The spawned worker re-applies the niceness to itself;
@@ -230,7 +230,7 @@ export function buildWorkerArgs(
   }
   // Conditional push: the shell opt-in travels as a flag as well as env. The
   // worker's startup cwd-.env quarantine (core/env-trust.ts) drops
-  // GBRAIN_ALLOW_SHELL_JOBS whenever a .env in the worker's cwd assigns it,
+  // TENX_ALLOW_SHELL_JOBS whenever a .env in the worker's cwd assigns it,
   // so an env-only handoff could silently disable shell jobs; `jobs work`
   // re-asserts the env from this flag after its preflight.
   if (opts.allowShellJobs) {
@@ -253,11 +253,11 @@ const SIGNAL_REASONS: ReadonlySet<string> = new Set(['SIGTERM', 'SIGINT', 'SIGHU
 /**
  * issue #1994: resolve the hard permanent-give-up ceiling. Default
  * maxCrashes × HARD_STOP_CRASH_MULTIPLIER; operators override (or disable with
- * 0 = never auto-stop) via GBRAIN_SUPERVISOR_HARD_STOP_CRASHES. A negative or
+ * 0 = never auto-stop) via TENX_SUPERVISOR_HARD_STOP_CRASHES. A negative or
  * non-integer override is ignored (falls back to the default).
  */
 export function resolveHardStopMaxCrashes(maxCrashes: number): number {
-  const raw = process.env.GBRAIN_SUPERVISOR_HARD_STOP_CRASHES;
+  const raw = process.env.TENX_SUPERVISOR_HARD_STOP_CRASHES;
   if (raw !== undefined && raw !== '') {
     const n = Number(raw);
     if (Number.isInteger(n) && n >= 0) return n;
@@ -335,7 +335,7 @@ export const QUEUE_PROBE_TIMEOUT_MS = 1500;
  *     doctor-style oldest-waiting age, generalized past embed-backfill;
  *   - supervisor DB-lock liveness (`inspectLock`/`isLockHolderLive` on
  *     `supervisorLockId(queue)` — the HOME-independent authority, #2227)
- *     plus the host-local worker registry (standalone `gbrain jobs work`
+ *     plus the host-local worker registry (standalone `tenxbrain jobs work`
  *     holds no supervisor lock; the MCP server runs on the brain host);
  *   - the autopilot pause marker (a paused system makes `worker_alive`
  *     truthful-but-misleading on its own).
@@ -409,17 +409,17 @@ async function probeQueueStateInner(
   const paused = autopilotPaused();
 
   // Same operator knob the doctor's queue_health depth check reads.
-  const threshold = resolveEnvNumber('GBRAIN_QUEUE_WAITING_THRESHOLD', 10);
+  const threshold = resolveEnvNumber('TENX_QUEUE_WAITING_THRESHOLD', 10);
   const warnings: string[] = [];
   if (paused) {
     warnings.push(existsSync(autopilotOperatorPauseMarkerPath())
-      ? 'system paused by the operator (gbrain autopilot resume clears it) — job will not start until the pause clears'
+      ? 'system paused by the operator (tenxbrain autopilot resume clears it) — job will not start until the pause clears'
       : 'system paused for migration — job will not start until the pause clears');
   }
-  if (livenessUnknown) warnings.push(`worker liveness unknown for queue '${queue}': the worker registry is unreadable (${registryErrno}); check gbrain jobs supervisor status`);
-  else if (!workerAlive) warnings.push(`no live worker detected for queue '${queue}' — job will wait until one starts (gbrain jobs work --queue ${queue})`);
+  if (livenessUnknown) warnings.push(`worker liveness unknown for queue '${queue}': the worker registry is unreadable (${registryErrno}); check tenxbrain jobs supervisor status`);
+  else if (!workerAlive) warnings.push(`no live worker detected for queue '${queue}' — job will wait until one starts (tenxbrain jobs work --queue ${queue})`);
   if (sig.waiting > threshold) {
-    warnings.push(`waiting depth ${sig.waiting} exceeds GBRAIN_QUEUE_WAITING_THRESHOLD (${threshold})`);
+    warnings.push(`waiting depth ${sig.waiting} exceeds TENX_QUEUE_WAITING_THRESHOLD (${threshold})`);
   }
 
   const state: QueueSubmitState = {
@@ -454,8 +454,8 @@ export const ExitCodes = {
  * pidfile path. TTL > refresh-interval × max-failures so we always exit
  * before our lock could lapse and let a second supervisor take over.
  */
-// Exported (issue #2227) so observability surfaces (`gbrain jobs supervisor
-// status`, `gbrain doctor`) compute the lock-freshness steal grace with the
+// Exported (issue #2227) so observability surfaces (`tenxbrain jobs supervisor
+// status`, `tenxbrain doctor`) compute the lock-freshness steal grace with the
 // SAME TTL the supervisor refreshes against, when detecting a live supervisor
 // via the DB lock instead of the (possibly split-$HOME) pidfile.
 export const SUPERVISOR_LOCK_TTL_MIN = 5;
@@ -471,7 +471,7 @@ const SUPERVISOR_LOCK_REFRESH_MAX_FAILURES = 3; // 3 × 60s = 180s < 5min TTL
  * Exported for tests.
  */
 export function resolveSupervisorLockWaitSeconds(): number {
-  const raw = process.env.GBRAIN_SUPERVISOR_LOCK_WAIT_SECONDS;
+  const raw = process.env.TENX_SUPERVISOR_LOCK_WAIT_SECONDS;
   if (raw !== undefined && raw !== '') {
     const n = Number(raw);
     if (Number.isInteger(n) && n >= 0) return n;
@@ -489,11 +489,11 @@ export function resolveSupervisorLockWaitSeconds(): number {
  * to different ids and BOTH acquired the "singleton" lock in the one shared
  * locks table. Queue-only keying makes same-DB + same-queue collide correctly,
  * while different physical databases never collide (separate locks tables).
- * Exported so `gbrain doctor` queries the same row to surface the holder +
+ * Exported so `tenxbrain doctor` queries the same row to surface the holder +
  * effective --max-rss.
  */
 export function supervisorLockId(queue: string): string {
-  return `gbrain-supervisor:${queue}`;
+  return `tenxbrain-supervisor:${queue}`;
 }
 
 /**
@@ -724,7 +724,7 @@ export class MinionSupervisor {
       // same-host liveness is already probed by tryAcquireDbLock's
       // auto-takeover (a dead local holder was reclaimed above; a live one
       // should keep the immediate LOCK_HELD exit).
-      // GBRAIN_SUPERVISOR_LOCK_WAIT_SECONDS=0 disables the wait (pre-#2308
+      // TENX_SUPERVISOR_LOCK_WAIT_SECONDS=0 disables the wait (pre-#2308
       // one-shot behavior); a positive value overrides the derived TTL+grace bound.
       const waitSeconds = resolveSupervisorLockWaitSeconds();
       let holderIsCrossHost = false;
@@ -738,7 +738,7 @@ export class MinionSupervisor {
         console.error(
           `Supervisor queue lock for '${this.opts.queue}' is held (possibly by a dead ` +
           `process on another host). Waiting up to ${waitSeconds > 0 ? waitSeconds : 'TTL+grace'}s ` +
-          `for the holder to expire or heartbeat; set GBRAIN_SUPERVISOR_LOCK_WAIT_SECONDS=0 to exit immediately.`,
+          `for the holder to expire or heartbeat; set TENX_SUPERVISOR_LOCK_WAIT_SECONDS=0 to exit immediately.`,
         );
         this.dbLock = await waitForDbLockTakeover(
           this.engine,
@@ -799,7 +799,7 @@ export class MinionSupervisor {
       ...processStartStamp('supervisor_start', process.pid),
       // Resolved to absolute at emit time (relative to THIS process's cwd,
       // the only context in which a relative --pid-file was meaningful) so a
-      // later reader (e.g. `gbrain doctor`, possibly running from a
+      // later reader (e.g. `tenxbrain doctor`, possibly running from a
       // different cwd) doesn't misresolve it. `this.opts.pidFile` itself
       // stays as-given for this process's own reads/writes below, which are
       // already correctly relative to this same cwd.
@@ -807,7 +807,7 @@ export class MinionSupervisor {
       concurrency: this.opts.concurrency,
       queue: this.opts.queue,
       max_crashes: this.opts.maxCrashes,
-      // #1849: record the EFFECTIVE --max-rss so `gbrain doctor` can surface
+      // #1849: record the EFFECTIVE --max-rss so `tenxbrain doctor` can surface
       // the cap a rogue second supervisor would have fought over.
       max_rss_mb: this.opts.maxRssMb,
       // Niceness (issue #1815): record requested + effective so doctor/status can
@@ -1056,7 +1056,7 @@ export class MinionSupervisor {
     const target = result.phase === 'mkdir'
       ? `Cannot create PID file directory ${dirname(this.opts.pidFile)}`
       : `Cannot write PID file ${this.opts.pidFile}`;
-    console.error(`${target}: ${detail}. Set GBRAIN_SUPERVISOR_PID_FILE or pass --pid-file to a writable location.`);
+    console.error(`${target}: ${detail}. Set TENX_SUPERVISOR_PID_FILE or pass --pid-file to a writable location.`);
     return 'unwritable';
   }
 
@@ -1070,20 +1070,20 @@ export class MinionSupervisor {
   private async runSuperviseLoop(): Promise<void> {
     const workerArgs = buildWorkerArgs(this.opts);
 
-    // Build child env. Explicit handling for GBRAIN_ALLOW_SHELL_JOBS:
+    // Build child env. Explicit handling for TENX_ALLOW_SHELL_JOBS:
     // inherit only when caller opts in, otherwise strip from the clone.
     const env: Record<string, string | undefined> = { ...process.env };
     if (this.opts.allowShellJobs) {
-      env.GBRAIN_ALLOW_SHELL_JOBS = '1';
+      env.TENX_ALLOW_SHELL_JOBS = '1';
     } else {
-      delete env.GBRAIN_ALLOW_SHELL_JOBS;
+      delete env.TENX_ALLOW_SHELL_JOBS;
     }
     // Signal to the child worker that it's running under a supervisor.
     // issue #1801: the worker's DB-liveness probe STILL runs under supervision
     // (it's the only "is MY pool dead" signal; the supervisor watches a
     // different connection). This env var only makes the worker skip its STALL
     // detection — the supervisor's progress watchdog owns forward-progress.
-    env.GBRAIN_SUPERVISED = '1';
+    env.TENX_SUPERVISED = '1';
 
     this.childSupervisor = new ChildWorkerSupervisor({
       processingState: this.processingState ?? undefined,
@@ -1100,7 +1100,7 @@ export class MinionSupervisor {
       maxCrashes: this.opts.maxCrashes,
       // issue #1994: hard permanent-give-up ceiling (the runaway backstop).
       // Operators can raise/lower or disable (0 = never auto-stop) via
-      // GBRAIN_SUPERVISOR_HARD_STOP_CRASHES; default is maxCrashes × 10.
+      // TENX_SUPERVISOR_HARD_STOP_CRASHES; default is maxCrashes × 10.
       hardStopMaxCrashes: resolveHardStopMaxCrashes(this.opts.maxCrashes),
       _backoffFloorMs: this.opts._backoffFloorMs,
       isStopping: () => this.stopping,

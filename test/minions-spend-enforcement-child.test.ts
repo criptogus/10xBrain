@@ -25,7 +25,7 @@ afterEach(() => noteChildSpendEnforcement([...CHILD_READINESS_FEATURES]));
 
 const envelope = {
   error: 'derived_cap_exhausted', code: 'derived_cap_exhausted', message: 'Job 7 (book-mirror) stopped.',
-  suggestion: 'Ask the user.', fix: { argv: ['gbrain', 'book-mirror', '--max-usd', '20.00', '--yes'], consent: ['paid'], actor: 'agent', why: 'resume', requires_exclusive: false },
+  suggestion: 'Ask the user.', fix: { argv: ['tenxbrain', 'book-mirror', '--max-usd', '20.00', '--yes'], consent: ['paid'], actor: 'agent', why: 'resume', requires_exclusive: false },
   contract_version: 1,
   group: { group_id: '0192a000-0000-7000-8000-000000000002', cap_usd: 10, cap_source: 'derived', spent_usd: 10, overdue_usd: 0, reserved_usd: 0, remaining_usd: 0 },
 } as unknown as SpendRefusalEnvelope;
@@ -68,7 +68,7 @@ describe('child spend-enforcement capability', () => {
     const run = runJobInChild({
       jobId: 1, spendAuthorized: true, jobName: 'subagent', lockToken: 't',
       abortSignal: new AbortController().signal, shutdownSignal: new AbortController().signal,
-      invocation: { cmd: '/nonexistent/gbrain', argsPrefix: [] }, tiniPath: '',
+      invocation: { cmd: '/nonexistent/tenxbrain', argsPrefix: [] }, tiniPath: '',
     });
     return expect(run).rejects.toBeInstanceOf(SpendEnforcementUnavailableError);
   });

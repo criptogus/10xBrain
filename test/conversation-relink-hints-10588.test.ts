@@ -11,10 +11,10 @@
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { conversationRelinkPages, runConversationRelink } from '../src/core/facts/conversation-relink.ts';
 
-const config = { engine: 'pglite', embedding_disabled: true } as unknown as GBrainConfig;
+const config = { engine: 'pglite', embedding_disabled: true } as unknown as TenxBrainConfig;
 const CHAT = 'conversations/2026-08-12-direct';
 const FIRST_NAME = 'Alex prefers morning calls';
 const THE_WORD = 'Sam said the deadline moved';

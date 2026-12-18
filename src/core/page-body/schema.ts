@@ -198,7 +198,7 @@ const sqlList = (values: readonly string[]) => values.map(v => `'${v}'`).join(',
 /**
  * Folds the lowercase forms a database writes depending on context or locale, applied after lowering on both sides:
  * Greek final sigma (lower('ΚΩΣΤΑΣ') is 'κωστασ' while stored text keeps 'κωστας') and the dot JavaScript and ICU keep
- * after a lowered Turkish İ ('i̇'). gbrain_fact_normalize itself stays as it is: fact fingerprints are stored.
+ * after a lowered Turkish İ ('i̇'). tenxbrain_fact_normalize itself stays as it is: fact fingerprints are stored.
  */
 export const foldSql = (expr: string) => `replace(translate(${expr}, 'ς', 'σ'), 'i\u0307', 'i')`;
 
@@ -218,7 +218,7 @@ export function derivationClaimCandidateSql(d: string, patterns: string): string
 
 /**
  * SQL predicate: derivation row `d` holds one of the claims (the text[] parameters `needles` and `patterns`, from
- * derivationNeedles). The row goes through the needle's own normalization (gbrain_fact_normalize, the fact fingerprint's:
+ * derivationNeedles). The row goes through the needle's own normalization (tenxbrain_fact_normalize, the fact fingerprint's:
  * lowercase, punctuation folded, whitespace collapsed; then foldSql) in the database, so it matches whatever case,
  * spacing or locale lowercasing the claim was written in. The claim must fill whole words of one string value or object
  * key of the row's output or receipt (link excerpts carry it inside a longer window, so equality would miss them): "plays
@@ -230,7 +230,7 @@ export function derivationHoldsClaimSql(d: string, needles: string, patterns: st
     LATERAL (SELECT jsonb_path_query(doc.j, 'strict $.** ? (@.type() == "string")') #>> '{}' AS t
       UNION ALL SELECT jsonb_path_query(doc.j, 'strict $.** ? (@.type() == "object").keyvalue().key') #>> '{}') s
     WHERE CASE WHEN ${hasWordsSql('s.t', patterns)} THEN EXISTS (SELECT 1 FROM unnest(${needles}::text[]) k(n)
-      WHERE strpos(' ' || ${foldSql('gbrain_fact_normalize(s.t)')} || ' ', k.n) > 0) ELSE false END) ELSE false END`;
+      WHERE strpos(' ' || ${foldSql('tenxbrain_fact_normalize(s.t)')} || ' ', k.n) > 0) ELSE false END) ELSE false END`;
 }
 
 /**
@@ -253,7 +253,7 @@ export function derivationSweepScopeSql(d: string, p: string, pageIds: string): 
  * and otherwise waits a bounded time in a transaction that holds no other lock (segment-derive.ts continueDerivationPurges).
  */
 export function derivationScopeLockSql(sourceId: string): string {
-  return `hashtextextended('gbrain:derivation-scope:' || ${sourceId}, 0)`;
+  return `hashtextextended('tenxbrain:derivation-scope:' || ${sourceId}, 0)`;
 }
 
 /**
@@ -262,7 +262,7 @@ export function derivationScopeLockSql(sourceId: string): string {
  * from them is refused (derived-state-maintainers.ts requireLedgerPoliciesSql) instead of reading no sweep, which let a
  * purged claim be stored again and a page leave a sweep's scope unnoted. Migration v318 re-creates the functions alone.
  */
-export const DERIVATION_SCOPE_ENTRY_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_mark_derivation_scope_entry() RETURNS trigger SET search_path = pg_catalog, public, pg_temp AS $func$
+export const DERIVATION_SCOPE_ENTRY_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_mark_derivation_scope_entry() RETURNS trigger SET search_path = pg_catalog, public, pg_temp AS $func$
 DECLARE
   src TEXT;
   page INTEGER;
@@ -282,7 +282,7 @@ BEGIN
   RETURN NULL;
 END
 $func$ LANGUAGE plpgsql`;
-export const REFUSE_PURGING_DERIVATION_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_refuse_purging_derivation() RETURNS trigger SET search_path = pg_catalog, public, pg_temp AS $func$
+export const REFUSE_PURGING_DERIVATION_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_refuse_purging_derivation() RETURNS trigger SET search_path = pg_catalog, public, pg_temp AS $func$
 BEGIN
   ${requireLedgerPoliciesSql('page_segment_derivation_purges', ['SELECT'])}
   ${requireLedgerPoliciesSql('pages', ['SELECT'])}
@@ -371,14 +371,14 @@ CREATE TABLE IF NOT EXISTS page_segment_derivation_purge_pages (
 );
 ${DERIVATION_SCOPE_ENTRY_FUNCTION_SQL};
 CREATE OR REPLACE TRIGGER page_body_manifest_derivation_scope_retire AFTER UPDATE OF gen_to ON page_body_manifest
-  FOR EACH ROW WHEN (OLD.gen_to IS NULL AND NEW.gen_to IS NOT NULL AND OLD.staging_id IS NULL) EXECUTE FUNCTION gbrain_mark_derivation_scope_entry();
+  FOR EACH ROW WHEN (OLD.gen_to IS NULL AND NEW.gen_to IS NOT NULL AND OLD.staging_id IS NULL) EXECUTE FUNCTION tenxbrain_mark_derivation_scope_entry();
 CREATE OR REPLACE TRIGGER page_body_manifest_derivation_scope_delete AFTER DELETE ON page_body_manifest
-  FOR EACH ROW WHEN (OLD.gen_to IS NULL AND OLD.staging_id IS NULL) EXECUTE FUNCTION gbrain_mark_derivation_scope_entry();
+  FOR EACH ROW WHEN (OLD.gen_to IS NULL AND OLD.staging_id IS NULL) EXECUTE FUNCTION tenxbrain_mark_derivation_scope_entry();
 CREATE OR REPLACE TRIGGER pages_derivation_scope_delete AFTER UPDATE OF deleted_at ON pages
-  FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL) EXECUTE FUNCTION gbrain_mark_derivation_scope_entry();
+  FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL) EXECUTE FUNCTION tenxbrain_mark_derivation_scope_entry();
 ${REFUSE_PURGING_DERIVATION_FUNCTION_SQL};
 CREATE OR REPLACE TRIGGER page_segment_derivations_refuse_purging BEFORE INSERT OR UPDATE OF output, receipt ON page_segment_derivations
-  FOR EACH ROW EXECUTE FUNCTION gbrain_refuse_purging_derivation();`;
+  FOR EACH ROW EXECUTE FUNCTION tenxbrain_refuse_purging_derivation();`;
 
 /**
  * The segment tables hold page text (`page_segment_texts`, `page_body_staging_parts`) or a page's shape and
@@ -392,7 +392,7 @@ CREATE OR REPLACE TRIGGER page_segment_derivations_refuse_purging BEFORE INSERT 
  * `page_view_digests` is absent while migration v248 runs. Postgres only: PGLite has no role system, and its
  * bootstrap enables RLS on no core table either. Source-scoped policies are operator SQL (docs/ENGINES.md).
  * Only a full initSchema replays this block: a migration that creates one of these tables enables RLS itself
- * (v275 backfills the v273 tables), since `gbrain apply-migrations --yes` runs migrations without the blob.
+ * (v275 backfills the v273 tables), since `tenxbrain apply-migrations --yes` runs migrations without the blob.
  */
 export const PAGE_BODY_RLS_TABLES = ['page_segment_texts', 'page_body_manifest', 'page_body_stagings', 'page_body_staging_parts', 'page_view_digests', 'page_body_staging_texts', 'page_segment_derivations',
   'page_derivation_spend', 'page_segment_derivation_purges', 'page_segment_derivation_purge_pages'] as const;

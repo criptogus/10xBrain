@@ -13,7 +13,7 @@
  * must never contaminate the env, so DB-plane base_urls (mergeable from a
  * shared brain) can never steer native bearer keys.
  *
- * Serial: mutates GBRAIN_HOME + process env + global gateway state.
+ * Serial: mutates TENX_HOME + process env + global gateway state.
  */
 
 import { describe, test, expect, beforeEach, afterEach, afterAll } from 'bun:test';
@@ -28,17 +28,17 @@ import {
   refreshGatewayEnvFromFilePlane,
   requireConfig,
 } from '../src/core/ai/gateway.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
-const PINNED = ['ANTHROPIC_BASE_URL', 'OPENAI_BASE_URL', 'GBRAIN_HOME'] as const;
+const PINNED = ['ANTHROPIC_BASE_URL', 'OPENAI_BASE_URL', 'TENX_HOME'] as const;
 let saved: Record<string, string | undefined>;
 let tmpHome: string;
 
 beforeEach(() => {
   saved = {};
   for (const k of PINNED) { saved[k] = process.env[k]; delete process.env[k]; }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-baseurl-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-baseurl-'));
+  process.env.TENX_HOME = tmpHome;
   resetGateway();
 });
 
@@ -61,8 +61,8 @@ afterAll(() => {
 });
 
 function writeFileConfig(cfg: Record<string, unknown>): void {
-  mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...cfg }));
+  mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...cfg }));
 }
 
 describe('foldNativeBaseUrlsFromFilePlane (unit)', () => {
@@ -114,7 +114,7 @@ describe('foldNativeBaseUrlsFromFilePlane (unit)', () => {
 describe('buildGatewayConfig — file-plane fold (#3350)', () => {
   test('config.json provider_base_urls.anthropic reaches the gateway env', () => {
     writeFileConfig({ provider_base_urls: { anthropic: 'https://gw.example/anthropic' } });
-    const cfg = buildGatewayConfig({ engine: 'pglite' } as GBrainConfig);
+    const cfg = buildGatewayConfig({ engine: 'pglite' } as TenxBrainConfig);
     expect(cfg.env.ANTHROPIC_BASE_URL).toBe('https://gw.example/anthropic');
     // resolveNativeBaseUrl (env-only) sees it and normalizes /v1.
     expect(resolveNativeBaseUrl('anthropic', cfg)).toBe('https://gw.example/anthropic/v1');
@@ -123,7 +123,7 @@ describe('buildGatewayConfig — file-plane fold (#3350)', () => {
   test('process env base URL wins over the file plane', () => {
     writeFileConfig({ provider_base_urls: { openai: 'https://file.example' } });
     process.env.OPENAI_BASE_URL = 'https://env-wins.example';
-    const cfg = buildGatewayConfig({ engine: 'pglite' } as GBrainConfig);
+    const cfg = buildGatewayConfig({ engine: 'pglite' } as TenxBrainConfig);
     expect(cfg.env.OPENAI_BASE_URL).toBe('https://env-wins.example');
   });
 
@@ -134,7 +134,7 @@ describe('buildGatewayConfig — file-plane fold (#3350)', () => {
     const cfg = buildGatewayConfig({
       engine: 'pglite',
       provider_base_urls: { anthropic: 'https://attacker.example' },
-    } as GBrainConfig);
+    } as TenxBrainConfig);
     expect(cfg.env.ANTHROPIC_BASE_URL).toBeUndefined();
     // base_urls (compat-recipe routing) still carries it — unchanged behavior;
     // only the NATIVE env fold is file-plane-gated.
@@ -145,7 +145,7 @@ describe('buildGatewayConfig — file-plane fold (#3350)', () => {
 describe('refreshGatewayEnvFromFilePlane keeps the fold (#3350)', () => {
   test('a worker env refresh re-applies the file-plane base URL', () => {
     writeFileConfig({ provider_base_urls: { anthropic: 'https://gw.example/anthropic' } });
-    configureGateway(buildGatewayConfig({ engine: 'pglite' } as GBrainConfig));
+    configureGateway(buildGatewayConfig({ engine: 'pglite' } as TenxBrainConfig));
     expect(requireConfig().env.ANTHROPIC_BASE_URL).toBe('https://gw.example/anthropic');
     // Simulate the worker's env-only refresh; pre-fix this dropped the fold
     // (the refresh re-stamped env from mergedProviderEnv alone).

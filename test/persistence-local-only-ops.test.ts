@@ -1,6 +1,6 @@
 /**
  * #5864: the trusted local CLI reaches the four localOnly skill-administration
- * operations, `gbrain takes remove` (#5167) and `gbrain takes rebuild` (W9F
+ * operations, `tenxbrain takes remove` (#5167) and `tenxbrain takes rebuild` (W9F
  * item 8: it hung on the owner's lock until killed), while a serve owns the
  * PGLite brain. Authoring gate: (1) protects
  * the delegated route for get_skill_retention, prune_skill_revisions,
@@ -40,14 +40,14 @@ describe('localOnly skill administration through a resident owner', () => {
   let config: { engine: 'pglite'; database_path: string };
   let binding: Awaited<ReturnType<typeof startPersistenceIpcServer>>;
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-local-only-ipc-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-local-only-ipc-'));
     config = { engine: 'pglite', database_path: join(dir, 'db') };
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       engine = new PGLiteEngine();
       await engine.connect(config);
       await engine.initSchema();
-      mkdirSync(join(dir, '.gbrain'), { recursive: true });
-      writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
+      mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
       const provider = await createPersistenceIpcProvider(engine, config);
       await runPersistenceAdministration(engine, 'writer_activate', { confirm_quiesced: true, ...await reviewedWriterIntent(engine, 'writer_activate') });
       binding = await startPersistenceIpcServer(persistenceSocketPathForConfig(config)!, provider);
@@ -63,8 +63,8 @@ describe('localOnly skill administration through a resident owner', () => {
   const call = async (operation: string, params: Record<string, unknown>) => {
     const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), 'call', operation, JSON.stringify(params)], {
       cwd: dir,
-      env: { ...process.env, GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SKIP_UPGRADE_CHECK: '1',
-        GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined },
+      env: { ...process.env, TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_SKIP_UPGRADE_CHECK: '1',
+        TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined },
       stdout: 'pipe', stderr: 'pipe',
     });
     const timeout = setTimeout(() => child.kill('SIGKILL'), 30_000);
@@ -96,8 +96,8 @@ describe('localOnly skill administration through a resident owner', () => {
   const cli = async (args: string[]) => {
     const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...args], {
       cwd: dir,
-      env: { ...process.env, GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SKIP_UPGRADE_CHECK: '1',
-        GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined },
+      env: { ...process.env, TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_SKIP_UPGRADE_CHECK: '1',
+        TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined },
       stdout: 'pipe', stderr: 'pipe',
     });
     const timeout = setTimeout(() => child.kill('SIGKILL'), 30_000);
@@ -124,7 +124,7 @@ describe('localOnly skill administration through a resident owner', () => {
     expect(await engine.executeRaw('SELECT id FROM pages WHERE slug=$1', [slug])).toHaveLength(1);
   }, 60_000);
 
-  test('gbrain takes remove (#5167) removes a row through the resident owner', async () => {
+  test('tenxbrain takes remove (#5167) removes a row through the resident owner', async () => {
     const slug = 'notes/ipc-takes-remove';
     expect((await call('put_page', { slug, content: '---\ntitle: IPC takes remove\ntype: note\n---\nAbout the remove path.\n' })).code).toBe(0);
     for (const claim of ['Keep one', 'Drop two']) {
@@ -139,7 +139,7 @@ describe('localOnly skill administration through a resident owner', () => {
     expect(indexed.map(row => [row.row_num, row.claim])).toEqual([[1, 'Keep one']]);
   }, 120_000);
 
-  test('gbrain takes rebuild (W9F item 8) runs through the resident owner and prints what a local rebuild returns', async () => {
+  test('tenxbrain takes rebuild (W9F item 8) runs through the resident owner and prints what a local rebuild returns', async () => {
     const slug = 'notes/ipc-takes-rebuild';
     expect((await call('put_page', { slug, content: '---\ntitle: IPC takes rebuild\ntype: note\n---\nAbout the rebuild path.\n' })).code).toBe(0);
     for (const claim of ['First claim', 'Second claim']) {
@@ -172,33 +172,33 @@ describe('localOnly skill administration through a resident owner', () => {
   });
 });
 
-describe('gbrain takes rebuild without a resident owner (W9F item 8)', () => {
+describe('tenxbrain takes rebuild without a resident owner (W9F item 8)', () => {
   const slug = 'notes/local-takes-rebuild';
   let dir: string;
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-takes-rebuild-local-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-takes-rebuild-local-'));
     const config = { engine: 'pglite' as const, database_path: join(dir, 'db') };
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const local = new PGLiteEngine();
       await local.connect(config);
       await local.initSchema();
       await local.putPage(slug, { type: 'note', title: 'Local takes rebuild', compiled_truth: [
-        'About the local rebuild path.', '', '## Takes', '', '<!--- gbrain:takes:begin -->',
+        'About the local rebuild path.', '', '## Takes', '', '<!--- tenxbrain:takes:begin -->',
         '| # | claim | kind | who | weight | since | source |', '|---|-------|------|-----|--------|-------|--------|',
-        '| 1 | Local claim | take | world | 0.5 | 2026-10 | test |', '<!--- gbrain:takes:end -->',
+        '| 1 | Local claim | take | world | 0.5 | 2026-10 | test |', '<!--- tenxbrain:takes:end -->',
       ].join('\n') }, { sourceId: 'default' });
       await local.disconnect();
     });
-    mkdirSync(join(dir, '.gbrain'), { recursive: true });
-    writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
+    mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
   }, 120_000);
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   test('runs on the local engine and prints the rebuild result', async () => {
     const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), 'takes', 'rebuild', slug, '--json'], {
       cwd: dir,
-      env: { ...process.env, GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SKIP_UPGRADE_CHECK: '1',
-        GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined },
+      env: { ...process.env, TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_SKIP_UPGRADE_CHECK: '1',
+        TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined },
       stdout: 'pipe', stderr: 'pipe',
     });
     const timeout = setTimeout(() => child.kill('SIGKILL'), 60_000);

@@ -3,7 +3,7 @@
  * Generate src/relay/relay-digests.generated.ts: one LF-normalized SHA-256 per
  * file under src/relay/ (excluding tests and this generated table) plus the
  * build-time forbidden-import verdict so compiled release binaries can compute
- * release/adapter SHAs and run `gbrain relay canary` without loose .ts files.
+ * release/adapter SHAs and run `tenxbrain relay canary` without loose .ts files.
  *
  *   bun scripts/build-relay-digests.ts          write the file (run by `bun run regen:all`)
  *   bun scripts/build-relay-digests.ts --check  exit 1 when stale or forbidden imports found

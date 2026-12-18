@@ -15,7 +15,7 @@ describe('#4988 context-audit skill token estimate', () => {
     const section = skill.split('### 1. Enumerate the stack')[1]!.split('### 2.')[0]!;
     const snippet = section.match(/```bash\n([\s\S]*?)\n```/)?.[1];
     expect(snippet).toBeDefined();
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-context-audit-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-context-audit-'));
     const sizes: Record<string, number> = { 'CLAUDE.md': 1, 'AGENTS.md': 28, 'SOUL.md': 29, 'MEMORY.md': 10_000 };
     try {
       for (const [name, bytes] of Object.entries(sizes)) writeFileSync(join(dir, name), 'x'.repeat(bytes));

@@ -4,7 +4,7 @@
  * the page unstamped; once the batch ends, run 2 collects it before discovery
  * and applies the stored answer through the phase's own code, producing the
  * same atoms as the normal route. A page still in a batch is not asked again.
- * `batchReplayOnly` (gbrain batch pickup) applies answers and captures nothing.
+ * `batchReplayOnly` (tenxbrain batch pickup) applies answers and captures nothing.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
@@ -93,7 +93,7 @@ describe('extract_atoms batch route (#9820)', () => {
     expect(first.summary).not.toContain('waiting on a batch');
   });
 
-  test('a replay-only run (gbrain batch pickup) applies stored answers and captures nothing, with the route off', async () => {
+  test('a replay-only run (tenxbrain batch pickup) applies stored answers and captures nothing, with the route off', async () => {
     await engine.setConfig(EXTRACT_ATOMS_ROUTE_KEY, 'batch');
     await seed('notes/one');
     await run();
@@ -182,7 +182,7 @@ describe('second-model review fixes (round 3)', () => {
     expect(fake.created.length).toBe(1);
   });
 
-  test('gbrain batch pickup applies a stored transcript answer', async () => {
+  test('tenxbrain batch pickup applies a stored transcript answer', async () => {
     const corpus = mkdtempSync(join(tmpdir(), 'batch-corpus-'));
     await engine.setConfig('dream.synthesize.session_corpus_dir', corpus);
     writeFileSync(join(ensureCorpusSpoolDir(corpus), sessionCorpusFileName('sess-a', 'default')), 'A careful session transcript about measured progress. '.repeat(40));
@@ -196,7 +196,7 @@ describe('second-model review fixes (round 3)', () => {
     expect((await ledger.itemsInState(engine, 'extract_atoms', 'default', ['applied'])).length).toBe(1);
   });
 
-  test('gbrain batch pickup publishes atoms without embedding them (it spends nothing new; the embedding backfill embeds them)', async () => {
+  test('tenxbrain batch pickup publishes atoms without embedding them (it spends nothing new; the embedding backfill embeds them)', async () => {
     let embedCalls = 0;
     configureGateway({ chat_model: MODEL, embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536, env: { ANTHROPIC_API_KEY: 'sk-test', OPENAI_API_KEY: 'sk-test' } } as never);
     __setEmbedTransportForTests((async ({ values }: { values: string[] }) => { embedCalls++; return { embeddings: values.map(() => new Array<number>(1536).fill(0.01)) }; }) as never);

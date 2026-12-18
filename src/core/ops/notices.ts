@@ -1,7 +1,7 @@
 /**
  * `mute_notice` (agent operator contract v1, A6): persist a dismissal for a
  * coaching/info notice. Remote callers mute for their own client only; the
- * trusted local CLI (`gbrain notices mute`) mutes for the owner globally.
+ * trusted local CLI (`tenxbrain notices mute`) mutes for the owner globally.
  */
 import type { Operation } from './contract.ts';
 import { opError } from './contract.ts';
@@ -19,7 +19,7 @@ const mute_notice: Operation = {
   outputRedaction: 'no_stored_text',
   description: 'Mute a coaching or info notice (or first_run_decisions) for this client.',
   params: {
-    code: { type: 'string', required: true, description: 'The word after `[gbrain notice` in the block.' },
+    code: { type: 'string', required: true, description: 'The word after `[tenxbrain notice` in the block.' },
     muted: { type: 'boolean', description: 'false unmutes. Default true.' },
   },
   scope: 'write',

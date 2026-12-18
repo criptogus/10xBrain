@@ -2,14 +2,14 @@
   "schema_version": "engine-bench.eval-gates/1",
   "status": "FINAL",
   "provisional": false,
-  "gbrain_commit": "d8eb35769120cf0b60704478aaef96a412ee0009",
-  "gbrain_tag": "v0.60.777.0",
+  "tenxbrain_commit": "d8eb35769120cf0b60704478aaef96a412ee0009",
+  "tenxbrain_tag": "v0.60.777.0",
   "target": "linux-x64-glibc",
   "rust_addon_sha256": "d325d17502bda4dd3ebcd73ff73a45e15016e87823a0c50cd4bb9261d4748d74",
   "engine_format_version": "7",
   "evals_commit": "8e36959c52cf4f327d1a20f634cde2e20b9069ae",
   "generated_at": "2026-11-27T06:55:08.007Z",
-  "design_source": "docs/designs/RUST_ENGINE.md at garrytan/gbrain 09b9ac5c, \"Eval gates\" and \"Swap readiness\"",
+  "design_source": "docs/designs/RUST_ENGINE.md at garrytan/tenxbrain 09b9ac5c, \"Eval gates\" and \"Swap readiness\"",
   "gates": {
     "E1": {
       "verdict": "FAIL",
@@ -223,7 +223,7 @@
         },
         {
           "id": "cat13/ndcg5",
-          "benchmark": "gbrain-evals Cat 13 nDCG@5 at least both values; reported, not gating, for Dec 1 (plan D24)",
+          "benchmark": "tenxbrain-evals Cat 13 nDCG@5 at least both values; reported, not gating, for Dec 1 (plan D24)",
           "gating": false,
           "verdict": "FAIL",
           "reason": "Reported, not gating, for Dec 1 (plan D24). Rust run did not complete (error): adapter init/teardown failed: OperationError: This brain's engine does not support readManagedModeRows yet (it needs the persistence_journal capability), so nothing ran.; adapter init/teardown failed: OperationError: This brain's engine does not support readManagedModeRows yet (it needs the persistence_journal capability), so nothing ran.; adapter init/teardown failed: OperationError: This brain's engine does not support readManagedModeRows yet (it needs the persistence_journal capability), so nothing ran.; adapter init/teardown failed: OperationError: This brain's engine does not support read | The Rust run refused 1 engine calls at: core/persistence/maintenance.ts:59 (readManagedModeRows, persistence_journal, from core/import-file.ts:347) x1",
@@ -236,7 +236,7 @@
             },
             "rust": null
           },
-          "reading": "cat13/ndcg5 (E1, Cat 13 conceptual search, gbrain arm, nDCG@5; eval/runner/cat13-conceptual.ts): the per-query 95% paired lower bound of Rust minus each TypeScript engine is at least -0.018. Ember's reading of RUST_ENGINE.md (lines 489 and 498, and plan D24) at gbrain master 5c9f3051, fixed 2026-11-23 after the keyless b66e4077 pilot had produced Rust numbers: nDCG@5 is read as the per-query 95% paired lower bound of Rust minus each TypeScript engine, at least -0.018, with identical top-5 ids counted as ties. The strict point comparison (Rust's mean at least both) is a secondary row listing the queries whose tie order flips. Reported, not gating, for Dec 1 (plan D24).",
+          "reading": "cat13/ndcg5 (E1, Cat 13 conceptual search, tenxbrain arm, nDCG@5; eval/runner/cat13-conceptual.ts): the per-query 95% paired lower bound of Rust minus each TypeScript engine is at least -0.018. Ember's reading of RUST_ENGINE.md (lines 489 and 498, and plan D24) at tenxbrain master 5c9f3051, fixed 2026-11-23 after the keyless b66e4077 pilot had produced Rust numbers: nDCG@5 is read as the per-query 95% paired lower bound of Rust minus each TypeScript engine, at least -0.018, with identical top-5 ids counted as ties. The strict point comparison (Rust's mean at least both) is a secondary row listing the queries whose tie order flips. Reported, not gating, for Dec 1 (plan D24).",
           "losses": [
             {
               "id": "cat13/ndcg5",
@@ -250,7 +250,7 @@
         },
         {
           "id": "cat13b/top1",
-          "benchmark": "gbrain-evals Cat 13b top-1 at least both values",
+          "benchmark": "tenxbrain-evals Cat 13b top-1 at least both values",
           "gating": true,
           "verdict": "FAIL",
           "reason": "Rust run did not complete (error): adapter init/teardown failed: OperationError: This brain's engine does not support readManagedModeRows yet (it needs the persistence_journal capability), so nothing ran.; adapter init/teardown failed: OperationError: This brain's engine does not support readManagedModeRows yet (it needs the persistence_journal capability), so nothing ran.; adapter init/teardown failed: OperationError: This brain's engine does not support readManagedModeRows yet (it needs the persistence_journal capability), so nothing ran.; adapter init/teardown failed: OperationError: This brain's engine does not support read | The Rust run refused 2 engine calls at: core/persistence/maintenance.ts:59 (readManagedModeRows, persistence_journal, from core/import-file.ts:347) x2",
@@ -263,7 +263,7 @@
             },
             "rust": null
           },
-          "reading": "cat13b/top1 (E1, Cat 13b source swamp, gbrain arm, top-1; eval/runner/cat13b-source-swamp.ts): Rust is at least the PGLite and the Postgres value.",
+          "reading": "cat13b/top1 (E1, Cat 13b source swamp, tenxbrain arm, top-1; eval/runner/cat13b-source-swamp.ts): Rust is at least the PGLite and the Postgres value.",
           "losses": [
             {
               "id": "cat13b/top1",
@@ -277,7 +277,7 @@
         },
         {
           "id": "cat10",
-          "benchmark": "gbrain-evals Cat 10 133/133",
+          "benchmark": "tenxbrain-evals Cat 10 133/133",
           "gating": true,
           "verdict": "PASS",
           "measured": {
@@ -299,7 +299,7 @@
         },
         {
           "id": "cat12",
-          "benchmark": "gbrain-evals Cat 12 50/50",
+          "benchmark": "tenxbrain-evals Cat 12 50/50",
           "gating": true,
           "verdict": "FAIL",
           "reason": "18/24 on Rust (verdict fail). traverse_graph depth=1000 over a 16-node chain stops at the 10-hop cap: rejected: This brain's engine does not support traversePathsDetailed (option excludePrivate) yet (it needs the | traverse_graph depth=5 (under cap) is honored exactly: GraphPath frontier at 5 hops: unexpected error: This brain's engine does not support traversePathsDetailed (option excludePrivate) yet (it needs the | traverse_graph remote call with depth AND direction defaulted walks exactly 2 hops: unexpected error: This brain's engine does not support traversePathsDetailed (option excludePrivate) yet (it needs the | traverse_graph remote no-direction call defaults to direction=both (inbound edge into the start page is returned): unexpected error: This brain's engine does not support traversePathsDetailed (option excludePrivate) yet (it needs the | list_pages limit=1M from remote is clamped: errored: This brain's engine does not support listPages (option excludePrivate) yet (it needs the pages capab | list_pages limit=120: honored locally, clamped remotely: local: This brain's engine does not support listPages (option listC; remote: This brain's engine does not support listPages (option exclu | The Rust run refused 54 engine calls at: core/ops/links.ts:636 (traversePathsDetailed, graph, from core/guests/marker.ts:147) x3; core/ops/pages.ts:635 (listPages, pages, from core/guests/marker.ts:147) x3; core/ops/pages.ts:161 (readPageSnapshot, pages, from core/guests/marker.ts:147) x6; core/search/keyword-paging.ts:132 (countKeywordPages, keyword_search, from core/search/keyword",
@@ -323,7 +323,7 @@
               "operations_missing": 0
             }
           },
-          "reading": "cat12 (E1, Cat 12 MCP operation contract, behavioural assertions; eval/runner/mcp-contract.ts): Rust passes every case of its own run and matches each TypeScript engine on operations and operations_missing. Our reading of RUST_ENGINE.md at gbrain 09b9ac5c, which Ember kept on 2026-11-23: RUST_ENGINE.md says 50/50; the runner has 24 behavioural assertions, so the gate reads 24/24, and the MCP handler walk must reach the same operation count, with the same number missing, on all three engines.",
+          "reading": "cat12 (E1, Cat 12 MCP operation contract, behavioural assertions; eval/runner/mcp-contract.ts): Rust passes every case of its own run and matches each TypeScript engine on operations and operations_missing. Our reading of RUST_ENGINE.md at tenxbrain 09b9ac5c, which Ember kept on 2026-11-23: RUST_ENGINE.md says 50/50; the runner has 24 behavioural assertions, so the gate reads 24/24, and the MCP handler walk must reach the same operation count, with the same number missing, on all three engines.",
           "losses": [
             {
               "id": "cat12",
@@ -337,7 +337,7 @@
         },
         {
           "id": "cat7",
-          "benchmark": "gbrain-evals Cat 7, reported",
+          "benchmark": "tenxbrain-evals Cat 7, reported",
           "gating": false,
           "verdict": "PASS",
           "measured": {
@@ -702,7 +702,7 @@
           "benchmark": "BrainBench Cats 1+2 (graph on), P@5 and R@5 at least both values",
           "gating": true,
           "verdict": "FAIL",
-          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: \n\nGenerated: 2026-11-27T06:42:04\nCorpus: 240 rich-prose pages from eval/data/world-v1/\nRelational queries: 145\n\n## Seeding corpus + running extract (v0.10.4 stack)\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a gbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/gbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell | The Rust run refused 1 engine calls at: core/wanted-links-store.ts:36 (executeRaw, raw_sql, from commands/extract.ts:1900) x1",
+          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: \n\nGenerated: 2026-11-27T06:42:04\nCorpus: 240 rich-prose pages from eval/data/world-v1/\nRelational queries: 145\n\n## Seeding corpus + running extract (v0.10.4 stack)\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a tenxbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/tenxbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell | The Rust run refused 1 engine calls at: core/wanted-links-store.ts:36 (executeRaw, raw_sql, from commands/extract.ts:1900) x1",
           "measured": {
             "pglite": {
               "p5": 0.33655172413793105,
@@ -716,11 +716,11 @@
             },
             "rust": null
           },
-          "reading": "brainbench/cats-1-2 (E2, BrainBench Cat 1 relational retrieval, graph-first (before-after.ts AFTER column, 145 relational questions), P@5 and R@5; eval/runner/before-after.ts): Rust is at least the PGLite and the Postgres value. Ember's reading of RUST_ENGINE.md (lines 489 and 498, and plan D24) at gbrain master 5c9f3051, fixed 2026-11-23 after the keyless b66e4077 pilot had produced Rust numbers: The gate row is Cat 1 relational graph-first (before-after.ts, graph-first column): P@5 and R@5 on the 145 relational questions, each at least both PGLite and Postgres. graph-oracle-parse and the gbrain product adapter row (multi-adapter.ts) are reported beside it and do not gate.",
+          "reading": "brainbench/cats-1-2 (E2, BrainBench Cat 1 relational retrieval, graph-first (before-after.ts AFTER column, 145 relational questions), P@5 and R@5; eval/runner/before-after.ts): Rust is at least the PGLite and the Postgres value. Ember's reading of RUST_ENGINE.md (lines 489 and 498, and plan D24) at tenxbrain master 5c9f3051, fixed 2026-11-23 after the keyless b66e4077 pilot had produced Rust numbers: The gate row is Cat 1 relational graph-first (before-after.ts, graph-first column): P@5 and R@5 on the 145 relational questions, each at least both PGLite and Postgres. graph-oracle-parse and the tenxbrain product adapter row (multi-adapter.ts) are reported beside it and do not gate.",
           "losses": [
             {
               "id": "brainbench/cats-1-2",
-              "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: \n\nGenerated: 2026-11-27T06:42:04\nCorpus: 240 rich-prose pages from eval/data/world-v1/\nRelational queries: 145\n\n## Seeding corpus + running extract (v0.10.4 stack)\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a gbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/gbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell"
+              "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: \n\nGenerated: 2026-11-27T06:42:04\nCorpus: 240 rich-prose pages from eval/data/world-v1/\nRelational queries: 145\n\n## Seeding corpus + running extract (v0.10.4 stack)\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a tenxbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/tenxbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell"
             },
             {
               "id": "brainbench/cats-1-2:refusal-sites",
@@ -730,10 +730,10 @@
         },
         {
           "id": "brainbench/cats-1-2:beside",
-          "benchmark": "BrainBench Cats 1+2 relational retrieval, multi-adapter graph-oracle-parse and the gbrain product row on hash embeddings (reported beside, never gates)",
+          "benchmark": "BrainBench Cats 1+2 relational retrieval, multi-adapter graph-oracle-parse and the tenxbrain product row on hash embeddings (reported beside, never gates)",
           "gating": false,
           "verdict": "NOT_RUN",
-          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: \n\nGenerated: 2026-11-27T06:42:04\nCorpus: 240 rich-prose pages from eval/data/world-v1/\nRelational queries: 145\n\n## Seeding corpus + running extract (v0.10.4 stack)\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a gbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/gbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell | The Rust run refused 1 engine calls at: core/wanted-links-store.ts:36 (executeRaw, raw_sql, from commands/extract.ts:1900) x1",
+          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: \n\nGenerated: 2026-11-27T06:42:04\nCorpus: 240 rich-prose pages from eval/data/world-v1/\nRelational queries: 145\n\n## Seeding corpus + running extract (v0.10.4 stack)\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a tenxbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/tenxbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell | The Rust run refused 1 engine calls at: core/wanted-links-store.ts:36 (executeRaw, raw_sql, from commands/extract.ts:1900) x1",
           "measured": {},
           "losses": []
         },
@@ -742,7 +742,7 @@
           "benchmark": "BrainBench Cat 3, P@5 and R@5 at least both values",
           "gating": true,
           "verdict": "FAIL",
-          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: a412ee0009/src/core/ops/contract.ts:204:13)\n      at refuse (.gbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/rust-engine.ts:340:29)\n      at <anonymous> (eval/runner/eval-engine.ts:258:58)\n      at readProjectionSnapshot (.gbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/page-state/projections.ts:136:17)\n      at main (eval/runner/identity.ts:138:28) | The Rust run refused 1 engine calls at: core/page-state/projections.ts:136 (transaction, transactions) x1",
+          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: a412ee0009/src/core/ops/contract.ts:204:13)\n      at refuse (.tenxbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/rust-engine.ts:340:29)\n      at <anonymous> (eval/runner/eval-engine.ts:258:58)\n      at readProjectionSnapshot (.tenxbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/page-state/projections.ts:136:17)\n      at main (eval/runner/identity.ts:138:28) | The Rust run refused 1 engine calls at: core/page-state/projections.ts:136 (transaction, transactions) x1",
           "measured": {
             "pglite": {
               "r5_documented": 1,
@@ -762,11 +762,11 @@
             },
             "rust": null
           },
-          "reading": "brainbench/cat3 (E2, Cat 3 alias lookup through keyword search, R@5 and P@5 (top-1 beside); eval/runner/identity.ts): Rust is at least the PGLite and the Postgres value. Ember's reading of RUST_ENGINE.md (lines 489 and 498, and plan D24) at gbrain master 5c9f3051, fixed 2026-11-23 after the keyless b66e4077 pilot had produced Rust numbers: Cat 3 is read on R@5 and P@5 from the same ranks (P@5 = top-5 hits / 5), each at least both TypeScript values, per alias category, with top-1 beside. Any value that differs from either TypeScript value is listed as a divergence with the queries that differ, never counted as a win.",
+          "reading": "brainbench/cat3 (E2, Cat 3 alias lookup through keyword search, R@5 and P@5 (top-1 beside); eval/runner/identity.ts): Rust is at least the PGLite and the Postgres value. Ember's reading of RUST_ENGINE.md (lines 489 and 498, and plan D24) at tenxbrain master 5c9f3051, fixed 2026-11-23 after the keyless b66e4077 pilot had produced Rust numbers: Cat 3 is read on R@5 and P@5 from the same ranks (P@5 = top-5 hits / 5), each at least both TypeScript values, per alias category, with top-1 beside. Any value that differs from either TypeScript value is listed as a divergence with the queries that differ, never counted as a win.",
           "losses": [
             {
               "id": "brainbench/cat3",
-              "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: a412ee0009/src/core/ops/contract.ts:204:13)\n      at refuse (.gbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/rust-engine.ts:340:29)\n      at <anonymous> (eval/runner/eval-engine.ts:258:58)\n      at readProjectionSnapshot (.gbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/page-state/projections.ts:136:17)\n      at main (eval/runner/identity.ts:138:28)"
+              "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: a412ee0009/src/core/ops/contract.ts:204:13)\n      at refuse (.tenxbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/rust-engine.ts:340:29)\n      at <anonymous> (eval/runner/eval-engine.ts:258:58)\n      at readProjectionSnapshot (.tenxbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/page-state/projections.ts:136:17)\n      at main (eval/runner/identity.ts:138:28)"
             },
             {
               "id": "brainbench/cat3:refusal-sites",
@@ -801,7 +801,7 @@
           "benchmark": "type-accuracy, at least both values",
           "gating": true,
           "verdict": "FAIL",
-          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: # BrainBench — type accuracy on rich-prose corpus\n\nGenerated: 2026-11-27T06:48:44\nCorpus: eval/data/world-v1/\nLoaded 240 pages.\n\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a gbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/gbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell | The Rust run refused 1 engine calls at: core/wanted-links-store.ts:36 (executeRaw, raw_sql, from commands/extract.ts:1900) x1",
+          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: # BrainBench — type accuracy on rich-prose corpus\n\nGenerated: 2026-11-27T06:48:44\nCorpus: eval/data/world-v1/\nLoaded 240 pages.\n\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a tenxbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/tenxbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell | The Rust run refused 1 engine calls at: core/wanted-links-store.ts:36 (executeRaw, raw_sql, from commands/extract.ts:1900) x1",
           "measured": {
             "pglite": {
               "strict_f1": 0.2591743119266055,
@@ -825,11 +825,11 @@
             },
             "rust": null
           },
-          "reading": "brainbench/type-accuracy (E2, Link type accuracy of the links the engine stores (world-v1); eval/runner/type-accuracy.ts): Rust is at least the PGLite and the Postgres value. Ember's reading of RUST_ENGINE.md (lines 489 and 498, and plan D24) at gbrain master 5c9f3051, fixed 2026-11-23 after the keyless b66e4077 pilot had produced Rust numbers: type-accuracy has no P@5 or R@5; it is read on strict F1, type accuracy and every per-type F1 of the links the engine stores, each at least both TypeScript values. Any value that differs from either TypeScript value is listed as a divergence with its differing edges, never counted as a win.",
+          "reading": "brainbench/type-accuracy (E2, Link type accuracy of the links the engine stores (world-v1); eval/runner/type-accuracy.ts): Rust is at least the PGLite and the Postgres value. Ember's reading of RUST_ENGINE.md (lines 489 and 498, and plan D24) at tenxbrain master 5c9f3051, fixed 2026-11-23 after the keyless b66e4077 pilot had produced Rust numbers: type-accuracy has no P@5 or R@5; it is read on strict F1, type accuracy and every per-type F1 of the links the engine stores, each at least both TypeScript values. Any value that differs from either TypeScript value is listed as a divergence with its differing edges, never counted as a win.",
           "losses": [
             {
               "id": "brainbench/type-accuracy",
-              "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: # BrainBench — type accuracy on rich-prose corpus\n\nGenerated: 2026-11-27T06:48:44\nCorpus: eval/data/world-v1/\nLoaded 240 pages.\n\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a gbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/gbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell"
+              "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: # BrainBench — type accuracy on rich-prose corpus\n\nGenerated: 2026-11-27T06:48:44\nCorpus: eval/data/world-v1/\nLoaded 240 pages.\n\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a tenxbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/tenxbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell"
             },
             {
               "id": "brainbench/type-accuracy:refusal-sites",
@@ -857,7 +857,7 @@
               "total": 7
             }
           },
-          "reading": "brainbench/cat24 (E2, Cat 24 capture provenance; eval/runner/cat24-capture-provenance.ts): Rust passes every case of its own run. Our reading of RUST_ENGINE.md at gbrain 09b9ac5c, which Ember kept on 2026-11-23: RUST_ENGINE.md says 5/5; the runner has 7 probes, so the gate reads 7/7.",
+          "reading": "brainbench/cat24 (E2, Cat 24 capture provenance; eval/runner/cat24-capture-provenance.ts): Rust passes every case of its own run. Our reading of RUST_ENGINE.md at tenxbrain 09b9ac5c, which Ember kept on 2026-11-23: RUST_ENGINE.md says 5/5; the runner has 7 probes, so the gate reads 7/7.",
           "losses": [
             {
               "id": "brainbench/cat24",
@@ -889,7 +889,7 @@
               "total": 24
             }
           },
-          "reading": "memory-verb-conformance (E2, gbrain MEMORY_VERBS v1 conformance through dispatchToolCall; eval/runner/memory-verb-conformance.ts): Rust passes every case of its own run.",
+          "reading": "memory-verb-conformance (E2, tenxbrain MEMORY_VERBS v1 conformance through dispatchToolCall; eval/runner/memory-verb-conformance.ts): Rust passes every case of its own run.",
           "losses": [
             {
               "id": "memory-verb-conformance",
@@ -901,7 +901,7 @@
       "losses": [
         {
           "id": "brainbench/cats-1-2",
-          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: \n\nGenerated: 2026-11-27T06:42:04\nCorpus: 240 rich-prose pages from eval/data/world-v1/\nRelational queries: 145\n\n## Seeding corpus + running extract (v0.10.4 stack)\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a gbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/gbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell",
+          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: \n\nGenerated: 2026-11-27T06:42:04\nCorpus: 240 rich-prose pages from eval/data/world-v1/\nRelational queries: 145\n\n## Seeding corpus + running extract (v0.10.4 stack)\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a tenxbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/tenxbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell",
           "gating": true
         },
         {
@@ -911,7 +911,7 @@
         },
         {
           "id": "brainbench/cat3",
-          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: a412ee0009/src/core/ops/contract.ts:204:13)\n      at refuse (.gbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/rust-engine.ts:340:29)\n      at <anonymous> (eval/runner/eval-engine.ts:258:58)\n      at readProjectionSnapshot (.gbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/page-state/projections.ts:136:17)\n      at main (eval/runner/identity.ts:138:28)",
+          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: a412ee0009/src/core/ops/contract.ts:204:13)\n      at refuse (.tenxbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/rust-engine.ts:340:29)\n      at <anonymous> (eval/runner/eval-engine.ts:258:58)\n      at readProjectionSnapshot (.tenxbrain-overlays/d8eb35769120cf0b60704478aaef96a412ee0009/src/core/page-state/projections.ts:136:17)\n      at main (eval/runner/identity.ts:138:28)",
           "gating": true
         },
         {
@@ -921,7 +921,7 @@
         },
         {
           "id": "brainbench/type-accuracy",
-          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: # BrainBench — type accuracy on rich-prose corpus\n\nGenerated: 2026-11-27T06:48:44\nCorpus: eval/data/world-v1/\nLoaded 240 pages.\n\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a gbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/gbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell",
+          "reason": "Rust wrote no receipt: its runner failed (exit 1) without one, where both TypeScript engines completed. Log tail: # BrainBench — type accuracy on rich-prose corpus\n\nGenerated: 2026-11-27T06:48:44\nCorpus: eval/data/world-v1/\nLoaded 240 pages.\n\nError [engine_capability_missing]: This brain's engine does not support executeRaw yet (it needs the raw_sql capability), so nothing ran.\nFix: Run it on a pglite or postgres brain, or wait for a tenxbrain release whose Rust engine supports it.\nDocs: https://github.com/garrytan/tenxbrain/blob/v0.60.777.0/docs/ENGINES.md#the-rust-engine-shell",
           "gating": true
         },
         {

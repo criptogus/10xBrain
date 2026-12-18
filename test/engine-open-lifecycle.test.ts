@@ -81,10 +81,10 @@ describe('feedback queue', () => {
 });
 
 describe('consumer identity sentinel', () => {
-  test('an owner whose heartbeat records an identity given at open gets no GBRAIN_HOME fix, never a path read from the sentinel', async () => {
+  test('an owner whose heartbeat records an identity given at open gets no TENX_HOME fix, never a path read from the sentinel', async () => {
     const owner = randomUUID();
-    const me: LocalHostIdentity = { id: randomUUID(), path: '/home/alice-example/.gbrain/persistence/host.json', persistence_home: '/home/alice-example/.gbrain/persistence',
-      minted_under: { home: '/home/alice-example', gbrain_home: null, hostname: 'host-a', machine_id: null } };
+    const me: LocalHostIdentity = { id: randomUUID(), path: '/home/alice-example/.tenxbrain/persistence/host.json', persistence_home: '/home/alice-example/.tenxbrain/persistence',
+      minted_under: { home: '/home/alice-example', tenxbrain_home: null, hostname: 'host-a', machine_id: null } };
     const rows = [
       [{ worktree_id: randomUUID(), owner_host_id: owner, local_path: '/srv/brain-example', created_at: '2026-01-01T00:00:00Z', source_ids: ['source-a'] }],
       [{ host_id: owner, host_json_path: `embedded:${owner}`, persistence_home: 'embedded', minted_under: null, renewed_at: '2026-11-01T00:00:00Z' }],

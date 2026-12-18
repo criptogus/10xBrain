@@ -51,9 +51,9 @@ const SPLIT_FENCE_SLOTS_SQL = `SELECT m.page_id,p.slug,m.region,
       GROUP BY m.page_id,p.slug,m.region,(s->>'open_start')::bigint ORDER BY m.page_id,m.region,(s->>'open_start')::bigint LIMIT $6`;
 
 const CLAIM_KEYS_SQL = `WITH w AS (
-      SELECT w.visibility,w.fact_hash,COALESCE(w.subject,'*') AS subject,gbrain_fact_normalize(COALESCE(w.claim,
-        (SELECT f.fact FROM facts f WHERE f.source_id=$1 AND f.visibility=w.visibility AND gbrain_fact_fingerprint(f.fact)=w.fact_hash LIMIT 1),
-        (SELECT f.fact FROM facts f WHERE f.source_id=$1 AND f.visibility=w.visibility AND gbrain_fact_fingerprint_v1(f.fact)=w.fact_hash LIMIT 1))) AS norm
+      SELECT w.visibility,w.fact_hash,COALESCE(w.subject,'*') AS subject,tenxbrain_fact_normalize(COALESCE(w.claim,
+        (SELECT f.fact FROM facts f WHERE f.source_id=$1 AND f.visibility=w.visibility AND tenxbrain_fact_fingerprint(f.fact)=w.fact_hash LIMIT 1),
+        (SELECT f.fact FROM facts f WHERE f.source_id=$1 AND f.visibility=w.visibility AND tenxbrain_fact_fingerprint_v1(f.fact)=w.fact_hash LIMIT 1))) AS norm
       FROM jsonb_to_recordset($2::text::jsonb) w(visibility text,fact_hash text,subject text,claim text)
     ) SELECT * FROM w`;
 
@@ -61,7 +61,7 @@ const CLAIM_MATCHES_SQL = `SELECT DISTINCT i.id,i.ambiguous
       FROM jsonb_to_recordset($1::text::jsonb) i(id integer,slug text,claim text,visibility text,ambiguous boolean)
       JOIN jsonb_to_recordset($2::text::jsonb) w(visibility text,fact_hash text,subject text)
         ON (i.visibility IS NULL OR i.visibility=w.visibility) AND (w.subject='*' OR w.subject=i.slug)
-          AND w.fact_hash IN (gbrain_fact_fingerprint(i.claim),gbrain_fact_fingerprint_v1(i.claim))`;
+          AND w.fact_hash IN (tenxbrain_fact_fingerprint(i.claim),tenxbrain_fact_fingerprint_v1(i.claim))`;
 
 const TARGET_PAGES_SQL = `SELECT slug,id AS page_id,knowledge_revision AS revision FROM pages WHERE source_id=$1 AND id=ANY($2::int[])`;
 

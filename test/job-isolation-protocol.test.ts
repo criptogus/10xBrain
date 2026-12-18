@@ -35,7 +35,7 @@ import { UnrecoverableError } from '../src/core/minions/types.ts';
 import { RateLeaseUnavailableError } from '../src/core/minions/handlers/subagent.ts';
 
 function tmpFile(name: string): { dir: string; path: string } {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-isolation-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-isolation-test-'));
   return { dir, path: join(dir, name) };
 }
 
@@ -180,27 +180,27 @@ describe('handler-error encode → reconstruct (instanceof parity with inline mo
 describe('child CLI invocation resolution', () => {
   test('env override wins', () => {
     const inv = resolveChildCliInvocation(
-      { GBRAIN_JOB_CHILD_CLI: '/opt/custom/gbrain' },
+      { TENX_JOB_CHILD_CLI: '/opt/custom/tenxbrain' },
       '/usr/bin/bun',
       '/repo/src/cli.ts',
-      () => '/usr/local/bin/gbrain',
+      () => '/usr/local/bin/tenxbrain',
     );
-    expect(inv).toEqual({ cmd: '/opt/custom/gbrain', argsPrefix: [] });
+    expect(inv).toEqual({ cmd: '/opt/custom/tenxbrain', argsPrefix: [] });
   });
 
   test('current source entrypoint precedes PATH', () => {
-    const inv = resolveChildCliInvocation({}, '/usr/bin/bun', '/repo/src/cli.ts', () => '/usr/local/bin/gbrain');
+    const inv = resolveChildCliInvocation({}, '/usr/bin/bun', '/repo/src/cli.ts', () => '/usr/local/bin/tenxbrain');
     expect(inv).toEqual({ cmd: '/usr/bin/bun', argsPrefix: ['/repo/src/cli.ts'] });
   });
 
   test('current compiled executable precedes PATH', () => {
-    expect(resolveChildCliInvocation({}, '/opt/current/gbrain', '/$bunfs/root/cli.ts', () => '/opt/old/gbrain'))
-      .toEqual({ cmd: '/opt/current/gbrain', argsPrefix: [] });
+    expect(resolveChildCliInvocation({}, '/opt/current/tenxbrain', '/$bunfs/root/cli.ts', () => '/opt/old/tenxbrain'))
+      .toEqual({ cmd: '/opt/current/tenxbrain', argsPrefix: [] });
   });
 
   test('PATH is the fallback when the current runtime is not a CLI', () => {
-    expect(resolveChildCliInvocation({}, '/usr/bin/bun', '/repo/test.ts', () => '/opt/gbrain'))
-      .toEqual({ cmd: '/opt/gbrain', argsPrefix: [] });
+    expect(resolveChildCliInvocation({}, '/usr/bin/bun', '/repo/test.ts', () => '/opt/tenxbrain'))
+      .toEqual({ cmd: '/opt/tenxbrain', argsPrefix: [] });
   });
 
   test('bun-dev fallback when no binary resolves', () => {

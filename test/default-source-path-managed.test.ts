@@ -21,9 +21,9 @@ describe('assessDefaultSourcePath managed collision guidance (#11025 ask 1)', ()
   test('managed collision omits unmanaged set-path repair, avoids false never-reach-disk claim, cites inspection and untrack guide', () => {
     const a = assessDefaultSourcePath({ ...BASE, managed: true, sharedPages: 0 });
     expect(a.status).toBe('warn');
-    expect(a.message).not.toContain('Fix with `gbrain sources set-path default <path>`');
+    expect(a.message).not.toContain('Fix with `tenxbrain sources set-path default <path>`');
     expect(a.message).not.toContain('never reach disk');
-    expect(a.message).toContain('gbrain sources writer status default --json');
+    expect(a.message).toContain('tenxbrain sources writer status default --json');
     expect(a.message).toContain('storage.db_only');
     expect(a.message).toContain('docs/guides/shared-checkout-git.md#untrack');
   });
@@ -38,8 +38,8 @@ describe('assessDefaultSourcePath managed collision guidance (#11025 ask 1)', ()
   test('unknown persistence mode warns without emitting the unmanaged set-path repair command', () => {
     const a = assessDefaultSourcePath({ ...BASE, managed: 'unknown', sharedPages: 1 });
     expect(a.status).toBe('warn');
-    expect(a.message).not.toContain('Fix with `gbrain sources set-path default <path>`');
-    expect(a.message).toContain('gbrain sources writer status --probe --json');
+    expect(a.message).not.toContain('Fix with `tenxbrain sources set-path default <path>`');
+    expect(a.message).toContain('tenxbrain sources writer status --probe --json');
     expect(a.message).toContain('1 default-source page(s) share a file path with a live "brain" page');
   });
 });
@@ -52,7 +52,7 @@ describe('defaultSourceLocalPathCheck integration on PGLite (#11025 ask 1)', () 
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    repoDir = mkdtempSync(join(tmpdir(), 'gbrain-dsp-managed-'));
+    repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-dsp-managed-'));
   }, 120_000);
 
   afterAll(async () => {
@@ -90,7 +90,7 @@ describe('defaultSourceLocalPathCheck integration on PGLite (#11025 ask 1)', () 
 
     const check = await defaultSourceLocalPathCheck(engine);
     expect(check?.status).toBe('warn');
-    expect(check?.message).not.toContain('Fix with `gbrain sources set-path default <path>`');
+    expect(check?.message).not.toContain('Fix with `tenxbrain sources set-path default <path>`');
     expect(check?.message).toContain('storage.db_only');
     expect(check?.message).toContain('1 default-source page(s) share a file path with a live "brain" page');
   });
@@ -103,14 +103,14 @@ describe('defaultSourceLocalPathCheck integration on PGLite (#11025 ask 1)', () 
     };
     const check = await defaultSourceLocalPathCheck(failing);
     expect(check?.status).toBe('warn');
-    expect(check?.message).not.toContain('Fix with `gbrain sources set-path default <path>`');
-    expect(check?.message).toContain('gbrain sources writer status --probe --json');
+    expect(check?.message).not.toContain('Fix with `tenxbrain sources set-path default <path>`');
+    expect(check?.message).toContain('tenxbrain sources writer status --probe --json');
   });
 
   test('unmanaged brain keeps the legacy leak-guard set-path guidance', async () => {
     await engine.executeRaw(`UPDATE persistence_brain SET enabled = false WHERE singleton = 1`);
     const check = await defaultSourceLocalPathCheck(engine);
     expect(check?.status).toBe('warn');
-    expect(check?.message).toContain('Fix with `gbrain sources set-path default <path>`');
+    expect(check?.message).toContain('Fix with `tenxbrain sources set-path default <path>`');
   });
 });

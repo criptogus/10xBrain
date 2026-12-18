@@ -1,6 +1,6 @@
 /**
  * GST-4957: Detect when a directory being registered as a new source (or synced)
- * holds files already imported into another live source via `gbrain import <dir>`,
+ * holds files already imported into another live source via `tenxbrain import <dir>`,
  * or overlaps an unsynced `default` source holding live copies.
  *
  * Registration blocking relies on importer-owned `pages.source_uri` (`file://...`),
@@ -30,7 +30,7 @@ const MAX_RECEIPT_SOURCES = 5;
 const MAX_RECEIPT_PATH_CHARS = 256;
 const MAX_RECEIPT_SLUG_CHARS = 128;
 
-const IMPORT_ORIGIN_URI = Symbol('gbrain.importOriginUri');
+const IMPORT_ORIGIN_URI = Symbol('tenxbrain.importOriginUri');
 
 /** Internal carrier threading file:// origin provenance via a non-enumerable symbol without altering public export signatures. */
 export function tagImportOriginUri<T extends object>(opts: T, uri: string | undefined): T {
@@ -308,14 +308,14 @@ export function duplicateImportErrorText(
     return (
       `path "${dirPath}" was already imported into ${detail}, which already tracks this directory via sync.repo_path. ` +
       `Adding "${targetSourceId}" on the same directory creates duplicate copies on sync. ` +
-      `Run 'gbrain sync' to keep syncing "${lead.source_id}", or rerun with '--force' to register "${targetSourceId}" alongside "${lead.source_id}" ` +
-      `(do not run 'gbrain delete' on "${lead.source_id}" while sync.repo_path points here, because write-through would remove files on disk).`
+      `Run 'tenxbrain sync' to keep syncing "${lead.source_id}", or rerun with '--force' to register "${targetSourceId}" alongside "${lead.source_id}" ` +
+      `(do not run 'tenxbrain delete' on "${lead.source_id}" while sync.repo_path points here, because write-through would remove files on disk).`
     );
   }
   return (
     `path "${dirPath}" was already imported into ${detail}. ` +
     `Adding "${targetSourceId}" on the same directory creates duplicate copies on sync. ` +
-    `Inspect "${lead.source_id}" with 'gbrain list --source ${lead.source_id}', or rerun with '--force' to register "${targetSourceId}" alongside "${lead.source_id}". ` +
+    `Inspect "${lead.source_id}" with 'tenxbrain list --source ${lead.source_id}', or rerun with '--force' to register "${targetSourceId}" alongside "${lead.source_id}". ` +
     `Do not delete copies from "${lead.source_id}" until "${targetSourceId}" is synced and verified to hold the latest versions (and confirm "${lead.source_id}" has no write-through root on "${dirPath}").`
   );
 }
@@ -327,15 +327,15 @@ export function duplicateImportRefusal(
 ): OperationError {
   const lead = matches[0]!;
   const suggestion = lead.shares_write_root
-    ? `Nothing was registered. Source '${lead.source_id}' already tracks '${dirPath}' via sync.repo_path (${lead.live_page_count} live page(s): ${summarizeSamples(lead)}). Run 'gbrain sync' instead of adding a duplicate source, or rerun 'gbrain sources add ${targetSourceId} --path ${dirPath} --force' to keep both sources intentionally. Do not run 'gbrain delete' while sync.repo_path points at '${dirPath}', because write-through would delete files on disk.`
-    : `Nothing was registered. Inspect the ${lead.live_page_count} previously imported page(s) in '${lead.source_id}' (${summarizeSamples(lead)}) with 'gbrain list --source ${lead.source_id}', or rerun 'gbrain sources add ${targetSourceId} --path ${dirPath} --force' to register '${targetSourceId}' alongside '${lead.source_id}'. Sync and verify '${targetSourceId}' holds the latest copies before deleting stale database copies from '${lead.source_id}' (and confirm '${lead.source_id}' has no write-through root on '${dirPath}').`;
+    ? `Nothing was registered. Source '${lead.source_id}' already tracks '${dirPath}' via sync.repo_path (${lead.live_page_count} live page(s): ${summarizeSamples(lead)}). Run 'tenxbrain sync' instead of adding a duplicate source, or rerun 'tenxbrain sources add ${targetSourceId} --path ${dirPath} --force' to keep both sources intentionally. Do not run 'tenxbrain delete' while sync.repo_path points at '${dirPath}', because write-through would delete files on disk.`
+    : `Nothing was registered. Inspect the ${lead.live_page_count} previously imported page(s) in '${lead.source_id}' (${summarizeSamples(lead)}) with 'tenxbrain list --source ${lead.source_id}', or rerun 'tenxbrain sources add ${targetSourceId} --path ${dirPath} --force' to register '${targetSourceId}' alongside '${lead.source_id}'. Sync and verify '${targetSourceId}' holds the latest copies before deleting stale database copies from '${lead.source_id}' (and confirm '${lead.source_id}' has no write-through root on '${dirPath}').`;
   return opError(
     'overlapping_path',
     duplicateImportErrorText(targetSourceId, dirPath, matches),
     suggestion,
     {
       fix: readFix(`Lists pages currently stored in source '${lead.source_id}'.`, {
-        argv: ['gbrain', 'list', '--source', lead.source_id],
+        argv: ['tenxbrain', 'list', '--source', lead.source_id],
       }),
     },
   );
@@ -344,7 +344,7 @@ export function duplicateImportRefusal(
 export function formatDuplicateImportWarning(
   targetSourceId: string,
   matches: PriorDirectoryImport[],
-  prefix = '[gbrain]',
+  prefix = '[tenxbrain]',
 ): string {
   const lines: string[] = [];
   for (const m of matches) {
@@ -355,7 +355,7 @@ export function formatDuplicateImportWarning(
     } else {
       const exampleSlug = m.sample_slugs[0] ?? 'people/example';
       lines.push(
-        `${prefix} Warning: ${m.live_page_count} page(s) from this directory already exist in source '${m.source_id}' (${summarizeSamples(m)}). After syncing '${targetSourceId}', reads prefer '${targetSourceId}'; compare both sources ('gbrain list --source ${m.source_id}' and 'gbrain get ${exampleSlug} --source ${targetSourceId}') to confirm '${targetSourceId}' holds the latest copies before removing stale database copies from '${m.source_id}' (and confirm '${m.source_id}' has no write-through root on this directory).`,
+        `${prefix} Warning: ${m.live_page_count} page(s) from this directory already exist in source '${m.source_id}' (${summarizeSamples(m)}). After syncing '${targetSourceId}', reads prefer '${targetSourceId}'; compare both sources ('tenxbrain list --source ${m.source_id}' and 'tenxbrain get ${exampleSlug} --source ${targetSourceId}') to confirm '${targetSourceId}' holds the latest copies before removing stale database copies from '${m.source_id}' (and confirm '${m.source_id}' has no write-through root on this directory).`,
       );
     }
   }

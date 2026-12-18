@@ -1,5 +1,5 @@
 /**
- * #5190 + C-NEW-1: gbrain functions pin search_path, and the fact fingerprint
+ * #5190 + C-NEW-1: tenxbrain functions pin search_path, and the fact fingerprint
  * functions (which back the withdrawal index and `forget`) return the same
  * bytes after the change. Authoring gate: (1) protects the fingerprint and
  * normalize outputs (pinned from master before the change), their behavior
@@ -21,7 +21,7 @@ import { FACT_WITHDRAWAL_SCHEMA_STATEMENTS } from '../src/core/facts/withdrawal-
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
-/** [claim, gbrain_fact_fingerprint, gbrain_fact_fingerprint_v1, gbrain_fact_normalize], captured on master before #5190. */
+/** [claim, tenxbrain_fact_fingerprint, tenxbrain_fact_fingerprint_v1, tenxbrain_fact_normalize], captured on master before #5190. */
 const GOLDEN: Array<[string, string, string, string]> = [
   ["Alice works at Acme.", "5be373e2af3711a78fe9e1edfe8308e2632872351c5b76449545b96b34983244", "8574c41b1063b50e50bf46a9825e1c05cdc105817472aeaa0942141af552a9cd", "alice works at acme"],
   ["alice works at acme", "5be373e2af3711a78fe9e1edfe8308e2632872351c5b76449545b96b34983244", "5be373e2af3711a78fe9e1edfe8308e2632872351c5b76449545b96b34983244", "alice works at acme"],
@@ -49,7 +49,7 @@ const GOLDEN: Array<[string, string, string, string]> = [
   ["", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", ""],
 ];
 
-const PRE_FIX_TRIGGER = `CREATE OR REPLACE FUNCTION gbrain_queue_page_projection() RETURNS trigger LANGUAGE plpgsql AS $fn$ BEGIN RETURN NEW; END $fn$`;
+const PRE_FIX_TRIGGER = `CREATE OR REPLACE FUNCTION tenxbrain_queue_page_projection() RETURNS trigger LANGUAGE plpgsql AS $fn$ BEGIN RETURN NEW; END $fn$`;
 
 for (const kind of testBackends()) {
   describe(`function search_path and fact fingerprints (${kind})`, () => {
@@ -69,10 +69,10 @@ for (const kind of testBackends()) {
     afterAll(async () => { await close?.(); });
 
     const fingerprints = (claim: string) => engine.executeRaw<{ fp: string; v1: string; norm: string }>(
-      'SELECT gbrain_fact_fingerprint($1) AS fp, gbrain_fact_fingerprint_v1($1) AS v1, gbrain_fact_normalize($1) AS norm', [claim]);
+      'SELECT tenxbrain_fact_fingerprint($1) AS fp, tenxbrain_fact_fingerprint_v1($1) AS v1, tenxbrain_fact_normalize($1) AS norm', [claim]);
     const unpinned = () => engine.executeRaw<{ sig: string }>(`SELECT p.oid::regprocedure::text AS sig FROM pg_proc p
         JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_language l ON l.oid = p.prolang
-      WHERE n.nspname = 'public' AND l.lanname = 'plpgsql' AND p.proname LIKE 'gbrain\\_%'
+      WHERE n.nspname = 'public' AND l.lanname = 'plpgsql' AND p.proname LIKE 'tenxbrain\\_%'
         AND NOT (COALESCE(p.proconfig, '{}'::text[]) && ARRAY['search_path=pg_catalog, public', 'search_path=pg_catalog, public, pg_temp'])`);
     const searchPathMigration = MIGRATIONS.find(m => m.name.endsWith('function_search_path'))!;
     const rerunSearchPathMigration = async () => {
@@ -96,7 +96,7 @@ for (const kind of testBackends()) {
         const rows = await engine.transaction(async tx => {
           await tx.executeRaw('SET LOCAL search_path = w9_hostile, pg_catalog, public');
           return tx.executeRaw<{ fp: string; v1: string; norm: string }>(
-            'SELECT gbrain_fact_fingerprint($1) AS fp, gbrain_fact_fingerprint_v1($1) AS v1, gbrain_fact_normalize($1) AS norm', [GOLDEN[0]![0]]);
+            'SELECT tenxbrain_fact_fingerprint($1) AS fp, tenxbrain_fact_fingerprint_v1($1) AS v1, tenxbrain_fact_normalize($1) AS norm', [GOLDEN[0]![0]]);
         });
         expect([rows[0]!.fp, rows[0]!.v1, rows[0]!.norm]).toEqual([GOLDEN[0]![1], GOLDEN[0]![2], GOLDEN[0]![3]]);
       } finally {
@@ -104,19 +104,19 @@ for (const kind of testBackends()) {
       }
     });
 
-    test('every gbrain plpgsql function pins search_path after a fresh migrate', async () => {
+    test('every tenxbrain plpgsql function pins search_path after a fresh migrate', async () => {
       expect(await unpinned()).toEqual([]);
     });
 
     test('re-applied definitions keep the pin, and the migration re-pins a pre-fix definition', async () => {
       for (const statement of FACT_WITHDRAWAL_SCHEMA_STATEMENTS) await engine.executeRaw(statement);
       expect(await unpinned()).toEqual([]);
-      const [queued] = await engine.executeRaw<{ src: string }>("SELECT prosrc AS src FROM pg_proc WHERE proname = 'gbrain_queue_page_projection'");
+      const [queued] = await engine.executeRaw<{ src: string }>("SELECT prosrc AS src FROM pg_proc WHERE proname = 'tenxbrain_queue_page_projection'");
       await engine.executeRaw(PRE_FIX_TRIGGER);
-      expect((await unpinned()).map(r => r.sig)).toEqual(['gbrain_queue_page_projection()']);
+      expect((await unpinned()).map(r => r.sig)).toEqual(['tenxbrain_queue_page_projection()']);
       await rerunSearchPathMigration();
       expect(await unpinned()).toEqual([]);
-      await engine.executeRaw(`CREATE OR REPLACE FUNCTION gbrain_queue_page_projection() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public AS $fn$${queued!.src}$fn$`);
+      await engine.executeRaw(`CREATE OR REPLACE FUNCTION tenxbrain_queue_page_projection() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public AS $fn$${queued!.src}$fn$`);
       expect(await unpinned()).toEqual([]);
     }, 60_000);
 
@@ -134,7 +134,7 @@ for (const kind of testBackends()) {
       const plan = await engine.transaction(async tx => {
         await tx.executeRaw('SET LOCAL enable_seqscan = off');
         return tx.executeRaw<Record<string, string>>(
-          `EXPLAIN SELECT 1 FROM facts WHERE source_id = 'default' AND visibility = 'private' AND gbrain_fact_fingerprint(fact) = $1`, [GOLDEN[0]![1]]);
+          `EXPLAIN SELECT 1 FROM facts WHERE source_id = 'default' AND visibility = 'private' AND tenxbrain_fact_fingerprint(fact) = $1`, [GOLDEN[0]![1]]);
       });
       expect(plan.map(r => Object.values(r)[0]).join('\n')).toContain('idx_facts_withdrawal_fingerprint');
     });

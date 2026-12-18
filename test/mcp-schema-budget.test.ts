@@ -2,7 +2,7 @@
  * C3 (cost wave): the starter-surface tool list is re-sent to the model on
  * every turn, so its size is a cost every connected agent pays. This file
  * pins:
- *   - the served starter list (Cat 40 configuration: `gbrain serve --surface
+ *   - the served starter list (Cat 40 configuration: `tenxbrain serve --surface
  *     starter`, no skill grants) at 25,000 characters or less, with
  *     `mcp.publish_skills` on (fresh-init default) and off, and its cl100k
  *     token count, both measured on what a model receives (name,
@@ -60,7 +60,7 @@ import { operations, type Operation } from '../src/core/operations.ts';
 import { CORE_OPS, filterOpsForSurface, STARTER_OPS } from '../src/mcp/surface.ts';
 import { buildToolDefs } from '../src/mcp/tool-defs.ts';
 import { stdioVisibleTools } from '../src/mcp/server.ts';
-import { buildMcpInstructions, GBRAIN_MCP_INSTRUCTIONS } from '../src/mcp/instructions.ts';
+import { buildMcpInstructions, TENX_MCP_INSTRUCTIONS } from '../src/mcp/instructions.ts';
 import { cl100kAvailable, estimateTokens } from '../src/core/chunkers/token-estimate.ts';
 
 const SERVED_STARTER_MAX_CHARS = 19_600; // GST-5395 (ossgb-1206 A1): exposed get_page section: on starter + compact edit_page section: param (expect_matches hidden via #9669); core stays strictly <= 16,500 / 18,000 (prev 19,200 after GST-4984 B2)
@@ -133,7 +133,7 @@ const TOOL_BUDGETS: Record<string, number> = {
 const MINIMUM_GUIDANCE: Record<string, string[]> = {
   search: ['no LLM expansion', 'top 20', 'NOT proof of coverage', '`query`', 'list_pages', 'return_unit', 'fields: "full"'],
   query: ['expansion', 'Still top-K', 'return_unit', 'list_pages', '`search` is cheaper', 'LLM call', 'fields: "full"'],
-  // Wave 12: the request_id UUID rule is back (gbrain-evals#92: without it Opus sent a non-UUID first request_id more often).
+  // Wave 12: the request_id UUID rule is back (tenxbrain-evals#92: without it Opus sent a non-UUID first request_id more often).
   put_page: ['REPLACES the whole page', 'get_page include_content:true', 'expected_revision', 'Keep a request_id UUID; retry with identical arguments', 'edit_page'],
   edit_page: ['prefer this over put_page', 'expected_revision', 'exactly once', 'all or none', 'revision_conflict'],
   get_page: ['include_content:true', 'put_page', 'edit_page'],
@@ -241,7 +241,7 @@ describe('served starter tool list (Cat 40 configuration)', () => {
   });
 
   test('initialize instructions stay at or below their recorded size', () => {
-    expect(GBRAIN_MCP_INSTRUCTIONS.length).toBeLessThanOrEqual(INSTRUCTIONS_MAX_CHARS);
+    expect(TENX_MCP_INSTRUCTIONS.length).toBeLessThanOrEqual(INSTRUCTIONS_MAX_CHARS);
   });
 
   // Per-arm renderings: all off (names-row off, no records, `newest`), names-row on / records off, F4 only

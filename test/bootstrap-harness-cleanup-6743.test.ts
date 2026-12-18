@@ -27,9 +27,9 @@ const HARNESS_CLEANUP_PENDING_EXIT_CODE = (exitCodes as Record<string, number>).
 const flags = (...args: string[]) => parseHarnessArgs(['--yes', '--no-hooks', '--harness', 'codex', ...args]);
 
 function fixture() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-cleanup-6743-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-cleanup-6743-'));
   roots.push(root);
-  const home = join(root, '.gbrain');
+  const home = join(root, '.tenxbrain');
   const brain = randomUUID();
   const tokens = new Map<string, { token: string; revoked: boolean }>();
   const mints: Array<{ id: string; token: string }> = [];
@@ -41,7 +41,7 @@ function fixture() {
   const states = (ids: string[]) => Object.fromEntries(ids.map(id => [id, !tokens.has(id) ? 'missing' : tokens.get(id)!.revoked ? 'revoked' : 'active'] as const));
   let codex: string | null = null;
   const deps: HarnessDeps = {
-    gbrainHome: home, isTTY: false, gbrainBin: '/synthetic/gbrain',
+    tenxbrainHome: home, isTTY: false, tenxbrainBin: '/synthetic/tenxbrain',
     userSettingsPath: join(root, 'claude', 'settings.json'), codexConfig: join(root, 'codex', 'config.toml'),
     opencodeConfig: join(root, 'opencode', 'opencode.json'), loadFileConfig: () => null,
     nativeSkillsDir: host => join(root, host, 'skills'),
@@ -50,7 +50,7 @@ function fixture() {
     fetchFn: (async () => new Response(JSON.stringify({ status: 'ok', engine: 'postgres', version: '0.51.7.0' }))) as unknown as typeof fetch,
     probeIdentity: async (_url, token) => live(token) ? { ok: true, identity: 'fixture brain' } : { ok: false, reason: 'auth', message: 'denied' },
     mint: async options => {
-      const result = { ...options, id: randomUUID(), token: `gbrain_${randomUUID().replaceAll('-', '').repeat(2)}` };
+      const result = { ...options, id: randomUUID(), token: `tenxbrain_${randomUUID().replaceAll('-', '').repeat(2)}` };
       tokens.set(result.id, { token: result.token, revoked: false });
       mints.push(result);
       events.push(`mint:${result.id}`);
@@ -134,7 +134,7 @@ test('a two-entry receipt (one credential revoked, one valid) converges on a rer
   f.leaveOutage(false);
 
   // Fixture run of the rendered fix: the argv, then its verify.
-  expect(pending.fix.argv.slice(0, 3)).toEqual(['gbrain', 'bootstrap', 'harness']);
+  expect(pending.fix.argv.slice(0, 3)).toEqual(['tenxbrain', 'bootstrap', 'harness']);
   expect(pending.fix.argv).not.toContain('--json');
   expect(await applyHarness(parseHarnessArgs([...pending.fix.argv.slice(3), '--json']), f.deps)).toBe(0);
   const done = f.lastJson();
@@ -180,7 +180,7 @@ test('status and doctor tell a revoked credential awaiting cleanup apart from an
       : [],
     getConfig: async () => null,
   } as unknown as BrainEngine;
-  const checks = await withEnv({ GBRAIN_HOME: f.root }, () => bootstrapDoctorChecks(engine));
+  const checks = await withEnv({ TENX_HOME: f.root }, () => bootstrapDoctorChecks(engine));
   const health = checks.find(c => c.name === 'bootstrap_harness_health')!;
   expect(health.status).toBe('fail');
   expect(health.message).toContain(`${f.mints[0].id}: revoked; enrollment cleanup pending`);
@@ -201,14 +201,14 @@ test('a cleanup no rerun can finish names the owner revoke step and carries no n
   const stuck = f.lastJson();
   expect(stuck.cleanup).toEqual([expect.objectContaining({ token_id: f.mints[0].id, state: 'credential_unreadable', token: 'active', converges: false })]);
   expect(stuck.fix.next).toBe('tell_user_to_run');
-  expect(stuck.fix.argv).toEqual(['gbrain', 'auth', 'revoke', '--id', f.mints[0].id]);
+  expect(stuck.fix.argv).toEqual(['tenxbrain', 'auth', 'revoke', '--id', f.mints[0].id]);
   expect(stuck.fix.user_message).toContain('credentials.json');
   // The enrollment rotated out by that run left and its token was revoked: the list does not grow.
   expect(f.receipt().token.previous_ids).toEqual([f.mints[0].id]);
   expect(await applyHarness(flags(), f.deps)).toBe(HARNESS_CLEANUP_PENDING_EXIT_CODE);
   expect(f.receipt().token.previous_ids).toEqual([f.mints[0].id]);
 
-  // The owner runs the step (gbrain auth revoke by id), then the re-run converges.
+  // The owner runs the step (tenxbrain auth revoke by id), then the re-run converges.
   expect(await f.deps.revokeById!(stuck.fix.argv[4])).toBe(true);
   expect(await applyHarness(flags(), f.deps)).toBe(0);
   expect(f.receipt().token.previous_ids).toBeUndefined();

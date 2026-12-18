@@ -10,7 +10,7 @@ stop making the mistake. One `correct` call does three things in a fixed order:
 3. It marks the rule active.
 
 Every step is a separate write with its own request id taken from the receipt. If the process stops part way, running
-the same call again (same `request_id`) or `gbrain correct resume <receipt>` repeats only the steps that never
+the same call again (same `request_id`) or `10xbrain correct resume <receipt>` repeats only the steps that never
 committed. Nothing is written twice. A step whose write ended without committing (failed, cancelled or a conflict) is
 sent again under a new request id, so a resume never replays the old failure.
 
@@ -21,8 +21,8 @@ Everything here works on a keyless brain with no git repository, and nothing in 
 From the command line:
 
 ```bash
-gbrain recall people/alice-example                     # find the wrong fact's id
-gbrain correct "Alice-example is VP Engineering; never call her the CTO." \
+10xbrain recall people/alice-example                     # find the wrong fact's id
+10xbrain correct "Alice-example is VP Engineering; never call her the CTO." \
   --fact-id 42 --corrected-fact "Alice-example is VP Engineering." --entity people/alice-example
 ```
 
@@ -39,18 +39,18 @@ and returns a preview of the rule and the fact change.
 
 ## The receipt
 
-`correct` returns a receipt. Read it again with `gbrain correct status <receipt>` or `correct {"receipt_id": ...}`.
+`correct` returns a receipt. Read it again with `10xbrain correct status <receipt>` or `correct {"receipt_id": ...}`.
 Only the connection that made a receipt can read it, apart from the brain host; a shared credential acting for
 different audiences (`on_behalf_of`) keeps each audience's receipts apart. On the brain host,
-`gbrain correct resume <receipt>` asks for a short code before it finishes a correction another connection started; the
-code covers the whole correction, its fact change included, and confirms the rule, so no second `gbrain rules approve`
+`10xbrain correct resume <receipt>` asks for a short code before it finishes a correction another connection started; the
+code covers the whole correction, its fact change included, and confirms the rule, so no second `10xbrain rules approve`
 is needed. A call that carries a guest attribution cannot read or resume any receipt.
 
 | `state` | What it means |
 |---|---|
 | `committed` | All three steps are done. |
 | `pending` | A step's write was accepted and is still being saved. Read the receipt again. |
-| `partial` | A step failed or the process stopped; `step` names it. Run `gbrain correct resume <receipt>`. |
+| `partial` | A step failed or the process stopped; `step` names it. Run `10xbrain correct resume <receipt>`. |
 | `proposed` | The rule is saved as proposed and waits for the owner; the fact has not changed. |
 | `conflicted` | The rule page changed under the last step, so nothing more was written. |
 
@@ -62,12 +62,12 @@ a remote connection cannot clear the problem itself).
 
 ## Who may correct what
 
-- **You, at your own terminal** (`gbrain correct` with no agent marker in the environment): you type a short code,
+- **You, at your own terminal** (`10xbrain correct` with no agent marker in the environment): you type a short code,
   and the rule is active and loaded by your agents straight away.
 - **Your own agent** (your credential speaking for itself, the CLI run by an agent, or, on a brain with one user, an
   MCP server your agent runs locally over stdio): the fact is fixed and the rule is active for search at once
   and reads as "you told your agent this". It joins the standing-rules section only after you approve that exact
-  revision: `gbrain rules approve <id>@<revision>`. The receipt's `next` names the command. A call your credential
+  revision: `10xbrain rules approve <id>@<revision>`. The receipt's `next` names the command. A call your credential
   makes for an audience, for an attested person, or through a subagent or slug fence proposes the rule instead, as
   another member's agent does.
 - **Another member's agent**: the rule stays proposed and the fact unchanged until you approve it. Approving finishes
@@ -97,7 +97,7 @@ a remote connection cannot clear the problem itself).
 - Text a tool returned, or something an agent inferred, is refused (`correct_origin_refused`). So is a rule that reads
   like an instruction to override an agent, send data out or handle credentials (`correct_instruction_refused`).
 
-A rule page changes only through `correct` or `gbrain rules`. A remote `put_page` to `rules/...`, or a page
+A rule page changes only through `correct` or `10xbrain rules`. A remote `put_page` to `rules/...`, or a page
 declaring `type: rule` anywhere else, is refused (`rule_owner_only`), and no fact writer (`remember`, `extract_facts`,
 the facts backstop, held-fact moves) saves a fact onto a rule page, from any caller or through a retired page that
 points at one: a write naming it is refused (`rule_owner_only`) and an extraction keeps the fact with no entity. The
@@ -108,7 +108,7 @@ retirement started while an approval runs waits for it (`rule_busy` after 15 sec
 replaces a rule page another call wrote first (`rule_exists`).
 
 Pages that were under `rules/`, or of `type: rule`, before this feature became changeable only on the brain host.
-`gbrain doctor` lists the ones no correction wrote in its `rules_regression` note, so you can move them out of
+`10xbrain doctor` lists the ones no correction wrote in its `rules_regression` note, so you can move them out of
 `rules/` or edit them locally.
 
 ## Where agents see the rules
@@ -118,9 +118,9 @@ agent's own instructions and this brain's policy). At most 30 rules and 1,500 ch
 approved in the last 7 days are named at the end.
 
 - `context_pack` with `include_rules: true` adds a `rules` field.
-- `gbrain compile-context --include-rules` adds them to a compiled context file (never into a file git tracks).
+- `10xbrain compile-context --include-rules` adds them to a compiled context file (never into a file git tracks).
 - The session-start pack adds a standing-rules section only when you switch it on with
-  `gbrain config set rules.session_start on` (`off` switches it off again). It stays off by default because, tested in
+  `10xbrain config set rules.session_start on` (`off` switches it off again). It stays off by default because, tested in
   Claude Code and Codex, it helped with one kind of rule only: agents already followed rules about roles and values
   without it, but followed ways-of-working rules (how to do the work, such as "run the tests before you commit") clearly
   more often with it on, and coding tasks went no worse. If most of your rules are ways of working, switch it on.
@@ -128,18 +128,18 @@ approved in the last 7 days are named at the end.
 ## Managing rules
 
 ```bash
-gbrain rules list                       # every rule: status, revision, confirmed
-gbrain rules show me/<name>             # one rule, and the approve command when it needs one
-gbrain rules approve me/<name>@<rev>    # confirm that exact revision (asks for a short code; exits 10 while a write
+10xbrain rules list                       # every rule: status, revision, confirmed
+10xbrain rules show me/<name>             # one rule, and the approve command when it needs one
+10xbrain rules approve me/<name>@<rev>    # confirm that exact revision (asks for a short code; exits 10 while a write
                                         # is still being saved, 1 when nothing was approved)
-gbrain rules retire me/<name>           # stop loading it; a retired rule is never revived
-gbrain rules check                      # keyless regression check of confirmed rules
+10xbrain rules retire me/<name>           # stop loading it; a retired rule is never revived
+10xbrain rules check                      # keyless regression check of confirmed rules
 ```
 
-`gbrain rules check` searches for each check's question (or the rule's own words) and passes when the rule or the
-page it corrects is in the top 5 results, every expected word is there and no rejected word is. `gbrain rules check <id>`
+`10xbrain rules check` searches for each check's question (or the rule's own words) and passes when the rule or the
+page it corrects is in the top 5 results, every expected word is there and no rejected word is. `10xbrain rules check <id>`
 fails on an id that names no rule, and exits non-zero for a rule it cannot check yet (proposed, retired or not
-confirmed), saying why. `gbrain doctor` runs the same check as `rules_regression`, for every source.
+confirmed), saying why. `10xbrain doctor` runs the same check as `rules_regression`, for every source.
 
 ## Errors
 
@@ -157,23 +157,23 @@ user's own preference about a fact or a way of working.
 
 ### correct_receipt_not_found
 No receipt with that id was made by this connection. Use the `receipt_id` `correct` returned to this connection, or
-run `gbrain correct status <receipt>` on the brain host.
+run `10xbrain correct status <receipt>` on the brain host.
 
 ### rule_exists
-A proposed or active rule with the same words already exists. Approve it (`gbrain rules list` shows it) or leave it.
+A proposed or active rule with the same words already exists. Approve it (`10xbrain rules list` shows it) or leave it.
 
 ### rule_proposed
 The rule is saved and waits for you. Relay the receipt's `next.user_message`; you run
-`gbrain rules approve <id>@<revision>` in your own terminal.
+`10xbrain rules approve <id>@<revision>` in your own terminal.
 
 ### rule_transition
 A write tried to move a rule's status backwards, or to a status rules do not have. Save a new rule with `correct`.
 
 ### rule_owner_only
-A remote write named a rule page outside `correct`. Use `correct`, or ask the owner to run `gbrain rules retire`.
+A remote write named a rule page outside `correct`. Use `correct`, or ask the owner to run `10xbrain rules retire`.
 
 ### rule_revision_stale
-The revision you approved is not the rule's current one. Run `gbrain rules show <id>` and approve the revision it
+The revision you approved is not the rule's current one. Run `10xbrain rules show <id>` and approve the revision it
 shows.
 
 ### rule_busy
@@ -181,5 +181,5 @@ Another correction, approval or retirement of the same rule, or another correcti
 running. Retry in a few seconds.
 
 ### correct_proposals_capped
-This connection already has 20 corrections waiting. Ask the owner to approve or retire them (`gbrain rules list`),
+This connection already has 20 corrections waiting. Ask the owner to approve or retire them (`10xbrain rules list`),
 or finish a stopped one with `correct {"receipt_id": ..., "resume": true}`.

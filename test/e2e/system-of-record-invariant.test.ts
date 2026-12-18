@@ -29,7 +29,7 @@
  *     from the response body (Codex R2-#5).
  *   - serializeMarkdown round-trip: page → import → DB state matches
  *     re-extract from re-rendered markdown (the canonical idempotency
- *     property that lets gbrain rebuild work).
+ *     property that lets tenxbrain rebuild work).
  */
 
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
@@ -102,20 +102,20 @@ Met at [acme](companies/acme). They founded the company in 2017.
 
 ## Takes
 
-<!--- gbrain:takes:begin -->
+<!--- tenxbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 1 | Strong technical founder | take | brain | 0.85 | 2026-01-01 | observed |
-<!--- gbrain:takes:end -->
+<!--- tenxbrain:takes:end -->
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Founded Acme in 2017 | fact | 1.0 | world | high | 2017-01-15 |  | linkedin | Public bio |
 | 2 | PRIVATE_DETAIL_PROOF | preference | 0.85 | private | medium | 2026-04-29 |  | OH 2026-04-29 |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 
 <!-- timeline -->
 ## Timeline
@@ -320,11 +320,11 @@ slug: ${slug}
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | PRIVATE_ONLY_FACT | preference | 0.9 | private | medium | 2026-07-30 |  | meeting |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `, { noEmbed: true, sourceId: 'default' });
 
     const trusted = await engine.getPage(slug, { sourceId: 'default' });
@@ -332,7 +332,7 @@ slug: ${slug}
     if (!trusted) return;
 
     const remoteBody = stripFactsFence(trusted.compiled_truth ?? '', { keepVisibility: ['world'] });
-    expect(remoteBody).toContain('gbrain:facts:begin');
+    expect(remoteBody).toContain('tenxbrain:facts:begin');
     expect(remoteBody).not.toContain('PRIVATE_ONLY_FACT');
 
     await importFromContent(engine, slug, `---
@@ -363,12 +363,12 @@ ${remoteBody}`, { noEmbed: true, sourceId: 'default', remote: true });
       frontmatter: {},
       timeline: `## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | WORLD_TIMELINE_ROW | fact | 1.0 | world | high | 2026-01-01 |  | s |  |
 | 2 | PRIVATE_TIMELINE_ROW | fact | 1.0 | private | high | 2026-01-01 |  | s |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `,
     });
 
@@ -404,17 +404,17 @@ slug: ${slug}
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${fenceRows}
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 
 <!-- timeline -->
 `, { noEmbed: true, sourceId: 'default' });
 
     const seeded = await engine.getPage(slug, { sourceId: 'default' });
-    expect(seeded?.compiled_truth).toContain('gbrain:facts:begin');
+    expect(seeded?.compiled_truth).toContain('tenxbrain:facts:begin');
     await runExtractFacts(engine, { slugs: [slug] });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const seededRows = await (engine as any).db.query(
@@ -435,18 +435,18 @@ slug: ${slug}
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${fenceRows}
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `, { noEmbed: true, sourceId: 'default' });
 
     // Prove splitBody really did route it to timeline, not compiled_truth —
     // the premise this whole fix rests on.
     const moved = await engine.getPage(slug, { sourceId: 'default' });
-    expect(moved?.compiled_truth ?? '').not.toContain('gbrain:facts:begin');
-    expect(moved?.timeline ?? '').toContain('gbrain:facts:begin');
+    expect(moved?.compiled_truth ?? '').not.toContain('tenxbrain:facts:begin');
+    expect(moved?.timeline ?? '').toContain('tenxbrain:facts:begin');
 
     // #6686 (D8): a lone timeline fence is the page's fence, so the reconcile reads it in place and keeps the row.
     const r = await runExtractFacts(engine, { slugs: [slug] });

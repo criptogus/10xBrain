@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(async () => { await engine.disconnect(); }, 60_000);
 beforeEach(async () => {
   await engine.executeRaw("DELETE FROM sources WHERE id <> 'default'");
-  await engine.executeRaw('DELETE FROM gbrain_cycle_locks');
+  await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks');
   await engine.executeRaw("DELETE FROM minion_jobs WHERE name = 'sync'");
 });
 

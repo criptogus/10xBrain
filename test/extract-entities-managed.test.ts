@@ -120,7 +120,7 @@ describe(`extract_entities on a managed brain (#6262, ${databaseUrl ? 'postgres'
   test('a refused write returns its envelope, never a raw guard error, and writes no stub', async () => {
     await managedBrain(async ({ engine, ctx }) => {
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true),set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true),set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw("UPDATE sources SET archived=true WHERE id='default'");
       });
       const error = await run(ctx, 'Lunch with Cedar Example today.').then(() => null, e => e as { code?: string; message: string });

@@ -95,7 +95,7 @@ describe('pregate allowlist: generated operation loaders', () => {
 });
 
 describe('pregate allowlist: Rust type annotations the secrets check reads as keys', () => {
-  const RUST_SRC = 'rust/crates/gbrain-store/src/';
+  const RUST_SRC = 'rust/crates/tenxbrain-store/src/';
   const secret = ['sk-live-', '0123456789abcdef', '0123456789abcdef'].join('');
   // Each Rust entry covers one line shape in one file: what the check reads as the value, and values that must stay flagged.
   const SHAPES: Array<{ path: string; covered: string[]; flagged: string[] }> = [
@@ -154,120 +154,120 @@ describe('pregate allowlist: Rust store lines the secrets check reads as keys, p
   // exact text from that column to the end of the line. Digit runs and key headers are split in the table below so this
   // file does not trip the check it tests.
   const LINES: Array<{ path: string; finding: string; tails: string[] }> = [
-    { path: 'rust/crates/gbrain-napi/src/families/generations.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-napi/src/families/generations.rs', finding: 'env.kv', tails: [
       'Option<String>,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/cli_reads/doctor_derived_health.rs', finding: 'pem.private_key', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/cli_reads/doctor_derived_health.rs', finding: 'pem.private_key', tails: [
       ['-----BEGIN ', 'OPENSSH ', 'PRIVATE KEY-----"'].join(''),
       ['-----BEGIN ', 'RSA ', 'PRIVATE KEY----- y"'].join(''),
     ] },
-    { path: 'rust/crates/gbrain-store/src/facts/write_path.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/facts/write_path.rs', finding: 'env.kv', tails: [
       'r.source_session, "created_at": iso(r.created_at_us) })',
     ] },
-    { path: 'rust/crates/gbrain-store/src/generations.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/generations.rs', finding: 'env.kv', tails: [
       '&GenerationKey,',
       'Option<&str>,',
       'String::from_utf8_lossy(&k[prefix.len()..]),',
       'page:notes/a".into(),',
       'record.owner_key,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/generations/activations.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/generations/activations.rs', finding: 'env.kv', tails: [
       '&GenerationKey,',
       '(*item).into(),',
       'record.owner_key,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/generations/fence_evidence.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/generations/fence_evidence.rs', finding: 'env.kv', tails: [
       '&GenerationKey,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/generations/fence_restore.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/generations/fence_restore.rs', finding: 'env.kv', tails: [
       '(*item_key).into(),',
       'String::from_utf8_lossy(&k[prefix.len()..]),',
     ] },
-    { path: 'rust/crates/gbrain-store/src/generations/repair.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/generations/repair.rs', finding: 'env.kv', tails: [
       'Option<&\'a str>,',
       'String::from_utf8_lossy(&k[prefix.len()..]),',
       'format!("walk/{owner}"),',
       'record.owner_key,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/link_queries/link_temporal.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/link_queries/link_temporal.rs', finding: 'env.kv', tails: [
       'Option<&\'a PrivacyPolicy>,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/pages.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/pages.rs', finding: 'env.kv', tails: [
       'remote.then(|| crate::facts::PrivacyPolicy {',
     ] },
-    { path: 'rust/crates/gbrain-store/src/persistence/op_checkpoint.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/persistence/op_checkpoint.rs', finding: 'env.kv', tails: [
       'Vec<u8>,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/persistence/publication.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/persistence/publication.rs', finding: 'env.kv', tails: [
       'Option<String>,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/persistence/worktree_admission.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/persistence/worktree_admission.rs', finding: 'env.kv', tails: [
       '&WorktreeAdmissionKey,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/shared_skill_members.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/shared_skill_members.rs', finding: 'env.kv', tails: [
       'b.token,',
       'b.view_token,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/shared_skill_publication.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/shared_skill_publication.rs', finding: 'env.kv', tails: [
       'Vec<u8>,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/trust/belief_events.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/trust/belief_events.rs', finding: 'env.kv', tails: [
       'Option<Vec<u8>>,',
       'need(&r.subject_key, "subject_key")?,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/trust/belief_history.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/trust/belief_history.rs', finding: 'env.kv', tails: [
       'e.subject_key,',
       'later_private,',
     ] },
-    { path: 'rust/crates/gbrain-store/src/trust/belief_redactions.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/src/trust/belief_redactions.rs', finding: 'env.kv', tails: [
       'need(&row.subject_key, "subject_key")?,',
       'r.subject_key,',
     ] },
-    { path: 'rust/crates/gbrain-store/tests/cli_reads_doctor_derived_health.rs', finding: 'pem.private_key', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/cli_reads_doctor_derived_health.rs', finding: 'pem.private_key', tails: [
       ['-----BEGIN ', 'PRIVATE KEY-----\\n"],'].join(''),
       ['-----BEGIN ', 'RSA ', 'PRIVATE KEY-----\\nabc\\n-----END RSA ', 'PRIVATE KEY-----";'].join(''),
     ] },
-    { path: 'rust/crates/gbrain-store/tests/cli_reads_doctor_derived_health.rs', finding: 'pii.cc', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/cli_reads_doctor_derived_health.rs', finding: 'pii.cc', tails: [
       ['00000000', '00000000", "extracted_at": "2026-03-04T00:00:00Z" }),'].join(''),
     ] },
-    { path: 'rust/crates/gbrain-store/tests/cli_reads_doctor_derived_health.rs', finding: 'pii.phone.e164', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/cli_reads_doctor_derived_health.rs', finding: 'pii.phone.e164', tails: [
       ['1111-4111-8111-111111', '111111");'].join(''),
       ['111111', '111111");'].join(''),
       ['4444-4444-8444-444444', '444444");'].join(''),
       ['444444', '444444");'].join(''),
     ] },
-    { path: 'rust/crates/gbrain-store/tests/cli_reads_ops.rs', finding: 'pii.phone.e164', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/cli_reads_ops.rs', finding: 'pii.phone.e164', tails: [
       '+1 (415) 555-0100"}),',
       ['14155', '550100"]), false),'].join(''),
       ['14155', '550100"]), true).is_empty());'].join(''),
       ['415.555.0199", 41555', '50142_i64]));'].join(''),
       ['415.555.0199", 41555', '50142_i64], "email": "bob@example.com"}),'].join(''),
     ] },
-    { path: 'rust/crates/gbrain-store/tests/cli_reads_ops.rs', finding: 'pii.phone.e164', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/cli_reads_ops.rs', finding: 'pii.phone.e164', tails: [
       ['41555', '50100"]), false).is_empty());'].join(''),
       ['41555', '50142"]), false), ["people/bob-example"]);'].join(''),
       ['41555', '50199"]),'].join(''),
       ['41555', '50199"]), false), ["people/bob-example"]);'].join(''),
     ] },
-    { path: 'rust/crates/gbrain-store/tests/cli_reads_sweep_reads.rs', finding: 'pii.phone.e164', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/cli_reads_sweep_reads.rs', finding: 'pii.phone.e164', tails: [
       ['1111-4111-8111-111111', '111111");'].join(''),
       ['111111', '111111");'].join(''),
       ['4444-4444-8444-444444', '444444");'].join(''),
       ['444444', '444444");'].join(''),
     ] },
-    { path: 'rust/crates/gbrain-store/tests/generation_atom_reads.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/generation_atom_reads.rs', finding: 'env.kv', tails: [
       'format!("input:{id}"),',
     ] },
-    { path: 'rust/crates/gbrain-store/tests/jobs_wake.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/jobs_wake.rs', finding: 'env.kv', tails: [
       'client-A",',
     ] },
-    { path: 'rust/crates/gbrain-store/tests/owner_only_pages.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/owner_only_pages.rs', finding: 'env.kv', tails: [
       'Some(PrivacyPolicy {',
     ] },
-    { path: 'rust/crates/gbrain-store/tests/relational_reads.rs', finding: 'env.kv', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/relational_reads.rs', finding: 'env.kv', tails: [
       'Some(PrivacyPolicy {',
     ] },
-    { path: 'rust/crates/gbrain-store/tests/repair_plan_scans.rs', finding: 'pii.phone.e164', tails: [
+    { path: 'rust/crates/tenxbrain-store/tests/repair_plan_scans.rs', finding: 'pii.phone.e164', tails: [
       ['1111-4111-8111-111111', '111111");'].join(''),
       ['111111', '111111");'].join(''),
       ['4444-4444-8444-444444', '444444"), "sourceId": "default",'].join(''),

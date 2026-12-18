@@ -29,7 +29,7 @@ afterAll(() => {
 function makeHome(): { parent: string; home: string; dir: string } {
   const parent = mkdtempSync(join(tmpdir(), 'gb-7377-'));
   tmpDirs.push(parent);
-  const home = join(parent, '.gbrain');
+  const home = join(parent, '.tenxbrain');
   const dir = join(home, 'bootstrap');
   mkdirSync(dir, { recursive: true });
   return { parent, home, dir };
@@ -39,8 +39,8 @@ const goneRoot = (parent: string, name: string) => join(parent, 'deleted-workspa
 const writeRoot = (dir: string, hash: string, body: unknown) => writeFileSync(join(dir, `push-status-${hash}.json`), typeof body === 'string' ? body : JSON.stringify(body));
 const snapshot = (dir: string) => Object.fromEntries(readdirSync(dir).sort().map((n) => [n, readFileSync(join(dir, n), 'utf8')]));
 const pushHealth = async (parent: string): Promise<Check | undefined> =>
-  withEnv({ GBRAIN_HOME: parent }, async () => (await bootstrapDoctorChecks(null)).find((c) => c.name === 'bootstrap_push_health'));
-const statuses = (parent: string) => withEnv({ GBRAIN_HOME: parent }, () => readPushStatuses());
+  withEnv({ TENX_HOME: parent }, async () => (await bootstrapDoctorChecks(null)).find((c) => c.name === 'bootstrap_push_health'));
+const statuses = (parent: string) => withEnv({ TENX_HOME: parent }, () => readPushStatuses());
 
 describe('#7377 push-status records of deleted workspaces', () => {
   test('only gone roots → not reported unreadable, and every file is kept byte for byte', async () => {
@@ -141,7 +141,7 @@ describe('#7377 whole-file non-object JSON is unreadable', () => {
     const { parent } = makeHome();
     const root = join(parent, 'keyed-ws');
     mkdirSync(root);
-    await withEnv({ GBRAIN_HOME: parent }, () => {
+    await withEnv({ TENX_HOME: parent }, () => {
       writeFileSync(pushStatusPathForRoot(root), '[]');
       expect(readPushStatusForRoot(root)).toBeNull();
       expect(readPushStatuses()).toEqual([]);

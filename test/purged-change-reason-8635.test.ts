@@ -1,7 +1,7 @@
 /**
  * #8635 (#8591): a change reason read from a Git trailer before a fact purge commits never reaches page history after it.
  *
- * 1. Protects: a sync pass, classic or managed, scans its range's `gbrain-reason` trailers (the managed preparation
+ * 1. Protects: a sync pass, classic or managed, scans its range's `tenxbrain-reason` trailers (the managed preparation
  *    keeps that scan per request), then publishes each file. A purge committing between the scan and the publication
  *    tombstones the (commit, path) the reason came from; the snapshot the publication archives must not carry the purged
  *    text. The content still imports, and an unrelated reason from the same commit still lands on its own page.
@@ -36,7 +36,7 @@ import { installFaultHook } from '../src/core/persistence/fault-points.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purged-reason-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purged-reason-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 let serial = 0;
@@ -53,7 +53,7 @@ function write(root: string, files: Record<string, string>): void {
 function commit(root: string, message: string, reasons: string[] = []): string {
   git(root, 'add', '-A');
   git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-q', '-m', message,
-    ...reasons.flatMap(reason => ['--trailer', `gbrain-reason: ${reason}`]));
+    ...reasons.flatMap(reason => ['--trailer', `tenxbrain-reason: ${reason}`]));
   return git(root, 'rev-parse', 'HEAD');
 }
 function newRepo(files: Record<string, string>): string {
@@ -70,11 +70,11 @@ const ctx = (engine: BrainEngine, sourceId: string): OperationContext => ({ engi
 const run = (engine: BrainEngine, sourceId: string, name: string, params: Record<string, unknown>) =>
   operations.find(o => o.name === name)!.handler(ctx(engine, sourceId), params) as Promise<Record<string, any>>;
 
-const factFence = (claim: string) => `<!--- gbrain:facts:begin -->
+const factFence = (claim: string) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 /** A database-only page holding the claim as a fact, so purge_fact has a target in the source. */
 async function seedFact(engine: BrainEngine, sourceId: string, slug: string, claim: string): Promise<number> {
   await importFromContent(engine, slug, `---\ntitle: Holder\ntype: person\n---\n# Holder\n\nProse.\n\n## Facts\n\n${factFence(claim)}\n`, { noEmbed: true, sourceId });
@@ -127,7 +127,7 @@ async function expectNoPurgedReason(engine: BrainEngine, sourceId: string, claim
   expect((await reasonsOf(engine, sourceId, 'notes/b')).at(-1)).toBe(SIBLING);
 }
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 
 beforeAll(async () => inHome(async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);

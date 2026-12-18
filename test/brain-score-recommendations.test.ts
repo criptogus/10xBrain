@@ -72,7 +72,7 @@ describe('embeddingProviderConfigured (recipe-aware helper)', () => {
   // #2662: end-to-end regression through the REAL file-plane loader
   // (`loadConfigFileOnly`, the same helper src/core/remediation/context.ts
   // calls) and the REAL gateway-config builder. Writes an actual
-  // ~/.gbrain/config.json whose ONLY source of the Voyage key is the
+  // ~/.tenxbrain/config.json whose ONLY source of the Voyage key is the
   // config-plane field (no process.env export — the launchd/daemon/MCP
   // scenario from the bug report). Note: `resolveKey` below still mirrors
   // (does not literally invoke) context.ts's closure shape, since the real
@@ -84,14 +84,14 @@ describe('embeddingProviderConfigured (recipe-aware helper)', () => {
     const { join } = await import('path');
     const { tmpdir } = await import('os');
     const { withEnv } = await import('./helpers/with-env.ts');
-    const tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-voyage-cfg-test-'));
+    const tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-voyage-cfg-test-'));
     try {
-      mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
+      mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
       writeFileSync(
-        join(tmpHome, '.gbrain', 'config.json'),
+        join(tmpHome, '.tenxbrain', 'config.json'),
         JSON.stringify({ engine: 'pglite', database_path: '/tmp/x', voyage_api_key: 'pa-config-plane-only' }),
       );
-      await withEnv({ GBRAIN_HOME: tmpHome, VOYAGE_API_KEY: undefined }, async () => {
+      await withEnv({ TENX_HOME: tmpHome, VOYAGE_API_KEY: undefined }, async () => {
         const { loadConfigFileOnly } = await import('../src/core/config.ts');
         const { buildGatewayConfig } = await import('../src/core/ai/build-gateway-config.ts');
         const fileCfg = loadConfigFileOnly();

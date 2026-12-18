@@ -163,9 +163,9 @@ export const splitFenceSlots = (exec: Raw, sourceId: string, subjects: string[] 
 /** master 5763c09b5c src/core/facts/withdrawal-discovery.ts:117 (claim keys). */
 export const claimKeys = (exec: Raw, sourceId: string, claimsJson: string): Rows => exec.executeRaw(
   `WITH w AS (
-      SELECT w.visibility,w.fact_hash,COALESCE(w.subject,'*') AS subject,gbrain_fact_normalize(COALESCE(w.claim,
-        (SELECT f.fact FROM facts f WHERE f.source_id=$1 AND f.visibility=w.visibility AND gbrain_fact_fingerprint(f.fact)=w.fact_hash LIMIT 1),
-        (SELECT f.fact FROM facts f WHERE f.source_id=$1 AND f.visibility=w.visibility AND gbrain_fact_fingerprint_v1(f.fact)=w.fact_hash LIMIT 1))) AS norm
+      SELECT w.visibility,w.fact_hash,COALESCE(w.subject,'*') AS subject,tenxbrain_fact_normalize(COALESCE(w.claim,
+        (SELECT f.fact FROM facts f WHERE f.source_id=$1 AND f.visibility=w.visibility AND tenxbrain_fact_fingerprint(f.fact)=w.fact_hash LIMIT 1),
+        (SELECT f.fact FROM facts f WHERE f.source_id=$1 AND f.visibility=w.visibility AND tenxbrain_fact_fingerprint_v1(f.fact)=w.fact_hash LIMIT 1))) AS norm
       FROM jsonb_to_recordset($2::text::jsonb) w(visibility text,fact_hash text,subject text,claim text)
     ) SELECT * FROM w`, [sourceId, claimsJson]);
 
@@ -175,7 +175,7 @@ export const claimMatches = (exec: Raw, incomingJson: string, keysJson: string):
       FROM jsonb_to_recordset($1::text::jsonb) i(id integer,slug text,claim text,visibility text,ambiguous boolean)
       JOIN jsonb_to_recordset($2::text::jsonb) w(visibility text,fact_hash text,subject text)
         ON (i.visibility IS NULL OR i.visibility=w.visibility) AND (w.subject='*' OR w.subject=i.slug)
-          AND w.fact_hash IN (gbrain_fact_fingerprint(i.claim),gbrain_fact_fingerprint_v1(i.claim))`, [incomingJson, keysJson]);
+          AND w.fact_hash IN (tenxbrain_fact_fingerprint(i.claim),tenxbrain_fact_fingerprint_v1(i.claim))`, [incomingJson, keysJson]);
 
 /** master 5763c09b5c src/core/facts/withdrawal-discovery.ts:205 (target pages). */
 export const targetPages = (exec: Raw, sourceId: string, ids: number[]): Rows =>

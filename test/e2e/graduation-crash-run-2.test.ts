@@ -4,7 +4,7 @@
  */
 import { afterAll, expect } from 'bun:test';
 import { closeCases, fresh, killAt, RUN_KILLS, runKillSuite } from '../helpers/graduation-crash-cases.ts';
-import { gbrain, graduationTest } from '../helpers/graduation-e2e.ts';
+import { tenxbrain, graduationTest } from '../helpers/graduation-e2e.ts';
 import { authority, configuredEngine, withTarget } from '../helpers/graduation-scenarios.ts';
 
 afterAll(closeCases);
@@ -18,10 +18,10 @@ runKillSuite(RUN_KILLS.slice(6, 11), () => {
     expect({ source: a.source, target: a.target }).toEqual({ source: false, target: true });
     // Another client already configured with the target URL (a second machine) writes first.
     const other = `${c.fx.dir}/other-client`;
-    const put = await gbrain(['put', 'notes/first-post-cutover', '--source', 'default'],
-      { home: other, env: { GBRAIN_DATABASE_URL: c.target.url }, stdin: '---\ntype: note\ntitle: First post-cutover write\n---\n\nWritten on the target before routing flipped.\n' });
+    const put = await tenxbrain(['put', 'notes/first-post-cutover', '--source', 'default'],
+      { home: other, env: { TENX_DATABASE_URL: c.target.url }, stdin: '---\ntype: note\ntitle: First post-cutover write\n---\n\nWritten on the target before routing flipped.\n' });
     expect({ code: put.code, stderr: put.code === 0 ? '' : put.stderr.slice(-2000) }).toEqual({ code: 0, stderr: '' });
-    const resumed = await gbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 600_000 });
+    const resumed = await tenxbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 600_000 });
     expect(resumed.code).toBe(0);
     expect(configuredEngine(c.fx).engine).toBe('postgres');
     await withTarget(c.target.url, async t => {

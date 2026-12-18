@@ -36,7 +36,7 @@ beforeAll(async () => {
   await engine.initSchema();
 });
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
-beforeEach(() => { home = mkdtempSync(join(tmpdir(), 'gbrain-writer-probe-')); });
+beforeEach(() => { home = mkdtempSync(join(tmpdir(), 'tenxbrain-writer-probe-')); });
 afterEach(async () => {
   await disposePersistenceConsumer(engine);
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -60,7 +60,7 @@ async function hold(binding: WorktreeBinding, ms: number): Promise<{ released: P
   return { released: new Promise<void>(resolve => setTimeout(() => { void lock!.release().then(resolve); }, ms)) };
 }
 
-const run = (fn: () => Promise<void>) => withEnv({ GBRAIN_HOME: home }, fn);
+const run = (fn: () => Promise<void>) => withEnv({ TENX_HOME: home }, fn);
 
 describe('probeWorktreeWriter (connector-sync and facts preflights)', () => {
   test('a holder that releases at 200 ms is waited out', () => run(async () => {

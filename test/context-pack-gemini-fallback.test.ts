@@ -7,7 +7,7 @@
  *      invariants intact.
  *   2. context_pack must never emit false-positive onboard_stale_chunks or
  *      onboard_no_takes coaching notices, and non-interactive / env-muted runs
- *      (GBRAIN_NO_ONBOARD_NUDGE=1|true, GBRAIN_NON_INTERACTIVE=1) must suppress
+ *      (TENX_NO_ONBOARD_NUDGE=1|true, TENX_NON_INTERACTIVE=1) must suppress
  *      stdio onboarding coaching notices cleanly.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -28,7 +28,7 @@ import {
 } from '../src/core/onboard/mcp-onboarding.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
 import { installFixtureChunks } from './helpers/page-projection.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 let engine: PGLiteEngine;
 
@@ -60,7 +60,7 @@ function parseBody(res: ToolResult): any {
 }
 
 function noticeCodes(res: ToolResult): string[] {
-  return ((res._meta?.gbrain_notices ?? []) as Array<{ code: string }>).map(n => n.code);
+  return ((res._meta?.tenxbrain_notices ?? []) as Array<{ code: string }>).map(n => n.code);
 }
 
 async function seedRepoBrain(): Promise<void> {
@@ -463,9 +463,9 @@ describe('GST-6367 Bug 1b: no false-positive onboarding coaching on context_pack
     const home = mkdtempSync(join(tmpdir(), 'gb-gst6367-onboard-'));
     try {
       return await withEnv({
-        GBRAIN_HOME: home,
-        GBRAIN_NO_ONBOARD_NUDGE: undefined,
-        GBRAIN_NON_INTERACTIVE: undefined,
+        TENX_HOME: home,
+        TENX_NO_ONBOARD_NUDGE: undefined,
+        TENX_NON_INTERACTIVE: undefined,
         ...env,
       }, fn);
     } finally {
@@ -478,7 +478,7 @@ describe('GST-6367 Bug 1b: no false-positive onboarding coaching on context_pack
     await inHome(async () => {
       await seedRepoBrain();
       await __warmOnboardingCacheForTests(engine as never);
-      const config = { engine: 'pglite', embedding_model: 'openai:text-embedding-3-small' } as GBrainConfig;
+      const config = { engine: 'pglite', embedding_model: 'openai:text-embedding-3-small' } as TenxBrainConfig;
       const res = await dispatchToolCall(
         engine as never,
         'context_pack',
@@ -499,16 +499,16 @@ describe('GST-6367 Bug 1b: no false-positive onboarding coaching on context_pack
     }, { OPENAI_API_KEY: fakeKey });
   });
 
-  test('GBRAIN_NO_ONBOARD_NUDGE=true and GBRAIN_NON_INTERACTIVE=1 silence stdio MCP onboarding coaching notices', async () => {
+  test('TENX_NO_ONBOARD_NUDGE=true and TENX_NON_INTERACTIVE=1 silence stdio MCP onboarding coaching notices', async () => {
     const fakeKey = ['sk', 'test', String(Date.now())].join('-');
     for (const env of [
-      { GBRAIN_NO_ONBOARD_NUDGE: 'true', OPENAI_API_KEY: fakeKey },
-      { GBRAIN_NON_INTERACTIVE: '1', OPENAI_API_KEY: fakeKey },
+      { TENX_NO_ONBOARD_NUDGE: 'true', OPENAI_API_KEY: fakeKey },
+      { TENX_NON_INTERACTIVE: '1', OPENAI_API_KEY: fakeKey },
     ]) {
       await inHome(async () => {
         await seedRepoBrain();
         await __warmOnboardingCacheForTests(engine as never);
-        const config = { engine: 'pglite', embedding_model: 'openai:text-embedding-3-small' } as GBrainConfig;
+        const config = { engine: 'pglite', embedding_model: 'openai:text-embedding-3-small' } as TenxBrainConfig;
         const r1 = await dispatchToolCall(engine as never, 'recall', { query: 'acme-router' }, {
           remote: true, transport: 'stdio', sourceId: 'default', allowedOps: STARTER, surface: 'starter', config,
         });

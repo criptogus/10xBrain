@@ -1,7 +1,7 @@
 /**
- * GBrain Helper's Contacts write route as gbrain calls it (plan GST-3278, PR 1): the owner signature covers the batch route,
+ * TenxBrain Helper's Contacts write route as tenxbrain calls it (plan GST-3278, PR 1): the owner signature covers the batch route,
  * an enrichment call carries its bearer token, a retryable answer is re-sent with a fresh signature, helper refusals map
- * to apple_contacts_* codes, the socks5h path sends a POST body, and `gbrain apple-contacts write` refuses unless writes
+ * to apple_contacts_* codes, the socks5h path sends a POST body, and `tenxbrain apple-contacts write` refuses unless writes
  * are on. Every card, name and address here is a placeholder; nothing talks to a real Mac.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -31,7 +31,7 @@ const ok = (results: unknown[] = [{ key: 'k1', op: 'fill', status: 'applied', id
   ({ status: 200, body: { data: { batch: 'b-1', journal: 'j-1', results, stopped: null, side_effects: 'all', next: null } } });
 
 function verifies(s: Seen, batch: string): boolean {
-  const m = /^GBrain-Sign key=([^,]+), ts=(\d+), nonce=([0-9a-f]{32}), sig=(.+)$/.exec(s.authorization);
+  const m = /^TenxBrain-Sign key=([^,]+), ts=(\d+), nonce=([0-9a-f]{32}), sig=(.+)$/.exec(s.authorization);
   if (!m) return false;
   const canonical = canonicalSendString({ timestamp: Number(m[2]), nonce: m[3]!, idempotencyKey: batch, body: s.body, route: CONTACTS_WRITE_ROUTE });
   return verify(null, Buffer.from(canonical), publicKey, Buffer.from(m[4]!, 'base64url'));
@@ -40,7 +40,7 @@ function verifies(s: Seen, batch: string): boolean {
 const cfg = () => ({ helperHost: '127.0.0.1', helperPort: server.port as number, proxy: undefined as string | undefined });
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-acw-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-acw-'));
   server = Bun.serve({
     port: 0, hostname: '127.0.0.1',
     async fetch(req) {
@@ -177,7 +177,7 @@ async function captured(fn: () => Promise<void>): Promise<string> {
   return lines.join('\n');
 }
 
-describe('gbrain apple-contacts write', () => {
+describe('tenxbrain apple-contacts write', () => {
   const fill = ['write', 'fill', '--card', 'card-a', '--field', 'job_title', '--value', 'Engineer', '--owner-instruction', 'add the title'];
 
   test('refuses while apple_contacts.write is off, which is the default', async () => {

@@ -1,13 +1,13 @@
 /**
- * GBRA-377 PR A: `gbrain skills index build|status|remove` and
- * `gbrain skills resolve` as a process, the interface adapters call.
+ * GBRA-377 PR A: `tenxbrain skills index build|status|remove` and
+ * `tenxbrain skills resolve` as a process, the interface adapters call.
  *
  * 1. Protects: exit codes (0 success and no_skill, 1 runtime error, 0 with
  *    --fail-open, 2 usage), the JSON documents on stdout matching the
  *    checked-in schemas, the commit-after-stdout rule, shadow logging, the
  *    route that sends only `skills index|resolve` to the resolver.
  * 2. Fails when: any of those drift.
- * 3. Every run uses a scratch GBRAIN_HOME with no brain (repo-less and
+ * 3. Every run uses a scratch TENX_HOME with no brain (repo-less and
  *    brainless), once with a thin-client config.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -24,13 +24,13 @@ const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'skres-cli-')); dirs.pu
 
 function cli(home: string, args: string[], stdin?: string) {
   const r = Bun.spawnSync([process.execPath, 'src/cli.ts', ...args], {
-    cwd: ROOT, env: { ...process.env, GBRAIN_HOME: home }, stdin: stdin === undefined ? 'ignore' : Buffer.from(stdin), stdout: 'pipe', stderr: 'pipe',
+    cwd: ROOT, env: { ...process.env, TENX_HOME: home }, stdin: stdin === undefined ? 'ignore' : Buffer.from(stdin), stdout: 'pipe', stderr: 'pipe',
   });
   return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString() };
 }
 const SKILLS = JSON.stringify([
-  { id: 'gbrain:deploy', name: 'deploy', description: 'Ship a service to production after the tests pass' },
-  { id: 'gbrain:reports', name: 'reports', description: 'Write weekly status reports' },
+  { id: 'tenxbrain:deploy', name: 'deploy', description: 'Ship a service to production after the tests pass' },
+  { id: 'tenxbrain:reports', name: 'reports', description: 'Write weekly status reports' },
 ]);
 
 describe('routing', () => {
@@ -44,7 +44,7 @@ describe('routing', () => {
   });
 });
 
-describe('gbrain skills (CLI)', () => {
+describe('tenxbrain skills (CLI)', () => {
   const home = tmp();
   test('build from stdin, resolve, dedupe after delivery, status and remove', () => {
     const b = cli(home, ['skills', 'index', 'build', '--catalog', 'c', '--from-json', '-', '--json'], SKILLS);
@@ -54,7 +54,7 @@ describe('gbrain skills (CLI)', () => {
     expect(r.code).toBe(0);
     const out = JSON.parse(r.out);
     expect(validate(loadSchema('skill-resolver.v1.turn-output'), out)).toEqual([]);
-    expect(out.suggestions[0].id).toBe('gbrain:deploy');
+    expect(out.suggestions[0].id).toBe('tenxbrain:deploy');
     const plain = cli(home, ['skills', 'resolve', '--text', 'deploy the service', '--session', 's1', '--harness', 'claude-code']);
     expect(plain.code).toBe(0);
     expect(plain.out.startsWith('<relevant_skills>\n')).toBe(true);
@@ -69,7 +69,7 @@ describe('gbrain skills (CLI)', () => {
     expect(status.catalogs.map(c => [c.catalog, c.fresh, c.index_verified])).toEqual([['c', true, true]]);
     const rm = cli(home, ['skills', 'index', 'remove', '--catalog', 'c']);
     expect(rm.code).toBe(0);
-    expect(existsSync(join(home, '.gbrain', 'skill-index', 'c'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain', 'skill-index', 'c'))).toBe(false);
   }, 120_000);
 
   test('a runtime error exits 1 with the code on stderr and the error document under --json; --fail-open exits 0', () => {
@@ -117,13 +117,13 @@ describe('gbrain skills (CLI)', () => {
     const h = tmp();
     for (const args of [['skills', 'index', '--help'], ['skills', 'index'], ['skills', 'resolve', '--help']]) {
       const r = cli(h, args);
-      expect({ args, code: r.code, usage: r.out.includes('Usage: gbrain skills') }).toEqual({ args, code: 0, usage: true });
+      expect({ args, code: r.code, usage: r.out.includes('Usage: tenxbrain skills') }).toEqual({ args, code: 0, usage: true });
     }
   }, 60_000);
 
   test('shadow injects nothing on stdout and appends what it would have injected to --shadow-log; a thin-client config changes nothing', () => {
     const h = tmp();
-    const gb = join(h, '.gbrain');
+    const gb = join(h, '.tenxbrain');
     expect(cli(h, ['skills', 'index', 'build', '--catalog', 'c', '--from-json', '-'], SKILLS).code).toBe(0);
     writeFileSync(join(gb, 'config.json'), JSON.stringify({ remote_mcp: { issuer_url: 'https://brain.example.invalid', mcp_url: 'https://brain.example.invalid/mcp' } }));
     const log = join(h, 'shadow.jsonl');
@@ -131,7 +131,7 @@ describe('gbrain skills (CLI)', () => {
     expect([r.code, r.out]).toEqual([0, '']);
     const rec = JSON.parse(readFileSync(log, 'utf8').trim());
     expect(rec.shadow).toBe(true);
-    expect(rec.block).toContain('gbrain:deploy');
+    expect(rec.block).toContain('tenxbrain:deploy');
   }, 60_000);
 
   test('with no --top-gate, a request that only matches skill bodies weakly gets no block (exit 0, weak_top_match) on a brainless, repo-less home; skills.resolver.top_gate and per_harness override the default, and --top-gate overrides both', () => {
@@ -147,10 +147,10 @@ describe('gbrain skills (CLI)', () => {
     expect([quiet.code, doc.block, doc.block_reason]).toEqual([0, '', 'weak_top_match']);
     expect(cli(h, ['skills', 'resolve', '--text', 'how much does each person owe']).out).toBe('');
     expect(JSON.parse(cli(h, ['skills', 'resolve', '--text', 'split the restaurant bill', '--json']).out).block).toContain('x:dinner-split');
-    writeFileSync(join(h, '.gbrain', 'config.json'), JSON.stringify({ skills: { resolver: { per_harness: { codex: { top_gate: 0 } } } } }));
+    writeFileSync(join(h, '.tenxbrain', 'config.json'), JSON.stringify({ skills: { resolver: { per_harness: { codex: { top_gate: 0 } } } } }));
     expect(JSON.parse(cli(h, ['skills', 'resolve', '--text', 'how much does each person owe', '--harness', 'codex', '--json']).out).block).toContain('x:deploy');
     expect(JSON.parse(cli(h, ['skills', 'resolve', '--text', 'how much does each person owe', '--json']).out).block_reason).toBe('weak_top_match');
-    writeFileSync(join(h, '.gbrain', 'config.json'), JSON.stringify({ skills: { resolver: { top_gate: 0 } } }));
+    writeFileSync(join(h, '.tenxbrain', 'config.json'), JSON.stringify({ skills: { resolver: { top_gate: 0 } } }));
     expect(JSON.parse(cli(h, ['skills', 'resolve', '--text', 'how much does each person owe', '--json']).out).block).toContain('x:deploy');
     expect(JSON.parse(cli(h, ['skills', 'resolve', '--text', 'how much does each person owe', '--top-gate', '100', '--json']).out).block_reason).toBe('weak_top_match');
   }, 60_000);
@@ -158,12 +158,12 @@ describe('gbrain skills (CLI)', () => {
   test('skills resolve reads only the top_gate keys from config: an invalid unrelated skills.resolver key changes nothing, and an invalid top_gate exits 1, or under --fail-open keeps the default and says so on stderr', () => {
     const h = tmp();
     expect(cli(h, ['skills', 'index', 'build', '--catalog', 'c', '--from-json', '-'], SKILLS).code).toBe(0);
-    const cfg = join(h, '.gbrain', 'config.json');
+    const cfg = join(h, '.tenxbrain', 'config.json');
     writeFileSync(cfg, JSON.stringify({ skills: { resolver: { top_k: 99, pinned: 'oops', min_match: 'loud', per_harness: { nosuch: {}, codex: { top_k: 'x' } } } } }));
     for (const extra of [[], ['--top-k', '3'], ['--harness', 'codex'], ['--fail-open']]) {
       const r = cli(h, ['skills', 'resolve', '--text', 'deploy the service to production', '--json', ...extra]);
       const doc = JSON.parse(r.out);
-      expect({ extra, code: r.code, error: doc.error ?? null, deploy: doc.block.includes('gbrain:deploy'), warned: r.err.includes('top_gate') }).toEqual({ extra, code: 0, error: null, deploy: true, warned: false });
+      expect({ extra, code: r.code, error: doc.error ?? null, deploy: doc.block.includes('tenxbrain:deploy'), warned: r.err.includes('top_gate') }).toEqual({ extra, code: 0, error: null, deploy: true, warned: false });
     }
     writeFileSync(cfg, JSON.stringify({ skills: { resolver: { top_k: 99, top_gate: 100 } } }));
     expect(JSON.parse(cli(h, ['skills', 'resolve', '--text', 'deploy the service to production', '--json']).out).block_reason).toBe('weak_top_match');
@@ -171,7 +171,7 @@ describe('gbrain skills (CLI)', () => {
     const strict = cli(h, ['skills', 'resolve', '--text', 'deploy the service to production', '--json']);
     expect([strict.code, JSON.parse(strict.out).error?.code ?? JSON.parse(strict.out).error]).toEqual([1, 'skill_resolver_config_invalid']);
     const open = cli(h, ['skills', 'resolve', '--text', 'deploy the service to production', '--json', '--fail-open']);
-    expect([open.code, JSON.parse(open.out).block.includes('gbrain:deploy'), open.err.includes('skills.resolver.top_gate')]).toEqual([0, true, true]);
+    expect([open.code, JSON.parse(open.out).block.includes('tenxbrain:deploy'), open.err.includes('skills.resolver.top_gate')]).toEqual([0, true, true]);
   }, 60_000);
 
   test('--top-gate empties the block with block_reason weak_top_match, and the output validates', () => {
@@ -181,6 +181,6 @@ describe('gbrain skills (CLI)', () => {
     const doc = JSON.parse(gated.out);
     expect(validate(loadSchema('skill-resolver.v1.turn-output'), doc)).toEqual([]);
     expect([gated.code, doc.block, doc.block_reason]).toEqual([0, '', 'weak_top_match']);
-    expect(JSON.parse(cli(h, ['skills', 'resolve', '--text', 'deploy', '--top-gate', '0', '--json']).out).block).toContain('gbrain:deploy');
+    expect(JSON.parse(cli(h, ['skills', 'resolve', '--text', 'deploy', '--top-gate', '0', '--json']).out).block).toContain('tenxbrain:deploy');
   }, 60_000);
 });

@@ -1,5 +1,5 @@
 /**
- * #575 — `gbrain config show` printed `[object Object]` for object-valued
+ * #575 — `tenxbrain config show` printed `[object Object]` for object-valued
  * config fields (e.g. `provider_base_urls`) because non-string values were
  * interpolated straight into a template literal.
  *
@@ -16,12 +16,12 @@ import type { BrainEngine } from '../src/core/engine.ts';
 
 describe('config show object-valued fields (#575)', () => {
   test('provider_base_urls renders as JSON, not [object Object]', async () => {
-    const tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-cfgshow-'));
+    const tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cfgshow-'));
     try {
-      mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({
+      mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({
         engine: 'pglite',
-        database_path: join(tmpHome, '.gbrain', 'brain'),
+        database_path: join(tmpHome, '.tenxbrain', 'brain'),
         provider_base_urls: { ollama: 'http://localhost:11434' },
         some_nested_secret: { api_key: 'sk-super-secret' },
       }, null, 2));
@@ -30,7 +30,7 @@ describe('config show object-valued fields (#575)', () => {
       const origLog = console.log;
       console.log = (...args: unknown[]) => { outLines.push(args.map(String).join(' ')); };
       try {
-        await withEnv({ GBRAIN_HOME: tmpHome, DATABASE_URL: undefined }, async () => {
+        await withEnv({ TENX_HOME: tmpHome, DATABASE_URL: undefined }, async () => {
           await runConfig({} as unknown as BrainEngine, ['show']);
         });
       } finally {

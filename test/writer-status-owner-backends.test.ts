@@ -1,8 +1,8 @@
 /**
  * #6317 (C1, reporter ask 3): `writer status --json` shows, per running
  * claim, the owner process's database backends from `pg_stat_activity`,
- * matched on the `application_name` every gbrain pool starts its connections
- * with (`gbrain <kind>:<pid>:<nonce8>`), with the statement label, ages,
+ * matched on the `application_name` every tenxbrain pool starts its connections
+ * with (`tenxbrain <kind>:<pid>:<nonce8>`), with the statement label, ages,
  * state and wait event, and says how far the mapping can be trusted
  * (`backend_visibility`: session, pooled, unavailable). The running claim also
  * ends with one `next` envelope, carries `last_sql` from the stamp and the
@@ -19,7 +19,7 @@ import { readWriterDiagnostics, readOwnerBackends, claimNextAction } from '../sr
 import { claimOwner, claimPhaseStamp, startClaimPhase, recordClaimSql, sqlLabel, claimTripleText, isOwnerThisProcess, claimStateOf } from '../src/core/persistence/claim-phase.ts';
 import { boundedReads } from '../src/core/persistence/bounded-reads.ts';
 import { consumerIdentity } from '../src/core/persistence/consumer-heartbeat.ts';
-import { gbrainApplicationName } from '../src/core/db.ts';
+import { tenxbrainApplicationName } from '../src/core/db.ts';
 import { driverPoolStats } from '../src/core/postgres-engine/pool-stats.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
@@ -48,8 +48,8 @@ describe('claim stamp identity and last_sql', () => {
   test('the owner carries the nonce and pid namespace; the stamp carries last_sql; the triple text and the same-process check read them', () => {
     const owner = claimOwner();
     expect(owner).toMatchObject({ pid: process.pid, nonce: consumerIdentity().nonce });
-    expect(gbrainApplicationName()).toBe(`gbrain ${owner.kind}:${process.pid}:${owner.nonce!.slice(0, 8)}`);
-    expect(gbrainApplicationName().length).toBeLessThanOrEqual(63);
+    expect(tenxbrainApplicationName()).toBe(`tenxbrain ${owner.kind}:${process.pid}:${owner.nonce!.slice(0, 8)}`);
+    expect(tenxbrainApplicationName().length).toBeLessThanOrEqual(63);
     expect(sqlLabel('SELECT r.id FROM persistence_requests r WHERE ...')).toBe('SELECT persistence_requests');
     expect(sqlLabel('  update "pages" set x=1')).toBe('UPDATE pages');
     expect(sqlLabel('WITH expired AS (SELECT 1) UPDATE persistence_requests SET state=$1')).toBe('WITH persistence_requests');
@@ -95,7 +95,7 @@ describe('writer status running claims', () => {
       expect(blocker).toBeDefined();
       const claim = blocker.claim;
       expect(claim).toMatchObject({ phase: 'preparing', step: 'import_screen', waiting_on: 'db', last_sql: { label: 'SELECT pages' }, owner: { pid: process.pid, nonce: consumerIdentity().nonce } });
-      expect(claim.next).toMatchObject({ code: 'claim_running', fix: { next: 'run', argv: ['gbrain', 'sources', 'writer', 'status', '--source', blocker.source_id, '--json'] } });
+      expect(claim.next).toMatchObject({ code: 'claim_running', fix: { next: 'run', argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', blocker.source_id, '--json'] } });
       expect(claim.next.retry_after_ms).toBeGreaterThan(0);
       expect(claim.next.why).toContain(`pid ${process.pid}`);
       expect(typeof blocker.next_action).toBe('string');
@@ -105,7 +105,7 @@ describe('writer status running claims', () => {
         // This process's own connection is one of the owner's backends: named, labelled, with a state and an age, never the SQL text.
         const mine = claim.owner.backend as Array<Record<string, unknown>>;
         expect(mine.length).toBeGreaterThanOrEqual(1);
-        expect(mine[0]!.application_name).toBe(gbrainApplicationName());
+        expect(mine[0]!.application_name).toBe(tenxbrainApplicationName());
         expect(mine.every(b => typeof b.pid === 'number' && typeof b.state === 'string')).toBe(true);
         expect(mine.some(b => String(b.statement ?? '').startsWith('SELECT'))).toBe(true);
         expect(JSON.stringify(mine)).not.toContain('pg_stat_activity WHERE');
@@ -143,7 +143,7 @@ describe('writer status running claims', () => {
     expect(waiting).toMatchObject({ code: 'claim_running', retry_after_ms: 120_000, fix: { next: 'run' } });
     expect(waiting.why).toContain('has not recorded starting it');
     const lapsed = claimStateOf({ state: 'running', claim_phase: null, execution_token: 't', claim_lapsed: true })!;
-    expect(claimNextAction(lapsed, null, { budgetMs: null, ceilingMs: 600_000 }, null, { row: null, live: null })).toMatchObject({ code: 'claim_lapsed', retry_after_ms: null, fix: { next: 'run', argv: ['gbrain', 'sources', 'writer', 'status', '--json'] } });
+    expect(claimNextAction(lapsed, null, { budgetMs: null, ceilingMs: 600_000 }, null, { row: null, live: null })).toMatchObject({ code: 'claim_lapsed', retry_after_ms: null, fix: { next: 'run', argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'] } });
   });
 });
 

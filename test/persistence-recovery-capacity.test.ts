@@ -22,7 +22,7 @@ import { sha256 } from '../src/core/persistence/digest.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-recovery-capacity-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recovery-capacity-'));
 const engines: BrainEngine[] = [];
 const roots: string[] = [];
 const hostId = randomUUID();
@@ -41,7 +41,7 @@ afterAll(async () => {
 
 async function fixture(engine: BrainEngine) {
   const sourceId = `capacity-${randomUUID().slice(0, 20)}`;
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-capacity-root-')); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-capacity-root-')); roots.push(root);
   const path = join(root, 'page.md'); writeFileSync(path, 'Before');
   await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
   const binding = await claimWorktree(engine, sourceId, root, hostId);
@@ -71,7 +71,7 @@ async function occupy(engine: BrainEngine): Promise<() => Promise<void>> {
   return async () => { finish(); await Promise.all(holds); for (const release of releases) release?.(); };
 }
 
-test('standalone page and withdrawal recovery respect occupied pool capacity and retain a control connection', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('standalone page and withdrawal recovery respect occupied pool capacity and retain a control connection', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     await registerLocalWriter(engine, 'cli');
     const canonical = await fixture(engine);

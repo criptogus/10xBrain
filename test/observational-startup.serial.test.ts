@@ -30,8 +30,8 @@ mock.module('../src/cli/commands/repair.ts', () => ({
     seen.atHandler = await engine.getConfig('version');
     try {
       await requireConsent({
-        command: 'repair', effects: ['paid'], actor: 'agent', what: 'gbrain repair', why: 'Synthetic paid work.',
-        risk: 'Spends up to the cap.', user_message: 'Spend about $0.10?', argv: ['gbrain', 'repair'], est_usd: 0.1, args,
+        command: 'repair', effects: ['paid'], actor: 'agent', what: 'tenxbrain repair', why: 'Synthetic paid work.',
+        risk: 'Spends up to the cap.', user_message: 'Spend about $0.10?', argv: ['tenxbrain', 'repair'], est_usd: 0.1, args,
       }, { interactive: false, preapprovals: {}, note: () => {} });
     } catch (e) {
       if (isConsentRefusal(e)) process.exit(printConsentRefusal(e, { json: args.includes('--json') }));
@@ -47,7 +47,7 @@ class ExitSignal extends Error {
 }
 
 const PENDING = String(LATEST_VERSION - 1);
-const ENV_KEYS = ['HOME', 'GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_NO_RETRY_CONNECT'];
+const ENV_KEYS = ['HOME', 'TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_NO_RETRY_CONNECT'];
 const savedEnv: Record<string, string | undefined> = {};
 let home: string;
 let brainPath: string;
@@ -66,7 +66,7 @@ async function withBrain<T>(fn: (engine: PGLiteEngine) => Promise<T>): Promise<T
 
 async function run(argv: string[]): Promise<string> {
   const savedArgv = process.argv;
-  process.argv = [savedArgv[0]!, 'gbrain', ...argv];
+  process.argv = [savedArgv[0]!, 'tenxbrain', ...argv];
   try {
     await main();
     return 'returned';
@@ -80,15 +80,15 @@ async function run(argv: string[]): Promise<string> {
 
 beforeAll(async () => {
   for (const k of ENV_KEYS) savedEnv[k] = process.env[k];
-  home = mkdtempSync(join(tmpdir(), 'gbrain-observational-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-observational-'));
   process.env.HOME = home;
-  process.env.GBRAIN_HOME = home;
-  delete process.env.GBRAIN_DATABASE_URL;
+  process.env.TENX_HOME = home;
+  delete process.env.TENX_DATABASE_URL;
   delete process.env.DATABASE_URL;
-  process.env.GBRAIN_NO_RETRY_CONNECT = '1';
-  brainPath = join(home, '.gbrain', 'brain.pglite');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: brainPath }, null, 2));
+  process.env.TENX_NO_RETRY_CONNECT = '1';
+  brainPath = join(home, '.tenxbrain', 'brain.pglite');
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: brainPath }, null, 2));
   await withBrain(engine => engine.initSchema());
   main = (await import('../src/cli/main.ts')).__testing.main;
 });

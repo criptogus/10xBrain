@@ -22,11 +22,11 @@ const sourceId = 'version-deletion';
 beforeAll(async () => {
   const engine = new PGLiteEngine();
   // This suite verifies schema replay itself, including already-current ledgers.
-  await withEnv({ GBRAIN_PGLITE_SNAPSHOT: undefined }, async () => { await engine.connect({}); await engine.initSchema(); });
+  await withEnv({ TENX_PGLITE_SNAPSHOT: undefined }, async () => { await engine.connect({}); await engine.initSchema(); });
   const databases: Array<{ engine: BrainEngine; close: () => Promise<void> }> = [{ engine, close: () => engine.disconnect() }];
   if (process.env.DATABASE_URL) databases.push(await isolatedPersistencePostgres(process.env.DATABASE_URL));
   for (const database of databases) {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-version-deletion-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-version-deletion-'));
     await database.engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
     await claimWorktree(database.engine, sourceId, root);
     fixtures.push({ ...database, root, ctx: { engine: database.engine, config: { engine: database.engine.kind, embedding_disabled: true },

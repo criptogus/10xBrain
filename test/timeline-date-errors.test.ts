@@ -51,18 +51,18 @@ const REJECTED: Array<{ date: string; message: string }> = [
 const ACCEPTED = ['2026-02-28', '2024-02-29', '1900-01-01', '2199-12-31'];
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-timeline-dates-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-timeline-dates-'));
 
 async function dispatchToolCall(...args: Parameters<typeof dispatchToolCallImpl>) {
   return withEnv({
-    GBRAIN_HOME: home,
+    TENX_HOME: home,
     DATABASE_URL: undefined,
-    GBRAIN_DATABASE_URL: undefined,
+    TENX_DATABASE_URL: undefined,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
     OPENROUTER_API_KEY: undefined,
     VOYAGE_API_KEY: undefined,
-    GBRAIN_EMBEDDING_MODEL: undefined,
+    TENX_EMBEDDING_MODEL: undefined,
   }, async () => {
     try { return await dispatchToolCallImpl(...args); }
     finally { await disposePersistenceConsumer(args[0]); }
@@ -109,8 +109,8 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'pglite',
     embedding_disabled: true,
   }));

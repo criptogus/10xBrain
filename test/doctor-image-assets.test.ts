@@ -20,9 +20,9 @@ describe('doctor image asset path resolution', () => {
 
   test('keeps absolute storage paths unchanged', () => {
     expect(resolveImageAssetPath(
-      '/var/lib/gbrain/example.jpg',
+      '/var/lib/tenxbrain/example.jpg',
       '/brains/default-source',
       '/brains/fallback',
-    ).abs).toBe('/var/lib/gbrain/example.jpg');
+    ).abs).toBe('/var/lib/tenxbrain/example.jpg');
   });
 });

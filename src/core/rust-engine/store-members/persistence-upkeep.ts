@@ -1,7 +1,7 @@
 /**
  * The write journal's upkeep statements (BrainEngine persistenceUpkeepStore; SQL in engine-sql/persistence-upkeep.ts),
  * served from the store's request, effect and counter records: each statement is one
- * `persistenceUpkeep(op, args)` call (gbrain-store `persistence/upkeep.rs`), answering what the SQL it replaces answers.
+ * `persistenceUpkeep(op, args)` call (tenxbrain-store `persistence/upkeep.rs`), answering what the SQL it replaces answers.
  *
  * - `limitCompactionWaits` changes nothing: the lock and statement waits are Postgres settings, and the store runs one
  *   write transaction at a time, so no compaction waits behind another write.

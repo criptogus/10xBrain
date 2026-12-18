@@ -1,10 +1,10 @@
 /**
  * skillpack/update-journal.ts — the journal and backups behind
- * `gbrain skillpack reference --update-untouched` and `gbrain skillpack restore`.
+ * `tenxbrain skillpack reference --update-untouched` and `tenxbrain skillpack restore`.
  *
- * Layout: `~/.gbrain/skillpack-backups/<id>/journal.json` plus
+ * Layout: `~/.tenxbrain/skillpack-backups/<id>/journal.json` plus
  * `files/<rel>`, the bytes each replaced file had before the update. Plain
- * files under GBRAIN_HOME, so it works the same with or without a brain
+ * files under TENX_HOME, so it works the same with or without a brain
  * repository.
  *
  * Journal lifecycle: a run writes the journal (status `pending`, every
@@ -19,11 +19,11 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSy
 import { createHash, randomBytes, randomUUID } from 'crypto';
 import { dirname } from 'path';
 
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { OperationError } from '../ops/contract.ts';
 import { assertLegacySkillFilesystemWrite, confinedSkillChildWrite } from './writer-guard.ts';
 
-export const JOURNAL_SCHEMA = 'gbrain-skillpack-journal-v1' as const;
+export const JOURNAL_SCHEMA = 'tenxbrain-skillpack-journal-v1' as const;
 export const JOURNAL_KEEP_DAYS = 30;
 export const JOURNAL_KEEP_LAST = 10;
 
@@ -60,7 +60,7 @@ export interface Journal {
 }
 
 export function backupsRoot(): string {
-  return gbrainPath('skillpack-backups');
+  return tenxbrainPath('skillpack-backups');
 }
 
 export function sha256(bytes: Buffer | string): string {
@@ -78,7 +78,7 @@ export function hashTarget(path: string): string | null {
   }
   if (!stat.isFile()) {
     throw new OperationError('target_escape', `${path} is not a regular file (symlinks are refused).`,
-      'Replace it with a regular file, or pin the skill with gbrain skillpack pin <skill>.');
+      'Replace it with a regular file, or pin the skill with tenxbrain skillpack pin <skill>.');
   }
   return sha256(readFileSync(path));
 }
@@ -90,7 +90,7 @@ export function newJournalId(now = new Date()): string {
 export function journalDir(id: string, root = backupsRoot()): string {
   if (!/^[0-9TZ-]+-[0-9a-f]{6}$/.test(id)) {
     throw new OperationError('skillpack_journal_not_found', `'${id}' is not a skillpack backup id.`,
-      'List the backups with gbrain skillpack restore --list.');
+      'List the backups with tenxbrain skillpack restore --list.');
   }
   return confinedSkillChildWrite(root, id, { dryRun: true });
 }
@@ -108,12 +108,12 @@ export function readJournal(id: string, root = backupsRoot()): Journal {
   const path = confinedSkillChildWrite(journalDir(id, root), 'journal.json', { dryRun: true });
   if (!existsSync(path)) {
     throw new OperationError('skillpack_journal_not_found', `No skillpack backup '${id}' under ${root}.`,
-      'List the backups with gbrain skillpack restore --list.');
+      'List the backups with tenxbrain skillpack restore --list.');
   }
   const journal = JSON.parse(readFileSync(path, 'utf-8')) as Journal;
   if (journal.schema_version !== JOURNAL_SCHEMA) {
     throw new OperationError('skillpack_journal_not_found', `${path} is not a ${JOURNAL_SCHEMA} journal.`,
-      'List the backups with gbrain skillpack restore --list.');
+      'List the backups with tenxbrain skillpack restore --list.');
   }
   return journal;
 }
@@ -161,7 +161,7 @@ export function backupFile(journalId: string, rel: string, target: string, expec
 export function replaceFile(target: string, bytes: Buffer): void {
   assertLegacySkillFilesystemWrite(target);
   mkdirSync(dirname(target), { recursive: true });
-  const tmp = confinedSkillChildWrite(dirname(target), `.gbrain-skillpack-${process.pid}-${randomUUID()}.tmp`, { dryRun: true });
+  const tmp = confinedSkillChildWrite(dirname(target), `.tenxbrain-skillpack-${process.pid}-${randomUUID()}.tmp`, { dryRun: true });
   writeFileSync(tmp, bytes);
   try {
     renameSync(tmp, target);
@@ -186,7 +186,7 @@ export function undoFile(journalId: string, skillsRoot: string, file: JournalFil
   const bytes = readFileSync(confinedSkillChildWrite(journalDir(journalId, root), file.backup, { dryRun: true }));
   if (sha256(bytes) !== file.pre) {
     throw new OperationError('skillpack_backup_corrupt', `The backup of ${file.rel} in ${journalId} does not hash to the journal's pre-update hash.`,
-      `Leave ${file.rel} as it is, or compare it with the bundle using gbrain skillpack reference <skill>.`);
+      `Leave ${file.rel} as it is, or compare it with the bundle using tenxbrain skillpack reference <skill>.`);
   }
   replaceFile(target, bytes);
   return true;

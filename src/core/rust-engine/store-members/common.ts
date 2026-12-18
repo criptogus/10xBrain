@@ -55,7 +55,7 @@ export async function requireTextColumn(brain: StoreBrain, member: string): Prom
 }
 
 /** The handles `initSchema` has run on: a brain is fresh (readFreshContentDatabase) until then, as a SQL database is until its schema exists. */
-const SCHEMA_INITIALISED = Symbol('gbrain.schemaInitialised');
+const SCHEMA_INITIALISED = Symbol('tenxbrain.schemaInitialised');
 export function markSchemaInitialised(brain: StoreBrain): void { (brain as unknown as Record<symbol, boolean>)[SCHEMA_INITIALISED] = true; }
 export function schemaInitialised(brain: StoreBrain): boolean { return (brain as unknown as Record<symbol, boolean>)[SCHEMA_INITIALISED] === true; }
 

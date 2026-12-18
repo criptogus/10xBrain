@@ -1,5 +1,5 @@
 /**
- * #7085: a managed `gbrain import --source <id>` on a brain with
+ * #7085: a managed `tenxbrain import --source <id>` on a brain with
  * `sync.write_through=false` admitted every file as a write request (spending
  * write capacity) that its publication then refused with `owner_unavailable`:
  * the admission records no worktree when write-through is off, and a managed
@@ -9,7 +9,7 @@
  * first. Protects: the import refuses once, before its per-file loop, with a
  * typed refusal (`owner_unavailable`, `detail: disabled_by_config`, not
  * retryable) whose fix names the supported path (commit the files, then
- * `gbrain sync --source <id>`); it admits no write request and spends no write
+ * `tenxbrain sync --source <id>`); it admits no write request and spends no write
  * capacity. With write-through on, the same import still lands.
  * Seams: none; PGLite always, Postgres when DATABASE_URL is set.
  */
@@ -28,10 +28,10 @@ import { ImportAbortError, runImport } from '../src/commands/import.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-import-7085-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-import-7085-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 
 beforeAll(async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
@@ -83,10 +83,10 @@ test('write_through=false: managed import refuses once before admitting any file
       const cause = (run.error as ImportAbortError).cause;
       expect(cause).toBeInstanceOf(OperationError);
       expect(cause).toMatchObject({ code: 'owner_unavailable', detail: 'disabled_by_config', retryable: false });
-      expect((cause as OperationError).suggestion).toContain(`gbrain sync --source ${f.sourceId}`);
-      expect((cause as OperationError).fix?.argv).toEqual(['gbrain', 'sync', '--source', f.sourceId]);
+      expect((cause as OperationError).suggestion).toContain(`tenxbrain sync --source ${f.sourceId}`);
+      expect((cause as OperationError).fix?.argv).toEqual(['tenxbrain', 'sync', '--source', f.sourceId]);
       expect(run.stderr.match(/owner_unavailable/g)).toHaveLength(1);
-      expect(run.stderr).toContain(`gbrain sync --source ${f.sourceId}`);
+      expect(run.stderr).toContain(`tenxbrain sync --source ${f.sourceId}`);
     } finally {
       await engine.setConfig('sync.write_through', 'true');
     }

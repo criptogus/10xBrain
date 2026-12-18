@@ -9,7 +9,7 @@ import { sqlFragment } from './fragment.ts';
  * The reads `remember` and `forget` (src/core/persistence/memory-mutations.ts) ran through `executeRaw` before they had
  * typed members. Each function keeps the statement text its call site ran, so PGLite and Postgres answer exactly as
  * before (test/memory-mutation-reads-sql-pin.test.ts pins the Postgres text); a Rust brain answers from its store
- * (rust/crates/gbrain-store/src/facts/memory_reads.rs).
+ * (rust/crates/tenxbrain-store/src/facts/memory_reads.rs).
  *
  * - `readSourceWriteRow`: the source row a memory write admits against (incarnation, archived, checkout, kind, role).
  * - `readSourceLocalPath`: a source's checkout path, for the missing-entity-page notice.
@@ -50,7 +50,7 @@ export async function readSourceLocalPath(exec: Raw, sourceId: string): Promise<
 
 export async function readFactWithdrawalClaim(exec: Raw, spec: FactWithdrawalClaimSpec): Promise<FactWithdrawalClaim | null> {
   const [row] = await rows<FactWithdrawalClaim>(exec,
-    sqlFragment`SELECT visibility,fact,gbrain_fact_fingerprint(fact) AS fact_hash,${trustedSql(factWithdrawalSubjectSql('facts'))} AS subject,expired_at IS NOT NULL AS expired FROM facts WHERE id=${spec.id} AND source_id=${spec.sourceId}
+    sqlFragment`SELECT visibility,fact,tenxbrain_fact_fingerprint(fact) AS fact_hash,${trustedSql(factWithdrawalSubjectSql('facts'))} AS subject,expired_at IS NOT NULL AS expired FROM facts WHERE id=${spec.id} AND source_id=${spec.sourceId}
       AND NOT ${trustedSql(outcomeMarkerSql('facts'))} AND (${spec.worldOnly}::boolean=false OR visibility='world' OR (visibility='private' AND source_markdown_slug=${spec.memberPage}::text))${trustedSql(spec.remoteFloor ? ` AND ${remoteProvenanceFloorSql('facts')}` : '')}${trustedSql(spec.lock ? ' FOR UPDATE' : '')}`);
   return row ?? null;
 }

@@ -1,5 +1,5 @@
 /**
- * #7245: several gbrain builds run at once on one host and nothing reported it.
+ * #7245: several tenxbrain builds run at once on one host and nothing reported it.
  * After a checkout reset or an upgrade on disk, serve, the jobs supervisor and
  * the worker parents keep the build they loaded (in memory) while every
  * `jobs run-child` runs the build on disk. Pins the records each long-running
@@ -39,7 +39,7 @@ beforeAll(async () => {
   await engine.connect({ database_url: '' });
   await engine.initSchema();
   queue = new MinionQueue(engine);
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-build-skew-7245-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-build-skew-7245-'));
 });
 afterAll(async () => {
   await engine.disconnect();
@@ -69,7 +69,7 @@ describe('runtime build identity', () => {
     const root = join(dir, 'install');
     mkdirSync(root, { recursive: true });
     expect(installedVersion(root)).toBeNull();
-    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'gbrain', version: '0.60.9.0' }));
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'tenxbrain', version: '0.60.9.0' }));
     expect(installedVersion(root)).toBe('0.60.9.0');
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'other-package', version: '0.60.9.0' }));
     expect(installedVersion(root)).toBeNull();
@@ -101,7 +101,7 @@ describe('runtime build identity', () => {
 
   test('a worker registry entry records the worker build and install', () => {
     const home = join(dir, 'home-registry');
-    withEnv({ GBRAIN_HOME: home }, () => {
+    withEnv({ TENX_HOME: home }, () => {
       const cleanup = registerWorker({ pid: process.pid, queue: 'default', nice_requested: null, nice_effective: null, started_at: Date.now() });
       try {
         const entry = JSON.parse(readFileSync(join(workerRegistryDir(), `worker-${process.pid}.json`), 'utf8'));
@@ -202,8 +202,8 @@ describe('runJobInChild hands the worker build to every job child', () => {
   test('the child env carries this worker build and the features the job needs', async () => {
     const harness = join(dir, 'echo-build.mjs');
     writeFileSync(harness, `import { writeFileSync, renameSync } from 'node:fs';
-const RESULT = process.env.GBRAIN_JOB_RESULT_PATH;
-writeFileSync(RESULT + '.tmp', JSON.stringify({ outcome: 'success', result: { build: process.env.GBRAIN_JOB_PARENT_BUILD } }));
+const RESULT = process.env.TENX_JOB_RESULT_PATH;
+writeFileSync(RESULT + '.tmp', JSON.stringify({ outcome: 'success', result: { build: process.env.TENX_JOB_PARENT_BUILD } }));
 renameSync(RESULT + '.tmp', RESULT);
 `);
     const result = await runJobInChild({ jobId: 7245, jobName: 'sync', lockToken: 'tok-7245', abortSignal: new AbortController().signal,

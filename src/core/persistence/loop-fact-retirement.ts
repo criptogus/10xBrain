@@ -14,7 +14,7 @@
  * `fact_withdrawals` tombstone is written, so the same promise made again
  * later is stored normally.
  *
- * One rule, shared by `loops_close`, `gbrain repair loop-facts` and the doctor
+ * One rule, shared by `loops_close`, `tenxbrain repair loop-facts` and the doctor
  * check `loop_facts_drift`: a commitment fact is retired only when it belongs
  * to the loop's source (E26) and no other open loop references it (E8);
  * otherwise the loop closes and the fact stays active with the reason
@@ -23,7 +23,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { opError, OperationError, type OperationContext } from '../ops/contract.ts';
 import { readFix } from '../ops/op-fix.ts';
 import { serializePageToMarkdown } from '../markdown.ts';
@@ -84,7 +84,7 @@ const stateKey = (s: LoopFactState) => JSON.stringify([s.loop?.status, s.loop?.f
 function retirementRefusal(code: 'invalid_params' | 'revision_conflict', message: string, row: WriteRequest, what: string): OperationError {
   return opError(code, message,
     `${what} Request ${row.request_id} on ${row.slug} in source ${row.source_id} did not retire the loop's commitment fact; nothing was published. Preview the remaining loop-fact drift; applying that preview (--apply --expect with its hash) is a separate step the user approves.`,
-    { fix: readFix('Previews commitment facts still active for closed loops, without changing anything.', { argv: ['gbrain', 'repair', 'loop-facts', '--source', row.source_id, '--json'] }) });
+    { fix: readFix('Previews commitment facts still active for closed loops, without changing anything.', { argv: ['tenxbrain', 'repair', 'loop-facts', '--source', row.source_id, '--json'] }) });
 }
 
 /** A closed loop's fence row: struck, valid until today, with the close recorded in its context. */
@@ -95,7 +95,7 @@ function closedLoopRow(fact: ParsedFact, today: string, status: string): ParsedF
 }
 
 /** Coordinator preparer for intent `retire_loop_fact`. */
-export async function prepareLoopFactRetirement(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareLoopFactRetirement(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const intent = row.intent as { kind?: string; loop_id?: number } | null;
   const loopId = Number(intent?.loop_id);
   if (row.operation !== LOOP_FACT_RETIREMENT_OPERATION || intent?.kind !== LOOP_FACT_RETIREMENT_KIND || !Number.isSafeInteger(loopId)) {
@@ -146,7 +146,7 @@ export async function retireLoopFact(ctx: OperationContext, loopId: number): Pro
   const { admitWrite } = await import('./journal.ts');
   const { assertPersistenceAccepting, waitForWrite, writeResponse } = await import('./service.ts');
   const { resolveFactWriteTarget } = await import('./fact-write-target.ts');
-  const config = ctx.config ?? ({ engine: engine.kind } as GBrainConfig);
+  const config = ctx.config ?? ({ engine: engine.kind } as TenxBrainConfig);
   try {
     assertPersistenceAccepting(engine);
     const scoped = { ...ctx, sourceId } as OperationContext;

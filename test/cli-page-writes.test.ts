@@ -1,9 +1,9 @@
 /**
  * Wave B write operations from the local CLI (spec 3.1, 6.1, 6.2, 6.5):
- * `gbrain put <slug> --file` and `gbrain capture --file` read the page from a
+ * `tenxbrain put <slug> --file` and `tenxbrain capture --file` read the page from a
  * file (no stdin); over the page ceiling the trusted local CLI streams it
  * through the import's two-pass reader, with no upload session.
- * `gbrain append` adds text with append_page, idempotent by --request-id,
+ * `tenxbrain append` adds text with append_page, idempotent by --request-id,
  * through an upload session when the text is over one request. Runs the real
  * CLI on PGLite and on Postgres.
  */
@@ -25,7 +25,7 @@ const CLI = join(import.meta.dir, '../src/cli.ts');
 /** Quotes, backslashes, tabs and other control characters, multi-byte and astral text. */
 const ESCAPE_HEAVY = 'said "hi" \\ path\\to\\x \t tab \u0007 bell é 中文 😀 🧠';
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
-/** The body `gbrain get` prints after the page's frontmatter block. */
+/** The body `tenxbrain get` prints after the page's frontmatter block. */
 const printedBody = (stdout: string) => stdout.slice(stdout.indexOf('\n---\n\n') + 6);
 /** A page just over the single-string ceiling. */
 const hugeBody = (title: string) => {
@@ -43,7 +43,7 @@ for (const backend of testBackends()) {
     async function cli(args: string[], stdin?: string) {
       const child = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], {
         cwd: home, stdout: 'pipe', stderr: 'pipe', stdin: stdin === undefined ? 'ignore' : new Blob([stdin]),
-        env: { PATH: process.env.PATH, HOME: home, GBRAIN_HOME: home, GBRAIN_DISABLE_UPDATE_CHECK: '1', GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' },
+        env: { PATH: process.env.PATH, HOME: home, TENX_HOME: home, TENX_DISABLE_UPDATE_CHECK: '1', TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' },
       });
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       return { stdout, stderr, code };
@@ -56,7 +56,7 @@ for (const backend of testBackends()) {
     /** Reads the brain directly between CLI runs (the PGLite lock is free once the CLI exits). */
     async function sql<T>(text: string, params: unknown[] = []): Promise<T[]> {
       if (pg) return pg.executeRaw<T>(text, params);
-      const { database_path } = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
+      const { database_path } = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
       await pglite!.connect({ database_path });
       try { return await pglite!.executeRaw<T>(text, params); } finally { await pglite!.disconnect(); }
     }
@@ -66,7 +66,7 @@ for (const backend of testBackends()) {
     const file = (name: string, content: string | Buffer) => { const path = join(home, name); writeFileSync(path, content); return path; };
 
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), `gbrain-cli-page-writes-${backend}-`));
+      home = mkdtempSync(join(tmpdir(), `tenxbrain-cli-page-writes-${backend}-`));
       if (backend === 'postgres') {
         const isolated = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
         close = isolated.close;

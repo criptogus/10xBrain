@@ -1,6 +1,6 @@
 /**
- * #6317 (D1 a′) on real Postgres: a spawned `gbrain serve` owns the host (its
- * B3 heartbeat row says so), and `gbrain sync --source <id> --no-pull --no-embed
+ * #6317 (D1 a′) on real Postgres: a spawned `tenxbrain serve` owns the host (its
+ * B3 heartbeat row says so), and `tenxbrain sync --source <id> --no-pull --no-embed
  * --json` from a second process hands the managed catch-up to it over the
  * resolve-IPC socket as the CLI's verified writer. Asserts the CLI's exit code
  * and JSON envelope are the in-process ones, the drain's own lines reached the
@@ -10,7 +10,7 @@
  * Measurement (the plan asks for it before rejecting the approach): while the
  * delegated drain runs, the test sends MCP `tools/call` requests to the serve's
  * stdio session every 250 ms and prints the request-latency percentiles. Set
- * GBRAIN_E2E_DELEGATION_PAGES=1000 for the 1k-page fixture (the default keeps
+ * TENX_E2E_DELEGATION_PAGES=1000 for the 1k-page fixture (the default keeps
  * CI short); the numbers are printed, never asserted.
  *
  * Lane 1 owns the `persistence_consumers` migration and the serve's heartbeat;
@@ -29,7 +29,7 @@ import { keylessBrainEnv } from '../helpers/provider-env.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..', '..');
-const PAGES = Number(process.env.GBRAIN_E2E_DELEGATION_PAGES ?? '60');
+const PAGES = Number(process.env.TENX_E2E_DELEGATION_PAGES ?? '60');
 const SOURCE = 'workspace';
 const describeWithDb = process.env.DATABASE_URL ? describe : describe.skip;
 
@@ -43,14 +43,14 @@ function git(...args: string[]): string { return execFileSync('git', ['-C', repo
 
 function childEnv(extra: Record<string, string | undefined> = {}): Record<string, string> {
   return keylessBrainEnv(process.env, home, {
-    DATABASE_URL: databaseUrl, GBRAIN_DATABASE_URL: undefined, GBRAIN_DIRECT_DATABASE_URL: undefined,
-    GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: SOURCE, GBRAIN_SWEEP: '0', GBRAIN_HOOKS: undefined,
-    GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_SKILL_NAG: '1', GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS: '300', GBRAIN_SYNC_NO_DELEGATE: undefined,
+    DATABASE_URL: databaseUrl, TENX_DATABASE_URL: undefined, TENX_DIRECT_DATABASE_URL: undefined,
+    TENX_BRAIN_ID: 'host', TENX_SOURCE: SOURCE, TENX_SWEEP: '0', TENX_HOOKS: undefined,
+    TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_SKILL_NAG: '1', TENX_SERVE_BOOT_TIMEOUT_SECONDS: '300', TENX_SYNC_NO_DELEGATE: undefined,
     ...extra,
   });
 }
 
-/** One stdio MCP session against the spawned `gbrain serve` (ndjson JSON-RPC). */
+/** One stdio MCP session against the spawned `tenxbrain serve` (ndjson JSON-RPC). */
 class StdioServe {
   readonly child: ChildProcess;
   stderr = '';
@@ -120,16 +120,16 @@ const percentile = (sorted: number[], p: number): number => sorted.length ? sort
 describeWithDb('serve-delegated managed sync on Postgres (#6317 D1 a′)', () => {
   beforeAll(async () => {
     home = mkdtempSync(join(tmpdir(), 'gb-sdm-'));
-    mkdirSync(join(home, '.gbrain'));
+    mkdirSync(join(home, '.tenxbrain'));
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
     engine = pg.engine; databaseUrl = pg.databaseUrl; closeDb = pg.close;
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: databaseUrl, embedding_disabled: true }));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: databaseUrl, embedding_disabled: true }));
     repo = mkdtempSync(join(tmpdir(), 'gb-sdm-repo-'));
     git('init', '-q'); git('config', 'user.email', 'example@example.invalid'); git('config', 'user.name', 'Example');
     mkdirSync(join(repo, 'notes'));
     for (let i = 0; i < PAGES; i++) writeFileSync(join(repo, 'notes', `note-${String(i).padStart(4, '0')}.md`), `---\ntype: concept\ntitle: Note ${i} Example\n---\n\nBody for note ${i}, an observation about acme-example.\n`);
     git('add', '-A'); git('commit', '-qm', 'notes');
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,\'{}\')', [SOURCE, repo]);
       // A second, unclaimed source for the source_mismatch case (the managed-writer guard refuses topology writes once enabled).
@@ -145,11 +145,11 @@ describeWithDb('serve-delegated managed sync on Postgres (#6317 D1 a′)', () =>
       PRIMARY KEY (host_id, pid, nonce))`);
     serve = new StdioServe(childEnv());
     await serve.start();
-    // The serve keys its socket under GBRAIN_HOME; resolve the same path here.
-    const sock = await withEnv({ GBRAIN_HOME: home }, () => hookResolveSocketForConfig({ engine: 'postgres', database_url: databaseUrl }, SOURCE));
+    // The serve keys its socket under TENX_HOME; resolve the same path here.
+    const sock = await withEnv({ TENX_HOME: home }, () => hookResolveSocketForConfig({ engine: 'postgres', database_url: databaseUrl }, SOURCE));
     await until(async () => !!sock && await socketHasLiveListener(sock), 'the serve\'s resolve-IPC socket');
     const { localHostId } = await import('../../src/core/persistence/identity.ts');
-    const hostId = await withEnv({ GBRAIN_HOME: home }, async () => localHostId());
+    const hostId = await withEnv({ TENX_HOME: home }, async () => localHostId());
     const renew = () => engine.executeRaw(`INSERT INTO persistence_consumers(host_id,pid,nonce,kind,mode,version) VALUES($1::uuid,$2,'e2e','serve','full','e2e')
       ON CONFLICT (host_id,pid,nonce) DO UPDATE SET renewed_at=now()`, [hostId, serve!.pid]).catch(() => undefined);
     await renew();
@@ -185,7 +185,7 @@ describeWithDb('serve-delegated managed sync on Postgres (#6317 D1 a′)', () =>
     const elapsedMs = performance.now() - started;
     stopProbing = true; await probing;
     if (result.code !== 0) throw new Error(`sync exited ${result.code}\nstdout:\n${result.out}\nstderr:\n${result.err}\nserve stderr:\n${serve!.stderr}`);
-    expect(result.err).toMatch(new RegExp(`a live gbrain serve \\(PID ${serve!.pid}\\) owns this host's writes — running the managed catch-up inside it as this CLI's writer`));
+    expect(result.err).toMatch(new RegExp(`a live tenxbrain serve \\(PID ${serve!.pid}\\) owns this host's writes — running the managed catch-up inside it as this CLI's writer`));
     expect(result.err).toMatch(new RegExp(`\\[sync\\] managed catch-up: ${PAGES} entries frozen`));
     expect(serve!.stderr).toMatch(/\[serve-sync\] start job=.* managed=true/);
     expect(serve!.stderr).toMatch(/\[serve-sync\] done job=.* drain=synced/);
@@ -218,7 +218,7 @@ describeWithDb('serve-delegated managed sync on Postgres (#6317 D1 a′)', () =>
   }, 600_000);
 
   test('a serve bound to another source keeps this process\'s own consumer with one line (source_mismatch)', async () => {
-    const result = await runSync(['--source', 'other', '--no-pull', '--no-embed', '--json'], { GBRAIN_SOURCE: 'other' }, 120_000);
+    const result = await runSync(['--source', 'other', '--no-pull', '--no-embed', '--json'], { TENX_SOURCE: 'other' }, 120_000);
     // The ladder reached the serve (through the legacy URL-keyed socket), was told source_mismatch, and kept the own consumer;
     // what the unclaimed source does after that is the in-process path's business.
     expect(result.err).toMatch(/\[sync\] the serve is bound to a different source than this sync targets.*this run does not delegate to the serve \(PID \d+\)/);

@@ -6,7 +6,7 @@
  * prepared again from scratch, as if it had queued behind the import: a remember or add_timeline_entry applies on top, a put_page
  * with expected_revision ends revision_conflict when the import moved the page, and a blind put_page or a capture lands. A blind
  * put_page or a capture that replaces content the import brought in names what it replaced (`supersedes`) on its receipt, in a
- * `gbrain-supersedes:` commit trailer and on the commit ledger line; the replaced revision stays in page history and
+ * `tenxbrain-supersedes:` commit trailer and on the commit ledger line; the replaced revision stays in page history and
  * the imported commit in git. A held write whose import never lands ends `pending_import_expired` (refresh-barrier.ts).
  */
 import { relative, sep } from 'node:path';
@@ -23,7 +23,7 @@ import { writeSwitchOn } from './switches.ts';
 const IMPORT_HELD_OPERATIONS = ['put_page', 'capture', 'remember', 'add_timeline_entry', 'append_page'];
 /** A held write that renders the caller's whole body over the imported page, so it names what it replaced. */
 const REPLACING_OPERATIONS = ['put_page', 'capture'];
-export const SUPERSEDES_TRAILER_KEY = 'gbrain-supersedes';
+export const SUPERSEDES_TRAILER_KEY = 'tenxbrain-supersedes';
 
 /**
  * A claimed write whose preparation was refused `pending_import` (`importFrom`: the last imported commit the check saw),
@@ -55,7 +55,7 @@ export async function holdForImport(engine: BrainEngine, row: WriteRequest, erro
 /** The trailer value a superseding write commits with: `<path>: revision <revision> from <commit>`. */
 const supersedesNote = (path: string, revision: string, commit: string) => `${path}: revision ${revision} from ${commit}`;
 
-/** The `gbrain-supersedes:` values among a commit's notes, for its ledger line. */
+/** The `tenxbrain-supersedes:` values among a commit's notes, for its ledger line. */
 export function supersededBy(trailers: Iterable<string>): string[] {
   const key = `${SUPERSEDES_TRAILER_KEY}: `;
   return [...trailers].filter(trailer => trailer.startsWith(key)).map(trailer => trailer.slice(key.length));

@@ -3,7 +3,7 @@
  * reason on its own. `db_only_page` (facts routed DB-only for a page with no
  * file) is a routing record, not a resolver miss: it never feeds the WARN
  * threshold or the unprefixed (sunset) count.
- * Seams: GBRAIN_AUDIT_DIR / GBRAIN_HOME temp dirs; PGLite.
+ * Seams: TENX_AUDIT_DIR / TENX_HOME temp dirs; PGLite.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -23,7 +23,7 @@ afterAll(async () => { await engine.disconnect(); });
 async function stubGuardCheck(events: Array<'unprefixed' | 'fallback_resolution' | 'db_only_page' | undefined>) {
   const dir = mkdtempSync(join(tmpdir(), 'doctor-stub-guard-'));
   try {
-    return await withEnv({ GBRAIN_AUDIT_DIR: dir, GBRAIN_HOME: dir }, async () => {
+    return await withEnv({ TENX_AUDIT_DIR: dir, TENX_HOME: dir }, async () => {
       events.forEach((reason, i) => logStubGuardEvent({ slug: `people/p${i}`, source_id: 'default', fact_count: 1, ...(reason ? { reason } : {}) }));
       const checks = await stubGuardEntry.run({ engine, orphanRatioSourceId: null } as unknown as DoctorContext) as Check[];
       return checks.find(c => c.name === 'stub_guard_24h');

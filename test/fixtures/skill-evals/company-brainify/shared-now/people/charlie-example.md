@@ -17,18 +17,18 @@ Weaknesses: underperforming on on-call; others are picking up slack on incidents
 
 ## Takes
 
-<!--- gbrain:takes:begin -->
+<!--- 10xbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 1 | The user believes charlie-example is underperforming on on-call | take | brain | 0.7 | 2026-09 | meetings/2026-09-12-staff-sync |
 | 2 | Payments v2 settlement ships in Q4 | bet | people/charlie-example | 0.6 | 2026-09 | projects/payments-v2 |
-<!--- gbrain:takes:end -->
+<!--- 10xbrain:takes:end -->
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- 10xbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Charlie Example's base salary is $210,000 | fact | 1.0 | private | medium | 2026-09-01 |  | daily/2026-09-15 |  |
 | 2 | Charlie Example built the payments v2 settlement service | fact | 1.0 | private | medium | 2026-08-01 |  | projects/payments-v2 |  |
-<!--- gbrain:facts:end -->
+<!--- 10xbrain:facts:end -->

@@ -158,11 +158,11 @@ describe('patterns provider gate (PR #2279)', () => {
   test('a keyed non-Anthropic model with no key skips as no_provider before any submission (#6705)', async () => {
     await seed(reflections(3));
     await engine.setConfig('models.dream.patterns', 'openai:gpt-5.4');
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-patterns-keyless-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-keyless-'));
     try {
       const r = await noKeys(
         () => runPhasePatterns(engine, { brainDir: '/tmp', dryRun: false, deadlineAtMs: Date.now() + 600_000 }),
-        { GBRAIN_HOME: home },
+        { TENX_HOME: home },
       );
       expect(r.status).toBe('skipped');
       expect(r.details.reason).toBe('no_provider');
@@ -187,7 +187,7 @@ describe('patterns provider gate (PR #2279)', () => {
 
 describe('patterns subagent submission', () => {
   test('job carries filing-rule + configured output allow-list and prompt prefixes; no raw_data', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-submit-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-submit-'));
     try {
       await seed(reflections(3));
       await engine.setConfig('dream.patterns.output_slug_prefix', 'journal/themes');
@@ -231,7 +231,7 @@ describe('patterns private-queue keepalive wiring', () => {
 
 describe('patterns reverse-write', () => {
   test('writes the page back as markdown that round-trips title, type, tags and body', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-rw-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-rw-'));
     try {
       await engine.putPage('wiki/personal/patterns/focus', {
         type: 'note', title: 'Focus', compiled_truth: 'Recurring focus theme.', timeline: '', frontmatter: {},

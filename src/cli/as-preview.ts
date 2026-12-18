@@ -21,11 +21,11 @@ const NON_OPERATION_SEARCH = new Set(['modes', 'stats', 'tune', 'diagnose']);
 /** --as only previews operation reads on a local brain; any other command would ignore it, and a thin client reads as its own credential. */
 export function refuseAsOutsideOperations(command: string, subArgs: string[], isOperation: boolean): void {
   if (!isOperation || (command === 'search' && NON_OPERATION_SEARCH.has(subArgs[0] ?? ''))) {
-    exitCliError(usageError(`--as previews member reads for operation commands only; 'gbrain ${command}' does not take it.`,
-      'Use --as with an operation such as search, query, get or list, or check a credential with gbrain access check --token <name>.'), command);
+    exitCliError(usageError(`--as previews member reads for operation commands only; 'tenxbrain ${command}' does not take it.`,
+      'Use --as with an operation such as search, query, get or list, or check a credential with tenxbrain access check --token <name>.'), command);
   }
   if (isThinClient(loadConfig())) {
-    exitCliError(usageError('--as previews member reads on a local brain; a thin client reads as its own credential.', 'Run the command on the brain host, or check the credential with gbrain access check there.'), command);
+    exitCliError(usageError('--as previews member reads on a local brain; a thin client reads as its own credential.', 'Run the command on the brain host, or check the credential with tenxbrain access check there.'), command);
   }
 }
 
@@ -84,7 +84,7 @@ export async function openAsPreview(engine: BrainEngine, member: string | undefi
   const visible = live.filter(s => !hidden.has(s));
   const { opError } = await import('../core/ops/contract.ts');
   const refuse = (source: string) => opError('permission_denied', `--as ${memberId}: source "${source}" is another member's personal source, so ${memberId} reads it only through a key whose grant names it.`,
-    `Preview a source ${memberId} reads; gbrain access check shows what one of its keys reads.`);
+    `Preview a source ${memberId} reads; tenxbrain access check shows what one of its keys reads.`);
   return {
     run: fn => withCallerAccess(access, fn),
     context: (ctx, params = {}) => {

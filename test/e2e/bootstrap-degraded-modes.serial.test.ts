@@ -13,7 +13,7 @@
  *       '--json'])` end-to-end keyless against a real temp PGLite engine,
  *       exit 0.
  *
- * Serial: sandboxed GBRAIN_HOME + provider-key env strip across the file.
+ * Serial: sandboxed TENX_HOME + provider-key env strip across the file.
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -39,8 +39,8 @@ import { addSource } from '../../src/core/sources-ops.ts';
 
 const SAVED_ENV: Record<string, string | undefined> = {};
 const ENV_KEYS = [
-  'GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID',
-  'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_BOOTSTRAP_ABORT_AFTER',
+  'TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID',
+  'TENX_SOURCE', 'TENX_HOOKS', 'TENX_BOOTSTRAP_ABORT_AFTER',
   'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_HOME', 'CODEX_SANDBOX', 'CODEX_CI',
   // Provider keys — keyless mode means detectCapabilities finds NOTHING
   // (mergedEnv folds these names; GEMINI_API_KEY aliases the google key).
@@ -72,7 +72,7 @@ const ghLessRunner: ExecRunner = async (argv: string[]) => {
   }
   if (argv[0] === 'claude') {
     recorded.push([...argv]);
-    if (argv[1] === 'mcp' && argv[2] === 'list') return { code: 0, stdout: 'gbrain: stdio serve', stderr: '' };
+    if (argv[1] === 'mcp' && argv[2] === 'list') return { code: 0, stdout: 'tenxbrain: stdio serve', stderr: '' };
     return { code: 0, stdout: '', stderr: '' };
   }
   try {
@@ -114,12 +114,12 @@ beforeAll(() => {
   for (const k of ENV_KEYS) delete process.env[k];
 
   tmpParent = mkdtempSync(join(tmpdir(), 'gb-deg-'));
-  home = join(tmpParent, '.gbrain');
+  home = join(tmpParent, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   dbDir = join(tmpParent, 'db');
-  process.env.GBRAIN_HOME = tmpParent;
+  process.env.TENX_HOME = tmpParent;
 
-  // Engine phase artifact — a keyless `gbrain init --pglite` config (no
+  // Engine phase artifact — a keyless `tenxbrain init --pglite` config (no
   // provider keys anywhere in the file plane either).
   writeFileSync(
     join(home, 'config.json'),
@@ -181,7 +181,7 @@ describe('bootstrap degraded modes (decline-everything + keyless, serial e2e)', 
 
     // Resumable: the workspace is untouched (no origin), the phase reads
     // pending, and a re-run refuses identically instead of corrupting state.
-    const report = await statusReport(ws, { gbrainHomeDir: home });
+    const report = await statusReport(ws, { tenxbrainHomeDir: home });
     const repoPhase = report.phases.find((p) => p.id === 'repo')!;
     expect(repoPhase.state).toBe('pending');
     const again = await captureStd(() => runBootstrap(['repo', '--workspace', ws], { runner: ghLessRunner }));
@@ -189,10 +189,10 @@ describe('bootstrap degraded modes (decline-everything + keyless, serial e2e)', 
   }, 60_000);
 
   test('hooks phase with HOOKS_CONSENT=no: MCP registers, hooks are NOT written, the pull protocol is stated plainly', async () => {
-    const fakeBin = join(tmpParent, 'gbrain');
+    const fakeBin = join(tmpParent, 'tenxbrain');
     writeFileSync(fakeBin, '#!/bin/sh\nexit 0\n');
     const { result: code, out } = await captureStd(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--gbrain-bin', fakeBin], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--tenxbrain-bin', fakeBin], {
         runner: ghLessRunner,
       }),
     );
@@ -203,13 +203,13 @@ describe('bootstrap degraded modes (decline-everything + keyless, serial e2e)', 
     expect(existsSync(join(ws, '.claude', 'settings.local.json'))).toBe(false);
     // But MCP registration still happened (keyless ≠ toolless).
     const flat = recorded.map((argv) => argv.join(' '));
-    expect(flat.some((c) => c.startsWith('claude mcp add gbrain') && c.includes('GBRAIN_SOURCE=workspace'))).toBe(true);
+    expect(flat.some((c) => c.startsWith('claude mcp add tenxbrain') && c.includes('TENX_SOURCE=workspace'))).toBe(true);
     const receipt = readReceipt(home);
     expect(receipt!.registrations).toEqual([{ host: 'claude-code', scope: 'project', detail: 'mcp' }]);
   }, 60_000);
 
   test('verify THROUGH THE DISPATCHER, fully keyless: exit 0-with-warnings, capability says keyless, every degradation named', async () => {
-    // Pre-init the brain the way `gbrain init --pglite` + `sources add` would.
+    // Pre-init the brain the way `tenxbrain init --pglite` + `sources add` would.
     const engineConfig = { engine: 'pglite' as const, database_path: dbDir };
     const engine = await createEngine(engineConfig);
     await engine.connect(engineConfig);
@@ -257,7 +257,7 @@ describe('bootstrap degraded modes (decline-everything + keyless, serial e2e)', 
     expect(payload.tour.length).toBe(3);
 
     // The verify snapshot flips the status phase — the resume loop closes.
-    const report = await statusReport(ws, { gbrainHomeDir: home });
+    const report = await statusReport(ws, { tenxbrainHomeDir: home });
     expect(report.phases.find((p) => p.id === 'verify')!.state).toBe('done');
   }, 300_000);
 });
@@ -282,7 +282,7 @@ describe('cloud-sandbox simulation (CLAUDE_CODE_REMOTE=true)', () => {
   });
 
   test('status --json reports execution_environment: cloud-sandbox', async () => {
-    const report = await statusReport(ws, { gbrainHomeDir: home });
+    const report = await statusReport(ws, { tenxbrainHomeDir: home });
     expect(report.execution_environment).toBe('cloud-sandbox');
   });
 
@@ -301,7 +301,7 @@ describe('cloud-sandbox simulation (CLAUDE_CODE_REMOTE=true)', () => {
       const code = await runBootstrap(['repo', '--workspace', ws], { runner });
       expect(code).toBe(2);
       expect(err).toContain('cloud sandbox');
-      expect(err).toContain('gbrain bootstrap attach');
+      expect(err).toContain('tenxbrain bootstrap attach');
     } finally {
       console.error = origErr;
     }

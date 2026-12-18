@@ -56,7 +56,7 @@ describe('keyed-lookups bench', () => {
 
   test(`${BENCH} refuses a missing addon before it opens a brain`, () => {
     const result = Bun.spawnSync([process.execPath, join(repo, BENCH), '--pages', '1'], {
-      cwd: repo, env: { ...process.env, GBRAIN_RUST_ENGINE_ADDON: '' }, stdout: 'pipe', stderr: 'pipe',
+      cwd: repo, env: { ...process.env, TENX_RUST_ENGINE_ADDON: '' }, stdout: 'pipe', stderr: 'pipe',
     });
     expect(result.exitCode).not.toBe(0);
     expect(result.stderr.toString()).toContain('--addon must name the addon .node file');

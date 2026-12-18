@@ -14,7 +14,7 @@
  *   serve --surface verbs                  remember/recall with no degraded notice (keyless on purpose);
  *                                          a brain missing the key it is configured to use gets the
  *                                          degraded notice as a separate prefixed block +
- *                                          _meta.gbrain_notices, caller mistake → one-block
+ *                                          _meta.tenxbrain_notices, caller mistake → one-block
  *                                          envelope whose fix runs; a second serve on the locked brain
  *                                          completes the handshake in status-only mode naming the owner
  *   serve --surface full                   search with no degraded notice (with one on the missing-key

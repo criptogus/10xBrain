@@ -57,8 +57,8 @@ type Twin = 'path' | 'dot-path' | 'uri';
 for (const backend of testBackends()) describe(`[${backend}] #6517 delete of a shared-origin page`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-6517-${backend}-`));
-  const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-6517-${backend}-`));
+  const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
   const context = (sourceId: string): OperationContext => ({ engine, config: { engine: backend, embedding_disabled: true } as never,
     logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId });
   const call = (sourceId: string, name: string, params: Record<string, unknown>) => withEnv(env, () => op(name).handler(context(sourceId), params)) as Promise<Record<string, any>>;
@@ -144,7 +144,7 @@ for (const backend of testBackends()) describe(`[${backend}] #6517 delete of a s
     expect(result).toMatchObject({ state: 'committed', status: 'soft_deleted', write_through: { written: false, skipped: 'shared_origin' } });
     expect(result.write_through.warning).toContain('alpha-twin');
     // #6712 PR 1: the receipt names the repair that imports the file into the survivor, never a --full sync (which holds it).
-    const repair = ['gbrain', 'repair', 'file-drift', '--source', f.id, '--slug', 'alpha-twin', '--prefer', 'file'];
+    const repair = ['tenxbrain', 'repair', 'file-drift', '--source', f.id, '--slug', 'alpha-twin', '--prefer', 'file'];
     expect(result.write_through.warning).toContain(repair.join(' '));
     expect(result.write_through.warning).not.toContain('--full');
     expect(readFileSync(f.file)).toEqual(Buffer.from(f.bytes));

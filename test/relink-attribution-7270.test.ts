@@ -1,8 +1,8 @@
 /**
  * #7270: relink never attaches what the assistant (or a named third party)
  * said to an entity page. The SessionEnd corpus sweep saves the assistant's
- * own report about a pinned core page as attributed facts; `gbrain facts
- * relink` and `gbrain facts relink --conversation` used to link every one
+ * own report about a pinned core page as attributed facts; `tenxbrain facts
+ * relink` and `tenxbrain facts relink --conversation` used to link every one
  * that named the page, so the core page filled up with the agent's
  * commentary on every run. Such a row now stays where it was saved, is
  * counted as not_user_attributed, and doctor unlinked_facts does not count it.
@@ -10,7 +10,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { persistencePostgresTemplate } from './helpers/persistence-postgres.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
@@ -23,7 +23,7 @@ import { parseFactsFence } from '../src/core/facts-fence.ts';
 
 const CORE = 'core/current-focus';
 const MEETING = 'meetings/2026-10-20-focus-check';
-const config = { engine: 'pglite', embedding_disabled: true } as unknown as GBrainConfig;
+const config = { engine: 'pglite', embedding_disabled: true } as unknown as TenxBrainConfig;
 
 let engine: BrainEngine;
 

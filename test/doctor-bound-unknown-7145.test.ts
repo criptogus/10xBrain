@@ -23,7 +23,7 @@ import { checkLinkResolutionOpportunity } from '../src/commands/doctor/checks/ca
 
 const dirs: string[] = [];
 const tmp = (label: string) => {
-  const d = mkdtempSync(join(tmpdir(), `gbrain-7145-${label}-`));
+  const d = mkdtempSync(join(tmpdir(), `tenxbrain-7145-${label}-`));
   dirs.push(d);
   return d;
 };
@@ -50,7 +50,7 @@ describe('multi_source_drift stopped at its bound is unknown', () => {
     expect(check.status).toBe('warn');
     expect(check.details).toMatchObject({ health: 'unknown', reason: 'bound', bound: 'files', limit: 5, exact: false, verified: false });
     expect(check.message).toContain('unknown');
-    expect(check.message).toContain('file limit (5 files per source, GBRAIN_DRIFT_LIMIT)');
+    expect(check.message).toContain('file limit (5 files per source, TENX_DRIFT_LIMIT)');
   });
 
   test('the time limit is named as the time bound', async () => {
@@ -61,7 +61,7 @@ describe('multi_source_drift stopped at its bound is unknown', () => {
     expect(timed.truncated_by).toBe('time');
     const check = multiSourceDriftCheck(timed, 1, 'remote');
     expect(check.details).toMatchObject({ health: 'unknown', reason: 'bound', bound: 'time', exact: false });
-    expect(check.message).toContain('GBRAIN_DRIFT_TIMEOUT_MS');
+    expect(check.message).toContain('TENX_DRIFT_TIMEOUT_MS');
   });
 
   test('drift found before the bound is kept as a floor', () => {
@@ -130,7 +130,7 @@ describe('connectors drift is read from the newest connector receipt, not a 20-r
     try {
       await engine.executeRaw("INSERT INTO ingest_log(source_type, source_ref, summary, created_at) VALUES('connector', 'chatgpt', 'synced 3; DRIFT: 2 conversations skipped', now() - interval '1 hour')");
       await engine.executeRaw("INSERT INTO ingest_log(source_type, source_ref, summary) SELECT 'facts:absorb', 'synthetic-' || g, 'ok' FROM generate_series(1, 25) g");
-      const check = await withEnv({ GBRAIN_HOME: home, GBRAIN_CONNECTOR_CHATGPT_COOKIE: undefined }, async () => {
+      const check = await withEnv({ TENX_HOME: home, TENX_CONNECTOR_CHATGPT_COOKIE: undefined }, async () => {
         saveCredential({ provider: 'chatgpt', strategy: 'browser-session', cookie: 'x', savedAt: '2026-08-25T00:00:00.000Z' });
         return connectorsHealthCheck(engine);
       });

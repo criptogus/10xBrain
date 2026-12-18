@@ -32,7 +32,7 @@ import { runExtractFacts } from '../src/core/cycle/extract-facts.ts';
 import * as fence from '../src/core/facts-fence.ts';
 import { scanCanonicalFences } from '../src/core/fence-repair/refusal.ts';
 import { installFaultHook } from '../src/core/persistence/fault-points.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
@@ -66,7 +66,7 @@ async function overMcp(engine: BrainEngine, params: Record<string, unknown>, aut
 
 /** A real OAuth client-credentials token bound to the brain owner, verified the way the HTTP transport verifies it. */
 async function ownerAuth(engine: BrainEngine): Promise<AuthInfo> {
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   __resetPrivateVisibilityCacheForTests();
   await addMember(engine, 'carol-example');
   await setOwner(engine, 'carol-example');
@@ -147,7 +147,7 @@ for (const backend of testBackends()) describe(`[${backend}] a strict source hol
     const mcp = await overMcp(engine, { fact: contractor, entity: garden });
     expect(mcp.isError).toBe(false);
     expect(mcp.body).toMatchObject({ status: 'inserted', page: HOLD, write_through: { written: true, held_for: garden } });
-    const heldBlock = mcp.blocks.find(text => text.startsWith('[gbrain notice entity_page_missing kind=info]'))!;
+    const heldBlock = mcp.blocks.find(text => text.startsWith('[tenxbrain notice entity_page_missing kind=info]'))!;
     expect(heldBlock).toContain(`held on ${HOLD}`);
     expect(heldBlock).not.toContain('next:');
     expect(heldBlock).not.toContain('put_page');
@@ -399,11 +399,11 @@ for (const backend of testBackends()) describe(`[${backend}] a strict source hol
 
 describe('the entity column of the facts fence (GST-2492)', () => {
   const table = (entity: string) => [
-    '## Facts', '', '<!--- gbrain:facts:begin -->',
+    '## Facts', '', '<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context | entity |',
     '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|--------|',
     `| 1 | The remodel starts in March. | fact | 1.0 | world | medium | 2026-11-11 |  | chat |  | ${entity} |`,
-    '<!--- gbrain:facts:end -->', ''].join('\n');
+    '<!--- tenxbrain:facts:end -->', ''].join('\n');
   test('memory/unattributed reads the entity; an invalid entity cell makes the fence malformed', () => {
     const ok = fence.parseFactsFenceFor(table(PAGELESS), { slug: HOLD });
     expect(ok.warnings).toEqual([]);

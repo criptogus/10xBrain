@@ -1,8 +1,8 @@
 /**
  * Consent for explicit embedding backfills (agent operator contract v1, A4).
  *
- * An explicit backfill (`gbrain embed --stale|--all|--catch-up|<slug>|--facts|--images`,
- * `gbrain jobs submit embed|embed-backfill|embed-catch-up`, `gbrain features --auto-fix`)
+ * An explicit backfill (`tenxbrain embed --stale|--all|--catch-up|<slug>|--facts|--images`,
+ * `tenxbrain jobs submit embed|embed-backfill|embed-catch-up`, `tenxbrain features --auto-fix`)
  * spends money with the embedding provider, so a CLI handler calls
  * `requireEmbedBackfillConsent()` first: `--yes`, `--max-usd`, `spend.posture=tokenmax`
  * or a per-run preapproval authorize it; a non-interactive run without one exits 3.
@@ -51,7 +51,7 @@ export interface EmbedBackfillScope {
  * user agrees, and the read-only `--dry-run` preview.
  */
 export function embedBackfillFix(opts: { backlog: number; verifyCheck: string }): Action {
-  const run = ['gbrain', 'embed', '--stale', '--catch-up'];
+  const run = ['tenxbrain', 'embed', '--stale', '--catch-up'];
   return {
     argv: [...run, '--yes'],
     preview_argv: [...run, '--dry-run'],
@@ -59,7 +59,7 @@ export function embedBackfillFix(opts: { backlog: number; verifyCheck: string })
     actor: 'agent',
     why: `${opts.backlog} chunk(s) have no embedding, so vector search cannot see them. The catch-up drain embeds them until the backlog is empty; it sends page text to the embedding provider and costs money.`,
     user_message: `${opts.backlog} piece(s) of your notes are not indexed for meaning-based search yet. Indexing them sends the text to your embedding provider and costs a little money. OK to run it?`,
-    verify: { argv: ['gbrain', 'doctor', '--only', opts.verifyCheck, '--json'] },
+    verify: { argv: ['tenxbrain', 'doctor', '--only', opts.verifyCheck, '--json'] },
     requires_exclusive: false,
   };
 }
@@ -79,7 +79,7 @@ function ocrPrice(modelId: string, overrides: PricingOverrides) {
 }
 
 function activeOcr() {
-  if (process.env.GBRAIN_EMBEDDING_IMAGE_OCR !== 'true') return null;
+  if (process.env.TENX_EMBEDDING_IMAGE_OCR !== 'true') return null;
   const model = getImageOcrModel();
   return isAvailable('expansion', model) ? model : null;
 }

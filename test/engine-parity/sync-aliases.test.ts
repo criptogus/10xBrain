@@ -9,7 +9,7 @@
  *    with DATABASE_URL; a Rust arm later through test/engine-parity/harness.ts).
  *  - Regression: an engine that renames the wrong source's row, loses chunks
  *    on rename, forgets the old-slug alias, mis-scopes alias resolution
- *    across sources, or moves expired facts — the paths `gbrain sync`,
+ *    across sources, or moves expired facts — the paths `tenxbrain sync`,
  *    wikilink resolution, search alias hops and the phantom redirect rely on.
  *  - Why existing coverage misses it: test/e2e/engine-parity.test.ts skips
  *    entirely without Postgres and has no sync/alias cases;

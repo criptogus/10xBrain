@@ -1,5 +1,5 @@
 /**
- * Pinned questions behind the questions_* operations and `gbrain questions`.
+ * Pinned questions behind the questions_* operations and `tenxbrain questions`.
  *
  * Version 1 is owner-private: every operation requires an owner-capable
  * caller (access below), question pages are private, and answers are read
@@ -64,7 +64,7 @@ export async function requireOwnerCapable(ctx: OperationContext, op: string, cli
   if ((excludePrivate && !ownerRead) || restricted) {
     throw hostOnlyError(ctx, 'question_owner_only', `${op}: pinned questions are owner-private, and this connection cannot read private pages.`, cli,
       'Pinned questions and their answers are private to the brain owner in this version. This connection is a restricted grant (it cannot read private pages' +
-      `${restricted ? ', or it is slug-fenced or delegated' : ''}), so the owner runs the command on the brain host. A credential bound to the brain owner (gbrain auth rescope --member <owner>) lists pins and reads their status; an operator who wants this MCP connection to manage pins sets search.remote_private_pages=visible, which also shows it every private page.`);
+      `${restricted ? ', or it is slug-fenced or delegated' : ''}), so the owner runs the command on the brain host. A credential bound to the brain owner (tenxbrain auth rescope --member <owner>) lists pins and reads their status; an operator who wants this MCP connection to manage pins sets search.remote_private_pages=visible, which also shows it every private page.`);
   }
   const scope = sourceScopeOpts(ctx);
   const readable = scope.sourceIds ?? (scope.sourceId !== undefined ? [scope.sourceId] : null);
@@ -91,7 +91,7 @@ async function parseScope(ctx: OperationContext, raw: unknown, op: string): Prom
   const [live] = await ctx.engine.executeRaw<{ id: string }>('SELECT id FROM sources WHERE id = $1 AND NOT archived', [source]);
   if (!live) {
     throw opError('not_found', `Unknown source: ${source}`, 'Pass a source id from sources_list.',
-      { fix: readFix('Lists the sources this connection can read.', { argv: ['gbrain', 'sources', 'list'], mcp: { tool: 'sources_list', arguments: {} } }) });
+      { fix: readFix('Lists the sources this connection can read.', { argv: ['tenxbrain', 'sources', 'list'], mcp: { tool: 'sources_list', arguments: {} } }) });
   }
   let slugPrefix: string | undefined;
   if (s.slug_prefix !== undefined && s.slug_prefix !== null && s.slug_prefix !== '') {
@@ -115,7 +115,7 @@ async function resolvePin(ctx: OperationContext, access: CallerAccess, rawId: un
   const parsed = parseQuestionId(rawId, defaultSource(ctx));
   const notFound = () => opError('question_not_found', `${op}: no pinned question ${rawId} in this connection's scope.`,
     'Pass an id from questions_list; ids are source-qualified, like default:questions/who-leads-acme-example-1a2b3c4d.',
-    { fix: readFix('Lists the pinned questions this connection can read, with their ids.', { argv: ['gbrain', 'questions', 'list', '--json'], mcp: { tool: 'questions_list', arguments: {} } }) });
+    { fix: readFix('Lists the pinned questions this connection can read, with their ids.', { argv: ['tenxbrain', 'questions', 'list', '--json'], mcp: { tool: 'questions_list', arguments: {} } }) });
   if (!parsed) throw notFound();
   if (access.readableSources && !access.readableSources.includes(parsed.sourceId)) throw notFound();
   const pin = await getPin(ctx.engine, parsed.sourceId, parsed.slug, { readablePage: !!access.ownerRead });
@@ -163,12 +163,12 @@ async function receiptFor(ctx: OperationContext, access: CallerAccess, sourceId:
 }
 
 export async function pinQuestion(ctx: OperationContext, p: Record<string, unknown>, deps: QuestionsDeps = {}): Promise<{ created: boolean; activated: boolean; receipt: QuestionReceipt }> {
-  const access = await requireOwnerCapable(ctx, 'questions_pin', typeof p.question === 'string' ? ['gbrain', 'questions', 'pin', p.question] : ['gbrain', 'questions', 'list']);
+  const access = await requireOwnerCapable(ctx, 'questions_pin', typeof p.question === 'string' ? ['tenxbrain', 'questions', 'pin', p.question] : ['tenxbrain', 'questions', 'list']);
   rejectDryRun(ctx, p, 'questions_pin', 'Check current pins with questions_list before pinning a question.');
   const local = ctx.remote === false;
   if (p.publish !== undefined && !local) {
     throw hostOnlyError(ctx, 'question_owner_only', 'questions_pin: publish (draft -> published answers) is set by the owner on the brain host.',
-      typeof p.id === 'string' ? ['gbrain', 'questions', 'pin', '--id', p.id, '--publish'] : ['gbrain', 'questions', 'list'], 'Publishing a draft-only pin changes what context_pack serves, so only the owner decides it.');
+      typeof p.id === 'string' ? ['tenxbrain', 'questions', 'pin', '--id', p.id, '--publish'] : ['tenxbrain', 'questions', 'list'], 'Publishing a draft-only pin changes what context_pack serves, so only the owner decides it.');
   }
   const preapproved = readConsentPreapprovals().paid !== undefined;
   const desired = local || preapproved ? { state: 'active' as const, inactiveReason: null } : { state: 'inactive' as const, inactiveReason: 'awaiting_consent' as const };
@@ -209,7 +209,7 @@ export async function pinQuestion(ctx: OperationContext, p: Record<string, unkno
 export async function listQuestions(ctx: OperationContext, p: Record<string, unknown>): Promise<{
   questions: QuestionReceipt[]; counts: Record<'total' | 'fresh' | 'stale' | 'awaiting_refresh' | 'refreshing' | 'archived' | 'blocked', number>;
 }> {
-  const access = await requireOwnerCapable(ctx, 'questions_list', ['gbrain', 'questions', 'list']);
+  const access = await requireOwnerCapable(ctx, 'questions_list', ['tenxbrain', 'questions', 'list']);
   let sources = access.readableSources ?? undefined;
   if (typeof p.source === 'string' && p.source.trim()) {
     assertSourceInCallerScope(ctx, p.source.trim());
@@ -232,13 +232,13 @@ export async function listQuestions(ctx: OperationContext, p: Record<string, unk
 }
 
 export async function questionStatus(ctx: OperationContext, p: Record<string, unknown>): Promise<QuestionReceipt> {
-  const access = await requireOwnerCapable(ctx, 'questions_status', typeof p.id === 'string' ? ['gbrain', 'questions', 'status', p.id] : ['gbrain', 'questions', 'list']);
+  const access = await requireOwnerCapable(ctx, 'questions_status', typeof p.id === 'string' ? ['tenxbrain', 'questions', 'status', p.id] : ['tenxbrain', 'questions', 'list']);
   const pin = await resolvePin(ctx, access, p.id, 'questions_status');
   return receiptFor(ctx, access, pin.source_id, pin.slug, p.include_answer !== false);
 }
 
 export async function refreshQuestion(ctx: OperationContext, p: Record<string, unknown>, deps: QuestionsDeps = {}): Promise<QuestionReceipt> {
-  const access = await requireOwnerCapable(ctx, 'questions_refresh', typeof p.id === 'string' ? ['gbrain', 'questions', 'refresh', p.id] : ['gbrain', 'questions', 'list']);
+  const access = await requireOwnerCapable(ctx, 'questions_refresh', typeof p.id === 'string' ? ['tenxbrain', 'questions', 'refresh', p.id] : ['tenxbrain', 'questions', 'list']);
   let pin = await resolvePin(ctx, access, p.id, 'questions_refresh');
   if (ctx.remote !== false) assertSourceInCallerWriteScope(ctx, pin.source_id);
   if (pin.state !== 'archived') await syncQuestionPage(ctx, pin);
@@ -250,7 +250,7 @@ export async function refreshQuestion(ctx: OperationContext, p: Record<string, u
 }
 
 export async function unpinQuestion(ctx: OperationContext, p: Record<string, unknown>): Promise<{ unpinned: boolean; receipt: QuestionReceipt }> {
-  const access = await requireOwnerCapable(ctx, 'questions_unpin', typeof p.id === 'string' ? ['gbrain', 'questions', 'unpin', p.id] : ['gbrain', 'questions', 'list']);
+  const access = await requireOwnerCapable(ctx, 'questions_unpin', typeof p.id === 'string' ? ['tenxbrain', 'questions', 'unpin', p.id] : ['tenxbrain', 'questions', 'list']);
   rejectDryRun(ctx, p, 'questions_unpin', 'Check current pins with questions_list before unpinning a question.');
   let pin = await resolvePin(ctx, access, p.id, 'questions_unpin');
   if (ctx.remote !== false) assertSourceInCallerWriteScope(ctx, pin.source_id);
@@ -275,7 +275,7 @@ export interface PinnedForPack {
 export async function pinnedAnswersForPack(ctx: OperationContext, entities: Array<{ source_id: string; slug: string }>): Promise<PinnedForPack | null> {
   if (entities.length === 0) return null;
   let access: CallerAccess;
-  try { access = await requireOwnerCapable(ctx, 'context_pack', ['gbrain', 'questions', 'list']); } catch { return null; }
+  try { access = await requireOwnerCapable(ctx, 'context_pack', ['tenxbrain', 'questions', 'list']); } catch { return null; }
   const sources = access.readableSources ?? [defaultSource(ctx)];
   const pins = (await listPins(ctx.engine, { sourceIds: sources, states: ['active'] }))
     .filter(pin => pin.publish_mode === 'publish' && pin.answer_revision > 0 && pin.scope_entity
@@ -293,6 +293,6 @@ export async function pinnedAnswersForPack(ctx: OperationContext, entities: Arra
   }
   return {
     ...(pinned.length ? { pinned_questions: pinned } : {}),
-    ...(withheld > 0 ? { withheld: { stale_sentences: withheld, question_ids: withheldIds, refresh_command: `gbrain questions refresh ${withheldIds[0]}` } } : {}),
+    ...(withheld > 0 ? { withheld: { stale_sentences: withheld, question_ids: withheldIds, refresh_command: `tenxbrain questions refresh ${withheldIds[0]}` } } : {}),
   };
 }

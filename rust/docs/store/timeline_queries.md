@@ -1,7 +1,7 @@
 # timeline_queries: the Life Chronicle reads and the timeline site reads
 
-Code: `rust/crates/gbrain-store/src/timeline_queries.rs`, the napi methods in
-`rust/crates/gbrain-napi/src/families/timeline_queries.rs` and the members in
+Code: `rust/crates/10xbrain-store/src/timeline_queries.rs`, the napi methods in
+`rust/crates/10xbrain-napi/src/families/timeline_queries.rs` and the members in
 `src/core/rust-engine/store-members/timeline-queries.ts`. The reference is
 `src/core/engine-sql/timeline.ts`; for the site reads (`timeline_queries/site_reads.rs`) it is
 `src/core/engine-sql/timeline-reads.ts`.
@@ -114,7 +114,7 @@ page's `E` keys.
 
 ## The site reads
 
-The statements doctor, the canonical projection, `gbrain repair timeline` and the orphan prune ran through
+The statements doctor, the canonical projection, `10xbrain repair timeline` and the orphan prune ran through
 `engine.executeRaw`. None applies a read policy, so the members take none. An own row is one with no event page.
 A live page is one that is not soft-deleted. A segmented page has NULL `compiled_truth` and `timeline`.
 
@@ -142,9 +142,9 @@ A live page is one that is not soft-deleted. A segmented page has NULL `compiled
 
 ## The repair reads
 
-`timeline_queries/repair_reads.rs` serves the scans of `gbrain repair timeline`, `timeline-comments`,
+`timeline_queries/repair_reads.rs` serves the scans of `10xbrain repair timeline`, `timeline-comments`,
 `timeline-order` and `connector-fences` and the retraction check's version reads
-(`src/core/engine-sql/timeline-repair-reads.ts`). Pinned by `rust/crates/gbrain-store/tests/timeline_repair_reads.rs`
+(`src/core/engine-sql/timeline-repair-reads.ts`). Pinned by `rust/crates/10xbrain-store/tests/timeline_repair_reads.rs`
 and `test/engine-parity/repair-takes-timeline.test.ts`.
 
 - `listTimelineHistoryPages`: live inline pages of the sources, by id, either past `afterId` holding own rows (at most

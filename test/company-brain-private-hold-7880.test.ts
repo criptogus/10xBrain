@@ -24,7 +24,7 @@ import { makeGitFixture } from './helpers/git-fixture.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-company-7880-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-company-7880-'));
 const backends = testBackends();
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -34,7 +34,7 @@ beforeAll(async () => {
   if (backends.includes('postgres')) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); if (engine.kind === 'pglite') await engine.disconnect(); }
     await closePostgres?.();
   });
@@ -42,7 +42,7 @@ afterAll(async () => {
 });
 
 for (const backend of backends) for (const managed of [false, true]) describe(`[${backend}] company-brain connect, ${managed ? 'managed' : 'legacy'} (#7880)`, () => {
-  test('a file asking for Visibility: private is refused and never stored world-readable', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a file asking for Visibility: private is refused and never stored world-readable', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[backends.indexOf(backend)]!;
     await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
     const root = mkdtempSync(join(home, 'repo-'));

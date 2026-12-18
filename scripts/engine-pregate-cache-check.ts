@@ -10,7 +10,7 @@
  *     a cache that shrank would replace a fuller one, and one with no new rows would store a duplicate.
  *
  * A cache is sound when its write-ahead log (the -wal file) is a whole SQLite WAL whose current frames all pass their
- * checksums, PRAGMA integrity_check is ok, and every row of gbrain-evals' `embeddings` table is `dims` finite float32
+ * checksums, PRAGMA integrity_check is ok, and every row of tenxbrain-evals' `embeddings` table is `dims` finite float32
  * values. integrity_check alone passes a vector cut short (a later cache hit throws) or one holding NaN, and SQLite
  * quietly drops a WAL with a damaged frame. quick_check is not enough: it passes an index that points a lookup at
  * another row's vector. A sound cache's WAL is folded into the database file, so the saved cache is one file, and a

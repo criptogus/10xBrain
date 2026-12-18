@@ -34,9 +34,9 @@ import { fillSeedFixture, seedInto } from './helpers/shadow-seed-fixture.ts';
 import { batch, gate, sleep, startRig, until } from './helpers/shadow-stable-harness.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' || process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1')) {
+if (!HAVE_ADDON && (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' || process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1')) {
   throw new Error(`a Rust addon is required here but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = HAVE_ADDON ? test : test.skip;
@@ -53,7 +53,7 @@ beforeAll(async () => {
   primary = new PGLiteEngine();
   await primary.connect({});
   await primary.initSchema();
-  if (HAVE_ADDON) addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+  if (HAVE_ADDON) addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
 }, 120_000);
 afterAll(async () => { await primary.disconnect(); for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 beforeEach(async () => { await resetPgliteState(primary); });
@@ -72,7 +72,7 @@ type Drop = 'closure_not_sent' | 'every_line_not_sent' | 'child_queue_full' | 'n
 async function scene(drop: Drop) {
   const heartbeatMs = drop === 'child_queue_full' ? 25 : 60_000; // a full queue shows in the child's own file at its next beat; the other drops keep the child's window open
   await fillSeedFixture(primary);
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-closure-drop-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-closure-drop-'));
   dirs.push(dir);
   const { record, storePath } = await seedInto(primary, addon, dir, 'pglite');
   const rust = openRustEngine({ addon, databasePath: storePath });
@@ -118,7 +118,7 @@ async function scene(drop: Drop) {
   /** The primary marks a page owner-only (held flag and mark) and names the whole marks table in one batch. */
   const markAndClose = async (): Promise<void> => {
     const id = Number((await primary.executeRaw<{ id: number }>(`SELECT id FROM pages WHERE slug = $1`, [ALICE]))[0]!.id);
-    await primary.executeRaw(`SELECT gbrain_owner_only_hold()`);
+    await primary.executeRaw(`SELECT tenxbrain_owner_only_hold()`);
     await primary.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('pages', $1)`, [String(id)]);
     // The follower asks the child for the seed plan once, behind the child's queue: ask now, while the queue is still open.
     await (follower as unknown as { plan(): Promise<unknown> }).plan();

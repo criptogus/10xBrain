@@ -12,9 +12,9 @@ import { withEnv } from './helpers/with-env.ts';
 // sync_failures at fail level. An unmanaged row no sync can ever retry or clear (its source is not
 // registered, or its file was deleted from the source's own history after it failed) is set aside and counted,
 // not graded. A row whose commit the checkout does not know (a replaced source, #6543) keeps its grade.
-const home = mkdtempSync(join(tmpdir(), 'gbrain-7144-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7144-'));
 const checkout = join(home, 'checkout');
-const env = { GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_SYNC_FAILURES_DIR: home };
 
 let engine: PGLiteEngine;
 

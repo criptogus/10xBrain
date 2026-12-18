@@ -18,14 +18,14 @@ import { boundPublication } from '../src/core/persistence/publication-deadline.t
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-recovery-retry-'));
-const root = mkdtempSync(join(tmpdir(), 'gbrain-recovery-root-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recovery-retry-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-recovery-root-'));
 const hostId = randomUUID();
 const sourceId = `retry-${randomUUID().slice(0, 8)}`;
 let binding: WorktreeBinding;
 
 beforeAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
@@ -43,7 +43,7 @@ afterAll(async () => {
 });
 
 async function commitRowWithRecovery(slug: string) {
-  return withEnv({ GBRAIN_HOME: home }, async () => {
+  return withEnv({ TENX_HOME: home }, async () => {
   const path = join(root, `${slug.replace(/\//g, '-')}.md`);
   const before = 'before';
   const after = 'after';
@@ -112,7 +112,7 @@ describe('clearResolvedRecovery transient lock-contention retry (#6003)', () => 
   });
 
   test('clearResolvedRecoveries retries transient 40P01 deadlock across a batch and clears all recovery records', async () => {
-    const rows = await withEnv({ GBRAIN_HOME: home }, async () => {
+    const rows = await withEnv({ TENX_HOME: home }, async () => {
       const slugs = ['notes/retry-batch-1', 'notes/retry-batch-2'];
       const admitted = [];
       for (const slug of slugs) {

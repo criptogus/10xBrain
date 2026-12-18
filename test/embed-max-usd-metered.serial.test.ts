@@ -1,5 +1,5 @@
 /**
- * Fix wave 13 P1.18 (from PR #6400, credit @daveove): `gbrain embed` checked an
+ * Fix wave 13 P1.18 (from PR #6400, credit @daveove): `tenxbrain embed` checked an
  * approved `--max-usd` only against the pre-run estimate, which is null for
  * `--slugs` and `--images`, so the run was never metered.
  * Protects: the CLI runs under the approved cap. A provider priced past it
@@ -9,7 +9,7 @@
  * and a resume command. `--images` stops the same way. A free provider (no
  * authorization) runs as before. PGLite `--background` runs inline, metered.
  * Serial: configures the AI gateway and fetch for the whole file.
- * Seams: __setEmbedTransportForTests, a fetch stub, GBRAIN_HOME temp dir.
+ * Seams: __setEmbedTransportForTests, a fetch stub, TENX_HOME temp dir.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -47,7 +47,7 @@ function textGateway() {
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-embed-cap-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-embed-cap-'));
   textGateway();
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
 }, 60_000);
@@ -66,7 +66,7 @@ async function cli(args: string[]) {
   const write = process.stdout.write;
   console.log = (...a: unknown[]) => { out.push(a.map(String).join(' ')); };
   process.stdout.write = ((chunk: unknown) => { out.push(String(chunk)); return true; }) as typeof process.stdout.write;
-  try { await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home }, () => runEmbedCli(engine, args, ctx)); } finally { console.log = log; process.stdout.write = write; }
+  try { await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: home }, () => runEmbedCli(engine, args, ctx)); } finally { console.log = log; process.stdout.write = write; }
   return { out: out.join('\n'), exit: currentExitCode() };
 }
 
@@ -77,27 +77,27 @@ describe('embed --max-usd is metered', () => {
     expect(calls).toBe(1);
     expect(await embedded()).toEqual(['notes/a']);
     expect(out).toContain('[embed] stopped (reason: cost_cap)');
-    expect(out).toContain(`gbrain embed --slugs ${SLUGS.join(' ')} --max-usd <usd>`);
+    expect(out).toContain(`tenxbrain embed --slugs ${SLUGS.join(' ')} --max-usd <usd>`);
   });
 
   test('the result records the stop and no failure (no quarantine strike, no per-chunk fan-out)', async () => {
-    const authorization = await withEnv({ GBRAIN_HOME: home }, () => requireEmbedBackfillConsent(engine, { command: 'embed', argv: ['gbrain', 'embed'], args: ['--max-usd', '0.10'], scope: { unestimated: true } }));
-    const result = await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home }, () => runEmbed(engine, ['--slugs', ...SLUGS, '--max-usd', '0.10', '--yes'], null, { authorization }));
+    const authorization = await withEnv({ TENX_HOME: home }, () => requireEmbedBackfillConsent(engine, { command: 'embed', argv: ['tenxbrain', 'embed'], args: ['--max-usd', '0.10'], scope: { unestimated: true } }));
+    const result = await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: home }, () => runEmbed(engine, ['--slugs', ...SLUGS, '--max-usd', '0.10', '--yes'], null, { authorization }));
     expect(result).toMatchObject({ reason: 'cost_cap', budget_reason: 'cost', cap_usd: 0.1, failures: 0, embedded: 1, failure_samples: [],
-      resume_command: `gbrain embed --slugs ${SLUGS.join(' ')}` });
+      resume_command: `tenxbrain embed --slugs ${SLUGS.join(' ')}` });
     expect(calls).toBe(1);
     const quoted = { reason: 'x' } as { reason?: string; resume_command?: string };
     noteEmbedCostStop(quoted, new BudgetExhausted('cap', { reason: 'cost', spent: 0.2, cap: 0.1 }), ['--slugs', 'notes/$(id)', '--max-usd', '0.1', '--yes']);
-    expect(quoted.resume_command).toBe("gbrain embed --slugs 'notes/$(id)'");
+    expect(quoted.resume_command).toBe("tenxbrain embed --slugs 'notes/$(id)'");
   });
 
   test('--stale with multi-chunk pages: one provider call, then a clean stop (no per-chunk fan-out, no failures)', async () => {
     const long = Array.from({ length: 40 }, (_, i) => `## Section ${i}\n\n${'Plain words about the cap test and its pages. '.repeat(40)}`).join('\n\n');
     for (const slug of ['long/one', 'long/two']) await importFromContent(engine, slug, `---\ntitle: ${slug}\ntype: note\n---\n\n${long}\n`, { noEmbed: true });
     await engine.executeRaw('UPDATE content_chunks SET embedding = NULL, embedded_at = NULL');
-    const authorization = await withEnv({ GBRAIN_HOME: home }, () => requireEmbedBackfillConsent(engine, { command: 'embed', argv: ['gbrain', 'embed'], args: ['--max-usd', '0.10'], scope: { unestimated: true } }));
-    const result = await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home, GBRAIN_EMBED_CONCURRENCY: '1' }, () => runEmbed(engine, ['--stale', '--max-usd', '0.10'], null, { authorization }));
-    expect(result).toMatchObject({ reason: 'cost_cap', failures: 0, failure_samples: [], resume_command: 'gbrain embed --stale' });
+    const authorization = await withEnv({ TENX_HOME: home }, () => requireEmbedBackfillConsent(engine, { command: 'embed', argv: ['tenxbrain', 'embed'], args: ['--max-usd', '0.10'], scope: { unestimated: true } }));
+    const result = await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: home, TENX_EMBED_CONCURRENCY: '1' }, () => runEmbed(engine, ['--stale', '--max-usd', '0.10'], null, { authorization }));
+    expect(result).toMatchObject({ reason: 'cost_cap', failures: 0, failure_samples: [], resume_command: 'tenxbrain embed --stale' });
     expect(calls).toBe(1);
   });
 
@@ -149,7 +149,7 @@ describe('embed --stale --images --max-usd is metered', () => {
   const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
   test('stops before the second image once the first exceeded the cap', async () => {
     const dir = join(home, 'imgs'); mkdirSync(join(dir, 'photos'), { recursive: true });
-    await withEnv({ GBRAIN_HOME: home }, () => runSources(engine, ['add', 'img', '--path', dir, '--no-federated', '--force']));
+    await withEnv({ TENX_HOME: home }, () => runSources(engine, ['add', 'img', '--path', dir, '--no-federated', '--force']));
     let fetches = 0;
     globalThis.fetch = (async () => {
       fetches++;
@@ -160,7 +160,7 @@ describe('embed --stale --images --max-usd is metered', () => {
       writeFileSync(join(dir, 'photos', name), PNG);
       await importImageFile(engine, join(dir, 'photos', name), `photos/${name}`, { noEmbed: true, sourceId: 'img' });
     }
-    const { out, exit } = await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, () => cli(['--stale', '--images', '--source', 'img', '--max-usd', '0.10', '--json']));
+    const { out, exit } = await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, () => cli(['--stale', '--images', '--source', 'img', '--max-usd', '0.10', '--json']));
     expect(JSON.parse(out.slice(out.search(/^\{/m)))).toMatchObject({ reason: 'cost_cap', rebuilt: 1, failures: 0 });
     expect(exit).toBe(BUDGET_STOP_EXIT_CODE);
     expect(fetches).toBe(1);
@@ -176,7 +176,7 @@ describe('embed --stale --images --max-usd is metered', () => {
     await engine.executeRaw("UPDATE content_chunks SET embedding_image = NULL WHERE page_id IN (SELECT id FROM pages WHERE source_id = 'img')");
     await engine.setConfig('pricing.overrides', JSON.stringify({ 'voyage:voyage-multimodal-3': { pricePerMTok: 0.0001 } }));
     try {
-      const { out, exit } = await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, () => cli(['--stale', '--images', '--source', 'img', '--max-usd', '0.10', '--json']));
+      const { out, exit } = await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, () => cli(['--stale', '--images', '--source', 'img', '--max-usd', '0.10', '--json']));
       expect(JSON.parse(out.slice(out.search(/^\{/m)))).toMatchObject({ rebuilt: 2, failures: 0 });
       expect(exit).toBe(0);
       expect(fetches).toBe(2);

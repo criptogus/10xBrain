@@ -75,10 +75,10 @@ describe.each(backends.map(url => [url ? 'postgres' : 'pglite', url] as const))(
     const live = await park(engine, 'bb/page');
     expect(live.worktree_id).toBe(current.worktree_id);
 
-    const settleCode = ['gbrain', 'sources', 'writer', 'settle-effects', 'default', '--parked-code', 'git_unavailable', '--dry-run'];
+    const settleCode = ['tenxbrain', 'sources', 'writer', 'settle-effects', 'default', '--parked-code', 'git_unavailable', '--dry-run'];
     const groups = await readParkedGroups(engine, ['default']);
     expect(groups).toMatchObject([
-      { source_id: 'default', code: 'git_unavailable', effects: 1, targets: 1, command: ['gbrain', 'sources', 'writer', 'retry-effects', 'default', '--parked-code', 'git_unavailable', '--dry-run'] },
+      { source_id: 'default', code: 'git_unavailable', effects: 1, targets: 1, command: ['tenxbrain', 'sources', 'writer', 'retry-effects', 'default', '--parked-code', 'git_unavailable', '--dry-run'] },
       { source_id: 'default', code: 'git_unavailable', effects: 1, targets: 1, command: settleCode,
         former_binding: { reason: 'binding_changed', worktree_ids: [old.worktree_id], current_worktree_id: current.worktree_id, requests: [orphan.request_id] } },
     ]);
@@ -90,14 +90,14 @@ describe.each(backends.map(url => [url ? 'postgres' : 'pglite', url] as const))(
     expect(doctor.details).toMatchObject({ parked_effects: 2, parked_groups: groups });
     const listed = (doctor.details as { effects: Array<{ request_id: string; command?: string; former_binding?: boolean }> }).effects;
     expect(listed.find(effect => effect.request_id === orphan.request_id)).toMatchObject({ former_binding: true,
-      command: `gbrain sources writer settle-effects default --request-id ${orphan.request_id} --dry-run` });
+      command: `tenxbrain sources writer settle-effects default --request-id ${orphan.request_id} --dry-run` });
     expect(listed.find(effect => effect.request_id === live.request_id)).toMatchObject({
-      command: `gbrain sources writer retry-effects default --request-id ${live.request_id} --dry-run` });
+      command: `tenxbrain sources writer retry-effects default --request-id ${live.request_id} --dry-run` });
     expect(listed.find(effect => effect.request_id === live.request_id)).not.toHaveProperty('former_binding');
 
     const refusal = await retryParkedEffects(engine, 'default', orphan.request_id, true).then(() => null, error => error);
     expect(refusal).toMatchObject({ code: 'source_changed', message: 'The effect canonical binding changed.',
-      fix: { argv: ['gbrain', 'sources', 'writer', 'settle-effects', 'default', '--request-id', orphan.request_id, '--dry-run', '--json'] } });
+      fix: { argv: ['tenxbrain', 'sources', 'writer', 'settle-effects', 'default', '--request-id', orphan.request_id, '--dry-run', '--json'] } });
     expect(refusal.suggestion).toContain(`worktree ${old.worktree_id}`);
     expect(refusal.suggestion).toContain(`now bound to worktree ${current.worktree_id}`);
 
@@ -139,7 +139,7 @@ describe.each(backends.map(url => [url ? 'postgres' : 'pglite', url] as const))(
     const before = await Promise.all([moved, deleted, owed, live].map(effect => history(engine, effect.id)));
     const preview = await retire();
     expect(preview).toMatchObject({ mode: 'retire', dry_run: true, settleable: 2, refused: 2,
-      apply_command: ['gbrain', 'sources', 'writer', 'settle-effects', 'default', '--parked-code', 'git_unavailable', '--retire', '--apply', '--expect', preview.plan_hash],
+      apply_command: ['tenxbrain', 'sources', 'writer', 'settle-effects', 'default', '--parked-code', 'git_unavailable', '--retire', '--apply', '--expect', preview.plan_hash],
       fix: { ask_user: true, actor: 'user' } });
     const proofs = Object.fromEntries((preview.effects as Array<{ request_id: string; proof?: Record<string, unknown> }>).filter(entry => entry.proof).map(entry => [entry.request_id, entry.proof]));
     expect(proofs[moved.request_id]).toMatchObject({ kind: 'former_binding_retired', reason: 'page_moved', former_worktree_id: old.worktree_id, worktree_id: current.worktree_id,

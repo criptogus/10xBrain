@@ -25,15 +25,15 @@ import { withEnv } from './helpers/with-env.ts';
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 describe('#10123 transfer accept carries git durability', () => {
-  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-transfer-durability-10123-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-transfer-durability-10123-')));
   let engine: PGLiteEngine;
   beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: directory }, () => disposePersistenceConsumer(engine));
+    await withEnv({ TENX_HOME: directory }, () => disposePersistenceConsumer(engine));
     await engine.disconnect();
     rmSync(directory, { recursive: true, force: true });
   });
-  const env = { GBRAIN_HOME: directory, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' };
+  const env = { TENX_HOME: directory, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, TENX_GIT_ALLOW_FILE_TRANSPORT: '1' };
 
   /** A source owned by another host, its Git checkout tracking a bare remote, prepared for transfer; the successor checkout is a copy. */
   async function preparedTransfer(setting: 'enabled' | 'disabled') {
@@ -71,7 +71,7 @@ describe('#10123 transfer accept carries git durability', () => {
     expect(accepted.transferred).toBe(true);
     expect(accepted.binding).toMatchObject({ owner_host_id: existingHostIdFor(engine), git_durability: null });
     expect(accepted.warnings).toEqual([expect.objectContaining({ code: 'git_durability_not_enabled', source_id: t.id, state: 'unknown',
-      enable_command: `gbrain sources writer git-durability ${t.id} --enable --dry-run` })]);
+      enable_command: `tenxbrain sources writer git-durability ${t.id} --enable --dry-run` })]);
     expect(accepted.warnings[0].message).toContain('push probe');
     expect(accepted.warnings[0].message).not.toContain('missing-remote');
   }), 120_000);

@@ -40,7 +40,7 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { withEnv } from '../helpers/with-env.ts';
 import { testBackends } from '../helpers/test-backends.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-gbra117-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-gbra117-'));
 const PROJECTION_PAGE_READ = "FROM pages WHERE source_id=$1 AND slug=$2 AND deleted_at IS NULL AND body_storage='segmented'";
 
 /** The engine with the segmented projection's page read failing: the post-commit projection is lost before it retires anything. */
@@ -75,7 +75,7 @@ for (const kind of testBackends()) {
       }
     }, 120_000);
     afterAll(async () => {
-      await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await close?.(); });
+      await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await close?.(); });
     });
     beforeEach(async () => {
       await engine.executeRaw('DELETE FROM page_projection_jobs');

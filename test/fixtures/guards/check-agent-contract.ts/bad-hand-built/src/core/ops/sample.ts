@@ -1,1 +1,1 @@
-export const r = { fix: 'gbrain doctor --json' };
+export const r = { fix: 'tenxbrain doctor --json' };

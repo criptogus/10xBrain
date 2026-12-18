@@ -4,14 +4,14 @@
  * add`, a fresh managed brain) after the timed ops, and lands in the report as
  * an enforced data check plus its measurement:
  *
- *   f4d_sync_deadline      `gbrain sync` of a fresh source (1,000 files at 10k and up)
+ *   f4d_sync_deadline      `tenxbrain sync` of a fresh source (1,000 files at 10k and up)
  *                          past a 1 s progress-aware deadline keeps importing and completes.
- *   f4d_embed_budget_stop  `gbrain embed --stale` stopped by its time budget exits 11
+ *   f4d_embed_budget_stop  `tenxbrain embed --stale` stopped by its time budget exits 11
  *                          with the remaining count and the resume command (a local
  *                          stub embedding endpoint; no provider call leaves the machine).
- *   f4d_serve_boot         `gbrain serve` on the brain answers initialize and a search
+ *   f4d_serve_boot         `tenxbrain serve` on the brain answers initialize and a search
  *                          inside its boot window and does not exit on the boot deadline.
- *   f4d_sources_add_20k    `gbrain sources add` registers a 20,000-file checkout on a
+ *   f4d_sources_add_20k    `tenxbrain sources add` registers a 20,000-file checkout on a
  *                          fresh managed brain (tiers of 20,000 pages and up only).
  */
 import { execFileSync } from 'node:child_process';
@@ -41,7 +41,7 @@ interface Run { code: number; stdout: string; stderr: string; ms: number }
 async function cli(ctx: F4dContext, args: string[], env: Record<string, string | undefined> = {}, home = ctx.home): Promise<Run> {
   const started = performance.now();
   const child = Bun.spawn([process.execPath, join(ctx.repo, 'src/cli.ts'), ...args],
-    { env: { ...process.env, GBRAIN_HOME: home, ...env }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+    { env: { ...process.env, TENX_HOME: home, ...env }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   return { code, stdout, stderr, ms: Math.round(performance.now() - started) };
 }
@@ -74,7 +74,7 @@ async function syncDeadline(ctx: F4dContext): Promise<{ check: DataCheck; measur
   const add = await cli(ctx, ['sources', 'add', 'f4d-sync', '--path', root]);
   if (add.code !== 0) return { check: { check: 'f4d_sync_deadline', status: 'fail', detail: `sources add failed: ${tail(add)}` }, measured: {} };
   const sync = await cli(ctx, ['sync', '--source', 'f4d-sync', '--no-pull', '--no-embed', '--json'],
-    { GBRAIN_SYNC_MAX_RUNTIME_SECONDS: '1', GBRAIN_SYNC_STALL_ABORT_SECONDS: '300' });
+    { TENX_SYNC_MAX_RUNTIME_SECONDS: '1', TENX_SYNC_STALL_ABORT_SECONDS: '300' });
   const body = lastJson(sync.stdout);
   const imported = Number(body?.added ?? 0);
   const extended = deadlineExtended(sync.stderr);
@@ -97,19 +97,19 @@ async function embedBudgetStop(ctx: F4dContext): Promise<{ check: DataCheck; mea
     return Response.json({ object: 'list', model: 'bge-m3', usage: { prompt_tokens: inputs.length, total_tokens: inputs.length },
       data: inputs.map((_, index) => ({ object: 'embedding', index, embedding: vector })) });
   } });
-  const configPath = join(ctx.home, '.gbrain', 'config.json');
+  const configPath = join(ctx.home, '.tenxbrain', 'config.json');
   const original = readFileSync(configPath, 'utf8');
   try {
     const { embedding_disabled: _off, ...base } = JSON.parse(original) as Record<string, unknown>;
     writeFileSync(configPath, JSON.stringify({ ...base, embedding_model: 'ollama:bge-m3', embedding_dimensions: ctx.dim }, null, 2) + '\n');
     const embed = await cli(ctx, ['embed', '--stale', '--batch-size', '50', '--yes'], {
-      OLLAMA_BASE_URL: `http://127.0.0.1:${server.port}/v1`, GBRAIN_EMBED_TIME_BUDGET_MS: String(EMBED_BUDGET_MS), GBRAIN_EMBED_CONCURRENCY: '1',
+      OLLAMA_BASE_URL: `http://127.0.0.1:${server.port}/v1`, TENX_EMBED_TIME_BUDGET_MS: String(EMBED_BUDGET_MS), TENX_EMBED_CONCURRENCY: '1',
     });
     const verdict = `${embed.stdout}\n${embed.stderr}`.split('\n').find(l => l.includes('reason: time_budget')) ?? '';
     const left = Number(/with (\d+) stale chunk\(s\) left/.exec(verdict)?.[1] ?? NaN);
     const problem = embed.code !== 11 ? `embed exited ${embed.code}, expected the budget-stop status 11: ${tail(embed)}`
       : !(left > 0) ? `the budget-stop verdict does not name the remaining stale chunks: ${verdict || tail(embed)}`
-        : !verdict.includes('gbrain embed --stale --catch-up') ? `the budget-stop verdict does not name the resume command: ${verdict}` : null;
+        : !verdict.includes('tenxbrain embed --stale --catch-up') ? `the budget-stop verdict does not name the resume command: ${verdict}` : null;
     return { check: { check: 'f4d_embed_budget_stop', status: problem ? 'fail' : 'pass', ...(problem ? { detail: problem } : {}) },
       measured: { budget_ms: EMBED_BUDGET_MS, wall_ms: embed.ms, exit_code: embed.code, remaining_stale: Number.isFinite(left) ? left : null } };
   } finally {
@@ -121,7 +121,7 @@ async function embedBudgetStop(ctx: F4dContext): Promise<{ check: DataCheck; mea
 async function serveBoot(ctx: F4dContext): Promise<{ check: DataCheck; measured: Record<string, unknown> }> {
   const started = performance.now();
   const child = Bun.spawn([process.execPath, join(ctx.repo, 'src/cli.ts'), 'serve'],
-    { env: { ...process.env, GBRAIN_HOME: ctx.home }, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+    { env: { ...process.env, TENX_HOME: ctx.home }, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
   let stdout = '', stderr = '';
   const decoder = new TextDecoder();
   const pump = async (stream: ReadableStream<Uint8Array>, append: (s: string) => void) => { for await (const chunk of stream) append(decoder.decode(chunk)); };
@@ -165,7 +165,7 @@ async function sourcesAdd20k(ctx: F4dContext): Promise<{ check: DataCheck; measu
   mkdirSync(root, { recursive: true });
   const brain = await ctx.freshManagedBrain();
   try {
-    const init = await cli(ctx, ['init', ...brain.initArgs, '--no-embedding'], { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, home);
+    const init = await cli(ctx, ['init', ...brain.initArgs, '--no-embedding'], { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, home);
     if (init.code !== 0) return { check: { check: 'f4d_sources_add_20k', status: 'fail', detail: `init of the managed brain failed: ${tail(init)}` }, measured: {} };
     const t = performance.now();
     gitCheckout(root, F4D_ADD_FILES, 'add');

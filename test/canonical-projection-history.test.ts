@@ -22,7 +22,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-projection-history-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-projection-history-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
@@ -73,7 +73,7 @@ async function fixture(run: (f: Fixture) => Promise<void>) {
         WHERE p.source_id=$1 AND p.slug=$2 ORDER BY k.row_num`, [sourceId, slug]),
     };
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await claimWorktree(engine, sourceId, root);
         await run(f);
@@ -204,7 +204,7 @@ describe('#5567 managed sync keeps database-only timeline history', () => {
       const sourceId = `history-sync-${randomUUID().slice(0, 8)}`;
       const file = join(root, 'projects/example.md');
       try {
-        await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+        await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
           git(root, 'init', '-q');
           writeFileSync(file, page('Draft.', '- **2026-08-01** | markdown — Launch review\n- **2026-08-02** | markdown — Follow-up'));
           commit(root);
@@ -232,8 +232,8 @@ describe('#5567 managed sync keeps database-only timeline history', () => {
 });
 
 describe('#5567 coordinated writes keep database-only takes', () => {
-  const fence = (rows: string[]) => ['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
-    '|---|-------|------|-----|--------|-------|--------|', ...rows, '<!--- gbrain:takes:end -->'].join('\n');
+  const fence = (rows: string[]) => ['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
+    '|---|-------|------|-----|--------|-------|--------|', ...rows, '<!--- tenxbrain:takes:end -->'].join('\n');
   const row = (n: number, claim: string) => `| ${n} | ${claim} | take | brain | 0.5 | 2026-07 | notes |`;
 
   test('a fenced take and a database-only take both survive a page write', async () => {

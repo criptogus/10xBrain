@@ -1,6 +1,6 @@
 /**
  * Multi-relation planner (pure). Development frames written for this test;
- * the held-out composed-question wording in gbrain-evals is deliberately not
+ * the held-out composed-question wording in tenxbrain-evals is deliberately not
  * mirrored.
  *
  * Protects: 2-3 relation questions become anchor-outward hop chains with the

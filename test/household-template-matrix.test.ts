@@ -19,7 +19,7 @@ import { handleToolCall } from '../src/mcp/server.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { bindCredential, getMember, listGroups } from '../src/core/access/members.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
 import { HOUSEHOLD_KINDS } from '../src/core/household/record.ts';
@@ -56,7 +56,7 @@ let applied: TemplateResult;
 const slugs = new Map<string, string>();
 const tokens: Record<string, string> = {};
 const local = (op: string, params: Record<string, unknown>) => handleToolCall(engine, op, params) as Promise<any>;
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
 async function remote(who: string, op: string, params: Record<string, unknown>, extra: Record<string, unknown> = {}) {
   const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
@@ -79,8 +79,8 @@ beforeAll(async () => {
   for (const [title, slug] of await seedSyntheticHousehold(local)) slugs.set(title, slug);
   for (const r of CHILD_RECORDS) slugs.set(String(r.title), (await local('household_add', r)).slug);
   await local('put_page', { slug: PERSONAL, content: '---\ntitle: A private journal entry\ntype: note\n---\nAn entry that no rule and no readers list covers.' });
-  keyDir = mkdtempSync(join(tmpdir(), 'gbrain-hh-keys-'));
-  receiptDir = mkdtempSync(join(tmpdir(), 'gbrain-hh-receipts-'));
+  keyDir = mkdtempSync(join(tmpdir(), 'tenxbrain-hh-keys-'));
+  receiptDir = mkdtempSync(join(tmpdir(), 'tenxbrain-hh-receipts-'));
   applied = await householdTemplate(engine, { source: 'default', harness: 'claude-code', owner: OWNER, apply: true,
     members: `adult:${ADULT},helper:${HELPER},chat:${CHAT}`, keyDir, receiptDir });
   for (const k of applied.keys) tokens[k.member] = readFileSync(k.path, 'utf8').trim();

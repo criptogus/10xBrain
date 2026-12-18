@@ -13,17 +13,17 @@ export function requirePostgresTestDatabase(env: Record<string, string | undefin
 const POSTGRES_ONLY_BACKENDS = new Set(['postgres', 'postgres-direct', 'pgbouncer']);
 
 export function testBackends(env: Record<string, string | undefined> = process.env): TestBackend[] {
-  if (env.GBRAIN_TEST_BACKEND !== undefined && POSTGRES_ONLY_BACKENDS.has(env.GBRAIN_TEST_BACKEND)) {
+  if (env.TENX_TEST_BACKEND !== undefined && POSTGRES_ONLY_BACKENDS.has(env.TENX_TEST_BACKEND)) {
     requirePostgresTestDatabase(env);
     return ['postgres'];
   }
-  if (env.GBRAIN_TEST_BACKEND !== undefined) throw new Error('Unknown GBRAIN_TEST_BACKEND; expected postgres, postgres-direct, pgbouncer or unset');
+  if (env.TENX_TEST_BACKEND !== undefined) throw new Error('Unknown TENX_TEST_BACKEND; expected postgres, postgres-direct, pgbouncer or unset');
   return env.DATABASE_URL ? ['pglite', 'postgres'] : ['pglite'];
 }
 
 export async function registerPostgresTests(...loaders: Array<() => Promise<unknown>>): Promise<void> {
   requirePostgresTestDatabase();
-  await withEnv({ GBRAIN_TEST_BACKEND: 'postgres' }, async () => {
+  await withEnv({ TENX_TEST_BACKEND: 'postgres' }, async () => {
     for (const load of loaders) await load();
   });
 }

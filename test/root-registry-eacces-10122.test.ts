@@ -1,7 +1,7 @@
 /**
  * #10122: the managed-root registry resolved every recorded root with realpath and tolerated only ENOENT, so an old
  * recorded root under a directory this user cannot traverse (EACCES/EPERM, typical after a transfer to a host that runs
- * gbrain as another OS user) aborted `transfer accept` (its managed-root refresh rolled the accept back) and every
+ * tenxbrain as another OS user) aborted `transfer accept` (its managed-root refresh rolled the accept back) and every
  * reader of the registry (doctor: "Managed-root ownership records are unreadable", with no file or cause). Such a
  * root now keeps fencing by its literal path; any other failure still refuses, naming the record file and the cause.
  *
@@ -24,17 +24,17 @@ const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root
 const unprivileged = process.getuid?.() !== 0;
 
 describe('#10122 managed-root registry and untraversable recorded roots', () => {
-  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-root-eacces-10122-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-root-eacces-10122-')));
   const locked: string[] = [];
   let engine: PGLiteEngine;
   beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
   afterAll(async () => {
     for (const path of locked) chmodSync(path, 0o700);
-    await withEnv({ GBRAIN_HOME: directory }, () => disposePersistenceConsumer(engine));
+    await withEnv({ TENX_HOME: directory }, () => disposePersistenceConsumer(engine));
     await engine.disconnect();
     rmSync(directory, { recursive: true, force: true });
   });
-  const env = () => ({ GBRAIN_HOME: join(directory, `home-${randomUUID().slice(0, 8)}`), GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined });
+  const env = () => ({ TENX_HOME: join(directory, `home-${randomUUID().slice(0, 8)}`), TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined });
   /** A root inside a directory this user can no longer traverse. */
   function lockedRoot(): { parent: string; root: string } {
     const parent = join(directory, `locked-${randomUUID().slice(0, 8)}`), root = join(parent, 'old-root');

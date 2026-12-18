@@ -1,5 +1,5 @@
 /**
- * #5988 Lane 2: legacy (unmanaged) sync holds. A file gbrain refuses for its
+ * #5988 Lane 2: legacy (unmanaged) sync holds. A file tenxbrain refuses for its
  * content is held instead of failing the run: its skip carries the hold code,
  * it stays out of the failure ledger and the auto-skip streak, the bookmark
  * advances, and the hold is visible in the result until the file changes, is
@@ -29,8 +29,8 @@ const backends = testBackends();
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 let engine: BrainEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-legacy-holds-'));
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-legacy-holds-'));
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 const BROKEN = '---\ntitle: alice-example first line\nalice-example second line\n---\nA synthetic post.\n';
 const good = (title: string) => `---\ntitle: ${title}\n---\nA synthetic note about ${title}.\n`;
@@ -105,7 +105,7 @@ test('first sync holds the refused file, advances the bookmark, resolves its led
     meta: { reason: 'needs_interpretation', key: 'title', line: 2 } });
   expect(hold.upstream_version).toMatch(/^[0-9a-f]{64}$/);
   expect(result).toMatchObject({ held_count: 1, holds_outstanding: 1, held: [{ path: 'notes/broken.md', code: 'invalid_frontmatter', reason: 'needs_interpretation',
-    docs: 'docs/guides/write-refusals.md#invalid_frontmatter-needs_interpretation', fix: { argv: ['gbrain', 'repair', 'frontmatter', '--source', id, '--include-ambiguous'] } }] });
+    docs: 'docs/guides/write-refusals.md#invalid_frontmatter-needs_interpretation', fix: { argv: ['tenxbrain', 'repair', 'frontmatter', '--source', id, '--include-ambiguous'] } }] });
   expect(syncHoldJsonFields(result)).toMatchObject({ held_count: 1, holds_outstanding: 1 });
   const output = printed(result);
   expect(output).toContain('Held notes/broken.md: invalid_frontmatter (needs_interpretation)');
@@ -319,12 +319,12 @@ test('quote-recovered frontmatter imports and is counted with the generator pref
   mkdirSync(join(root, 'notes/feed'), { recursive: true });
   write(root, { 'notes/feed/one.md': `---\ntitle: One\nauthor: ${author}\n---\nBody.\n`, 'notes/feed/two.md': `---\ntitle: Two\nauthor: ${author}\n---\nBody.\n` });
   const result = await sync(id, root);
-  expect(result.recovered_frontmatter).toMatchObject({ count: 2, common_prefix: 'notes/feed', fix: { argv: ['gbrain', 'repair', 'frontmatter', '--source', id] } });
+  expect(result.recovered_frontmatter).toMatchObject({ count: 2, common_prefix: 'notes/feed', fix: { argv: ['tenxbrain', 'repair', 'frontmatter', '--source', id] } });
   expect(await holds(id)).toEqual([]);
 }), 120_000);
 
 test('escalation fires past the configured hold count', () => eachEngine(async () => {
-  await withEnv({ GBRAIN_SYNC_HOLD_ESCALATE_COUNT: '0' }, async () => {
+  await withEnv({ TENX_SYNC_HOLD_ESCALATE_COUNT: '0' }, async () => {
     const { id, root } = await source({ 'notes/a.md': good('Alpha'), 'notes/broken.md': BROKEN });
     const result = await sync(id, root);
     expect(result).toMatchObject({ holds_escalated: true, held_count: 1 });
@@ -333,8 +333,8 @@ test('escalation fires past the configured hold count', () => eachEngine(async (
 }), 120_000);
 
 test('#6188 (T5): legacy sync imports a page with a malformed fence as before and never holds it', async () => eachEngine(async () => {
-  const fence = '<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n'
-    + '| 1 | Synthetic take | take | brain | 0.7 | 2026-01 | chat |\n| 2 | Another take | sentinelkindzq7 | brain | 0.5 | 2026-01 | chat |\n<!--- gbrain:takes:end -->\n';
+  const fence = '<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n'
+    + '| 1 | Synthetic take | take | brain | 0.7 | 2026-01 | chat |\n| 2 | Another take | sentinelkindzq7 | brain | 0.5 | 2026-01 | chat |\n<!--- tenxbrain:takes:end -->\n';
   const { id, root } = await source({ 'notes/fenced.md': `---\ntitle: Fenced\n---\nA synthetic page.\n\n${fence}`, 'notes/ok.md': good('Ok') });
   const result = await sync(id, root);
   expect(result.status).toBe('first_sync');
@@ -345,10 +345,10 @@ test('#6188 (T5): legacy sync imports a page with a malformed fence as before an
 }));
 
 test('#6188 (T5): legacy sync stores a fixable fence normalized (the file is untouched) and reports a residual one as fence_issues', async () => eachEngine(async () => {
-  const facts = '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n'
-    + '| 1 | Sentinellegacyzq8 claim | partnership | 1.0 | private | medium | 2026-01-01 |  | chat |  |\n<!--- gbrain:facts:end -->\n';
-  const residual = '<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n'
-    + '| 1 | Synthetic take | sentinelkindzq7 | brain | 0.5 | 2026-01 | chat |\n<!--- gbrain:takes:end -->\n';
+  const facts = '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n'
+    + '| 1 | Sentinellegacyzq8 claim | partnership | 1.0 | private | medium | 2026-01-01 |  | chat |  |\n<!--- tenxbrain:facts:end -->\n';
+  const residual = '<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n'
+    + '| 1 | Synthetic take | sentinelkindzq7 | brain | 0.5 | 2026-01 | chat |\n<!--- tenxbrain:takes:end -->\n';
   const fixableFile = `---\ntitle: Fixable\n---\nA synthetic page.\n\n${facts}`;
   const { id, root } = await source({ 'notes/fixable.md': fixableFile, 'notes/residual.md': `---\ntitle: Residual\n---\nA synthetic page.\n\n${residual}`, 'notes/ok.md': good('Ok') });
   const result = await sync(id, root);

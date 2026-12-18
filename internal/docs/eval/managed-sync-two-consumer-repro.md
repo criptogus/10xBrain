@@ -6,8 +6,8 @@ comments of 2026-10-08 15:15Z and 15:25Z on #6278: sixteen
 `claim_phase.phase='preparing'` for 25+ minutes on 0.60.110.0 while the
 lease renewed, `pg_stat_activity` showed no statement older than about 3 s,
 the same rows prepared in 2.6–3.4 s from a scratch process, and every wedge
-had two persistence consumers on the host (`gbrain serve --http` plus the
-one inside `gbrain sync`). The brief was to build that two-process shape on
+had two persistence consumers on the host (`10xbrain serve --http` plus the
+one inside `10xbrain sync`). The brief was to build that two-process shape on
 Ubicloud, name the await, test the candidate causes and record what this
 branch's preparation budget does to it. Halfway through, the reporter's
 17:09Z comment reframed the cause: the wedge reproduces with one process,
@@ -22,11 +22,11 @@ mechanism.
 
 The harness is the #6278 one extended, not a new script:
 `scripts/bench/managed-sync-stall-repro.ts` gained `--scenario two-consumer`
-(a seeding lane drain killed mid-run, a `gbrain serve --http` consumer, a
-`gbrain sync` consumer `--gap-seconds` later, CLI SIGTERM/restart on a
+(a seeding lane drain killed mid-run, a `10xbrain serve --http` consumer, a
+`10xbrain sync` consumer `--gap-seconds` later, CLI SIGTERM/restart on a
 cadence, a wedge rule with dumps on detection, `--direct-pool` for the
 dual-pool topology, `--inspect`) and `--chaos-kind partition` (iptables
-drops the client→pooler half of every gbrain connection, never closes it,
+drops the client→pooler half of every 10xbrain connection, never closes it,
 and lifts it after `--chaos-for`). `scripts/bench/stall-debug-instrument.py`
 (debug only, applied on the VM, never committed) now also records every raw
 statement, transaction checkout and reserve between its send in JS and its
@@ -125,9 +125,9 @@ GBRA-61 machine; every number below comes from those captures.
 Topology for every mechanism run: 16-vCPU `standard-16`, pgvector/pg16 in
 Docker, PgBouncer 1.26 transaction mode (`statement_timeout` dropped at the
 pooler: `SHOW statement_timeout` = `0` via the pooler, `5min` direct),
-toxiproxy with 57 ms round trip in front of the pooler, `GBRAIN_PREPARE=false`,
-`GBRAIN_POOL_SIZE=10`, `GBRAIN_SYNC_LANES=1`, a 3,000-page backlog on a
-300-page history source, one non-TTY `timeout 3600 gbrain sync --source
+toxiproxy with 57 ms round trip in front of the pooler, `TENX_PREPARE=false`,
+`TENX_POOL_SIZE=10`, `TENX_SYNC_LANES=1`, a 3,000-page backlog on a
+300-page history source, one non-TTY `timeout 3600 10xbrain sync --source
 bench --no-pull --no-embed`, 10 s samples, `--stall-minutes 2`, SIGUSR2 dumps
 on the stall.
 
@@ -160,7 +160,7 @@ pool `max 10: open 0, busy 0, full 2, reserved 1`; consumer phase
 still current 134 s later; stderr: 12 × `phase=refresh_roots
 reason=deadline_exceeded`, 11 × `reason=storage_error message="aborted"`;
 `claim_phase.phase = publishing` on all three rows with `claim_lapsed:
-true`, `since_update_ms` 138,641; the sampler's own `gbrain sources writer
+true`, `since_update_ms` 138,641; the sampler's own `10xbrain sources writer
 status --probe --json` hung through the same pooler and was killed at
 120 s (exit 143), so during the wedge the one command meant to explain it
 cannot run; 3.6 % CPU. After the lift the three members
@@ -196,7 +196,7 @@ conn_wait_ms=5000` and 9 × `storage_error aborted`; progress line `[sync]
 `running`, stamp `preparing` (the publishing stamp never reached the
 server), `claim_lapsed: true`, `since_update_ms` 142,283. After the lift
 the group committed (298 → 330 by 18:21:27, 41 s) and the pass exited
-`GBRAIN_DB_ACCESS conn_refused` / `database_error connect ECONNREFUSED
+`TENX_DB_ACCESS conn_refused` / `database_error connect ECONNREFUSED
 …:55433` at 18:21:35 (code 1, 470 s wall); no `preparation_deadline`, no
 `preparation_stalled`, no `preparation_abandoned`.
 
@@ -222,10 +222,10 @@ what name the await; the inspector adds nothing for this class.
 ## Two-consumer arms (0.60.110, 1935c74a)
 
 15,000-page backlog on a 1,500-page history source, PgBouncer transaction
-mode, 57 ms, pool 10, `GBRAIN_SYNC_LANES=6` (effective 6), seed drain run
+mode, 57 ms, pool 10, `TENX_SYNC_LANES=6` (effective 6), seed drain run
 7–8 min then SIGTERM (the reporter's watchdog kill), 40 s for its claims to
-lapse, `gbrain serve --http` boots alone and claims the dead run's FIFO head
-within one tick, `gbrain sync --source bench --no-pull --no-embed` 75 s
+lapse, `10xbrain serve --http` boots alone and claims the dead run's FIFO head
+within one tick, `10xbrain sync --source bench --no-pull --no-embed` 75 s
 later; 15 s samples with `writer status --probe --json` every other sample;
 wedge rule: a `preparing` stamp older than 5 min with nothing older than
 10 s in `pg_stat_activity`.
@@ -234,7 +234,7 @@ wedge rule: a `preparing` stamp older than 5 min with nothing older than
 |---|---|---|---|---|---|---|---|---|
 | A (`two-A-110/`) | plain | 50 min | 432 → 3,215 | 55 | 25.5 s | 4.8 s | 100 s (the seed-kill → serve gap) | 0 |
 | B (`two-B-110/`) | adoption writes (60 legacy rows, 6 + 20 marker pages, `dream --phase extract_facts` every 120 s) + CLI SIGTERM/restart every 600 s (6 restarts) | 62 min | 73 → 1,153 | 17–23 | 16.3 s | 3.9 s | 67 s | 0 |
-| C (`two-C-110/`) | + `GBRAIN_DIRECT_DATABASE_URL` (dual pool: claims, followers and DDL on a 3-connection direct pool, as a Supabase deployment runs) + `--inspect`, restarts every 900 s (3) | 57 min | 93 → 1,181 | 19–24 | 16.8 s | 11.5 s | 115 s | 0 |
+| C (`two-C-110/`) | + `TENX_DIRECT_DATABASE_URL` (dual pool: claims, followers and DDL on a 3-connection direct pool, as a Supabase deployment runs) + `--inspect`, restarts every 900 s (3) | 57 min | 93 → 1,181 | 19–24 | 16.8 s | 11.5 s | 115 s | 0 |
 
 What the two-process shape does show: serve claimed 18 FIFO group heads
 beside the CLI's 456 lane and FIFO claims in run A and published every one;
@@ -279,7 +279,7 @@ change and should land first. Then route the consumer's own round trips
 (claims, renewals, the tick's reads, the publication transaction) over the
 session-mode / direct URL when the dual pool is active
 (`postgres-engine.ts:608`, `connection-manager.ts` `isDualPoolActive`), and
-make `gbrain sources writer status` print the owner's current statement,
+make `10xbrain sources writer status` print the owner's current statement,
 its age and `wait_event` from `pg_stat_activity` for the owner's backends,
 so a `ClientRead` wedge is visible in one command; leave
 `persistence.single_consumer` off.
@@ -289,14 +289,14 @@ so a `ClientRead` wedge is visible in one command; leave
 ```bash
 # the mechanism, either build (RELEASE_COMMIT for 0.60.110; omit --cli-repo for this branch)
 UBI_OWNER=gbra61 scripts/ubicloud/ubi-runner.sh run -s standard-16 --ttl-hours 4 --setup scripts/bench/stall-repro-vm-setup.sh \
-  --env RELEASE_COMMIT=1935c74a9 -- 'python3 scripts/bench/stall-debug-instrument.py ../gbrain-release && \
-  bun scripts/bench/managed-sync-stall-repro.ts --cli-repo ../gbrain-release --scenario passes --lanes 1 --files 3000 --history 300 \
+  --env RELEASE_COMMIT=1935c74a9 -- 'python3 scripts/bench/stall-debug-instrument.py ../10xbrain-release && \
+  bun scripts/bench/managed-sync-stall-repro.ts --cli-repo ../10xbrain-release --scenario passes --lanes 1 --files 3000 --history 300 \
   --legacy-facts 0 --marker-pages 0 --doomed-pages 0 --backlog-marker-pages 0 --adoption-interval 0 --rtt 57 --pool-size 10 \
   --passes 1 --sample-seconds 10 --stall-minutes 2 --stall-kill-minutes 1000 --stall-signal SIGUSR2 \
   --chaos-at 3 --chaos-kind partition --chaos-for 240 --out .context/bench/partition'
 
 # the two-consumer shape
-bun scripts/bench/managed-sync-stall-repro.ts --cli-repo ../gbrain-release --scenario two-consumer [--direct-pool] [--inspect] \
+bun scripts/bench/managed-sync-stall-repro.ts --cli-repo ../10xbrain-release --scenario two-consumer [--direct-pool] [--inspect] \
   --files 15000 --history 1500 --rtt 57 --pool-size 10 --lanes 6 --seed-seconds 480 --seed-settle-seconds 40 \
   --order serve-first --gap-seconds 75 --cli-restart-seconds 600 --max-minutes 60 --passes 6 --sample-seconds 15 \
   --stall-minutes 5 --stall-kill-minutes 1000 --wedge-minutes 5 --wedge-hold-minutes 20 --stall-signal SIGUSR2 --out .context/bench/two

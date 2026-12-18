@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdio-drain-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdio-drain-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const BRIDGE = join(import.meta.dir, '..', 'src', 'mcp', 'remote-bridge.ts');
@@ -19,15 +19,15 @@ describe('stdio exit drains stdout', () => {
     const script = join(dir, 'bridge-child.ts');
     writeFileSync(script, `
 import { startRemoteStdioBridge } from ${JSON.stringify(BRIDGE)};
-const cfg = { engine: 'postgres', remote_mcp: { issuer_url: 'https://host.example', mcp_url: 'https://host.example/mcp', oauth_client_id: 'gbrain_cl_example', oauth_client_secret: 'secret-example' } };
+const cfg = { engine: 'postgres', remote_mcp: { issuer_url: 'https://host.example', mcp_url: 'https://host.example/mcp', oauth_client_id: 'tenxbrain_cl_example', oauth_client_secret: 'secret-example' } };
 await startRemoteStdioBridge(cfg as never, {
   installFatalHandlers: false, mcpStdio: false,
   lifecycle: { getParentPid: () => 1, probeWatchdog: () => false },
-  list: (async () => ({ server: { name: 'gbrain', version: '9.0.0.0' }, tools: [{ name: 'get_page', inputSchema: { type: 'object' } }] })) as never,
+  list: (async () => ({ server: { name: 'tenxbrain', version: '9.0.0.0' }, tools: [{ name: 'get_page', inputSchema: { type: 'object' } }] })) as never,
   forward: (async () => ({ content: [{ type: 'text', text: 'y'.repeat(${SIZE}) }] })) as never,
 });
 `);
-    const child = Bun.spawn([process.execPath, '--no-env-file', script], { cwd: dir, env: { PATH: process.env.PATH ?? '', HOME: dir, GBRAIN_HOME: dir, GBRAIN_SURFACE: 'full' },
+    const child = Bun.spawn([process.execPath, '--no-env-file', script], { cwd: dir, env: { PATH: process.env.PATH ?? '', HOME: dir, TENX_HOME: dir, TENX_SURFACE: 'full' },
       stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'raw', version: '1' } } }) + '\n');
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');

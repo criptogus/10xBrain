@@ -8,7 +8,7 @@ test('invalid source URI diagnostics survive managed publication on Postgres', a
   const child = Bun.spawn([process.execPath, 'test', 'test/shared-skills-writer-boundary.test.ts',
     '--test-name-pattern', 'unresolvable stored file aliases'], {
     cwd: join(import.meta.dir, '../..'),
-    env: { ...process.env, GBRAIN_TEST_ALLOW_DATABASE_URL: '1', GBRAIN_TEST_BACKEND: 'postgres' },
+    env: { ...process.env, TENX_TEST_ALLOW_DATABASE_URL: '1', TENX_TEST_BACKEND: 'postgres' },
     stdout: 'pipe', stderr: 'pipe',
   });
   const timer = setTimeout(() => child.kill('SIGKILL'), 120_000);

@@ -18,9 +18,9 @@ import { resolveAgentWriteback } from '../src/core/facts/writeback-settings.ts';
 import { stdioAmbientOpts } from '../src/mcp/server.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
 import { addMember } from '../src/core/access/members.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
-const CONFIG = { engine: 'pglite' } as GBrainConfig;
+const CONFIG = { engine: 'pglite' } as TenxBrainConfig;
 let engine: PGLiteEngine;
 
 beforeAll(async () => {

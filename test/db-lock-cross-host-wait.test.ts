@@ -31,7 +31,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await eng.executeRaw('DELETE FROM gbrain_cycle_locks', []);
+  await eng.executeRaw('DELETE FROM tenxbrain_cycle_locks', []);
 });
 
 const LOCK_ID = 'cross-host-wait-test';
@@ -39,7 +39,7 @@ const LOCK_ID = 'cross-host-wait-test';
 /** Seed a cross-host holder row. ttlMs/refreshAgoMs are relative to NOW(). */
 async function seedHolder(opts: { ttlMs: number; refreshAgoMs: number; pid?: number }) {
   await eng.executeRaw(
-    `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+    `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
      VALUES ($1, $2, 'other-host-zzz', NOW() - INTERVAL '10 minutes',
              NOW() + ($3 || ' milliseconds')::interval,
              NOW() - ($4 || ' milliseconds')::interval)`,
@@ -64,7 +64,7 @@ describe('waitForDbLockTakeover (#2308)', () => {
     expect(handle).not.toBeNull();
     // the row now names US
     const rows = await eng.executeRaw<{ holder_pid: number }>(
-      'SELECT holder_pid FROM gbrain_cycle_locks WHERE id = $1',
+      'SELECT holder_pid FROM tenxbrain_cycle_locks WHERE id = $1',
       [LOCK_ID],
     );
     expect(Number(rows[0].holder_pid)).toBe(process.pid);
@@ -83,7 +83,7 @@ describe('waitForDbLockTakeover (#2308)', () => {
         if (!bumped) {
           bumped = true;
           await eng.executeRaw(
-            `UPDATE gbrain_cycle_locks SET last_refreshed_at = NOW() + INTERVAL '1 second' WHERE id = $1`,
+            `UPDATE tenxbrain_cycle_locks SET last_refreshed_at = NOW() + INTERVAL '1 second' WHERE id = $1`,
             [LOCK_ID],
           );
         }
@@ -118,7 +118,7 @@ describe('waitForDbLockTakeover (#2308)', () => {
         if (!swapped) {
           swapped = true;
           await eng.executeRaw(
-            `UPDATE gbrain_cycle_locks SET holder_pid = 22222, acquisition_token = gen_random_uuid() WHERE id = $1`,
+            `UPDATE tenxbrain_cycle_locks SET holder_pid = 22222, acquisition_token = gen_random_uuid() WHERE id = $1`,
             [LOCK_ID],
           );
         }
@@ -130,7 +130,7 @@ describe('waitForDbLockTakeover (#2308)', () => {
 });
 
 describe('resolveSupervisorLockWaitSeconds — env hatch', () => {
-  const KEY = 'GBRAIN_SUPERVISOR_LOCK_WAIT_SECONDS';
+  const KEY = 'TENX_SUPERVISOR_LOCK_WAIT_SECONDS';
 
   test('unset → -1 (derived TTL+grace bound)', async () => {
     await withEnv({ [KEY]: undefined }, () => {

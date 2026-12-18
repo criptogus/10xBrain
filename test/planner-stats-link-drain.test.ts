@@ -84,7 +84,7 @@ test('planner.auto_analyze=false: the drain runs no ANALYZE', async () => {
   const reasons: PlannerRefreshReason[] = [];
   __testing.hooks.onAnalyzed = async (_engine, event) => { reasons.push(event.reason); };
   try {
-    await withEnv({ GBRAIN_PLANNER_AUTO_ANALYZE: 'false' }, () =>
+    await withEnv({ TENX_PLANNER_AUTO_ANALYZE: 'false' }, () =>
       extractStaleFromDB(engine, { dryRun: false, jsonMode: true, quiet: true, catchUp: true }));
     expect(reasons).toEqual([]);
   } finally {

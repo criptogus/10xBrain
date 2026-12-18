@@ -7,7 +7,7 @@
  * on. After the drain the source is frozen read-only for the copy.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { PersistenceConsumer } from './consumer.ts';
 import { disposePersistenceConsumer, preparePersistedMutation } from './service.ts';
 import { readWriterAdminLock } from './admin-lock.ts';
@@ -24,7 +24,7 @@ const TERMINAL = new Set(['committed', 'conflict', 'failed', 'cancelled']);
 type PendingRequest = { request_id: string; source_id: string; operation: string; state: string; recovering: boolean; blocked_reason: string | null; owner_host_id: string | null };
 
 /** The read-only stuck-recovery preview of one record: the exit of a recovery that refuses a hand-edited file (C-1, C-4). */
-const stuckRecoveryPreview = (sourceId: string, requestId: string) => ['gbrain', 'repair', 'stuck-recovery', '--source', sourceId, '--request-id', requestId];
+const stuckRecoveryPreview = (sourceId: string, requestId: string) => ['tenxbrain', 'repair', 'stuck-recovery', '--source', sourceId, '--request-id', requestId];
 
 /**
  * Everything that keeps graduation from copying, each with its graduation
@@ -42,18 +42,18 @@ export async function graduationBlockers(source: BrainEngine, hostId: string): P
   const lock = await readWriterAdminLock(source);
   if (lock.locked) {
     blockers.push({ kind: 'writer_admin_lock', id: 'persistence.writer_admin_lock', detail: `writer administration locked at ${lock.set_at ?? 'unknown time'}`,
-      argv: ['gbrain', 'sources', 'writer', 'unlock'], needsUser: true });
+      argv: ['tenxbrain', 'sources', 'writer', 'unlock'], needsUser: true });
   }
   for (const r of await source.executeRaw<PendingRequest>(PENDING_REQUESTS_SQL)) {
     const detail = `${r.operation} ${r.state}${r.recovering ? ', recovering' : ''} (source ${r.source_id})`;
     if (r.owner_host_id && r.owner_host_id !== hostId) {
       blockers.push({ kind: 'foreign_host_binding', id: r.request_id, detail: `${detail} is bound to a worktree owned by host ${r.owner_host_id}`,
-        argv: ['gbrain', 'sources', 'writer', 'transfer', 'prepare', r.source_id], needsUser: true });
+        argv: ['tenxbrain', 'sources', 'writer', 'transfer', 'prepare', r.source_id], needsUser: true });
     } else if (r.recovering && r.blocked_reason === 'unexpected_file_bytes' && !TERMINAL.has(r.state)) {
       blockers.push({ kind: 'request', id: r.request_id, detail: `${detail} is blocked on a hand-edited file (unexpected_file_bytes)`,
         argv: stuckRecoveryPreview(r.source_id, r.request_id), needsUser: true });
     } else if (r.recovering || r.state === 'recovering') {
-      blockers.push({ kind: 'request', id: r.request_id, detail, argv: ['gbrain', 'sync', '--source', r.source_id, '--no-pull'], needsUser: false });
+      blockers.push({ kind: 'request', id: r.request_id, detail, argv: ['tenxbrain', 'sync', '--source', r.source_id, '--no-pull'], needsUser: false });
     } else {
       blockers.push({ kind: 'request', id: r.request_id, detail, needsUser: false });
     }
@@ -62,11 +62,11 @@ export async function graduationBlockers(source: BrainEngine, hostId: string): P
     "SELECT id::text AS id, operation, source_id, request_id::text AS request_id, (state = 'recovering' AND recovery IS NULL) AS admission, COALESCE(outcome->>'expired_only', 'false') = 'true' AS automatic FROM persistence_topology_changes WHERE state = 'recovering' OR recovery IS NOT NULL ORDER BY created_at");
   for (const t of topology) {
     blockers.push({ kind: 'topology_recovery', id: t.id, detail: t.admission && t.automatic
-      ? `automatic expired-archive purge of ${t.source_id} (request ${t.request_id}) stopped before it finished; the next automatic expired-archive purge finishes it, or gbrain sources purge with no source id finishes it now`
+      ? `automatic expired-archive purge of ${t.source_id} (request ${t.request_id}) stopped before it finished; the next automatic expired-archive purge finishes it, or tenxbrain sources purge with no source id finishes it now`
       : t.admission
       ? `${t.operation} of ${t.source_id} (request ${t.request_id}) stopped before it finished; ask the user whether to finish it (rerun the same command with all its original flags and --request-id ${t.request_id}, which deletes the rest of its pages) or keep what is left (any other lifecycle change to the source, such as a restore, abandons the request)`
       : `${t.operation} for ${t.source_id} is recovering`,
-      argv: ['gbrain', 'sources', 'writer', 'status', t.source_id, '--json'], needsUser: t.admission && !t.automatic });
+      argv: ['tenxbrain', 'sources', 'writer', 'status', t.source_id, '--json'], needsUser: t.admission && !t.automatic });
   }
   const effects = await source.executeRaw<{ id: string; kind: string; state: string; error_code: string | null; source_id: string | null; request_id: string }>(
     `SELECT e.id::text AS id, e.kind, e.state, e.error_code, COALESCE(e.source_id, r.source_id) AS source_id, r.request_id::text AS request_id
@@ -75,8 +75,8 @@ export async function graduationBlockers(source: BrainEngine, hostId: string): P
     const sourceId = e.source_id ?? 'default';
     const stuck = e.kind === 'withdrawal-mirror' && e.error_code === 'unexpected_file_bytes';
     blockers.push({ kind: 'effect_recovery', id: e.id, detail: `${e.kind} effect ${e.state} for request ${e.request_id} is recovering${stuck ? ' and blocked on a hand-edited file (unexpected_file_bytes)' : ''}`,
-      argv: e.kind === 'embedding' ? ['gbrain', 'repair', 'embedding-effects', '--source', sourceId]
-        : stuck ? stuckRecoveryPreview(sourceId, e.request_id) : ['gbrain', 'sources', 'writer', 'status', sourceId, '--json'], needsUser: stuck });
+      argv: e.kind === 'embedding' ? ['tenxbrain', 'repair', 'embedding-effects', '--source', sourceId]
+        : stuck ? stuckRecoveryPreview(sourceId, e.request_id) : ['tenxbrain', 'sources', 'writer', 'status', sourceId, '--json'], needsUser: stuck });
   }
   const bindings = await source.executeRaw<{ worktree_id: string; host_id: string; source_id: string | null }>(
     `SELECT b.worktree_id::text AS worktree_id, b.host_id::text AS host_id,
@@ -84,7 +84,7 @@ export async function graduationBlockers(source: BrainEngine, hostId: string): P
      FROM persistence_host_bindings b WHERE b.host_id <> $1::uuid ORDER BY b.worktree_id, b.host_id`, [hostId]);
   for (const b of bindings) {
     blockers.push({ kind: 'foreign_host_binding', id: `${b.worktree_id}:${b.host_id}`, detail: `worktree ${b.worktree_id} has a binding on host ${b.host_id}`,
-      argv: ['gbrain', 'sources', 'writer', 'transfer', 'prepare', b.source_id ?? b.worktree_id], needsUser: true });
+      argv: ['tenxbrain', 'sources', 'writer', 'transfer', 'prepare', b.source_id ?? b.worktree_id], needsUser: true });
   }
   const [boundColumn] = await source.executeRaw<{ present: boolean }>(`SELECT EXISTS (SELECT 1 FROM information_schema.columns
     WHERE table_schema = current_schema() AND table_name = 'oauth_clients' AND column_name = 'bound_source_id') AS present`);
@@ -94,7 +94,7 @@ export async function graduationBlockers(source: BrainEngine, hostId: string): P
     for (const c of dangling) {
       blockers.push({ kind: 'dangling_reference', id: `oauth_clients.${c.client_id}`,
         detail: `OAuth client ${c.client_name} is bound to source ${c.bound_source_id}, which no longer exists; Postgres enforces this binding, and clearing it would widen the client's access. Restore the source, or revoke the client and register a replacement`,
-        argv: ['gbrain', 'auth', 'revoke-client', c.client_id], needsUser: true });
+        argv: ['tenxbrain', 'auth', 'revoke-client', c.client_id], needsUser: true });
     }
   }
   return blockers;
@@ -113,7 +113,7 @@ function drainable(blocker: GraduationBlocker): boolean {
  * reached a terminal state; `blockers` is the re-read blocker list (empty on
  * success).
  */
-export async function drainForGraduation(source: BrainEngine, opts: { timeoutMs: number; hostId: string; config: GBrainConfig; pollMs?: number }):
+export async function drainForGraduation(source: BrainEngine, opts: { timeoutMs: number; hostId: string; config: TenxBrainConfig; pollMs?: number }):
   Promise<{ drained: readonly string[]; blockers: readonly GraduationBlocker[] }> {
   const initial = await graduationBlockers(source, opts.hostId);
   if (initial.some(b => !drainable(b))) return { drained: [], blockers: initial };

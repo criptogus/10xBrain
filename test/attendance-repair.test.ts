@@ -18,7 +18,7 @@ const sourceId = 'repair-fixture';
 const person = 'people/alice-example';
 const meeting = 'meetings/planning';
 const positive = 'Attendees: [Alice Example](../people/alice-example.md)';
-const pack = { api_version: 'gbrain-schema-pack-v1', name: 'repair-fixture', version: '1.0.0', extends: null,
+const pack = { api_version: 'tenxbrain-schema-pack-v1', name: 'repair-fixture', version: '1.0.0', extends: null,
   page_types: [], link_types: [], frontmatter_links: [] };
 const phraseOwnedPack = { ...pack, link_types: [{ name: 'attended', inference: { page_type: 'meeting', regex: '\\bpresent\\b' } }],
   frontmatter_links: [{ page_type: 'meeting', fields: ['attendees'], link_type: 'attended' }] };
@@ -30,7 +30,7 @@ for (const kind of testBackends()) {
     let root: string;
     let checkpoints: unknown[];
     beforeAll(async () => {
-      root = mkdtempSync(join(tmpdir(), 'gbrain-repair-'));
+      root = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-'));
       writeFileSync(join(root, 'pack.json'), JSON.stringify(pack));
       __setPackLocatorForTests(name => name === pack.name ? join(root, 'pack.json') : bundledPackPath(name));
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -404,7 +404,7 @@ for (const kind of testBackends()) {
       await apply(receipt); expect(await rows()).toEqual(before);
     });
 
-    for (const name of ['gbrain-base', 'company-brain']) test(`${name} historical outgoing attendance repairs to person -> meeting`, async () => {
+    for (const name of ['tenxbrain-base', 'company-brain']) test(`${name} historical outgoing attendance repairs to person -> meeting`, async () => {
       await engine.setConfig('schema_pack', name); await legacy();
       const receipt = await preview();
       expect(receipt.pack).toBe(name); expect(receipt.direction).toBe('person_to_meeting');

@@ -1,7 +1,7 @@
 import { PAGE_EMBEDDING_LEASE_PREFIX } from '../page-embedding-lease.ts';
 import { WRITER_ADMIN_LOCK_KEY } from '../persistence/admin-contract.ts';
 /**
- * The store work of writer activation and deactivation (`gbrain sources writer activate|deactivate`) and of the
+ * The store work of writer activation and deactivation (`tenxbrain sources writer activate|deactivate`) and of the
  * pre-activation claim release (persistence/activation.ts, deactivation.ts, pre-activation-release.ts), plus the
  * counter charges of a topology receipt (persistence/topology-receipts.ts).
  *
@@ -126,7 +126,7 @@ const FAILED_EFFECTS_SQL = `SELECT e.id::text AS effect_id, e.kind, e.state, COA
      FROM persistence_effects e JOIN persistence_requests r ON r.id=e.request_id
      WHERE e.state='failed' AND e.recovery IS NULL AND NOT (e.data ? 'settled') ORDER BY e.id LIMIT 50`;
 
-const LIVE_LEASES_SQL = 'SELECT id, holder_host, holder_pid FROM gbrain_cycle_locks WHERE ttl_expires_at > now() AND NOT starts_with(id, $1) ORDER BY id COLLATE "C"';
+const LIVE_LEASES_SQL = 'SELECT id, holder_host, holder_pid FROM tenxbrain_cycle_locks WHERE ttl_expires_at > now() AND NOT starts_with(id, $1) ORDER BY id COLLATE "C"';
 
 const LIVE_WORKTREE_ROOTS_SQL = `SELECT w.id::text AS id, h.local_path AS root FROM persistence_worktrees w
       LEFT JOIN persistence_host_bindings h ON h.worktree_id=w.id WHERE w.state<>'retired' ORDER BY w.id, h.local_path COLLATE "C"`;
@@ -165,7 +165,7 @@ export function sqlWriterReleaseStore(exec: RawSql): WriterReleaseStore {
       await exec.executeRaw('SELECT id FROM persistence_worktrees ORDER BY id FOR UPDATE');
       await exec.executeRaw('SELECT id FROM sources ORDER BY id FOR UPDATE');
     },
-    async lockCycleLocks() { await exec.executeRaw('LOCK TABLE gbrain_cycle_locks IN SHARE ROW EXCLUSIVE MODE'); },
+    async lockCycleLocks() { await exec.executeRaw('LOCK TABLE tenxbrain_cycle_locks IN SHARE ROW EXCLUSIVE MODE'); },
     async shareWorktree(id) { await exec.executeRaw('SELECT id FROM persistence_worktrees WHERE id=$1::uuid FOR SHARE', [id]); },
     blockingRequests: limit => exec.executeRaw<BlockingRequestRow>(BLOCKING_REQUESTS_SQL, [limit]),
     recoveringTopologyChanges: () => exec.executeRaw<RecoveringTopologyRow>(RECOVERING_TOPOLOGY_SQL),

@@ -314,7 +314,7 @@ export function defineSynopsisSegmentHashCases(opts: { getBrain: () => AppendBra
     reset();
     onSynopsis = async () => {
       onSynopsis = null;
-      expect((await brain.engine.executeRaw('UPDATE gbrain_cycle_locks SET acquisition_token = $2::uuid WHERE id = $1 RETURNING id',
+      expect((await brain.engine.executeRaw('UPDATE tenxbrain_cycle_locks SET acquisition_token = $2::uuid WHERE id = $1 RETURNING id',
         [pageEmbeddingLeaseId(id), randomUUID()])).length).toBe(1);
     };
     const result = await run(slug);
@@ -324,7 +324,7 @@ export function defineSynopsisSegmentHashCases(opts: { getBrain: () => AppendBra
     expect(brain.embedded.length).toBe(calls.length);
     expect((await chunks(slug)).every(c => c.vector === null)).toBe(true);
     expect(await synopsisRows(id)).toEqual([]);
-    await brain.engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id = $1', [pageEmbeddingLeaseId(id)]);
+    await brain.engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [pageEmbeddingLeaseId(id)]);
     reset();
     expect(await run(slug)).toMatchObject({ kind: 'success', mode_applied: 'per_chunk_synopsis', chunks_embedded: all.length });
     expect(calls.length).toBe(nonCode(all).length);
@@ -463,7 +463,7 @@ export function defineSynopsisSegmentHashCases(opts: { getBrain: () => AppendBra
       const check = (await extractionInputTruncatedEntry.run({ engine: brain.engine } as unknown as DoctorContext) as Check[]).find(c => c.name === 'extraction_input_truncated')!;
       const group = (check.details as { groups: Array<{ pipeline: string; kind: string; remedy: string | null }> }).groups.find(g => g.pipeline === 'synopsis');
       expect({ kind: group?.kind, sweep: group?.remedy?.includes('derivation_purge_sweeps'), cap: group?.remedy?.includes(PAGE_DERIVATION_CAP_KEY), fix: check.fix?.argv })
-        .toEqual({ kind: 'purge_sweep_pending', sweep: true, cap: false, fix: ['gbrain', 'doctor', '--only', 'derivation_purge_sweeps', '--json'] });
+        .toEqual({ kind: 'purge_sweep_pending', sweep: true, cap: false, fix: ['tenxbrain', 'doctor', '--only', 'derivation_purge_sweeps', '--json'] });
     } finally {
       await brain.engine.executeRaw('DELETE FROM page_segment_derivation_purges WHERE request_id = $1::uuid', [requestId]);
     }

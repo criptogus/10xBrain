@@ -46,16 +46,16 @@ export function parseSourceLifecycleArgs(args: string[], generatedId = randomUUI
   const [verb, ...rest] = args;
   const known = isSourceLifecycleCommand(verb);
   const invalid = (message: string, suggestion: string) => opError('invalid_params', message, suggestion, {
-    fix: readFix(`Prints the managed source administration forms and their options.`, { argv: ['gbrain', 'sources', ...(known ? [verb] : []), '--help'] }),
+    fix: readFix(`Prints the managed source administration forms and their options.`, { argv: ['tenxbrain', 'sources', ...(known ? [verb] : []), '--help'] }),
   });
-  if (!known) throw invalid('Unknown source lifecycle command.', `Use one of gbrain sources ${SOURCE_LIFECYCLE_COMMANDS.join(', ')}.`);
+  if (!known) throw invalid('Unknown source lifecycle command.', `Use one of tenxbrain sources ${SOURCE_LIFECYCLE_COMMANDS.join(', ')}.`);
   const values = new Map<string, string>();
   const flags = new Set<string>();
   const positionals: string[] = [];
   const booleans = new Set(['json', 'dry-run', 'yes', 'confirm-destructive', 'keep-storage', 'force',
     'federated', 'no-federated', 'no-federate', 'refederate', 'no-harden', 'ingest-tiers', 'no-ingest-tiers', 'confirm-owner']);
   const valued = new Set(['request-id', 'expected-incarnation', 'brain', 'path', 'url', 'name', 'clone-dir',
-    'pat-file', 'kind', 'account', 'access', 'token-command', 'token-env', 'gbrainio-command', 'private-senders-file', 'services', 'history-days',
+    'pat-file', 'kind', 'account', 'access', 'token-command', 'token-env', 'tenxbrainio-command', 'private-senders-file', 'services', 'history-days',
     'future-days', 'loops-exclude-labels', 'contacts-dir', 'calendar-id', 'scope', 'repos', 'dir', 'app-id', 'app-pem', 'app-install',
     'provider', 'transcript', 'lookback-days', 'sync-interval-min', 'record', 'visibility', 'channels', 'timezone', 'max-requests', 'skip',
     'helper-host', 'helper-port', 'proxy', 'token-file',
@@ -71,16 +71,16 @@ export function parseSourceLifecycleArgs(args: string[], generatedId = randomUUI
       if (equal >= 0) throw invalid(`--${key} does not accept a value.`, `Write --${key} on its own, without =value; leave it out to keep it off.`);
       flags.add(key); continue;
     }
-    if (!valued.has(key)) throw invalid(`Unknown option --${key}.`, `Remove --${key}; gbrain sources ${verb} --help lists the options sources ${verb} accepts.`);
+    if (!valued.has(key)) throw invalid(`Unknown option --${key}.`, `Remove --${key}; tenxbrain sources ${verb} --help lists the options sources ${verb} accepts.`);
     const value = equal < 0 ? rest[++i] : token.slice(equal + 1);
     if (value === undefined || value === '' || value.startsWith('--')) throw invalid(`--${key} requires a value.`, `Give --${key} its value right after it, as --${key} VALUE or --${key}=VALUE.`);
     values.set(key, value);
   }
   const id = positionals.shift();
   if (!id && verb === 'purge') throw invalid('Managed purge requires an explicit archived source ID. Run sources archived, then sources purge <id> --confirm-destructive.',
-    'Run gbrain sources archived --json to list the archived source ids, then gbrain sources purge with that id and --confirm-destructive after the user confirms.');
+    'Run tenxbrain sources archived --json to list the archived source ids, then tenxbrain sources purge with that id and --confirm-destructive after the user confirms.');
   if (!id || !isValidSourceId(id)) throw invalid('An explicit valid source ID is required.',
-    `Name the source id right after sources ${verb}: 1-32 lowercase letters, digits and inner hyphens, e.g. gbrain sources ${verb} notes.`);
+    `Name the source id right after sources ${verb}: 1-32 lowercase letters, digits and inner hyphens, e.g. tenxbrain sources ${verb} notes.`);
   const requestId = values.get('request-id') ?? generatedId;
   const incarnation = values.get('expected-incarnation');
   if (!isWriteRequestId(requestId) || incarnation !== undefined && !isWriteRequestId(incarnation)) {
@@ -100,10 +100,10 @@ export function parseSourceLifecycleArgs(args: string[], generatedId = randomUUI
     `Remove --${key}; sources ${verb} accepts ${[...allowed].map(name => `--${name}`).join(', ')}.`);
   if (verb === 'set-path') {
     if (positionals.length && values.has('path')) throw invalid('Specify the set-path target once.',
-      `Give the successor directory once: gbrain sources set-path ${id} DIRECTORY, or --path DIRECTORY, not both.`);
+      `Give the successor directory once: tenxbrain sources set-path ${id} DIRECTORY, or --path DIRECTORY, not both.`);
     const target = positionals.shift() ?? values.get('path');
     if (!target) throw invalid('set-path requires the verified successor directory.',
-      `Pass the directory that now holds source ${id}'s checkout: gbrain sources set-path ${id} DIRECTORY (--clear clears a connector source's stale local_path, or any relative one).`);
+      `Pass the directory that now holds source ${id}'s checkout: tenxbrain sources set-path ${id} DIRECTORY (--clear clears a connector source's stale local_path, or any relative one).`);
     params.path = absolute(target);
   }
   if (positionals.length) throw invalid(`Unexpected argument: ${positionals[0]}.`, `Remove ${positionals[0]}; sources ${verb} takes only the source id${verb === 'set-path' ? ' and the directory' : ''} as arguments.`);
@@ -126,7 +126,7 @@ export function parseSourceLifecycleArgs(args: string[], generatedId = randomUUI
     `Give exactly one of --path (a local directory), --url (an https Git remote) or --kind (${CONNECTOR_SOURCE_KINDS.join(', ')}).`);
   // The kinds each kind-specific option applies to.
   const optionKinds: Record<string, readonly string[]> = {
-    ...Object.fromEntries(['account', 'access', 'token-command', 'gbrainio-command', 'private-senders-file', 'services', 'future-days', 'loops-exclude-labels', 'calendar-id',
+    ...Object.fromEntries(['account', 'access', 'token-command', 'tenxbrainio-command', 'private-senders-file', 'services', 'future-days', 'loops-exclude-labels', 'calendar-id',
       'ingest-tiers', 'no-ingest-tiers'].map(key => [key, ['google']])),
     'contacts-dir': ['google', 'apple-contacts'],
     ...Object.fromEntries(['helper-host', 'helper-port', 'proxy', 'token-file'].map(key => [key, ['apple-contacts']])),
@@ -179,17 +179,17 @@ export function parseSourceLifecycleArgs(args: string[], generatedId = randomUUI
   if (kind === 'google') {
     const account = values.get('account')?.trim().toLowerCase();
     const access = values.get('access') ?? 'vault';
-    const services = (values.get('services') ?? (access === 'gbrainio' ? 'gmail' : 'gmail,calendar,contacts')).split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+    const services = (values.get('services') ?? (access === 'tenxbrainio' ? 'gmail' : 'gmail,calendar,contacts')).split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
     if (!account || !services.length || services.some(service => !(ALL_GOOGLE_SERVICES as readonly string[]).includes(service))) throw invalid('Google requires --account and valid --services.',
       `Pass --account with the Google account email and --services as a comma-separated subset of ${ALL_GOOGLE_SERVICES.join(',')}.`);
-    if (!['vault', 'command', 'env', 'gbrainio'].includes(access) || access === 'command' && !values.has('token-command')
-      || access === 'env' && !values.has('token-env') || (access === 'vault' || access === 'gbrainio') && (values.has('token-command') || values.has('token-env'))
-      || access !== 'gbrainio' && values.has('gbrainio-command')) {
-      throw invalid('Google access must be vault, command with --token-command, env with --token-env, or gbrainio.',
-        'Use --access vault (the default, with no token flags), --access command with --token-command, --access env with --token-env, or --access gbrainio (optionally with --gbrainio-command).');
+    if (!['vault', 'command', 'env', 'tenxbrainio'].includes(access) || access === 'command' && !values.has('token-command')
+      || access === 'env' && !values.has('token-env') || (access === 'vault' || access === 'tenxbrainio') && (values.has('token-command') || values.has('token-env'))
+      || access !== 'tenxbrainio' && values.has('tenxbrainio-command')) {
+      throw invalid('Google access must be vault, command with --token-command, env with --token-env, or tenxbrainio.',
+        'Use --access vault (the default, with no token flags), --access command with --token-command, --access env with --token-env, or --access tenxbrainio (optionally with --tenxbrainio-command).');
     }
-    if (access === 'gbrainio' && services.some(service => service !== 'gmail')) throw invalid('--access gbrainio reads Gmail only.',
-      'Pass --services gmail, or leave --services out, for a source that reads mail through gbrain.io.');
+    if (access === 'tenxbrainio' && services.some(service => service !== 'gmail')) throw invalid('--access tenxbrainio reads Gmail only.',
+      'Pass --services gmail, or leave --services out, for a source that reads mail through tenxbrain.io.');
     if (values.has('private-senders-file') && !values.get('private-senders-file')?.trim()) throw invalid('--private-senders-file needs a path.',
       'Pass --private-senders-file with the path of a file holding one address or @domain per line.');
     const futureDays = number('future-days');
@@ -206,9 +206,9 @@ export function parseSourceLifecycleArgs(args: string[], generatedId = randomUUI
     opts.google = { account, services, historyDays: number('history-days', 90)!, calendarId: values.get('calendar-id') ?? DEFAULT_CALENDAR_ID,
       ...(contactsDir ? { contactsDir } : {}),
       ...(futureDays !== undefined ? { futureDays } : {}), ...(loopsExcludeLabels.length > 0 ? { loopsExcludeLabels } : {}),
-      dir: absolute(values.get('dir') ?? defaultCloneDir(`${id}-google`)), access: access as 'vault' | 'command' | 'env' | 'gbrainio',
+      dir: absolute(values.get('dir') ?? defaultCloneDir(`${id}-google`)), access: access as 'vault' | 'command' | 'env' | 'tenxbrainio',
       tokenCommand: values.get('token-command'), tokenEnv: values.get('token-env'),
-      ...(values.has('gbrainio-command') ? { gbrainioCommand: values.get('gbrainio-command')!.trim() } : {}),
+      ...(values.has('tenxbrainio-command') ? { tenxbrainioCommand: values.get('tenxbrainio-command')!.trim() } : {}),
       ...(values.has('private-senders-file') ? { privateSendersFile: absolute(values.get('private-senders-file')!.trim()) } : {}),
       ...(flags.has('ingest-tiers') || flags.has('no-ingest-tiers') ? { ingestTiers: flags.has('ingest-tiers') } : {}) };
   }

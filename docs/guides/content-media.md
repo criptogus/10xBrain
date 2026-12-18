@@ -8,9 +8,9 @@ Without this: media links are bookmarks that decay -- you remember watching a vi
 
 ## Implementation
 
-gbrain's own media surfaces complement this pattern: the bundled
+10xbrain's own media surfaces complement this pattern: the bundled
 `media-ingest` skill (`skills/media-ingest/`) ships the ingestion workflow,
-and `gbrain files` handles binary/file upload for attachments that should
+and `10xbrain files` handles binary/file upload for attachments that should
 live alongside pages. For meeting recordings specifically, see
 [meeting-ingestion.md](meeting-ingestion.md).
 
@@ -35,7 +35,7 @@ on user_shares_media(url_or_file):
 
         # Step 3: Create brain page
         slug = f"media/youtube/{video_slug}"
-        gbrain put <slug> --content """
+        10xbrain put <slug> --content """
             # {title}
             **Channel:** {channel} | **Date:** {date} | **Link:** {url}
 
@@ -52,9 +52,9 @@ on user_shares_media(url_or_file):
 
         # Step 4: Extract and cross-reference entities
         for person in transcript.mentioned_people:
-            gbrain link <slug> <person_slug>
-            gbrain link <person_slug> <slug>
-            gbrain timeline-add <person_slug> {date} \
+            10xbrain link <slug> <person_slug>
+            10xbrain link <person_slug> <slug>
+            10xbrain timeline-add <person_slug> {date} \
                 "Discussed in {video_title}: {what_was_said}" \
                 --source "YouTube: {url}"
 
@@ -69,7 +69,7 @@ on user_shares_media(url_or_file):
         }
 
         slug = f"media/social/{platform}-{author}-{date}"
-        gbrain put <slug> --content """
+        10xbrain put <slug> --content """
             # {author}: {topic}
             {agent_analysis_of_full_bundle}
 
@@ -86,8 +86,8 @@ on user_shares_media(url_or_file):
 
         # Extract entities and cross-reference
         for entity in bundle.mentioned_entities:
-            gbrain link <slug> <entity_slug>
-            gbrain link <entity_slug> <slug>
+            10xbrain link <slug> <entity_slug>
+            10xbrain link <entity_slug> <slug>
 
     # PATTERN 3: PDFs and Documents
     elif media.type == "pdf" or media.type == "document":
@@ -96,7 +96,7 @@ on user_shares_media(url_or_file):
 
         # For books and long-form:
         slug = f"sources/{document_slug}"
-        gbrain put <slug> --content """
+        10xbrain put <slug> --content """
             # {title}
             **Author:** {author} | **Date:** {date}
 
@@ -115,11 +115,11 @@ on user_shares_media(url_or_file):
         """
 
         for entity in document.mentioned_entities:
-            gbrain link <slug> <entity_slug>
-            gbrain link <entity_slug> <slug>
+            10xbrain link <slug> <entity_slug>
+            10xbrain link <entity_slug> <slug>
 
     # Always sync after ingestion
-    gbrain sync
+    10xbrain sync
 ```
 
 ## Tricky Spots
@@ -132,11 +132,11 @@ on user_shares_media(url_or_file):
 
 ## How to Verify
 
-1. Ingest a YouTube video. Run `gbrain get media/youtube/{slug}`. Confirm the page has: the agent's analysis (not just a summary), key quotes with speaker attribution, and the full diarized transcript.
-2. Run `gbrain call get_links '{"slug": "media/youtube/{slug}"}'`. Confirm back-links exist to brain pages for every person and company mentioned in the video.
-3. Pick a person mentioned in the video. Run `gbrain get <person_slug>`. Confirm their timeline has a new entry referencing the video with specific context.
+1. Ingest a YouTube video. Run `10xbrain get media/youtube/{slug}`. Confirm the page has: the agent's analysis (not just a summary), key quotes with speaker attribution, and the full diarized transcript.
+2. Run `10xbrain call get_links '{"slug": "media/youtube/{slug}"}'`. Confirm back-links exist to brain pages for every person and company mentioned in the video.
+3. Pick a person mentioned in the video. Run `10xbrain get <person_slug>`. Confirm their timeline has a new entry referencing the video with specific context.
 4. Ingest a tweet. Confirm the brain page includes the thread context, linked article summaries, and entity cross-references -- not just the tweet text.
-5. Run `gbrain search "{topic_from_video}"`. Confirm the media page appears in search results (verifies the content is indexed and searchable).
+5. Run `10xbrain search "{topic_from_video}"`. Confirm the media page appears in search results (verifies the content is indexed and searchable).
 
 ---
-*Part of the [GBrain Skillpack](../GBRAIN_SKILLPACK.md).*
+*Part of the [10xBrain Skillpack](../TENX_SKILLPACK.md).*

@@ -1,9 +1,9 @@
 /**
- * gbrain autopilot — Self-maintaining brain daemon.
+ * tenxbrain autopilot — Self-maintaining brain daemon.
  *
  * v0.11.1 shape:
  *   - Default path (minion_mode != off AND engine == postgres): spawn a
- *     `gbrain jobs work` child process, submit ONE `autopilot-cycle` job
+ *     `tenxbrain jobs work` child process, submit ONE `autopilot-cycle` job
  *     per interval with an idempotency_key so slow cycles don't stack up.
  *     The forked worker drains the queue durably; restart with 10s backoff
  *     on crash (5-crash cap → autopilot stops with a clear error).
@@ -11,10 +11,10 @@
  *     extract → embed inline, same as pre-v0.11.1 behavior.
  *
  * Usage:
- *   gbrain autopilot [--repo <path>] [--interval N] [--json] [--inline]
- *   gbrain autopilot --install [--repo <path>]
- *   gbrain autopilot --uninstall
- *   gbrain autopilot --status [--json]
+ *   tenxbrain autopilot [--repo <path>] [--interval N] [--json] [--inline]
+ *   tenxbrain autopilot --install [--repo <path>]
+ *   tenxbrain autopilot --uninstall
+ *   tenxbrain autopilot --status [--json]
  */
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync, appendFileSync, unlinkSync, chmodSync, statSync } from 'fs';
@@ -28,7 +28,7 @@ import { join, dirname, isAbsolute, resolve as resolvePath } from 'path';
 import { execSync } from '../core/spawn.ts';
 import { defaultRelaunchDeps, relaunchAfterSwap, type RelaunchDeps } from './autopilot/relaunch.ts';
 import type { BrainEngine } from '../core/engine.ts';
-import { loadConfig, saveConfig, gbrainPath as gbrainHomePath } from '../core/config.ts';
+import { loadConfig, saveConfig, tenxbrainPath as tenxbrainHomePath } from '../core/config.ts';
 import {
   classifyAutopilotLockHolder,
   type AutopilotLockProbeDeps,
@@ -59,7 +59,7 @@ import { evaluateQuietHours } from '../core/minions/quiet-hours.ts';
 import { inspectLock } from '../core/db-lock.ts';
 import { relativeSourceLocalPathSkipWarning } from '../core/sources-load.ts';
 import { installRepoFallback } from './autopilot/install-repo.ts';
-// Path helpers live in a LEAF core module so other commands (gbrain migrate)
+// Path helpers live in a LEAF core module so other commands (tenxbrain migrate)
 // can read the daemon's state files without importing this one — a dynamic
 // import of a command module drags its whole flag surface into the importer's
 // CLI allowlist. Re-exported here so existing importers keep working.
@@ -104,7 +104,7 @@ export { relativeSourceLocalPathSkipWarning as relativeLocalPathSkipWarning };
  *
  * `recoverable` (network blip, Supabase 503, pool saturated, connection
  * refused on a port that may be coming up): retry with backoff up to
- * `GBRAIN_AUTOPILOT_MAX_RECONNECT_FAILS` (default 30).
+ * `TENX_AUTOPILOT_MAX_RECONNECT_FAILS` (default 30).
  *
  * `unrecoverable` (`database_url` unset/empty/malformed, auth failure,
  * config file unreadable): exit immediately so launchd's 60s
@@ -177,21 +177,21 @@ export function logError(phase: string, e: unknown) {
   const line = `[${ts}] [${phase}] ERROR: ${msg}`;
   console.error(line);
   try {
-    const logDir = gbrainHomePath();
+    const logDir = tenxbrainHomePath();
     mkdirSync(logDir, { recursive: true });
     appendFileSync(join(logDir, 'autopilot.log'), line + '\n');
   } catch { /* best-effort */ }
 }
 
 /**
- * Enumerate %PATH% (Windows) for the gbrain CLI shim, honoring PATHEXT.
+ * Enumerate %PATH% (Windows) for the tenxbrain CLI shim, honoring PATHEXT.
  *
  * On win32 this is the FIRST resolution path (`which` does not exist in
- * cmd/PowerShell); resolveGbrainCliPath calls it before the execPath and
+ * cmd/PowerShell); resolvetenxbrainCliPath calls it before the execPath and
  * argv[1] fallbacks. Unlike `where`, this NEVER looks at the current
- * directory, so a stray gbrain.exe in cwd cannot hijack resolution. Only
+ * directory, so a stray tenxbrain.exe in cwd cannot hijack resolution. Only
  * directly spawnable extensions (.exe/.com/.cmd/.bat) are accepted, and
- * only regular files - a directory named gbrain.exe cannot shadow a real
+ * only regular files - a directory named tenxbrain.exe cannot shadow a real
  * binary. Returns the first existing candidate, or '' when none exists.
  */
 export function resolveWindowsCliPath(): string {
@@ -208,7 +208,7 @@ export function resolveWindowsCliPath(): string {
       // EFTYPE. .CMD/.BAT spawn through the shell; .COM/.EXE direct.
       const type = ext.toLowerCase();
       if (type !== '.exe' && type !== '.com' && type !== '.cmd' && type !== '.bat') continue;
-      const candidate = join(dir, 'gbrain' + type);
+      const candidate = join(dir, 'tenxbrain' + type);
       try {
         if (statSync(candidate).isFile()) return candidate;
       } catch { /* missing or unreadable - keep looking */ }
@@ -218,26 +218,26 @@ export function resolveWindowsCliPath(): string {
 }
 
 /**
- * Resolve the gbrain CLI entrypoint for spawning the worker child.
+ * Resolve the tenxbrain CLI entrypoint for spawning the worker child.
  *
  * A .ts source path is never a valid spawn target - spawning it fails with
  * EACCES because TypeScript source isn't executable. The canonical install
- * puts a shim at `/usr/local/bin/gbrain` (or wherever `which gbrain`
+ * puts a shim at `/usr/local/bin/tenxbrain` (or wherever `which tenxbrain`
  * resolves to) that already wraps the right runtime+entrypoint; prefer it.
  *
  * Order of resolution:
- *   1. Platform PATH lookup - `which gbrain` on POSIX; explicit %PATH%
+ *   1. Platform PATH lookup - `which tenxbrain` on POSIX; explicit %PATH%
  *      enumeration (resolveWindowsCliPath) on win32, where `which` does
  *      not exist (#3793).
- *   2. process.execPath if it ends with /gbrain (compiled binary, no shim).
- *   3. argv[1] if it ends with /gbrain (e.g., direct invocation of compiled
+ *   2. process.execPath if it ends with /tenxbrain (compiled binary, no shim).
+ *   3. argv[1] if it ends with /tenxbrain (e.g., direct invocation of compiled
  *      binary without PATH). Never .ts source paths.
  *   4. Throw with a clear install hint.
  */
-export function resolveGbrainCliPath(): string {
+export function resolvetenxbrainCliPath(): string {
   // #3793: `which` does not exist in cmd or PowerShell on Windows, so the
-  // bun-installed gbrain.exe shim on %PATH% was never found and autopilot
-  // died with "Could not resolve the gbrain CLI path". `where` would find
+  // bun-installed tenxbrain.exe shim on %PATH% was never found and autopilot
+  // died with "Could not resolve the tenxbrain CLI path". `where` would find
   // it but has a cwd-hijack; use explicit %PATH% enumeration on win32.
   if (process.platform === 'win32') {
     const win = resolveWindowsCliPath();
@@ -249,12 +249,12 @@ export function resolveGbrainCliPath(): string {
       // runtime PATH mutation (dotenv/config loading, shell-profile sourcing
       // in a wrapper, etc.) happening between Bun boot and this call is
       // invisible to `which` without explicitly forwarding the current env.
-      // This is why "which gbrain" succeeds when run standalone (fresh Bun
+      // This is why "which tenxbrain" succeeds when run standalone (fresh Bun
       // process, no prior mutation) but can fail from inside autopilot's own
       // process at this exact call site. Same fix already applied to
       // detectTini() in spawn-helpers.ts (see its comment) - this call site
       // was missed.
-      const which = execSync('which gbrain', {
+      const which = execSync('which tenxbrain', {
         encoding: 'utf-8',
         stdio: ['ignore', 'pipe', 'ignore'],
         env: process.env,
@@ -265,12 +265,12 @@ export function resolveGbrainCliPath(): string {
     } catch { /* not on $PATH - fall through */ }
   }
   const exec = process.execPath ?? '';
-  if (exec.endsWith('/gbrain') || exec.endsWith('\\gbrain.exe')) {
+  if (exec.endsWith('/tenxbrain') || exec.endsWith('\\tenxbrain.exe')) {
     return exec;
   }
 
   const arg1 = process.argv[1] ?? '';
-  if (arg1.endsWith('/gbrain') || arg1.endsWith('\\gbrain.exe')) {
+  if (arg1.endsWith('/tenxbrain') || arg1.endsWith('\\tenxbrain.exe')) {
     return arg1;
   }
 
@@ -278,8 +278,8 @@ export function resolveGbrainCliPath(): string {
   // report) doesn't have to guess whether PATH/execPath/argv[1] looked
   // sane at the moment of failure.
   throw new Error(
-    'Could not resolve the gbrain CLI path. Install gbrain so it is on $PATH ' +
-      '(e.g. /usr/local/bin/gbrain), or run autopilot from the compiled binary directly. ' +
+    'Could not resolve the tenxbrain CLI path. Install tenxbrain so it is on $PATH ' +
+      '(e.g. /usr/local/bin/tenxbrain), or run autopilot from the compiled binary directly. ' +
       `Debug: PATH=${JSON.stringify(process.env.PATH ?? '')} execPath=${JSON.stringify(exec)} argv1=${JSON.stringify(arg1)}`,
   );
 }
@@ -323,7 +323,7 @@ export function decideLockAcquisition(
     return { action: 'exit', holderPid, holderState: holder.state };
   }
   if (holder.state === 'alive-foreign' || holder.state === 'alive-unknown') {
-    // #4300: an alive PID whose command we can't identify as gbrain autopilot
+    // #4300: an alive PID whose command we can't identify as tenxbrain autopilot
     // (recycled PID after reboot, or a /proc-less + ps-restricted host) gets
     // the same age-gated takeover as a known-foreign holder. A fresh lock is
     // still respected; only a stale one (past the grace window) is stolen —
@@ -383,7 +383,7 @@ export function reconcileSelfUpgradeAtBoot(): void {
  * Any ambiguity / error → NOT idle (we'd rather skip an upgrade window). */
 export async function computeAutopilotIdle(engine: BrainEngine, engineType: string): Promise<boolean> {
   try {
-    const cycle = await inspectLock(engine, 'gbrain-cycle');
+    const cycle = await inspectLock(engine, 'tenxbrain-cycle');
     if (cycle) return false; // a cycle (sync/extract/embed/...) is running
     if (engineType === 'postgres') {
       const rows = await (engine as any).executeRaw?.(
@@ -425,7 +425,7 @@ export function guardAutopilotEngine(engine: BrainEngine, state: OwnerProcessing
  * The autopilot silent self-upgrade channel. Opt-in (`self_upgrade.mode=auto`).
  * Fires only when behind + idle + in quiet hours + the install can self-update
  * and the target isn't known-bad. On apply: write the breadcrumb, run
- * `gbrain upgrade --swap-only` (fast; defers post-upgrade to the relaunch),
+ * `tenxbrain upgrade --swap-only` (fast; defers post-upgrade to the relaunch),
  * then unlink the autopilot lock and exit(0) so the supervisor relaunches the
  * new binary (no in-process re-exec — Bun has no execve). Never throws.
  */
@@ -434,7 +434,7 @@ export async function attemptAutopilotSelfUpgrade(
   engineType: string,
   lockPath: string,
   mayContinue: () => boolean = () => true,
-  relaunchDeps: RelaunchDeps = defaultRelaunchDeps(resolveGbrainCliPath),
+  relaunchDeps: RelaunchDeps = defaultRelaunchDeps(resolvetenxbrainCliPath),
 ): Promise<void> {
   try {
     const cfg = loadConfig();
@@ -503,17 +503,17 @@ export async function attemptAutopilotSelfUpgrade(
     const receiptPath = prepareSwapReceipt();
     let swapError: unknown = null;
     try {
-      execSync('gbrain upgrade --swap-only', {
+      execSync('tenxbrain upgrade --swap-only', {
         stdio: 'inherit',
         timeout: 300_000,
-        env: { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1', [SWAP_RECEIPT_ENV]: receiptPath },
+        env: { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1', [SWAP_RECEIPT_ENV]: receiptPath },
       });
     } catch (e) {
       swapError = e;
     }
     const swap = settleAutopilotSwap(VERSION, latestVersion, swapError, receiptPath);
     if (!swap.relaunch) return;
-    installAddonWithInstalledBinary({ ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1' }); // relaunch runs no post-upgrade; outside the swap's deadline
+    installAddonWithInstalledBinary({ ...process.env, TENX_SKIP_STARTUP_HOOKS: '1' }); // relaunch runs no post-upgrade; outside the swap's deadline
 
     if (!mayContinue()) return;
     // Swap done + smoke-verified by `upgrade --swap-only`. Exit cleanly so the
@@ -562,7 +562,7 @@ const AUTOPILOT_POSITIONAL_ALIASES = new Map<string, string>([
 ]);
 
 /**
- * #1525 — positional args were never validated, so `gbrain autopilot status`
+ * #1525 — positional args were never validated, so `tenxbrain autopilot status`
  * fell through every flag branch and STARTED the daemon in the foreground: a
  * status CHECK silently became a daemon LAUNCH. Map the natural subcommand
  * spellings onto their canonical flags, drop the redundant `start` (daemon
@@ -590,7 +590,7 @@ export function resolveAutopilotPositionals(args: string[]): string[] {
     if (a === 'start') continue; // daemon start is the default action
     console.error(
       `Unknown autopilot argument '${a}'. Expected one of: status, install, uninstall, pause, resume, start, help.\n` +
-      `Run 'gbrain autopilot --help' for usage.`,
+      `Run 'tenxbrain autopilot --help' for usage.`,
     );
     process.exit(2);
   }
@@ -604,30 +604,30 @@ export function resolveAutopilotPositionals(args: string[]): string[] {
  * the daemon log instead of manifesting as "autopilot runs green but
  * nothing gets extracted".
  *
- * gbrainDir is a param (not resolved here) to keep the function pure AND so
- * both remediation paths honor GBRAIN_HOME — a literal `~/.gbrain` lies on
- * custom-home installs. `gbrain config set` is deliberately NOT named: the
+ * tenxbrainDir is a param (not resolved here) to keep the function pure AND so
+ * both remediation paths honor TENX_HOME — a literal `~/.tenxbrain` lies on
+ * custom-home installs. `tenxbrain config set` is deliberately NOT named: the
  * canonical key guidance (INSTALL_FOR_AGENTS.md Step 2) tells users not to
  * use it for API keys. The reload instruction is load-bearing: the wrapper
  * sources the env file only at exec and the gateway folds env once
  * pre-dispatch, so a key written after boot changes nothing until
  * `--install` regenerates the wrapper and reloads the daemon.
  */
-export function chatBootWarning(chatAvailable: boolean, gbrainDir: string): string | null {
+export function chatBootWarning(chatAvailable: boolean, tenxbrainDir: string): string | null {
   if (chatAvailable) return null;
-  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- warning-message hint construction, no fs operation; gbrainDir is configDir()-validated (absolute, no ..), same pattern as import.ts:43
-  const envFile = join(gbrainDir, 'env');
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- warning-message hint construction, no fs operation; tenxbrainDir is configDir()-validated (absolute, no ..), same pattern as import.ts:43
+  const envFile = join(tenxbrainDir, 'env');
   // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- same: log-string construction only
-  const configJson = join(gbrainDir, 'config.json');
+  const configJson = join(tenxbrainDir, 'config.json');
   return (
     '[autopilot] WARNING: no chat provider available — LLM phases (chronicle, dream, enrich) will no-op. ' +
     `Put an API key (ANTHROPIC_API_KEY or OPENAI_API_KEY) in ${envFile} (sourced by the daemon wrapper) ` +
-    `or in ${configJson} (file plane), then re-run \`gbrain autopilot --install\` to reload the daemon.`
+    `or in ${configJson} (file plane), then re-run \`tenxbrain autopilot --install\` to reload the daemon.`
   );
 }
 
 /**
- * `gbrain autopilot` mode flags, checked in order (first match wins, the
+ * `tenxbrain autopilot` mode flags, checked in order (first match wins, the
  * precedence of the old if-chain). No mode flag runs the daemon.
  */
 const AUTOPILOT_MODES: Array<{ flags: string[]; run: (engine: BrainEngine, args: string[]) => unknown }> = [
@@ -642,15 +642,15 @@ export async function runAutopilot(engine: BrainEngine, args: string[]) {
   args = resolveAutopilotPositionals(args);
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'Usage: gbrain autopilot [--repo <path>] [--interval N] [--json] [--no-worker]\n' +
-      '       gbrain autopilot --install [--repo <path>]\n' +
-      '       gbrain autopilot --uninstall\n' +
-      '       gbrain autopilot --status [--json]\n' +
-      '       gbrain autopilot pause [--reason <text>] | resume   (operator hold; upgrade and --install keep it)\n' +
-      '       gbrain autopilot --retry-global [--phase <name>] [--json]   (end a failing maintenance phase\'s back-off)\n\n' +
+      'Usage: tenxbrain autopilot [--repo <path>] [--interval N] [--json] [--no-worker]\n' +
+      '       tenxbrain autopilot --install [--repo <path>]\n' +
+      '       tenxbrain autopilot --uninstall\n' +
+      '       tenxbrain autopilot --status [--json]\n' +
+      '       tenxbrain autopilot pause [--reason <text>] | resume   (operator hold; upgrade and --install keep it)\n' +
+      '       tenxbrain autopilot --retry-global [--phase <name>] [--json]   (end a failing maintenance phase\'s back-off)\n\n' +
       'Self-maintaining brain daemon. Runs the full maintenance cycle\n' +
       '(lint + backlinks + sync + extract + embed + orphans) on an interval.\n\n' +
-      'For a one-shot cron-triggered cycle, see `gbrain dream`.',
+      'For a one-shot cron-triggered cycle, see `tenxbrain dream`.',
     );
     return;
   }
@@ -765,19 +765,19 @@ rm -f '${q(strikes)}' 2>/dev/null || true
 // key-channel regressions (rc-file || chains, missing env-file sourcing)
 // must be pinnable without installing a daemon.
 /**
- * #2608: contents of the install-time `<gbrainDir>/env` template. All lines
- * commented — the install must never ship a live secret. GBRAIN_HOME is
+ * #2608: contents of the install-time `<tenxbrainDir>/env` template. All lines
+ * commented — the install must never ship a live secret. TENX_HOME is
  * deliberately absent: the wrapper bakes it at install time AFTER sourcing
  * this file, so setting it here would be clobbered (or diverge the daemon's
  * home from the file's own location).
  */
-const GBRAIN_ENV_TEMPLATE = `# gbrain daemon environment — sourced by autopilot-run.sh before the daemon
+const TENX_ENV_TEMPLATE = `# tenxbrain daemon environment — sourced by autopilot-run.sh before the daemon
 # starts (set -a: plain KEY=value lines are exported too). Created once by
-# \`gbrain autopilot --install\`; gbrain never overwrites or deletes it.
+# \`tenxbrain autopilot --install\`; tenxbrain never overwrites or deletes it.
 # Interactive shell rc files do NOT reach daemon shells — put anything the
-# daemon needs here, then re-run \`gbrain autopilot --install\` to reload.
+# daemon needs here, then re-run \`tenxbrain autopilot --install\` to reload.
 #
-# API keys (~/.gbrain/config.json file plane works too):
+# API keys (~/.tenxbrain/config.json file plane works too):
 # export ANTHROPIC_API_KEY=sk-ant-...
 # export OPENAI_API_KEY=sk-...
 # export VOYAGE_API_KEY=pa-...  (off disk, as this file is bash: ="$(op read 'op://Private/Voyage/credential')")
@@ -785,47 +785,47 @@ const GBRAIN_ENV_TEMPLATE = `# gbrain daemon environment — sourced by autopilo
 # Process-level env that must exist before the daemon boots:
 # export NODE_EXTRA_CA_CERTS=/path/to/corp-ca.pem
 # export HTTPS_PROXY=http://proxy:3128
-# export GBRAIN_DATABASE_URL=postgres://...
+# export TENX_DATABASE_URL=postgres://...
 #
-# Do NOT set GBRAIN_HOME here — --install bakes it into the wrapper after
+# Do NOT set TENX_HOME here — --install bakes it into the wrapper after
 # this file is sourced, so a value here is clobbered or diverges the
 # daemon's home from this file's own location.
 `;
 
 export function writeWrapperScript(repoPath: string, target: InstallTarget, job: AutopilotJob = resolveAutopilotJob()): string {
-  // gbrainHomePath, not raw $HOME: the daemon writes its lock/markers through
-  // it and the status command reads through it, so a GBRAIN_HOME install must
+  // tenxbrainHomePath, not raw $HOME: the daemon writes its lock/markers through
+  // it and the status command reads through it, so a TENX_HOME install must
   // keep its wrapper (and the start-script detection that looks for it) in
-  // the same directory. Identical to the old behavior when GBRAIN_HOME is
+  // the same directory. Identical to the old behavior when TENX_HOME is
   // unset. The env var is also baked into the wrapper below — launchd does
   // not pass the installer's environment to the spawned job.
-  const gbrainDir = gbrainHomePath();
-  mkdirSync(gbrainDir, { recursive: true });
+  const tenxbrainDir = tenxbrainHomePath();
+  mkdirSync(tenxbrainDir, { recursive: true });
 
   // Wrapper sources the user's shell profile for API keys so nothing is
   // baked into plist/crontab/systemd unit files (#2).
-  const wrapperPath = join(gbrainDir, 'autopilot-run.sh');
-  const gbrainPath = resolveGbrainCliPath();
+  const wrapperPath = join(tenxbrainDir, 'autopilot-run.sh');
+  const tenxbrainPath = resolvetenxbrainCliPath();
   const safeRepoPath = repoPath.replace(/'/g, "'\\''");
-  const safeGbrainPath = gbrainPath.replace(/'/g, "'\\''");
-  // #2608: same gbrain home the daemon itself uses (honors GBRAIN_HOME),
+  const safetenxbrainPath = tenxbrainPath.replace(/'/g, "'\\''");
+  // #2608: same tenxbrain home the daemon itself uses (honors TENX_HOME),
   // baked as an absolute path so the sourcing below never depends on a
-  // literal ~/.gbrain guess drifting from a custom install.
-  const gbrainEnvFile = join(gbrainDir, 'env');
-  const safeGbrainEnvFile = gbrainEnvFile.replace(/'/g, "'\\''");
+  // literal ~/.tenxbrain guess drifting from a custom install.
+  const tenxbrainEnvFile = join(tenxbrainDir, 'env');
+  const safetenxbrainEnvFile = tenxbrainEnvFile.replace(/'/g, "'\\''");
   // #2608: install-time template so the boot warning points at a file that
   // exists, secret-safe (0600) from birth. Never overwrite — it may hold
   // user secrets — and never chmod a pre-existing file (warn instead). A
   // failed template write must not abort an otherwise-working install
   // (untested by design: dir-permission tricks don't bite under root CI).
   try {
-    if (!existsSync(gbrainEnvFile)) {
-      writeFileSync(gbrainEnvFile, GBRAIN_ENV_TEMPLATE, { mode: 0o600 });
-    } else if ((statSync(gbrainEnvFile).mode & 0o077) !== 0) {
-      console.error(`[autopilot] warning: ${gbrainEnvFile} is group/world-readable and may hold API keys — consider: chmod 600 '${safeGbrainEnvFile}'`);
+    if (!existsSync(tenxbrainEnvFile)) {
+      writeFileSync(tenxbrainEnvFile, TENX_ENV_TEMPLATE, { mode: 0o600 });
+    } else if ((statSync(tenxbrainEnvFile).mode & 0o077) !== 0) {
+      console.error(`[autopilot] warning: ${tenxbrainEnvFile} is group/world-readable and may hold API keys — consider: chmod 600 '${safetenxbrainEnvFile}'`);
     }
   } catch (e) {
-    console.error(`[autopilot] warning: could not create env template at ${gbrainEnvFile}: ${e instanceof Error ? e.message : String(e)}`);
+    console.error(`[autopilot] warning: could not create env template at ${tenxbrainEnvFile}: ${e instanceof Error ? e.message : String(e)}`);
   }
   // Bake the dir of the bun runtime actually executing this install onto PATH,
   // so the wrapper finds bun wherever it lives — Homebrew (/opt/homebrew/bin),
@@ -839,11 +839,11 @@ export function writeWrapperScript(repoPath: string, target: InstallTarget, job:
     ? `'${runtimeDir.replace(/'/g, "'\\''")}':`
     : '';
   const wrapper = `#!/bin/bash
-# Auto-generated by gbrain autopilot --install
+# Auto-generated by tenxbrain autopilot --install
 # Sources shell profile for API keys, then runs autopilot.
 # zshenv is the canonical place for env vars in zsh on macOS (zshrc is for
 # interactive shells only — vars defined there don't reach this non-interactive
-# subprocess). Source it first so secrets like GBRAIN_DATABASE_URL or any
+# subprocess). Source it first so secrets like TENX_DATABASE_URL or any
 # OPENAI/ANTHROPIC keys exported in zshenv reach autopilot.
 [ -f ~/.zshenv ] && source ~/.zshenv 2>/dev/null
 # #2608: source zshrc AND bashrc independently. The old \`zshrc || bashrc\`
@@ -852,29 +852,29 @@ export function writeWrapperScript(repoPath: string, target: InstallTarget, job:
 # never loaded and every LLM phase silently no-op'd.
 [ -f ~/.zshrc ] && source ~/.zshrc 2>/dev/null
 [ -f ~/.bashrc ] && source ~/.bashrc 2>/dev/null
-# gbrain-owned env file (#2608), additive to the profiles above: daemon
+# tenxbrain-owned env file (#2608), additive to the profiles above: daemon
 # shells are non-interactive, so exports that live only in an interactive
 # rc file never reach them — and the ~/.bashrc guard below means even
 # ~/.bashrc-only exports can be lost on a common Linux config. This is the
 # deterministic place for API keys AND process-level env the daemon needs
-# before boot (NODE_EXTRA_CA_CERTS, proxy vars, GBRAIN_DATABASE_URL) —
+# before boot (NODE_EXTRA_CA_CERTS, proxy vars, TENX_DATABASE_URL) —
 # things an in-process config read could never deliver. Created 0600 by
 # --install. Sourced AFTER the profiles so it wins on conflicts; a missing
 # file is a normal no-op, not an error. set -a exports dotenv-style
 # KEY=value lines too — without it a plain assignment never reaches the
 # exec'd daemon.
-[ -f '${safeGbrainEnvFile}' ] && { set -a; source '${safeGbrainEnvFile}' 2>/dev/null; set +a; }
+[ -f '${safetenxbrainEnvFile}' ] && { set -a; source '${safetenxbrainEnvFile}' 2>/dev/null; set +a; }
 # Belt-and-suspenders PATH fix. ~/.bashrc ships with a non-interactive guard
 # (\`case $- in *i*) ;; *) return;; esac\`) that exits early when launched from
 # cron/systemd/launchd — so its PATH exports never reach this subprocess.
-# Without bun on PATH, the exec'd gbrain (a \`#!/usr/bin/env bun\` script) fails
+# Without bun on PATH, the exec'd tenxbrain (a \`#!/usr/bin/env bun\` script) fails
 # silently with "env: bun: No such file or directory" and leaves a stale
 # lockfile that blocks every subsequent tick. Prepending the running bun's own
 # dir (derived from process.execPath at install time), with ~/.bun/bin kept as a
 # fallback, keeps the wrapper self-contained regardless of where bun is installed
 # or which init file the OS loaded.
 export PATH=${runtimePathPrefix}"$HOME/.bun/bin:$PATH"
-${process.env.GBRAIN_HOME ? `# Baked at install: the supervisor does not pass the installer's env, and\n# without this the daemon would read/write a different home than the\n# install that configured it.\nexport GBRAIN_HOME='${(process.env.GBRAIN_HOME).replace(/'/g, "'\\''")}'\n` : ''}
+${process.env.TENX_HOME ? `# Baked at install: the supervisor does not pass the installer's env, and\n# without this the daemon would read/write a different home than the\n# install that configured it.\nexport TENX_HOME='${(process.env.TENX_HOME).replace(/'/g, "'\\''")}'\n` : ''}
 ${generateSelfDisableGuard(repoPath, target, job)}# #3696: daemon cwd = the repo. Sync refuses a legacy RELATIVE local_path /
 # sync.repo_path row and guarded readers skip it (#7630); the few readers #7646
 # tracks still resolve one against this cwd, so the cd stays. Done HERE — after the guard has proven the repo exists —
@@ -890,21 +890,21 @@ cd '${safeRepoPath}' 2>/dev/null || true
 # and bash's bare "No such file or directory" named no remedy. The baked path
 # stays primary; only once it is gone do we fall back to PATH — the same
 # resolution the daemon already applies at run time when it spawns its worker
-# child (resolveGbrainCliPath -> which gbrain), so this adds no lookup
+# child (resolvetenxbrainCliPath -> which tenxbrain), so this adds no lookup
 # semantics the install did not already rely on. \`type -P\` only returns an
-# executable file on PATH, ignoring any \`gbrain\` shell function or alias the
+# executable file on PATH, ignoring any \`tenxbrain\` shell function or alias the
 # rc files sourced above may have defined. Logs go to stdout: that is the
 # autopilot.log sink on all four targets (same choice as the boot warning).
-if [ ! -x '${safeGbrainPath}' ]; then
-  _resolved=$(type -P gbrain 2>/dev/null)
+if [ ! -x '${safetenxbrainPath}' ]; then
+  _resolved=$(type -P tenxbrain 2>/dev/null)
   if [ -n "$_resolved" ]; then
-    echo "$(date -u +%FT%TZ) [autopilot] baked CLI path is gone:" '${safeGbrainPath}' "- using $_resolved"
+    echo "$(date -u +%FT%TZ) [autopilot] baked CLI path is gone:" '${safetenxbrainPath}' "- using $_resolved"
     exec "$_resolved" autopilot --repo '${safeRepoPath}'
   fi
-  echo "$(date -u +%FT%TZ) [autopilot] gbrain CLI not found at" '${safeGbrainPath}' "nor on PATH; re-run: gbrain autopilot --install"
+  echo "$(date -u +%FT%TZ) [autopilot] tenxbrain CLI not found at" '${safetenxbrainPath}' "nor on PATH; re-run: tenxbrain autopilot --install"
   exit 1
 fi
-exec '${safeGbrainPath}' autopilot --repo '${safeRepoPath}'
+exec '${safetenxbrainPath}' autopilot --repo '${safeRepoPath}'
 `;
   writeFileSync(wrapperPath, wrapper, { mode: 0o755 });
   return wrapperPath;
@@ -912,7 +912,7 @@ exec '${safeGbrainPath}' autopilot --repo '${safeRepoPath}'
 
 async function installDaemon(engine: BrainEngine, args: string[]) {
   // #677: on a PGLite brain the autopilot daemon would hold the single-writer
-  // DB lock for its lifetime — every other gbrain process (serve, search,
+  // DB lock for its lifetime — every other tenxbrain process (serve, search,
   // sweep, embed) then fails to connect. Refuse with guidance; --force for
   // operators who genuinely want a daemon-owned brain.
   const guardMsg = pgliteDaemonGuardMessage(engine.kind, args.includes('--force'));
@@ -922,7 +922,7 @@ async function installDaemon(engine: BrainEngine, args: string[]) {
   // #3696: the daemon runs with an arbitrary cwd (launchd: `/`), so a
   // relative `--repo .` baked into the wrapper script resolves to a phantom
   // path at daemon runtime. Resolve NOW, against the installer's cwd.
-  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- rawRepoPath is the local operator's own --repo CLI arg, the operator-written sync.repo_path config row or the default source's local_path; installDaemon is reachable only via `gbrain autopilot --install` on the trusted local CLI (never MCP/remote), and absolutizing it here IS the #3696 fix
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- rawRepoPath is the local operator's own --repo CLI arg, the operator-written sync.repo_path config row or the default source's local_path; installDaemon is reachable only via `tenxbrain autopilot --install` on the trusted local CLI (never MCP/remote), and absolutizing it here IS the #3696 fix
   const repoPath = resolvePath(rawRepoPath);
 
   const forcedTarget = parseArg(args, '--target') as InstallTarget | undefined;
@@ -952,9 +952,9 @@ async function installDaemon(engine: BrainEngine, args: string[]) {
   // routinely swallow exports, so "it works in my terminal" keys often never
   // reach the daemon.
   console.log(
-    `API keys: the daemon sources ${join(gbrainHomePath(), 'env')} (plain KEY=value lines, ` +
+    `API keys: the daemon sources ${join(tenxbrainHomePath(), 'env')} (plain KEY=value lines, ` +
     `auto-exported) in addition to your shell profile. If LLM phases report no provider, put ` +
-    'ANTHROPIC_API_KEY=... (or KEY="$(your-secret-manager get KEY)" to keep it off disk) there and re-run `gbrain autopilot --install`.',
+    'ANTHROPIC_API_KEY=... (or KEY="$(your-secret-manager get KEY)" to keep it off disk) there and re-run `tenxbrain autopilot --install`.',
   );
   // A fresh install clears any prior self-disable AND any leaked pause, so a
   // reinstall does not report "disabled" forever or park itself from day one
@@ -986,20 +986,20 @@ async function installDaemon(engine: BrainEngine, args: string[]) {
 /**
  * #677 — PGLite install guard, pure (the unit-test surface). A PGLite brain
  * is single-writer: a daemonized autopilot holds the exclusive DB lock 24/7,
- * so every OTHER gbrain process (`serve`, `search`, `sweep --once`,
+ * so every OTHER tenxbrain process (`serve`, `search`, `sweep --once`,
  * `embed --stale`) fails to connect for as long as the daemon lives. The
- * supported PGLite background story is `gbrain serve` (resident sweep +
+ * supported PGLite background story is `tenxbrain serve` (resident sweep +
  * serve-delegated sync/sweep over IPC). Returns the refusal message, or null
  * when the install may proceed (postgres engine, or explicit --force).
  */
 export function pgliteDaemonGuardMessage(engineKind: string, force: boolean): string | null {
   if (engineKind !== 'pglite' || force) return null;
   return (
-    `gbrain autopilot --install: this brain runs on PGLite (single-writer). A daemonized ` +
-    `autopilot would hold the exclusive DB lock 24/7 and block every other gbrain ` +
+    `tenxbrain autopilot --install: this brain runs on PGLite (single-writer). A daemonized ` +
+    `autopilot would hold the exclusive DB lock 24/7 and block every other tenxbrain ` +
     `process (serve, search, sweep, embed) for as long as it runs.\n` +
-    `  Recommended: run \`gbrain serve\` instead — it owns the lock, runs the resident ` +
-    `maintenance sweep, and delegates \`gbrain sync\`/\`gbrain sweep --once\` through its ` +
+    `  Recommended: run \`tenxbrain serve\` instead — it owns the lock, runs the resident ` +
+    `maintenance sweep, and delegates \`tenxbrain sync\`/\`tenxbrain sweep --once\` through its ` +
     `IPC socket.\n` +
     `  To install the daemon anyway (dedicated-brain setups), re-run with --force.`
   );
@@ -1018,8 +1018,8 @@ export function pgliteDaemonGuardMessage(engineKind: string, force: boolean): st
 // sources.local_path / sync.repo_path row and the guarded readers skip it
 // (#7630); the few readers #7646 tracks still resolve one against that cwd.
 export function generateLaunchdPlist(wrapperPath: string, home: string, job?: AutopilotJob): string {
-  const logPath = job?.logPath ?? `${home}/.gbrain/autopilot.log`;
-  const errPath = job?.errPath ?? `${home}/.gbrain/autopilot.err`;
+  const logPath = job?.logPath ?? `${home}/.tenxbrain/autopilot.log`;
+  const errPath = job?.errPath ?? `${home}/.tenxbrain/autopilot.err`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -1074,7 +1074,7 @@ function installLaunchd(wrapperPath: string, home: string, repoPath: string, job
     console.log(`Installed launchd service: ${job.launchdLabel}`);
     console.log(`  Repo: ${repoPath}`);
     console.log(`  Log: ${job.logPath}`);
-    console.log('  Uninstall: gbrain autopilot --uninstall');
+    console.log('  Uninstall: tenxbrain autopilot --uninstall');
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     if (msg.includes('EACCES') || msg.includes('Permission')) {
@@ -1087,7 +1087,7 @@ function installLaunchd(wrapperPath: string, home: string, repoPath: string, job
 }
 
 /**
- * Generate the gbrain-autopilot systemd user unit.
+ * Generate the tenxbrain-autopilot systemd user unit.
  *
  * v0.42: `Restart=always` (was `on-failure`). The self-upgrade silent channel
  * does swap-only + `exit(0)` and relies on the supervisor to relaunch the new
@@ -1100,10 +1100,10 @@ function installLaunchd(wrapperPath: string, home: string, repoPath: string, job
  * rewrite existing `on-failure` units in place.
  */
 export function generateSystemdUnit(wrapperPath: string, job?: AutopilotJob): string {
-  const logPath = job && job.kind !== 'default' ? job.logPath : '%h/.gbrain/autopilot.log';
-  const errPath = job && job.kind !== 'default' ? job.errPath : '%h/.gbrain/autopilot.err';
+  const logPath = job && job.kind !== 'default' ? job.logPath : '%h/.tenxbrain/autopilot.log';
+  const errPath = job && job.kind !== 'default' ? job.errPath : '%h/.tenxbrain/autopilot.err';
   return `[Unit]
-Description=GBrain Autopilot
+Description=TenxBrain Autopilot
 After=network-online.target
 StartLimitIntervalSec=300
 StartLimitBurst=10
@@ -1125,7 +1125,7 @@ WantedBy=default.target
  * v0.42 migration: rewrite an existing `Restart=on-failure` autopilot systemd
  * unit to `Restart=always` so the self-upgrade silent channel's clean
  * exit-for-relaunch actually respawns. HARD-GUARDED: only rewrites a unit that
- * matches the known gbrain-generated shape (never a hand-edited one), only
+ * matches the known tenxbrain-generated shape (never a hand-edited one), only
  * user-level units (never system, never needs root), Linux only. Idempotent:
  * a no-op once already `Restart=always`. Best-effort; called from runPostUpgrade.
  */
@@ -1150,12 +1150,12 @@ export function migrateSystemdUnitToRestartAlways(): { rewritten: boolean; reaso
   // Hard guard: must look like OUR generated unit, not a hand-edited one.
   const execMatch = content.match(/ExecStart=(\S+)/);
   const looksGenerated =
-    content.includes('Description=GBrain Autopilot') &&
-    content.includes('StandardOutput=append:%h/.gbrain/autopilot.log') &&
+    content.includes('Description=TenxBrain Autopilot') &&
+    content.includes('StandardOutput=append:%h/.tenxbrain/autopilot.log') &&
     !!execMatch;
   if (!looksGenerated) {
     process.stderr.write(
-      '[gbrain] autopilot systemd unit looks hand-edited; NOT rewriting Restart=on-failure. ' +
+      '[tenxbrain] autopilot systemd unit looks hand-edited; NOT rewriting Restart=on-failure. ' +
         'Set Restart=always manually so self-upgrade relaunch works.\n',
     );
     return { rewritten: false, reason: 'hand-edited' };
@@ -1188,7 +1188,7 @@ function installSystemd(wrapperPath: string, repoPath: string, job: AutopilotJob
     // world-writable units); mode only applies on create, so normalize.
     chmodSync(unitPath, 0o644);
     execSync('systemctl --user daemon-reload', { stdio: 'pipe', timeout: 10_000 });
-    // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process -- systemdUnit is a constant or gbrain-autopilot-<8 hex chars>.service from the install id; trusted local CLI only
+    // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process -- systemdUnit is a constant or tenxbrain-autopilot-<8 hex chars>.service from the install id; trusted local CLI only
     execSync(`systemctl --user enable --now ${job.systemdUnit}`, { stdio: 'pipe', timeout: 15_000 });
     // enable --now does NOT restart an already-active unit, so a reinstall
     // over a running daemon would keep the old process (and its stale env)
@@ -1201,7 +1201,7 @@ function installSystemd(wrapperPath: string, repoPath: string, job: AutopilotJob
     console.log(`Installed systemd user service: ${job.systemdUnit}`);
     console.log(`  Repo: ${repoPath}`);
     console.log(`  Log: ${job.logPath}`);
-    console.log('  Uninstall: gbrain autopilot --uninstall');
+    console.log('  Uninstall: tenxbrain autopilot --uninstall');
   } catch (e: unknown) {
     console.error(`Failed to install systemd unit: ${e instanceof Error ? e.message : e}`);
     console.error('You may need: `loginctl enable-linger $USER` so the unit runs without a login session.');
@@ -1220,7 +1220,7 @@ function installEphemeralContainer(
   // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- homeDir is configDir() of the local operator's own brain
   const pidPath = join(job.homeDir, 'autopilot.pid');
   const script = `#!/bin/bash
-# Auto-generated by gbrain autopilot --install (ephemeral-container target)
+# Auto-generated by tenxbrain autopilot --install (ephemeral-container target)
 # Ephemeral filesystems lose crontab on every deploy; source this from
 # your agent's bootstrap instead.
 nohup ${shellQuote(wrapperPath)} > ${shellQuote(job.logPath)} 2>&1 &
@@ -1269,7 +1269,7 @@ echo \$! > ${shellQuote(pidPath)}
         const existing = readFileSync(candidate, 'utf-8');
         const marker = BOOTSTRAP_MARKER;
         if (existing.includes(`${marker}\nbash ${scriptPath}`)) {
-          console.log(`  [skip] ${candidate} already has the gbrain marker`);
+          console.log(`  [skip] ${candidate} already has the tenxbrain marker`);
           continue;
         }
         // Backup before edit
@@ -1284,7 +1284,7 @@ echo \$! > ${shellQuote(pidPath)}
       }
     }
   }
-  console.log('  Uninstall: gbrain autopilot --uninstall');
+  console.log('  Uninstall: tenxbrain autopilot --uninstall');
 }
 
 function installCrontab(wrapperPath: string, home: string, job: AutopilotJob) {
@@ -1304,7 +1304,7 @@ function installCrontab(wrapperPath: string, home: string, job: AutopilotJob) {
       existing = existing.split('\n').filter(l => !staleLines.includes(l)).join('\n');
       console.log(`Replacing ${staleLines.length} crontab line(s) that ran this brain from an older install with its current line.`);
     } else if (ownLines.length > 0) {
-      console.log('Crontab entry already exists. Remove with: gbrain autopilot --uninstall');
+      console.log('Crontab entry already exists. Remove with: tenxbrain autopilot --uninstall');
       // The wrapper (and env template) were regenerated above, but cron
       // cannot reload a loop that is already running — it keeps its old
       // environment until it exits. Never auto-kill a user process; tell
@@ -1321,8 +1321,8 @@ function installCrontab(wrapperPath: string, home: string, job: AutopilotJob) {
     writeFileSync(tmpFile, existing.trimEnd() + '\n' + cronLine + '\n');
     execSync(`crontab '${tmpFile.replace(/'/g, "'\\''")}'`, { stdio: 'pipe' });
     try { unlinkSync(tmpFile); } catch { /* best-effort */ }
-    console.log('Installed crontab entry for gbrain autopilot (every 5 minutes)');
-    console.log('  Uninstall: gbrain autopilot --uninstall');
+    console.log('Installed crontab entry for tenxbrain autopilot (every 5 minutes)');
+    console.log('  Uninstall: tenxbrain autopilot --uninstall');
   } catch (e: unknown) {
     console.error(`Failed to install crontab: ${e instanceof Error ? e.message : e}`);
     process.exit(1);
@@ -1439,7 +1439,7 @@ export function uninstallDaemon() {
       writeFileSync(tmpFile, filtered.join('\n'));
       execSync(`crontab '${tmpFile.replace(/'/g, "'\\''")}' 2>/dev/null || true`, { stdio: 'pipe' });
       try { unlinkSync(tmpFile); } catch { /* best-effort */ }
-      console.log('Removed crontab entry for gbrain autopilot');
+      console.log('Removed crontab entry for tenxbrain autopilot');
       removed++;
     }
   } catch (e) {
@@ -1499,7 +1499,7 @@ export interface AutopilotStatusReport {
 }
 
 /**
- * Exit codes for `gbrain autopilot --status`, so cron and CI can gate on it.
+ * Exit codes for `tenxbrain autopilot --status`, so cron and CI can gate on it.
  *   0 — fresh, or nothing installed (nothing claimed, nothing broken)
  *   1 — installed but not syncing (stale heartbeat, never ran, or parked on a
  *       cooperative pause marker — a live migrate, or one that died without
@@ -1581,8 +1581,8 @@ export function classifyAutopilotStatus(input: {
 }
 
 function showStatus(json: boolean, intervalSeconds: number) {
-  // gbrainHomePath, not raw HOME: the daemon writes its lock through
-  // gbrainHomePath() (#1226), so a GBRAIN_HOME install had status reading one
+  // tenxbrainHomePath, not raw HOME: the daemon writes its lock through
+  // tenxbrainHomePath() (#1226), so a TENX_HOME install had status reading one
   // directory while the daemon wrote another — a permanent false "stale".
   // #5195: every log sink writes under the brain's own home, so the log is
   // read only there (a raw-$HOME fallback would show another brain's log).
@@ -1618,16 +1618,16 @@ function showStatus(json: boolean, intervalSeconds: number) {
     const manager = report.externally_managed ? 'externally managed' : report.install_target;
     switch (report.state) {
       case 'not_installed':
-        console.log('Autopilot: not installed. Install with `gbrain autopilot --install`.');
+        console.log('Autopilot: not installed. Install with `tenxbrain autopilot --install`.');
         break;
       case 'disabled':
         console.log(`Autopilot: DISABLED — ${report.disabled_reason}`);
-        console.log('  It stopped itself. Fix the path, then `gbrain autopilot --install --repo <path>`.');
+        console.log('  It stopped itself. Fix the path, then `tenxbrain autopilot --install --repo <path>`.');
         break;
       case 'paused':
         console.log(`Autopilot: PAUSED — ${report.paused_reason}`);
-        if (report.paused_reason?.startsWith('operator pause')) { console.log('  Operator pause on this host. Resume with: gbrain autopilot resume'); break; }
-        console.log('  A pause marker is parked at ' + autopilotPausedMarkerPath() + '. Normal while `gbrain migrate` runs. A marker orphaned by a dead migration');
+        if (report.paused_reason?.startsWith('operator pause')) { console.log('  Operator pause on this host. Resume with: tenxbrain autopilot resume'); break; }
+        console.log('  A pause marker is parked at ' + autopilotPausedMarkerPath() + '. Normal while `tenxbrain migrate` runs. A marker orphaned by a dead migration');
         console.log('  clears itself on the daemon\'s next poll; only remove it by hand if the');
         console.log('  pid it names is dead and no daemon is running to clean it up.');
         break;

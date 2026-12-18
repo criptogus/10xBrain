@@ -1,5 +1,5 @@
 /**
- * #6712 PR 3 (L6): `gbrain sync status` costs a fixed number of statements
+ * #6712 PR 3 (L6): `tenxbrain sync status` costs a fixed number of statements
  * however many request rows the source has.
  *
  * Protects: the plain status (and the --detail status) of a source with 61,000
@@ -32,7 +32,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 /** About 10% over the measured plain status (#6712 L6 measured 10 statements on PGLite, 14 on Postgres). */
 const PLAIN_BUDGET = { pglite: 11, postgres: 15 } as const;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-status-budget-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-status-budget-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 const statements = (records: StatementRecord[]) => records.filter(record => record.kind === 'execute' || record.kind === 'simple').length;
@@ -59,7 +59,7 @@ for (const backend of testBackends()) {
     let counted: <T>(run: () => Promise<T>) => Promise<StatementRecord[]>;
     const sources: string[] = [];
     beforeAll(async () => {
-      await withEnv(backend === 'postgres' ? { GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: 'status-budget' } : {}, async () => {
+      await withEnv(backend === 'postgres' ? { TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: 'status-budget' } : {}, async () => {
         if (backend === 'pglite') {
           const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engine = lite;
           counted = async run => { const counter = countPgliteStatements(lite); try { await run(); } finally { counter.stop(); } return counter.records; };

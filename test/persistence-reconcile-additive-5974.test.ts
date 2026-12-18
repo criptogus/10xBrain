@@ -45,7 +45,7 @@ describe('structural drift classifier', () => {
     expect(classifyTextInsertion('A not\nB', 'A\nB')).toEqual({ ok: false, reason: 'database_text_changed_or_removed' });
     expect(classifyTextInsertion('A\n## New heading\nB', 'A\nB')).toEqual({ ok: false, reason: 'heading_insertion' });
     expect(classifyTextInsertion('A\n| 9 | row |\nB', 'A\nB')).toEqual({ ok: false, reason: 'table_insertion' });
-    expect(classifyTextInsertion('A\n<!--- gbrain:facts:begin -->\nx\n<!--- gbrain:facts:end -->\nB', 'A\nB')).toEqual({ ok: false, reason: 'fence_insertion' });
+    expect(classifyTextInsertion('A\n<!--- tenxbrain:facts:begin -->\nx\n<!--- tenxbrain:facts:end -->\nB', 'A\nB')).toEqual({ ok: false, reason: 'fence_insertion' });
     expect(classifyTextInsertion('A\n```\ncode\n```\nB', 'A\nB')).toEqual({ ok: false, reason: 'fence_insertion' });
     // Structure only: an appended contradiction is still "insertion-only", which is why prose stays suggested.
     expect(classifyTextInsertion('A\nB\nCorrection: the above is wrong.', 'A\nB')).toEqual({ ok: true, inserted: 1 });
@@ -110,7 +110,7 @@ describe('structural drift classifier', () => {
   });
 });
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-additive-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-additive-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
@@ -118,10 +118,10 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
+  await withEnv({ TENX_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
 });
-const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
   for (const engine of engines) await fn(engine);
 });
 const local = <T>(engine: BrainEngine, registration: LocalRegistration, fn: () => Promise<T>) => withVerifiedLocalRegistration(engine, registration, fn);

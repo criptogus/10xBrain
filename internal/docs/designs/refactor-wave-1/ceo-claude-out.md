@@ -2,7 +2,7 @@ INPUT: ceo b660cbb92232f81e85e10c8176e0e9c0d019c904aa51a2ee948da7b92a75289e
 
 # CEO review: behavior-preserving structural refactor (W1-W5)
 
-Read: native-prompt.md lines 1-129, complete. Claims spot-checked against /workspace/gbrain at 608a174dc (v0.60.10.0).
+Read: native-prompt.md lines 1-129, complete. Claims spot-checked against /workspace/10xbrain at 608a174dc (v0.60.10.0).
 
 **Verdict:** It's the right problem. The engine duplication and the god functions are real, and my checks confirm the plan's numbers: engines are 6,184 and 5,590 lines, `CREATE TABLE` counts are 75 vs 47, and there are 32 peeled doctor checks. But the plan has two problems. First, it undercounts how exposed it is to master moving underneath it. Second, it overstates what W1 and W2 can preserve, because both reach below the SQL text. W5 and W3 are cheap and high-value, W1 is the prize but also the risk, and W2 as written is a schema change dressed up as a refactor.
 
@@ -67,7 +67,7 @@ This review respects the standing preference to ship fix waves as one PR. None o
 **Fix:** Make W5 plus the W3 registry the first commits in the collector, and define a cut line for the rest: W1 domains beyond the first few, and the W4 autopilot and jobs items, drop to wave 2 if the landing window slips. Scope shrinks, the PR count stays at one.
 
 ### 10. The competitive risk is opportunity cost, not rivals (MEDIUM)
-**What's wrong:** No competitor will "solve GBrain's internal structure first". The real risk is a multi-week slowdown in feature and fix work, and in community PR throughput, while other agent-memory products keep shipping user-visible capability. Nothing in this plan changes retrieval quality or UX by design.
+**What's wrong:** No competitor will "solve 10xBrain's internal structure first". The real risk is a multi-week slowdown in feature and fix work, and in community PR throughput, while other agent-memory products keep shipping user-visible capability. Nothing in this plan changes retrieval quality or UX by design.
 **Fix:** Time-box the effort, publish the landing window, and keep the retrieval and research track moving in parallel on non-target files. The measured-benefit priority argues against letting a structural refactor starve evaluation work.
 
 ## Alternatives dismissed without enough analysis

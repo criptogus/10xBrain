@@ -22,7 +22,7 @@ describe('read-load evidence', () => {
   });
 
   test.each([false, true])('unavailable RSS stays explicit without invalidating real reads and writes (all=%s)', async all => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-read-rss-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-read-rss-'));
     const original = process.memoryUsage;
     let calls = 0;
     const memory = spyOn(process, 'memoryUsage').mockImplementation(Object.assign(() => {
@@ -30,7 +30,7 @@ describe('read-load evidence', () => {
       return original.call(process);
     }, { rss: original.rss }));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const result = await runReadLatencyWorkload({ pages: 4, queries: 200, writers: 1, writesPerWriter: 100 });
         expect(result.ok).toBe(true);
         expect(result.phase_b.writes_completed).toBeGreaterThan(0);
@@ -86,7 +86,7 @@ describe('read-load evidence', () => {
   });
   for (const [informational, valid, exit] of [[false, true, 1], [true, true, 0], [true, false, 1]] as const) {
     test(`CLI advisory policy preserves measured failure and rejects invalid work (${informational}, ${valid})`, () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-read-policy-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-read-policy-'));
       try {
         const preload = join(home, 'preload.ts');
         const manifest = join(home, 'manifest.json');

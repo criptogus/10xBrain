@@ -72,9 +72,9 @@ test('deleteSourceRow then re-creating the same id leaves no backlog', async () 
 });
 
 test('managed source removal drops its cursors, and re-adding the same id leaves no backlog', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-8741-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-8741-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const source = 'source-managed', root = join(home, 'canonical');
       mkdirSync(root);
       writeFileSync(join(root, 'example.md'), '---\ntitle: Example\ntype: note\n---\n\nCanonical\n');

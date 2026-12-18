@@ -1,16 +1,16 @@
 /**
- * `gbrain remote` subcommands (multi-topology v1, Tier B; updated in GST-6066).
+ * `tenxbrain remote` subcommands (multi-topology v1, Tier B; updated in GST-6066).
  *
  * Two thin-client convenience commands that round-trip through the host's
  * HTTP MCP endpoint:
  *
- *   - `gbrain remote ping`        : lightweight read-only `whoami` round-trip
+ *   - `tenxbrain remote ping`        : lightweight read-only `whoami` round-trip
  *                                    probe (works on read-only grants and
  *                                    repo-less hosted brains).
- *   - `gbrain remote ping --sync` : submit_job(sync) → poll get_job → exit when
+ *   - `tenxbrain remote ping --sync` : submit_job(sync) → poll get_job → exit when
  *                                    terminal (requires admin scope + git-backed
  *                                    filesystem source).
- *   - `gbrain remote doctor`      : run_doctor MCP op → render the host's
+ *   - `tenxbrain remote doctor`      : run_doctor MCP op → render the host's
  *                                    DoctorReport → exit 0/1 based on status.
  *
  * Both require a thin-client install (config.json with remote_mcp).
@@ -51,13 +51,13 @@ function parseFlags(args: string[], opts: { allowSync?: boolean } = {}): RemoteF
       continue;
     }
     if (a === '--source' || a === '--brain') {
-      const msg = `${a} is not supported on \`gbrain remote\`: the remote server resolves its single configured brain and grant source.`;
+      const msg = `${a} is not supported on \`tenxbrain remote\`: the remote server resolves its single configured brain and grant source.`;
       if (json) console.log(JSON.stringify({ status: 'error', reason: 'invalid_params', message: msg }));
       else console.error(`Error: ${msg}`);
       process.exit(2);
     }
     if (a.startsWith('-')) {
-      const msg = `Unknown or unsupported flag for \`gbrain remote\`: ${a}`;
+      const msg = `Unknown or unsupported flag for \`tenxbrain remote\`: ${a}`;
       if (json) console.log(JSON.stringify({ status: 'error', reason: 'invalid_params', message: msg }));
       else console.error(`Error: ${msg}`);
       process.exit(2);
@@ -89,8 +89,8 @@ export async function runRemote(args: string[]): Promise<void> {
   const config = loadConfig();
   if (!isThinClient(config)) {
     console.error(
-      '`gbrain remote` requires thin-client mode. This install has no remote_mcp config.\n' +
-      'Run `gbrain init --mcp-only` to set up thin-client mode, or use the local CLI directly.',
+      '`tenxbrain remote` requires thin-client mode. This install has no remote_mcp config.\n' +
+      'Run `tenxbrain init --mcp-only` to set up thin-client mode, or use the local CLI directly.',
     );
     process.exit(1);
   }
@@ -102,13 +102,13 @@ export async function runRemote(args: string[]): Promise<void> {
   if (sub === 'doctor') {
     return runRemoteDoctorCli(config!, subArgs);
   }
-  console.error(`Unknown subcommand: gbrain remote ${sub}\n`);
+  console.error(`Unknown subcommand: tenxbrain remote ${sub}\n`);
   printHelp();
   process.exit(1);
 }
 
 function printHelp(): void {
-  console.log('Usage: gbrain remote <subcommand>');
+  console.log('Usage: tenxbrain remote <subcommand>');
   console.log('');
   console.log('Subcommands:');
   console.log('  ping            Verify connectivity and grant identity via read-only whoami.');
@@ -202,7 +202,7 @@ async function runRemotePing(config: NonNullable<ReturnType<typeof loadConfig>>,
 }
 
 /**
- * Opt-in `gbrain remote ping --sync`: submits a `sync` job over MCP, polls
+ * Opt-in `tenxbrain remote ping --sync`: submits a `sync` job over MCP, polls
  * until terminal state, exits 0 on completed / 1 otherwise. Backoff curve:
  * 1s for first 30s, then 5s for the next 5min, then 10s. Total wait capped at
  * --timeout (default 15min).
@@ -291,7 +291,7 @@ async function runRemoteSyncPing(
     }));
   } else {
     console.error(`\nping timed out after ${Math.round(timeoutMs / 1000)}s. Job #${submitted.id} is still ${lastState}.`);
-    console.error(`Run \`gbrain jobs get ${submitted.id}\` on the host to inspect.`);
+    console.error(`Run \`tenxbrain jobs get ${submitted.id}\` on the host to inspect.`);
   }
   process.exit(1);
 }
@@ -328,9 +328,9 @@ function failSyncPing(e: unknown, json: boolean): never {
   } else {
     console.error(`Failed to submit remote sync (--sync): ${msg}`);
     if (reason === 'auth' || reason === 'auth_after_refresh' || /admin|insufficient_scope|permission_denied/i.test(msg)) {
-      console.error('Hint: `gbrain remote ping --sync` requires admin scope on a git-backed filesystem source. Omit `--sync` for a read-only connectivity ping.');
+      console.error('Hint: `tenxbrain remote ping --sync` requires admin scope on a git-backed filesystem source. Omit `--sync` for a read-only connectivity ping.');
     } else if (/filesystem|local_path|repo|connector|unsupported/i.test(msg)) {
-      console.error('Hint: `gbrain remote ping --sync` only runs on git-backed filesystem sources (not repo-less or connector-only brains). Omit `--sync` for a read-only connectivity ping.');
+      console.error('Hint: `tenxbrain remote ping --sync` only runs on git-backed filesystem sources (not repo-less or connector-only brains). Omit `--sync` for a read-only connectivity ping.');
     }
   }
   process.exit(1);
@@ -371,7 +371,7 @@ async function runRemoteDoctorCli(config: NonNullable<ReturnType<typeof loadConf
 }
 
 function renderDoctorReport(report: DoctorReport): void {
-  console.log('\nGBrain Health Check (remote host)');
+  console.log('\nTenxBrain Health Check (remote host)');
   console.log('=================================');
   for (const c of report.checks) {
     const icon = c.status === 'ok' ? (c.severity === 'info' ? 'INFO' : 'OK') : c.status === 'warn' ? 'WARN' : 'FAIL';

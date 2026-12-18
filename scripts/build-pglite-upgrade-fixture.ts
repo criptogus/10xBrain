@@ -7,7 +7,7 @@
  * small generic corpus (pages, chunks with deterministic stub embeddings,
  * links, tags, timeline, a fact and a take), then tars the data dir to
  * test/fixtures/goldens/pglite-upgrade-replay/brain.tar.gz next to a
- * MANIFEST.json (gbrain version, schema_version, PGLite version, build
+ * MANIFEST.json (tenxbrain version, schema_version, PGLite version, build
  * command, row counts, data fingerprint).
  *
  * The fixture is a W0 golden: build it on master, commit it, and never
@@ -60,11 +60,11 @@ async function writeCorpus(engine: PGLiteEngine, dims: number): Promise<void> {
     await engine.addTag(p.slug, 'example');
   }
   await engine.addTag('people/alice-example', 'engineer');
-  await engine.addLink('people/alice-example', 'companies/acme-example', 'works at', 'works_at'); // gbrain-allow-direct-insert: fixture corpus for a pinned test brain, not user data
-  await engine.addLink('companies/acme-example', 'people/alice-example', 'team lead', 'mentions'); // gbrain-allow-direct-insert: fixture corpus for a pinned test brain, not user data
-  await engine.addTimelineEntry('people/alice-example', { date: '2024-01-15', summary: 'Joined Acme Example', source: 'fixture' }); // gbrain-allow-direct-insert: fixture corpus for a pinned test brain, not user data
-  await engine.addTimelineEntry('companies/acme-example', { date: '2023-06-01', summary: 'Founded', source: 'fixture' }); // gbrain-allow-direct-insert: fixture corpus for a pinned test brain, not user data
-  await engine.insertFact( // gbrain-allow-direct-insert: fixture corpus for a pinned test brain, not user data
+  await engine.addLink('people/alice-example', 'companies/acme-example', 'works at', 'works_at'); // tenxbrain-allow-direct-insert: fixture corpus for a pinned test brain, not user data
+  await engine.addLink('companies/acme-example', 'people/alice-example', 'team lead', 'mentions'); // tenxbrain-allow-direct-insert: fixture corpus for a pinned test brain, not user data
+  await engine.addTimelineEntry('people/alice-example', { date: '2024-01-15', summary: 'Joined Acme Example', source: 'fixture' }); // tenxbrain-allow-direct-insert: fixture corpus for a pinned test brain, not user data
+  await engine.addTimelineEntry('companies/acme-example', { date: '2023-06-01', summary: 'Founded', source: 'fixture' }); // tenxbrain-allow-direct-insert: fixture corpus for a pinned test brain, not user data
+  await engine.insertFact( // tenxbrain-allow-direct-insert: fixture corpus for a pinned test brain, not user data
     {
       fact: 'Alice Example prefers boring technology.',
       kind: 'preference',
@@ -105,14 +105,14 @@ function dropUnreferencedWalSegments(dataDir: string, keep: string): void {
 }
 
 export async function buildUpgradeFixture(): Promise<UpgradeFixtureManifest> {
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-fixture-'));
-  const saved = { home: process.env.GBRAIN_HOME, snapshot: process.env.GBRAIN_PGLITE_SNAPSHOT, tz: process.env.TZ };
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-fixture-'));
+  const saved = { home: process.env.TENX_HOME, snapshot: process.env.TENX_PGLITE_SNAPSHOT, tz: process.env.TZ };
   const dataDir = join(scratch, UPGRADE_FIXTURE_BRAIN_DIR);
   const engine = new PGLiteEngine();
   try {
-    process.env.GBRAIN_HOME = join(scratch, 'home');
+    process.env.TENX_HOME = join(scratch, 'home');
     process.env.TZ = 'UTC';
-    delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+    delete process.env.TENX_PGLITE_SNAPSHOT;
     configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
     await engine.connect({ database_path: dataDir });
     await engine.initSchema();
@@ -124,7 +124,7 @@ export async function buildUpgradeFixture(): Promise<UpgradeFixtureManifest> {
     dropUnreferencedWalSegments(dataDir, keepWal);
 
     const manifest: UpgradeFixtureManifest = {
-      gbrain_version: JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).version,
+      tenxbrain_version: JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).version,
       schema_version: schemaVersion,
       latest_migration_version: LATEST_VERSION,
       pglite_version: JSON.parse(readFileSync(join(REPO, 'node_modules/@electric-sql/pglite/package.json'), 'utf8')).version,
@@ -150,7 +150,7 @@ export async function buildUpgradeFixture(): Promise<UpgradeFixtureManifest> {
   } finally {
     try { await engine.disconnect(); }
     finally {
-      for (const [key, value] of [['GBRAIN_HOME', saved.home], ['GBRAIN_PGLITE_SNAPSHOT', saved.snapshot], ['TZ', saved.tz]] as const) {
+      for (const [key, value] of [['TENX_HOME', saved.home], ['TENX_PGLITE_SNAPSHOT', saved.snapshot], ['TZ', saved.tz]] as const) {
         if (value === undefined) delete process.env[key]; else process.env[key] = value;
       }
       rmSync(scratch, { recursive: true, force: true });

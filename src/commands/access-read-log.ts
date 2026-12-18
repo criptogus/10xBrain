@@ -1,8 +1,8 @@
 /**
  * GST-2476 gap 1: the readers of the access read log (core/access/read-log.ts).
  *
- *   gbrain access log [--member <id>] [--since 7d] [--limit 100] [--json]
- *   gbrain access who-read <slug> [--source <id>] [--since 30d] [--limit 100] [--json]
+ *   tenxbrain access log [--member <id>] [--since 7d] [--limit 100] [--json]
+ *   tenxbrain access who-read <slug> [--source <id>] [--since 30d] [--limit 100] [--json]
  *
  * Read-only, trusted local CLI. A page id whose page was purged since shows as #<id>.
  */
@@ -60,7 +60,7 @@ export async function whoRead(engine: BrainEngine, slug: string, opts: Window & 
   const { since, limit } = window(opts, '30d');
   const pages = await engine.executeRaw<{ id: number; source_id: string; slug: string }>(
     'SELECT id, source_id, slug FROM pages WHERE slug = $1 AND ($2::text IS NULL OR source_id = $2) ORDER BY source_id', [slug, opts.source ?? null]);
-  if (pages.length === 0) throw opError('page_not_found', `No page ${slug}${opts.source ? ` in source ${opts.source}` : ''}.`, 'Find the slug with gbrain find, then run the command again.');
+  if (pages.length === 0) throw opError('page_not_found', `No page ${slug}${opts.source ? ` in source ${opts.source}` : ''}.`, 'Find the slug with tenxbrain find, then run the command again.');
   const ids = pages.map(p => p.id);
   const reads = (await engine.executeRaw<Row>(`${SELECT} WHERE l.page_ids && $1::int[] AND l.created_at >= $2::timestamptz ORDER BY l.created_at DESC, l.id DESC LIMIT $3`,
     [ids, since, limit])).map(entry);

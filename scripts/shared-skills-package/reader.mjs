@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 let stage = 'isolation';
 export function dataBlock(reply) {
   assert(reply._meta?.degraded === undefined && reply.structuredContent === undefined);
-  const notices = reply._meta?.gbrain_notices ?? [];
+  const notices = reply._meta?.tenxbrain_notices ?? [];
   assert(Array.isArray(notices) && notices.length <= 1);
   const data = reply.content.slice();
   if (notices.length) {
@@ -14,7 +14,7 @@ export function dataBlock(reply) {
     assert.equal(notice.kind, 'info');
     assert(typeof notice.why === 'string' && notice.why.length > 0);
     assert.deepEqual(Object.keys(notice).sort(), ['code', 'contract_version', ...(notice.fix ? ['fix'] : []), 'kind', 'why']);
-    const lines = ['[gbrain notice grant_blocked_operations kind=info]', `why: ${notice.why}`];
+    const lines = ['[tenxbrain notice grant_blocked_operations kind=info]', `why: ${notice.why}`];
     if (notice.fix) {
       assert.equal(notice.fix.next, 'tell_user_to_run');
       assert.equal(typeof notice.fix.command, 'string');
@@ -69,12 +69,12 @@ async function check() {
     const payload = dataBlock(reply);
     if (reply.content.length === 2 && !noticeShape) {
       const [data, notice] = reply.content;
-      const [metadata] = reply._meta.gbrain_notices;
+      const [metadata] = reply._meta.tenxbrain_notices;
       assert.throws(() => dataBlock({ content: [data, notice] }));
       assert.throws(() => dataBlock({ ...reply, content: [data, { ...notice, text: notice.text + '!' }] }));
       assert.throws(() => dataBlock({ ...reply, content: [data, data, notice] }));
       assert.throws(() => dataBlock({ ...reply, _meta: { ...reply._meta, degraded: true } }));
-      assert.throws(() => dataBlock({ ...reply, _meta: { gbrain_notices: [{ ...metadata, code: 'other' }] } }));
+      assert.throws(() => dataBlock({ ...reply, _meta: { tenxbrain_notices: [{ ...metadata, code: 'other' }] } }));
       noticeShape = metadata.fix ? 'why-fix-next' : 'why';
     }
     if (denied) {
@@ -91,7 +91,7 @@ async function check() {
   }
   stage = 'initialize';
   const init = await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'fixture-reader', version: '1' } });
-  assert.equal(init.serverInfo.name, 'gbrain');
+  assert.equal(init.serverInfo.name, 'tenxbrain');
   assert.equal(init.serverInfo.version, '0.60.843.0');
   assert(init.capabilities.tools && init.capabilities.resources);
   assert.equal(init.protocolVersion, '2025-03-26');
@@ -146,7 +146,7 @@ async function check() {
   stage = 'foreign get';
   await tool('get_skill', selector(foreign), true);
   stage = 'resource list';
-  const catalog = JSON.parse(await resource('gbrain://skills'));
+  const catalog = JSON.parse(await resource('tenxbrain://skills'));
   verify(catalog);
   const [{ uri, manifest_uri }] = catalog.skills;
   assert(uri && manifest_uri);

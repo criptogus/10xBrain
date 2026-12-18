@@ -1,6 +1,6 @@
 /**
- * #4618 `gbrain bootstrap hooks --seat <label>` / `bootstrap harness --seat`:
- * the seat label is rendered as `GBRAIN_SEAT=<label>` into every gbrain hook
+ * #4618 `tenxbrain bootstrap hooks --seat <label>` / `bootstrap harness --seat`:
+ * the seat label is rendered as `TENX_SEAT=<label>` into every tenxbrain hook
  * command, survives a re-install that omits the flag, is cleared by
  * `--no-seat`, and an invalid label is refused with the fix spelled out.
  *
@@ -11,7 +11,7 @@
  * a seat; no production seam is added (the recording exec runner is the
  * dispatcher suite's).
  *
- * SERIAL: mutates GBRAIN_HOME.
+ * SERIAL: mutates TENX_HOME.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -21,7 +21,7 @@ import { runBootstrap } from '../src/commands/bootstrap.ts';
 import type { ExecRunner } from '../src/core/bootstrap/repo.ts';
 import { parseHarnessArgs } from '../src/core/bootstrap/harness.ts';
 import { writeClaudeHooksAt } from '../src/core/bootstrap/hooks.ts';
-import { GBRAIN_HARNESS_MARKER_VALUE } from '../src/core/bootstrap/host-specs.ts';
+import { TENX_HARNESS_MARKER_VALUE } from '../src/core/bootstrap/host-specs.ts';
 import { confirm, initState, readBackHash, setAnswer } from '../src/core/bootstrap/interview.ts';
 
 const scratch: string[] = [];
@@ -30,7 +30,7 @@ afterAll(() => {
 });
 
 const runner: ExecRunner = async (argv: string[]) =>
-  argv[1] === 'mcp' && argv[2] === 'list' ? { code: 0, stdout: 'gbrain: stdio serve', stderr: '' } : { code: 0, stdout: '', stderr: '' };
+  argv[1] === 'mcp' && argv[2] === 'list' ? { code: 0, stdout: 'tenxbrain: stdio serve', stderr: '' } : { code: 0, stdout: '', stderr: '' };
 
 async function capture<T>(fn: () => Promise<T>): Promise<{ result: T; err: string }> {
   const [origLog, origErr] = [console.log, console.error];
@@ -46,19 +46,19 @@ async function capture<T>(fn: () => Promise<T>): Promise<{ result: T; err: strin
 }
 
 async function withHome<T>(parent: string, fn: () => Promise<T>): Promise<T> {
-  const prev = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = parent;
+  const prev = process.env.TENX_HOME;
+  process.env.TENX_HOME = parent;
   try {
     return await fn();
   } finally {
-    if (prev === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = prev;
+    if (prev === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = prev;
   }
 }
 
 function freshWorkspace(): { ws: string; parent: string } {
   const parent = mkdtempSync(join(tmpdir(), 'gb-seat-home-'));
-  mkdirSync(join(parent, '.gbrain'), { recursive: true });
+  mkdirSync(join(parent, '.tenxbrain'), { recursive: true });
   const ws = mkdtempSync(join(tmpdir(), 'gb-seat-ws-'));
   scratch.push(parent, ws);
   expect(initState(ws).ok).toBe(true);
@@ -78,24 +78,24 @@ function freshWorkspace(): { ws: string; parent: string } {
   return { ws, parent };
 }
 
-/** Every gbrain hook command in a settings file. */
+/** Every tenxbrain hook command in a settings file. */
 function hookCommands(settingsPath: string): string[] {
-  const hooks = JSON.parse(readFileSync(settingsPath, 'utf8')).hooks as Record<string, Array<{ hooks: Array<{ command: string; _gbrain?: string }> }>>;
-  return Object.values(hooks).flatMap((groups) => groups.flatMap((g) => g.hooks.filter((h) => h._gbrain).map((h) => h.command)));
+  const hooks = JSON.parse(readFileSync(settingsPath, 'utf8')).hooks as Record<string, Array<{ hooks: Array<{ command: string; _tenxbrain?: string }> }>>;
+  return Object.values(hooks).flatMap((groups) => groups.flatMap((g) => g.hooks.filter((h) => h._tenxbrain).map((h) => h.command)));
 }
 
 describe('bootstrap --seat (#4618)', () => {
-  test('10. hooks --seat renders GBRAIN_SEAT into every hook command and survives a re-install; --no-seat clears it', async () => {
+  test('10. hooks --seat renders TENX_SEAT into every hook command and survives a re-install; --no-seat clears it', async () => {
     const { ws, parent } = freshWorkspace();
     const settings = join(ws, '.claude', 'settings.local.json');
     const hooks = (...extra: string[]) =>
-      capture(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--gbrain-bin', process.execPath, ...extra], { runner }));
+      capture(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--tenxbrain-bin', process.execPath, ...extra], { runner }));
     await withHome(parent, async () => {
       expect((await capture(() => runBootstrap(['render', '--workspace', ws]))).result).toBe(0);
       expect((await hooks('--seat', 'Alice-Desk')).result).toBe(0);
       const installed = hookCommands(settings);
       expect(installed.length).toBeGreaterThan(0);
-      for (const c of installed) expect(c).toContain(' GBRAIN_SEAT=alice-desk ');
+      for (const c of installed) expect(c).toContain(' TENX_SEAT=alice-desk ');
 
       expect((await hooks('--repair')).result).toBe(0);
       expect(hookCommands(settings)).toEqual(installed);
@@ -107,7 +107,7 @@ describe('bootstrap --seat (#4618)', () => {
       expect(hookCommands(settings)).toEqual(installed);
 
       expect((await hooks('--no-seat')).result).toBe(0);
-      for (const c of hookCommands(settings)) expect(c).not.toContain('GBRAIN_SEAT');
+      for (const c of hookCommands(settings)) expect(c).not.toContain('TENX_SEAT');
     });
   }, 60_000);
 
@@ -120,12 +120,12 @@ describe('bootstrap --seat (#4618)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'gb-seat-harness-'));
     scratch.push(dir);
     const settings = join(dir, 'settings.json');
-    const write = (env: { GBRAIN_SEAT?: string }) => writeClaudeHooksAt(settings, {
-      gbrainBin: process.execPath, env: { GBRAIN_HOOK_LANE: 'harness', ...env }, marker: GBRAIN_HARNESS_MARKER_VALUE,
+    const write = (env: { TENX_SEAT?: string }) => writeClaudeHooksAt(settings, {
+      tenxbrainBin: process.execPath, env: { TENX_HOOK_LANE: 'harness', ...env }, marker: TENX_HARNESS_MARKER_VALUE,
     });
-    write({ GBRAIN_SEAT: 'bob-desk' });
+    write({ TENX_SEAT: 'bob-desk' });
     const installed = hookCommands(settings);
-    for (const c of installed) expect(c).toContain('GBRAIN_HOOK_LANE=harness GBRAIN_SEAT=bob-desk ');
+    for (const c of installed) expect(c).toContain('TENX_HOOK_LANE=harness TENX_SEAT=bob-desk ');
     write({});
     expect(hookCommands(settings)).toEqual(installed);
   });

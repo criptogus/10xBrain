@@ -2,12 +2,12 @@
  * GBRA-248 W1: the embedded core's hermeticity test, and the run that keeps
  * examples/embedded-two-brains.ts (the docs quickstart) working.
  *
- * A cold child process runs the example with canary HOME, GBRAIN_HOME and
+ * A cold child process runs the example with canary HOME, TENX_HOME and
  * TMPDIR directories (each holding a conflicting config.json) and canary
  * provider keys in its environment. The quickstart must work. The hermetic
  * case also requires that nothing under the canary directories changes and
  * that no code under src/ reads an environment variable; today the core reads
- * GBRAIN_* tuning variables during connect, migrate, search and close, so it
+ * TENX_* tuning variables during connect, migrate, search and close, so it
  * is expected to fail until W7 (plans/GBRA-248-embeddable-core.md), which
  * turns it into the required Linux lane that also denies filesystem and
  * child-process access outside the injected paths.
@@ -18,8 +18,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const REPO = resolve(import.meta.dir, '..');
-const root = mkdtempSync(join(tmpdir(), 'gbrain-hermetic-'));
-const canaries = { HOME: join(root, 'home'), GBRAIN_HOME: join(root, 'gbrain-home'), TMPDIR: join(root, 'tmp') };
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-hermetic-'));
+const canaries = { HOME: join(root, 'home'), TENX_HOME: join(root, 'tenxbrain-home'), TMPDIR: join(root, 'tmp') };
 const brains = { a: join(root, 'brain-a'), b: join(root, 'brain-b') };
 const canaryConfig = JSON.stringify({ engine: 'postgres', database_url: 'postgresql://canary@127.0.0.1:1/canary', embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 768 });
 
@@ -40,9 +40,9 @@ let run: { code: number | null; stdout: string; stderr: string; envReads: string
 
 beforeAll(async () => {
   for (const dir of [...Object.values(canaries), ...Object.values(brains)]) mkdirSync(dir, { recursive: true });
-  mkdirSync(join(canaries.HOME, '.gbrain'));
-  writeFileSync(join(canaries.HOME, '.gbrain', 'config.json'), canaryConfig);
-  writeFileSync(join(canaries.GBRAIN_HOME, 'config.json'), canaryConfig);
+  mkdirSync(join(canaries.HOME, '.tenxbrain'));
+  writeFileSync(join(canaries.HOME, '.tenxbrain', 'config.json'), canaryConfig);
+  writeFileSync(join(canaries.TENX_HOME, 'config.json'), canaryConfig);
   const before = Object.assign({}, ...Object.values(canaries).map(snapshot));
   const log = join(root, 'env-reads.json');
   const proc = Bun.spawn(['bun', '--preload', join(REPO, 'test/helpers/hermetic-preload.ts'), join(REPO, 'examples/embedded-two-brains.ts')], {
@@ -55,7 +55,7 @@ beforeAll(async () => {
       OPENAI_API_KEY: 'sk-canary',
       ANTHROPIC_API_KEY: 'sk-ant',
       DATABASE_URL: 'postgresql://canary@127.0.0.1:1/canary',
-      GBRAIN_DATABASE_URL: 'postgresql://canary@127.0.0.1:1/canary',
+      TENX_DATABASE_URL: 'postgresql://canary@127.0.0.1:1/canary',
     },
     stdout: 'pipe',
     stderr: 'pipe',

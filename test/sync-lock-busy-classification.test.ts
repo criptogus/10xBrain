@@ -64,7 +64,7 @@ beforeEach(async () => {
 });
 
 function makeGitRepo(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-f1-lock-busy-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-f1-lock-busy-'));
   execSync('git init', { cwd: dir, stdio: 'pipe' });
   execSync('git config user.email t@t.co', { cwd: dir, stdio: 'pipe' });
   execSync('git config user.name t', { cwd: dir, stdio: 'pipe' });
@@ -102,9 +102,9 @@ async function runJobToTerminal(job: MinionJob, queue: MinionQueue): Promise<Min
 
 describe('minion sync handler — SyncLockBusyError is skipped, not failed', () => {
   test('held per-source sync lock → job completes with { skipped: true, reason: "sync_in_progress" }', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const repo = makeGitRepo();
-      // Real lock helper, real PGLite row: gbrain-sync:jobsrc held by THIS
+      // Real lock helper, real PGLite row: tenxbrain-sync:jobsrc held by THIS
       // (alive) pid, so performSync's acquire fails and the takeover path
       // refuses to steal from a live holder.
       const held = await tryAcquireDbLock(engine, syncLockId('jobsrc'));
@@ -134,13 +134,13 @@ describe('minion sync handler — SyncLockBusyError is skipped, not failed', () 
   }, 90_000);
 
   test('red control: a NON-lock error still fails the job (dead at max_attempts=1)', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const queue = new MinionQueue(engine);
       // No lock held; the repo path does not exist, so performSync acquires
       // the lock fine and then throws a plain Error from git-root discovery.
       const job = await queue.add(
         'sync',
-        { repoPath: '/nonexistent-gbrain-f1-red-control', pull: false },
+        { repoPath: '/nonexistent-tenxbrain-f1-red-control', pull: false },
         { max_attempts: 1 },
       );
       const terminal = await runJobToTerminal(job, queue);
@@ -160,7 +160,7 @@ describe('minion sync handler — SyncLockBusyError is skipped, not failed', () 
 
 describe('cycle sync phase — SyncLockBusyError is a skip, not a phase failure', () => {
   test('held per-source sync lock → phase skipped with details.syncStatus lock_busy', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const brainDir = makeGitRepo();
       // Register the dir as a source so resolveSourceForDir routes the sync
       // phase to this source's lock key (per-source lock routing pinned too).
@@ -190,7 +190,7 @@ describe('cycle sync phase — SyncLockBusyError is a skip, not a phase failure'
   }, 90_000);
 
   test('red control: a NON-lock error still fails the phase (and the cycle)', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const brainDir = makeGitRepo();
       rmSync(brainDir, { recursive: true, force: true });
       const report = await runCycle(engine, { brainDir, phases: ['sync'] });
@@ -217,7 +217,7 @@ describe('formatLockBusyMessage', () => {
       const msg = await formatLockBusyMessage(engine, lockKey);
       expect(msg).toContain(`lock ${lockKey} held by pid ${process.pid} on ${hostname()}`);
       expect(msg).toContain('--break-lock');
-      expect(msg).toContain(`gbrain sync --break-lock --source msgsrc`);
+      expect(msg).toContain(`tenxbrain sync --break-lock --source msgsrc`);
     } finally {
       await held!.release();
     }
@@ -238,7 +238,7 @@ describe('formatLockBusyMessage', () => {
     const msg = await formatLockBusyMessage(poisoned, lockKey);
     expect(msg).toBe(
       `Another sync is in progress (lock ${lockKey} held). ` +
-        `Wait for it to finish, or run 'gbrain doctor' if it has been more than 30 minutes.`,
+        `Wait for it to finish, or run 'tenxbrain doctor' if it has been more than 30 minutes.`,
     );
     // Control: the degraded message carries no holder detail / remediation.
     expect(msg).not.toContain('--break-lock');

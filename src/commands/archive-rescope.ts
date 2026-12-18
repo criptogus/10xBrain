@@ -1,6 +1,6 @@
 /**
- * The commands that can turn a brain shared (gbrain access member add and member enable, gbrain access serves several,
- * the admin API's member add and enable, gbrain access owner set, gbrain config set brain.audience) keep conversation
+ * The commands that can turn a brain shared (tenxbrain access member add and member enable, tenxbrain access serves several,
+ * the admin API's member add and enable, tenxbrain access owner set, tenxbrain config set brain.audience) keep conversation
  * archive pages written while the brain was personal to the owner before they return. Member add and enable, on every
  * path, do it before the member is added or enabled
  * (rescopeArchiveBefore), so the member's credentials never read those pages; every command then records it
@@ -11,7 +11,7 @@ import { setCliExitVerdict } from '../core/cli-force-exit.ts';
 import { assertAccessId, getMember } from '../core/access/members.ts';
 
 /**
- * Before gbrain access member add or member enable: when the member will be newly enabled, keeps the personal-era archive
+ * Before tenxbrain access member add or member enable: when the member will be newly enabled, keeps the personal-era archive
  * pages to the owner first. member add calls it from addMember's beforeWrite, after every input check passed, so a
  * refused add changes nothing; member enable calls it for a disabled member only. A failure throws before the member is
  * added, enabled or bound, so nothing changes.
@@ -33,7 +33,7 @@ export async function rescopeArchiveAfter(engine: BrainEngine): Promise<void> {
     results = await (await import('../core/transcripts/archive.ts')).rescopeArchiveOnShared(engine);
   } catch (e) {
     setCliExitVerdict(1);
-    console.error('Conversation archive: keeping the pages written while this brain was personal to the owner failed (' + (e instanceof Error ? e.message : String(e)) + '); until it succeeds every member may read them. Run gbrain transcripts archive run now.');
+    console.error('Conversation archive: keeping the pages written while this brain was personal to the owner failed (' + (e instanceof Error ? e.message : String(e)) + '); until it succeeds every member may read them. Run tenxbrain transcripts archive run now.');
     return;
   }
   for (const r of results) {

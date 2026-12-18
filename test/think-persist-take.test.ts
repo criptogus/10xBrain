@@ -1,5 +1,5 @@
 /**
- * #2556 — `gbrain think --take` actually persists a take row.
+ * #2556 — `tenxbrain think --take` actually persists a take row.
  *
  * The flag was documented + parsed + remote-gated since v0.28, but
  * RunThinkOpts.take was never read: no think path called addTakeToPage, so
@@ -33,7 +33,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-2556-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-2556-'));
 }, 60_000);
 
 afterAll(async () => {
@@ -56,7 +56,7 @@ describe('#2556 claimFromAnswer (pure)', () => {
   });
 
   test('sanitizes fence-hostile content to a single safe cell', () => {
-    expect(claimFromAnswer('claim with\ttabs and gbrain:takes marker')).toBe('claim with tabs and marker');
+    expect(claimFromAnswer('claim with\ttabs and tenxbrain:takes marker')).toBe('claim with tabs and marker');
     // Wholly-strikethrough would round-trip inactive — unwrapped.
     expect(claimFromAnswer('~~struck claim~~')).toBe('struck claim');
   });
@@ -114,7 +114,7 @@ describe('#2556 persistTakeFromSynthesis (PGLite + tmp repo)', () => {
     // md-first: the fence row is on disk.
     expect(existsSync(r.path!)).toBe(true);
     const body = readFileSync(r.path!, 'utf-8');
-    expect(body).toContain('gbrain:takes');
+    expect(body).toContain('tenxbrain:takes');
     expect(body).toContain('Alice is the strongest founder in the batch.');
 
     // DB mirror row exists with the owner holder + think source.

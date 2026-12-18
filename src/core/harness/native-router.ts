@@ -43,7 +43,7 @@ function readReceipt(root: string): NativeRouterReceipt | null {
     const stat = lstatSync(path);
     if (!stat.isFile() || stat.size > 65_536) return conflict(`${path} is not a regular receipt file. Copy it aside for the user; with it moved away, the next join or refresh records a new one.`);
     const value = JSON.parse(readFileSync(path, 'utf8')) as NativeRouterReceipt;
-    if (value.version !== 1 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.name) || !['prepared', 'installed', 'removed'].includes(value.state)) return conflict(`${path} is not a native-router receipt this gbrain wrote. Copy it aside for the user; with it moved away, the next join or refresh records a new one.`);
+    if (value.version !== 1 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.name) || !['prepared', 'installed', 'removed'].includes(value.state)) return conflict(`${path} is not a native-router receipt this tenxbrain wrote. Copy it aside for the user; with it moved away, the next join or refresh records a new one.`);
     checkedRoot(value.skills_dir);
     return value;
   } catch (error) {
@@ -55,7 +55,7 @@ function hashAt(path: string): string | null {
   assertNoSymlinks(path);
   if (!existsSync(path)) return null;
   const stat = lstatSync(path);
-  if (!stat.isFile() || stat.size > 256 * 1024) return conflict(`${path} is not the router file gbrain installed (a directory or an oversized file). Move it aside after the user confirms, then refresh.`);
+  if (!stat.isFile() || stat.size > 256 * 1024) return conflict(`${path} is not the router file tenxbrain installed (a directory or an oversized file). Move it aside after the user confirms, then refresh.`);
   return sha256(readFileSync(path));
 }
 export function recordedNativeSkillsDirectory(stateRoot: string): string | undefined {
@@ -69,20 +69,20 @@ function validate(plan: NativeRouterPlan): NativeRouterReceipt | null {
   const current = hashAt(plan.path);
   const directory = confinedPath(plan.skills_dir, plan.name);
   if (!prior && existsSync(directory) && readdirSync(directory).length) return conflict(
-    `${directory} already holds files gbrain did not record. Have the user move that directory aside, then join again.`);
+    `${directory} already holds files tenxbrain did not record. Have the user move that directory aside, then join again.`);
   if (current !== null && (!prior || ![prior.owned_hash, prior.pending?.before, prior.pending?.after].includes(current))) return conflict(
-    `${plan.path} was edited after gbrain installed it. Show the user the edit; once they keep a copy and restore or remove the file, refresh again.`);
+    `${plan.path} was edited after tenxbrain installed it. Show the user the edit; once they keep a copy and restore or remove the file, refresh again.`);
   return prior;
 }
 
 export function prepareNativeRouter(input: RouterIdentity & { state_root: string; skills_dir: string; connection_name: string; content: string }): NativeRouterPlan {
   const state_root = checkedRoot(input.state_root);
   const skills_dir = checkedRoot(input.skills_dir);
-  const name = `gbrain-shared-${sha256(JSON.stringify([input.brain_id, input.installation_id, input.adapter, input.connection_name])).slice(0, 24)}`;
-  if (!input.content.startsWith('---\nname: gbrain-shared-router\n')) return conflict(
-    'The router content does not start with the gbrain-shared-router frontmatter; this gbrain build produced an unexpected router. Report it with gbrain --version.');
+  const name = `tenxbrain-shared-${sha256(JSON.stringify([input.brain_id, input.installation_id, input.adapter, input.connection_name])).slice(0, 24)}`;
+  if (!input.content.startsWith('---\nname: tenxbrain-shared-router\n')) return conflict(
+    'The router content does not start with the tenxbrain-shared-router frontmatter; this tenxbrain build produced an unexpected router. Report it with tenxbrain --version.');
   const plan = { ...input, state_root, skills_dir, name, path: confinedPath(skills_dir, `${name}/SKILL.md`),
-    content: input.content.replace('name: gbrain-shared-router\n', `name: ${name}\n`) };
+    content: input.content.replace('name: tenxbrain-shared-router\n', `name: ${name}\n`) };
   validate(plan);
   return plan;
 }
@@ -90,8 +90,8 @@ export function prepareNativeRouter(input: RouterIdentity & { state_root: string
 export async function installNativeRouter(plan: NativeRouterPlan): Promise<{ path: string; registration: 'installed'; activation: 'unverified' }> {
   assertNoSymlinks(plan.skills_dir);
   mkdirSync(plan.skills_dir, { recursive: true, mode: 0o700 });
-  const lock = await acquireNativeLock(confinedPath(plan.skills_dir, `.gbrain-${plan.name}.lock`), { timeoutMs: 5000 });
-  if (!lock) return conflict(`Another install of this router holds ${confinedPath(plan.skills_dir, `.gbrain-${plan.name}.lock`)}. Wait for it to finish, then refresh again.`);
+  const lock = await acquireNativeLock(confinedPath(plan.skills_dir, `.tenxbrain-${plan.name}.lock`), { timeoutMs: 5000 });
+  if (!lock) return conflict(`Another install of this router holds ${confinedPath(plan.skills_dir, `.tenxbrain-${plan.name}.lock`)}. Wait for it to finish, then refresh again.`);
   try {
     const prior = validate(plan);
     const after = sha256(plan.content);
@@ -110,7 +110,7 @@ export async function removeNativeRouter(stateRoot: string, identity: RouterIden
   const prior = readReceipt(root);
   if (!prior) return { retained: false };
   if (prior.brain_id !== identity.brain_id || prior.installation_id !== identity.installation_id || prior.adapter !== identity.adapter) return { retained: true };
-  const lock = await acquireNativeLock(confinedPath(prior.skills_dir, `.gbrain-${prior.name}.lock`), { timeoutMs: 5000 });
+  const lock = await acquireNativeLock(confinedPath(prior.skills_dir, `.tenxbrain-${prior.name}.lock`), { timeoutMs: 5000 });
   if (!lock) return { retained: true };
   try {
     const path = confinedPath(prior.skills_dir, `${prior.name}/SKILL.md`);

@@ -19,7 +19,7 @@ import { relationSemantics, setPackRelationSemantics, temporalLinkTypes } from '
 
 setDefaultTimeout(60_000);
 
-const base = { api_version: 'gbrain-schema-pack-v1', name: 'org-fixture', version: '1.0.0', extends: null, page_types: [], frontmatter_links: [] };
+const base = { api_version: 'tenxbrain-schema-pack-v1', name: 'org-fixture', version: '1.0.0', extends: null, page_types: [], frontmatter_links: [] };
 const orgPack = { ...base, link_types: [{ name: 'reports_to', inverse: 'manages', temporal: 'state' }, { name: 'manages', inverse: 'reports_to', temporal: 'state' }, { name: 'promoted', temporal: 'event' }] };
 
 describe('manifest and lint', () => {
@@ -67,7 +67,7 @@ describe('a pack relation through the write and read paths', () => {
     (await op('get_links').handler(ctx(), { slug: 'people/alice-example', link_type: 'reports_to', ...params }) as Array<Record<string, unknown>>);
 
   beforeAll(async () => {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-semantics-pack-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-semantics-pack-'));
     writeFileSync(join(root, 'pack.json'), JSON.stringify(orgPack));
     __setPackLocatorForTests(name => name === orgPack.name ? join(root, 'pack.json') : bundledPackPath(name));
     _resetPackCacheForTests();

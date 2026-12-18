@@ -1,6 +1,6 @@
 /**
  * C7 collapse (GST-3642): two person pages in one source with the same name and a shared id are one person's page kept
- * twice (every pair in its labelled sample was). gbrain dedupe auto --apply collapses each such pair. The newer page (the
+ * twice (every pair in its labelled sample was). tenxbrain dedupe auto --apply collapses each such pair. The newer page (the
  * retired one; the older page is kept, canonicalOf) gets `merged_into: <the kept page's slug>` and a `dedupe_collapse`
  * record (class, time, and the aliases it added), and the kept page gets the retired page's title and aliases in its
  * `aliases`. Entity lookup, link resolution, search and the mention pass already follow merged_into, and the duplicate
@@ -8,11 +8,11 @@
  * its body, and nothing is deleted or renamed.
  *
  * Where it is written. In a source whose root is a git work tree, both files are edited and committed in one commit
- * through the one door (commitBrainFiles: the checkout's commit lock, then gbrain git commit-push) before the database
+ * through the one door (commitBrainFiles: the checkout's commit lock, then tenxbrain git commit-push) before the database
  * reads them back (importFromFile); the commit's parent is the backup, and reverting the commit undoes the collapse. In a
  * source with no repository, both pages are edited through the page door (edit_page against the revision read), which
- * keeps each page's version before the edit in its history (gbrain revert). Either way the record names the collapse,
- * so gbrain dedupe undo <collapse id> removes exactly what it added (one commit, or two page edits), and gbrain dedupe
+ * keeps each page's version before the edit in its history (tenxbrain revert). Either way the record names the collapse,
+ * so tenxbrain dedupe undo <collapse id> removes exactly what it added (one commit, or two page edits), and tenxbrain dedupe
  * reject <collapse id> also keeps the pair apart for good.
  *
  * Every write re-reads the pages inside it (under the commit lock, or against the revision read) and leaves a pair whose
@@ -25,7 +25,7 @@ import { join, resolve } from 'node:path';
 import { dump, JSON_SCHEMA } from 'js-yaml';
 import type { BrainEngine } from '../../engine.ts';
 import type { Page } from '../../types.ts';
-import type { GBrainConfig } from '../../config.ts';
+import type { TenxBrainConfig } from '../../config.ts';
 import type { IdentityMemberRef } from '../../engine-sql/identity-decisions.ts';
 import { isGitWorkTree, sourcePolicyRoot } from '../../access/policy-git.ts';
 import { checkoutRoot } from '../../git/commit-push.ts';
@@ -279,7 +279,7 @@ async function writeInGit(engine: BrainEngine, root: string, sourceId: string, s
 
 type HeadEdit = 'edited' | 'unchanged' | 'changed';
 
-async function editPageHead(engine: BrainEngine, config: GBrainConfig | null, sourceId: string, slug: string, reason: string, revision: string | null,
+async function editPageHead(engine: BrainEngine, config: TenxBrainConfig | null, sourceId: string, slug: string, reason: string, revision: string | null,
   change: (fm: Record<string, unknown>) => Record<string, unknown | undefined> | null, databaseOnly: DatabaseOnlyMode, guard?: () => Promise<boolean>): Promise<HeadEdit> {
   const { withPublicationGuard } = await import('../../persistence/publication-guard.ts');
   const { submitPageMutation } = await import('../../persistence/page-mutations.ts');
@@ -355,7 +355,7 @@ async function fileCollapseMarkerState(engine: BrainEngine, root: string, source
   } catch { return 'unreadable'; }
 }
 
-export async function applyCollapse(engine: BrainEngine, c: CollapsePlan, config: GBrainConfig | null = null, guard?: () => Promise<boolean>): Promise<CollapseOutcome> {
+export async function applyCollapse(engine: BrainEngine, c: CollapsePlan, config: TenxBrainConfig | null = null, guard?: () => Promise<boolean>): Promise<CollapseOutcome> {
   const at = new Date().toISOString();
   const store = await storeOf(engine, c.source_id);
   if (store.kind === 'read_only') return { collapse: c.collapse, status: 'skipped', reason: 'read_only_source', store: c.store };
@@ -383,7 +383,7 @@ export async function applyCollapse(engine: BrainEngine, c: CollapsePlan, config
   const takeBack = async (why: string): Promise<string | undefined> => {
     const r = await editPageHead(engine, config, c.source_id, c.retired, `${reason}: ${why}, so the collapse is taken back`, null,
       fm => (fm[COLLAPSE_KEY] !== undefined ? { merged_into: undefined, [COLLAPSE_KEY]: undefined } : {}), store.databaseOnly).catch(() => 'changed' as const);
-    return r === 'changed' ? `${c.retired} still points at ${c.canonical}: run gbrain dedupe undo ${c.collapse}` : undefined;
+    return r === 'changed' ? `${c.retired} still points at ${c.canonical}: run tenxbrain dedupe undo ${c.collapse}` : undefined;
   };
   let second: HeadEdit;
   try { second = await editPageHead(engine, config, c.source_id, c.canonical, reason, kept.revision, () => delta.kept, store.databaseOnly); }
@@ -401,7 +401,7 @@ export async function applyCollapse(engine: BrainEngine, c: CollapsePlan, config
 }
 
 /** Removes exactly what a collapse added: the retired page's pointer and record, and the aliases it gave the kept page. */
-export async function undoCollapse(engine: BrainEngine, rec: CollapseRecord, config: GBrainConfig | null = null): Promise<CollapseOutcome> {
+export async function undoCollapse(engine: BrainEngine, rec: CollapseRecord, config: TenxBrainConfig | null = null): Promise<CollapseOutcome> {
   const store = await storeOf(engine, rec.source_id);
   if (store.kind === 'read_only') return { collapse: rec.collapse, status: 'skipped', reason: 'read_only_source', store: rec.store ?? 'database' };
   let dbMode: DatabaseOnlyMode;

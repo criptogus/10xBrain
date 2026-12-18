@@ -174,7 +174,7 @@ test('two engines sharing a physical pool share one long-hold ceiling', async ()
   expect(log).toEqual(['reserve:read','release:read','reserve:read','release:read']);
 });
 
-describe('withReservedConnection on a one-connection ordinary pool (GBRAIN_POOL_SIZE=1)', () => {
+describe('withReservedConnection on a one-connection ordinary pool (TENX_POOL_SIZE=1)', () => {
   test('an ordinary long hold is refused before reserving', async () => {
     const log: string[] = [];
     const engine = makeEngine({ dualPool: false, log });

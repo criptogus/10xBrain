@@ -45,7 +45,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-dream-repo-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-repo-'));
   fixture = await makeGitFixture(repo);
 }, 300_000); // OAuth v25 + git init; needs breathing room under full-suite + parallel-agent load
 
@@ -237,7 +237,7 @@ describe('runDream — --once (issue #2860)', () => {
     const exitSpy = spyOn(process, 'exit').mockImplementation(() => { throw new Error('EXIT'); });
     const errSpy = spyOn(console, 'error').mockImplementation(() => {});
     try {
-      await runDream(engine, ['--dir', repo, '--input', '/tmp/gbrain-2860-nonexistent.txt', '--once']);
+      await runDream(engine, ['--dir', repo, '--input', '/tmp/tenxbrain-2860-nonexistent.txt', '--once']);
       throw new Error('expected runDream to exit');
     } catch (e: any) {
       expect(e.message).toBe('EXIT');
@@ -276,7 +276,7 @@ describe('runDream — --once (issue #2860)', () => {
       throw new Error('--help with --once should NOT exit; got: ' + e.message);
     }
     expect(exitSpy).not.toHaveBeenCalled();
-    expect(logSpy.mock.calls.flat().join(' ')).toMatch(/Usage: gbrain dream/);
+    expect(logSpy.mock.calls.flat().join(' ')).toMatch(/Usage: tenxbrain dream/);
     exitSpy.mockRestore();
     logSpy.mockRestore();
   });
@@ -425,7 +425,7 @@ describe('runDream — exit-code semantics', () => {
 //   - --help short-circuit ordering (C-8)
 //   - typed-error propagation (T3: TypeError must NOT be swallowed)
 //   - end-to-end dream→doctor (D5): writeback flips cycle_freshness
-//   - back-compat regression: bare `gbrain dream` writes no per-source stamp
+//   - back-compat regression: bare `tenxbrain dream` writes no per-source stamp
 
 describe('runDream — --source / --source-id (v0.41.13)', () => {
   async function seedSource(id: string, archived: boolean = false): Promise<void> {
@@ -534,7 +534,7 @@ describe('runDream — --source / --source-id (v0.41.13)', () => {
       throw new Error('--help with --source should NOT exit; got: ' + e.message);
     }
     expect(exitSpy).not.toHaveBeenCalled();
-    expect(logSpy.mock.calls.flat().join(' ')).toMatch(/Usage: gbrain dream/);
+    expect(logSpy.mock.calls.flat().join(' ')).toMatch(/Usage: tenxbrain dream/);
     exitSpy.mockRestore();
     logSpy.mockRestore();
   });
@@ -574,7 +574,7 @@ describe('runDream — --source / --source-id (v0.41.13)', () => {
     expect(exitSpy).toHaveBeenCalledWith(1);
     const errOut = errSpy.mock.calls.flat().join(' ');
     expect(errOut).toMatch(/Source "no-such-source" not found/);
-    expect(errOut).toMatch(/gbrain sources list/);
+    expect(errOut).toMatch(/tenxbrain sources list/);
     exitSpy.mockRestore();
     errSpy.mockRestore();
   });
@@ -625,11 +625,11 @@ describe('runDream — --source / --source-id (v0.41.13)', () => {
     expect(writtenMs).toBeLessThanOrEqual(Date.now() + 1000);
   }, 300_000);
 
-  // ─── Back-compat: bare `gbrain dream` does NOT write per-source stamp ─
+  // ─── Back-compat: bare `tenxbrain dream` does NOT write per-source stamp ─
 
-  test('gbrain dream (no --source) stamps only the source whose local_path matches --dir (#1869)', async () => {
+  test('tenxbrain dream (no --source) stamps only the source whose local_path matches --dir (#1869)', async () => {
     // Pre-#1869 this asserted NO source was ever stamped without an explicit
-    // --source — which is exactly the bug: a path-scoped `gbrain dream --dir`
+    // --source — which is exactly the bug: a path-scoped `tenxbrain dream --dir`
     // run never landed a freshness stamp and doctor's cycle_freshness stayed
     // stale forever. New truth: the source whose local_path matches the
     // resolved brain dir is derived and stamped; unrelated sources stay
@@ -868,7 +868,7 @@ describe('runDream — synthesize targeting flags', () => {
       [['--from', '04/01/2026'], '--from must be YYYY-MM-DD'],
       [['--to', 'tomorrow'], '--to must be YYYY-MM-DD'],
       [['--from', '2026-04-25', '--to', '2026-04-01'], '--from (2026-04-25) is after --to (2026-04-01); empty range'],
-      [['--input', '/tmp/gbrain-dream-fixture.txt', '--from', '2026-04-01'], '--input cannot be combined with --date / --from / --to'],
+      [['--input', '/tmp/tenxbrain-dream-fixture.txt', '--from', '2026-04-01'], '--input cannot be combined with --date / --from / --to'],
     ];
     for (const [args, message] of cases) {
       const r = await dreamExit(args);
@@ -878,7 +878,7 @@ describe('runDream — synthesize targeting flags', () => {
   });
 
   test('--input implies --phase synthesize and reaches the phase even with no corpus dir configured', async () => {
-    const missing = join(repo, '..', 'gbrain-dream-missing-transcript.txt');
+    const missing = join(repo, '..', 'tenxbrain-dream-missing-transcript.txt');
     const report = await dreamJson(['--input', missing]);
     expect(report.phases.map(p => p.phase)).toEqual(['synthesize']);
     expect(JSON.stringify(report.phases[0])).toContain(`could not read transcript at ${missing}`);
@@ -895,12 +895,12 @@ describe('runDream — synthesize targeting flags', () => {
       expect(missing.code).toBe(2);
       expect(missing.stderr).toContain('--input <file>: missing value');
     }
-    const both = await dreamJson(['--phase', 'lint', '--phase', 'synthesize', '--input', join(repo, '..', 'gbrain-dream-missing-transcript.txt')]);
+    const both = await dreamJson(['--phase', 'lint', '--phase', 'synthesize', '--input', join(repo, '..', 'tenxbrain-dream-missing-transcript.txt')]);
     expect(both.phases.map(p => p.phase)).toContain('synthesize');
   });
 
   test('--date, --from and --to reach the synthesize phase as explicit targets (they bypass the cooldown)', async () => {
-    const corpus = mkdtempSync(join(tmpdir(), 'gbrain-dream-corpus-'));
+    const corpus = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-corpus-'));
     try {
       await engine.setConfig('dream.synthesize.session_corpus_dir', corpus);
       await engine.setConfig('dream.synthesize.last_completion_ts', new Date().toISOString());
@@ -924,7 +924,7 @@ describe('runDream — help and human totals', () => {
       const help = logSpy.mock.calls.flat().join('\n');
       expect(help).toContain('skips the synthesis subagents');
       expect(help.toLowerCase()).toContain('zero llm calls');
-      expect(help).toContain('gbrain config set cycle.timezone');
+      expect(help).toContain('tenxbrain config set cycle.timezone');
     } finally {
       logSpy.mockRestore();
     }

@@ -15,7 +15,7 @@ type Page = { compiled_truth: string; timeline: string };
 type Edit = { row: NewFactRow & { rowNum: number }; strike?: number };
 
 const HEADER = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|';
-const fence = (rows: string[]) => `## Facts\n\n<!--- gbrain:facts:begin -->\n${HEADER}\n${rows.join('\n')}\n<!--- gbrain:facts:end -->\n`;
+const fence = (rows: string[]) => `## Facts\n\n<!--- tenxbrain:facts:begin -->\n${HEADER}\n${rows.join('\n')}\n<!--- tenxbrain:facts:end -->\n`;
 const row = (rowNum: number, claim: string, extra: Partial<NewFactRow> = {}): NewFactRow & { rowNum: number } => ({
   rowNum, claim, kind: 'fact', confidence: 0.9, visibility: 'private', notability: 'medium', validFrom: '2026-01-02', source: 'fixture', ...extra });
 

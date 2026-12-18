@@ -1,23 +1,23 @@
 /**
  * GST-6069 (GST-6023 PR 1A): Red-first fake-HTTP contract tests for thin-client CLI routing:
- *  1. gbrain waiting: engine-free remote open_loops, omits ALL_SOURCES sentinel, forwards
+ *  1. tenxbrain waiting: engine-free remote open_loops, omits ALL_SOURCES sentinel, forwards
  *     explicit --source as source_id, deterministic client-side render from groups /
  *     no_counterparty / completeness / held when text is redacted (never "No open loops."
  *     when count > 0), exit 1 on stale with host-operator hint (never jobs submit sync),
  *     --stale-ok bypass, and permission denial.
- *  2. gbrain loops: engine-free routing for list, show <id>, done <id>, drop <id>, and
+ *  2. tenxbrain loops: engine-free routing for list, show <id>, done <id>, drop <id>, and
  *     mute|unmute <sender|thread> <value> --source <id>; Agent Operator v1
  *     requires_local_engine (fix.actor=host_admin, fix.next=tell_user_to_run) refusal for
  *     loops drop sender <email> and sourceless loops mute/unmute; denial propagation.
- *  3. gbrain edit: edit_page CLI via runThinClientRouted with inline --edits/--section,
+ *  3. tenxbrain edit: edit_page CLI via runThinClientRouted with inline --edits/--section,
  *     JSON-decoded --edits-file/--section-file (including '-' stdin and relative path via
- *     GBRAIN_CALLER_CWD), pre-RPC XOR + invalid JSON validation (zero RPCs), request_id
+ *     TENX_CALLER_CWD), pre-RPC XOR + invalid JSON validation (zero RPCs), request_id
  *     minting, write-wait replay, exit-10 pending receipt (--accept-pending exit 0),
  *     stale revision_conflict, and permission denial.
- *  4. gbrain capabilities: CLI routing via runThinClientRouted with default & --ops a,b.
- *  5. gbrain takes search: pure engine-free human formatter (non---json) + --json, and
+ *  4. tenxbrain capabilities: CLI routing via runThinClientRouted with default & --ops a,b.
+ *  5. tenxbrain takes search: pure engine-free human formatter (non---json) + --json, and
  *     explicit thin-client usage rejection of --who, --holder, and --semantic (zero RPCs).
- *  6. gbrain recall --query / --budget-tokens: forwards query and budget_tokens unchanged
+ *  6. tenxbrain recall --query / --budget-tokens: forwards query and budget_tokens unchanged
  *     without manufacturing budget_policy: 'facts_first'; respects --source; handles denial.
  */
 
@@ -45,10 +45,10 @@ const calls: ToolCallRecord[] = [];
 let responder: ToolResponder = () => ({ payload: {} });
 
 function makeThinHome(baseUrl: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-gst6069-home-'));
-  mkdirSync(join(dir, '.gbrain'), { recursive: true });
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst6069-home-'));
+  mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
   writeFileSync(
-    join(dir, '.gbrain', 'config.json'),
+    join(dir, '.tenxbrain', 'config.json'),
     JSON.stringify({
       engine: 'pglite',
       remote_mcp: {
@@ -63,12 +63,12 @@ function makeThinHome(baseUrl: string): string {
 }
 
 const BASE_ENV: Record<string, string | undefined> = {
-  GBRAIN_NO_BANNER: '1',
-  GBRAIN_SOURCE: undefined,
-  GBRAIN_BRAIN_ID: undefined,
-  GBRAIN_CALLER_CWD: undefined,
-  GBRAIN_LAUNCHER_ROOT: undefined,
-  GBRAIN_REMOTE_CLIENT_SECRET: undefined,
+  TENX_NO_BANNER: '1',
+  TENX_SOURCE: undefined,
+  TENX_BRAIN_ID: undefined,
+  TENX_CALLER_CWD: undefined,
+  TENX_LAUNCHER_ROOT: undefined,
+  TENX_REMOTE_CLIENT_SECRET: undefined,
 };
 
 function runThin(
@@ -154,7 +154,7 @@ beforeAll(() => {
     },
   });
   home = makeThinHome(`http://127.0.0.1:${server.port}`);
-  callerDir = mkdtempSync(join(tmpdir(), 'gbrain-gst6069-caller-'));
+  callerDir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst6069-caller-'));
 });
 
 afterAll(async () => {
@@ -168,7 +168,7 @@ beforeEach(() => {
   responder = () => ({ payload: {} });
 });
 
-describe('PR 1A.1: gbrain waiting on thin client', () => {
+describe('PR 1A.1: tenxbrain waiting on thin client', () => {
   test('omits ALL_SOURCES sentinel and renders redacted groups/no_counterparty/held when text is absent', async () => {
     responder = () => ({
       payload: {
@@ -232,7 +232,7 @@ describe('PR 1A.1: gbrain waiting on thin client', () => {
             source_id: 'gmail-example',
             key: 'fixture',
             sender: 'bob@example.com',
-            retry_command: 'gbrain sources retry-held gmail-example',
+            retry_command: 'tenxbrain sources retry-held gmail-example',
           },
         ],
         no_google_sources: false,
@@ -321,7 +321,7 @@ describe('PR 1A.1: gbrain waiting on thin client', () => {
     const staleHuman = await runThin(['waiting']);
     expect(staleHuman.exitCode).toBe(1);
     expect(staleHuman.stderr).toContain('brain host');
-    expect(staleHuman.stderr).toContain('gbrain sync --source gmail-example');
+    expect(staleHuman.stderr).toContain('tenxbrain sync --source gmail-example');
     expect(staleHuman.stderr).toContain('--stale-ok');
     expect(staleHuman.stderr).not.toContain('jobs submit sync');
 
@@ -332,7 +332,7 @@ describe('PR 1A.1: gbrain waiting on thin client', () => {
     expect(staleDoc.status).toBe('stale');
     expect(staleDoc.next_action.actor).toBe('host_admin');
     expect(staleDoc.next_action.next).toBe('tell_user_to_run');
-    expect(staleDoc.next_action.command).toBe('gbrain sync --source gmail-example');
+    expect(staleDoc.next_action.command).toBe('tenxbrain sync --source gmail-example');
     expect(JSON.stringify(staleDoc)).not.toContain('jobs submit sync');
 
     const bypass = await runThin(['waiting', '--stale-ok']);
@@ -379,7 +379,7 @@ describe('PR 1A.1: gbrain waiting on thin client', () => {
   });
 });
 
-describe('PR 1A.2: gbrain loops on thin client', () => {
+describe('PR 1A.2: tenxbrain loops on thin client', () => {
   test('routes list, show, done, drop, and mute/unmute with --source over MCP engine-free', async () => {
     responder = (name, args) => {
       if (name === 'open_loops' && args.id === 42) {
@@ -408,7 +408,7 @@ describe('PR 1A.2: gbrain loops on thin client', () => {
           payload: {
             muted: true,
             closed: [42],
-            undo_command: `gbrain loops unmute ${args.kind} ${args.value} --source ${args.source_id}`,
+            undo_command: `tenxbrain loops unmute ${args.kind} ${args.value} --source ${args.source_id}`,
           },
         };
       }
@@ -418,7 +418,7 @@ describe('PR 1A.2: gbrain loops on thin client', () => {
             removed: true,
             requeued: [42],
             unverifiable: [],
-            undo_command: `gbrain loops mute ${args.kind} ${args.value} --source ${args.source_id}`,
+            undo_command: `tenxbrain loops mute ${args.kind} ${args.value} --source ${args.source_id}`,
           },
         };
       }
@@ -500,7 +500,7 @@ describe('PR 1A.2: gbrain loops on thin client', () => {
   });
 });
 
-describe('PR 1A.3: gbrain edit via runThinClientRouted', () => {
+describe('PR 1A.3: tenxbrain edit via runThinClientRouted', () => {
   test('decodes --edits-file - from stdin as JSON array and mints request_id', async () => {
     responder = (_name, args) => ({
       payload: {
@@ -527,7 +527,7 @@ describe('PR 1A.3: gbrain edit via runThinClientRouted', () => {
     expect(JSON.parse(res.stdout).revision).toBe('rev-2');
   });
 
-  test('resolves relative --section-file against GBRAIN_CALLER_CWD and sends decoded object', async () => {
+  test('resolves relative --section-file against TENX_CALLER_CWD and sends decoded object', async () => {
     writeFileSync(
       join(callerDir, 'sec.json'),
       JSON.stringify({ heading: 'Status', mode: 'replace', content: 'Updated status body.' }),
@@ -538,7 +538,7 @@ describe('PR 1A.3: gbrain edit via runThinClientRouted', () => {
 
     const res = await runThin(
       ['edit', 'projects/acme-example', '--expected-revision', 'rev-2', '--section-file', './sec.json', '--json'],
-      { cwd: home, env: { GBRAIN_CALLER_CWD: callerDir, GBRAIN_LAUNCHER_ROOT: home } },
+      { cwd: home, env: { TENX_CALLER_CWD: callerDir, TENX_LAUNCHER_ROOT: home } },
     );
     expect(res.exitCode).toBe(0);
     expect(calls).toHaveLength(1);
@@ -675,7 +675,7 @@ describe('PR 1A.3: gbrain edit via runThinClientRouted', () => {
   });
 });
 
-describe('PR 1A.4: gbrain capabilities via runThinClientRouted', () => {
+describe('PR 1A.4: tenxbrain capabilities via runThinClientRouted', () => {
   test('routes capabilities with --ops comma list and without --ops', async () => {
     responder = (_name, args) => ({
       payload: {
@@ -716,7 +716,7 @@ describe('PR 1A.4: gbrain capabilities via runThinClientRouted', () => {
   });
 });
 
-describe('PR 1A.5: gbrain takes search human formatter + --who/--holder/--semantic rejection', () => {
+describe('PR 1A.5: tenxbrain takes search human formatter + --who/--holder/--semantic rejection', () => {
   test('formats hits for humans without --json and prints raw JSON with --json', async () => {
     responder = () => ({
       payload: [
@@ -762,7 +762,7 @@ describe('PR 1A.5: gbrain takes search human formatter + --who/--holder/--semant
   });
 });
 
-describe('PR 1A.6: gbrain recall --query / --budget-tokens on thin client', () => {
+describe('PR 1A.6: tenxbrain recall --query / --budget-tokens on thin client', () => {
   test('forwards query and budget_tokens unchanged without manufacturing budget_policy', async () => {
     responder = () => ({
       payload: {
@@ -830,14 +830,14 @@ describe('PR 1A.6: gbrain recall --query / --budget-tokens on thin client', () =
     expect(calls[0]!.arguments.budget_policy).toBeUndefined();
   });
 
-  test('gbrain query --image resolves relative image paths against GBRAIN_CALLER_CWD', async () => {
+  test('tenxbrain query --image resolves relative image paths against TENX_CALLER_CWD', async () => {
     const pngBytes = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     writeFileSync(join(callerDir, 'diagram.png'), pngBytes);
     responder = () => ({ payload: [] });
 
     const res = await runThin(['query', '--image', './diagram.png', '--json'], {
       cwd: home,
-      env: { GBRAIN_CALLER_CWD: callerDir, GBRAIN_LAUNCHER_ROOT: home },
+      env: { TENX_CALLER_CWD: callerDir, TENX_LAUNCHER_ROOT: home },
     });
     expect(res.exitCode).toBe(0);
     expect(calls).toHaveLength(1);
@@ -971,19 +971,19 @@ describe('PR 1A.6: gbrain recall --query / --budget-tokens on thin client', () =
   });
 
   test('no local PGLite scratch store was created in the thin-client home', () => {
-    const entries = readdirSync(join(home, '.gbrain'));
+    const entries = readdirSync(join(home, '.tenxbrain'));
     expect(entries.filter((f) => /pglite|brain\.db/i.test(f))).toEqual([]);
   });
 });
 
-describe('local recall explicit --source overrides ambient GBRAIN_SOURCE and .gbrain-source', () => {
+describe('local recall explicit --source overrides ambient TENX_SOURCE and .tenxbrain-source', () => {
   let eng: import('../src/core/pglite-engine.ts').PGLiteEngine;
   let dotDir: string;
 
   beforeAll(async () => {
     const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');
-    dotDir = mkdtempSync(join(tmpdir(), 'gbrain-recall-dotfile-'));
-    writeFileSync(join(dotDir, '.gbrain-source'), 'source-a\n');
+    dotDir = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-dotfile-'));
+    writeFileSync(join(dotDir, '.tenxbrain-source'), 'source-a\n');
     eng = new PGLiteEngine();
     await eng.connect({});
     await eng.initSchema();

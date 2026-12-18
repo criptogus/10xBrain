@@ -1,6 +1,6 @@
 /**
  * #5735 — OpenClaw compact() rung 3 (Postgres inline harvest) gates on the
- * extraction model GBrain will actually use, not the engine-blind
+ * extraction model TenxBrain will actually use, not the engine-blind
  * detectCapabilities() file/env probe.
  *
  * Fixture: a Postgres brain whose DB plane sets `facts.extraction_model` to a
@@ -19,7 +19,7 @@ import { hasDatabase, setupDB, teardownDB, getEngine } from './helpers.ts';
 import { __setChatTransportForTests, type ChatResult } from '../../src/core/ai/gateway.ts';
 import { RECIPES } from '../../src/core/ai/recipes/index.ts';
 import { detectCapabilities } from '../../src/core/capability.ts';
-import { createGBrainContextEngine, __resetSdkLoadStateForTests } from '../../src/core/context-engine.ts';
+import { createTenxBrainContextEngine, __resetSdkLoadStateForTests } from '../../src/core/context-engine.ts';
 import { disposeReflex } from '../../src/core/context/reflex.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { claimWorktree } from '../../src/core/persistence/ownership.ts';
@@ -51,9 +51,9 @@ describeE2E('context engine compact() rung 3 — DB-plane extraction model (#573
     const home = mkdtempSync(join(tmpdir(), 'gb-ce-rung3-'));
     const workspace = mkdtempSync(join(tmpdir(), 'gb-ce-rung3-ws-'));
     dirs.push(home, workspace);
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(home, '.gbrain', 'config.json'),
+      join(home, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }),
     );
     mkdirSync(join(workspace, 'memory'), { recursive: true });
@@ -76,26 +76,26 @@ describeE2E('context engine compact() rung 3 — DB-plane extraction model (#573
       providerId: 'ollama',
     }));
 
-    await withEnv({ ...noProviderKeys, GBRAIN_HOME: home }, async () => {
+    await withEnv({ ...noProviderKeys, TENX_HOME: home }, async () => {
       expect(detectCapabilities().extraction.available).toBe(false);
       __resetSdkLoadStateForTests();
-      const ce = createGBrainContextEngine({ workspaceDir: workspace });
+      const ce = createTenxBrainContextEngine({ workspaceDir: workspace });
       const result = await ce.compact({ sessionId: 'oc-rung3', sessionFile });
-      const bag = (result.result ?? {}) as { gbrain_checkpoint?: { status: string; reason?: string } };
-      expect(bag.gbrain_checkpoint).toMatchObject({ status: 'harvested' });
+      const bag = (result.result ?? {}) as { tenxbrain_checkpoint?: { status: string; reason?: string } };
+      expect(bag.tenxbrain_checkpoint).toMatchObject({ status: 'harvested' });
     });
     const rows = await getEngine().executeRaw<{ n: number }>(
       `SELECT count(*)::int AS n FROM facts WHERE source = 'hook:compact' AND source_session = 'oc-rung3'`,
     );
     expect(rows[0]?.n).toBeGreaterThan(0);
   }, 60_000);
-  /** A Postgres GBRAIN_HOME + workspace + one-turn OpenClaw session (the fixture above). */
+  /** A Postgres TENX_HOME + workspace + one-turn OpenClaw session (the fixture above). */
   function rung3Fixture(session: string): { home: string; workspace: string; sessionFile: string } {
     const home = mkdtempSync(join(tmpdir(), 'gb-ce-rung3-'));
     const workspace = mkdtempSync(join(tmpdir(), 'gb-ce-rung3-ws-'));
     dirs.push(home, workspace);
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }));
     mkdirSync(join(workspace, 'memory'), { recursive: true });
     writeFileSync(join(workspace, 'memory', 'heartbeat-state.json'), '{}');
     const sessionFile = join(home, `${session}.jsonl`);
@@ -117,11 +117,11 @@ describeE2E('context engine compact() rung 3 — DB-plane extraction model (#573
   }
 
   async function compactOnce(f: ReturnType<typeof rung3Fixture>, session: string): Promise<{ status: string; reason?: string } | undefined> {
-    return withEnv({ ...noProviderKeys, GBRAIN_HOME: f.home }, async () => {
+    return withEnv({ ...noProviderKeys, TENX_HOME: f.home }, async () => {
       __resetSdkLoadStateForTests();
-      const ce = createGBrainContextEngine({ workspaceDir: f.workspace });
+      const ce = createTenxBrainContextEngine({ workspaceDir: f.workspace });
       const result = await ce.compact({ sessionId: session, sessionFile: f.sessionFile });
-      return ((result.result ?? {}) as { gbrain_checkpoint?: { status: string; reason?: string } }).gbrain_checkpoint;
+      return ((result.result ?? {}) as { tenxbrain_checkpoint?: { status: string; reason?: string } }).tenxbrain_checkpoint;
     });
   }
 

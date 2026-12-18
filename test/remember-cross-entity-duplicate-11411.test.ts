@@ -35,7 +35,7 @@ import { readDeadline } from '../src/core/read-deadline.ts';
 import { READ_POLICY_KEY } from '../src/core/eligibility/policy.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { linkMember } from '../src/core/access/actor.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { CONVERSATION_FACTS_SOURCE_PREFIX } from '../src/core/facts/audit-sources.ts';
 import { managedBrain } from './helpers/managed-brain.ts';
@@ -136,7 +136,7 @@ for (const backend of testBackends()) describe(`[${backend}] #11411: remember cr
         ) fixture(slug, claim, vec)`,
         [fact, paraphrase, withdrawn, unitVec(1536, 1, 0), unitVec(1536, 1, 0.42), unitVec(1536, 1, 0.44)]);
       await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash)
-        VALUES ('default', 'world', '*', gbrain_fact_fingerprint_v1($1))`, [withdrawn]);
+        VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint_v1($1))`, [withdrawn]);
     } });
   }, 120_000);
 
@@ -549,7 +549,7 @@ for (const backend of testBackends()) describe(`[${backend}] #11411: remember cr
       const aliceExt = 'U0ALICE11411';
       await addMember(ctx.engine, aliceMember);
       await linkMember(ctx.engine, aliceMember, 'qm', aliceExt);
-      const oauth = new GBrainOAuthProvider({ sql: sqlQueryForEngine(ctx.engine), transaction: fn => ctx.engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const oauth = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(ctx.engine), transaction: fn => ctx.engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       const cNoRecall = await oauth.registerClientManual('qm-norecall-' + randomUUID().slice(0, 8), ['client_credentials'], 'read write', [], 'default');
       await bindCredential(ctx.engine, { kind: 'client', id: cNoRecall.clientId }, { attestActor: 'qm', attestOps: ['remember'] });
       const cWithRecall = await oauth.registerClientManual('qm-withrecall-' + randomUUID().slice(0, 8), ['client_credentials'], 'read write', [], 'default');

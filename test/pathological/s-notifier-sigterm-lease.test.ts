@@ -1,13 +1,13 @@
 /**
  * GBRA-133 2b-d2: a resident stopped by SIGTERM hands the host's commit notifier over at once.
  *
- * Before: stdio `gbrain serve` on SIGTERM ran the generic cleanup pass and exited 143 while its own graceful shutdown
+ * Before: stdio `tenxbrain serve` on SIGTERM ran the generic cleanup pass and exited 143 while its own graceful shutdown
  * (which stops the notifier and releases the lease) was still starting, so the Postgres lease row stayed live until it
  * expired (two heartbeats, 20 s by default) and the next resident neither owned the notifier nor synced a commit until
  * then. Now the notifier registers a cleanup that releases the lease first. A SIGKILL still waits for expiry; lease
  * TTLs are unchanged.
  *
- * Protects (real `gbrain serve` processes): after a SIGTERM the lease is released (Postgres; PGLite has no lease row,
+ * Protects (real `tenxbrain serve` processes): after a SIGTERM the lease is released (Postgres; PGLite has no lease row,
  * its lock holder owns), and a second resident owns the notifier and syncs a new commit while the first resident's
  * lease, stretched to 120 s here, would still be live. PGLite always, Postgres when DATABASE_URL is set (e2e twin).
  */
@@ -60,7 +60,7 @@ async function waitLine(r: Resident, pattern: RegExp, timeoutMs: number, after =
 describe('GBRA-133 2b-d2: SIGTERM releases the commit notifier lease', () => {
   for (const { backend, databaseUrl } of pathologicalArms()) {
     test(`a second resident owns the notifier and syncs a commit right after the first gets SIGTERM (${backend})`, async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-sigterm-lease-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sigterm-lease-'));
       const repo = join(home, 'repo');
       const git = (...args: string[]) => execFileSync('git', ['-C', repo, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', ...args], { encoding: 'utf8' }).trim();
       const pg = databaseUrl ? await isolatedPersistencePostgres(databaseUrl) : null;
@@ -74,17 +74,17 @@ describe('GBRA-133 2b-d2: SIGTERM releases the commit notifier lease', () => {
       const residents: Resident[] = [];
       try {
         if (pg) await pg.engine.disconnect();
-        mkdirSync(join(home, '.gbrain'), { recursive: true });
-        writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify(dbConfig));
+        mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+        writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify(dbConfig));
         mkdirSync(join(repo, 'notes'), { recursive: true });
         git('init', '-q', '-b', 'main');
         writeFileSync(join(repo, 'notes/first.md'), md('first'));
         git('add', '-A'); git('commit', '-qm', 'first');
-        const env: Record<string, string> = { ...process.env as Record<string, string>, GBRAIN_HOME: home, GBRAIN_NOTIFIER_CLASSIC_SOURCES: SOURCE,
-          GBRAIN_NOTIFIER_HEARTBEAT_MS: String(HEARTBEAT_MS), GBRAIN_NOTIFIER_POLL_MS: '1000', GBRAIN_NOTIFIER_QUIET_MS: '0' };
-        for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GEMINI_API_KEY']) delete env[key];
+        const env: Record<string, string> = { ...process.env as Record<string, string>, TENX_HOME: home, TENX_NOTIFIER_CLASSIC_SOURCES: SOURCE,
+          TENX_NOTIFIER_HEARTBEAT_MS: String(HEARTBEAT_MS), TENX_NOTIFIER_POLL_MS: '1000', TENX_NOTIFIER_QUIET_MS: '0' };
+        for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GEMINI_API_KEY']) delete env[key];
 
-        await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           const engine = await open();
           try {
             await engine.initSchema();
@@ -99,7 +99,7 @@ describe('GBRA-133 2b-d2: SIGTERM releases the commit notifier lease', () => {
         first.kill('SIGTERM');
         await first.exited;
 
-        const lease = await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        const lease = await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           const engine = await open();
           try { return await engine.executeRaw<{ pid: number; live: boolean }>('SELECT pid, expires_at > now() AS live FROM sync_notifier_leases'); }
           finally { await engine.disconnect(); }
@@ -122,7 +122,7 @@ describe('GBRA-133 2b-d2: SIGTERM releases the commit notifier lease', () => {
         second.kill('SIGTERM');
         await second.exited;
 
-        const page = await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        const page = await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           const engine = await open();
           try { return await engine.executeRaw<{ slug: string }>("SELECT slug FROM pages WHERE source_id=$1 AND slug='notes/second' AND deleted_at IS NULL", [SOURCE]); }
           finally { await engine.disconnect(); }

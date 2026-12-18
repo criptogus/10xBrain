@@ -33,8 +33,8 @@ import { requirePostgresTestDatabase, testBackends } from './helpers/test-backen
 import { withEnv } from './helpers/with-env.ts';
 
 const DEFAULT_ENV = {
-  GBRAIN_LINK_RESOLUTION_GLOBAL_BASENAME: undefined,
-  GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined,
+  TENX_LINK_RESOLUTION_GLOBAL_BASENAME: undefined,
+  TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined,
 };
 
 async function seedPage(
@@ -333,7 +333,7 @@ for (const backend of testBackends()) {
       });
 
       const res = await withEnv(
-        { GBRAIN_LINK_RESOLUTION_GLOBAL_BASENAME: '1', GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined },
+        { TENX_LINK_RESOLUTION_GLOBAL_BASENAME: '1', TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined },
         () => runPrepareAndApply(engine, 'default', 'gb/origin'),
       );
 

@@ -20,7 +20,7 @@ import type { Principal } from '../src/core/persistence/model.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
-const SCOPED = `gbrain_guest_scoped_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+const SCOPED = `tenxbrain_guest_scoped_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
 const UNREADABLE = /writer_coordinator_required: writer state is unreadable to this database role/;
 const BROKER: Principal = { kind: 'oauth_client', id: 'client-a' };
 const OTHER: Principal = { kind: 'oauth_client', id: 'client-b' };
@@ -46,7 +46,7 @@ const GUESTS = 'guests-scoped';
     try {
       await engine.transaction(async tx => {
         await tx.executeRaw(`SET LOCAL ROLE ${SCOPED}`);
-        await tx.executeRaw('SELECT set_config(\'gbrain.write_principal_kind\',$1,true), set_config(\'gbrain.write_principal_id\',$2,true)', [principal.kind, principal.id]);
+        await tx.executeRaw('SELECT set_config(\'tenxbrain.write_principal_kind\',$1,true), set_config(\'tenxbrain.write_principal_id\',$2,true)', [principal.kind, principal.id]);
         value = await fn(tx);
         throw marker;
       });
@@ -76,8 +76,8 @@ const GUESTS = 'guests-scoped';
     await engine.executeRaw(`INSERT INTO guest_sources(source_id,writers) VALUES($1,ARRAY['oauth_client:client-a'])`, [GUESTS]);
     const request = randomUUID();
     const [page] = await engine.transaction(async tx => {
-      await tx.executeRaw(`SELECT set_config('gbrain.write_principal_kind','oauth_client',true), set_config('gbrain.write_principal_id','client-a',true),
-        set_config('gbrain.write_request',$1,true), set_config('gbrain.guest_note',$1,true)`, [request]);
+      await tx.executeRaw(`SELECT set_config('tenxbrain.write_principal_kind','oauth_client',true), set_config('tenxbrain.write_principal_id','client-a',true),
+        set_config('tenxbrain.write_request',$1,true), set_config('tenxbrain.guest_note',$1,true)`, [request]);
       return insertPage(tx, GUESTS) as Promise<Array<{ id: number; slug: string }>>;
     });
     guestPage = page!;

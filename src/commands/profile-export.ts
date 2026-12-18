@@ -1,8 +1,8 @@
 /**
- * `gbrain profile export` (lane 3 P3): your own profile as text another assistant keeps. It reads the profile through
+ * `tenxbrain profile export` (lane 3 P3): your own profile as text another assistant keeps. It reads the profile through
  * context_pack {profile: true} (in process locally, over MCP on a thin client) and writes nothing to the brain. Only
  * world-visible facts leave by default; --include-private (or --include <fact ids>) adds private ones with a warning,
- * because the exported text is outside gbrain's access control. --for <product> picks the format and, for ChatGPT and
+ * because the exported text is outside tenxbrain's access control. --for <product> picks the format and, for ChatGPT and
  * Grok, the boxes and their character limits; --preview lists exactly what would leave before anything is written.
  */
 import { randomUUID } from 'node:crypto';
@@ -17,19 +17,19 @@ import { replaceSignedStorageLinks } from '../core/signed-storage-links.ts';
 import { writeJsonDocument } from '../core/cli-force-exit.ts';
 
 export const EXPORT_HELP = `Usage:
-  gbrain profile export --for ${PROFILE_PRESETS.join('|')} [--preview] [--json]          print it for that assistant
-  gbrain profile export --format ${EXPORT_FORMATS.join('|')} [--json]
-  gbrain profile export --format muse-memory --into <Memory.md> [--json]                  update Muse's memory file
+  tenxbrain profile export --for ${PROFILE_PRESETS.join('|')} [--preview] [--json]          print it for that assistant
+  tenxbrain profile export --format ${EXPORT_FORMATS.join('|')} [--json]
+  tenxbrain profile export --format muse-memory --into <Memory.md> [--json]                  update Muse's memory file
 Selection: [--facets diet,style,instruction,...] [--include <fact id>,...] [--include-private]
 ChatGPT and Grok: [--box about|instructions] [--max-chars <n>]
 
 Exports your own profile for another assistant: ChatGPT's two custom-instructions boxes or Grok's one, each filled up to
 that product's character limit (custom-instructions, --for chatgpt or grok), the "[YYYY-MM-DD] - memory" list Claude's
-memory import reads (memory-text, --for claude), a marked GBrain block for Muse's Memory.md (muse-memory, --for muse) or
+memory import reads (memory-text, --for claude), a marked TenxBrain block for Muse's Memory.md (muse-memory, --for muse) or
 a readable page (markdown). Only facts visible to everyone are exported; --include adds the private facts you name by
-id and --include-private adds all of them (allergies are private by default), and the text then sits outside gbrain's
+id and --include-private adds all of them (allergies are private by default), and the text then sits outside tenxbrain's
 access control. --preview lists every fact that would go out, the private ones left out and those that do not fit,
-and writes nothing. --into replaces the previous GBrain block in the file and leaves your own lines alone; a file with
+and writes nothing. --into replaces the previous TenxBrain block in the file and leaves your own lines alone; a file with
 a damaged block is refused and left untouched. Nothing is written to the brain.
 
 Guide: docs/guides/profile.md#export`;
@@ -137,9 +137,9 @@ function destination(path: string): string {
 export async function runProfileExport(args: string[], call: ImportCall): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) { console.log(EXPORT_HELP); return; }
   const f = parseExportArgs(args);
-  if ('error' in f) throw argRefusal(f, 'gbrain profile export --help');
+  if ('error' in f) throw argRefusal(f, 'tenxbrain profile export --help');
   const block = (await call('context_pack', { profile: true })).profile as ProfileBlock | undefined;
-  if (!block) throw opError('unavailable', 'The brain did not return a profile: it may predate context_pack {profile: true}; nothing was exported.', 'Upgrade the brain with gbrain upgrade.');
+  if (!block) throw opError('unavailable', 'The brain did not return a profile: it may predate context_pack {profile: true}; nothing was exported.', 'Upgrade the brain with tenxbrain upgrade.');
   if (!block.entity) throw opError('profile_entity_not_self', 'profile export: this credential has no profile (it speaks for no member and is not the brain owner); nothing was exported.',
     'Export from the brain owner\'s CLI or a member credential.');
   const include = new Set(f.include ?? []);
@@ -163,7 +163,7 @@ export async function runProfileExport(args: string[], call: ImportCall): Promis
     : f.format === 'muse-memory' ? renderMuseBlock(facts) : shown!.map(b => b.text).join('\n\n');
   const into = f.into === undefined || f.preview ? undefined : destination(f.into);
   if (into && block.partial) {
-    throw opError('unavailable', `profile export: the brain returned an incomplete profile (too many facts on your page, or a failed read), so ${into} was left as it is rather than replace its GBrain block with part of your profile.`,
+    throw opError('unavailable', `profile export: the brain returned an incomplete profile (too many facts on your page, or a failed read), so ${into} was left as it is rather than replace its TenxBrain block with part of your profile.`,
       'Export again later, or print the export without --into and copy what you need.');
   }
   if (into) {
@@ -175,11 +175,11 @@ export async function runProfileExport(args: string[], call: ImportCall): Promis
     }
     writeWhole(into, mergeMuseBlock(existing, text), existing, privateIncluded > 0);
   }
-  if (privateIncluded) console.error(`Warning: ${privateIncluded} private fact(s) included. This text is outside gbrain's access control: anyone or any assistant that reads it reads them.`);
+  if (privateIncluded) console.error(`Warning: ${privateIncluded} private fact(s) included. This text is outside tenxbrain's access control: anyone or any assistant that reads it reads them.`);
   if (private_left_out) console.error(`${private_left_out} private fact(s) left out (fact ${left_out.map(x => x.fact_id).join(', ')}); --include <fact id> adds one, --include-private adds them all.`);
   if (omitted.length) console.error(`${omitted.length} fact(s) left out to fit the box limit (fact ${omitted.join(', ')}); --max-chars raises it (ChatGPT Plus and Pro take 5000), --facets narrows what goes in.`);
   if (withheld) console.error(`Warning: ${withheld} fact(s) this credential cannot read were not exported, even with --include-private; export from the brain owner's CLI or a credential bound to you to include them.`);
-  if (cut) console.error(`Warning: ${cut} fact(s) longer than ${PROFILE_CLAIM_CAP} characters were cut at ${PROFILE_CLAIM_CAP}; gbrain profile shows the same text.`);
+  if (cut) console.error(`Warning: ${cut} fact(s) longer than ${PROFILE_CLAIM_CAP} characters were cut at ${PROFILE_CLAIM_CAP}; tenxbrain profile shows the same text.`);
   if (block.partial) console.error('Warning: the profile may be incomplete (too many facts on your page, or a failed read); the export may miss facts.');
   if (f.json) {
     await writeJsonDocument(JSON.stringify({ format: f.format, ...(f.preset ? { for: f.preset } : {}), ...(f.preview ? { preview: true } : {}), profile: block.entity.slug,
@@ -189,7 +189,7 @@ export async function runProfileExport(args: string[], call: ImportCall): Promis
     return;
   }
   if (f.preview) { console.log(renderPreview(f, sent, left_out.map(fact => ({ ...fact, claim: replaceSignedStorageLinks(fact.claim) })), omitted, facts, shown)); return; }
-  if (into) { console.log(`Wrote ${facts.length} fact(s) into the GBrain block of ${into}.`); return; }
+  if (into) { console.log(`Wrote ${facts.length} fact(s) into the TenxBrain block of ${into}.`); return; }
   if (shown && f.box === undefined && shown.length > 1) {
     console.log(shown.map(b => `----- ${b.label} (${b.where}; ${b.chars} of ${b.limit} characters) -----\n${b.text || '(nothing to paste)'}`).join('\n\n'));
     console.error(`Paste each box into the field named above it${shown.length > 1 ? '; --box <name> prints one box alone, ready to copy' : ''}. Guide: docs/guides/profile.md#paste-into-chatgpt-or-grok`);

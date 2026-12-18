@@ -127,7 +127,7 @@ describe('the screen and every publication path agree', () => {
 
 describe('isContentRefusal', () => {
   test('matches the real messages the import paths produce today', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-content-refusal-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-content-refusal-'));
     try {
       const big = join(dir, 'big.md');
       writeFileSync(big, Buffer.alloc(MAX_FILE_SIZE + 1, 'a'));
@@ -146,7 +146,7 @@ describe('isContentRefusal', () => {
     expect(isContentRefusal('invalid_params', frontmatterSlugConflictMessage('books/a/ch01.md', 'books/other', 'books/a/ch01'))).toBe(true);
   });
 
-  test('matches the strings older gbrain versions stored', () => {
+  test('matches the strings older tenxbrain versions stored', () => {
     for (const message of [
       'Invalid YAML frontmatter: Malformed YAML frontmatter at line 3. Quote scalar values that contain ": " or fix the frontmatter block.',
       'Invalid YAML frontmatter: YAML parse failed: incomplete explicit mapping pair; a key node is missed at line 3, column 54. Quote scalar values that contain ": " or fix the frontmatter block.',

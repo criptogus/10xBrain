@@ -1,6 +1,6 @@
 /**
- * gbrain publish recognized frontmatter only when it opened the file, so any text printed above it (the quote fence a
- * thin client's paged `gbrain get` prints, or any other wrapper line) put every frontmatter line into the shared page.
+ * tenxbrain publish recognized frontmatter only when it opened the file, so any text printed above it (the quote fence a
+ * thin client's paged `tenxbrain get` prints, or any other wrapper line) put every frontmatter line into the shared page.
  * Publish now refuses with invalid_frontmatter when a column-0 frontmatter fence pair starts in the file's first five
  * non-blank lines without opening it. A plain --- pair counts only with a YAML key line between the fences, so an
  * early horizontal rule still publishes.
@@ -50,8 +50,8 @@ async function publishFile(text: string): Promise<{ html: string | null; error: 
   }
 }
 
-describe('gbrain publish refuses frontmatter wrapped in other text', () => {
-  test('the thin client paged gbrain get output, saved and published, is refused and leaks nothing', async () => {
+describe('tenxbrain publish refuses frontmatter wrapped in other text', () => {
+  test('the thin client paged tenxbrain get output, saved and published, is refused and leaks nothing', async () => {
     const text = await pagedGet(`${FRONTMATTER}\n${BODY}`);
     expect(text.split('\n')[0]).toStartWith('[quoted conversation excerpt from ');
     expect(text.split('\n')[2]).toBe('---');
@@ -61,7 +61,7 @@ describe('gbrain publish refuses frontmatter wrapped in other text', () => {
     expect(error).toEqual(invalid);
     const { message, suggestion } = error as { message: string; suggestion: string };
     expect(message + suggestion).not.toContain('alice-example');
-    expect(suggestion).toContain('gbrain get');
+    expect(suggestion).toContain('tenxbrain get');
   });
 
   test('a generic wrapper line above frontmatter is refused', () => {
@@ -101,7 +101,7 @@ describe('gbrain publish refuses frontmatter wrapped in other text', () => {
     expect(makeShareable('intro\n---\nSee https://example.com/a\n---\nend\n')).toContain('https://example.com/a');
   });
 
-  test('a page whose frontmatter opens the file, and a gbrain get guest page, still publish stripped', () => {
+  test('a page whose frontmatter opens the file, and a tenxbrain get guest page, still publish stripped', () => {
     expect(makeShareable(`${FRONTMATTER}${BODY}`)).toBe(BODY.trim());
     expect(makeShareable(`\n\n${FRONTMATTER}${BODY}`)).toBe(BODY.trim());
     expect(makeShareable(`${guestWarningLine(GUEST)}\n${FRONTMATTER}${BODY}`)).toBe(BODY.trim());

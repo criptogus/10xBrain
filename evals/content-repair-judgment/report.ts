@@ -1,6 +1,6 @@
 /**
  * Report writer for the content-repair judgment eval: the per-model JSON
- * summary and the Markdown tables the README and the gbrain-evals mirror
+ * summary and the Markdown tables the README and the tenxbrain-evals mirror
  * carry (hard failures, true-duplicate accuracy, needs_human rate, cost),
  * plus a per-set breakdown. Pure: takes summaries, returns strings.
  */

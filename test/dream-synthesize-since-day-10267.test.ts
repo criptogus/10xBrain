@@ -16,7 +16,7 @@ let engine: PGLiteEngine;
 let corpus: string;
 beforeAll(async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-  corpus = mkdtempSync(join(tmpdir(), 'gbrain-since-day-'));
+  corpus = mkdtempSync(join(tmpdir(), 'tenxbrain-since-day-'));
 }, 60_000);
 afterAll(async () => { await engine.disconnect(); rmSync(corpus, { recursive: true, force: true }); });
 
@@ -36,7 +36,7 @@ test('corpus files named for the cutoff day stay candidates; the day before does
 });
 
 test('under a cutoff, undated session-end, segment and writeback files written after it stay candidates', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-since-undated-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-since-undated-'));
   try {
     writeFileSync(join(dir, 'session-end-a.src-default.txt'), BODY);
     writeFileSync(join(dir, 'session-a.seg-444444444444444444444444.src-default.txt'), BODY);
@@ -47,7 +47,7 @@ test('under a cutoff, undated session-end, segment and writeback files written a
 });
 
 test('a noon cutoff excludes an explicit midnight timestamp on the cutoff day', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-since-midnight-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-since-midnight-'));
   try {
     writeFileSync(join(dir, 'midnight.md'), `---\ndate: 2026-09-02T00:00:00Z\n---\n${BODY}`);
     expect(discoverTranscripts({ corpusDir: dir, minChars: 20, sinceMs })).toEqual([]);

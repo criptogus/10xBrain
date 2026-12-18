@@ -3,9 +3,9 @@
  *
  * initSchema() on a snapshot restore skips the migration run, which is where a cold init records the version the
  * engine saw (noteSchemaVersion). Without it, every read that picks its SQL by schema version took the unknown-version
- * form under GBRAIN_PGLITE_SNAPSHOT only. That form reads every row as owner-only for a non-owner caller once the brain
+ * form under TENX_PGLITE_SNAPSHOT only. That form reads every row as owner-only for a non-owner caller once the brain
  * has held owner-only data, so a test that seeded and removed an owner-only source failed only under the snapshot
- * (the stress gate's profile). Serial file: it mutates GBRAIN_PGLITE_SNAPSHOT.
+ * (the stress gate's profile). Serial file: it mutates TENX_PGLITE_SNAPSHOT.
  */
 import { describe, test, expect } from 'bun:test';
 import { existsSync } from 'fs';
@@ -16,9 +16,9 @@ import { LATEST_SCHEMA_VERSION } from '../src/core/schema-migrations/latest.gene
 const SNAPSHOT = 'test/fixtures/pglite-snapshot.tar';
 
 async function versionSeen(snapshot: string | undefined): Promise<{ seen: number | undefined; restored: boolean }> {
-  const prev = process.env.GBRAIN_PGLITE_SNAPSHOT;
-  if (snapshot === undefined) delete process.env.GBRAIN_PGLITE_SNAPSHOT;
-  else process.env.GBRAIN_PGLITE_SNAPSHOT = snapshot;
+  const prev = process.env.TENX_PGLITE_SNAPSHOT;
+  if (snapshot === undefined) delete process.env.TENX_PGLITE_SNAPSHOT;
+  else process.env.TENX_PGLITE_SNAPSHOT = snapshot;
   const engine = new PGLiteEngine();
   try {
     await engine.connect({} as never);
@@ -26,8 +26,8 @@ async function versionSeen(snapshot: string | undefined): Promise<{ seen: number
     return { seen: schemaVersionSeen(engine), restored: (engine as unknown as { _snapshotLoaded: boolean })._snapshotLoaded };
   } finally {
     await engine.disconnect?.();
-    if (prev === undefined) delete process.env.GBRAIN_PGLITE_SNAPSHOT;
-    else process.env.GBRAIN_PGLITE_SNAPSHOT = prev;
+    if (prev === undefined) delete process.env.TENX_PGLITE_SNAPSHOT;
+    else process.env.TENX_PGLITE_SNAPSHOT = prev;
   }
 }
 

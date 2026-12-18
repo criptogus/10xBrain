@@ -43,7 +43,7 @@ for (const backend of testBackends()) {
         ]);
       expect(parseTakesFence(readFileSync(join(root, `${SLUG}.md`), 'utf8')).takes[0]).toMatchObject({ resolvedQuality: 'correct', resolvedEvidence: 'grader note' });
     }, { databaseUrl, setup: async ({ engine, root }) => {
-      const compiledTruth = `${BODY}\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | an earlier graded take | bet | system | 0.6 |  | manual |\n<!--- gbrain:takes:end -->`;
+      const compiledTruth = `${BODY}\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | an earlier graded take | bet | system | 0.6 |  | manual |\n<!--- tenxbrain:takes:end -->`;
       const page = await engine.putPage(SLUG, { type: 'concept', title: SLUG, compiled_truth: compiledTruth, timeline: '', frontmatter: {} });
       await engine.executeRaw('UPDATE pages SET source_path=$1 WHERE id=$2', [`${SLUG}.md`, page.id]);
       await engine.addTakesBatch([{ page_id: page.id, row_num: 1, claim: 'an earlier graded take', kind: 'bet', holder: 'system', weight: 0.6, source: 'manual', active: true, superseded_by: null }]);
@@ -76,7 +76,7 @@ for (const backend of testBackends()) {
         expect(await engine.executeRaw('SELECT row_num, resolved_at, resolved_quality, resolved_source, resolved_value, resolved_unit FROM takes ORDER BY row_num')).toEqual(before);
         expect(readFileSync(join(root, `${SLUG}.md`), 'utf8')).toBe(file);
       }, { databaseUrl, setup: async ({ engine, root }) => {
-        const compiledTruth = `${BODY}\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | an earlier graded take | bet | system | 0.6 |  | manual |\n${extraRow}<!--- gbrain:takes:end -->`;
+        const compiledTruth = `${BODY}\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | an earlier graded take | bet | system | 0.6 |  | manual |\n${extraRow}<!--- tenxbrain:takes:end -->`;
         const page = await engine.putPage(SLUG, { type: 'concept', title: SLUG, compiled_truth: compiledTruth, timeline: '', frontmatter: {} });
         await engine.executeRaw('UPDATE pages SET source_path=$1 WHERE id=$2', [`${SLUG}.md`, page.id]);
         await engine.addTakesBatch([{ page_id: page.id, row_num: 1, claim: 'an earlier graded take', kind: 'bet', holder: 'system', weight: 0.6, source: 'manual', active: true, superseded_by: null }]);

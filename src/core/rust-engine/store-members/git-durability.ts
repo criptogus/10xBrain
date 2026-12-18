@@ -1,6 +1,6 @@
 /**
  * The managed Git durability statements (BrainEngine gitDurabilityStore; SQL in engine-sql/git-durability.ts), served
- * from the store's effect and host-binding records (gbrain-store `persistence::git_durability`).
+ * from the store's effect and host-binding records (tenxbrain-store `persistence::git_durability`).
  *
  * - Each read is one `gitDurabilityRows({ kind, ... })` call and each write one `gitDurabilityWrite({ kind, ... })` call,
  *   with the answers of the SQL they replace.

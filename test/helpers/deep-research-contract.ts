@@ -55,7 +55,7 @@ export function deepResearchContract(getEngine: () => BrainEngine): void {
         expect(page.metadata.source_id).toBe('beta');
         expect(page.text).toContain('Zirconiumneedle beta evidence.');
         expect(page.text).not.toContain('Unrelated default material.');
-        expect(page.url).toBe(`gbrain://page/beta/${slug}`);
+        expect(page.url).toBe(`tenxbrain://page/beta/${slug}`);
       });
     }
 
@@ -116,7 +116,7 @@ export function deepResearchContract(getEngine: () => BrainEngine): void {
     });
 
     test('malformed and unsupported opaque ids fail without reflecting their payload', async () => {
-      for (const id of ['gbrain-page:v2:beta-secret', 'gbrain-page:v1:!!', 'gbrain-page:v1:' + Buffer.from('["beta","../secret"]').toString('base64url')]) {
+      for (const id of ['tenxbrain-page:v2:beta-secret', 'tenxbrain-page:v1:!!', 'tenxbrain-page:v1:' + Buffer.from('["beta","../secret"]').toString('base64url')]) {
         expect(await errorOf(id)).toEqual({
           code: 'invalid_params', message: 'Invalid fetch result id',
           suggestion: 'Pass the unchanged `id` field from a `search` result.',
@@ -171,7 +171,7 @@ export function deepResearchContract(getEngine: () => BrainEngine): void {
       const page = await fetch(id);
       expect(page.id).toBe(id);
       expect(page.metadata.source_id).toBe('beta');
-      expect(page.url).toBe('gbrain://page/beta/notes/renamed-example');
+      expect(page.url).toBe('tenxbrain://page/beta/notes/renamed-example');
       expect(page.text).toContain('Zirconiumneedle');
       expect((await errorOf(slug)).code).toBe('ambiguous_id');
     });
@@ -181,7 +181,7 @@ export function deepResearchContract(getEngine: () => BrainEngine): void {
       await getEngine().executeRaw(`INSERT INTO slug_aliases (source_id, alias_slug, canonical_slug) VALUES ('beta', $1, 'notes/renamed-example')`, [slug]);
       const result = await fetch(encodeDeepResearchId('beta', slug));
       expect(result.text).toContain('Zirconiumneedle beta evidence.');
-      expect(result.url).toBe(`gbrain://page/beta/${slug}`);
+      expect(result.url).toBe(`tenxbrain://page/beta/${slug}`);
     });
 
     for (const state of ['private', 'deleted'] as const) {

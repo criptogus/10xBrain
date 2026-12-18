@@ -19,11 +19,11 @@ export const BACKUP_REMOTE_TIMEOUT_MAX_MS = 30_000;
 export interface RemoteProbeBudget { remaining: number; deadline?: number; timeoutMs?: number }
 
 /**
- * #6907: the remote probe slot. GBRAIN_BACKUP_REMOTE_TIMEOUT_MS wins over the
+ * #6907: the remote probe slot. TENX_BACKUP_REMOTE_TIMEOUT_MS wins over the
  * brain's `backup.remote_timeout_ms`; a non-number is ignored, and a number is
  * clamped to 0.5-30 s. Default 2 s.
  */
-export function resolveBackupRemoteTimeoutMs(configured: string | null | undefined, env: string | undefined = process.env.GBRAIN_BACKUP_REMOTE_TIMEOUT_MS): number {
+export function resolveBackupRemoteTimeoutMs(configured: string | null | undefined, env: string | undefined = process.env.TENX_BACKUP_REMOTE_TIMEOUT_MS): number {
   for (const raw of [env, configured]) {
     if (raw == null || raw.trim() === '') continue;
     const ms = Number(raw);
@@ -305,8 +305,8 @@ export async function assessBackupRepository(
     failedPush = readPushStatusForRoot(root)?.ok === false;
     // #6083: a managed canonical worktree is committed and pushed by its persistence owner; `sources push` refuses there.
     const managed = managedFilesystemRootFor(root);
-    const managedFix = managed ? ['gbrain', 'sources', 'writer', 'status', ...(managed.sourceId ? [managed.sourceId] : []), '--probe', '--json'] : null;
-    if (failedPush && kind === 'bootstrap_workspace') asset.fix_argv = managedFix ?? ['gbrain', 'sources', 'push', '--path', root];
+    const managedFix = managed ? ['tenxbrain', 'sources', 'writer', 'status', ...(managed.sourceId ? [managed.sourceId] : []), '--probe', '--json'] : null;
+    if (failedPush && kind === 'bootstrap_workspace') asset.fix_argv = managedFix ?? ['tenxbrain', 'sources', 'push', '--path', root];
     let origin: string;
     try {
       origin = git(root, ['remote', 'get-url', 'origin']);
@@ -319,8 +319,8 @@ export async function assessBackupRepository(
       asset.configured_remote = false;
       asset.state = 'no_remote';
       asset.fix_argv = null;
-      asset.detail = `${failedPush ? 'the last recorded push failed because there is no origin remote; ' : ''}fix: git remote add origin <url> && git push -u origin <branch>, then gbrain sources harden <id>`;
-      try { if (readManifest(root).state === 'initialized') asset.fix_argv = ['gbrain', 'bootstrap', 'repo']; } catch {}
+      asset.detail = `${failedPush ? 'the last recorded push failed because there is no origin remote; ' : ''}fix: git remote add origin <url> && git push -u origin <branch>, then tenxbrain sources harden <id>`;
+      try { if (readManifest(root).state === 'initialized') asset.fix_argv = ['tenxbrain', 'bootstrap', 'repo']; } catch {}
       return asset;
     }
     const branch = currentHeadBranch(root);
@@ -356,7 +356,7 @@ export async function assessBackupRepository(
       }
       if (ahead === undefined && !dirty && !failedPush) {
         asset.state = 'no_remote';
-        asset.detail = 'remote configured but nothing pushed is recorded locally — run: git push -u origin <branch>; verify with gbrain backup check';
+        asset.detail = 'remote configured but nothing pushed is recorded locally — run: git push -u origin <branch>; verify with tenxbrain backup check';
       }
       return asset;
     }

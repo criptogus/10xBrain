@@ -13,7 +13,7 @@
  *
  * Authoritative cross-machine coordination:
  *   Default in --execute mode is Git remote atomic ref CAS
- *   (refs/gbrain-dedup-leases/<workflow>/<tree> using git push
+ *   (refs/tenxbrain-dedup-leases/<workflow>/<tree> using git push
  *   --force-with-lease=<ref>: for create-only, --force-with-lease=<ref>:<oldOid>
  *   for TTL-expired stale-owner takeover, and conditional delete on release),
  *   combined with live GitHub Actions API in-flight run discovery and bounded
@@ -29,12 +29,12 @@
  * NEVER substitutes for mandatory exact-head GitHub ruleset checks
  * (rust-addon-required, Rust master preserved (base), pull_request cheap-tier
  * or stress-changed-tests) or PR exact-head full-suite/e2e-full-suite runs.
- * Fresh rerun on ANY doubt. Instant kill switch: GBRAIN_DISPATCH_DEDUP=0
+ * Fresh rerun on ANY doubt. Instant kill switch: TENX_DISPATCH_DEDUP=0
  * (bypasses lease backend completely while preserving live head/base validation).
  *
  * Usage:
  *   bun scripts/ci-dispatch-dedup.ts --workflow rust-engine.yml --ref <branch> \
- *     --expected-sha <40-hex> [--expected-base <40-hex>] [--repo garrytan/gbrain] \
+ *     --expected-sha <40-hex> [--expected-base <40-hex>] [--repo garrytan/tenxbrain] \
  *     [--input k=v ...] [--freshness-hours 24] [--lock-backend git-ref-cas|fs] \
  *     [--lock-remote origin] [--join-timeout-seconds 2700] [--shadow | --execute]
  */
@@ -46,11 +46,11 @@ import { join } from 'node:path';
 import { attemptJobs } from './ci-reuse.ts';
 import { fetchArtifactJson, inert, restClient, type GitHubClient } from './lib/gh-issue.ts';
 
-export const SCHEMA_VERSION = 'gbrain-ci-dispatch-dedup/v1' as const;
-export const LEASE_SCHEMA_VERSION = 'gbrain-ci-dispatch-dedup-lease/v1' as const;
+export const SCHEMA_VERSION = 'tenxbrain-ci-dispatch-dedup/v1' as const;
+export const LEASE_SCHEMA_VERSION = 'tenxbrain-ci-dispatch-dedup-lease/v1' as const;
 export const DEFAULT_FRESHNESS_HOURS = 24;
 export const MAX_FRESHNESS_HOURS = 24;
-export const DEFAULT_LEASE_REF_PREFIX = 'refs/gbrain-dedup-leases';
+export const DEFAULT_LEASE_REF_PREFIX = 'refs/tenxbrain-dedup-leases';
 const EMPTY_TREE_OID = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 const DEFAULT_LOCK_TTL_MS = 120_000;
 const DEFAULT_LOCK_TIMEOUT_MS = 150_000;
@@ -336,7 +336,7 @@ export class DispatchLockTimeoutError extends Error {
 }
 
 export function isShadowRef(ref: string): boolean {
-  return ref.startsWith('gbrain-train/');
+  return ref.startsWith('tenxbrain-train/');
 }
 
 export function validateGitRefName(ref: string, label: string): void {
@@ -560,7 +560,7 @@ async function readRemoteLease(cwd: string, remote: string, ref: string): Promis
 /**
  * Authoritative cross-machine coordination via Git remote atomic ref CAS.
  *
- * Protocol on refs/gbrain-dedup-leases/<workflow>/<tree>:
+ * Protocol on refs/tenxbrain-dedup-leases/<workflow>/<tree>:
  *   - Create-only acquire:   git push --force-with-lease=<ref>: -- <remote> <oid>:<ref>
  *   - Stale-owner takeover:  git push --force-with-lease=<ref>:<staleOid> -- <remote> <oid>:<ref>
  *   - Conditional update:    git push --force-with-lease=<ref>:<currentOid> -- <remote> <nextOid>:<ref>
@@ -1368,13 +1368,13 @@ function resolveLeaseStore(opts: DedupOptions): LeaseStore {
   if (opts.leaseStore) return opts.leaseStore;
   const backend = opts.lockBackend ?? (opts.lockDir ? 'fs' : 'git-ref-cas');
   if (backend === 'fs') {
-    const lockDir = opts.lockDir ?? process.env.GBRAIN_DISPATCH_DEDUP_LOCK_DIR ?? join(tmpdir(), 'gbrain-ci-dispatch-dedup-locks');
+    const lockDir = opts.lockDir ?? process.env.TENX_DISPATCH_DEDUP_LOCK_DIR ?? join(tmpdir(), 'tenxbrain-ci-dispatch-dedup-locks');
     return fsLockLeaseStore({ lockDir });
   }
   return gitRefCasLeaseStore({
     cwd: opts.lockRepoDir ?? process.cwd(),
-    remote: opts.lockRemote ?? process.env.GBRAIN_DISPATCH_DEDUP_REMOTE ?? 'origin',
-    refPrefix: opts.lockRefPrefix ?? process.env.GBRAIN_DISPATCH_DEDUP_REF_PREFIX ?? DEFAULT_LEASE_REF_PREFIX,
+    remote: opts.lockRemote ?? process.env.TENX_DISPATCH_DEDUP_REMOTE ?? 'origin',
+    refPrefix: opts.lockRefPrefix ?? process.env.TENX_DISPATCH_DEDUP_REF_PREFIX ?? DEFAULT_LEASE_REF_PREFIX,
   });
 }
 
@@ -1444,7 +1444,7 @@ async function isActiveRunEligibleToJoin(
  * with actual_compute_avoided.jobs = 0 and sum_job_runner_seconds = 0.
  */
 export async function decideAndDispatch(deps: DedupDeps, opts: DedupOptions): Promise<DedupResult> {
-  const dedupDisabled = opts.dedupDisabled ?? (process.env.GBRAIN_DISPATCH_DEDUP === '0');
+  const dedupDisabled = opts.dedupDisabled ?? (process.env.TENX_DISPATCH_DEDUP === '0');
   const inputs: Record<string, string> = { ...(opts.inputs ?? {}) };
   const leaseStore = resolveLeaseStore({ ...opts, dedupDisabled });
   const result = baseResult(opts, inputs, leaseStore.backend);
@@ -1482,8 +1482,8 @@ export async function decideAndDispatch(deps: DedupDeps, opts: DedupOptions): Pr
   const joinPollMs = opts.joinPollMs ?? DEFAULT_JOIN_POLL_MS;
   const visibilityWaitMs = opts.dispatchVisibilityWaitMs ?? DEFAULT_DISPATCH_VISIBILITY_WAIT_MS;
   const visibilityPollMs = opts.dispatchVisibilityPollMs ?? DEFAULT_DISPATCH_VISIBILITY_POLL_MS;
-  const workerHost = opts.workerHost ?? process.env.GBRAIN_WORKER_HOST ?? osHostname();
-  const threadId = opts.threadId ?? process.env.GBRAIN_THREAD_ID ?? process.env.CAPY_THREAD_CODE ?? `pid-${process.pid}`;
+  const workerHost = opts.workerHost ?? process.env.TENX_WORKER_HOST ?? osHostname();
+  const threadId = opts.threadId ?? process.env.TENX_THREAD_ID ?? process.env.CAPY_THREAD_CODE ?? `pid-${process.pid}`;
   const getNowMs = () => opts.nowMs ?? clock();
 
   const resolveTargetHead = () => (opts.mode === 'shadow' && opts.shadowHeadSha ? Promise.resolve(opts.shadowHeadSha) : deps.branchHead(opts.ref));
@@ -1549,7 +1549,7 @@ export async function decideAndDispatch(deps: DedupDeps, opts: DedupOptions): Pr
     result.coordination_outcome = 'fresh_rerun';
     result.invalidation_reason = 'kill_switch_disabled';
     result.refused = false;
-    result.detail = 'GBRAIN_DISPATCH_DEDUP=0 or --force-fresh rollback switch active';
+    result.detail = 'TENX_DISPATCH_DEDUP=0 or --force-fresh rollback switch active';
     result.actual_compute_avoided = zeroComputeAvoided();
     result.source_run_wall_clock_seconds_proxy = 0;
     result.wall_clock_proxy_note = null;
@@ -2166,7 +2166,7 @@ export function apiDedupDeps(client: GitHubClient): DedupDeps {
 
 function parseCliArgs(argv: string[]) {
   const inputs: Record<string, string> = {};
-  let repo = 'garrytan/gbrain';
+  let repo = 'garrytan/tenxbrain';
   let workflow = '';
   let ref = '';
   let expectedSha: string | undefined;
@@ -2269,7 +2269,7 @@ function parseCliArgs(argv: string[]) {
     inputs,
     freshnessHours,
     mode,
-    dedupDisabled: forceFresh || process.env.GBRAIN_DISPATCH_DEDUP === '0',
+    dedupDisabled: forceFresh || process.env.TENX_DISPATCH_DEDUP === '0',
     asOfMs,
     shadowHeadSha,
     nowMs: asOfMs,

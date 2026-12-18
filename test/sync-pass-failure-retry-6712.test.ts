@@ -29,17 +29,17 @@ import { managedSyncAuthority } from '../src/core/persistence/sync-authority.ts'
 import { syncCursorOptions } from '../src/core/persistence/sync-slices.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-pass-failure-retry-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pass-failure-retry-'));
 let engine: PGLiteEngine;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const NAMES = ['a', 'b', 'c'];
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterEach(() => installFaultHook(undefined));
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
-const isolated = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, fn);
+const isolated = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, fn);
 async function fixture() {
   const id = `retry-${randomUUID().slice(0, 12)}`, root = join(home, id);
   mkdirSync(root); git(root, 'init', '-q');

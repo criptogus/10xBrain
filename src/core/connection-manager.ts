@@ -10,7 +10,7 @@
  * postgres.js's existing pool primitives + PostgresEngine.withReservedConnection.
  *
  *   ┌─────────────────────────────┐
- *   │ GBRAIN_DATABASE_URL         │   GBRAIN_DIRECT_DATABASE_URL (override)
+ *   │ TENX_DATABASE_URL         │   TENX_DIRECT_DATABASE_URL (override)
  *   │ (pooler, port 6543)         │
  *   └────────┬────────────────────┘
  *            │
@@ -29,17 +29,17 @@
  *    via constructor option `parent`. transaction() clones share the parent's.
  *  - Lazy direct pool init via cached Promise<Sql> (A1): concurrent first
  *    callers await the same Promise, so no double-init.
- *  - Kill-switch (F1): GBRAIN_DISABLE_DIRECT_POOL=1 falls back to single-pool
+ *  - Kill-switch (F1): TENX_DISABLE_DIRECT_POOL=1 falls back to single-pool
  *    legacy path. With parent set, inherit parent's kill-switch state (A2).
  *  - Audit (F8): every acquire/release/error logs to connection-events.jsonl.
  *  - Non-Supabase passthrough: if URL isn't a Supabase pooler and no
- *    GBRAIN_DIRECT_DATABASE_URL override, ddl()/bulk() share the read pool.
+ *    TENX_DIRECT_DATABASE_URL override, ddl()/bulk() share the read pool.
  */
 
 import postgres from '#postgres'
 import { traceSqlOptions } from './sql-trace.ts';
 import { postgresSecurityConnectError, withPgTls } from './pg-tls.ts';
-import { gbrainApplicationName, readPoolPipelineOptions, transactionPipelineOptions, resolvePrepare, resolveSessionTimeouts, resolvePoolSize, resolveIdleTimeoutSeconds, resolveMaxLifetimeSeconds, resolveUrlConnectTimeout, resolveSharedTypes, resolveArrayTypes, endPoolBounded, poolHealthOptions, type PoolHealthHooks } from './db.ts';
+import { tenxbrainApplicationName, readPoolPipelineOptions, transactionPipelineOptions, resolvePrepare, resolveSessionTimeouts, resolvePoolSize, resolveIdleTimeoutSeconds, resolveMaxLifetimeSeconds, resolveUrlConnectTimeout, resolveSharedTypes, resolveArrayTypes, endPoolBounded, poolHealthOptions, type PoolHealthHooks } from './db.ts';
 import { redactPgUrl } from './url-redact.ts';
 import { logConnectionEvent } from './connection-audit.ts';
 import { directPoolProfile, type DirectPoolProfile } from './direct-pool-profile.ts';
@@ -58,12 +58,12 @@ export interface ConnectionManagerOpts {
   url: string;
   /**
    * Override for the direct URL. When set, takes precedence over auto-derivation.
-   * Sourced from GBRAIN_DIRECT_DATABASE_URL or explicit caller config.
+   * Sourced from TENX_DIRECT_DATABASE_URL or explicit caller config.
    */
   directUrl?: string | null;
   /**
    * False for an engine opened from settings (engine-open.ts): the direct URL is `directUrl` alone (absent: none, or
-   * the route a known pooler URL derives) and GBRAIN_DIRECT_DATABASE_URL is never read.
+   * the route a known pooler URL derives) and TENX_DIRECT_DATABASE_URL is never read.
    */
   directUrlFromEnv?: boolean;
   /** True for an engine opened from settings: the direct pool passes every connection field explicitly, never PG* env. */
@@ -79,7 +79,7 @@ export interface ConnectionManagerOpts {
    */
   readPoolSize?: number;
   /**
-   * Direct pool size override (defaults to GBRAIN_DIRECT_POOL_SIZE env or 3).
+   * Direct pool size override (defaults to TENX_DIRECT_POOL_SIZE env or 3).
    */
   directPoolSize?: number;
   /**
@@ -157,8 +157,8 @@ export function isNetworkUnreachableError(err: unknown): boolean {
  * when present (A2 inheritance).
  */
 export function readKillSwitchEnv(): boolean {
-  return process.env.GBRAIN_DISABLE_DIRECT_POOL === '1' ||
-    process.env.GBRAIN_DISABLE_DIRECT_POOL === 'true';
+  return process.env.TENX_DISABLE_DIRECT_POOL === '1' ||
+    process.env.TENX_DISABLE_DIRECT_POOL === 'true';
 }
 
 /**
@@ -167,7 +167,7 @@ export function readKillSwitchEnv(): boolean {
  */
 export function resolveDirectPoolSize(explicit?: number): number {
   if (typeof explicit === 'number' && explicit > 0) return explicit;
-  const raw = process.env.GBRAIN_DIRECT_POOL_SIZE;
+  const raw = process.env.TENX_DIRECT_POOL_SIZE;
   if (raw) {
     const parsed = parseInt(raw, 10);
     if (Number.isFinite(parsed) && parsed > 0 && parsed <= 20) return parsed;
@@ -211,7 +211,7 @@ export class ConnectionManager {
       this._isSupabase = isSupabasePoolerUrl(opts.url);
       // Direct URL: explicit override > env > derive > null. Pooler-shaped
       // overrides are normalized to a real direct host (or dropped).
-      const envOverride = opts.directUrlFromEnv === false ? undefined : process.env.GBRAIN_DIRECT_DATABASE_URL;
+      const envOverride = opts.directUrlFromEnv === false ? undefined : process.env.TENX_DIRECT_DATABASE_URL;
       const override = opts.directUrl ?? envOverride;
       this._directUrl = normalizeDirectUrl(opts.url, override);
       // #1915: an operator override is respected as-is — never second-guessed
@@ -276,10 +276,10 @@ export class ConnectionManager {
       max: resolvePoolSize(this.opts.readPoolSize),
       idle_timeout: resolveIdleTimeoutSeconds(),
       connect_timeout: resolveUrlConnectTimeout(this.opts.url),
-      // Explicit (matches the postgres.js implicit default; GBRAIN_POOL_MAX_LIFETIME_S overrides).
+      // Explicit (matches the postgres.js implicit default; TENX_POOL_MAX_LIFETIME_S overrides).
       max_lifetime: resolveMaxLifetimeSeconds(),
       types: { bigint: postgres.BigInt },
-      onnotice: process.env.GBRAIN_PG_NOTICES === '1' ? undefined : () => {},
+      onnotice: process.env.TENX_PG_NOTICES === '1' ? undefined : () => {},
       shared_types: resolveSharedTypes(this.opts.url),
       array_types: resolveArrayTypes(this.opts.url),
       ...readPoolPipelineOptions(this.opts.url),
@@ -386,9 +386,9 @@ export class ConnectionManager {
               if (!this._sessionFallbackLogged) {
                 this._sessionFallbackLogged = true;
                 console.error(
-                  `gbrain: direct connection to ${prevHost} unreachable; using the Supabase session pooler ` +
+                  `tenxbrain: direct connection to ${prevHost} unreachable; using the Supabase session pooler ` +
                   `(${this.hostOnly(sessionUrl)}) for DDL/bulk instead — long-timeout settings still apply. ` +
-                  'Set GBRAIN_DIRECT_DATABASE_URL to override.',
+                  'Set TENX_DIRECT_DATABASE_URL to override.',
                 );
               }
               return p;
@@ -403,10 +403,10 @@ export class ConnectionManager {
         this._killSwitch = true;
         const msg = err instanceof Error ? err.message : String(err);
         if (!alreadyWarned) console.error(
-          `gbrain: direct connection to ${this._directUrl ? this.hostOnly(this._directUrl) : 'unknown host'} unreachable (${msg}); ` +
+          `tenxbrain: direct connection to ${this._directUrl ? this.hostOnly(this._directUrl) : 'unknown host'} unreachable (${msg}); ` +
           'falling back to the pooler for DDL/bulk (long migrations may hit the pooler statement timeout). ' +
-          'Set GBRAIN_DIRECT_DATABASE_URL to a reachable direct URL (e.g. the Session pooler, port 5432) or enable the Supabase IPv4 add-on; ' +
-          'GBRAIN_DISABLE_DIRECT_POOL=1 silences this.',
+          'Set TENX_DIRECT_DATABASE_URL to a reachable direct URL (e.g. the Session pooler, port 5432) or enable the Supabase IPv4 add-on; ' +
+          'TENX_DISABLE_DIRECT_POOL=1 silences this.',
         );
         return this.getReadPool();
       }
@@ -438,7 +438,7 @@ export class ConnectionManager {
       max: size,
       idle_timeout: resolveIdleTimeoutSeconds(),
       connect_timeout: resolveUrlConnectTimeout(this._directUrl),
-      // Explicit (matches the postgres.js implicit default; GBRAIN_POOL_MAX_LIFETIME_S overrides).
+      // Explicit (matches the postgres.js implicit default; TENX_POOL_MAX_LIFETIME_S overrides).
       max_lifetime: resolveMaxLifetimeSeconds(),
       types: { bigint: postgres.BigInt },
       // Always use prepared statements on the direct pool — no PgBouncer
@@ -456,7 +456,7 @@ export class ConnectionManager {
         statement_timeout: String(DDL_STMT_TIMEOUT_MS),
         idle_in_transaction_session_timeout: String(DDL_IDLE_TX_TIMEOUT_MS),
         maintenance_work_mem: BULK_MAINTENANCE_WORK_MEM,
-        application_name: gbrainApplicationName(),
+        application_name: tenxbrainApplicationName(),
       },
     };
     const t0 = Date.now();
@@ -500,7 +500,7 @@ export class ConnectionManager {
   }
 
   private resolveOnNotice(): (() => void) | undefined {
-    return process.env.GBRAIN_PG_NOTICES === '1' ? undefined : () => {};
+    return process.env.TENX_PG_NOTICES === '1' ? undefined : () => {};
   }
 
   /**
@@ -531,14 +531,14 @@ export class ConnectionManager {
         statement_timeout: String(DDL_STMT_TIMEOUT_MS),
         idle_in_transaction_session_timeout: String(DDL_IDLE_TX_TIMEOUT_MS),
         maintenance_work_mem: BULK_MAINTENANCE_WORK_MEM,
-        application_name: gbrainApplicationName(),
+        application_name: tenxbrainApplicationName(),
       };
     } else {
       // Single-URL deployments may point at a generic PgBouncer that rejects
       // maintenance_work_mem as a startup parameter (08P01); mirror getReadPool()
       // while preserving application_name (accepted by PgBouncer by default).
       const timeouts = resolveSessionTimeouts();
-      opts.connection = { ...timeouts, application_name: gbrainApplicationName() };
+      opts.connection = { ...timeouts, application_name: tenxbrainApplicationName() };
       const prepare = resolvePrepare(targetUrl);
       if (typeof prepare === 'boolean') opts.prepare = prepare;
     }
@@ -575,7 +575,7 @@ export class ConnectionManager {
    * (db.ts singleton path). Direct pool is always ours.
    */
   async disconnect(): Promise<void> {
-    // #1972: end both pools concurrently with a gbrain-owned hard bound, so the
+    // #1972: end both pools concurrently with a tenxbrain-owned hard bound, so the
     // per-pool drains don't STACK (sequential 2s waits → ~4-6s once the
     // instance/module pool is added downstream) and neither can hang teardown
     // past the CLI's 10s force-exit. endPoolBounded never throws.

@@ -1,5 +1,5 @@
 /**
- * #6741 C (final v3 review, item 5): the reporter's `recovery_required` came from a deleted `.gbrain-owner.json`
+ * #6741 C (final v3 review, item 5): the reporter's `recovery_required` came from a deleted `.tenxbrain-owner.json`
  * while the worktree state was still `active`, so a state-only check misses it. A background producer runs the
  * claim's owner verification (the canonical paths, the physical root and its marker, owner-verification.ts: the
  * check writer onboarding reports as `recovery_required`) once per source per run, caches it for the run, and
@@ -32,7 +32,7 @@ let root: string;
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
 
-const env = () => ({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+const env = () => ({ TENX_HOME: join(dir, 'home'), TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
   OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
 const logger = { info() {}, warn() {}, error() {} };
 const ctxFor = (admissionOrigin: 'interactive' | 'background'): OperationContext => ({ engine, sourceId: SOURCE, remote: false, dryRun: false, logger,
@@ -88,7 +88,7 @@ describe('#6741 C: the owner marker deleted while the worktree state is still ac
     deleteMarker();
     const before = await lifetimeIds();
     const refusal = await withEnv(env(), () => put('background', 'notes/background')).then(() => null, error => error as { code: string; message: string; fix?: { argv?: string[] } });
-    expect(refusal).toMatchObject({ code: 'owner_unavailable', fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json'] } });
+    expect(refusal).toMatchObject({ code: 'owner_unavailable', fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json'] } });
     expect(refusal!.message).toContain(SOURCE);
     expect(await lifetimeIds()).toBe(before);
     expect((await engine.executeRaw("SELECT 1 FROM persistence_requests WHERE slug='notes/background'")).length).toBe(0);

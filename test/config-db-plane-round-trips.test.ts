@@ -1,6 +1,6 @@
 // Regression: loadConfigWithEngine() read every DB-plane key one at a time.
 //
-// SYMPTOM. On a Supabase-hosted brain, `gbrain stats` took 7.7s wall clock.
+// SYMPTOM. On a Supabase-hosted brain, `tenxbrain stats` took 7.7s wall clock.
 // pg_stat_statements showed 54 queries totalling 2.3ms of server time — 44 of
 // them `SELECT value FROM config WHERE key = $1`. The database did no work;
 // the CLI paid one ~70ms round trip per config key. The same command against a
@@ -15,7 +15,7 @@
 // Against the pre-fix code the first two cases report 18+ per-key reads.
 
 import { describe, expect, test } from 'bun:test';
-import { loadConfigWithEngine, type GBrainConfig } from '../src/core/config.ts';
+import { loadConfigWithEngine, type TenxBrainConfig } from '../src/core/config.ts';
 
 /** Engine double that counts how many times each config read is issued. */
 function makeCountingEngine(values: Record<string, string> = {}) {
@@ -53,7 +53,7 @@ function makeLegacyEngine(values: Record<string, string> = {}) {
   };
 }
 
-const BASE: GBrainConfig = { engine: 'postgres' } as GBrainConfig;
+const BASE: TenxBrainConfig = { engine: 'postgres' } as TenxBrainConfig;
 
 describe('loadConfigWithEngine DB-plane round trips', () => {
   test('reads the config table once, not once per key', async () => {
@@ -106,7 +106,7 @@ describe('loadConfigWithEngine DB-plane round trips', () => {
     // Precedence is the reason each key is resolved separately in the first
     // place; the snapshot must not disturb it.
     const engine = makeCountingEngine({ embedding_multimodal_model: 'db:model' });
-    const base = { ...BASE, embedding_multimodal_model: 'file:model' } as GBrainConfig;
+    const base = { ...BASE, embedding_multimodal_model: 'file:model' } as TenxBrainConfig;
 
     const merged = await loadConfigWithEngine(engine, base);
 

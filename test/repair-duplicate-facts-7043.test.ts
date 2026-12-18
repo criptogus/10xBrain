@@ -1,5 +1,5 @@
 /**
- * #7043 (reported by @mikez93): `gbrain repair duplicate-facts` retires exact
+ * #7043 (reported by @mikez93): `tenxbrain repair duplicate-facts` retires exact
  * copies of one active fact. In each group of active facts of one source and
  * visibility with one fingerprint, the oldest fenced row (else the oldest row) is kept and the others are
  * superseded by it (expired_at set, superseded_by the kept row; never a
@@ -31,7 +31,7 @@ import { submitPageMutation } from '../src/core/persistence/page-mutations.ts';
 import { randomUUID } from 'node:crypto';
 
 let engine: BrainEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-duplicate-facts-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-duplicate-facts-'));
 
 async function call(name: string, params: Record<string, unknown>) {
   const res = await dispatchToolCall(engine, name, params, { remote: false });
@@ -44,13 +44,13 @@ async function fact(text: string, entity: string, day: string, visibility: 'worl
   return Number(row!.id);
 }
 
-/** `ownHome`: keep the caller's GBRAIN_HOME (a managed brain's worktree claim lives there). */
+/** `ownHome`: keep the caller's TENX_HOME (a managed brain's worktree claim lives there). */
 async function repair(args: string[], ownHome = false): Promise<Record<string, any>> {
   const lines: string[] = [];
   const original = console.log;
   console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
   const run = () => runRepairCommand(engine, ['duplicate-facts', ...args, '--json']);
-  try { await (ownHome ? run() : withEnv({ GBRAIN_HOME: home }, run)); } finally { console.log = original; }
+  try { await (ownHome ? run() : withEnv({ TENX_HOME: home }, run)); } finally { console.log = original; }
   return JSON.parse(lines.join('\n')).results[0];
 }
 
@@ -62,12 +62,12 @@ async function state(ids: number[]) {
 
 const fencePage = (title: string, claim: string) => [
   '---', `title: ${title}`, 'type: person', '---', `# ${title}`, '', '## Facts', '',
-  '<!--- gbrain:facts:begin -->',
+  '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   `| 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | test |  |`,
   `| 2 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | test |  |`,
-  '<!--- gbrain:facts:end -->', '',
+  '<!--- tenxbrain:facts:end -->', '',
 ].join('\n');
 
 for (const backend of testBackends()) {
@@ -123,7 +123,7 @@ for (const backend of testBackends()) {
       const ids = [await fact('Bob Example uses vim.', 'people/bob-example', '2026-01-01'), await fact('Bob Example uses vim.', 'people/bob-example', '2026-01-02'),
         await fact('Bob Example uses vim.', 'people/bob-example', '2026-01-03')];
       const preview = await repair([]);
-      await expect(withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, ['duplicate-facts', '--include-cross-entity', '--apply', '--expect', preview.preview_hash, '--yes', '--json'])))
+      await expect(withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, ['duplicate-facts', '--include-cross-entity', '--apply', '--expect', preview.preview_hash, '--yes', '--json'])))
         .rejects.toThrow();
       await engine.executeRaw('UPDATE facts SET expired_at = now() WHERE id = $1', [ids[2]]);
       const applied = await repair(['--apply', '--expect', preview.preview_hash, '--yes']);

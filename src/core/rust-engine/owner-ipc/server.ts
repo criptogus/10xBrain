@@ -79,7 +79,7 @@ export interface OwnerServerOptions {
    * not on a permit, so writes queued behind a long transaction never take every permit from the reads.
    */
   writerGate?: OwnerWriterGate;
-  /** True when this process is a `gbrain serve`; clients then use its persistence socket for MCP operations. */
+  /** True when this process is a `tenxbrain serve`; clients then use its persistence socket for MCP operations. */
   serve?: boolean;
   /** Whole operations clients may forward, by name. */
   wholeOperations?: Readonly<Record<string, OwnerWholeOperation>>;

@@ -222,8 +222,8 @@ describe('isolation + hatches', () => {
     await expect(run(job())).rejects.toThrow('context length'); // handler ran again
   });
 
-  test('GBRAIN_LLM_HALT_COOLDOWN=0 disables the mechanism', async () => {
-    await withEnv({ GBRAIN_LLM_HALT_COOLDOWN: '0' }, async () => {
+  test('TENX_LLM_HALT_COOLDOWN=0 disables the mechanism', async () => {
+    await withEnv({ TENX_LLM_HALT_COOLDOWN: '0' }, async () => {
       const { run, calls } = makeWrapped({ fail: authError });
       await run(job()).catch(() => {});
       await run(job()).catch(() => {});

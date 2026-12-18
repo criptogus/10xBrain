@@ -1,5 +1,5 @@
 /**
- * C7 (agent operator wave): `gbrain connectors auth` has a headless lane that
+ * C7 (agent operator wave): `tenxbrain connectors auth` has a headless lane that
  * mirrors Google connect.
  *
  * Protects: with no human at the terminal and no credential, the command
@@ -20,7 +20,7 @@ import { getConnectorProvider } from '../src/core/connectors/registry.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let home: string;
-beforeEach(() => { home = mkdtempSync(join(tmpdir(), 'gbrain-connectors-headless-')); });
+beforeEach(() => { home = mkdtempSync(join(tmpdir(), 'tenxbrain-connectors-headless-')); });
 afterEach(() => { rmSync(home, { recursive: true, force: true }); setCliExitVerdict(0); });
 
 async function headless(args: string[]): Promise<{ stdout: string; stderr: string; exit: number }> {
@@ -31,7 +31,7 @@ async function headless(args: string[]): Promise<{ stdout: string; stderr: strin
   const log = spyOn(console, 'log').mockImplementation((...p: unknown[]) => { stdout += `${p.join(' ')}\n`; });
   setCliExitVerdict(0);
   try {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_NON_INTERACTIVE: '1' }, () => runConnectorAuth(null as never, args));
+    await withEnv({ TENX_HOME: home, TENX_NON_INTERACTIVE: '1' }, () => runConnectorAuth(null as never, args));
     return { stdout, stderr, exit: currentExitCode() };
   } finally {
     out.mockRestore(); err.mockRestore(); log.mockRestore();
@@ -45,9 +45,9 @@ test('no credential, nobody at the terminal: [AGENT] block with the [SHOW USER] 
   expect(r.stdout).toContain('[SHOW USER]');
   expect(r.stdout).toContain('actor: user');
   expect(r.stdout).toContain('next: tell_user_to_run');
-  expect(r.stdout).toContain('gbrain connectors auth chatgpt --cookie -');
+  expect(r.stdout).toContain('tenxbrain connectors auth chatgpt --cookie -');
   expect(r.stdout).toContain('Copy the full `Cookie:` request header value.');
-  expect(existsSync(join(home, '.gbrain', 'connectors', 'chatgpt.json'))).toBe(false);
+  expect(existsSync(join(home, '.tenxbrain', 'connectors', 'chatgpt.json'))).toBe(false);
 }, 10_000);
 
 test('--try-oauth headless never starts the loopback flow; it hands over the cookie lane', async () => {

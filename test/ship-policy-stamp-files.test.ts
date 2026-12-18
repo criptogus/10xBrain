@@ -29,7 +29,7 @@ function matchesAny(globs: readonly string[], rel: string): boolean {
 }
 
 function copyStampedTree(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-ship-policy-stamp-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ship-policy-stamp-'));
   roots.push(dir);
   for (const stamp of STAMPS) {
     const src = join(REPO, stamp.file);
@@ -72,9 +72,9 @@ describe('.gstack/ship-policy.json stamp_files coverage', () => {
 
     const written = stampOnly(dir, nextVersion);
     expect(written.length).toBeGreaterThanOrEqual(STAMPS.length);
-    expect(written).toContain('plugins/gbrain-context-engine/openclaw.plugin.json');
-    expect(written).not.toContain('plugins/gbrain-context-engine/index.js');
-    expect(written).not.toContain('plugins/gbrain-context-engine/package.json');
+    expect(written).toContain('plugins/tenxbrain-context-engine/openclaw.plugin.json');
+    expect(written).not.toContain('plugins/tenxbrain-context-engine/index.js');
+    expect(written).not.toContain('plugins/tenxbrain-context-engine/package.json');
 
     const allStamped = [...new Set([...STAMPS.map((s) => s.file), ...written])].sort();
     const uncovered = allStamped.filter((rel) => !matchesAny(stampFiles, rel));
@@ -112,11 +112,11 @@ describe('.gstack/ship-policy.json stamp_files coverage', () => {
 
     const withoutSlim: Policy = {
       ...policy,
-      stamp_files: stampFiles.filter((g) => !matchesAny([g], 'plugins/gbrain-context-engine/openclaw.plugin.json')),
+      stamp_files: stampFiles.filter((g) => !matchesAny([g], 'plugins/tenxbrain-context-engine/openclaw.plugin.json')),
     };
     expect(unitScope(files, files.length, withoutSlim)).toEqual({
       unit: 'run',
-      why: 'plugins/gbrain-context-engine/openclaw.plugin.json changes more than a release stamp',
+      why: 'plugins/tenxbrain-context-engine/openclaw.plugin.json changes more than a release stamp',
     });
   });
 
@@ -125,7 +125,7 @@ describe('.gstack/ship-policy.json stamp_files coverage', () => {
     const bumpVer = (from: string, to: string) => `@@ -1,1 +1,1 @@\n-${from}\n+${to}`;
     const verFile: PrFile = { filename: 'VERSION', status: 'modified', patch: bumpVer('0.60.823.0', '0.60.824.0') };
     const rootFile: PrFile = { filename: 'openclaw.plugin.json', status: 'modified', patch: bumpJson('0.60.823.0', '0.60.824.0') };
-    const slimFile: PrFile = { filename: 'plugins/gbrain-context-engine/openclaw.plugin.json', status: 'modified', patch: bumpJson('0.60.823.0', '0.60.824.0') };
+    const slimFile: PrFile = { filename: 'plugins/tenxbrain-context-engine/openclaw.plugin.json', status: 'modified', patch: bumpJson('0.60.823.0', '0.60.824.0') };
 
     const synced = [verFile, rootFile, slimFile];
     expect(unitScope(synced, synced.length, policy).unit).toBe('skip');

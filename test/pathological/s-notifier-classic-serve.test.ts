@@ -41,9 +41,9 @@ const searchable = async (engine: BrainEngine, word: string, slug: string) => (a
 const lastCommit = async (engine: BrainEngine, id: string) => (await engine.executeRaw<{ last_commit: string | null }>('SELECT last_commit FROM sources WHERE id=$1', [id]))[0]?.last_commit ?? null;
 
 async function classicBrain(databaseUrl: string | undefined, run: (b: { engine: BrainEngine; root: string; other: string }) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-notifier-classic-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-notifier-classic-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_NOTIFIER: undefined, GBRAIN_NOTIFIER_CLASSIC_SOURCES: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_NOTIFIER: undefined, TENX_NOTIFIER_CLASSIC_SOURCES: undefined }, async () => {
       __resetDelegatedSyncForTests();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {

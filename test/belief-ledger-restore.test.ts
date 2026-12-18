@@ -67,13 +67,13 @@ async function carriersWithoutLedger(b: BeliefBrain, claim: string): Promise<str
 }
 
 async function backupAndRestore(fb: FileBeliefBrain, between: () => Promise<void>, opts: { purgeMirror?: string } = {}) {
-  const archive = join(fb.home, `archive-${randomUUID().slice(0, 8)}.gbrain-backup`);
+  const archive = join(fb.home, `archive-${randomUUID().slice(0, 8)}.tenxbrain-backup`);
   const archived = await fb.open(b => ledgerRows(b.engine));
   await createPgliteBackup({ root: fb.home, output: archive });
   await between();
   const into = join(fb.home, `restored-${randomUUID().slice(0, 8)}`);
   const result = await restorePgliteBackup({ archive, into, ...opts });
-  const { brain: restored, close } = await openFileBeliefBrain(join(into, '.gbrain', 'brain.pglite'), SOURCE, join(into, 'content'));
+  const { brain: restored, close } = await openFileBeliefBrain(join(into, '.tenxbrain', 'brain.pglite'), SOURCE, join(into, 'content'));
   return { archived, result, restored, receipt: JSON.parse(readFileSync(join(into, 'restore-receipt.json'), 'utf8')), close };
 }
 
@@ -141,7 +141,7 @@ describe('belief ledger restore (pglite archive)', () => {
       const page = await operations.find(o => o.name === 'get_page')!.handler(replayed.restored.ctx, { slug: 'companies/acme-example' });
       const replay = { state: replayed.result.purge_replay.state, receipt: replayed.receipt.purge_replay.state, recorded: (await readRestorePurgeReplay(replayed.restored.engine)).map(r => r.purge_replay) };
       await replayed.close();
-      const lost = await backupAndRestore(fb, async () => undefined, { purgeMirror: join(fb.home, 'missing', '.gbrain', PURGE_MIRROR_FILE) });
+      const lost = await backupAndRestore(fb, async () => undefined, { purgeMirror: join(fb.home, 'missing', '.tenxbrain', PURGE_MIRROR_FILE) });
       const unavailable = { state: lost.result.purge_replay.state, recorded: (await readRestorePurgeReplay(lost.restored.engine)).map(r => r.purge_replay),
         warned: lost.result.reconnect_required.some(l => l.includes('were not replayed')) };
       await lost.close();
@@ -189,7 +189,7 @@ describe('belief ledger restore (pglite archive)', () => {
       const restored = await backupAndRestore(fb, () => fb.open(async b => {
         await purgeFact(b, 'Acme sells widgets');
         await purgeFact(b, X);
-        const mirror = join(fb.home, '.gbrain', PURGE_MIRROR_FILE);
+        const mirror = join(fb.home, '.tenxbrain', PURGE_MIRROR_FILE);
         const lines = readFileSync(mirror, 'utf8').trimEnd().split('\n');
         expect(JSON.parse(lines.at(-1)!).kind).toBe('committed');
         writeFileSync(mirror, lines.slice(0, -1).join('\n') + '\n', { mode: 0o600 });
@@ -221,7 +221,7 @@ describe('belief ledger restore (pglite archive)', () => {
           events: events.map(e => [e.subject_kind, e.event_type, e.purged, e.cause.cause ?? null]),
           tombstones: Number((await b.engine.executeRaw<{ n: number }>('SELECT (SELECT count(*) FROM page_purges) + (SELECT count(*) FROM fact_purges) AS n'))[0]!.n),
           redacted: Number((await b.engine.executeRaw<{ n: number }>('SELECT count(*) AS n FROM belief_events WHERE purged OR redacted_fields IS NOT NULL'))[0]!.n),
-          mirror: existsSync(join(fb.home, '.gbrain', PURGE_MIRROR_FILE)),
+          mirror: existsSync(join(fb.home, '.tenxbrain', PURGE_MIRROR_FILE)),
         };
       }));
       const out = { cleanup, state: restored.result.purge_replay.state,
@@ -233,17 +233,17 @@ describe('belief ledger restore (pglite archive)', () => {
       cleanup: { events: [['page', 'page.expired', false, null]], tombstones: 0, redacted: 0, mirror: false }, state: 'none', restoredRedacted: 0 }),
     () => __setBeliefEmitterFaultForTests(drafts => drafts.map(d => d.eventType === 'page.expired' ? { ...d, eventType: 'page.purged', purged: true } : d)));
   }, 300_000);
-  test('#9: gbrain backup restore --purge-mirror replays from a named copy of the mirror, and the warning names that flag', async () => {
+  test('#9: tenxbrain backup restore --purge-mirror replays from a named copy of the mirror, and the warning names that flag', async () => {
     const r = await collect<Record<string, unknown>>(resolve => withFileBeliefBrain(SOURCE, async fb => {
       await fb.open(async b => {
         await b.put('companies/acme-example', beliefPage({ prose: 'Acme.' }));
         await b.put('companies/acme-example', beliefPage({ facts: [X, 'Acme sells widgets'] }));
       });
-      const archive = join(fb.home, 'cli.gbrain-backup');
+      const archive = join(fb.home, 'cli.tenxbrain-backup');
       await createPgliteBackup({ root: fb.home, output: archive });
       await fb.open(async b => { await purgeFact(b, X); });
       const copy = join(fb.home, 'mirror-copy.jsonl');
-      renameSync(join(fb.home, '.gbrain', PURGE_MIRROR_FILE), copy);
+      renameSync(join(fb.home, '.tenxbrain', PURGE_MIRROR_FILE), copy);
       const cli = async (args: string[]) => {
         const logged: string[] = [];
         const original = console.log;
@@ -252,7 +252,7 @@ describe('belief ledger restore (pglite archive)', () => {
         finally { console.log = original; }
       };
       const named = await cli(['restore', archive, '--into', join(fb.home, 'restored-named'), '--purge-mirror', copy, '--json']);
-      const lost = await restorePgliteBackup({ archive, into: join(fb.home, 'restored-lost'), purgeMirror: join(fb.home, 'missing', '.gbrain', PURGE_MIRROR_FILE) });
+      const lost = await restorePgliteBackup({ archive, into: join(fb.home, 'restored-lost'), purgeMirror: join(fb.home, 'missing', '.tenxbrain', PURGE_MIRROR_FILE) });
       resolve({ exitCode: named.exitCode, state: named.out.purge_replay.state, warning: lost.reconnect_required.find(l => l.includes('were not replayed'))?.includes('--purge-mirror') });
     }));
     expect(r).toEqual({ exitCode: 0, state: 'complete', warning: true });
@@ -276,7 +276,7 @@ describe('belief ledger restore (pglite archive)', () => {
         await b.put('companies/acme-example', beliefPage({ prose: 'Acme.' }));
         await b.put('companies/acme-example', beliefPage({ facts: [X, 'Acme sells widgets'] }));
       });
-      const archive = join(fb.home, 'old.gbrain-backup');
+      const archive = join(fb.home, 'old.tenxbrain-backup');
       await fb.open(async b => {
         await b.engine.executeRaw('DROP TABLE belief_events, belief_page_lifetimes, belief_commit_marks, belief_retier_manifest, belief_redactions');
         await b.engine.executeRaw('ALTER TABLE sources DROP COLUMN purge_epoch');
@@ -286,7 +286,7 @@ describe('belief ledger restore (pglite archive)', () => {
       await fb.open(async b => { await b.engine.initSchema(); await purgeFact(b, X); });
       const into = join(fb.home, 'restored-old');
       const result = await restorePgliteBackup({ archive, into });
-      const { brain, close } = await openFileBeliefBrain(join(into, '.gbrain', 'brain.pglite'), SOURCE, join(into, 'content'));
+      const { brain, close } = await openFileBeliefBrain(join(into, '.tenxbrain', 'brain.pglite'), SOURCE, join(into, 'content'));
       try {
         resolve({ purge_replay: { ...result.purge_replay, replays: result.purge_replay.replays.map(x => x.outcome) }, left: await carriersWithoutLedger(brain, X),
           tombstones: (await brain.engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM fact_purges WHERE source_id = $1', [SOURCE]))[0]!.n });
@@ -320,7 +320,7 @@ describe('belief ledger restore (pglite archive)', () => {
         [gen!.id, page.slug, JSON.stringify({ text: page.claim })]);
       if (page.sourceId !== REPOLESS) {
         await tx.executeRaw(`INSERT INTO persistence_effects (request_id, kind, data, state, source_id) VALUES ($1::uuid, 'git', $2::text::jsonb, 'committed', $3) ON CONFLICT DO NOTHING`,
-          [request!.id, JSON.stringify({ slug: page.slug, commit_line: `Update ${page.slug}`, commit_trailers: [`gbrain-reason: ${page.reason}`] }), page.sourceId]);
+          [request!.id, JSON.stringify({ slug: page.slug, commit_line: `Update ${page.slug}`, commit_trailers: [`tenxbrain-reason: ${page.reason}`] }), page.sourceId]);
       }
     }, TEST_WRITE_ATTRIBUTION));
   }
@@ -460,7 +460,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
           events: (await b.events(mark)).map(e => [e.subject_kind, e.event_type, e.purged]),
           tombstones: Number((await b.engine.executeRaw<{ n: number }>('SELECT count(*) AS n FROM page_purges WHERE source_id = $1', [b.sourceId]))[0]!.n),
           redacted: Number((await b.engine.executeRaw<{ n: number }>('SELECT count(*) AS n FROM belief_events WHERE source_id = $1 AND (purged OR redacted_fields IS NOT NULL)', [b.sourceId]))[0]!.n),
-          mirror: existsSync(join(process.env.GBRAIN_HOME!, '.gbrain', PURGE_MIRROR_FILE)),
+          mirror: existsSync(join(process.env.TENX_HOME!, '.tenxbrain', PURGE_MIRROR_FILE)),
         });
       }, { managed: true, databaseUrl: engineCase.databaseUrl }));
       await forced(scenario, (r: any) => expect(r).toEqual({ slugs: ['notes/old-example'], events: [['page', 'page.expired', false]], tombstones: 0, redacted: 0, mirror: false }),
@@ -487,7 +487,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
         await purgeFact(b, 'Acme sells widgets');
         const url = new URL(engineCase.databaseUrl!);
         const [{ db }] = await b.engine.executeRaw<{ db: string }>('SELECT current_database() AS db');
-        const clone = `gbrain_test_restore_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
+        const clone = `tenxbrain_test_restore_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
         const admin = postgres(engineCase.databaseUrl!, { max: 1, prepare: false });
         await disposePersistenceConsumer(b.engine);
         await admin.unsafe(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${db}' AND pid <> pg_backend_pid()`);
@@ -520,11 +520,11 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
         const admin = postgres(engineCase.databaseUrl!, { max: 1, prepare: false });
         await disposePersistenceConsumer(b.engine);
         await admin.unsafe(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${db}' AND pid <> pg_backend_pid()`);
-        const clones = [0, 1].map(() => `gbrain_test_restore_${randomUUID().replace(/-/g, "").slice(0, 16)}`);
+        const clones = [0, 1].map(() => `tenxbrain_test_restore_${randomUUID().replace(/-/g, "").slice(0, 16)}`);
         for (const clone of clones) await admin.unsafe(`CREATE DATABASE ${clone} TEMPLATE ${db}`);
         const archivedAt = new Date().toISOString();
         const engines = clones.map(() => new PostgresEngine());
-        const env = `GBRAIN_TEST_PRE_RESTORE_URL_${randomUUID().slice(0, 8).toUpperCase()}`;
+        const env = `TENX_TEST_PRE_RESTORE_URL_${randomUUID().slice(0, 8).toUpperCase()}`;
         try {
           await purgeFact(b, X);
           url.pathname = `/${db}`;
@@ -554,7 +554,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
         await seedDerived(b);
         const url = new URL(engineCase.databaseUrl!);
         const [{ db }] = await b.engine.executeRaw<{ db: string }>('SELECT current_database() AS db');
-        const clone = `gbrain_test_restore_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
+        const clone = `tenxbrain_test_restore_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
         const admin = postgres(engineCase.databaseUrl!, { max: 1, prepare: false });
         await disposePersistenceConsumer(b.engine);
         await admin.unsafe(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${db}' AND pid <> pg_backend_pid()`);
@@ -582,7 +582,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
         await b.put('companies/acme-example', beliefPage({ facts: [X, 'Acme sells widgets'] }));
         const url = new URL(engineCase.databaseUrl!);
         const [{ db }] = await b.engine.executeRaw<{ db: string }>('SELECT current_database() AS db');
-        const clone = `gbrain_test_restore_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
+        const clone = `tenxbrain_test_restore_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
         const admin = postgres(engineCase.databaseUrl!, { max: 1, prepare: false });
         await disposePersistenceConsumer(b.engine);
         await admin.unsafe(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${db}' AND pid <> pg_backend_pid()`);

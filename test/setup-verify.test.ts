@@ -1,13 +1,13 @@
 /**
- * `gbrain setup verify` and setup-install delegation from `gbrain bootstrap verify`
+ * `tenxbrain setup verify` and setup-install delegation from `tenxbrain bootstrap verify`
  * (Prompt 1 A5 / GST-4898).
  *
  * Authoring gate:
- *  1. Protects: a standard keyless `gbrain setup claude-code` or `gbrain setup codex`
- *     install (and a bare `gbrain init --pglite --no-embedding`) has a verify command
+ *  1. Protects: a standard keyless `tenxbrain setup claude-code` or `tenxbrain setup codex`
+ *     install (and a bare `tenxbrain init --pglite --no-embedding`) has a verify command
  *     that works from `$HOME`, runs a real DB write/sweep/graph/search/magic-moment
  *     round-trip with probe cleanup, truthfully reports the registered MCP surface,
- *     and proves MCP stdio wiring and the per-turn hook. Also protects `gbrain bootstrap
+ *     and proves MCP stdio wiring and the per-turn hook. Also protects `tenxbrain bootstrap
  *     verify` delegating setup-only installs instead of refusing `$HOME` or failing on
  *     missing bootstrap workspace files, without weakening explicit `--workspace $HOME`.
  *  2. Fails on: refusing `$HOME` on a setup install, demanding `brain/` write-through
@@ -29,18 +29,18 @@ let unmanagedRepoDir: string;
 
 beforeAll(async () => {
   unmanagedBox = box();
-  const gbrainDir = join(unmanagedBox.gbrainHome, '.gbrain');
+  const tenxbrainDir = join(unmanagedBox.tenxbrainHome, '.tenxbrain');
   unmanagedRepoDir = join(unmanagedBox.home, 'unmanaged-repo');
-  mkdirSync(gbrainDir, { recursive: true });
+  mkdirSync(tenxbrainDir, { recursive: true });
   mkdirSync(unmanagedRepoDir, { recursive: true });
-  const dbPath = join(gbrainDir, 'brain.pglite');
+  const dbPath = join(tenxbrainDir, 'brain.pglite');
   const eng = new PGLiteEngine();
   await eng.connect({ engine: 'pglite', database_path: dbPath });
   await eng.initSchema();
   await eng.setConfig('sync.repo_path', unmanagedRepoDir);
   await eng.disconnect();
   writeFileSync(
-    join(gbrainDir, 'config.json'),
+    join(tenxbrainDir, 'config.json'),
     JSON.stringify({ engine: 'pglite', database_path: dbPath }, null, 2),
   );
 }, 120_000);
@@ -54,7 +54,7 @@ function runIn(b: Box, args: string[], cwd: string, env: Record<string, string |
     env: {
       ...CLEAN,
       HOME: b.home,
-      GBRAIN_HOME: b.gbrainHome,
+      TENX_HOME: b.tenxbrainHome,
       PATH: `${join(b.root, 'bin')}:${process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin'}`,
       ...env,
     },
@@ -65,13 +65,13 @@ function findCheck(doc: { checks: Array<{ id: string; ok: boolean; warn?: boolea
   return doc.checks.filter((c) => c.id === id);
 }
 
-describe('gbrain setup verify (Prompt 1 A5)', () => {
+describe('tenxbrain setup verify (Prompt 1 A5)', () => {
   test('passes from $HOME on a standard keyless setup claude-code install with truthful mcp_surface and clean probes', async () => {
     const b = box();
     const installed = await setup(b, ['claude-code', '--yes', '--json']);
     expect(installed.exitCode).toBe(0);
 
-    // Run gbrain setup verify --json directly from $HOME (where SSH/default shells land).
+    // Run tenxbrain setup verify --json directly from $HOME (where SSH/default shells land).
     const res = await runIn(b, ['setup', 'verify', '--json'], b.home);
     expect(res.exitCode, `stderr: ${res.stderr}\nstdout: ${res.stdout}`).toBe(0);
     const doc = JSON.parse(res.stdout);
@@ -101,8 +101,8 @@ describe('gbrain setup verify (Prompt 1 A5)', () => {
     expect(hook?.ok).toBe(true);
     expect(hook?.detail).toContain('claude-code');
 
-    // Setup verify must not pollute ~/.gbrain/bootstrap/ (which activates bootstrapDoctorChecks).
-    expect(existsSync(join(b.gbrainHome, '.gbrain', 'bootstrap'))).toBe(false);
+    // Setup verify must not pollute ~/.tenxbrain/bootstrap/ (which activates bootstrapDoctorChecks).
+    expect(existsSync(join(b.tenxbrainHome, '.tenxbrain', 'bootstrap'))).toBe(false);
 
     // Probe cleanup: zero probe pages remain in the brain.
     const stats = await runIn(b, ['stats', '--json'], b.home);
@@ -112,15 +112,15 @@ describe('gbrain setup verify (Prompt 1 A5)', () => {
     expect(statsDoc.page_count).toBe(0);
   }, 180_000);
 
-  test('gbrain bootstrap verify delegates cleanly on a setup-only install from $HOME and from a subdir, while explicit --workspace $HOME still refuses', async () => {
+  test('tenxbrain bootstrap verify delegates cleanly on a setup-only install from $HOME and from a subdir, while explicit --workspace $HOME still refuses', async () => {
     const b = box();
     const installed = await setup(b, ['claude-code', '--yes', '--json']);
     expect(installed.exitCode).toBe(0);
 
-    // 1. From $HOME: text mode passes and tells the user it ran gbrain setup verify.
+    // 1. From $HOME: text mode passes and tells the user it ran tenxbrain setup verify.
     const fromHome = await runIn(b, ['bootstrap', 'verify'], b.home);
     expect(fromHome.exitCode, `stderr: ${fromHome.stderr}\nstdout: ${fromHome.stdout}`).toBe(0);
-    expect(fromHome.stdout).toContain('gbrain setup verify');
+    expect(fromHome.stdout).toContain('tenxbrain setup verify');
     expect(fromHome.stdout).toContain('PASS');
     expect(fromHome.stderr).not.toContain('refusing to bootstrap directly into your home directory');
 
@@ -141,10 +141,10 @@ describe('gbrain setup verify (Prompt 1 A5)', () => {
     expect(explicitHome.exitCode).toBe(1);
     expect(explicitHome.stderr).toContain('refusing to bootstrap directly into your home directory');
 
-    // 4. Once a bootstrap receipt exists anywhere under GBRAIN_HOME, bootstrap verify
+    // 4. Once a bootstrap receipt exists anywhere under TENX_HOME, bootstrap verify
     // must NOT delegate — it keeps the HOME_WORKSPACE refusal so workspace safety checks
     // are never bypassed for dual-install users.
-    const bootDir = join(b.gbrainHome, '.gbrain', 'bootstrap');
+    const bootDir = join(b.tenxbrainHome, '.tenxbrain', 'bootstrap');
     mkdirSync(bootDir, { recursive: true });
     writeFileSync(
       join(bootDir, 'receipt.json'),
@@ -194,7 +194,7 @@ describe('gbrain setup verify (Prompt 1 A5)', () => {
     expect(findCheck(doc, 'turn_hook')[0]?.ok).toBe(true);
   }, 180_000);
 
-  test('passes on a bare keyless gbrain init --pglite --no-embedding install without any harness wired', async () => {
+  test('passes on a bare keyless tenxbrain init --pglite --no-embedding install without any harness wired', async () => {
     const b = box();
     const init = await runIn(b, ['init', '--pglite', '--no-embedding', '--json'], b.home);
     expect(init.exitCode, init.stderr).toBe(0);
@@ -225,7 +225,7 @@ describe('gbrain setup verify (Prompt 1 A5)', () => {
     const broken = box();
     expect((await setup(broken, ['claude-code', '--yes', '--json'])).exitCode).toBe(0);
     const cfg = readJson(claudeJson(broken));
-    delete cfg.mcpServers.gbrain;
+    delete cfg.mcpServers.tenxbrain;
     writeFileSync(claudeJson(broken), JSON.stringify(cfg, null, 2));
 
     const brokenRes = await runIn(broken, ['setup', 'verify', '--json'], broken.home);
@@ -235,9 +235,9 @@ describe('gbrain setup verify (Prompt 1 A5)', () => {
     expect(findCheck(brokenDoc, 'harness_wiring')[0]?.ok).toBe(false);
   }, 180_000);
 
-  test('docs/INSTALL.md points verifying the install at gbrain setup verify', () => {
+  test('docs/INSTALL.md points verifying the install at tenxbrain setup verify', () => {
     const doc = readFileSync(join(import.meta.dir, '..', 'docs', 'INSTALL.md'), 'utf8');
     const section = doc.slice(doc.indexOf('## Verifying the install'));
-    expect(section).toContain('gbrain setup verify');
+    expect(section).toContain('tenxbrain setup verify');
   });
 });

@@ -39,13 +39,13 @@ test('total authentication traffic is capped at sixty even when every owner cred
 
 test('consent sessions have independent sixty-request allowances', async () => {
   const app = express(); const limits = createAdminLimiters(); app.use(cookieParser());
-  app.get('/', (req, res, next) => { if (!req.cookies.gbrain_admin) res.status(401).end(); else next(); }, limits.consent, (_req, res) => res.end());
+  app.get('/', (req, res, next) => { if (!req.cookies.tenxbrain_admin) res.status(401).end(); else next(); }, limits.consent, (_req, res) => res.end());
   const server = app.listen(0, '127.0.0.1');
   try {
     const address = server.address() as { port: number }; const base = `http://127.0.0.1:${address.port}`;
-    for (let i = 0; i < 60; i++) expect((await fetch(base, { headers: { Cookie: 'gbrain_admin=session-a' } })).status).toBe(200);
-    expect((await fetch(base, { headers: { Cookie: 'gbrain_admin=session-a' } })).status).toBe(429);
-    expect((await fetch(base, { headers: { Cookie: 'gbrain_admin=session-b' } })).status).toBe(200);
+    for (let i = 0; i < 60; i++) expect((await fetch(base, { headers: { Cookie: 'tenxbrain_admin=session-a' } })).status).toBe(200);
+    expect((await fetch(base, { headers: { Cookie: 'tenxbrain_admin=session-a' } })).status).toBe(429);
+    expect((await fetch(base, { headers: { Cookie: 'tenxbrain_admin=session-b' } })).status).toBe(200);
     expect((await fetch(base)).status).toBe(401);
   } finally { server.closeAllConnections(); await new Promise<void>(r => server.close(() => r())); }
 });

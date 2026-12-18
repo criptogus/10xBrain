@@ -33,15 +33,15 @@ const VENUE_PACK = 'venue-4772';
 const VENUES = ['blue-hall', 'red-room', 'green-stage', 'gray-arena', 'gold-club', 'teal-loft'];
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-4772-onboard-'));
-const env = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined, GBRAIN_NO_ONBOARD_NUDGE: undefined }, fn);
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-4772-onboard-'));
+const env = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined, TENX_NO_ONBOARD_NUDGE: undefined }, fn);
 
 function writeVenuePack(): void {
-  const dir = join(home, '.gbrain', 'schema-packs', VENUE_PACK);
+  const dir = join(home, '.tenxbrain', 'schema-packs', VENUE_PACK);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'pack.yaml'), [
-    'api_version: gbrain-schema-pack-v1', `name: ${VENUE_PACK}`, 'version: 1.0.0', 'description: ""',
-    'gbrain_min_version: 0.38.0', 'extends: null', 'borrow_from: []',
+    'api_version: tenxbrain-schema-pack-v1', `name: ${VENUE_PACK}`, 'version: 1.0.0', 'description: ""',
+    'tenxbrain_min_version: 0.38.0', 'extends: null', 'borrow_from: []',
     'page_types:',
     '  - name: venue', '    primitive: entity', '    path_prefixes: ["venues/"]', '    aliases: []',
     '  - name: person', '    primitive: entity', '    path_prefixes: ["people/"]', '    aliases: []',
@@ -113,7 +113,7 @@ describe('#4772 onboard coverage checks follow the active pack', () => {
       for (const check of [await checkEntityLinkCoverage(engine), await checkTimelineCoverage(engine)]) {
         expect(check.check.status).toBe('warn');
         expect(check.check.details).toMatchObject({ code: 'entity_types_unavailable', entity_types_status: 'pack_unavailable' });
-        expect(check.check.fix?.argv?.slice(0, 3)).toEqual(['gbrain', 'schema', 'active']);
+        expect(check.check.fix?.argv?.slice(0, 3)).toEqual(['tenxbrain', 'schema', 'active']);
         expect(check.remediations).toEqual([]);
       }
     });
@@ -125,7 +125,7 @@ describe('#4772 onboard coverage checks follow the active pack', () => {
       await engine.setConfig(`schema_pack.source.${SRC_X}`, PACKS.missing);
       const link = await checkEntityLinkCoverage(engine);
       expect(link.check.details).toMatchObject({ code: 'entity_types_unavailable', unresolved_sources: [SRC_X] });
-      expect(link.check.fix?.argv).toEqual(['gbrain', 'schema', 'active', '--json', '--source', SRC_X]);
+      expect(link.check.fix?.argv).toEqual(['tenxbrain', 'schema', 'active', '--json', '--source', SRC_X]);
     });
   });
 });
@@ -162,7 +162,7 @@ describe('#4772 MCP onboarding counts follow the active pack', () => {
       await __warmOnboardingCacheForTests(engine as never);
       const opts = { remote: true, transport: 'stdio' as const, sourceId: 'default', allowedOps: new Set(STARTER_OPS), surface: 'starter' as const };
       const result: ToolResult = await dispatchToolCall(engine as never, 'get_page', { slug: 'venues/teal-loft' }, opts);
-      const codes = ((result._meta?.gbrain_notices ?? []) as Array<{ code: string }>).map(n => n.code);
+      const codes = ((result._meta?.tenxbrain_notices ?? []) as Array<{ code: string }>).map(n => n.code);
       expect(codes).toContain('onboard_timeline_coverage');
     });
   });

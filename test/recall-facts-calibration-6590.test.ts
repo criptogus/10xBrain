@@ -47,7 +47,7 @@ function keyless(): void {
 
 type Res = Awaited<ReturnType<typeof dispatchToolCall>>;
 const body = (res: Res) => JSON.parse(res.content[0]!.text) as Record<string, unknown>;
-const codes = (res: Res) => ((res._meta?.gbrain_notices ?? []) as Array<{ code: string }>).map(n => n.code);
+const codes = (res: Res) => ((res._meta?.tenxbrain_notices ?? []) as Array<{ code: string }>).map(n => n.code);
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -85,8 +85,8 @@ describe('#6590 recall facts_calibration', () => {
     expect(firstBody.facts_calibration).toEqual({ status: 'unmeasured', model_key: expect.stringMatching(MODEL_KEY_RE) });
     expect(firstBody.facts_degraded).toBeUndefined();
     expect(codes(first)).toContain('facts_calibration_unmeasured');
-    const block = first.content.find(c => c.text.startsWith('[gbrain notice facts_calibration_unmeasured kind=info]'));
-    expect(block?.text).toContain('gbrain doctor --only fact_admission_floors --json');
+    const block = first.content.find(c => c.text.startsWith('[tenxbrain notice facts_calibration_unmeasured kind=info]'));
+    expect(block?.text).toContain('tenxbrain doctor --only fact_admission_floors --json');
     expect(FACT_ADMISSION_FLOOR_EVIDENCE[(firstBody.facts_calibration as { model_key: string }).model_key]).toBeUndefined();
 
     const second = await dispatchToolCall(engine as never, 'recall', { question: 'What coffee does Alice Example like?' }, opts);

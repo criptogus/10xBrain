@@ -1,5 +1,5 @@
 /**
- * `gbrain repair slug-spelling` on Postgres: a write that is already under way against the page's stored spelling holds
+ * `tenxbrain repair slug-spelling` on Postgres: a write that is already under way against the page's stored spelling holds
  * that spelling's page lock, so the repair waits for it, and when that write changed the page the repair refuses
  * (`changed_since_preview`) instead of moving a page nobody approved.
  *
@@ -34,8 +34,8 @@ const run = testBackends().includes('postgres') ? describe : describe.skip;
 let engine: BrainEngine;
 let close: () => Promise<void>;
 let databaseUrl: string;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-slug-spelling-pg-'));
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_INTERACTIVE: '0', CI: '1' };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-slug-spelling-pg-'));
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_INTERACTIVE: '0', CI: '1' };
 
 beforeAll(async () => {
   if (!testBackends().includes('postgres')) return;
@@ -101,8 +101,8 @@ run('postgres: the repair holds the stored spelling\'s page lock', () => {
     await engine.putPage('notes/seed-guards', { type: 'note', title: 'Guards', compiled_truth: 'before', timeline: '' }, { sourceId });
     await engine.executeRaw('UPDATE pages SET slug=$1 WHERE slug=$2 AND source_id=$3', ['Notes/Guards-Move', 'notes/seed-guards', sourceId]);
     const [page] = await engine.executeRaw<{ id: number }>('SELECT id FROM pages WHERE source_id=$1', [sourceId]);
-    await engine.executeRaw("INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ($1,'world','Notes/Guards-Move',gbrain_fact_fingerprint('A purged claim'))", [sourceId]);
-    await engine.executeRaw("INSERT INTO take_purges(source_id, subject, claim_hash) VALUES ($1,'Notes/Guards-Move',gbrain_fact_fingerprint('A purged take'))", [sourceId]);
+    await engine.executeRaw("INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ($1,'world','Notes/Guards-Move',tenxbrain_fact_fingerprint('A purged claim'))", [sourceId]);
+    await engine.executeRaw("INSERT INTO take_purges(source_id, subject, claim_hash) VALUES ($1,'Notes/Guards-Move',tenxbrain_fact_fingerprint('A purged take'))", [sourceId]);
     const preview = await repairJson(['slug-spelling', '--source', sourceId]);
     await repairJson(['slug-spelling', '--source', sourceId, '--apply', '--expect', preview.preview_hash, '--yes']);
     const refused = (run: () => Promise<unknown>) => run().then(() => 'saved', e => (e as Error).message);
@@ -210,7 +210,7 @@ run('postgres: the repair holds the stored spelling\'s page lock', () => {
       await engine.executeRaw("INSERT INTO sources(id,name,config) VALUES($1,$1,'{}')", [sourceId]);
       await engine.putPage(`notes/seed-${sourceId}`, { type: 'note', title: 'Rls page', compiled_truth: 'before', timeline: '' }, { sourceId });
       await engine.executeRaw('UPDATE pages SET slug=$1 WHERE slug=$2 AND source_id=$3', [stored, `notes/seed-${sourceId}`, sourceId]);
-      await engine.executeRaw("INSERT INTO take_purges(source_id, subject, claim_hash) VALUES ($1,$2,gbrain_fact_fingerprint('A purged take'))", [sourceId, stored]);
+      await engine.executeRaw("INSERT INTO take_purges(source_id, subject, claim_hash) VALUES ($1,$2,tenxbrain_fact_fingerprint('A purged take'))", [sourceId, stored]);
       const preview = await repairJson(['slug-spelling', '--source', sourceId]);
       return ['slug-spelling', '--source', sourceId, '--apply', '--expect', preview.preview_hash, '--yes'];
     }
@@ -334,7 +334,7 @@ run('postgres: the repair holds the stored spelling\'s page lock', () => {
         await engine.executeRaw("INSERT INTO sources(id,name,config) VALUES($1,$1,'{}')", [sourceId]);
         await engine.putPage('notes/seed-rls', { type: 'note', title: 'Rls page', compiled_truth: 'before', timeline: '' }, { sourceId });
         await engine.executeRaw('UPDATE pages SET slug=$1 WHERE slug=$2 AND source_id=$3', ['Notes/Rls-Move', 'notes/seed-rls', sourceId]);
-        await engine.executeRaw("INSERT INTO take_purges(source_id, subject, claim_hash) VALUES ($1,'Notes/Rls-Move',gbrain_fact_fingerprint('A purged take'))", [sourceId]);
+        await engine.executeRaw("INSERT INTO take_purges(source_id, subject, claim_hash) VALUES ($1,'Notes/Rls-Move',tenxbrain_fact_fingerprint('A purged take'))", [sourceId]);
         const preview = await repairJson(['slug-spelling', '--source', sourceId]);
         const apply = ['slug-spelling', '--source', sourceId, '--apply', '--expect', preview.preview_hash, '--yes'];
         await openAllBut(hidden);

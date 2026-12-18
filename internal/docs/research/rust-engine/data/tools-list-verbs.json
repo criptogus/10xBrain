@@ -139,7 +139,7 @@
         },
         "prefer_source_id": {
           "type": "string",
-          "description": "Source to try first (thin clients send .gbrain-source here); never narrows."
+          "description": "Source to try first (thin clients send .tenxbrain-source here); never narrows."
         },
         "variants": {
           "type": "boolean",
@@ -403,7 +403,7 @@
         },
         "prefer_source_id": {
           "type": "string",
-          "description": "Source to try first (thin clients send .gbrain-source here); never narrows."
+          "description": "Source to try first (thin clients send .tenxbrain-source here); never narrows."
         },
         "profile": {
           "type": "boolean",

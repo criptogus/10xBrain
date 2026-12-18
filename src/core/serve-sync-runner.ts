@@ -5,7 +5,7 @@
  * commands/sync-delegate.ts).
  *
  * One job at a time, in-memory, module-singleton. Correctness does NOT rest on
- * the single-flight guard — performSync still takes the `gbrain-sync:<source>`
+ * the single-flight guard — performSync still takes the `tenxbrain-sync:<source>`
  * DB row lock — the guard just answers `busy` fast and keeps the event-loop
  * load bounded. The last TERMINAL job is retained (keyed by clientToken) so a
  * client that lost the start ack can attach to its own finished run instead of
@@ -143,9 +143,9 @@ const DEFERRED_EMBED_RETRY_TIERS = [1, 3, 12, 60];
 const DEFERRED_EMBED_BUSY_MAX = 3;
 let deferredEmbedBusyProbe: () => boolean = () => isDelegatedSyncRunning();
 
-/** The retry unit: GBRAIN_DEFERRED_EMBED_RETRY_MS (default 5000; tiers 1x, 3x, 12x, 60x after failures). */
+/** The retry unit: TENX_DEFERRED_EMBED_RETRY_MS (default 5000; tiers 1x, 3x, 12x, 60x after failures). */
 function deferredEmbedRetryMs(env: Record<string, string | undefined> = process.env): number {
-  const raw = env.GBRAIN_DEFERRED_EMBED_RETRY_MS;
+  const raw = env.TENX_DEFERRED_EMBED_RETRY_MS;
   const value = raw === undefined || raw === '' ? NaN : Number(raw);
   return Number.isFinite(value) && value >= 1 ? Math.floor(value) : 5_000;
 }
@@ -180,7 +180,7 @@ function log(msg: string): void {
  * fits inside the deadline that would otherwise force-exit at 5s.
  */
 export function delegatedSyncSettleMs(env: Record<string, string | undefined> = process.env): number {
-  const raw = Number(env.GBRAIN_SERVE_SYNC_SETTLE_MS ?? '3000');
+  const raw = Number(env.TENX_SERVE_SYNC_SETTLE_MS ?? '3000');
   if (!Number.isFinite(raw) || raw < 0) return 3000;
   return Math.min(raw, 60_000);
 }

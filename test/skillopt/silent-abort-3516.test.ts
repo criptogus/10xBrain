@@ -137,7 +137,7 @@ describe("#3516 — audit union carries a truthful 'error' reason", () => {
   });
 
   test("abort event with reason 'error' round-trips through the JSONL (typed)", async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: tmpDir }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: tmpDir }, async () => {
       // NOTE: no `as never` — the union must accept 'error' at compile time.
       const ev: Omit<Extract<SkilloptEvent, { kind: 'abort' }>, 'ts'> = {
         kind: 'abort',

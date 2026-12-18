@@ -1,6 +1,6 @@
 /**
  * Fix wave 15 P4.2 (supersedes PR #6465 by @mattverlaque, whose diagnosis and fail-first test this follows): a brain
- * whose source is a gbrain-owned content directory (`gbrain init`, no Git checkout) had autopilot's freshness loop queue
+ * whose source is a tenxbrain-owned content directory (`tenxbrain init`, no Git checkout) had autopilot's freshness loop queue
  * a `sync` job for it every slot; performSync refused it (`sync_not_applicable`), never stamped `last_sync_at`, the job
  * went dead and the next slot queued it again, forever. One `automaticSyncSkip` predicate now decides automatic sync for
  * the freshness loop, the full-cycle fan-out and `sync --all`; the reason is stated once per source and reason; and a
@@ -34,14 +34,14 @@ afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
   await engine.setConfig('version', String(LATEST_VERSION));
-  home = mkdtempSync(join(tmpdir(), 'gbrain-6465-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-6465-'));
 });
 
-const inHome = <T,>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+const inHome = <T,>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 const addSource = (id: string, localPath: string, config: Record<string, unknown> = {}) =>
   engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::text::jsonb)', [id, localPath, JSON.stringify(config)]);
 function ownedContentDir(sourceId: string): string {
-  const dir = join(home, '.gbrain', 'content', 'brain-example', sourceId);
+  const dir = join(home, '.tenxbrain', 'content', 'brain-example', sourceId);
   mkdirSync(dir, { recursive: true });
   return dir;
 }
@@ -74,7 +74,7 @@ describe('automaticSyncSkip (one predicate for automatic sync)', () => {
     await addSource('notes-example', dir);
     const skip = await automaticSyncSkip(engine, { id: 'notes-example', local_path: dir, config: {} });
     expect(skip).toMatchObject({ reason: 'sync_not_applicable' });
-    expect(skip!.message).toContain('gbrain import <dir> --source notes-example');
+    expect(skip!.message).toContain('tenxbrain import <dir> --source notes-example');
     const repo = checkout('repo-example');
     await addSource('repo-example', repo);
     expect(await automaticSyncSkip(engine, { id: 'repo-example', local_path: repo, config: {} })).toBeNull();
@@ -100,7 +100,7 @@ describe('automaticSyncSkip (one predicate for automatic sync)', () => {
   });
 });
 
-describe('autopilot on a brain whose source is a gbrain-owned content directory', () => {
+describe('autopilot on a brain whose source is a tenxbrain-owned content directory', () => {
   test('the freshness loop queues no sync job for it, states the reason once across ticks, and still dispatches a checkout beside it', () => inHome(async () => {
     const dir = ownedContentDir('notes-example');
     await addSource('notes-example', dir);

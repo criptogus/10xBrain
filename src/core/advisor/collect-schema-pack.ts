@@ -3,7 +3,7 @@
  *
  * Source-aware (#7): resolution goes through loadActivePack, which honors the
  * per-source + brain-wide config tiers. A healthy brain resolves to its pack (or
- * the gbrain-base default) and emits nothing; a brain configured to a pack that
+ * the tenxbrain-base default) and emits nothing; a brain configured to a pack that
  * isn't on disk surfaces a warn so the owner can fix the config.
  */
 
@@ -30,7 +30,7 @@ export const collectSchemaPack: AdvisorCollector = {
           severity: 'warn',
           title: `The configured schema pack "${name}" could not be resolved.`,
           detail: `${(err as Error).message}. Pick an installed pack or clear the override.`,
-          fix: { command_argv: ['gbrain', 'schema', 'list'] },
+          fix: { command_argv: ['tenxbrain', 'schema', 'list'] },
           collector: 'schema-pack',
           ask_user: true,
         },

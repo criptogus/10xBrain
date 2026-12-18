@@ -11,7 +11,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { sqlEngineKind } from '../../src/core/sql-engine-kind.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
@@ -456,7 +456,7 @@ export async function robotWorker(role: 'count' | 'run' | 'recover', config: Rob
       world = topology.world; checkouts = topology.checkouts; model = new ReferenceModel(world);
     } else {
       state = JSON.parse(readFileSync(config.statePath, 'utf8')) as RobotState;
-      world = { engine, config: { engine: engine.kind, embedding_disabled: true } as GBrainConfig, remotes: state.remotes, auth: new Map(),
+      world = { engine, config: { engine: engine.kind, embedding_disabled: true } as TenxBrainConfig, remotes: state.remotes, auth: new Map(),
         observations: new Map(state.observations), submitted: new Map(state.submitted), roots: state.roots, connector: state.connector };
       checkouts = state.checkouts; model = ReferenceModel.fromJSON(world, state.model);
     }

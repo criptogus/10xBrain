@@ -1,11 +1,11 @@
 /**
- * `gbrain repair safe-chunks` (#5050/#5247): re-seal pages of every kind that
+ * `tenxbrain repair safe-chunks` (#5050/#5247): re-seal pages of every kind that
  * were chunked before the safe-chunk fence (chunker v4). Remote reads withhold
  * their chunks until then. Each item rebuilds the page's chunks from its
  * unchanged canonical body through the projection installer: no page write,
  * version, journal admission or lifetime ID, so it is safe on a managed brain.
  * Vectors of unchanged embedding inputs are kept; the rest are embedded after
- * the re-seal unless --no-embed is passed (then `gbrain embed --stale` does it).
+ * the re-seal unless --no-embed is passed (then `tenxbrain embed --stale` does it).
  *
  * It also retries the pages the v0.60.31 credential re-chunk held
  * (page-state/credential-reseal.ts, GBRA-130 A-27), whatever their chunker.
@@ -63,7 +63,7 @@ export const safeChunksRepair: RepairHandler = {
       const failure = classifyItemFailure(error);
       if (failure.scope !== 'item') throw error;
       return { applied: false, outcome: 'held', reason: 'projection_unbuildable', failure: error, detail: { code: failure.code, message: redactConnectionInfo(failure.message).slice(0, 500),
-        fix: { argv: ['gbrain', 'repair', 'safe-chunks', '--source', item.source_id], consent: [], actor: 'agent', requires_exclusive: false,
+        fix: { argv: ['tenxbrain', 'repair', 'safe-chunks', '--source', item.source_id], consent: [], actor: 'agent', requires_exclusive: false,
           why: 'Previews safe-chunks for this source (read-only); it lists the held page with its current state, and its printed apply command re-seals it once the cause is fixed.' } } };
     }
     if (!resealed) return false;
@@ -71,7 +71,7 @@ export const safeChunksRepair: RepairHandler = {
       const embedded = await embedStalePages(ctx.engine, [item.slug], item.source_id);
       // The re-seal stands; vectors the provider did not return stay in the ordinary stale backlog.
       if (embedded.pagesProcessed === 0) ctx.logger.warn(`[repair safe-chunks] ${item.source_id}:${item.slug} re-sealed, but some chunks were not embedded. `
-        + `Run: gbrain embed --stale --source ${item.source_id}`);
+        + `Run: tenxbrain embed --stale --source ${item.source_id}`);
     }
     return true;
   },

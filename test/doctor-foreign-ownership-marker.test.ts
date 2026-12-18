@@ -20,12 +20,12 @@ import { withEnv } from './helpers/with-env.ts';
 let engine: PGLiteEngine;
 let home: string;
 beforeAll(async () => {
-  home = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-foreign-marker-')));
+  home = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-foreign-marker-')));
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
 }, 120_000);
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-const isolated = <T>(run: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, run);
+const isolated = <T>(run: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, run);
 
 test('the finding is an operator-resolved wave check with a docs anchor', () => {
   const spec = WAVE_CHECKS.find(check => check.id === 'foreign_ownership_marker');

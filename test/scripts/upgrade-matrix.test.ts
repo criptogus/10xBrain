@@ -103,9 +103,9 @@ describe('the stable window (stability plan 3a)', () => {
     };
     expect(failingFrom(summary)).toEqual({ from: ['v0.60.150.0', 'v0.60.241.0'], door: true });
     const line = renderRedFrom(failingFrom(summary).from);
-    expect(line).toBe('<!-- gbrain-upgrade-matrix:red-from v0.60.150.0,v0.60.241.0 -->');
-    expect(parseRedFrom('<!-- gbrain-upgrade-matrix:nightly -->\n' + line + '\n## Upgrade matrix: RED')).toEqual(['v0.60.150.0', 'v0.60.241.0']);
-    expect(parseRedFrom('<!-- gbrain-upgrade-matrix:nightly -->\nUpgrading from v0.60.241.0 fails')).toBeNull();
+    expect(line).toBe('<!-- tenxbrain-upgrade-matrix:red-from v0.60.150.0,v0.60.241.0 -->');
+    expect(parseRedFrom('<!-- tenxbrain-upgrade-matrix:nightly -->\n' + line + '\n## Upgrade matrix: RED')).toEqual(['v0.60.150.0', 'v0.60.241.0']);
+    expect(parseRedFrom('<!-- tenxbrain-upgrade-matrix:nightly -->\nUpgrading from v0.60.241.0 fails')).toBeNull();
   });
 });
 
@@ -114,7 +114,7 @@ function gitRepo(): { dir: string; first: string; second: string } {
   const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { encoding: 'utf8' }).trim();
   git('init', '-q', '-b', 'master');
   writeFileSync(join(dir, 'VERSION'), '0.0.1\n');
-  writeFileSync(join(dir, 'package.json'), '{"name":"gbrain","version":"0.0.1"}\n');
+  writeFileSync(join(dir, 'package.json'), '{"name":"tenxbrain","version":"0.0.1"}\n');
   git('add', '.'); git('commit', '-qm', 'one');
   const first = git('rev-parse', 'HEAD');
   writeFileSync(join(dir, 'VERSION'), '0.0.2\n');
@@ -148,13 +148,13 @@ describe('GitHub fixture', () => {
   });
 
   test('parses the tarball, codeload and raw paths it serves, and nothing else', () => {
-    expect(parseFixturePath('loopback', '/repos/garrytan/gbrain/tarball/v1.2.3.4')).toEqual({ kind: 'tarball', ref: 'v1.2.3.4' });
-    expect(parseFixturePath('api.github.com', '/repos/garrytan/gbrain/tarball')).toEqual({ kind: 'tarball', ref: 'HEAD' });
-    expect(parseFixturePath('codeload.github.com', '/garrytan/gbrain/tar.gz/master')).toEqual({ kind: 'tarball', ref: 'master' });
-    expect(parseFixturePath('raw.githubusercontent.com', '/garrytan/gbrain/refs/heads/master/VERSION')).toEqual({ kind: 'raw', ref: 'master', file: 'VERSION' });
-    expect(parseFixturePath('api.github.com', '/repos/garrytan/gbrain/releases/latest')).toEqual({ kind: 'api', ref: 'releases/latest' });
+    expect(parseFixturePath('loopback', '/repos/garrytan/tenxbrain/tarball/v1.2.3.4')).toEqual({ kind: 'tarball', ref: 'v1.2.3.4' });
+    expect(parseFixturePath('api.github.com', '/repos/garrytan/tenxbrain/tarball')).toEqual({ kind: 'tarball', ref: 'HEAD' });
+    expect(parseFixturePath('codeload.github.com', '/garrytan/tenxbrain/tar.gz/master')).toEqual({ kind: 'tarball', ref: 'master' });
+    expect(parseFixturePath('raw.githubusercontent.com', '/garrytan/tenxbrain/refs/heads/master/VERSION')).toEqual({ kind: 'raw', ref: 'master', file: 'VERSION' });
+    expect(parseFixturePath('api.github.com', '/repos/garrytan/tenxbrain/releases/latest')).toEqual({ kind: 'api', ref: 'releases/latest' });
     expect(parseFixturePath('raw.githubusercontent.com', '/someone/else/master/VERSION')).toBeNull();
-    expect(parseFixturePath('github.com', '/garrytan/gbrain')).toBeNull();
+    expect(parseFixturePath('github.com', '/garrytan/tenxbrain')).toBeNull();
   });
 
   test('serves only the refs it names, over the proxy with its CA, and logs the commit behind each answer', async () => {
@@ -162,16 +162,16 @@ describe('GitHub fixture', () => {
     const fx = await startGithubFixture({ source: src.dir, mirrorDir: join(work, 'mirror.git'), archiveDir: join(work, 'archives'), certDir: join(work, 'certs') });
     try {
       fx.setRefs({ HEAD: src.first, 'v0.0.1': src.first });
-      const raw = async (ref: string) => (await curl(['--proxy', fx.proxyUrl, '--cacert', fx.caFile, 'https://raw.githubusercontent.com/garrytan/gbrain/' + ref + '/VERSION'])).stdout;
+      const raw = async (ref: string) => (await curl(['--proxy', fx.proxyUrl, '--cacert', fx.caFile, 'https://raw.githubusercontent.com/garrytan/tenxbrain/' + ref + '/VERSION'])).stdout;
       expect(await raw('master')).toBe('0.0.1\n');
       expect(await raw('v0.0.2')).toBe('404: Not Found');
       fx.setRefs({ HEAD: src.second, 'v0.0.2': src.second });
       expect(await raw('master')).toBe('0.0.2\n');
       expect(await raw('v0.0.1')).toBe('404: Not Found');
       const tar = join(work, 't.tgz');
-      expect((await curl(['-o', tar, fx.apiUrl + '/repos/garrytan/gbrain/tarball/v0.0.2'])).status).toBe(0);
+      expect((await curl(['-o', tar, fx.apiUrl + '/repos/garrytan/tenxbrain/tarball/v0.0.2'])).status).toBe(0);
       const listing = execFileSync('tar', ['-tzf', tar], { encoding: 'utf8' });
-      expect(listing).toContain('garrytan-gbrain-' + src.second.slice(0, 7) + '/VERSION');
+      expect(listing).toContain('garrytan-tenxbrain-' + src.second.slice(0, 7) + '/VERSION');
       const lsRemote = execFileSync('git', ['ls-remote', fx.mirror], { encoding: 'utf8' });
       expect(lsRemote).toContain(src.second + '\trefs/tags/v0.0.2');
       expect(lsRemote).not.toContain('v0.0.1');
@@ -207,13 +207,13 @@ describe('GitHub fixture', () => {
     try {
       fx.setRefs(upgradeRefs({ tag: 'v0.0.1', sha: src.first }, { version: '0.0.2', sha: src.second }));
       const home = join(work, 'home');
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite'), self_upgrade: { mode: 'notify', channel: 'stable' } }));
-      writeFileSync(join(work, 'gitconfig'), '[url "' + fx.mirror + '"]\n\tinsteadOf = https://github.com/garrytan/gbrain\n');
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite'), self_upgrade: { mode: 'notify', channel: 'stable' } }));
+      writeFileSync(join(work, 'gitconfig'), '[url "' + fx.mirror + '"]\n\tinsteadOf = https://github.com/garrytan/tenxbrain\n');
       const dryRun = async (extra: Record<string, string>) => {
         const p = Bun.spawn([process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts'), 'upgrade', '--dry-run', '--json'], {
           cwd: home, stdout: 'pipe', stderr: 'pipe',
-          env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: home, GBRAIN_HOME: home, TMPDIR: work, NO_COLOR: '1', GIT_CONFIG_GLOBAL: join(work, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1',
+          env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: home, TENX_HOME: home, TMPDIR: work, NO_COLOR: '1', GIT_CONFIG_GLOBAL: join(work, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1',
             HTTPS_PROXY: fx.proxyUrl, https_proxy: fx.proxyUrl, NO_PROXY: '127.0.0.1,localhost', NODE_EXTRA_CA_CERTS: fx.caFile, GITHUB_API_URL: fx.apiUrl, ...extra },
         });
         const [stdout, stderr] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
@@ -244,15 +244,15 @@ describe('GitHub fixture', () => {
     }
   });
 
-  test('parseExternalReleaseTarballUrl accepts pinned external GitHub release tarballs and rejects garrytan/gbrain, floating refs, and traversal', () => {
+  test('parseExternalReleaseTarballUrl accepts pinned external GitHub release tarballs and rejects garrytan/tenxbrain, floating refs, and traversal', () => {
     expect(parseExternalReleaseTarballUrl('https://github.com/garrytan/gskills/releases/download/v1.0.0/gskills-core-1.0.0.tgz'))
       .toBe('https://github.com/garrytan/gskills/releases/download/v1.0.0/gskills-core-1.0.0.tgz');
     expect(parseExternalReleaseTarballUrl('https://github.com/acme-example/tools/releases/download/v2.3.4/pkg.tar.gz'))
       .toBe('https://github.com/acme-example/tools/releases/download/v2.3.4/pkg.tar.gz');
-    // garrytan/gbrain is always rejected (any casing or .git suffix)
-    expect(parseExternalReleaseTarballUrl('https://github.com/garrytan/gbrain/releases/download/v0.60.810.0/gbrain.tgz')).toBeNull();
-    expect(parseExternalReleaseTarballUrl('https://github.com/GARRYTAN/GBRAIN/releases/download/v0.60.810.0/gbrain.tgz')).toBeNull();
-    expect(parseExternalReleaseTarballUrl('https://github.com/garrytan/gbrain.git/releases/download/v0.60.810.0/gbrain.tgz')).toBeNull();
+    // garrytan/tenxbrain is always rejected (any casing or .git suffix)
+    expect(parseExternalReleaseTarballUrl('https://github.com/garrytan/tenxbrain/releases/download/v0.60.810.0/tenxbrain.tgz')).toBeNull();
+    expect(parseExternalReleaseTarballUrl('https://github.com/GARRYTAN/TENX/releases/download/v0.60.810.0/tenxbrain.tgz')).toBeNull();
+    expect(parseExternalReleaseTarballUrl('https://github.com/garrytan/tenxbrain.git/releases/download/v0.60.810.0/tenxbrain.tgz')).toBeNull();
     // floating latest, non-release paths, non-tarballs, non-HTTPS, query/hash, traversal
     expect(parseExternalReleaseTarballUrl('https://github.com/acme-example/tools/releases/latest/download/pkg.tgz')).toBeNull();
     expect(parseExternalReleaseTarballUrl('https://github.com/acme-example/tools/releases/download/latest/pkg.tgz')).toBeNull();
@@ -261,19 +261,19 @@ describe('GitHub fixture', () => {
     expect(parseExternalReleaseTarballUrl('http://github.com/acme-example/tools/releases/download/v1.0.0/pkg.tgz')).toBeNull();
     expect(parseExternalReleaseTarballUrl('https://evil.example.com/acme-example/tools/releases/download/v1.0.0/pkg.tgz')).toBeNull();
     expect(parseExternalReleaseTarballUrl('https://github.com/acme-example/tools/releases/download/v1.0.0/pkg.tgz?raw=1')).toBeNull();
-    expect(parseExternalReleaseTarballUrl('https://github.com/garrytan/gbrain/../acme-example/tools/releases/download/v1.0.0/pkg.tgz')).toBeNull();
+    expect(parseExternalReleaseTarballUrl('https://github.com/garrytan/tenxbrain/../acme-example/tools/releases/download/v1.0.0/pkg.tgz')).toBeNull();
     expect(parseExternalReleaseTarballUrl('https://github.com/acme-example/tools/releases/download/v1.0.0/%2e%2e%2fpkg.tgz')).toBeNull();
   });
 
-  test('extractExternalReleaseTarballs reads package.json + JSONC bun.lock with SHA-512 integrity and ignores garrytan/gbrain', () => {
+  test('extractExternalReleaseTarballs reads package.json + JSONC bun.lock with SHA-512 integrity and ignores garrytan/tenxbrain', () => {
     const depUrl = 'https://github.com/acme-example/core/releases/download/v1.0.0/core-1.0.0.tgz';
     const transitiveUrl = 'https://github.com/acme-example/sub/releases/download/v0.2.0/sub-0.2.0.tar.gz';
-    const gbrainUrl = 'https://github.com/garrytan/gbrain/releases/download/v0.60.810.0/gbrain.tgz';
+    const tenxbrainUrl = 'https://github.com/garrytan/tenxbrain/releases/download/v0.60.810.0/tenxbrain.tgz';
     const devUrl = 'https://github.com/acme-example/dev/releases/download/v1.0.0/dev.tgz';
     const hashA = computeSha512Integrity(new TextEncoder().encode('tarball-a'));
     const hashB = computeSha512Integrity(new TextEncoder().encode('tarball-b'));
     const pkg = JSON.stringify({
-      dependencies: { '@acme/core': depUrl, gbrain: gbrainUrl, zod: '^4.0.0' },
+      dependencies: { '@acme/core': depUrl, tenxbrain: tenxbrainUrl, zod: '^4.0.0' },
       devDependencies: { '@acme/dev': devUrl },
     });
     const lock = `{
@@ -281,14 +281,14 @@ describe('GitHub fixture', () => {
       "packages": {
         "@acme/core": ["@acme/core@${depUrl}", { "dependencies": {} }, "${hashA}"],
         "@acme/sub": ["@acme/sub@${transitiveUrl}", {}, "${hashB}"],
-        "gbrain": ["gbrain@${gbrainUrl}", {}, "${hashA}"],
+        "tenxbrain": ["tenxbrain@${tenxbrainUrl}", {}, "${hashA}"],
       },
     }`;
     const found = extractExternalReleaseTarballs(pkg, lock);
     expect([...found.keys()].sort()).toEqual([depUrl, transitiveUrl].sort());
     expect(found.get(depUrl)).toEqual({ url: depUrl, integrity: hashA });
     expect(found.get(transitiveUrl)).toEqual({ url: transitiveUrl, integrity: hashB });
-    expect(found.has(gbrainUrl)).toBe(false);
+    expect(found.has(tenxbrainUrl)).toBe(false);
     expect(found.has(devUrl)).toBe(false);
 
     // Malformed bun.lock fails closed when package.json declares an external tarball dep
@@ -296,10 +296,10 @@ describe('GitHub fixture', () => {
     expect(broken.get(depUrl)?.integrityConflict).toContain('unparseable bun.lock');
   });
 
-  test('serves declared pinned external GitHub release tarballs 200 (cached once in memory and on disk), denies unlisted URLs 404, and preserves garrytan/gbrain interposition', async () => {
+  test('serves declared pinned external GitHub release tarballs 200 (cached once in memory and on disk), denies unlisted URLs 404, and preserves garrytan/tenxbrain interposition', async () => {
     const depUrl = 'https://github.com/acme-example/core/releases/download/v1.0.0/core-1.0.0.tgz';
     const unlistedUrl = 'https://github.com/acme-example/other/releases/download/v1.0.0/unlisted-1.0.0.tgz';
-    const gbrainReleaseUrl = 'https://github.com/garrytan/gbrain/releases/download/v0.0.2/gbrain-0.0.2.tgz';
+    const tenxbrainReleaseUrl = 'https://github.com/garrytan/tenxbrain/releases/download/v0.0.2/tenxbrain-0.0.2.tgz';
     const payload = new TextEncoder().encode('fake-tgz-bytes-for-acme-core-v1.0.0');
     const sha512 = computeSha512Integrity(payload);
     expect(verifySha512Integrity(payload, sha512)).toBe(true);
@@ -309,15 +309,15 @@ describe('GitHub fixture', () => {
     const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { encoding: 'utf8' }).trim();
     git('init', '-q', '-b', 'master');
     writeFileSync(join(dir, 'VERSION'), '0.0.1\n');
-    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'gbrain', version: '0.0.1', dependencies: {} }) + '\n');
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'tenxbrain', version: '0.0.1', dependencies: {} }) + '\n');
     git('add', '.'); git('commit', '-qm', 'one');
     const first = git('rev-parse', 'HEAD');
 
     writeFileSync(join(dir, 'VERSION'), '0.0.2\n');
     writeFileSync(join(dir, 'package.json'), JSON.stringify({
-      name: 'gbrain',
+      name: 'tenxbrain',
       version: '0.0.2',
-      dependencies: { '@acme/core': depUrl, 'self-sneak': gbrainReleaseUrl },
+      dependencies: { '@acme/core': depUrl, 'self-sneak': tenxbrainReleaseUrl },
     }) + '\n');
     writeFileSync(join(dir, 'bun.lock'), `{
       "lockfileVersion": 1,
@@ -364,13 +364,13 @@ describe('GitHub fixture', () => {
       expect(headReq.stdout.toLowerCase()).toContain('content-length: ' + payload.byteLength);
       expect(fetchCount).toBe(1);
 
-      // Unlisted external github.com URL, query string, and garrytan/gbrain on github.com all fail closed with 404.
+      // Unlisted external github.com URL, query string, and garrytan/tenxbrain on github.com all fail closed with 404.
       const unlisted = await curl(['-w', '\n%{http_code}', '--proxy', fx.proxyUrl, '--cacert', fx.caFile, unlistedUrl]);
       expect(unlisted.stdout.trim().endsWith('404')).toBe(true);
       const withQuery = await curl(['-w', '\n%{http_code}', '--proxy', fx.proxyUrl, '--cacert', fx.caFile, depUrl + '?x=1']);
       expect(withQuery.stdout.trim().endsWith('404')).toBe(true);
-      const gbrainOnGithub = await curl(['-w', '\n%{http_code}', '--proxy', fx.proxyUrl, '--cacert', fx.caFile, gbrainReleaseUrl]);
-      expect(gbrainOnGithub.stdout.trim().endsWith('404')).toBe(true);
+      const tenxbrainOnGithub = await curl(['-w', '\n%{http_code}', '--proxy', fx.proxyUrl, '--cacert', fx.caFile, tenxbrainReleaseUrl]);
+      expect(tenxbrainOnGithub.stdout.trim().endsWith('404')).toBe(true);
       expect(fetchCount).toBe(1);
 
       // Third-party redirect host stays denied at the CONNECT proxy.
@@ -378,18 +378,18 @@ describe('GitHub fixture', () => {
       expect(deniedRedirectHost.status).not.toBe(0);
       expect(fx.proxy.some(p => p.host === 'release-assets.githubusercontent.com' && p.action === 'denied')).toBe(true);
 
-      // garrytan/gbrain still answers exclusively from the local mirror with commit sha attribution.
-      const rawVer = await curl(['--proxy', fx.proxyUrl, '--cacert', fx.caFile, 'https://raw.githubusercontent.com/garrytan/gbrain/master/VERSION']);
+      // garrytan/tenxbrain still answers exclusively from the local mirror with commit sha attribution.
+      const rawVer = await curl(['--proxy', fx.proxyUrl, '--cacert', fx.caFile, 'https://raw.githubusercontent.com/garrytan/tenxbrain/master/VERSION']);
       expect(rawVer.stdout).toBe('0.0.2\n');
 
-      // External dep requests are logged distinctly without a gbrain commit sha.
+      // External dep requests are logged distinctly without a tenxbrain commit sha.
       const extLogs = fx.requests.filter(r => r.external_dep === depUrl && r.status === 200);
       expect(extLogs).toHaveLength(3);
       expect(extLogs.map(r => r.cached)).toEqual([false, true, true]);
       expect(extLogs.every(r => r.sha === undefined && r.integrity === sha512)).toBe(true);
-      const gbrainLogs = fx.requests.filter(r => r.sha === second && r.status === 200);
-      expect(gbrainLogs).toHaveLength(1);
-      expect(gbrainLogs[0]!.external_dep).toBeUndefined();
+      const tenxbrainLogs = fx.requests.filter(r => r.sha === second && r.status === 200);
+      expect(tenxbrainLogs).toHaveLength(1);
+      expect(tenxbrainLogs[0]!.external_dep).toBeUndefined();
 
       // A second fixture sharing archiveDir serves from the on-disk cache with 0 upstream fetches.
       let fetchCount2 = 0;
@@ -425,7 +425,7 @@ describe('GitHub fixture', () => {
     const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { encoding: 'utf8' }).trim();
     git('init', '-q', '-b', 'master');
     writeFileSync(join(dir, 'VERSION'), '0.0.1\n');
-    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'gbrain', version: '0.0.1', dependencies: { '@acme/core': depUrl } }) + '\n');
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'tenxbrain', version: '0.0.1', dependencies: { '@acme/core': depUrl } }) + '\n');
     writeFileSync(join(dir, 'bun.lock'), `{ "lockfileVersion": 1, "packages": { "@acme/core": ["@acme/core@${depUrl}", {}, "${sha512}"] } }\n`);
     git('add', '.'); git('commit', '-qm', 'one');
     const sha = git('rev-parse', 'HEAD');
@@ -500,11 +500,11 @@ describe('GitHub fixture', () => {
       fetchImpl: async () => new Response(null, { status: 302, headers: { location: 'http://release-assets.githubusercontent.com/asset/1' } }),
     })).rejects.toThrow('refused external tarball redirect target');
 
-    // Redirect back into garrytan/gbrain is refused
+    // Redirect back into garrytan/tenxbrain is refused
     await expect(fetchExternalGitHubReleaseTarball(depUrl, {
       retryDelayMs: 1,
-      fetchImpl: async () => new Response(null, { status: 302, headers: { location: 'https://github.com/garrytan/gbrain/releases/download/v1/x.tgz' } }),
-    })).rejects.toThrow('refused external tarball redirect into garrytan/gbrain');
+      fetchImpl: async () => new Response(null, { status: 302, headers: { location: 'https://github.com/garrytan/tenxbrain/releases/download/v1/x.tgz' } }),
+    })).rejects.toThrow('refused external tarball redirect into garrytan/tenxbrain');
 
     // Redirect with non-default port, userinfo, or malformed Location is refused without retrying
     let badRedirectCalls = 0;
@@ -574,7 +574,7 @@ describe('GitHub fixture', () => {
     const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { encoding: 'utf8' }).trim();
     git('init', '-q', '-b', 'master');
     writeFileSync(join(dir, 'VERSION'), '0.0.1\n');
-    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'gbrain', version: '0.0.1', dependencies: { '@acme/core': depUrl } }) + '\n');
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'tenxbrain', version: '0.0.1', dependencies: { '@acme/core': depUrl } }) + '\n');
     writeFileSync(join(dir, 'bun.lock'), JSON.stringify({ lockfileVersion: 1, packages: { '@acme/core': ['@acme/core@' + depUrl, {}, hashA] } }) + '\n');
     git('add', '.'); git('commit', '-qm', 'one');
     const first = git('rev-parse', 'HEAD');
@@ -675,7 +675,7 @@ describe('verdicts', () => {
   });
 
   test('known exceptions name explicit releases and an issue; the shipped list is valid', () => {
-    const good = { id: 'x', check: 'preservation', from: ['v0.59.2.0'], issue: 'https://github.com/garrytan/gbrain/issues/1', reason: 'the old release rewrites every page' };
+    const good = { id: 'x', check: 'preservation', from: ['v0.59.2.0'], issue: 'https://github.com/garrytan/tenxbrain/issues/1', reason: 'the old release rewrites every page' };
     expect(validateKnownExceptions([good])).toEqual([]);
     expect(validateKnownExceptions([{ ...good, from: ['v0.59.*'] }])[0]).toContain('no wildcards');
     expect(validateKnownExceptions([{ ...good, from: [] }])[0]).toContain('explicit release tags');
@@ -686,7 +686,7 @@ describe('verdicts', () => {
   });
 
   test('a cell passes only with no open failures; an exception covers only its own check and releases', () => {
-    const ex = [{ id: 'x', check: 'preservation' as const, from: ['v0.59.2.0'], issue: 'https://github.com/garrytan/gbrain/issues/1', reason: 'r'.repeat(20) }];
+    const ex = [{ id: 'x', check: 'preservation' as const, from: ['v0.59.2.0'], issue: 'https://github.com/garrytan/tenxbrain/issues/1', reason: 'r'.repeat(20) }];
     expect(judgeCell('v0.60.1.0', [], ex).verdict).toBe('pass');
     expect(judgeCell('v0.59.2.0', [{ check: 'preservation', detail: 'd' }], ex).verdict).toBe('known_exception');
     expect(judgeCell('v0.59.3.0', [{ check: 'preservation', detail: 'd' }], ex).verdict).toBe('fail');
@@ -702,11 +702,11 @@ describe('verdicts', () => {
     expect(summarize(['a'], [cell('a', 'error')])).toMatchObject({ green: false, red: [], holds: [{ id: 'a' }] });
 
     const plan = { harness: { sha: 'h' }, candidate: { sha: 'c' }, cells: ['a'], profile: 'full', from: [], skipped: [] } as unknown as Plan;
-    const receipt = (over: Record<string, unknown> = {}) => ({ schema: 'gbrain-upgrade-matrix-cell/1', id: 'a', harness_sha: 'h', candidate: { sha: 'c' }, from: { tag: 'v0.60.1.0', roles: ['N-1'] }, shape: { engine: 'pglite', keys: 'keyless', brain: 'repo-less' }, verdict: 'pass', failures: [], known_exceptions: [], fault: null, ...over });
+    const receipt = (over: Record<string, unknown> = {}) => ({ schema: 'tenxbrain-upgrade-matrix-cell/1', id: 'a', harness_sha: 'h', candidate: { sha: 'c' }, from: { tag: 'v0.60.1.0', roles: ['N-1'] }, shape: { engine: 'pglite', keys: 'keyless', brain: 'repo-less' }, verdict: 'pass', failures: [], known_exceptions: [], fault: null, ...over });
     expect(buildSummary(plan, [receipt()]).status).toBe('green');
     expect(buildSummary(plan, [receipt({ verdict: 'error', failures: [{ check: 'setup', detail: 'x' }] })]).status).toBe('hold');
     expect(buildSummary(plan, [receipt({ candidate: { sha: 'other' } })]).status).toBe('red');
-    const door = (verdict: string) => ({ schema: 'gbrain-upgrade-matrix-door/1', door: 'hermes', harness_sha: 'h', candidate: { sha: 'c' }, verdict });
+    const door = (verdict: string) => ({ schema: 'tenxbrain-upgrade-matrix-door/1', door: 'hermes', harness_sha: 'h', candidate: { sha: 'c' }, verdict });
     expect(buildSummary(plan, [receipt(), door('hold')])).toMatchObject({ status: 'hold', holds: ['door:hermes'] });
     expect(buildSummary(plan, [receipt(), door('fail')]).status).toBe('red');
   });
@@ -818,7 +818,7 @@ describe('upgrade-matrix teardown leaves no hanging handles or orphan processes'
     expect(Date.now() - started).toBeLessThan(5_000);
   }, 30_000);
 
-  test('killHomeProcesses terminates processes carrying GBRAIN_HOME and their descendants', async () => {
+  test('killHomeProcesses terminates processes carrying TENX_HOME and their descendants', async () => {
     if (process.platform !== 'linux') return;
     const home = mkdtempSync(join(tmpdir(), 'um-killhome-'));
     const pidFile = join(home, 'grandchild.pid');
@@ -826,8 +826,8 @@ describe('upgrade-matrix teardown leaves no hanging handles or orphan processes'
     let grandchildPid = 0;
     try {
       const proc = Bun.spawn(
-        ['sh', '-c', `(unset GBRAIN_HOME; exec sleep 30) </dev/null >/dev/null 2>&1 & echo $! > '${pidFile}.tmp' && mv '${pidFile}.tmp' '${pidFile}'; wait`],
-        { env: { PATH: process.env.PATH ?? '/usr/bin:/bin', GBRAIN_HOME: home }, stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' },
+        ['sh', '-c', `(unset TENX_HOME; exec sleep 30) </dev/null >/dev/null 2>&1 & echo $! > '${pidFile}.tmp' && mv '${pidFile}.tmp' '${pidFile}'; wait`],
+        { env: { PATH: process.env.PATH ?? '/usr/bin:/bin', TENX_HOME: home }, stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' },
       );
       parentPid = proc.pid;
       for (const until = Date.now() + 5_000; !readFileSyncSafe(pidFile) && Date.now() < until;) await Bun.sleep(10);
@@ -835,7 +835,7 @@ describe('upgrade-matrix teardown leaves no hanging handles or orphan processes'
       expect(grandchildPid).toBeGreaterThan(0);
       for (const until = Date.now() + 5_000; readFileSyncSafe(`/proc/${grandchildPid}/comm`) !== 'sleep' && Date.now() < until;) await Bun.sleep(10);
       expect(readFileSyncSafe(`/proc/${grandchildPid}/comm`)).toBe('sleep');
-      const hasHome = readFileSync(`/proc/${grandchildPid}/environ`, 'utf8').split('\0').includes('GBRAIN_HOME=' + home);
+      const hasHome = readFileSync(`/proc/${grandchildPid}/environ`, 'utf8').split('\0').includes('TENX_HOME=' + home);
       expect(hasHome).toBe(false);
 
       const killed = await killHomeProcesses(home);
@@ -864,8 +864,8 @@ describe('upgrade-matrix teardown leaves no hanging handles or orphan processes'
     let bystanderPid = 0;
     try {
       const proc = Bun.spawn(
-        ['sh', '-c', `(unset GBRAIN_HOME; exec sleep 30) </dev/null >/dev/null 2>&1 & echo $! > '${pidFile}.tmp' && mv '${pidFile}.tmp' '${pidFile}'; wait`],
-        { env: { PATH: process.env.PATH ?? '/usr/bin:/bin', GBRAIN_HOME: home }, stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' },
+        ['sh', '-c', `(unset TENX_HOME; exec sleep 30) </dev/null >/dev/null 2>&1 & echo $! > '${pidFile}.tmp' && mv '${pidFile}.tmp' '${pidFile}'; wait`],
+        { env: { PATH: process.env.PATH ?? '/usr/bin:/bin', TENX_HOME: home }, stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' },
       );
       parentPid = proc.pid;
       const bystander = Bun.spawn(['sleep', '30'], { env: { PATH: process.env.PATH ?? '/usr/bin:/bin' }, stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' });
@@ -875,13 +875,13 @@ describe('upgrade-matrix teardown leaves no hanging handles or orphan processes'
       orphanPid = Number(readFileSyncSafe(pidFile));
       expect(orphanPid).toBeGreaterThan(0);
       for (const until = Date.now() + 5_000; readFileSyncSafe(`/proc/${orphanPid}/comm`) !== 'sleep' && Date.now() < until;) await Bun.sleep(10);
-      const hasHome = readFileSync(`/proc/${orphanPid}/environ`, 'utf8').split('\0').includes('GBRAIN_HOME=' + home);
+      const hasHome = readFileSync(`/proc/${orphanPid}/environ`, 'utf8').split('\0').includes('TENX_HOME=' + home);
       expect(hasHome).toBe(false);
 
       const snapshot = snapshotHomeProcesses(home);
       expect(snapshot.map(p => p.pid)).toContain(orphanPid);
 
-      // Kill parent first so orphan is reparented and no longer reachable via GBRAIN_HOME or parent chain.
+      // Kill parent first so orphan is reparented and no longer reachable via TENX_HOME or parent chain.
       proc.kill('SIGKILL');
       await proc.exited;
       const alive = (pid: number) => {

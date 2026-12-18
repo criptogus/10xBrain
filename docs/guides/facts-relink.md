@@ -6,15 +6,15 @@ company or project it is about. Facts saved without that pin (an agent called
 are invisible to entity recall, never show on the entity's page, and the
 System One conflict sweep skips them as `no_entity`.
 
-GBrain now prevents most of them at write time and repairs the backlog with
-`gbrain facts relink`.
+10xBrain now prevents most of them at write time and repairs the backlog with
+`10xbrain facts relink`.
 
 **Say to your agent:** *"Link my unattributed facts to the people and companies they're about."*
-The agent runs `gbrain facts relink --dry-run`, shows you the plan, then runs it.
+The agent runs `10xbrain facts relink --dry-run`, shows you the plan, then runs it.
 
 **Say to your agent:** *"Why is the conflict sweep finding nothing?"*
-The agent runs `gbrain decide status` and `gbrain doctor`; an `unlinked_facts`
-warning or a `no_entity` share points at `gbrain facts relink`.
+The agent runs `10xbrain decide status` and `10xbrain doctor`; an `unlinked_facts`
+warning or a `no_entity` share points at `10xbrain facts relink`.
 
 ## What happens at write time
 
@@ -46,8 +46,8 @@ set off by a space or punctuation.
 | `people/王小明负责项目。` | no link |
 | `王小明负责项目。` | no link |
 
-Turn write-time inference off with `gbrain config set facts.entity_inference
-off`. That does not undo earlier links, and it does not affect `gbrain facts
+Turn write-time inference off with `10xbrain config set facts.entity_inference
+off`. That does not undo earlier links, and it does not affect `10xbrain facts
 relink`.
 
 ## Repair the backlog
@@ -55,11 +55,11 @@ relink`.
 Run these on the brain host (thin clients refuse the command).
 
 ```bash
-gbrain facts relink --dry-run              # what would link; writes nothing, calls no model
-gbrain facts relink                        # free tiers, then the model tier (default cap $1.00)
-gbrain facts relink --no-llm               # free tiers only
-gbrain facts relink --max-usd 5            # raise the model-tier cap (or: off)
-gbrain facts relink --json                 # machine-readable report (schema_version 1)
+10xbrain facts relink --dry-run              # what would link; writes nothing, calls no model
+10xbrain facts relink                        # free tiers, then the model tier (default cap $1.00)
+10xbrain facts relink --no-llm               # free tiers only
+10xbrain facts relink --max-usd 5            # raise the model-tier cap (or: off)
+10xbrain facts relink --json                 # machine-readable report (schema_version 1)
 ```
 
 Relink finds a subject in three tiers, cheapest first: the page a fact was
@@ -84,7 +84,7 @@ Each run examines `--limit` facts (default 1000), walking by fact id. When more
 remain, the report ends with the exact command to continue:
 
 ```bash
-gbrain facts relink --after-id 48211
+10xbrain facts relink --after-id 48211
 ```
 
 Facts that can never link do not block the ones after them. `--since
@@ -95,7 +95,7 @@ Facts that can never link do not block the ones after them. `--since
 When the System One conflict slot is on, every linked fact is queued for the
 next sweep (`queued_for_conflict` in the report). A large backlog drains over
 several sweeps within the sweep's normal per-run quota and daily budget;
-`gbrain decide status` shows the progress. `--no-conflict-queue` skips the
+`10xbrain decide status` shows the progress. `--no-conflict-queue` skips the
 handoff.
 
 ### Reruns and cost
@@ -111,14 +111,14 @@ entity page and rerunning links facts that name it.
 it again with the right entity:
 
 ```bash
-gbrain forget <fact-id>
-gbrain remember "<the fact>" --provenance "<source>" --entity <slug>
+10xbrain forget <fact-id>
+10xbrain remember "<the fact>" --provenance "<source>" --entity <slug>
 ```
 
 ## Conversation facts
 
-Facts `gbrain extract-conversation-facts` stored without an entity belong to
-their conversation page, so plain `gbrain facts relink` never examines them.
+Facts `10xbrain extract-conversation-facts` stored without an entity belong to
+their conversation page, so plain `10xbrain facts relink` never examines them.
 Link them for free, with the same rule as write-time inference (exactly one
 entity page named in full, no competing name, no model call). When that finds
 no one, relink also checks the pages the conversation page itself links: a
@@ -128,9 +128,9 @@ person who shares the first name, stays unlinked, and a project or company
 matches only by its full title:
 
 ```bash
-gbrain facts relink --conversation --dry-run          # what would link; writes nothing
-gbrain facts relink --conversation                    # the 50 pages with the most untried unlinked facts
-gbrain facts relink --conversation --slugs a,b        # exactly these pages
+10xbrain facts relink --conversation --dry-run          # what would link; writes nothing
+10xbrain facts relink --conversation                    # the 50 pages with the most untried unlinked facts
+10xbrain facts relink --conversation --slugs a,b        # exactly these pages
 ```
 
 A linked fact stays on its conversation page with the entity set and the note
@@ -139,7 +139,7 @@ edit, so it needs no consent. A re-extraction of the page
 (`extract-conversation-facts --force`) keeps the link on the claim's new row
 without a second copy. A fact no entity can be proven for is recorded,
 so doctor `unlinked_facts` then offers a paid re-extraction of its page
-(`gbrain extract-conversation-facts --slugs … --force`, previewed with
+(`10xbrain extract-conversation-facts --slugs … --force`, previewed with
 `--dry-run`, capped with `--max-cost-usd`) instead of this relink again.
 A miss the table below does not remember (`no_page`, `no_mention`,
 `withdrawn`) is tried for free again once a new page is created in the
@@ -171,8 +171,8 @@ of the page include the tag's facts, because the tag is the page's file name.
 To move them onto the page for good, preview and then run:
 
 ```bash
-gbrain facts relink --conversation --unbacked --dry-run   # what would move; writes nothing
-gbrain facts relink --conversation --unbacked             # move them
+10xbrain facts relink --conversation --unbacked --dry-run   # what would move; writes nothing
+10xbrain facts relink --conversation --unbacked             # move them
 ```
 
 A tag moves to the one page its name resolves to: the exact file name in a
@@ -194,13 +194,13 @@ the same brain, which is rare for full two-word names. When it happens, a
 history question about that name lists both people's values in one timeline,
 and a newer value of one can end the other's stint. To separate them, write a
 page for each (for example `people/alice-example` and `people/alice-example-2`
-with an alias that tells them apart), then run `gbrain facts relink
+with an alias that tells them apart), then run `10xbrain facts relink
 --conversation --unbacked` to move the facts whose page resolves; facts that
 still cannot be told apart need `extract-conversation-facts --force` on the
 pages that mention them (paid; preview with `--dry-run`). A page written later
 at the same file name adopts the tag's facts on reads.
 
-Turn name tags off with `gbrain config set facts.unbacked_entity_keys false`.
+Turn name tags off with `10xbrain config set facts.unbacked_entity_keys false`.
 New extractions then store such facts without an entity, as before; facts
 already on a tag keep it.
 
@@ -215,7 +215,7 @@ still finds it, and doctor `unlinked_facts` does not count it.
 Conversation facts whose subject was the brain's owner are stored without an
 entity and marked `speaker unknown` whenever the conversation page did not
 prove which speaker was the owner (for example, pages imported before
-`speaker_owner` existed). Plain `gbrain facts relink` and `--conversation`
+`speaker_owner` existed). Plain `10xbrain facts relink` and `--conversation`
 never claim those rows.
 
 After backfilling `speaker_owner` on Google or iMessage pages (see
@@ -223,8 +223,8 @@ After backfilling `speaker_owner` on Google or iMessage pages (see
 with a free, preview-first pass:
 
 ```bash
-gbrain facts relink --owner --source <id> --json           # preview: counts and $0 spend, writes nothing
-gbrain facts relink --owner --source <id> --apply --json   # apply only proven rows
+10xbrain facts relink --owner --source <id> --json           # preview: counts and $0 spend, writes nothing
+10xbrain facts relink --owner --source <id> --apply --json   # apply only proven rows
 ```
 
 Pass `--slugs <a,b>` or `--limit <n>` (default 200, max 1000) to scope or batch
@@ -232,18 +232,18 @@ the pass. Only rows whose page carries a trusted `speaker_owner` marker, a fresh
 revision-bound extraction audit, and an exact matching owner window link to the
 owner entity (no model call, $0), preserving each row's original trust tier and
 write origin. Rows whose owner subject came only from mention inference stay
-unlinked and list the paid `gbrain extract-conversation-facts --force --dry-run`
+unlinked and list the paid `10xbrain extract-conversation-facts --force --dry-run`
 preview command.
 
 When the owner entity changes later (for example, adding a person page with
 your email moves the owner entity from `memory/owner` to `people/alice-example`),
-`gbrain doctor --only owner_identity` reports the flip read-only (including
+`10xbrain doctor --only owner_identity` reports the flip read-only (including
 across multiple flips or pre-upgrade split homes) and gives the preview command
 to move active derived conversation facts onto the new owner entity:
 
 ```bash
-gbrain facts relink --owner --move-entity --source <id> --json
-gbrain facts relink --owner --move-entity --source <id> --apply --expect <preview_hash> --json
+10xbrain facts relink --owner --move-entity --source <id> --json
+10xbrain facts relink --owner --move-entity --source <id> --apply --expect <preview_hash> --json
 ```
 
 Moving requires `--apply --expect <preview_hash>` from the preview; pass
@@ -267,13 +267,13 @@ command.
 | `unverified_match` | yes | The only match is a bare first name or a name that is not in the fact. Add an alias to the right entity page, then rerun. |
 | `no_mention` | no | The fact names no entity. Rerun with the model tier (drop --no-llm), or link it by hand with remember --entity. |
 | `no_page` | no | The fact names an entity that has no page. Create the entity page, then rerun. |
-| `model_unavailable` | no | The extraction model could not be reached. Configure it with gbrain config set facts.extraction_model <provider:model>. To skip the model tier, run gbrain facts relink --no-llm. |
+| `model_unavailable` | no | The extraction model could not be reached. Configure it with 10xbrain config set facts.extraction_model <provider:model>. To skip the model tier, run 10xbrain facts relink --no-llm. |
 | `model_unparseable` | no | The model returned output relink could not read. Rerun; if it persists, set a different facts.extraction_model. |
 | `withdrawn` | no | This claim was explicitly forgotten for that entity, so relink will not attach it there. |
 | `not_user_attributed` | no | The fact records what the assistant or a third party said, not your own claim, so relink never attaches it to an entity page. Nothing to fix: it stays saved and recall still finds it. |
-| `page_file_missing` | no | The entity page exists in the database but its file is missing from the source tree. Restore the file or run gbrain sync, then rerun. |
+| `page_file_missing` | no | The entity page exists in the database but its file is missing from the source tree. Restore the file or run 10xbrain sync, then rerun. |
 | `page_too_large` | no | The entity page exceeds the 24 MiB whole-body relink limit. The fact stays saved without an entity; other pages and later windows still run. Relink can retry after the page is reduced below the limit. |
-| `unfenceable` | no | The source writes through to files but has no canonical owner. Bind the source (gbrain sources writer status <source> --json, then gbrain sources writer claim <source> --path <checkout> --admin-intent writer_claim --expected-state <admin_state>), then rerun. |
+| `unfenceable` | no | The source writes through to files but has no canonical owner. Bind the source (10xbrain sources writer status <source> --json, then 10xbrain sources writer claim <source> --path <checkout> --admin-intent writer_claim --expected-state <admin_state>), then rerun. |
 | `fence_malformed` | no | The entity page has a ## Facts fence that cannot be normalized. Preview the fence repair of that page (`repair fences --slug <entity-slug>` on the brain host; read-only, and it names the exact edit for anything it will not repair), apply it, then rerun. |
 | `claim_unfenceable` | no | The claim text cannot be written to a fence row unchanged (for example it is wrapped in ~~). Forget it and remember a cleaned-up claim with --entity. |
 | `visibility_conflict` | no | The entity already has the same claim from the same source with the other visibility, and a page indexes only one. Forget the copy you do not want, then rerun. |
@@ -284,15 +284,15 @@ command.
 
 When a reasoning or OpenAI-compatible endpoint truncates a batch (`stop_reason=length`), relink automatically retries once with expanded output headroom and prints `Model diagnostics` lines (stop reason, output and reasoning token counts, effective max tokens, and a secret-redacted snippet for non-private batches) whenever a batch still fails to parse.
 
-When an unresolved capitalized token vetoes free mention relinking, `--json` includes `vetoed_by` on each skipped example and a top-level `vetoed_tokens` frequency summary so you can see which tokens blocked matches. Exempt domain acronyms or internal terms from mention vetoing by setting `GBRAIN_FACTS_NON_NAME_TOKENS` (comma-separated or JSON string array).
+When an unresolved capitalized token vetoes free mention relinking, `--json` includes `vetoed_by` on each skipped example and a top-level `vetoed_tokens` frequency summary so you can see which tokens blocked matches. Exempt domain acronyms or internal terms from mention vetoing by setting `TENX_FACTS_NON_NAME_TOKENS` (comma-separated or JSON string array).
 
 ## Doctor
 
-`gbrain doctor` reports `unlinked_facts`: the share of active facts with no
+`10xbrain doctor` reports `unlinked_facts`: the share of active facts with no
 entity, the share among facts created in the last 7 days, the facts the model
 already judged subjectless, and how many links write-time inference and relink
 made. It warns when more than a quarter of the last week's facts are unlinked.
-`gbrain doctor --only owner_identity` also checks read-only whether a source's
+`10xbrain doctor --only owner_identity` also checks read-only whether a source's
 current owner entity differs from a recorded prior or alternate owner entity
 holding active derived conversation facts and prints the
-`gbrain facts relink --owner --move-entity` preview command.
+`10xbrain facts relink --owner --move-entity` preview command.

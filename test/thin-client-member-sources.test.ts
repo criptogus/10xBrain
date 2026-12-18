@@ -23,19 +23,19 @@ import { importFromContent } from '../src/core/import-file.ts';
 import { callRemoteTool, _clearMcpClientTokenCache } from '../src/core/mcp-client.ts';
 import { ownerCookie, registerOAuthClient, startServeHttp, thinClientConfig, type LiveServeHttp } from './helpers/live-mcp-servers.ts';
 import { withEnv } from './helpers/with-env.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 const MEMBERS = { a: 'tc-source-a', b: 'tc-source-b' } as const;
 const CANARY = { a: 'canaryalpha', b: 'canarybravo' } as const;
 
 let engine: PGLiteEngine;
 let serve: LiveServeHttp;
-const configs = {} as Record<'a' | 'b', GBrainConfig>;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-thin-client-members-'));
-const inHome = (fn: () => Promise<void>) => () => withEnv({ GBRAIN_HOME: home }, fn);
+const configs = {} as Record<'a' | 'b', TenxBrainConfig>;
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-thin-client-members-'));
+const inHome = (fn: () => Promise<void>) => () => withEnv({ TENX_HOME: home }, fn);
 
 beforeAll(inHome(async () => {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();

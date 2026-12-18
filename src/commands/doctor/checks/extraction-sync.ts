@@ -54,7 +54,7 @@ export { EXTRACTION_LAG_WARN_PCT_DEFAULT, EXTRACTION_LAG_MIN_PAGES } from '../..
 
 /**
  * Sync freshness check (v0.32.4) — verify that sources with local_path have
- * been synced recently. Detects the silent failure mode where `gbrain sync`
+ * been synced recently. Detects the silent failure mode where `tenxbrain sync`
  * stopped running and brain search now misses recent pages.
  *
  * Pure staleness check. Reads `sources.last_sync_at` only — no filesystem
@@ -63,11 +63,11 @@ export { EXTRACTION_LAG_WARN_PCT_DEFAULT, EXTRACTION_LAG_MIN_PAGES } from '../..
  *     walking arbitrary DB-supplied paths from a remote-callable endpoint
  *     crosses a trust boundary (OAuth write scope could mutate local_path).
  *   - Drift detection belongs in `multi_source_drift` which already has
- *     GBRAIN_DRIFT_LIMIT + GBRAIN_DRIFT_TIMEOUT_MS guards.
+ *     TENX_DRIFT_LIMIT + TENX_DRIFT_TIMEOUT_MS guards.
  *
  * Thresholds (env-overridable, default = 24h warn / 72h fail):
- *   - GBRAIN_SYNC_FRESHNESS_WARN_HOURS
- *   - GBRAIN_SYNC_FRESHNESS_FAIL_HOURS
+ *   - TENX_SYNC_FRESHNESS_WARN_HOURS
+ *   - TENX_SYNC_FRESHNESS_FAIL_HOURS
  * Invalid values (NaN, ≤0) fall back to defaults with a once-per-process warn.
  *
  * Edge cases handled:
@@ -77,7 +77,7 @@ export { EXTRACTION_LAG_WARN_PCT_DEFAULT, EXTRACTION_LAG_MIN_PAGES } from '../..
  *   - executeRaw throws → outer-catch warn so doctor keeps running
  *
  * Failure messages embed `source.id` so the fix command
- * `gbrain sync --source <id>` matches what the user copy-pastes.
+ * `tenxbrain sync --source <id>` matches what the user copy-pastes.
  */
 
 /**
@@ -89,9 +89,9 @@ export { EXTRACTION_LAG_WARN_PCT_DEFAULT, EXTRACTION_LAG_MIN_PAGES } from '../..
  * with nothing warning the operator.
  *
  * Warn-only by DEFAULT (>20% stale). Hard-fail ONLY when the operator opts in
- * via GBRAIN_EXTRACTION_LAG_FAIL_PCT — so a just-upgraded 280K-page brain
+ * via TENX_EXTRACTION_LAG_FAIL_PCT — so a just-upgraded 280K-page brain
  * (every page NULL → 100% stale) gets a loud WARN, never a non-zero exit that
- * would break a CI/cron pipeline gating on `gbrain doctor`.
+ * would break a CI/cron pipeline gating on `tenxbrain doctor`.
  *
  * Vacuous-skip on tiny brains (<100 pages, no --source) like orphan_ratio.
  * Pre-v112 brains (links_extracted_at missing) degrade to OK; any other missing
@@ -192,7 +192,7 @@ export async function checkUnverifiedExtractions(
       name,
       status: n > 0 ? 'warn' : 'ok',
       message: n > 0
-        ? `${n} unverified auto-extracted entity stub(s) older than ${days} days awaiting review. List with 'gbrain extraction-pending'; promote/reject with 'gbrain extraction-review <promote|reject> --slugs <slug,...>'.`
+        ? `${n} unverified auto-extracted entity stub(s) older than ${days} days awaiting review. List with 'tenxbrain extraction-pending'; promote/reject with 'tenxbrain extraction-review <promote|reject> --slugs <slug,...>'.`
         : 'No stale unverified extraction stubs',
       details: { count: n, days, source_id: sourceId ?? null },
     };
@@ -204,7 +204,7 @@ export async function checkUnverifiedExtractions(
 /**
  * issue #2250 (reported by @615Works) — content_hash_duplicates.
  *
- * `gbrain import` run from the wrong root (one level too deep) drops the
+ * `tenxbrain import` run from the wrong root (one level too deep) drops the
  * path prefix from every slug, leaving `people/x` and `x` coexisting with
  * identical content. `dream --phase purge` never removes them (they aren't
  * file-backed orphans) and nothing surfaced the condition. One GROUP BY —
@@ -257,12 +257,12 @@ export async function checkContentHashDuplicates(engine: BrainEngine): Promise<C
     }
     const parts: string[] = [];
     if (pairCount > 0) {
-      // `gbrain delete` soft-deletes in the active source, so the command pins
+      // `tenxbrain delete` soft-deletes in the active source, so the command pins
       // the pairs' source; --force because page writes are revisioned and a
       // delete naming neither --force nor --expected-revision is refused.
       const source = pairSources.size === 1 ? [...pairSources][0] : '<source-id>';
       const sourceNote = pairSources.size === 1 ? '' : ` (pairs span sources ${[...pairSources].sort().join(', ')}; run it once per pair with that pair's source)`;
-      const fix = `Fix: GBRAIN_SOURCE=${source} gbrain delete <bare-slug> --force for each pair${sourceNote}.`;
+      const fix = `Fix: TENX_SOURCE=${source} tenxbrain delete <bare-slug> --force for each pair${sourceNote}.`;
       parts.push(
         `${atLeast}${pairCount} content-hash duplicate pair(s) detected (same content, differing slug forms — ` +
         `usually an import run from the wrong root, which drops the path prefix). ` +
@@ -302,7 +302,7 @@ export async function checkContentHashDuplicates(engine: BrainEngine): Promise<C
  * `query --lang/--symbol-kind` silently miss them. A plain sync or
  * `reindex-code` never heals them (importCodeFile's content_hash
  * short-circuit skips unchanged pages), so the cure is
- * `gbrain reindex-code --force`. Raw SQL only (works on both engines).
+ * `tenxbrain reindex-code --force`. Raw SQL only (works on both engines).
  */
 export async function checkCodeChunkMetadata(engine: BrainEngine): Promise<Check> {
   const name = 'code_chunk_metadata';
@@ -327,7 +327,7 @@ export async function checkCodeChunkMetadata(engine: BrainEngine): Promise<Check
         `(symbol_name and language both NULL) — code-def/code-refs and ` +
         `--lang/--symbol-kind filters miss them. A plain sync/reindex may skip ` +
         `already-current text projections. ` +
-        `Fix: gbrain reindex-code --force --no-embed`,
+        `Fix: tenxbrain reindex-code --force --no-embed`,
       details: { chunks_missing_metadata: chunks, pages_affected: pages },
     };
   } catch (e) {
@@ -392,7 +392,7 @@ export async function checkUndeclaredDbOnlyPages(engine: BrainEngine): Promise<C
     }
     const authorities = await connectorAuthorities(engine, sources.map(s => ({ id: s.id, kind: parseSourceConfig(s.config).kind })));
     const connectorDb = new Set([...authorities].filter(([, a]) => a === 'connector_database').map(([id]) => id));
-    const connectorNote = connectorDb.size > 0 ? ` ${connectorDb.size} API connector source(s) skipped: connector_database pages are DB-only by design (recover them with gbrain sync --source <id> --full).` : '';
+    const connectorNote = connectorDb.size > 0 ? ` ${connectorDb.size} API connector source(s) skipped: connector_database pages are DB-only by design (recover them with tenxbrain sync --source <id> --full).` : '';
     const checkable = sources.filter(s => s.local_path && existsSync(s.local_path) && !connectorDb.has(s.id));
     if (checkable.length === 0) {
       return { name, status: 'ok', message: `Not applicable (no sources with a local repo path on this host).${connectorNote}` };
@@ -405,7 +405,7 @@ export async function checkUndeclaredDbOnlyPages(engine: BrainEngine): Promise<C
       try {
         declared = loadStorageConfig(src.local_path)?.db_only ?? [];
       } catch {
-        // invalid gbrain.yml — treated as no declarations; the sync path
+        // invalid tenxbrain.yml — treated as no declarations; the sync path
         // already surfaces the config error itself.
       }
       const dbOnlyDirs = effectiveDbOnlyDirs(declared);
@@ -446,7 +446,7 @@ export async function checkUndeclaredDbOnlyPages(engine: BrainEngine): Promise<C
     return {
       name,
       status: 'warn',
-      message: `${total} DB page(s) have no backing file and sit outside every declared/default db_only path — invisible to file-lane backup/recovery. Sample: ${samples.join('; ')}. Fix: restore or export the files, or declare their prefixes under storage.db_only in gbrain.yml (derive-phase defaults already cover: ${DERIVE_PHASE_DB_ONLY_DEFAULTS.join(' ')})${connectorNote}`,
+      message: `${total} DB page(s) have no backing file and sit outside every declared/default db_only path — invisible to file-lane backup/recovery. Sample: ${samples.join('; ')}. Fix: restore or export the files, or declare their prefixes under storage.db_only in tenxbrain.yml (derive-phase defaults already cover: ${DERIVE_PHASE_DB_ONLY_DEFAULTS.join(' ')})${connectorNote}`,
       details: { total, per_source: perSource, sample_slugs: samples },
     };
   } catch (e) {
@@ -509,7 +509,7 @@ export async function checkDbOnlyCollectorCollision(
     return {
       name,
       status: 'warn',
-      message: `${hits.length} collector/db_only collision(s): ${hits.join('; ')}. db_only dirs are auto-gitignored, so sync AND import silently skip files there — the collector runs green while nothing reaches the DB. Fix: remove the prefix from storage.db_only in gbrain.yml, or move the collector output.`,
+      message: `${hits.length} collector/db_only collision(s): ${hits.join('; ')}. db_only dirs are auto-gitignored, so sync AND import silently skip files there — the collector runs green while nothing reaches the DB. Fix: remove the prefix from storage.db_only in tenxbrain.yml, or move the collector output.`,
       details: { collisions: hits },
     };
   } catch (e) {
@@ -565,13 +565,13 @@ function buildExtractAtomsDrainCommand(
   bySource: Array<{ source_id: string; backlog: number }> | null,
 ): string {
   if (!bySource || bySource.length === 0) {
-    return `gbrain dream --phase extract_atoms --drain --source <source-id> --window 120`;
+    return `tenxbrain dream --phase extract_atoms --drain --source <source-id> --window 120`;
   }
   if (bySource.length === 1) {
-    return `gbrain dream --phase extract_atoms --drain --source ${bySource[0]!.source_id} --window 120`;
+    return `tenxbrain dream --phase extract_atoms --drain --source ${bySource[0]!.source_id} --window 120`;
   }
   const sources = bySource.map((row) => row.source_id).join(', ');
-  return `gbrain dream --phase extract_atoms --drain --source ${bySource[0]!.source_id} --window 120 (repeat for backlog source(s): ${sources})`;
+  return `tenxbrain dream --phase extract_atoms --drain --source ${bySource[0]!.source_id} --window 120 (repeat for backlog source(s): ${sources})`;
 }
 
 function buildExtractAtomsBacklogFixHint(
@@ -591,7 +591,7 @@ function buildExtractAtomsBacklogFixHint(
  * Reads the most recent `last_full_cycle_at` across local_path sources — the
  * canonical "this whole cycle completed" stamp runCycle's exit hook writes
  * and `cycle_freshness` reads. Freshness window is the same
- * GBRAIN_CYCLE_FRESHNESS_WARN_HOURS knob (default 6h) cycle_freshness warns
+ * TENX_CYCLE_FRESHNESS_WARN_HOURS knob (default 6h) cycle_freshness warns
  * at. `unknown` (sources unreadable) is fail-open: callers must not warn on it.
  */
 type FullCycleEvidence =
@@ -603,7 +603,7 @@ async function latestFullCycleEvidence(
   engine: BrainEngine,
   nowMs = Date.now(),
 ): Promise<FullCycleEvidence> {
-  const warnHours = _resolveSyncFreshnessHours('GBRAIN_CYCLE_FRESHNESS_WARN_HOURS', 6);
+  const warnHours = _resolveSyncFreshnessHours('TENX_CYCLE_FRESHNESS_WARN_HOURS', 6);
   try {
     const sources = await engine.listAllSources({ localPathOnly: true });
     let latest = Number.NEGATIVE_INFINITY;
@@ -705,7 +705,7 @@ async function extractAtomsBacklogCheck(
     // it will grow forever without a signal. WARN with the drain command.
     if (!declared && backlog > 10) {
       const backlogBySource = await countExtractAtomsBacklogBySource(engine, countExtractAtomsBacklog, opts.sourceIds);
-      const fix = gate.consent_required ? 'gbrain config set cycle.extract_atoms.enabled true' : buildExtractAtomsBacklogFixHint(backlogBySource);
+      const fix = gate.consent_required ? 'tenxbrain config set cycle.extract_atoms.enabled true' : buildExtractAtomsBacklogFixHint(backlogBySource);
       return {
         name, status: 'warn',
         message: `${backlog} pages eligible for atom extraction but the active pack does not run extract_atoms — backlog growing. Fix: ${fix}`,
@@ -743,7 +743,7 @@ async function extractAtomsBacklogCheck(
           name, status: 'warn',
           message:
             `${backlog} page(s) pending and the active pack declares extract_atoms, but ${since} — ` +
-            `nothing appears to run the cycle. Install the scheduler: gbrain autopilot --install. ` +
+            `nothing appears to run the cycle. Install the scheduler: tenxbrain autopilot --install. ` +
             `Or drain now: ${drain}`,
           details: {
             backlog,
@@ -918,7 +918,7 @@ export async function computeAtomProvenanceDriftCheck(
     if (drifted === 0) return { name, status: 'ok', message: `${total} atom(s), all provenance-resolved${su}`, details };
 
     if (drifted >= MIN_DRIFTED && ratio > WARN_RATIO) {
-      // #8848: warn only on what gbrain repair stale-atoms can retire; an edited page not extracted again is the extract_atoms backlog.
+      // #8848: warn only on what tenxbrain repair stale-atoms can retire; an edited page not extracted again is the extract_atoms backlog.
       const retirable = await countRetirableStaleAtoms(engine, (await engine.listAllSources({ includeArchived: true })).map(source => source.id));
       const retirableTotal = retirable.origin_gone + retirable.origin_changed, awaiting = Math.max(0, drifted - retirableTotal);
       const counted = { ...details, retirable: retirableTotal, retirable_gone: retirable.origin_gone, retirable_changed: retirable.origin_changed, awaiting_reextraction: awaiting };
@@ -930,7 +930,7 @@ export async function computeAtomProvenanceDriftCheck(
       }
       return { name, status: 'warn', details: counted, message: `${drift}. ${retirableTotal} of them (${retirable.origin_gone} source gone, ${retirable.origin_changed} source edited and already re-extracted) ` +
         `are stale and can be retired${backlog}. This compares source_hash only; it does not re-check whether ` +
-        `the atom's source_quote still appears in the page. Fix: preview them with gbrain repair stale-atoms, then apply with the --expect hash it prints` };
+        `the atom's source_quote still appears in the page. Fix: preview them with tenxbrain repair stale-atoms, then apply with the --expect hash it prints` };
     }
 
     return {
@@ -1119,11 +1119,11 @@ export async function computeExtractHealthCheck(
       return {
         name,
         status: 'warn',
-        // #3697: this hint used to name `gbrain extract status --rebuild-rollup`,
+        // #3697: this hint used to name `tenxbrain extract status --rebuild-rollup`,
         // which does not exist (the JSONL→rollup rebuild is a planned self-heal,
         // not a shipped command). Say what is true instead of sending the
         // operator to a usage error.
-        message: `${totalRollupFailures} rollup write failure(s) in last 7d. The rollup table is a best-effort cache — the audit JSONL under ~/.gbrain/audit/ is the source of truth, and counts here may undercount until the 7-day window rolls past the failures. No action needed unless failures keep accumulating (then check DB connectivity/permissions).`,
+        message: `${totalRollupFailures} rollup write failure(s) in last 7d. The rollup table is a best-effort cache — the audit JSONL under ~/.tenxbrain/audit/ is the source of truth, and counts here may undercount until the 7-day window rolls past the failures. No action needed unless failures keep accumulating (then check DB connectivity/permissions).`,
         details: {
           schema_version: 1,
           kinds,
@@ -1185,8 +1185,8 @@ export async function checkSyncFreshness(
       };
     }
 
-    const warnHours = _resolveSyncFreshnessHours('GBRAIN_SYNC_FRESHNESS_WARN_HOURS', 24);
-    const failHours = _resolveSyncFreshnessHours('GBRAIN_SYNC_FRESHNESS_FAIL_HOURS', 72);
+    const warnHours = _resolveSyncFreshnessHours('TENX_SYNC_FRESHNESS_WARN_HOURS', 24);
+    const failHours = _resolveSyncFreshnessHours('TENX_SYNC_FRESHNESS_FAIL_HOURS', 72);
     const warnMs = warnHours * 60 * 60 * 1000;
     const failMs = failHours * 60 * 60 * 1000;
 
@@ -1221,7 +1221,7 @@ export async function checkSyncFreshness(
     // #6076: an adopted read-only catalog pack (no commit history) has nothing to sync.
     const catalogPacks = await readOnlyCatalogPackSourceIds(engine, sources, localOnly);
     let writer_owned_count = 0, read_only_pack_count = 0;
-    // #9471: roots inside gbrain's own content directory, which sync refuses (a receipt-claimed root is writer-owned above while persistence is on, else fails naming the import).
+    // #9471: roots inside tenxbrain's own content directory, which sync refuses (a receipt-claimed root is writer-owned above while persistence is on, else fails naming the import).
     const contentDirectories: Array<{ id: string; keyless: boolean }> = [];
     // v0.41.27.0: D6 count math. Every source falls into
     // EXACTLY ONE bucket per iteration. Invariant pinned by unit test:
@@ -1282,7 +1282,7 @@ export async function checkSyncFreshness(
       if (catalogPacks.ids.has(source.id)) { read_only_pack_count++; continue; }
       const contentDirectory = await syncContentDirectory(engine, { sourceId: source.id, repoPath: source.local_path ?? undefined });
       if (contentDirectory?.ownedBy === 'content_root') { contentDirectories.push({ id: source.id, keyless: contentDirectory.keyless }); continue; }
-      // Embed source.id in user-visible messages so `gbrain sync --source <id>`
+      // Embed source.id in user-visible messages so `tenxbrain sync --source <id>`
       // matches what the user copy-pastes. Show display name in parens when set.
       const display = source.name && source.name !== source.id
         ? `'${source.id}' (${source.name})`
@@ -1328,7 +1328,7 @@ export async function checkSyncFreshness(
         issues.push(
           `Source ${display} has held the sync lock for ${heldFor} ` +
           `(pid ${liveSnap.holder_pid} on ${liveSnap.holder_host}) — heartbeating but not finishing. ` +
-          `Run \`gbrain sync --break-lock --source ${source.id}\` after confirming the holder is wedged.`,
+          `Run \`tenxbrain sync --break-lock --source ${source.id}\` after confirming the holder is wedged.`,
         );
         hasFailures = true;
         stale_count++;
@@ -1450,7 +1450,7 @@ export async function checkSyncFreshness(
     const inProgressNote = (inProgress.length ? `. ${inProgress.join('; ')}` : '')
       + (writer_owned_count ? `. ${writer_owned_count} writer-owned canonical content source(s): upstream sync is not applicable; see canonical_content_writes for publication status` : '')
       + (read_only_pack_count ? `. ${read_only_pack_count} read-only skill-pack source(s): no commits to sync` : '')
-      + (contentDirectories.length ? `. ${contentDirectories.length} gbrain-owned content director${contentDirectories.length === 1 ? 'y' : 'ies'}, where sync does not apply: add files with ${contentDirectories.map(dir => `\`gbrain import <dir>${dir.keyless ? ' --no-embed' : ''} --source ${dir.id}\``).join(', ')}` : '')
+      + (contentDirectories.length ? `. ${contentDirectories.length} tenxbrain-owned content director${contentDirectories.length === 1 ? 'y' : 'ies'}, where sync does not apply: add files with ${contentDirectories.map(dir => `\`tenxbrain import <dir>${dir.keyless ? ' --no-embed' : ''} --source ${dir.id}\``).join(', ')}` : '')
       + (catalogPacks.note ? `. ${catalogPacks.note}` : '');
 
     const remedy = issues.length > outcomes.length;
@@ -1460,7 +1460,7 @@ export async function checkSyncFreshness(
       return {
         name: 'sync_freshness',
         status: hasFailures ? 'fail' : 'warn',
-        message: `${issues.join('; ')}${remedy ? `. Run \`gbrain sync --source <id>${managed ? ' --no-pull' : ''}\` ${hasFailures ? 'for each stale source' : 'to refresh'}` : ''}${moved?.note ?? ''}${inProgressNote}`,
+        message: `${issues.join('; ')}${remedy ? `. Run \`tenxbrain sync --source <id>${managed ? ' --no-pull' : ''}\` ${hasFailures ? 'for each stale source' : 'to refresh'}` : ''}${moved?.note ?? ''}${inProgressNote}`,
         details, ...(outcomeFix ? { fix: outcomeFix } : {}),
       };
     }

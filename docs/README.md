@@ -1,11 +1,11 @@
-# GBrain Documentation
+# 10xBrain Documentation
 
 Use this map to find the right doc in one jump. Start with the track that matches what you are doing.
 
 ## 1. New users
 
 1. [Project overview and quick start](../README.md) — install keyless, import Markdown, search with citations, and inspect graph backlinks.
-2. [Verified benchmarks and proof](proof.md) — where gbrain wins, where simpler setups still beat it, per-model tables, cost caveats, and build pins.
+2. [Verified benchmarks and proof](proof.md) — where 10xbrain wins, where simpler setups still beat it, per-model tables, cost caveats, and build pins.
 3. [Install guide](INSTALL.md) and [CLI reference](CLI_REFERENCE.md) — PGLite default setup, Postgres + pgvector, keys, verification, and every contracted CLI command.
 4. [Personal brain tutorial](tutorials/personal-brain.md) — build a local brain from scratch (also see [company brain](tutorials/company-brain.md) and [household brain](tutorials/household-brain.md)).
 5. [Brains and sources](architecture/brains-and-sources.md) — the two-axis model: a brain is a database, a source is a repository inside it.
@@ -17,16 +17,16 @@ Use this map to find the right doc in one jump. Start with the track that matche
 1. [Agent operating protocol](../AGENTS.md) and [agent install guide](../INSTALL_FOR_AGENTS.md) — step-by-step harness install and lookup rules.
 2. [MCP overview](mcp/README.md) — connect [Claude Code](mcp/CLAUDE_CODE.md), [Codex](mcp/CODEX.md), [ChatGPT](mcp/CHATGPT.md), [Claude Desktop](mcp/CLAUDE_DESKTOP.md), [OpenClaw](mcp/OPENCLAW.md), [Grok](mcp/GROK.md), [Hermes](mcp/HERMES.md), or [OpenCode](mcp/OPENCODE.md).
 3. [Connect a coding agent](tutorials/connect-coding-agent.md) — end-to-end walkthrough for local coding agents.
-4. [Hosted and remote MCP](guides/hosted-harness-access.md) — expose a brain over HTTPS ([remote MCP](guides/remote-mcp.md), [deploy](mcp/DEPLOY.md), [admin](mcp/ADMIN.md)), or run the isolated [standalone relay MCP](guides/relay-mcp.md) (`gbrain relay`).
+4. [Hosted and remote MCP](guides/hosted-harness-access.md) — expose a brain over HTTPS ([remote MCP](guides/remote-mcp.md), [deploy](mcp/DEPLOY.md), [admin](mcp/ADMIN.md)), or run the isolated [standalone relay MCP](guides/relay-mcp.md) (`10xbrain relay`).
 5. [Tool reference](mcp/TOOL_REFERENCE.md) and [full tool catalog](TOOL_CATALOG.md) — 35-tool starter surface, opt-in packs, and full MCP catalog.
 6. [Agent operator protocol](protocol/AGENT_OPERATOR_v1.md) — machine-readable error envelopes, notices, exit codes, and [memory verbs](protocol/MEMORY_VERBS_v1.md).
 
 ## 3. Operators
 
 1. [Live sync](guides/live-sync.md) and [shared-checkout Git rules](guides/shared-checkout-git.md) — safe multi-agent commits, [git-canonical sources](guides/git-canonical.md), and [sync unblock runbook](guides/sync-unblock-runbook.md).
-2. [Health checks](GBRAIN_VERIFY.md), [troubleshooting](guides/troubleshooting.md), [repair guide](guides/repair.md), [credential vault](guides/credential-vault.md), and [error codes](guides/error-codes.md).
+2. [Health checks](TENX_VERIFY.md), [troubleshooting](guides/troubleshooting.md), [repair guide](guides/repair.md), [credential vault](guides/credential-vault.md), and [error codes](guides/error-codes.md).
 3. [Search modes](guides/search-modes.md), [evidence delivery](evidence-delivery.md), [conversation archive](guides/conversation-archive.md), [chat connectors](guides/chat-connectors.md), and [published works catalog](guides/published-works.md).
-4. [Schemas and page anatomy](guides/page-anatomy.md) — [recommended schema](GBRAIN_RECOMMENDED_SCHEMA.md), [schema authoring tutorial](schema-author-tutorial.md), and [access designations](guides/access-designations.md).
+4. [Schemas and page anatomy](guides/page-anatomy.md) — [recommended schema](TENX_RECOMMENDED_SCHEMA.md), [schema authoring tutorial](schema-author-tutorial.md), and [access designations](guides/access-designations.md).
 5. [Operations runbooks](operations/spend-controls.md) — [pooled Postgres operations](guides/pooled-postgres-operations.md), [spend controls](operations/spend-controls.md), [local usage ledger](guides/usage-ledger.md), [backups](operations/backup-check.md), [cron scheduling](guides/cron-schedule.md), [stability policy](STABILITY.md), and [upgrades](UPGRADING_DOWNSTREAM_AGENTS.md).
 6. [AI providers](ai-providers/google.md) — [Google](ai-providers/google.md), [Claude CLI](ai-providers/claude-cli.md), [local reranker](ai-providers/llama-server-reranker.md), and [TypeSafe / System One](ai-providers/typesafe.md).
 

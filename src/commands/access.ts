@@ -1,16 +1,16 @@
 /**
- * GBRA-218: `gbrain access`, the operator surface for per-member read access.
+ * GBRA-218: `tenxbrain access`, the operator surface for per-member read access.
  *
- *   gbrain access member add|disable|enable|rm|list <id> [--name N] [--email <addr>] [--groups a,b] [--bind-token <name>]
- *   gbrain access member set <id> --email <addr>|none
- *   gbrain access member link <id>|--email <addr> --qm <canonical id> | unlink --qm <canonical id> | links [--member <id>]
- *   gbrain access member source add|remove|list <member> [<source>]
- *   gbrain access member handover <member> [--set <group>=<choice>]... [--yes --expect <hash>] [--undo <id>] [--status <id>]
- *   gbrain access group add|rm|list <group> [--members a,b]
- *   gbrain access who-can-read <slug> [--source <id>]
- *   gbrain access check --token <name>|--client <id> [--as a,b]
- *   gbrain access log [--member <id>] [--since 7d] [--limit N]
- *   gbrain access who-read <slug> [--source <id>] [--since 30d] [--limit N]
+ *   tenxbrain access member add|disable|enable|rm|list <id> [--name N] [--email <addr>] [--groups a,b] [--bind-token <name>]
+ *   tenxbrain access member set <id> --email <addr>|none
+ *   tenxbrain access member link <id>|--email <addr> --qm <canonical id> | unlink --qm <canonical id> | links [--member <id>]
+ *   tenxbrain access member source add|remove|list <member> [<source>]
+ *   tenxbrain access member handover <member> [--set <group>=<choice>]... [--yes --expect <hash>] [--undo <id>] [--status <id>]
+ *   tenxbrain access group add|rm|list <group> [--members a,b]
+ *   tenxbrain access who-can-read <slug> [--source <id>]
+ *   tenxbrain access check --token <name>|--client <id> [--as a,b]
+ *   tenxbrain access log [--member <id>] [--since 7d] [--limit N]
+ *   tenxbrain access who-read <slug> [--source <id>] [--since 30d] [--limit N]
  *
  * Trusted local CLI only; everything lives in the database, so a repo-less
  * brain works the same as a git-backed one. Refusals follow the agent
@@ -46,66 +46,66 @@ import {
   parseIdList, previewRemoveGroup, previewRemoveMember, removeGroup, removeGroupMembers, removeMember, setMemberEmail, setMemberKind, type MemberRecord,
 } from '../core/access/members.ts';
 
-export const ACCESS_USAGE = `gbrain access: per-member read access inside one brain
+export const ACCESS_USAGE = `tenxbrain access: per-member read access inside one brain
 
 Members and groups:
-  gbrain access member add <id> [--name <display name>] [--email <addr>] [--groups a,b] [--bind-token <token name>] [--kind person|audience]
-  gbrain access member kind <id> person|audience
+  tenxbrain access member add <id> [--name <display name>] [--email <addr>] [--groups a,b] [--bind-token <token name>] [--kind person|audience]
+  tenxbrain access member kind <id> person|audience
                                              audience: a group chat or shared assistant; the owner reads its own
                                              member page, older versions, derived pages and facts (person: default)
-  gbrain access member labelled-only <id> [on|off]
+  tenxbrain access member labelled-only <id> [on|off]
                                              On: every credential bound to the member reads only pages that name it
                                              (readable_by or a rule listing it or its groups); never the owner
-  gbrain access member set <id> --email <addr>|none
+  tenxbrain access member set <id> --email <addr>|none
                                              Declare or clear the email an operator finds the member by
                                              (case-folded, unique per brain)
-  gbrain access member disable <id>          Reversible: the member and its credentials stop reading
-  gbrain access member enable <id>
-  gbrain access member rm <id> [--yes]       Preview first; --yes removes for good (the id is never reused)
-  gbrain access member list [--all]          --all includes removed ids
-  gbrain access member link <id> --qm <canonical id> [--dry-run]
+  tenxbrain access member disable <id>          Reversible: the member and its credentials stop reading
+  tenxbrain access member enable <id>
+  tenxbrain access member rm <id> [--yes]       Preview first; --yes removes for good (the id is never reused)
+  tenxbrain access member list [--all]          --all includes removed ids
+  tenxbrain access member link <id> --qm <canonical id> [--dry-run]
                                              An attested QM call naming that person reads and writes as <id>
-  gbrain access member link --email <addr> --qm <canonical id> [--dry-run]
+  tenxbrain access member link --email <addr> --qm <canonical id> [--dry-run]
                                              The same link, to the member that declares <addr>
-  gbrain access member unlink --qm <canonical id> [--dry-run]
-  gbrain access member links [--member <id>] Canonical ids are compared exactly (no case folding)
-  gbrain access member source add <id> <source> [--dry-run]
+  tenxbrain access member unlink --qm <canonical id> [--dry-run]
+  tenxbrain access member links [--member <id>] Canonical ids are compared exactly (no case folding)
+  tenxbrain access member source add <id> <source> [--dry-run]
                                              Personal source: attested calls for anyone else, and scope
                                              reads, stop reading it (hide-only, inside each grant)
-  gbrain access member source remove <id> <source> [--yes]
+  tenxbrain access member source remove <id> <source> [--yes]
                                              Preview first; removing the last binding makes it readable
                                              again to every attested person whose credential grants it
-  gbrain access member source list [<id>]
-  gbrain access member handover <id> [--set <group>=<choice>]... [--yes --expect <hash>]
+  tenxbrain access member source list [<id>]
+  tenxbrain access member handover <id> [--set <group>=<choice>]... [--yes --expect <hash>]
                                              After disable or rm: gives pages the member kept to itself to the
                                              owner (kept=, folder=owner|<member>|everyone|keep; shared=keep|drop;
                                              source=keep|<member>). Preview first
-  gbrain access member handover <id> --undo <handover id> [--yes --expect <hash>]
+  tenxbrain access member handover <id> --undo <handover id> [--yes --expect <hash>]
                                              Once the member is enabled again: restores what the handover moved
-  gbrain access member handover --status <handover id>
-  gbrain access group add <group> [--members a,b]
-  gbrain access group rm <group> [--members a,b] [--yes]
+  tenxbrain access member handover --status <handover id>
+  tenxbrain access group add <group> [--members a,b]
+  tenxbrain access group rm <group> [--members a,b] [--yes]
                                              With --members, removes those members; otherwise previews
                                              removing the group (--yes applies)
-  gbrain access group list [<group>]
+  tenxbrain access group list [<group>]
 
 Owner (one member who owns this brain; credentials bound to it read every page, private ones included):
-  gbrain access owner                        Show the owner and the credentials that read as it
-  gbrain access owner set <member>           The member must be enabled; bind credentials with --member <id>
-  gbrain access owner clear                  No owner: every caller reads under the ordinary policy
-  gbrain access owner reads-restricted on|off
+  tenxbrain access owner                        Show the owner and the credentials that read as it
+  tenxbrain access owner set <member>           The member must be enabled; bind credentials with --member <id>
+  tenxbrain access owner clear                  No owner: every caller reads under the ordinary policy
+  tenxbrain access owner reads-restricted on|off
                                              Off by default. On: the owner's credentials also read pages that
                                              readers lists and folder or page rules keep to other members, and
                                              their derived pages and facts (never another member's member page)
-  gbrain access members-read-lineage [on|off]
+  tenxbrain access members-read-lineage [on|off]
                                              Off by default. On: a member's credential (speaking for itself) reads
                                              derived pages and facts whose origins it reads, so summaries of a page
                                              reach everyone that page lists
 
 Serves several people (GST-363):
-  gbrain access serves [--no-open-pages]     One or several, and why (config access.serves, else 2+ enabled members);
+  tenxbrain access serves [--no-open-pages]     One or several, and why (config access.serves, else 2+ enabled members);
                                              on several, the pages every member's key reads (--no-open-pages skips the count)
-  gbrain access serves several --members a,b [--members-file <file>] [--source <id>] [--labelled-only] [--owner <id>] [--yes]
+  tenxbrain access serves several --members a,b [--members-file <file>] [--source <id>] [--labelled-only] [--owner <id>] [--yes]
                                              Preview first; --yes writes access.serves = several, adds each member,
                                              a folder rule people/<member>/ read only by that member, and one key
                                              bound to each member in a 0600 file under <config>/member-keys/.
@@ -114,8 +114,8 @@ Serves several people (GST-363):
                                              pages labelled for it (never the owner); --owner names the brain owner
                                              when none is set (an existing owner is kept) and lists the keys bound to
                                              no member with the command that binds each; it rebinds none
-  gbrain access team --members a,b [--groups name:a+b,...] [--owner <id>] [--source <id>] [--owner-key] [--yes]
-                                             A brand-new brain for a team (gbrain setup <harness> --template team).
+  tenxbrain access team --members a,b [--groups name:a+b,...] [--owner <id>] [--source <id>] [--owner-key] [--yes]
+                                             A brand-new brain for a team (tenxbrain setup <harness> --template team).
                                              Refuses a brain with pages, history or access state of its own
                                              (team_template_not_fresh). --yes adds the owner and members (members
                                              labelled-only), groups team and team-<name>, rules people/<id>/ read
@@ -123,40 +123,40 @@ Serves several people (GST-363):
                                              by the owner and that group, then one 0600 key file per member
                                              (--owner-key: the owner too, for an agent that connects over HTTP)
 
-Folder rules (one rulebook per source; the database store on a repo-less source, .gbrain/access.yml on a git one):
-  gbrain access rule add --prefix <folder/> | --slug <page> --readers a,group:b [--raw-only] [--allow-without-owner] [--id <rule>] [--source <id>] [--yes]
+Folder rules (one rulebook per source; the database store on a repo-less source, .tenxbrain/access.yml on a git one):
+  tenxbrain access rule add --prefix <folder/> | --slug <page> --readers a,group:b [--raw-only] [--allow-without-owner] [--id <rule>] [--source <id>] [--yes]
                                              Preview first; narrowing applies at once. --raw-only: the rule keeps
                                              its pages, not their derived pages and facts (transcripts; a widening
-                                             held for gbrain access apply when it changes an existing rule).
+                                             held for tenxbrain access apply when it changes an existing rule).
                                              Readers that leave out the brain owner refuse readers_omit_owner;
                                              --allow-without-owner accepts them
-  gbrain access rule rm <rule> [--source <id>] [--yes]
-                                             A widening: recorded and held until gbrain access apply
-  gbrain access rule list|status|history [--source <id>] [--operation <id>]
-  gbrain access rule revert --to <revision> [--source <id>] [--yes]
-  gbrain access rule export|import [--file <access.yml>] [--source <id>] [--yes]
-  gbrain access rule migrate [--to git|database] [--source <id>] [--yes]
+  tenxbrain access rule rm <rule> [--source <id>] [--yes]
+                                             A widening: recorded and held until tenxbrain access apply
+  tenxbrain access rule list|status|history [--source <id>] [--operation <id>]
+  tenxbrain access rule revert --to <revision> [--source <id>] [--yes]
+  tenxbrain access rule export|import [--file <access.yml>] [--source <id>] [--yes]
+  tenxbrain access rule migrate [--to git|database] [--source <id>] [--yes]
                                              Move the rules between the database and git stores
                                              (--to database from no store commits nothing)
-  gbrain access apply [--source <id>] [--revision <n>] [--yes --expect <plan_hash>]
+  tenxbrain access apply [--source <id>] [--revision <n>] [--yes --expect <plan_hash>]
                                              Preview held widenings; --yes approves the previewed plan
-  gbrain access resume [--source <id>]       Finish a narrowing that was interrupted while stamping pages
+  tenxbrain access resume [--source <id>]       Finish a narrowing that was interrupted while stamping pages
 
 Checks (read-only):
-  gbrain access who-can-read <slug> [--source <id>]
+  tenxbrain access who-can-read <slug> [--source <id>]
                                              The page's readers, its privacy, and which members may read it
-  gbrain access check --token <name>|--client <id> [--as a,b]
+  tenxbrain access check --token <name>|--client <id> [--as a,b]
                                              One credential's grant axes and member identity; --as lists an
                                              audience and reports whether its may_act_for covers it
-  gbrain access log [--member <id>] [--since 7d] [--limit 100]
+  tenxbrain access log [--member <id>] [--since 7d] [--limit 100]
                                              Reads members and audiences made (enforced CLI reads, member-bound
                                              and audience remote reads): time, who, operation, result, pages
                                              returned; never text or query terms. Owner reads are not logged
-  gbrain access who-read <slug> [--source <id>] [--since 30d] [--limit 100]
+  tenxbrain access who-read <slug> [--source <id>] [--since 30d] [--limit 100]
                                              Which members and audiences read the page, how often, and when
 
-Bind credentials: gbrain auth create|rescope|register-client ... --member <id>|none [--may-act-for <list>|none]
-Preview a member's view: gbrain search "<query>" --as <member>
+Bind credentials: tenxbrain auth create|rescope|register-client ... --member <id>|none [--may-act-for <list>|none]
+Preview a member's view: tenxbrain search "<query>" --as <member>
 Every command takes --json.`;
 
 function flagValue(args: string[], name: string): string | undefined {
@@ -203,7 +203,7 @@ export async function whoCanRead(engine: BrainEngine, slug: string, sourceId?: s
        FROM pages p WHERE p.slug = $1${sourceId ? ' AND p.source_id = $2' : ''} ORDER BY p.source_id`,
     sourceId ? [slug, sourceId] : [slug]);
   if (!rows.length) {
-    throw opError('not_found', `No page "${slug}"${sourceId ? ` in source ${sourceId}` : ''}.`, 'Check the slug with gbrain list or gbrain search.');
+    throw opError('not_found', `No page "${slug}"${sourceId ? ` in source ${sourceId}` : ''}.`, 'Check the slug with tenxbrain list or tenxbrain search.');
   }
   const ownerId = await ownerMemberId(engine);
   const optIn = await ownerReadsRestrictedOn(engine) ? ownerId : null;
@@ -249,17 +249,17 @@ export async function whoCanRead(engine: BrainEngine, slug: string, sourceId?: s
       ...(nobody ? [nobody] : []),
       ...(ownerOnly ? [ownerId
         ? `It is in, or derived from, an owner-only source (imessage, apple-contacts or owner_only: true), so only the owner (${ownerId}) reads it remotely, when its readable_by and rules admit the owner; no other member and no unbound credential reads it.`
-        : 'It is in, or derived from, an owner-only source (imessage, apple-contacts or owner_only: true), and no owner is set, so no remote caller reads it (gbrain access owner set <member> names the owner).'] : []),
+        : 'It is in, or derived from, an owner-only source (imessage, apple-contacts or owner_only: true), and no owner is set, so no remote caller reads it (tenxbrain access owner set <member> names the owner).'] : []),
       readers === null ? (ruled ? 'No readable_by, but folder rules cover it: only members who meet every rule read it remotely.' : ownerOnly ? 'No readable_by.' : 'No readable_by: every caller entitled to the source reads it.')
         : readers.includes('!nobody') ? 'readable_by is malformed, so no remote caller reads it; fix the frontmatter.'
         : 'Only credentials bound to these members (directly or through a group) read it remotely; unbound credentials and stdio do not.',
       ...(readers !== null && ruled ? ['Folder rules cover it too: a member must meet readable_by and every rule.'] : []),
       ...(priv ? ['visibility: private also applies: a member still needs private_pages: granted_sources on this source.'] : []),
       !closesLineage && ruled ? 'Every rule covering it is raw only (covers_derived: false): its derived pages and facts are not kept to its readers; whoever reads a derived page reads it.'
-        : memberLineage && closesLineage ? 'Derived pages (atoms, facts, chronicle events) of it are read by the members listed here that read every origin (access.members_read_lineage is on, gbrain access members-read-lineage off turns it off) and by the owner when listed; every other remote caller gets not_found.'
+        : memberLineage && closesLineage ? 'Derived pages (atoms, facts, chronicle events) of it are read by the members listed here that read every origin (access.members_read_lineage is on, tenxbrain access members-read-lineage off turns it off) and by the owner when listed; every other remote caller gets not_found.'
         : 'Derived pages (atoms, facts, chronicle events) of a page that names readers are hidden from every remote caller.',
-      ...(ownerOpened ? [`The owner (${optIn}) reads it too, and its derived pages and facts: access.owner_reads_restricted is on (gbrain access owner reads-restricted off turns it off).`] : []),
-      ...(audienceOpened || (audiencePage && ownerOpened) ? [`It is the member page of an audience member (gbrain access member kind), so the owner (${ownerId}) reads it, its older versions, its derived pages and its facts as if it named the owner.`] : []),
+      ...(ownerOpened ? [`The owner (${optIn}) reads it too, and its derived pages and facts: access.owner_reads_restricted is on (tenxbrain access owner reads-restricted off turns it off).`] : []),
+      ...(audienceOpened || (audiencePage && ownerOpened) ? [`It is the member page of an audience member (tenxbrain access member kind), so the owner (${ownerId}) reads it, its older versions, its derived pages and its facts as if it named the owner.`] : []),
       ...(labelledOnlyIds.length ? [`Labelled-only members (${labelledOnlyIds.join(', ')}) read it only when it names them: readable_by or a rule listing them or their groups${readers === null && !ruled ? ', so none of them reads it' : ''}; a derived page or fact that names nobody is hidden from them${memberLineage ? ' unless every origin names them' : ''}.`] : []),
     ];
     entries.push({ slug: row.slug, source_id: row.source_id, readers, private: priv, members: readers === null && !ruled && !ownerOnly ? 'every_source_reader' : allowed, note: notes.join(' ') });
@@ -294,7 +294,7 @@ export interface AccessCheckResult {
 
 /** Every grant axis and the member identity of one credential, as the verifier and dispatch would see it. */
 export async function accessCheck(engine: BrainEngine, target: { token?: string; client?: string; as?: string }): Promise<AccessCheckResult> {
-  if (!!target.token === !!target.client) throw usageError('Pass exactly one of --token <name> or --client <id>.', 'gbrain access check --token <name> | --client <id> [--as a,b]');
+  if (!!target.token === !!target.client) throw usageError('Pass exactly one of --token <name> or --client <id>.', 'tenxbrain access check --token <name> | --client <id> [--as a,b]');
   let credential: AccessCheckResult['credential'];
   let grant: PrincipalGrant;
   let row: Record<string, unknown>;
@@ -305,7 +305,7 @@ export async function accessCheck(engine: BrainEngine, target: { token?: string;
     credential = ref;
   } else {
     const client = await readClientGrant(engine, target.client!);
-    if (client.revoked) throw opError('client_not_found', `OAuth client "${target.client}" is revoked.`, 'List the clients with gbrain auth clients --json.');
+    if (client.revoked) throw opError('client_not_found', `OAuth client "${target.client}" is revoked.`, 'List the clients with tenxbrain auth clients --json.');
     [row] = await engine.executeRaw<Record<string, unknown>>('SELECT member_id, may_act_for, reads_unscoped FROM oauth_clients WHERE client_id = $1', [client.clientId]) as [Record<string, unknown>];
     grant = grantFromClient(client);
     credential = { kind: 'client', id: client.clientId, name: client.clientName };
@@ -324,7 +324,7 @@ export async function accessCheck(engine: BrainEngine, target: { token?: string;
   const memberLineage = await membersReadLineageOn(engine);
   const labelledOnly = live && !owner && rec?.labelled_only === true;
   const explanation = verdict === 'unbound' ? 'Bound to no member: reads every page its grant allows except pages that name readers (readable_by).'
-      + (readsUnscoped ? ' Marked --reads-unscoped: on a brain that serves several people it reads every page no rule restricts, for any asker (gbrain auth rescope --reads-unscoped none removes the mark).' : '')
+      + (readsUnscoped ? ' Marked --reads-unscoped: on a brain that serves several people it reads every page no rule restricts, for any asker (tenxbrain auth rescope --reads-unscoped none removes the mark).' : '')
     : verdict === 'refused' ? `Bound to member "${member!.id}", which is ${member!.status}: the credential is refused at verification (access_member_disabled).`
     : `Reads as member "${member!.id}"${member!.groups.length ? ` (groups: ${member!.groups.join(', ')})` : ''}: pages naming readers are visible when they list the member or one of its groups, within the grant below.`
       + (owner ? ' It is the brain owner: it also reads visibility: private pages, privacy-alias pages, derived and pinned-question pages and private facts in every source the grant reads.' : '')
@@ -334,7 +334,7 @@ export async function accessCheck(engine: BrainEngine, target: { token?: string;
       + (owner ? ' In reads it also reads derived pages and facts whose origins it reads.'
         : memberLineage ? ' access.members_read_lineage is on: in reads, speaking for itself, it also reads derived pages and facts whose origins it reads.' : '')
       + (rec?.kind === 'audience' ? ` It is an audience member (a group chat or shared assistant)${ownerId && !owner ? `: the brain owner (${ownerId}) reads its own member page, older versions, derived pages and facts as if they named the owner` : ''}.` : '')
-      + (labelledOnly ? ` It is labelled-only (gbrain access member labelled-only ${member!.id} off clears it): it reads only pages whose readable_by names the member or one of its groups, or that a rule listing them covers; every unlabelled page its grant would open, and every derived page and fact that names nobody${memberLineage ? ' (unless every origin names it)' : ''}, is hidden.` : '');
+      + (labelledOnly ? ` It is labelled-only (tenxbrain access member labelled-only ${member!.id} off clears it): it reads only pages whose readable_by names the member or one of its groups, or that a rule listing them covers; every unlabelled page its grant would open, and every derived page and fact that names nobody${memberLineage ? ' (unless every origin names it)' : ''}, is hidden.` : '');
   const result: AccessCheckResult = {
     credential,
     grant: { scopes: grant.scopes, sources: grant.sources, takes_holders: grant.takesHolders, private_pages: grant.privatePages,
@@ -350,9 +350,9 @@ export async function accessCheck(engine: BrainEngine, target: { token?: string;
       if (!principal) throw opError('access_member_invalid', `"${entry}" is not a valid --as entry.`, 'Use comma-separated member ids, group:ID entries or guest, for example --as alice-example,group:team-a,guest.', { reason: 'ill_formed', why: 'Each audience entry must parse as a principal.' });
       if (principal.startsWith('member:')) {
         const m = await getMember(engine, assertAccessId(principal.slice(7)));
-        if (m?.status !== 'enabled') throw opError('access_member_invalid', `--as names "${principal.slice(7)}", which is ${m ? m.status : 'not a member'}.`, 'Check the id with gbrain access member list --all.', { reason: m ? m.status : 'unknown', why: 'An audience names enabled members only; an unknown one is refused rather than ignored.' });
+        if (m?.status !== 'enabled') throw opError('access_member_invalid', `--as names "${principal.slice(7)}", which is ${m ? m.status : 'not a member'}.`, 'Check the id with tenxbrain access member list --all.', { reason: m ? m.status : 'unknown', why: 'An audience names enabled members only; an unknown one is refused rather than ignored.' });
       } else if (principal.startsWith('group:') && !(await listGroups(engine, principal.slice(6))).length) {
-        throw opError('access_member_invalid', `--as names group "${principal.slice(6)}", which does not exist.`, 'List groups with gbrain access group list.', { reason: 'unknown_group', why: 'An audience names existing groups only.' });
+        throw opError('access_member_invalid', `--as names group "${principal.slice(6)}", which does not exist.`, 'List groups with tenxbrain access group list.', { reason: 'unknown_group', why: 'An audience names existing groups only.' });
       }
       audience.push({ principal, covered_by_may_act_for: mayActForCovers(mayActFor, principal as AudiencePrincipal) });
     }
@@ -377,23 +377,23 @@ async function memberCmd(engine: BrainEngine, sub: string | undefined, args: str
       await rescopeArchiveAfter(engine);
       return print(json, r, () => [`Member added: ${r.member.id}`, memberLine(r.member),
         ...(r.groups_created.length ? [`  Groups created: ${r.groups_created.join(', ')}`] : []),
-        ...(r.bound ? [`  Bound token: ${r.bound.name} (${r.bound.id})`] : ['  Bind a credential: gbrain auth rescope --token <name> --member ' + r.member.id]),
-        `Preview what it reads: gbrain search "<query>" --as ${r.member.id}`]);
+        ...(r.bound ? [`  Bound token: ${r.bound.name} (${r.bound.id})`] : ['  Bind a credential: tenxbrain auth rescope --token <name> --member ' + r.member.id]),
+        `Preview what it reads: tenxbrain search "<query>" --as ${r.member.id}`]);
     }
     case 'kind': {
       const kind = positionals(args)[1];
-      if (kind !== 'person' && kind !== 'audience') throw usageError('access member kind needs a member id and person or audience.', 'gbrain access member kind <id> person|audience');
+      if (kind !== 'person' && kind !== 'audience') throw usageError('access member kind needs a member id and person or audience.', 'tenxbrain access member kind <id> person|audience');
       const r = await setMemberKind(engine, id, kind, { remote: false });
       return print(json, r, () => [`${r.changed ? 'Member updated' : 'Unchanged'}: ${r.member.id}`, memberLine(r.member),
-        r.member.kind === 'audience' ? 'The brain owner reads its own member page, older versions, derived pages and facts as if they named the owner. gbrain access member kind ' + r.member.id + ' person undoes this.'
+        r.member.kind === 'audience' ? 'The brain owner reads its own member page, older versions, derived pages and facts as if they named the owner. tenxbrain access member kind ' + r.member.id + ' person undoes this.'
           : 'A person: the owner reads its member page only when listed.']);
     }
     case 'labelled-only': {
       const value = positionals(args)[1];
-      if (!id || (value !== undefined && value !== 'on' && value !== 'off')) throw usageError('access member labelled-only needs a member id and on or off.', 'gbrain access member labelled-only <id> [on|off]');
+      if (!id || (value !== undefined && value !== 'on' && value !== 'off')) throw usageError('access member labelled-only needs a member id and on or off.', 'tenxbrain access member labelled-only <id> [on|off]');
       const r = value === undefined ? { member: await existingMember(engine, id, 'read'), changed: false } : await setMemberLabelledOnly(engine, id, value === 'on', { remote: false });
       return print(json, r, () => [`${value === undefined ? 'Member' : r.changed ? 'Member updated' : 'Unchanged'}: ${r.member.id}`, memberLine(r.member),
-        r.member.labelled_only ? `Labelled-only: every credential bound to it reads only pages that name it (readable_by or a rule listing it or its groups). gbrain access member labelled-only ${r.member.id} off clears it.`
+        r.member.labelled_only ? `Labelled-only: every credential bound to it reads only pages that name it (readable_by or a rule listing it or its groups). tenxbrain access member labelled-only ${r.member.id} off clears it.`
           : 'Not labelled-only: its credentials read every page their grant and readers allow.']);
     }
     case 'disable':
@@ -402,14 +402,14 @@ async function memberCmd(engine: BrainEngine, sub: string | undefined, args: str
       const m = await (sub === 'disable' ? disableMember : enableMember)(engine, id);
       if (sub === 'enable') await rescopeArchiveAfter(engine);
       const stranded = sub === 'disable' && !json ? await disableReadByNobodyLines(engine, m.id).catch((e: unknown) =>
-        [`Could not check which pages naming it no enabled member reads (${e instanceof Error ? e.message : String(e)}); the disable stands. gbrain access who-can-read <slug> shows who reads a page.`]) : [];
+        [`Could not check which pages naming it no enabled member reads (${e instanceof Error ? e.message : String(e)}); the disable stands. tenxbrain access who-can-read <slug> shows who reads a page.`]) : [];
       return print(json, { member: m }, () => [`Member ${sub}d: ${m.id}`, memberLine(m),
-        sub === 'disable' ? 'Its credentials are refused on their next request; gbrain access member enable undoes this.' : 'Its credentials read again on their next request.', ...stranded,
-        ...(sub === 'disable' ? [`Give the pages it kept to itself to the owner (preview first): gbrain access member handover ${m.id}`] : [])]);
+        sub === 'disable' ? 'Its credentials are refused on their next request; tenxbrain access member enable undoes this.' : 'Its credentials read again on their next request.', ...stranded,
+        ...(sub === 'disable' ? [`Give the pages it kept to itself to the owner (preview first): tenxbrain access member handover ${m.id}`] : [])]);
     }
     case 'set': {
       const email = flagValue(args, '--email');
-      if (email === undefined) throw usageError('access member set needs --email <addr>|none.', 'gbrain access member set <id> --email <addr>|none');
+      if (email === undefined) throw usageError('access member set needs --email <addr>|none.', 'tenxbrain access member set <id> --email <addr>|none');
       const r = await setMemberEmail(engine, id, email === 'none' ? null : email);
       return print(json, r, () => [`${r.changed ? 'Member updated' : 'Unchanged'}: ${r.member.id}`, memberLine(r.member)]);
     }
@@ -421,11 +421,11 @@ async function memberCmd(engine: BrainEngine, sub: string | undefined, args: str
         `  Bound credentials (${r.bound_credentials.length}): ${r.bound_credentials.map(c => `${c.kind} ${c.name}`).join(', ') || 'none'}`,
         `  Pages naming it (${r.pages.length}${r.pages_truncated ? '+' : ''}): ${r.pages.map(p => `${p.source_id}:${p.slug}`).join(', ') || 'none'}`,
         `  ${r.note}`,
-        ...(yes ? [] : [`Hand its pages over first (removing drops its group memberships): gbrain access member handover ${r.member.id}`, `Apply with: gbrain access member rm ${r.member.id} --yes`])]);
+        ...(yes ? [] : [`Hand its pages over first (removing drops its group memberships): tenxbrain access member handover ${r.member.id}`, `Apply with: tenxbrain access member rm ${r.member.id} --yes`])]);
     }
     case 'list': {
       const members = await listMembers(engine, { includeRemoved: args.includes('--all') });
-      return print(json, { members }, () => members.length ? ['Members:', ...members.map(memberLine)] : ['No members. Add one: gbrain access member add <id>']);
+      return print(json, { members }, () => members.length ? ['Members:', ...members.map(memberLine)] : ['No members. Add one: tenxbrain access member add <id>']);
     }
     case 'link':
     case 'unlink':
@@ -436,7 +436,7 @@ async function memberCmd(engine: BrainEngine, sub: string | undefined, args: str
     case 'handover':
       return (await import('./access-handover.ts')).handoverCmd(engine, args, json);
     default:
-      throw usageError(`Unknown access member subcommand: ${sub ?? '(none)'}.`, 'Use add, set, kind, labelled-only, disable, enable, rm, list, link, unlink, links, source or handover (gbrain access --help).');
+      throw usageError(`Unknown access member subcommand: ${sub ?? '(none)'}.`, 'Use add, set, kind, labelled-only, disable, enable, rm, list, link, unlink, links, source or handover (tenxbrain access --help).');
   }
 }
 
@@ -445,15 +445,15 @@ async function memberLinksCmd(engine: BrainEngine, sub: 'link' | 'unlink' | 'lin
   if (sub === 'links') {
     const member = flagValue(args, '--member');
     const links = await listMemberLinks(engine, member ? { member: assertAccessId(member) } : {});
-    return print(json, { links }, () => links.length ? ['Links:', ...links.map(l => `  ${l.system}:${l.external_id} -> ${l.member_id}`)] : ['No links. Add one: gbrain access member link <id> --qm <canonical id>']);
+    return print(json, { links }, () => links.length ? ['Links:', ...links.map(l => `  ${l.system}:${l.external_id} -> ${l.member_id}`)] : ['No links. Add one: tenxbrain access member link <id> --qm <canonical id>']);
   }
   const externalId = flagValue(args, '--qm');
-  if (externalId === undefined) throw usageError(`access member ${sub} needs --qm <canonical id>.`, sub === 'link' ? 'gbrain access member link <id>|--email <addr> --qm <canonical id> [--dry-run]' : 'gbrain access member unlink --qm <canonical id> [--dry-run]');
+  if (externalId === undefined) throw usageError(`access member ${sub} needs --qm <canonical id>.`, sub === 'link' ? 'tenxbrain access member link <id>|--email <addr> --qm <canonical id> [--dry-run]' : 'tenxbrain access member unlink --qm <canonical id> [--dry-run]');
   const dryRun = args.includes('--dry-run');
   const email = flagValue(args, '--email');
   if (email !== undefined && (sub === 'unlink' || id !== undefined)) {
     throw usageError(sub === 'link' ? 'access member link takes a member id or --email, not both.' : 'access member unlink takes only --qm.',
-      sub === 'link' ? 'gbrain access member link <id> --qm <canonical id>, or gbrain access member link --email <addr> --qm <canonical id>' : 'gbrain access member unlink --qm <canonical id> [--dry-run]');
+      sub === 'link' ? 'tenxbrain access member link <id> --qm <canonical id>, or tenxbrain access member link --email <addr> --qm <canonical id>' : 'tenxbrain access member unlink --qm <canonical id> [--dry-run]');
   }
   const r = sub === 'unlink' ? await unlinkMember(engine, 'qm', externalId, { dryRun })
     : email !== undefined ? await linkMemberByEmail(engine, email, 'qm', externalId, { dryRun }) : await linkMember(engine, id, 'qm', externalId, { dryRun });
@@ -466,7 +466,7 @@ async function memberSourceCmd(engine: BrainEngine, args: string[], json: boolea
   const [sub, member, source] = positionals(args);
   switch (sub) {
     case 'add': {
-      if (!member || !source) throw usageError('access member source add needs a member and a source.', 'gbrain access member source add <id> <source> [--dry-run]');
+      if (!member || !source) throw usageError('access member source add needs a member and a source.', 'tenxbrain access member source add <id> <source> [--dry-run]');
       const r = await bindMemberSource(engine, member, source, { dryRun: args.includes('--dry-run') });
       return print(json, r, () => [
         `${r.applied ? 'Bound' : r.changed ? 'Would bind' : 'Already bound:'} ${r.binding.source_id} to ${r.binding.member_id}`,
@@ -475,7 +475,7 @@ async function memberSourceCmd(engine: BrainEngine, args: string[], json: boolea
         ...(r.changed && !r.applied ? ['Apply without --dry-run.'] : r.applied ? ['Takes effect on the next call.'] : [])]);
     }
     case 'remove': {
-      if (!member || !source) throw usageError('access member source remove needs a member and a source.', 'gbrain access member source remove <id> <source> [--yes]');
+      if (!member || !source) throw usageError('access member source remove needs a member and a source.', 'tenxbrain access member source remove <id> <source> [--yes]');
       const yes = args.includes('--yes');
       const r = await unbindMemberSource(engine, member, source, { apply: yes });
       return print(json, r, () => [
@@ -483,28 +483,28 @@ async function memberSourceCmd(engine: BrainEngine, args: string[], json: boolea
         r.still_personal
           ? `  ${r.binding.source_id} stays personal (owners: ${r.owners.join(', ')}).`
           : `  ${r.binding.source_id} stops being personal: every attested person whose credential grants it reads it again.`,
-        ...(yes ? [] : [`Apply with: gbrain access member source remove ${r.binding.member_id} ${r.binding.source_id} --yes`])]);
+        ...(yes ? [] : [`Apply with: tenxbrain access member source remove ${r.binding.member_id} ${r.binding.source_id} --yes`])]);
     }
     case 'list': {
       const bindings = await listMemberSources(engine, member ? { member } : {});
       return print(json, { bindings }, () => bindings.length
         ? ['Personal sources:', ...bindings.map(b => `  ${b.source_id} -> ${b.member_id}`)]
-        : ['No personal sources. Bind one: gbrain access member source add <id> <source>']);
+        : ['No personal sources. Bind one: tenxbrain access member source add <id> <source>']);
     }
     default:
-      throw usageError(`Unknown access member source subcommand: ${sub ?? '(none)'}.`, 'Use add, remove or list (gbrain access --help).');
+      throw usageError(`Unknown access member source subcommand: ${sub ?? '(none)'}.`, 'Use add, remove or list (tenxbrain access --help).');
   }
 }
 
 export function ownerLines(v: OwnerView): string[] {
-  if (!v.owner) return v.inactive ? [`Owner: none in effect. access.owner_member names "${v.inactive.value}": ${v.inactive.reason}`, 'Fix it with gbrain access owner set <member> or gbrain access owner clear.']
-    : ['Owner: none. Every remote caller reads under the ordinary policy (no visibility: private page without a grant).', 'Name one: gbrain access owner set <member>'];
+  if (!v.owner) return v.inactive ? [`Owner: none in effect. access.owner_member names "${v.inactive.value}": ${v.inactive.reason}`, 'Fix it with tenxbrain access owner set <member> or tenxbrain access owner clear.']
+    : ['Owner: none. Every remote caller reads under the ordinary policy (no visibility: private page without a grant).', 'Name one: tenxbrain access owner set <member>'];
   return [`Owner: ${v.owner}`,
     `  Credentials that read as the owner (${v.bound_credentials.length}): ${v.bound_credentials.map(c => `${c.kind} ${c.name}`).join(', ') || 'none'}`,
     v.reads_restricted
-      ? '  Owner reads member-restricted pages: on (access.owner_reads_restricted). Its credentials read pages that readers lists and folder or page rules keep to other members, and their derived pages and facts; never another member\'s own member page. Turn off: gbrain access owner reads-restricted off'
-      : '  Owner reads member-restricted pages: off. It reads a page that names readers or sits under a rule only when listed. Turn on: gbrain access owner reads-restricted on',
-    `  Bind one: gbrain auth rescope --token <name> --member ${v.owner}. Stdio: ${stdioBindRoute(v.owner).text}`];
+      ? '  Owner reads member-restricted pages: on (access.owner_reads_restricted). Its credentials read pages that readers lists and folder or page rules keep to other members, and their derived pages and facts; never another member\'s own member page. Turn off: tenxbrain access owner reads-restricted off'
+      : '  Owner reads member-restricted pages: off. It reads a page that names readers or sits under a rule only when listed. Turn on: tenxbrain access owner reads-restricted on',
+    `  Bind one: tenxbrain auth rescope --token <name> --member ${v.owner}. Stdio: ${stdioBindRoute(v.owner).text}`];
 }
 
 async function ownerCmd(engine: BrainEngine, sub: string | undefined, args: string[], json: boolean): Promise<void> {
@@ -526,12 +526,12 @@ async function ownerCmd(engine: BrainEngine, sub: string | undefined, args: stri
     }
     case 'reads-restricted': {
       const value = positionals(args)[0];
-      if (value !== 'on' && value !== 'off') throw usageError('access owner reads-restricted needs on or off.', 'gbrain access owner reads-restricted on|off');
+      if (value !== 'on' && value !== 'off') throw usageError('access owner reads-restricted needs on or off.', 'tenxbrain access owner reads-restricted on|off');
       const v = await setOwnerReadsRestricted(engine, value === 'on', { remote: false });
       return print(json, v, () => ownerLines(v));
     }
     default:
-      throw usageError(`Unknown access owner subcommand: ${sub}.`, 'Use gbrain access owner, gbrain access owner set <member>, gbrain access owner clear or gbrain access owner reads-restricted on|off.');
+      throw usageError(`Unknown access owner subcommand: ${sub}.`, 'Use tenxbrain access owner, tenxbrain access owner set <member>, tenxbrain access owner clear or tenxbrain access owner reads-restricted on|off.');
   }
 }
 
@@ -552,14 +552,14 @@ async function groupCmd(engine: BrainEngine, sub: string | undefined, args: stri
       const r = yes ? await removeGroup(engine, id) : await previewRemoveGroup(engine, id);
       return print(json, { ...r, applied: yes }, () => [`${yes ? 'Removed' : 'Would remove'} group ${r.group.id} (members: ${r.group.members.join(', ') || 'none'})`,
         `  Pages naming it (${r.pages.length}${r.pages_truncated ? '+' : ''}): ${r.pages.map(p => `${p.source_id}:${p.slug}`).join(', ') || 'none'}`,
-        `  ${r.note}`, ...(yes ? [] : [`Apply with: gbrain access group rm ${r.group.id} --yes`])]);
+        `  ${r.note}`, ...(yes ? [] : [`Apply with: tenxbrain access group rm ${r.group.id} --yes`])]);
     }
     case 'list': {
       const groups = await listGroups(engine, id ? assertAccessId(id, 'group') : undefined);
       return print(json, { groups }, () => groups.length ? ['Groups:', ...groups.map(g => `  ${g.id}: ${g.members.join(', ') || 'no members'}`)] : ['No groups.']);
     }
     default:
-      throw usageError(`Unknown access group subcommand: ${sub ?? '(none)'}.`, 'Use add, rm or list (gbrain access --help).');
+      throw usageError(`Unknown access group subcommand: ${sub ?? '(none)'}.`, 'Use add, rm or list (tenxbrain access --help).');
   }
 }
 
@@ -569,7 +569,7 @@ export async function runAccess(engine: BrainEngine, args: string[]): Promise<vo
   const [cmd, ...rest] = args;
   try {
     if (cmd !== 'check' && rest.some(a => a === '--as' || a.startsWith('--as='))) {
-      throw usageError(`--as is not an option of gbrain access ${cmd}.`, 'gbrain access check --token <name> --as a,b evaluates an audience; operations take --as <member> to preview a member view.');
+      throw usageError(`--as is not an option of tenxbrain access ${cmd}.`, 'tenxbrain access check --token <name> --as a,b evaluates an audience; operations take --as <member> to preview a member view.');
     }
     if (await runAccessRules(engine, cmd!, rest, json)) return;
     switch (cmd) {
@@ -577,18 +577,18 @@ export async function runAccess(engine: BrainEngine, args: string[]): Promise<vo
       case 'owner': return await ownerCmd(engine, rest[0], rest.slice(1), json);
       case 'members-read-lineage': {
         const value = positionals(rest)[0];
-        if (value !== undefined && value !== 'on' && value !== 'off') throw usageError('access members-read-lineage takes on or off.', 'gbrain access members-read-lineage [on|off]');
+        if (value !== undefined && value !== 'on' && value !== 'off') throw usageError('access members-read-lineage takes on or off.', 'tenxbrain access members-read-lineage [on|off]');
         const v = value === undefined ? { members_read_lineage: await membersReadLineageOn(engine) } : await setMembersReadLineage(engine, value === 'on', { remote: false });
         return print(json, v, () => [v.members_read_lineage
-          ? 'Members read lineage: on (access.members_read_lineage). A member\'s credential speaking for itself reads derived pages and facts whose origins it reads, so summaries of a page reach everyone that page lists. Turn off: gbrain access members-read-lineage off'
-          : 'Members read lineage: off. Derived pages and facts of a page that names readers or sits under a rule are hidden from every member but the owner. Turn on: gbrain access members-read-lineage on']);
+          ? 'Members read lineage: on (access.members_read_lineage). A member\'s credential speaking for itself reads derived pages and facts whose origins it reads, so summaries of a page reach everyone that page lists. Turn off: tenxbrain access members-read-lineage off'
+          : 'Members read lineage: off. Derived pages and facts of a page that names readers or sits under a rule are hidden from every member but the owner. Turn on: tenxbrain access members-read-lineage on']);
       }
       case 'serves': return await runAccessServes(engine, positionals(rest)[0], rest, json, flagValue);
       case 'team': return await runTeamTemplate(engine, rest, json, flagValue);
       case 'group': return await groupCmd(engine, rest[0], rest.slice(1), json);
       case 'who-can-read': {
         const slug = positionals(rest)[0];
-        if (!slug) throw usageError('who-can-read needs a page slug.', 'gbrain access who-can-read <slug> [--source <id>]');
+        if (!slug) throw usageError('who-can-read needs a page slug.', 'tenxbrain access who-can-read <slug> [--source <id>]');
         const pages = await whoCanRead(engine, slug, flagValue(rest, '--source'));
         return print(json, { pages }, () => pages.flatMap(p => [
           `${p.source_id}:${p.slug}`,
@@ -616,12 +616,12 @@ export async function runAccess(engine: BrainEngine, args: string[]): Promise<vo
       }
       case 'who-read': {
         const slug = positionals(rest)[0];
-        if (!slug) throw usageError('who-read needs a page slug.', 'gbrain access who-read <slug> [--source <id>] [--since 30d]');
+        if (!slug) throw usageError('who-read needs a page slug.', 'tenxbrain access who-read <slug> [--source <id>] [--since 30d]');
         const r = await whoRead(engine, slug, { source: flagValue(rest, '--source'), since: flagValue(rest, '--since'), limit: flagValue(rest, '--limit') });
         return print(json, r, () => whoReadLines(r));
       }
       default:
-        throw usageError(`Unknown access subcommand: ${cmd}.`, 'Use member, owner, members-read-lineage, serves, team, group, rule, apply, resume, who-can-read, who-read, log or check (gbrain access --help).', { code: 'unknown_command' });
+        throw usageError(`Unknown access subcommand: ${cmd}.`, 'Use member, owner, members-read-lineage, serves, team, group, rule, apply, resume, who-can-read, who-read, log or check (tenxbrain access --help).', { code: 'unknown_command' });
     }
   } catch (e) {
     exitCliError(e, 'access');

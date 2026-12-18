@@ -1,5 +1,5 @@
 /**
- * Standalone SQLite WAL store for GBrain Agent Relay v2 (relay-v2.sqlite).
+ * Standalone SQLite WAL store for TenxBrain Agent Relay v2 (relay-v2.sqlite).
  *
  * Uses bun:sqlite prepare()/run() ONLY (zero BrainEngine, zero Postgres, zero
  * PGLite, zero Rust, raw-SQL ratchet = 0). Implements grants, targets, sessions

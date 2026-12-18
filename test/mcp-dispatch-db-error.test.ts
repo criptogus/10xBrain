@@ -5,7 +5,7 @@
  * `{"error":"internal_error","message":"<RAW error — DSN, host, password>"}`
  * with no remediation. Pins the new contract end to end through
  * `dispatchToolCall` (the path both MCP transports share):
- *   - non-verb ops   → error 'database_error' + the GBRAIN_DB_ACCESS marker
+ *   - non-verb ops   → error 'database_error' + the TENX_DB_ACCESS marker
  *     in `suggestion` (the literal the bundled skills/db-repair skill matches)
  *   - the 7 verbs    → FROZEN v1 code 'unavailable' + reason in `detail`
  *   - schema_missing → 'unavailable' + apply-migrations (NO db-repair marker:
@@ -45,7 +45,7 @@ function body(r: { content: Array<{ type: string; text: string }> }): Record<str
 }
 
 describe('MCP dispatch DB-error envelopes', () => {
-  it('non-verb op → database_error + GBRAIN_DB_ACCESS marker, redacted', async () => {
+  it('non-verb op → database_error + TENX_DB_ACCESS marker, redacted', async () => {
     const engine = throwingEngine(errWithCode('ECONNREFUSED', LEAKY_MESSAGE));
     const r = await dispatchToolCall(engine, 'query', { query: 'hello' }, OPTS) as {
       isError?: boolean; content: Array<{ type: string; text: string }>;
@@ -53,8 +53,8 @@ describe('MCP dispatch DB-error envelopes', () => {
     expect(r.isError).toBe(true);
     const b = body(r);
     expect(b.error).toBe('database_error');
-    expect(String(b.suggestion)).toContain('GBRAIN_DB_ACCESS conn_refused');
-    expect(String(b.suggestion)).toContain('gbrain db-repair');
+    expect(String(b.suggestion)).toContain('TENX_DB_ACCESS conn_refused');
+    expect(String(b.suggestion)).toContain('tenxbrain db-repair');
     const flat = JSON.stringify(b);
     expect(flat).not.toContain('hunter2secret');
     expect(flat).not.toContain('1.2.3.4');
@@ -70,7 +70,7 @@ describe('MCP dispatch DB-error envelopes', () => {
     expect(b.error).toBe('unavailable'); // never 'database_error' — the v1 code set is frozen
     expect(b.protocol_version).toBe(1);
     expect(b.detail).toBe('conn_refused');
-    expect(String(b.suggestion)).toContain('GBRAIN_DB_ACCESS conn_refused');
+    expect(String(b.suggestion)).toContain('TENX_DB_ACCESS conn_refused');
     expect(JSON.stringify(b)).not.toContain('hunter2secret');
   });
 
@@ -83,7 +83,7 @@ describe('MCP dispatch DB-error envelopes', () => {
     const b = body(r);
     expect(b.error).toBe('unavailable');
     expect(String(b.suggestion)).toContain('apply-migrations');
-    expect(JSON.stringify(b)).not.toContain('GBRAIN_DB_ACCESS');
+    expect(JSON.stringify(b)).not.toContain('TENX_DB_ACCESS');
   });
 
   it('host-resolved brain: the marker carries NO brain= suffix (host is not noise)', async () => {
@@ -97,7 +97,7 @@ describe('MCP dispatch DB-error envelopes', () => {
     };
     expect(r.isError).toBe(true);
     const b = body(r);
-    expect(String(b.suggestion)).toContain('GBRAIN_DB_ACCESS conn_refused');
+    expect(String(b.suggestion)).toContain('TENX_DB_ACCESS conn_refused');
     expect(String(b.suggestion)).not.toContain('brain=');
   });
 

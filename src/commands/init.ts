@@ -6,7 +6,7 @@ import { homedir } from 'os';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-import { saveConfig, loadConfig, loadConfigFileOnly, toEngineConfig, gbrainPath, configPath, isThinClient, effectiveEnvDatabaseUrl, type GBrainConfig } from '../core/config.ts';
+import { saveConfig, loadConfig, loadConfigFileOnly, toEngineConfig, tenxbrainPath, configPath, isThinClient, effectiveEnvDatabaseUrl, type TenxBrainConfig } from '../core/config.ts';
 import { createEngine } from '../core/engine-factory.ts';
 import { discoverOAuth, mintClientCredentialsToken, smokeTestMcp } from '../core/remote-mcp-probe.ts';
 import { runInitEmbedCheck } from '../core/init-embed-check.ts';
@@ -39,11 +39,11 @@ export async function runInit(args: string[]) {
 async function runInitBranches(args: string[]) {
   // Help guard: cli.ts only routes --help to printOpHelp() for shared-op
   // commands; CLI_ONLY commands (init, embed, etc.) fall through to their
-  // handler with --help in argv. Without this guard, `gbrain init --help`
+  // handler with --help in argv. Without this guard, `tenxbrain init --help`
   // proceeds into the smart-detection branch below, scans cwd for .md files,
   // and on a directory with 1000+ files (e.g. $HOME for someone whose brain
   // and notes share a root) silently overwrites the existing Supabase config
-  // with a fresh PGLite brain at ~/.gbrain/brain.pglite. Confirmed in the
+  // with a fresh PGLite brain at ~/.tenxbrain/brain.pglite. Confirmed in the
   // wild — flipped a working `engine: postgres` config to `engine: pglite`
   // on a brain with 10K+ pages. Help should never mutate state.
   if (args.includes('--help') || args.includes('-h')) {
@@ -63,7 +63,7 @@ async function runInitBranches(args: string[]) {
   const isMigrateOnly = args.includes('--migrate-only');
   const jsonOutput = args.includes('--json');
   const fileState = readInitConfigState(jsonOutput, jsonOutput ? message => process.exit(initJsonError({ status: 'error', reason: 'invalid_existing_config', message },
-    'config_error', message, `Repair or move ${configPath()} aside, then re-run gbrain init.`)) : undefined);
+    'config_error', message, `Repair or move ${configPath()} aside, then re-run tenxbrain init.`)) : undefined);
   const urlIndex = args.indexOf('--url');
   const manualUrl = urlIndex !== -1 ? args[urlIndex + 1] : null;
   const keyIndex = args.indexOf('--key');
@@ -79,14 +79,14 @@ async function runInitBranches(args: string[]) {
     fresh: fileState.kind === 'absent',
   };
   // v0.42 (T17): pack selection on fresh installs. New brains default to
-  // gbrain-base-v2 (the 15-type canonical taxonomy); --schema-pack
-  // gbrain-base opts back to the legacy 24-type pack for users who don't
+  // tenxbrain-base-v2 (the 15-type canonical taxonomy); --schema-pack
+  // tenxbrain-base opts back to the legacy 24-type pack for users who don't
   // want the new taxonomy on day one. Existing brains stay on whatever
   // schema_pack their config.json already says.
   const schemaPackIdx = args.indexOf('--schema-pack');
   const schemaPack = schemaPackIdx !== -1 && args[schemaPackIdx + 1]
     ? args[schemaPackIdx + 1]
-    : (fileState.kind === 'present' ? fileState.config.schema_pack : undefined) ?? 'gbrain-base-v2';
+    : (fileState.kind === 'present' ? fileState.config.schema_pack : undefined) ?? 'tenxbrain-base-v2';
 
   // Multi-topology v1: thin-client init. Skips local engine entirely; writes
   // remote_mcp config that the CLI dispatch guard reads to refuse DB-bound ops.
@@ -97,14 +97,14 @@ async function runInitBranches(args: string[]) {
   // Re-run & host-only guard (A8 + GST-6066): refuse non---mcp-only init on thin clients (incl. --migrate-only & active/prepared launcher-root --force).
   const existing = loadConfigFileOnly();
   const { readActiveLauncherReceipt, refuseThinClientInit } = await import('./thin-client-routing.ts');
-  const receipt = await readActiveLauncherReceipt(gbrainPath('harness-connection.json'));
+  const receipt = await readActiveLauncherReceipt(tenxbrainPath('harness-connection.json'));
   if (receipt.active || (isThinClient(existing) && (isMigrateOnly || !isForce))) {
     await refuseThinClientInit(existing?.remote_mcp?.mcp_url ?? receipt.mcpUrl ?? '(harness-connection.json)', { configFile: configPath(), isLauncherRoot: receipt.active, isMigrateOnly, jsonOutput, launcherHarness: receipt.harness, launcherRoot: receipt.root });
   }
 
   // Schema-only path: apply initSchema against the already-configured engine
   // without ever calling saveConfig. Used by apply-migrations, the stopgap
-  // script, and older releases' postinstall hook. Bare `gbrain init` defaults to PGLite
+  // script, and older releases' postinstall hook. Bare `tenxbrain init` defaults to PGLite
   // and overwrites any existing Postgres config — we must never take that
   // branch from a migration orchestrator.
   //
@@ -132,7 +132,7 @@ async function runInitBranches(args: string[]) {
   // v0.37 (D9): --no-embedding opts into deferred-setup mode (D9 escape hatch).
   const noEmbedding = args.includes('--no-embedding');
   // v0.42 (#1780 Gap 2): --skip-embed-check bypasses the init-time embedding
-  // key validation (also honored via GBRAIN_INIT_SKIP_EMBED_CHECK=1).
+  // key validation (also honored via TENX_INIT_SKIP_EMBED_CHECK=1).
   const skipEmbedCheck = args.includes('--skip-embed-check');
   const aiOpts = await resolveAIOptions({
     verbose: embModelIdx !== -1 ? args[embModelIdx + 1] : null,
@@ -145,7 +145,7 @@ async function runInitBranches(args: string[]) {
   });
 
   // db-availability loop (5a): Postgres-first ladder for agent-harness
-  // installs. Explicit opt-in flag — the zero-config `gbrain init` default
+  // installs. Explicit opt-in flag — the zero-config `tenxbrain init` default
   // stays PGLite (owner decision; the preference lives in the plugin lane).
   if (args.includes('--prefer-postgres')) {
     const { runPreferPostgresLadder } = await import('./init-prefer-postgres.ts');
@@ -167,7 +167,7 @@ async function runInitBranches(args: string[]) {
   // configured engine — the D5 persisted-config-wins rule extended to the
   // engine field. Pre-fix, the PGLite default branch below swallowed a
   // postgres config: following the deferred-setup hint verbatim
-  // (`gbrain init --force --embedding-model ...`) silently rewrote
+  // (`tenxbrain init --force --embedding-model ...`) silently rewrote
   // config.json to engine=pglite, orphaning the postgres data behind a
   // config that no longer pointed at it. Switching engines stays available
   // by saying so (--pglite / --supabase / --url). loadConfigFileOnly, NOT
@@ -191,7 +191,7 @@ async function runInitBranches(args: string[]) {
   const keptEngine = keptCfg?.engine;
   switch (keptEngine) {
     case undefined: break; // no config: the routing below is unchanged
-    case 'pglite': if (!effectiveEnvDatabaseUrl()) keptPglitePath = keptCfg?.database_path ?? gbrainPath('brain.pglite'); break;
+    case 'pglite': if (!effectiveEnvDatabaseUrl()) keptPglitePath = keptCfg?.database_path ?? tenxbrainPath('brain.pglite'); break;
     case 'postgres': keptPostgresUrl = keptCfg?.database_url ?? null; break;
     case 'rust': break; // a kept Rust brain was reported and returned above
     default: { const unknownEngine: never = keptEngine; void unknownEngine; }
@@ -206,8 +206,8 @@ async function runInitBranches(args: string[]) {
         console.log(`Found ~${fileCount} .md files. For a brain this size, Supabase gives faster`);
         console.log('search and remote access ($25/mo). PGLite works too, but search slows at scale and past about 300K embedded chunks it cannot build a vector index (docs/ENGINES.md).');
         console.log('');
-        console.log('  gbrain init --supabase   Set up with Supabase (recommended for large brains)');
-        console.log('  gbrain init --pglite     Use local PGLite anyway');
+        console.log('  tenxbrain init --supabase   Set up with Supabase (recommended for large brains)');
+        console.log('  tenxbrain init --pglite     Use local PGLite anyway');
         console.log('');
         // Default to PGLite, let the user choose Supabase if they want
       }
@@ -226,7 +226,7 @@ async function runInitBranches(args: string[]) {
     // effectiveEnvDatabaseUrl applies the #427 guard: a DATABASE_URL that Bun
     // auto-loaded from a .env in cwd must not seed a brain config — that is
     // the "init inside a web-app checkout writes the app's DB into
-    // ~/.gbrain/config.json" failure mode.
+    // ~/.tenxbrain/config.json" failure mode.
     const envUrl = effectiveEnvDatabaseUrl();
     if (envUrl) {
       databaseUrl = envUrl;
@@ -235,7 +235,7 @@ async function runInitBranches(args: string[]) {
     } else if (keptPostgresUrl) {
       databaseUrl = keptPostgresUrl;
     } else {
-      console.error('--non-interactive requires --url <connection_string> or GBRAIN_DATABASE_URL env var');
+      console.error('--non-interactive requires --url <connection_string> or TENX_DATABASE_URL env var');
       process.exit(1);
     }
   } else if (preservedPostgresUrl) {
@@ -295,22 +295,22 @@ function validateInitFlags(args: string[]) {
 
     if (INIT_VALUE_FLAGS.has(arg)) {
       if (i + 1 >= args.length || args[i + 1].startsWith('-')) {
-        failInitFlag(`gbrain init: ${arg} requires a value`, args.includes('--json'));
+        failInitFlag(`tenxbrain init: ${arg} requires a value`, args.includes('--json'));
       }
       i += 1;
       continue;
     }
 
     if (arg.startsWith('--')) {
-      failInitFlag(`gbrain init: unknown flag ${arg}`, args.includes('--json'));
+      failInitFlag(`tenxbrain init: unknown flag ${arg}`, args.includes('--json'));
     }
   }
 }
 
 function failInitFlag(message: string, jsonOutput: boolean): never {
-  if (jsonOutput) process.exit(initJsonError({ status: 'error', reason: 'invalid_flag', message }, 'invalid_params', message, 'Run `gbrain init --help` for supported flags.'));
+  if (jsonOutput) process.exit(initJsonError({ status: 'error', reason: 'invalid_flag', message }, 'invalid_params', message, 'Run `tenxbrain init --help` for supported flags.'));
   console.error(message);
-  console.error('Run `gbrain init --help` for supported flags.');
+  console.error('Run `tenxbrain init --help` for supported flags.');
   process.exit(exitCodeForCode('invalid_params'));
 }
 
@@ -339,24 +339,24 @@ export interface ResolvedAIOptions {
  * Seed init's AI options from persisted config, falling back to the raw env
  * vars when loadConfig() returned null (#1058). On a cold install (no
  * config.json AND no DATABASE_URL) loadConfig short-circuits BEFORE its env
- * merge, so GBRAIN_EMBEDDING_MODEL / GBRAIN_EMBEDDING_DIMENSIONS /
- * GBRAIN_EXPANSION_MODEL / GBRAIN_CHAT_MODEL were silently ignored by init
+ * merge, so TENX_EMBEDDING_MODEL / TENX_EMBEDDING_DIMENSIONS /
+ * TENX_EXPANSION_MODEL / TENX_CHAT_MODEL were silently ignored by init
  * and Tier-3 detection auto-picked by API key instead. Exported for unit
  * tests (env injectable).
  */
 export function seedAIOptionsFromConfig(
-  cfg: GBrainConfig | null,
+  cfg: TenxBrainConfig | null,
   env: NodeJS.ProcessEnv = process.env,
 ): ResolvedAIOptions {
-  const envDims = env.GBRAIN_EMBEDDING_DIMENSIONS
-    ? parseInt(env.GBRAIN_EMBEDDING_DIMENSIONS, 10)
+  const envDims = env.TENX_EMBEDDING_DIMENSIONS
+    ? parseInt(env.TENX_EMBEDDING_DIMENSIONS, 10)
     : NaN;
   const seed = cfg ?? {
     embedding_disabled: undefined,
-    embedding_model: env.GBRAIN_EMBEDDING_MODEL,
+    embedding_model: env.TENX_EMBEDDING_MODEL,
     embedding_dimensions: Number.isFinite(envDims) ? envDims : undefined,
-    expansion_model: env.GBRAIN_EXPANSION_MODEL,
-    chat_model: env.GBRAIN_CHAT_MODEL,
+    expansion_model: env.TENX_EXPANSION_MODEL,
+    chat_model: env.TENX_CHAT_MODEL,
   };
   const out: ResolvedAIOptions = {};
   if (seed.embedding_disabled) {
@@ -371,7 +371,7 @@ export function seedAIOptionsFromConfig(
 }
 
 /**
- * Resolve AI provider options for `gbrain init`.
+ * Resolve AI provider options for `tenxbrain init`.
  *
  * Precedence (per touchpoint, top wins):
  *   1. Explicit flag (--embedding-model / --expansion-model / --chat-model)
@@ -391,12 +391,12 @@ async function resolveAIOptions(opts: ResolveAIOptionsArgs): Promise<ResolvedAIO
   const out: ResolvedAIOptions = {};
 
   // --- D5: persisted config wins on re-init -----------------------------------
-  // When `~/.gbrain/config.json` already has embedding_model set (a re-init
+  // When `~/.tenxbrain/config.json` already has embedding_model set (a re-init
   // against an existing brain), honor it BEFORE env detection. Without this
   // the env-detection branch fires unnecessarily on every re-init, and a
   // non-TTY re-init with no env keys exits 1 (D3) even though the brain is
   // already correctly configured. Caught by CI's E2E init sequence where
-  // multiple tests share `~/.gbrain` and only the first init has flags.
+  // multiple tests share `~/.tenxbrain` and only the first init has flags.
   //
   // The deferred-setup sentinel (`embedding_disabled: true`) is also honored —
   // a re-init without --no-embedding shouldn't re-trigger fail-loud when the
@@ -405,7 +405,7 @@ async function resolveAIOptions(opts: ResolveAIOptionsArgs): Promise<ResolvedAIO
     const { loadConfig } = await import('../core/config.ts');
     // #1058: loadConfig() returns null on a cold install (no config.json AND
     // no DATABASE_URL) — before it ever reaches its env merge. The seed helper
-    // falls back to the same GBRAIN_* env vars directly in that case.
+    // falls back to the same TENX_* env vars directly in that case.
     Object.assign(out, seedAIOptionsFromConfig(loadConfig()));
   } catch {
     // loadConfig threw — treat as first-time install, fall through to env
@@ -417,7 +417,7 @@ async function resolveAIOptions(opts: ResolveAIOptionsArgs): Promise<ResolvedAIO
   if (verbose) {
     out.embedding_model = verbose;
     // v0.46.3: an EXPLICIT --embedding-model wins over a seeded deferred-setup
-    // sentinel — without this, `gbrain init --force --embedding-model
+    // sentinel — without this, `tenxbrain init --force --embedding-model
     // voyage:voyage-4` on a keyless brain (embedding_disabled persisted) would
     // silently re-persist embedding_disabled and the documented recovery
     // command would be a no-op. (--no-embedding is parsed later and still
@@ -427,7 +427,7 @@ async function resolveAIOptions(opts: ResolveAIOptionsArgs): Promise<ResolvedAIO
     const { getRecipe } = await import('../core/ai/recipes/index.ts');
     const recipe = getRecipe(shorthand);
     if (!recipe) {
-      console.error(`Unknown provider: ${shorthand}. Run \`gbrain providers list\` to see known providers.`);
+      console.error(`Unknown provider: ${shorthand}. Run \`tenxbrain providers list\` to see known providers.`);
       process.exit(1);
     }
     // v0.32 D8=A: recipes flagged user_provided_models (litellm, llama-server)
@@ -437,7 +437,7 @@ async function resolveAIOptions(opts: ResolveAIOptionsArgs): Promise<ResolvedAIO
     if (recipe.touchpoints.embedding?.user_provided_models === true) {
       console.error(
         `Provider ${shorthand} requires you to specify the model + dimensions explicitly:\n` +
-        `  gbrain init --embedding-model ${shorthand}:<your-model-id> --embedding-dimensions <N>\n` +
+        `  tenxbrain init --embedding-model ${shorthand}:<your-model-id> --embedding-dimensions <N>\n` +
         (recipe.setup_hint ? `\nSetup: ${recipe.setup_hint}` : '')
       );
       process.exit(1);
@@ -614,18 +614,18 @@ export async function findEnvKeyTypos(
 function printNoEmbeddingProviderHint(typos: Array<{ userSet: string; suggested: string }>): void {
   console.error('\nNo embedding provider configured.');
   console.error('Continue without one (keyless — keyword search + memory your agent writes):');
-  console.error('  gbrain init --pglite --no-embedding');
+  console.error('  tenxbrain init --pglite --no-embedding');
   console.error('  (enable semantic search later by re-running with a key:');
-  console.error('   gbrain init --force --pglite --embedding-model <id>)');
+  console.error('   tenxbrain init --force --pglite --embedding-model <id>)');
   console.error('');
   console.error('Or set a key to upgrade capabilities:');
   console.error('  export VOYAGE_API_KEY=pa-…        # semantic search (voyage:voyage-4, 1024d) — default');
   console.error('  export OPENAI_API_KEY=sk-…        # semantic search (1536d) + automatic fact extraction');
   console.error('  export ANTHROPIC_API_KEY=sk-ant-… # automatic fact extraction (no embeddings API)');
-  console.error('Then re-run: gbrain init --pglite');
+  console.error('Then re-run: tenxbrain init --pglite');
   console.error('');
   console.error('Or pick explicitly:');
-  console.error('  gbrain init --pglite --embedding-model voyage:voyage-4');
+  console.error('  tenxbrain init --pglite --embedding-model voyage:voyage-4');
   // D13: surface near-miss env vars (e.g. OPENAPI_API_KEY → OPENAI_API_KEY).
   if (typos.length > 0) {
     console.error('');
@@ -673,7 +673,7 @@ async function writeNewInstallRerankerDefault(
       await engine.setConfig('search.reranker.enabled', 'false');
       console.log(
         `  Reranker: disabled (no ${key} — enable later: export ${key}=… && ` +
-        'gbrain config set search.reranker.enabled true)',
+        'tenxbrain config set search.reranker.enabled true)',
       );
     }
   } catch {
@@ -683,7 +683,7 @@ async function writeNewInstallRerankerDefault(
 
 /** Loud keyless-continue notice for the no-keys default path. The upgrade
  *  command is `init --force` re-init, NOT `config set embedding_model` — that
- *  key is a schema-sizing file-plane field that `gbrain config set` refuses
+ *  key is a schema-sizing file-plane field that `tenxbrain config set` refuses
  *  (it would be a silent no-op), so pointing users there is a dead end. */
 function printKeylessContinueNotice(): void {
   console.error(
@@ -693,13 +693,13 @@ function printKeylessContinueNotice(): void {
     '  fact extraction; Voyage: semantic search; Anthropic: fact extraction.\n' +
     '  Fact extraction activates as soon as the key is set (no re-init); semantic\n' +
     '  search needs a re-run:\n' +
-    '  `gbrain init --force --pglite --embedding-model <id>` (re-imports via `gbrain sync`).',
+    '  `tenxbrain init --force --pglite --embedding-model <id>` (re-imports via `tenxbrain sync`).',
   );
 }
 
 async function resolveEmbeddingByEnv(out: ResolvedAIOptions, nonInteractive: boolean): Promise<void> {
   // v0.46.3: provider readiness folds FILE-PLANE keys too (docs explicitly
-  // permit `voyage_api_key` etc. in ~/.gbrain/config.json) — env still wins
+  // permit `voyage_api_key` etc. in ~/.tenxbrain/config.json) — env still wins
   // via buildGatewayConfig's spread order. Without this, a non-interactive
   // fresh install keyed only via config.json reported zero providers and
   // silently persisted keyless mode.
@@ -884,22 +884,22 @@ async function initMigrateOnly(opts: { jsonOutput: boolean }) {
     const isNoConfig = e instanceof MigrateOnlyError && e.message.startsWith('No brain configured');
     const msg = e instanceof Error ? e.message : String(e);
     if (opts.jsonOutput) process.exit(initJsonError({ status: 'error', reason: isNoConfig ? 'no_config' : 'migrate_failed', message: msg },
-      isNoConfig ? 'no_brain' : 'database_error', msg, isNoConfig ? 'Run `gbrain init --pglite --no-embedding` first.' : 'Run `gbrain doctor --json` to see what blocks the schema bring-up.'));
+      isNoConfig ? 'no_brain' : 'database_error', msg, isNoConfig ? 'Run `tenxbrain init --pglite --no-embedding` first.' : 'Run `tenxbrain doctor --json` to see what blocks the schema bring-up.'));
     console.error(msg);
     process.exit(1);
   }
 }
 
 /**
- * `gbrain init --mcp-only` — thin-client setup. Writes a `remote_mcp` config
+ * `tenxbrain init --mcp-only` — thin-client setup. Writes a `remote_mcp` config
  * field, runs three pre-flight smokes (OAuth discovery, token round-trip,
  * MCP initialize), and never creates a local engine.
  *
  * Required flags (or env vars):
- *   --issuer-url <url>          (or GBRAIN_REMOTE_ISSUER_URL)
- *   --mcp-url <url>             (or GBRAIN_REMOTE_MCP_URL)
- *   --oauth-client-id <id>      (or GBRAIN_REMOTE_CLIENT_ID)
- *   --oauth-client-secret <s>   (or GBRAIN_REMOTE_CLIENT_SECRET; preferred)
+ *   --issuer-url <url>          (or TENX_REMOTE_ISSUER_URL)
+ *   --mcp-url <url>             (or TENX_REMOTE_MCP_URL)
+ *   --oauth-client-id <id>      (or TENX_REMOTE_CLIENT_ID)
+ *   --oauth-client-secret <s>   (or TENX_REMOTE_CLIENT_SECRET; preferred)
  *
  * Re-run semantics: if a thin-client config already exists, --force overwrites;
  * otherwise refuses with a hint pointing at the existing mcp_url.
@@ -915,24 +915,24 @@ async function initRemoteMcp(opts: {
     const i = args.indexOf(flag);
     return i !== -1 ? args[i + 1] : null;
   };
-  const issuerUrl = (arg('--issuer-url') ?? process.env.GBRAIN_REMOTE_ISSUER_URL ?? '').trim();
-  const mcpUrl = (arg('--mcp-url') ?? process.env.GBRAIN_REMOTE_MCP_URL ?? '').trim();
-  const clientId = (arg('--oauth-client-id') ?? process.env.GBRAIN_REMOTE_CLIENT_ID ?? '').trim();
-  const clientSecret = (arg('--oauth-client-secret') ?? process.env.GBRAIN_REMOTE_CLIENT_SECRET ?? '').trim();
+  const issuerUrl = (arg('--issuer-url') ?? process.env.TENX_REMOTE_ISSUER_URL ?? '').trim();
+  const mcpUrl = (arg('--mcp-url') ?? process.env.TENX_REMOTE_MCP_URL ?? '').trim();
+  const clientId = (arg('--oauth-client-id') ?? process.env.TENX_REMOTE_CLIENT_ID ?? '').trim();
+  const clientSecret = (arg('--oauth-client-secret') ?? process.env.TENX_REMOTE_CLIENT_SECRET ?? '').trim();
 
   function fail(reason: string, message: string, extra: Record<string, unknown> = {}): never {
     const code = reason.startsWith('missing_') ? 'invalid_params' : reason.startsWith('token_') ? 'invalid_token'
       : reason.startsWith('discovery_') || reason.startsWith('mcp_smoke_') ? 'unavailable' : 'config_error';
     if (jsonOutput) process.exit(initJsonError({ status: 'error', reason, message, ...extra }, code, message.split('\n')[0],
-      message.split('\n').slice(1).join(' ') || 'Run `gbrain init --help` for the thin-client flags.'));
+      message.split('\n').slice(1).join(' ') || 'Run `tenxbrain init --help` for the thin-client flags.'));
     console.error(message);
     process.exit(code === 'invalid_params' ? exitCodeForCode(code) : 1);
   }
 
-  if (!issuerUrl) fail('missing_issuer_url', '--issuer-url is required (or set GBRAIN_REMOTE_ISSUER_URL). Example: --issuer-url https://brain-host.local:3001');
-  if (!mcpUrl) fail('missing_mcp_url', '--mcp-url is required (or set GBRAIN_REMOTE_MCP_URL). Example: --mcp-url https://brain-host.local:3001/mcp');
-  if (!clientId) fail('missing_client_id', '--oauth-client-id is required (or set GBRAIN_REMOTE_CLIENT_ID). Get it from `gbrain auth register-client` on the host.');
-  if (!clientSecret) fail('missing_client_secret', '--oauth-client-secret is required (or set GBRAIN_REMOTE_CLIENT_SECRET). Get it from `gbrain auth register-client` on the host.');
+  if (!issuerUrl) fail('missing_issuer_url', '--issuer-url is required (or set TENX_REMOTE_ISSUER_URL). Example: --issuer-url https://brain-host.local:3001');
+  if (!mcpUrl) fail('missing_mcp_url', '--mcp-url is required (or set TENX_REMOTE_MCP_URL). Example: --mcp-url https://brain-host.local:3001/mcp');
+  if (!clientId) fail('missing_client_id', '--oauth-client-id is required (or set TENX_REMOTE_CLIENT_ID). Get it from `tenxbrain auth register-client` on the host.');
+  if (!clientSecret) fail('missing_client_secret', '--oauth-client-secret is required (or set TENX_REMOTE_CLIENT_SECRET). Get it from `tenxbrain auth register-client` on the host.');
 
   const existing = inspectRemoteInitState(isForce, fail);
 
@@ -948,7 +948,7 @@ async function initRemoteMcp(opts: {
     fail(
       `discovery_${disco.reason}`,
       `Pre-flight failed: OAuth discovery on ${issuerUrl} — ${disco.message}\n` +
-      `Hint: confirm the issuer_url, that the host is reachable, and that \`gbrain serve --http\` is running there.`,
+      `Hint: confirm the issuer_url, that the host is reachable, and that \`tenxbrain serve --http\` is running there.`,
       { detail: disco.message, ...(disco.status ? { status: disco.status } : {}) },
     );
   }
@@ -960,8 +960,8 @@ async function initRemoteMcp(opts: {
     fail(
       `token_${tokenRes.reason}`,
       `Pre-flight failed: OAuth /token — ${tokenRes.message}\n` + (tokenRes.reason === 'rate_limited'
-        ? `Hint: the host's /token mint budget is spent; rerun after the wait, or the host operator can raise GBRAIN_OAUTH_TOKEN_RATE_LIMIT_MAX.`
-        : `Hint: the host operator can run \`gbrain auth register-client <name> --grant-types client_credentials --scopes read,write,admin\` to mint fresh credentials.`),
+        ? `Hint: the host's /token mint budget is spent; rerun after the wait, or the host operator can raise TENX_OAUTH_TOKEN_RATE_LIMIT_MAX.`
+        : `Hint: the host operator can run \`tenxbrain auth register-client <name> --grant-types client_credentials --scopes read,write,admin\` to mint fresh credentials.`),
       { detail: tokenRes.message, ...(tokenRes.status ? { status: tokenRes.status } : {}), ...(tokenRes.retry_after_s !== undefined ? { retry_after_s: tokenRes.retry_after_s } : {}) },
     );
   }
@@ -983,14 +983,14 @@ async function initRemoteMcp(opts: {
   // the existing config — only overwrite remote_mcp + drop engine/database
   // fields if this install is converting from local-engine to thin-client.
   // For first-time setup, write a minimal config.
-  const baseConfig: Partial<GBrainConfig> = existing
+  const baseConfig: Partial<TenxBrainConfig> = existing
     ? { ...existing, database_url: undefined, database_path: undefined }
     : {};
   // engine field is required on the type; leave it inferred to 'postgres'
   // for default purposes — it's never used because the dispatch guard
   // short-circuits any DB-bound path before connectEngine.
-  const config: GBrainConfig = {
-    ...(baseConfig as GBrainConfig),
+  const config: TenxBrainConfig = {
+    ...(baseConfig as TenxBrainConfig),
     engine: existing?.engine ?? 'postgres',
     remote_mcp: {
       issuer_url: issuerUrl.replace(/\/+$/, ''),
@@ -999,7 +999,7 @@ async function initRemoteMcp(opts: {
       // Only persist the secret to disk if it didn't come from the env var.
       // Env-var-supplied secrets stay in env; on-disk copy is opt-in via
       // the --oauth-client-secret flag (or absent env var).
-      ...(process.env.GBRAIN_REMOTE_CLIENT_SECRET === clientSecret
+      ...(process.env.TENX_REMOTE_CLIENT_SECRET === clientSecret
         ? {}
         : { oauth_client_secret: clientSecret }),
     },
@@ -1029,20 +1029,20 @@ async function initRemoteMcp(opts: {
     console.log('');
     console.log('Next steps:');
     console.log(`  1. Configure your agent's MCP client to point at ${config.remote_mcp!.mcp_url} (Claude Desktop / Hermes / openclaw).`);
-    console.log('  2. Run `gbrain doctor` to re-verify connectivity at any time.');
-    console.log('  3. Run `gbrain remote ping` to verify connectivity, or `gbrain jobs submit sync` (admin + git-backed source) to enqueue a host sync.');
+    console.log('  2. Run `tenxbrain doctor` to re-verify connectivity at any time.');
+    console.log('  3. Run `tenxbrain remote ping` to verify connectivity, or `tenxbrain jobs submit sync` (admin + git-backed source) to enqueue a host sync.');
   }
 }
 
 async function configureGatewayWithMergedPrecedence(
   aiOpts?: { embedding_model?: string; embedding_dimensions?: number; expansion_model?: string; chat_model?: string },
 ): Promise<{ embedding_model: string; embedding_dimensions: number; expansion_model: string; chat_model: string }> {
-  const existingFile = loadConfigFileOnly() ?? ({} as GBrainConfig);
+  const existingFile = loadConfigFileOnly() ?? ({} as TenxBrainConfig);
   // loadConfig() merges env on top of file — perfect for the gateway path,
   // where env should win over a stale file. NOT used for the save path
   // (see B.4), which uses loadConfigFileOnly so transient env state never
   // pollutes config.json.
-  const envOverlay = loadConfig() ?? ({} as GBrainConfig);
+  const envOverlay = loadConfig() ?? ({} as TenxBrainConfig);
 
   const merged = {
     embedding_model: aiOpts?.embedding_model ?? envOverlay.embedding_model ?? existingFile.embedding_model,
@@ -1088,7 +1088,7 @@ async function assertInitEmbeddingIdentity(engine: BrainEngine, model: string | 
   if (stored?.model === model) return;
   for (const table of await readPrimaryEmbeddingStores(engine)) {
     if (await engine.hasStoredVectors(table)) {
-      throw new Error('Existing vectors belong to a different or unrecorded embedding model. Re-initialization cannot change their identity, even at the same width. Run gbrain migrate embeddings --status and preview an explicit migration with --dry-run.');
+      throw new Error('Existing vectors belong to a different or unrecorded embedding model. Re-initialization cannot change their identity, even at the same width. Run tenxbrain migrate embeddings --status and preview an explicit migration with --dry-run.');
     }
   }
 }
@@ -1105,7 +1105,7 @@ export async function initPGLite(opts: {
   skipEmbedCheck?: boolean;
   content?: SharedContentOptions;
 }) {
-  const dbPath = opts.customPath || gbrainPath('brain.pglite');
+  const dbPath = opts.customPath || tenxbrainPath('brain.pglite');
   console.log(`Setting up local brain with PGLite (no server needed)...`);
 
   // v0.37.10.0 T6 (D11): preflight schema dim BEFORE any DB write or schema
@@ -1211,7 +1211,7 @@ export async function initPGLite(opts: {
       const after = await readContentChunksEmbeddingDim(engine);
       if (after.exists && after.dims !== null && after.dims !== resolvedDim) {
         console.error('\nUNEXPECTED: post-initSchema invariant assertion failed.');
-        console.error('  This is a bug. Please file an issue with the output of `gbrain doctor`.\n');
+        console.error('  This is a bug. Please file an issue with the output of `tenxbrain doctor`.\n');
         console.error(embeddingMismatchMessage({
           currentDims: after.dims,
           requestedDims: resolvedDim,
@@ -1226,8 +1226,8 @@ export async function initPGLite(opts: {
 
     await writeNewInstallRerankerDefault(engine, resolvedModel);
 
-    const existingFile = loadConfigFileOnly() ?? ({} as GBrainConfig);
-    const config: GBrainConfig = {
+    const existingFile = loadConfigFileOnly() ?? ({} as TenxBrainConfig);
+    const config: TenxBrainConfig = {
       ...existingFile,
       engine: 'pglite',
       database_path: dbPath,
@@ -1259,20 +1259,20 @@ export async function initPGLite(opts: {
     // (existing config wins on re-init, so a prior opt-out is preserved).
     config.mcp = { ...(freshContentDatabase && !existingFile.engine ? { publish_skills: true } : {}), ...(config.mcp ?? {}) };
     // v0.42: new installs default self-upgrade to NOTIFY (a nudge on every
-    // gbrain invocation). mode_prompted=true so the upgrade-time banner doesn't
-    // also fire on a fresh install. Hands-off: gbrain config set self_upgrade.mode auto
+    // tenxbrain invocation). mode_prompted=true so the upgrade-time banner doesn't
+    // also fire on a fresh install. Hands-off: tenxbrain config set self_upgrade.mode auto
     config.self_upgrade = { mode: 'notify', mode_prompted: true, ...(freshContentDatabase && !existingFile.engine ? { channel: 'stable' as const } : {}), ...(config.self_upgrade ?? {}) };
-    // MEMORY_VERBS v1 [D6C]: TTHW stamp — `gbrain protocol stats` derives
+    // MEMORY_VERBS v1 [D6C]: TTHW stamp — `tenxbrain protocol stats` derives
     // install→first-verb-call from this. Idempotent on re-init.
     config.protocol_installed_at = config.protocol_installed_at ?? new Date().toISOString();
-    await ensureSoloDeclaredAudience(engine, config, { fresh: freshContentDatabase, skip: process.env.GBRAIN_SETUP_SKIP_AUDIENCE === '1' });
+    await ensureSoloDeclaredAudience(engine, config, { fresh: freshContentDatabase, skip: process.env.TENX_SETUP_SKIP_AUDIENCE === '1' });
     preserveConversionConfig(false);
     saveConfig(config);
     if (freshContentDatabase) (await import('./migrations/fresh-install.ts')).recordFreshInstallMigrations();
     if (freshContentDatabase) { const n = await import('../core/behavior-change-notice.ts'); n.stampFreshBrainBaseline(n.behaviorBrainKey(config)); }
     const contentReceipt = await setupSharedBrainContent({ engine, config, sourceId: await resolveSourceId(engine, undefined), remote: false, dryRun: false, logger: { info: console.error, warn: console.error, error: console.error } }, {
       ...opts.content, fresh: freshContentDatabase,
-      ...(process.env.GBRAIN_IN_AGENT_SETUP === '1' && !opts.content?.root ? { root: join(dirname(configPath()), '..', 'memory') } : {}),
+      ...(process.env.TENX_IN_AGENT_SETUP === '1' && !opts.content?.root ? { root: join(dirname(configPath()), '..', 'memory') } : {}),
     });
     if (!opts.jsonOutput) console.error(`[init] Content: ${contentReceipt.root ?? contentReceipt.repository_kind} (${contentReceipt.repository_kind}; ${contentReceipt.status}). ${contentReceipt.pending_actions.join(' ')}`);
     if (opts.schemaPack) {
@@ -1300,7 +1300,7 @@ export async function initPGLite(opts: {
 
     if (opts.jsonOutput) {
       setInitJsonResult({ status: 'success', engine: 'pglite', path: dbPath, pages: stats.page_count, embedding_check: embedCheck, content: contentReceipt, ...firstRunJson(await firstRunBundle(engine, searchMode, registrationSurface)) });
-    } else if (process.env.GBRAIN_IN_AGENT_SETUP === '1') {
+    } else if (process.env.TENX_IN_AGENT_SETUP === '1') {
       printInAgentReady(dbPath, freshContentDatabase);
     } else {
       console.log(`\nBrain ready at ${dbPath}`);
@@ -1311,9 +1311,9 @@ export async function initPGLite(opts: {
       if (stats.page_count > 0) {
         console.log('');
         console.log('Existing brain detected. Wire up the knowledge graph:');
-        console.log('  gbrain extract links --source db        (typed link backfill)');
-        console.log('  gbrain extract timeline --source db     (structured timeline backfill)');
-        console.log('  gbrain stats                            (verify links > 0)');
+        console.log('  tenxbrain extract links --source db        (typed link backfill)');
+        console.log('  tenxbrain extract timeline --source db     (structured timeline backfill)');
+        console.log('  tenxbrain stats                            (verify links > 0)');
       }
       reportModStatus();
 
@@ -1334,7 +1334,7 @@ export async function initPGLite(opts: {
   }
 }
 
-const INIT_EMBEDDING_HINT = 'Pick an embedding model whose dimensions match (`gbrain init --help`), or pass --no-embedding for a keyless brain.';
+const INIT_EMBEDDING_HINT = 'Pick an embedding model whose dimensions match (`tenxbrain init --help`), or pass --no-embedding for a keyless brain.';
 
 let registrationSurface: McpSurface | undefined;
 let searchModeChoice: import('./init-mode-picker.ts').SearchModeChoice = {};
@@ -1420,9 +1420,9 @@ export async function initPostgresCore(opts: {
     console.warn('  Direct connections are IPv6 only and fail in many environments.');
     console.warn('  Use the Transaction pooler connection string instead (port 6543):');
     console.warn('  Supabase Dashboard > Connect (top bar) > Connection String > Transaction pooler');
-    console.warn('  (With a pooler URL, gbrain derives a direct connection for DDL and falls back');
+    console.warn('  (With a pooler URL, tenxbrain derives a direct connection for DDL and falls back');
     console.warn('  to the pooler automatically if that host is unreachable. Power users:');
-    console.warn('  GBRAIN_DIRECT_DATABASE_URL overrides the derived URL; GBRAIN_DISABLE_DIRECT_POOL=1 disables it.)');
+    console.warn('  TENX_DIRECT_DATABASE_URL overrides the derived URL; TENX_DISABLE_DIRECT_POOL=1 disables it.)');
     console.warn('');
   }
 
@@ -1436,9 +1436,9 @@ export async function initPostgresCore(opts: {
       if (databaseUrl.includes('supabase.co') && (msg.includes('ECONNREFUSED') || msg.includes('ETIMEDOUT'))) {
         console.error('Connection failed. Supabase direct connections (db.*.supabase.co:5432) are IPv6 only.');
         console.error('Use the Transaction pooler connection string instead (port 6543).');
-        console.error('(gbrain derives its own direct connection from pooler URLs for DDL; if that host is');
-        console.error('unreachable it falls back to the pooler. GBRAIN_DIRECT_DATABASE_URL overrides the');
-        console.error('derived URL; GBRAIN_DISABLE_DIRECT_POOL=1 disables the direct pool entirely.)');
+        console.error('(tenxbrain derives its own direct connection from pooler URLs for DDL; if that host is');
+        console.error('unreachable it falls back to the pooler. TENX_DIRECT_DATABASE_URL overrides the');
+        console.error('derived URL; TENX_DISABLE_DIRECT_POOL=1 disables the direct pool entirely.)');
       }
       throw e;
     }
@@ -1522,7 +1522,7 @@ export async function initPostgresCore(opts: {
       const after = await readContentChunksEmbeddingDim(engine);
       if (after.exists && after.dims !== null && after.dims !== resolvedDim) {
         console.error('\nUNEXPECTED: post-initSchema invariant assertion failed.');
-        console.error('  This is a bug. Please file an issue with the output of `gbrain doctor`.\n');
+        console.error('  This is a bug. Please file an issue with the output of `tenxbrain doctor`.\n');
         console.error(embeddingMismatchMessage({
           currentDims: after.dims,
           requestedDims: resolvedDim,
@@ -1539,8 +1539,8 @@ export async function initPostgresCore(opts: {
     // v0.37.10.0 T7 (D9) + v0.37.11.0 Lane B.4 (Postgres mirror): atomic
     // embedding-config persistence on top of the existing file-plane config.
     // Same precedence + same merge contract as the PGLite path above.
-    const existingFile = loadConfigFileOnly() ?? ({} as GBrainConfig);
-    const config: GBrainConfig = {
+    const existingFile = loadConfigFileOnly() ?? ({} as TenxBrainConfig);
+    const config: TenxBrainConfig = {
       ...existingFile,
       engine: 'postgres',
       database_url: databaseUrl,
@@ -1570,19 +1570,19 @@ export async function initPostgresCore(opts: {
     // (existing config wins on re-init, so a prior opt-out is preserved).
     config.mcp = { ...(freshContentDatabase && !existingFile.engine ? { publish_skills: true } : {}), ...(config.mcp ?? {}) };
     // v0.42: new installs default self-upgrade to NOTIFY (a nudge on every
-    // gbrain invocation). mode_prompted=true so the upgrade-time banner doesn't
-    // also fire on a fresh install. Hands-off: gbrain config set self_upgrade.mode auto
+    // tenxbrain invocation). mode_prompted=true so the upgrade-time banner doesn't
+    // also fire on a fresh install. Hands-off: tenxbrain config set self_upgrade.mode auto
     config.self_upgrade = { mode: 'notify', mode_prompted: true, ...(freshContentDatabase && !existingFile.engine ? { channel: 'stable' as const } : {}), ...(config.self_upgrade ?? {}) };
     // MEMORY_VERBS v1 [D6C]: TTHW stamp (see the PGLite path).
     config.protocol_installed_at = config.protocol_installed_at ?? new Date().toISOString();
-    await ensureSoloDeclaredAudience(engine, config, { fresh: freshContentDatabase, skip: process.env.GBRAIN_SETUP_SKIP_AUDIENCE === '1' });
+    await ensureSoloDeclaredAudience(engine, config, { fresh: freshContentDatabase, skip: process.env.TENX_SETUP_SKIP_AUDIENCE === '1' });
     preserveConversionConfig(false);
     saveConfig(config);
     if (freshContentDatabase) (await import('./migrations/fresh-install.ts')).recordFreshInstallMigrations();
     if (freshContentDatabase) { const n = await import('../core/behavior-change-notice.ts'); n.stampFreshBrainBaseline(n.behaviorBrainKey(config)); }
     const contentReceipt = await setupSharedBrainContent({ engine, config, sourceId: await resolveSourceId(engine, undefined), remote: false, dryRun: false, logger: { info: console.error, warn: console.error, error: console.error } }, { ...opts.content, fresh: freshContentDatabase });
     if (!opts.jsonOutput) console.error(`[init] Content: ${contentReceipt.root ?? contentReceipt.repository_kind} (${contentReceipt.repository_kind}; ${contentReceipt.status}). ${contentReceipt.pending_actions.join(' ')}`);
-    console.log('Config saved to ~/.gbrain/config.json');
+    console.log('Config saved to ~/.tenxbrain/config.json');
     if (opts.schemaPack) {
       process.stderr.write(
         `[init] Using schema pack: ${opts.schemaPack} (override with --schema-pack <name>)\n`,
@@ -1610,9 +1610,9 @@ export async function initPostgresCore(opts: {
       if (stats.page_count > 0) {
         console.log('');
         console.log('Existing brain detected. Wire up the knowledge graph:');
-        console.log('  gbrain extract links --source db        (typed link backfill)');
-        console.log('  gbrain extract timeline --source db     (structured timeline backfill)');
-        console.log('  gbrain stats                            (verify links > 0)');
+        console.log('  tenxbrain extract links --source db        (typed link backfill)');
+        console.log('  tenxbrain extract timeline --source db     (structured timeline backfill)');
+        console.log('  tenxbrain stats                            (verify links > 0)');
       }
       reportModStatus();
 
@@ -1666,15 +1666,15 @@ async function supabaseWizard(): Promise<string> {
   // readLine never resolved data → process ended with NO config written), the
   // worst failure shape for a scripted/agent caller. Fail loud with the fix.
   if (!process.stdin.isTTY) {
-    console.error('gbrain init --supabase needs an interactive terminal to prompt for the connection URL.');
-    console.error('Non-interactive: pass --url <connection_string>, or set GBRAIN_DATABASE_URL and use --non-interactive.');
+    console.error('tenxbrain init --supabase needs an interactive terminal to prompt for the connection URL.');
+    console.error('Non-interactive: pass --url <connection_string>, or set TENX_DATABASE_URL and use --non-interactive.');
     process.exit(1);
   }
   try {
     execSync('bunx supabase --version', { stdio: 'pipe' });
     console.log('Supabase CLI detected.');
     console.log('To auto-provision, run: bunx supabase login && bunx supabase projects create');
-    console.log('Then use: gbrain init --url <your-connection-string>');
+    console.log('Then use: tenxbrain init --url <your-connection-string>');
   } catch {
     console.log('Supabase CLI not found.');
   }
@@ -1763,8 +1763,8 @@ export function detectGStack(): { found: boolean; path: string | null; host: str
  * into the agent workspace. Uses minimal defaults, not the soul-audit interview.
  */
 export function installDefaultTemplates(workspaceDir: string): string[] {
-  const gbrainRoot = dirname(dirname(__dirname)); // up from src/commands/ to repo root
-  const templatesDir = join(gbrainRoot, 'templates');
+  const tenxbrainRoot = dirname(dirname(__dirname)); // up from src/commands/ to repo root
+  const templatesDir = join(tenxbrainRoot, 'templates');
   const installed: string[] = [];
 
   const templates = [
@@ -1792,8 +1792,8 @@ export function installDefaultTemplates(workspaceDir: string): string[] {
  */
 export function reportModStatus(): void {
   const gstack = detectGStack();
-  const gbrainRoot = dirname(dirname(__dirname));
-  const skillsDir = join(gbrainRoot, 'skills');
+  const tenxbrainRoot = dirname(dirname(__dirname));
+  const skillsDir = join(tenxbrainRoot, 'skills');
 
   let skillCount = 0;
   try {
@@ -1808,28 +1808,28 @@ export function reportModStatus(): void {
   // the memory-verbs funnel (the one action that matters). Krug: one screen,
   // one primary action.
   console.log('');
-  console.log('--- GBrain Mod Status ---');
+  console.log('--- TenxBrain Mod Status ---');
   console.log(`Skills: ${skillCount} loaded (router: skills/RESOLVER.md)`);
   console.log(`GStack: ${gstack.found ? `found (${gstack.host})` : 'not found (coding skills — see github.com/garrytan/gstack)'}`);
   // Retrieval Reflex (#1981): the deterministic pointer layer is ON by default
   // (no action needed). The policy skill is installed into the HOST repo on
   // request — we PRINT the pointer rather than silently mutating the host repo.
-  console.log('Retrieval reflex: on by default. More: `gbrain integrations` (policy skill), skills/soul-audit (identity).');
+  console.log('Retrieval reflex: on by default. More: `tenxbrain integrations` (policy skill), skills/soul-audit (identity).');
   console.log('');
 }
 
 function printInitHelp() {
   console.log(`
-gbrain init — initialize a brain (PGLite or Supabase Postgres)
+tenxbrain init — initialize a brain (PGLite or Supabase Postgres)
 
 USAGE
-  gbrain init [flags]
+  tenxbrain init [flags]
 
 ENGINE SELECTION (mutually exclusive)
   --pglite              Use embedded PGLite (zero-config, the default)
   --supabase            Use Supabase Postgres (recommended for 1000+ files)
   --url <URL>           Use a manual Postgres connection string
-  --mcp-only            Thin-client mode: connect to a remote gbrain MCP, no local engine
+  --mcp-only            Thin-client mode: connect to a remote tenxbrain MCP, no local engine
 
 OPTIONS
   --force               Overwrite an existing config (gated by default)
@@ -1857,20 +1857,20 @@ OPTIONS
                                   (default per harness: Codex core; others starter, listing the memory verbs and request_tools)
   --search-mode <conservative|balanced|tokenmax>  Record the operator's search mode (no first-run ask; an existing brain's mode needs --force)
   --skip-embed-check    Skip the init-time embedding-key validation (config +
-                        live test-embed). Also via GBRAIN_INIT_SKIP_EMBED_CHECK=1
+                        live test-embed). Also via TENX_INIT_SKIP_EMBED_CHECK=1
 
 EXAMPLES
-  gbrain init --pglite                      # Local-only, no API keys
-  gbrain init --supabase                    # Interactive Supabase setup
-  gbrain init --url postgresql://...        # Use a custom Postgres
-  gbrain init --mcp-only --issuer-url https://brain-host.example:3001 --mcp-url https://brain-host.example:3001/mcp --oauth-client-id <id>  # Thin-client mode (reads GBRAIN_REMOTE_CLIENT_SECRET from env or ~/.gbrain/.env)
+  tenxbrain init --pglite                      # Local-only, no API keys
+  tenxbrain init --supabase                    # Interactive Supabase setup
+  tenxbrain init --url postgresql://...        # Use a custom Postgres
+  tenxbrain init --mcp-only --issuer-url https://brain-host.example:3001 --mcp-url https://brain-host.example:3001/mcp --oauth-client-id <id>  # Thin-client mode (reads TENX_REMOTE_CLIENT_SECRET from env or ~/.tenxbrain/.env)
 
 NOTES
-  - Bare \`gbrain init\` always defaults to PGLite at ~/.gbrain/brain.pglite.
+  - Bare \`tenxbrain init\` always defaults to PGLite at ~/.tenxbrain/brain.pglite.
     In a directory with 1000+ .md files it prints a suggestion to use
-    \`gbrain init --supabase\` (faster search at scale) but still proceeds
+    \`tenxbrain init --supabase\` (faster search at scale) but still proceeds
     with PGLite.
-  - Existing config is preserved unless --force is passed.\n  - Thin-client (--mcp-only): --issuer-url, --mcp-url, --oauth-client-id, and\n    --oauth-client-secret also read GBRAIN_REMOTE_ISSUER_URL, GBRAIN_REMOTE_MCP_URL,\n    GBRAIN_REMOTE_CLIENT_ID, and GBRAIN_REMOTE_CLIENT_SECRET. Prefer\n    GBRAIN_REMOTE_CLIENT_SECRET over --oauth-client-secret to avoid exposing the\n    secret in command arguments or shell history; init does not save a matching env\n    secret to config.json or write ~/.gbrain/.env (keep KEY=VALUE in chmod 600 ~/.gbrain/.env or process env; see docs/architecture/topologies.md).
+  - Existing config is preserved unless --force is passed.\n  - Thin-client (--mcp-only): --issuer-url, --mcp-url, --oauth-client-id, and\n    --oauth-client-secret also read TENX_REMOTE_ISSUER_URL, TENX_REMOTE_MCP_URL,\n    TENX_REMOTE_CLIENT_ID, and TENX_REMOTE_CLIENT_SECRET. Prefer\n    TENX_REMOTE_CLIENT_SECRET over --oauth-client-secret to avoid exposing the\n    secret in command arguments or shell history; init does not save a matching env\n    secret to config.json or write ~/.tenxbrain/.env (keep KEY=VALUE in chmod 600 ~/.tenxbrain/.env or process env; see docs/architecture/topologies.md).
 `.trim());
 }
 

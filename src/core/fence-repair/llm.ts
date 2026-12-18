@@ -154,7 +154,7 @@ export function buildTier3Prompt(req: Tier3Request): { system: string; user: str
   const { header, separator } = headerOf(req);
   const defaults = Object.entries(COLUMN_DEFAULTS[req.kind]);
   const system = [
-    `You repair one malformed markdown table from a gbrain ${req.kind} fence. You move cells into the right columns and supply the canonical header; you never change what a cell says.`,
+    `You repair one malformed markdown table from a tenxbrain ${req.kind} fence. You move cells into the right columns and supply the canonical header; you never change what a cell says.`,
     '',
     `Return exactly one markdown table and nothing else (or the single word ${TIER3_DECLINE}, rule 8): no prose, no explanation, no code fence.`,
     'The table starts with this header and separator, unchanged:',

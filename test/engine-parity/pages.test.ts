@@ -333,7 +333,7 @@ describe('engine parity: pages', () => {
 
   // The retirement holds (src/core/persistence/{atom,derived}-retirement-hold.ts). Neither arm can stand a tombstone days
   // in the past here, so every stamped page is inside its window; the store unit tests in
-  // rust/crates/gbrain-store/src/page_ops.rs cover the windows closing and the atom "still restorable" rules.
+  // rust/crates/tenxbrain-store/src/page_ops.rs cover the windows closing and the atom "still restorable" rules.
   parityTest(
     'purgeDeletedPages keeps retired pages inside their hold windows',
     { methods: ['purgeDeletedPages', 'softDeletePage', 'setConfig'] },

@@ -1,9 +1,9 @@
 /**
- * `gbrain cache` CLI (src/commands/cache.ts) — clear / prune / arg-parsing
+ * `tenxbrain cache` CLI (src/commands/cache.ts) — clear / prune / arg-parsing
  * reality, end-to-end through the command's OWN loadConfig → createEngine
  * path (runCache builds its own engine; there is no injection seam).
  *
- * Setup: a disk-backed PGLite brain behind GBRAIN_HOME (the in-memory
+ * Setup: a disk-backed PGLite brain behind TENX_HOME (the in-memory
  * snapshot fast path can't be shared with runCache's separately-constructed
  * engine, and PGLite is single-connection per data dir). Each step therefore
  * does a connect → act → disconnect dance: seed with our own engine,
@@ -28,11 +28,11 @@ let engine: PGLiteEngine;
 
 beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), 'cache-cli-home-'));
-  const gbrainDir = join(home, '.gbrain');
-  mkdirSync(gbrainDir, { recursive: true });
-  dataDir = join(gbrainDir, 'brain.pglite');
+  const tenxbrainDir = join(home, '.tenxbrain');
+  mkdirSync(tenxbrainDir, { recursive: true });
+  dataDir = join(tenxbrainDir, 'brain.pglite');
   writeFileSync(
-    join(gbrainDir, 'config.json'),
+    join(tenxbrainDir, 'config.json'),
     JSON.stringify({ engine: 'pglite', database_path: dataDir }) + '\n',
   );
   engine = new PGLiteEngine();
@@ -112,9 +112,9 @@ async function runCacheCli(args: string[], homeOverride?: string): Promise<RunRe
   try {
     await withEnv(
       {
-        GBRAIN_HOME: homeOverride ?? home,
+        TENX_HOME: homeOverride ?? home,
         DATABASE_URL: undefined,
-        GBRAIN_DATABASE_URL: undefined,
+        TENX_DATABASE_URL: undefined,
       },
       () => runCache(args),
     );
@@ -134,7 +134,7 @@ const THREE_ROWS: SeedRow[] = [
   { id: 'row-b1', source: 'b' },
 ];
 
-describe('gbrain cache clear', () => {
+describe('tenxbrain cache clear', () => {
   test('bare clear (no --yes) exits 1 and deletes NOTHING', async () => {
     await seed(THREE_ROWS);
     const r = await runCacheCli(['clear']);
@@ -177,7 +177,7 @@ describe('gbrain cache clear', () => {
   }, 60_000);
 });
 
-describe('gbrain cache prune', () => {
+describe('tenxbrain cache prune', () => {
   test('prune removes only past-TTL rows and leaves fresh ones', async () => {
     await seed([
       { id: 'fresh-row', source: 'a', ageSeconds: 0, ttl: 3600 },
@@ -191,7 +191,7 @@ describe('gbrain cache prune', () => {
   }, 60_000);
 });
 
-describe('gbrain cache — dispatch edges', () => {
+describe('tenxbrain cache — dispatch edges', () => {
   test('bogus subcommand exits 1 with a pointer to --help', async () => {
     const r = await runCacheCli(['bogus']);
     expect(r.exitCode).toBe(1);
@@ -205,7 +205,7 @@ describe('gbrain cache — dispatch edges', () => {
     try {
       const r = await runCacheCli(['--help'], emptyHome);
       expect(r.exitCode).toBeUndefined();
-      expect(r.stdout).toContain('gbrain cache stats');
+      expect(r.stdout).toContain('tenxbrain cache stats');
       expect(r.stdout).toContain('Requires --yes');
     } finally {
       rmSync(emptyHome, { recursive: true, force: true });
@@ -218,7 +218,7 @@ describe('gbrain cache — dispatch edges', () => {
       const r = await runCacheCli(['prune'], emptyHome);
       expect(r.exitCode).toBe(1);
       expect(r.stderr).toContain('no brain configured');
-      expect(r.stderr).toContain('gbrain init');
+      expect(r.stderr).toContain('tenxbrain init');
     } finally {
       rmSync(emptyHome, { recursive: true, force: true });
     }

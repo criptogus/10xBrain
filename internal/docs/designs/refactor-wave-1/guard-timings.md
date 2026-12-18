@@ -1,7 +1,7 @@
 # Refactor wave 1: new-guard wall times and verify growth (O15 / C27)
 
 Measured 2026-09-30 on a 4-vCPU Capy cloud machine (Ubuntu 24.04, Bun 1.3.14),
-`GBRAIN_VERIFY_MAX_PARALLEL` unset (pool = 4, the CI runner size). Base is the
+`TENX_VERIFY_MAX_PARALLEL` unset (pool = 4, the CI runner size). Base is the
 wave's merge-base with master, `f8d1e3936` (the plan baseline). Branch is
 `refactor/wave-1-w7` at `fdee810`: the collector at `98c1558` (every lane
 except W1-extended) plus the W7 docs, porting kit and retired-phrase guard.
@@ -15,7 +15,7 @@ less than 20%.
 
 - **Standalone:** `bun run <check>` three times back to back on a warm tree;
   milliseconds from `date +%s%N`, reported as min / median / max.
-- **Under the verify pool:** `GBRAIN_VERIFY_LOG_DIR=<dir> bash
+- **Under the verify pool:** `TENX_VERIFY_LOG_DIR=<dir> bash
   scripts/run-verify-parallel.sh`, three runs per side, alternating base and
   branch. A check's wall time is its log file's birth time (the runner opens
   the log when the check starts) to the mtime of its `.exit` sentinel (written
@@ -79,7 +79,7 @@ for c in check:function-size check:engine-sql-ratchet check:engine-sql-dynamic c
          check:sync-run-state check:retired-phrases check:guard-self-test check:module-size; do
   for i in 1 2 3; do s=$(date +%s%N); bun run "$c" >/dev/null 2>&1; e=$(date +%s%N); echo "$c $(( (e-s)/1000000 ))ms"; done
 done
-GBRAIN_VERIFY_LOG_DIR=/tmp/vlog bash scripts/run-verify-parallel.sh
+TENX_VERIFY_LOG_DIR=/tmp/vlog bash scripts/run-verify-parallel.sh
 for f in /tmp/vlog/*.log; do echo "$(( $(stat -c %Y "${f%.log}.exit") - $(stat -c %W "$f") ))s $(basename "${f%.log}")"; done | sort -rn
 ```
 

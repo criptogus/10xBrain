@@ -247,8 +247,8 @@ export async function pageLifetimesOf(tx: Pick<BrainEngine, 'executeRaw'>, sourc
 export async function pagePurgeClaims(tx: Pick<BrainEngine, 'executeRaw'>, input: { sourceId: string; slug: string; pageId: number; lifetimes: readonly string[] }): Promise<{ claims: string[]; fps: string[] }> {
   const claims = new Set<string>();
   const fps = new Set<string>();
-  const live = await tx.executeRaw<{ claim: string; fp: string }>(`SELECT fact AS claim, gbrain_fact_fingerprint(fact) AS fp FROM facts WHERE source_id = $1 AND source_markdown_slug = $2
-    UNION SELECT claim, gbrain_fact_fingerprint(claim) FROM takes WHERE page_id = $3`, [input.sourceId, input.slug, input.pageId]);
+  const live = await tx.executeRaw<{ claim: string; fp: string }>(`SELECT fact AS claim, tenxbrain_fact_fingerprint(fact) AS fp FROM facts WHERE source_id = $1 AND source_markdown_slug = $2
+    UNION SELECT claim, tenxbrain_fact_fingerprint(claim) FROM takes WHERE page_id = $3`, [input.sourceId, input.slug, input.pageId]);
   for (const r of live) { claims.add(r.claim); fps.add(r.fp); }
   for (let after = 0; ;) {
     await faultPoint('purge:ledger_redaction', { sourceId: input.sourceId });

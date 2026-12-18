@@ -4,7 +4,7 @@
  *
  * A schema migration that bulk-changes what the page revision trigger watches
  * clears every touched page's text projection, so those pages leave keyword and
- * vector search until 'gbrain projections drain' rebuilds them. On a large brain
+ * vector search until 'tenxbrain projections drain' rebuilds them. On a large brain
  * reached over the network that is hours of empty search (v153 did exactly this).
  * This guard loads the migration registry and fails on a migration whose SQL, or
  * whose handler's own source text, does either of:
@@ -28,12 +28,12 @@
  * assembled at run time from pieces, and writes through a database function the
  * migration calls. Review those by hand.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+ * Seam: TENX_GUARD_ROOT (fixture tree root).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const REGISTRY = 'src/core/schema-migrations/registry.generated.ts';
 const BASELINE = 'scripts/migration-projection-baseline.tsv';
 const WATCHED = new Set(['source_id', 'slug', 'type', 'page_kind', 'title', 'compiled_truth', 'timeline', 'frontmatter',
@@ -109,7 +109,7 @@ function findings(text: string): string[] {
 
 const registryPath = join(ROOT, REGISTRY);
 if (!existsSync(registryPath)) {
-  console.log('GBRAIN_CHECK_SKIPPED: no migration registry at ' + REGISTRY);
+  console.log('TENX_CHECK_SKIPPED: no migration registry at ' + REGISTRY);
   process.exit(0);
 }
 const { MIGRATIONS } = await import(registryPath) as { MIGRATIONS: Migration[] };
@@ -141,7 +141,7 @@ if (violations.length) {
   for (const v of violations) console.error('  ' + v);
   console.error('check-migration-projection: ' + violations.length + ' violation(s)');
   console.error('A migration that changes what the page revision trigger watches clears those pages\' text projection: they leave search until');
-  console.error('gbrain projections drain rebuilds them (#9192). Keep it out of the migration, limit it to pages that were not searchable,');
+  console.error('tenxbrain projections drain rebuilds them (#9192). Keep it out of the migration, limit it to pages that were not searchable,');
   console.error('or add a row to ' + BASELINE + ' saying how search keeps answering (or why it cannot).');
   process.exit(1);
 }

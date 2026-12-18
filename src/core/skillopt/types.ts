@@ -196,7 +196,7 @@ export interface SkillOptOpts {
   json: boolean;
 
   // ─── Eval-internal ablation knobs (NOT exposed on the CLI) ───────────────
-  // These exist so the gbrain-evals ablation (cat31) can run the orchestrator
+  // These exist so the tenxbrain-evals ablation (cat31) can run the orchestrator
   // in degraded modes for an apples-to-apples comparison. Defaults preserve
   // the full production pipeline. `disableValidationGate` MUST NOT be wired to
   // any user-facing flag — it disables the core safety gate.
@@ -213,7 +213,7 @@ export interface SkillOptOpts {
   optimizerMode: OptimizerMode;
   /** B1.4 (library only): replaces the generated success criteria in every optimizer prompt, verbatim. */
   criteriaText?: string;
-  /** B1.3 (library only): every rollout the run makes goes through this hook; gbrain's budget then meters optimizer calls only. */
+  /** B1.3 (library only): every rollout the run makes goes through this hook; tenxbrain's budget then meters optimizer calls only. */
   rolloutHook?: RolloutBatchHook;
   /**
    * EfficientSkill Stage 2 (library only until the E1 eval decides the
@@ -382,7 +382,7 @@ export interface RolloutBatchRequest {
   /** The full SKILL.md text the target runs with. */
   skillText: string;
   skillSha256: string;
-  /** In the order gbrain would run them. */
+  /** In the order tenxbrain would run them. */
   tasks: BenchmarkTask[];
   /** 1 for train_forward, VALIDATION_RUNS_PER_TASK otherwise. */
   runsPerTask: number;
@@ -432,7 +432,7 @@ export const BOOTSTRAP_PENDING_REVIEW = '# BOOTSTRAP_PENDING_REVIEW';
 
 /**
  * D16: a skill is "bundled" when its SKILL.md lives under the repo's
- * canonical `skills/` directory (relative to the gbrain install root).
+ * canonical `skills/` directory (relative to the tenxbrain install root).
  * Bundled skills require `--allow-mutate-bundled` to overwrite.
  */
 export interface BundledSkillContext {

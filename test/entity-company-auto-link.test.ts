@@ -1,6 +1,6 @@
 /**
  * Companies that share an id link automatically (GST-3127, Garry's E1 to E3): each sync links the cross-source company
- * groups its changed pages belong to ('dedupe:auto' identity rows, database only), gbrain dedupe reconcile sweeps every
+ * groups its changed pages belong to ('dedupe:auto' identity rows, database only), tenxbrain dedupe reconcile sweeps every
  * company, and a reject keeps the pair apart for good.
  *
  * 1. Protects: a clean company pair sharing a LinkedIn company page links on sync, with the home-source page canonical

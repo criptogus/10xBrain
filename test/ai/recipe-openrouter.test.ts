@@ -147,14 +147,14 @@ describe('recipe: openrouter', () => {
     expect(() => defaultResolveAuth(r, {}, 'embedding')).toThrow(AIConfigError);
   });
 
-  test('9. resolveDefaultHeaders with no env returns gbrain defaults', () => {
+  test('9. resolveDefaultHeaders with no env returns tenxbrain defaults', () => {
     const r = getRecipe('openrouter')!;
     expect(r.resolveDefaultHeaders).toBeDefined();
     const h = r.resolveDefaultHeaders!({});
-    expect(h['HTTP-Referer']).toBe('https://gbrain.ai');
-    expect(h['X-OpenRouter-Title']).toBe('gbrain');
+    expect(h['HTTP-Referer']).toBe('https://tenxbrain.ai');
+    expect(h['X-OpenRouter-Title']).toBe('tenxbrain');
     // Back-compat alias documented as still-supported.
-    expect(h['X-Title']).toBe('gbrain');
+    expect(h['X-Title']).toBe('tenxbrain');
   });
 
   test('10. resolveDefaultHeaders honors OPENROUTER_REFERER + OPENROUTER_TITLE (fork override path)', () => {
@@ -584,7 +584,7 @@ describe('recipe: openrouter', () => {
   });
 });
 
-// gbrain#4727: Z.ai's GLM-4.5+/5.x think by default and OpenRouter bills
+// tenxbrain#4727: Z.ai's GLM-4.5+/5.x think by default and OpenRouter bills
 // reasoning as completion tokens (same basis as the deepseek/ route, #4758),
 // so the OR recipe grants the same headroom the zhipu recipe does.
 describe('recipe: openrouter thinking-by-default — z-ai GLM (#4727)', () => {

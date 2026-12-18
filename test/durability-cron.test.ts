@@ -1,6 +1,6 @@
 /**
  * Durability cron generators (v0.42.44, D2 + D12): pure-string renderers.
- * Asserts the cron is DB-free (gbrain sources pull --path, NOT `pull <id>`),
+ * Asserts the cron is DB-free (tenxbrain sources pull --path, NOT `pull <id>`),
  * secret-free, self-disabling, and that the launchd plist is periodic.
  */
 import { describe, test, expect } from 'bun:test';
@@ -18,7 +18,7 @@ import {
 const TOKEN = 'ghp_SHOULD_NEVER_APPEAR';
 
 describe('renderCronWrapper (D2 DB-free)', () => {
-  const w = renderCronWrapper('wiki', '/data/clones/wiki', 'main', '/usr/local/bin/gbrain', '/home/u/.gbrain/brain-push.log');
+  const w = renderCronWrapper('wiki', '/data/clones/wiki', 'main', '/usr/local/bin/tenxbrain', '/home/u/.tenxbrain/brain-push.log');
 
   test('calls the DB-free path command, not the engine-opening one', () => {
     expect(w).toContain("sources pull --path '/data/clones/wiki'");
@@ -40,7 +40,7 @@ describe('renderCronWrapper (D2 DB-free)', () => {
 });
 
 describe('generateBrainPullPlist (D12 launchd)', () => {
-  const plist = generateBrainPullPlist('com.gbrain.brain-pull.wiki', '/home/u/.gbrain/brain-pull-wiki.sh', '/home/u/.gbrain', 1800);
+  const plist = generateBrainPullPlist('com.tenxbrain.brain-pull.wiki', '/home/u/.tenxbrain/brain-pull-wiki.sh', '/home/u/.tenxbrain', 1800);
 
   test('is periodic (StartInterval), not a KeepAlive daemon', () => {
     expect(plist).toContain('<key>StartInterval</key><integer>1800</integer>');
@@ -48,8 +48,8 @@ describe('generateBrainPullPlist (D12 launchd)', () => {
   });
 
   test('carries the per-source label and the wrapper path only (no secret)', () => {
-    expect(plist).toContain('<string>com.gbrain.brain-pull.wiki</string>');
-    expect(plist).toContain('/home/u/.gbrain/brain-pull-wiki.sh');
+    expect(plist).toContain('<string>com.tenxbrain.brain-pull.wiki</string>');
+    expect(plist).toContain('/home/u/.tenxbrain/brain-pull-wiki.sh');
     expect(plist.includes(TOKEN)).toBe(false);
   });
 });
@@ -59,7 +59,7 @@ describe('installDurabilityCron — crontab probe [B2/D-cloud]', () => {
   test('crontab absent on a non-darwin host → skipped (expected in containers), never needs_attention', async () => {
     const empty = mkdtempSync(join(tmpdir(), 'no-bin-'));
     const home = mkdtempSync(join(tmpdir(), 'gb-cron-'));
-    await withEnv({ PATH: empty, GBRAIN_HOME: home }, async () => {
+    await withEnv({ PATH: empty, TENX_HOME: home }, async () => {
       const r = installDurabilityCron('wiki', '/data/clones/wiki', 'main', 1800, false, 'linux');
       expect(r.status).toBe('skipped');
       expect(r.detail).toContain('no crontab on this host');
@@ -72,7 +72,7 @@ describe('installDurabilityCron — crontab probe [B2/D-cloud]', () => {
     // -l lists empty; writing the new tab (crontab -) fails.
     writeFileSync(join(shim, 'crontab'), '#!/bin/sh\ncase "$1" in -l) exit 0;; esac\nexit 1\n', { mode: 0o755 });
     const home = mkdtempSync(join(tmpdir(), 'gb-cron2-'));
-    await withEnv({ PATH: `${shim}:${process.env.PATH ?? ''}`, GBRAIN_HOME: home }, async () => {
+    await withEnv({ PATH: `${shim}:${process.env.PATH ?? ''}`, TENX_HOME: home }, async () => {
       const r = installDurabilityCron('wiki', '/data/clones/wiki', 'main', 1800, false, 'linux');
       expect(r.status).toBe('needs_attention');
       expect(r.detail).toContain('crontab install failed');
@@ -103,7 +103,7 @@ describe('durabilityJobStatus — presence + liveness [D7]', () => {
     const shim = mkdtempSync(join(tmpdir(), 'shim-jb-'));
     writeFileSync(
       join(shim, 'crontab'),
-      '#!/bin/sh\ncase "$1" in -l) echo "*/30 * * * * /x.sh # com.gbrain.brain-pull.wiki"; exit 0;; esac\nexit 1\n',
+      '#!/bin/sh\ncase "$1" in -l) echo "*/30 * * * * /x.sh # com.tenxbrain.brain-pull.wiki"; exit 0;; esac\nexit 1\n',
       { mode: 0o755 },
     );
     const home = mkdtempSync(join(tmpdir(), 'jb-home2-'));
@@ -117,14 +117,14 @@ describe('durabilityJobStatus — presence + liveness [D7]', () => {
   test('stale pull log is reported (logFresh false)', async () => {
     const empty = mkdtempSync(join(tmpdir(), 'no-bin4-'));
     const home = mkdtempSync(join(tmpdir(), 'jb-home3-'));
-    const logDir = join(home, '.gbrain');
+    const logDir = join(home, '.tenxbrain');
     // A log last touched 3 hours ago against a 30-min interval.
     mkdirSync(logDir, { recursive: true });
     const log = join(logDir, 'brain-pull.log');
     writeFileSync(log, 'old\n');
     const old = new Date(Date.now() - 3 * 60 * 60 * 1000);
     utimesSync(log, old, old);
-    await withEnv({ PATH: empty, HOME: home, GBRAIN_HOME: home }, async () => {
+    await withEnv({ PATH: empty, HOME: home, TENX_HOME: home }, async () => {
       const s = durabilityJobStatus('wiki', 1800, 'linux');
       expect(s.logFresh).toBe(false);
     });
@@ -136,7 +136,7 @@ describe('durabilityJobStatus — darwin launchd liveness [D7]', () => {
     const home = mkdtempSync(join(tmpdir(), 'jb-mac-'));
     const plistDir = join(home, 'Library', 'LaunchAgents');
     mkdirSync(plistDir, { recursive: true });
-    writeFileSync(join(plistDir, 'com.gbrain.brain-pull.wiki.plist'), '<plist/>');
+    writeFileSync(join(plistDir, 'com.tenxbrain.brain-pull.wiki.plist'), '<plist/>');
     const shim = mkdtempSync(join(tmpdir(), 'shim-lc-'));
     writeFileSync(join(shim, 'launchctl'), `#!/bin/sh\nexit ${launchctlExit}\n`, { mode: 0o755 });
     return withEnv({ PATH: shim, HOME: home }, async () => durabilityJobStatus('wiki', 1800, 'darwin'));

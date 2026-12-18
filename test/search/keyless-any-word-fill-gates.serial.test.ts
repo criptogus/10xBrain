@@ -49,9 +49,9 @@ async function setConfig(kv: Record<string, string>) {
 }
 
 beforeAll(async () => {
-  prevHome = process.env.GBRAIN_HOME;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-any-word-fill-gates-'));
-  process.env.GBRAIN_HOME = home;
+  prevHome = process.env.TENX_HOME;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-any-word-fill-gates-'));
+  process.env.TENX_HOME = home;
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -66,8 +66,8 @@ afterAll(async () => {
   __setDecideTransportForTests(null);
   resetGateway();
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 

@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 function tree(baselineRel: string, files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-engine-raw-sql-ratchet-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-raw-sql-ratchet-'));
   dirs.push(root);
   for (const [rel, body] of Object.entries({ [baselineRel]: '# baseline\n', ...files })) {
     mkdirSync(join(root, rel, '..'), { recursive: true });
@@ -32,7 +32,7 @@ function tree(baselineRel: string, files: Record<string, string>): string {
 }
 
 function run(guard: string, root: string, args: string[] = []) {
-  const r = spawnSync('bun', [guard, ...args], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: root } });
+  const r = spawnSync('bun', [guard, ...args], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: root } });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 
@@ -231,7 +231,7 @@ describe('check-engine-raw-sql-ratchet.ts: shrink-only baseline', () => {
 
   test('--print emits the current rows in the baseline format', () => {
     const root = tree(RAW.baseline, { 'src/core/a.ts': site, 'src/b.ts': 'declare const sql: any;\nsql`DELETE FROM pages`;\n' });
-    const r = spawnSync('bun', [RAW.guard, '--print'], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: root } });
+    const r = spawnSync('bun', [RAW.guard, '--print'], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: root } });
     expect(r.stdout).toBe('src/b.ts\tsql_template\t1\nsrc/core/a.ts\texecute_raw\t1\n');
   });
 });

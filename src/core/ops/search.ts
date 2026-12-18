@@ -123,7 +123,7 @@ function thinkScopeFromQueryScope(scope: SourceScope): { sourceId?: string; allo
 /**
  * The returned rows: redacted, snippet-capped, then projected to the caller's
  * row shape (C1: lean for remote callers unless `fields: "full"`, the host's
- * `mcp.result_rows: full` or gbrain's thin client). Every internal consumer
+ * `mcp.result_rows: full` or tenxbrain's thin client). Every internal consumer
  * (capture, response meta, last-retrieved bump) has already read full rows.
  */
 function searchOutput(ctx: OperationContext, p: Record<string, unknown>, results: SearchResult[], meta: Record<string, unknown>, snippetCap: number,
@@ -272,7 +272,7 @@ async function stampKeywordRows(ctx: OperationContext, results: SearchResult[], 
  * #5004/#5247: does the caller's read scope still hold pages of any kind
  * below the safe-chunk index version? Every remote chunk read withholds them
  * (the `requireSafeChunks` predicate in each engine leg) until they are
- * re-sealed (`gbrain repair safe-chunks`, or an unchanged re-import), so a
+ * re-sealed (`tenxbrain repair safe-chunks`, or an unchanged re-import), so a
  * remote result on such a brain may be incomplete, not a clean or complete
  * answer. Same scope precedence as sourceScopeOpts (federated array > scalar
  * > brain-wide); one LIMIT 1 probe through the typed `hasUnsealedPages`
@@ -311,7 +311,7 @@ function indexOfName(text: string, word: string, wholeWord: boolean): number {
 /**
  * Pages often declare another name for their subject ("Account code: MULI",
  * "also known as ..."), and documents elsewhere use only that name, so a
- * search for one name misses them (gbrain-evals Cat 40: amendments and
+ * search for one name misses them (tenxbrain-evals Cat 40: amendments and
  * corrections that named a customer only by its code). This reads the
  * declarations in the returned evidence; the name is the page title after
  * its last colon. Only declarations where the query uses one name and not
@@ -600,7 +600,7 @@ const SALIENCE_PARAM = { type: 'string' as const, enum: ['off', 'on', 'strong'],
  * full MCP surface only: every declared param is re-sent to the model on each
  * turn, so the cheap `search` tool and the starter list stay lean (a starter
  * session reaches them with `request_tools {surface: 'full'}`). The local CLI
- * passes them to `search` too (`gbrain search --explain`).
+ * passes them to `search` too (`tenxbrain search --explain`).
  */
 const EXPLAIN_PARAMS = {
   explain: { type: 'boolean' as const, description: 'Per-row score_details.', fullSurfaceOnly: true },
@@ -1060,7 +1060,7 @@ const query: Operation = {
         'invalid_params',
         'query requires either `query` (text) or `image` (base64 bytes).',
         ctx.remote === false
-          ? `Pass the search text as the positional argument (e.g. gbrain query "acme-example roadmap"), or ${paramUse(ctx, 'image', 'photo.png')}.`
+          ? `Pass the search text as the positional argument (e.g. tenxbrain query "acme-example roadmap"), or ${paramUse(ctx, 'image', 'photo.png')}.`
           : 'Pass `query` with your search text (e.g. {"query": "acme-example roadmap"}), or `image` with base64 image bytes.',
       );
     }
@@ -1259,7 +1259,7 @@ const query: Operation = {
     // search handler — fire-and-forget, internal callers bypass this path.
     bumpLastRetrievedAt(ctx.engine, results.map((r) => r.page_id));
 
-    // Op-layer capture (v0.25.0). Fire-and-forget. meta tells gbrain-evals
+    // Op-layer capture (v0.25.0). Fire-and-forget. meta tells tenxbrain-evals
     // what hybridSearch *actually* did so replay can distinguish "with API
     // key" from "keyword-only fallback" and "expansion fired" from
     // "expansion requested + silently fell back."
@@ -1300,7 +1300,7 @@ const query: Operation = {
 /**
  * Evidence delivery for a frozen, ordered hit list: exactly the evidence the
  * `query` op returns for those hits (same plan resolution, assembler and
- * redaction). gbrain-evals uses it for product-path parity (E3); agents can
+ * redaction). tenxbrain-evals uses it for product-path parity (E3); agents can
  * use it to widen hits from an earlier search. Hits are resolved under the
  * caller's read scope — out-of-scope, deleted or private-to-caller hits are
  * reported by index in `unresolved`, never read.
@@ -1347,7 +1347,7 @@ const assemble_evidence: Operation = {
 
 // ---------------------------------------------------------------------------
 // CLI→MCP gap-closure wave — search/cache introspection ops. Read-only views
-// shared with the `gbrain search modes|stats|tune` + `gbrain cache stats` CLI
+// shared with the `tenxbrain search modes|stats|tune` + `tenxbrain cache stats` CLI
 // (the builders live in core/search/). User story for each: a thin-client
 // user whose CLI routes these subcommands remotely, or an agent asked to
 // diagnose retrieval quality/cost. Telemetry ops are admin-scoped
@@ -1485,7 +1485,7 @@ function relationalPlanNotice(plan: RelationalPlanMeta | undefined): Notice | nu
   if (plan.status === 'anchor_not_found') {
     const anchor = plan.anchor ?? '';
     return { code: 'relational_chain', kind: 'degraded', why: `No page matches "${anchor}" in the searched sources, so the relationship chain did not run; the results are ordinary text matches.`,
-      fix: readFix('Find the entity page first, then ask again with its exact name (or call traverse_graph with its slug and explicit hops).', { argv: ['gbrain', 'search', anchor], mcp: { tool: 'search', arguments: { query: anchor } } }) };
+      fix: readFix('Find the entity page first, then ask again with its exact name (or call traverse_graph with its slug and explicit hops).', { argv: ['tenxbrain', 'search', anchor], mcp: { tool: 'search', arguments: { query: anchor } } }) };
   }
   if (plan.status === 'truncated') {
     return { code: 'relational_chain', kind: 'info', why: `The relationship chain hit its ${plan.cap_hit?.cap ?? ''} cap at hop ${plan.cap_hit?.hop ?? '?'}, so lower-ranked answers were dropped; narrow the question or start from a more specific entity.` };
@@ -1493,5 +1493,5 @@ function relationalPlanNotice(plan: RelationalPlanMeta | undefined): Notice | nu
   const hop = plan.empty_hop ?? 1;
   const slug = plan.anchor_slugs?.[0];
   return { code: 'relational_chain', kind: 'degraded', why: `Hop ${hop} of the relationship chain found no typed links${hop === 1 ? ` from "${plan.anchor ?? ''}"` : ''}; the relationship may only be written as plain mentions. The results are ordinary text matches.`,
-    ...(slug ? { fix: readFix('A depth-1 walk shows what the start page is linked to.', { argv: ['gbrain', 'graph-query', slug, `--${'depth'}`, '1'], mcp: { tool: 'traverse_graph', arguments: { slug, depth: 1 } } }) } : {}) };
+    ...(slug ? { fix: readFix('A depth-1 walk shows what the start page is linked to.', { argv: ['tenxbrain', 'graph-query', slug, `--${'depth'}`, '1'], mcp: { tool: 'traverse_graph', arguments: { slug, depth: 1 } } }) } : {}) };
 }

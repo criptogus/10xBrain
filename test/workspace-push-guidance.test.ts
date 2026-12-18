@@ -46,8 +46,8 @@ function build(findings: SecretFinding[], allowlist: string[] = []): PushSecretF
     file: 'notes/key.md',
     findings,
     allowlist,
-    allowlistPath: '/ws/.gbrain-scan-allow',
-    retryCommand: 'gbrain sources push --path /ws',
+    allowlistPath: '/ws/.tenxbrain-scan-allow',
+    retryCommand: 'tenxbrain sources push --path /ws',
   });
 }
 
@@ -63,12 +63,12 @@ describe('blockedSecretsReason (ENG-11: reason survives sanitizePushReason)', ()
     expect(reason).toStartWith('2 secret finding(s), first ...');
     expect(reason).toContain('/meeting-notes.md:1234 [high_entropy_assignment]');
     expect(reason).toContain('nothing committed');
-    expect(reason).toContain('gbrain sources push');
+    expect(reason).toContain('tenxbrain sources push');
   });
 
   test('a short location is shown whole', () => {
     const reason = blockedSecretsReason(build([finding({ pattern: 'openai', line: 3 })]));
-    expect(reason).toBe('1 secret finding(s), first notes/key.md:3 [openai]; nothing committed. Run gbrain sources push for fix steps');
+    expect(reason).toBe('1 secret finding(s), first notes/key.md:3 [openai]; nothing committed. Run tenxbrain sources push for fix steps');
     expect(sanitizePushReason(reason)).toBe(reason);
   });
 });
@@ -78,9 +78,9 @@ describe('buildPushFindings (DX-3: per-finding guidance)', () => {
     const [f] = build([finding({ pattern: 'openai', fingerprint: 'sha256:aaaabbbbccccdddd' })]);
     expect(f!.file).toBe('notes/key.md');
     expect(f!.fingerprint).toBe('sha256:aaaabbbbccccdddd');
-    expect(f!.allowlistPath).toBe('/ws/.gbrain-scan-allow');
-    expect(f!.allowCommand).toBe("printf '\\n%s\\n' sha256:aaaabbbbccccdddd >> /ws/.gbrain-scan-allow");
-    expect(f!.retryCommand).toBe('gbrain sources push --path /ws');
+    expect(f!.allowlistPath).toBe('/ws/.tenxbrain-scan-allow');
+    expect(f!.allowCommand).toBe("printf '\\n%s\\n' sha256:aaaabbbbccccdddd >> /ws/.tenxbrain-scan-allow");
+    expect(f!.retryCommand).toBe('tenxbrain sources push --path /ws');
     expect(f!.docs).toBe(SECRET_SCAN_REFUSAL_DOCS);
     expect(f!.docs).toEndWith('write-refusals.md#secret-scan-refusals-and-redaction');
     expect(f!.since).toBeUndefined();
@@ -150,11 +150,11 @@ describe('stale header-only private-key allowlist hint (DX-4)', () => {
 });
 
 describe('formatBlockedSecrets (CLI rendering of the structured findings)', () => {
-  const allowlistPath = "/home/u/my brain/.gbrain-scan-allow";
+  const allowlistPath = "/home/u/my brain/.tenxbrain-scan-allow";
   function one(over: Partial<SecretFinding & { since: string }>, allowlist: string[] = []): PushSecretFinding[] {
     return buildPushFindings({
       file: 'k.md', findings: [finding(over)], allowlist, allowlistPath,
-      retryCommand: "gbrain sources push --path '/home/u/my brain'",
+      retryCommand: "tenxbrain sources push --path '/home/u/my brain'",
     });
   }
 
@@ -164,18 +164,18 @@ describe('formatBlockedSecrets (CLI rendering of the structured findings)', () =
       'PUSH BLOCKED — secret scan findings (nothing committed):',
       '  k.md:4 [openai] <REDACTED:private_key_pem>',
       '    fingerprint: sha256:aaaabbbbccccdddd',
-      "    allow this finding: printf '\\n%s\\n' sha256:aaaabbbbccccdddd >> '/home/u/my brain/.gbrain-scan-allow'",
+      "    allow this finding: printf '\\n%s\\n' sha256:aaaabbbbccccdddd >> '/home/u/my brain/.tenxbrain-scan-allow'",
       'Remove a real credential from the file (and rotate it) first. Allowlist only a reviewed false positive',
-      "with the \"allow this finding\" command above (it appends to '/home/u/my brain/.gbrain-scan-allow'), then retry:",
-      "  gbrain sources push --path '/home/u/my brain'",
+      "with the \"allow this finding\" command above (it appends to '/home/u/my brain/.tenxbrain-scan-allow'), then retry:",
+      "  tenxbrain sources push --path '/home/u/my brain'",
       `Docs: ${SECRET_SCAN_REFUSAL_DOCS}`,
     ]);
   });
 
-  test("CEO-21: a finding's since version names the gbrain version that made the shape blocking", () => {
+  test("CEO-21: a finding's since version names the tenxbrain version that made the shape blocking", () => {
     for (const [pattern, since] of [['url_credentials', '0.60.31.0'], ['basic_auth', 'v0.60.31.0'], ['digitalocean', '0.60.31.0']]) {
       const out = formatBlockedSecrets(one({ pattern, since } as Partial<SecretFinding>)).join('\n');
-      expect(out).toContain(`    rule [${pattern}] blocks pushes since gbrain v0.60.31.0`);
+      expect(out).toContain(`    rule [${pattern}] blocks pushes since tenxbrain v0.60.31.0`);
     }
   });
 
@@ -186,10 +186,10 @@ describe('formatBlockedSecrets (CLI rendering of the structured findings)', () =
       [headerOnly],
     )).join('\n');
     expect(out).toContain(
-      `    stale allowlist entry: ${headerOnly} matched only this key's BEGIN header before gbrain v0.60.31.0; the fingerprint now covers the key body.`,
+      `    stale allowlist entry: ${headerOnly} matched only this key's BEGIN header before tenxbrain v0.60.31.0; the fingerprint now covers the key body.`,
     );
     expect(out).toContain(
-      "    if the key is a reviewed false positive, replace that line in '/home/u/my brain/.gbrain-scan-allow' with: sha256:fedcba9876543210",
+      "    if the key is a reviewed false positive, replace that line in '/home/u/my brain/.tenxbrain-scan-allow' with: sha256:fedcba9876543210",
     );
   });
 

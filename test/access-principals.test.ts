@@ -1,7 +1,7 @@
 /**
  * GBRA-218: readers normalization parity.
  *
- * 1. Protects: the SQL function gbrain_access_readers() (migration v282),
+ * 1. Protects: the SQL function tenxbrain_access_readers() (migration v282),
  *    which every read predicate uses, and normalizeReaders(), which every
  *    TypeScript check (isPrivatePage, isPrivatePageForCaller) uses, return the
  *    same readers for the same frontmatter.
@@ -37,11 +37,11 @@ function corpus(): unknown[] {
   return out;
 }
 
-describe('gbrain_access_readers parity', () => {
+describe('tenxbrain_access_readers parity', () => {
   test('SQL and TypeScript normalize every corpus value identically', async () => {
     const values = corpus();
     const rows = await engine.executeRaw<{ i: number; readers: string[] | null }>(
-      `SELECT (v.ordinality - 1)::int AS i, gbrain_access_readers(v.value) AS readers FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS v`,
+      `SELECT (v.ordinality - 1)::int AS i, tenxbrain_access_readers(v.value) AS readers FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS v`,
       [JSON.stringify(values)]);
     expect(rows.length).toBe(values.length);
     const mismatches = rows.filter(r => JSON.stringify(r.readers) !== JSON.stringify(normalizeReaders(values[r.i])))
@@ -51,7 +51,7 @@ describe('gbrain_access_readers parity', () => {
 
   test('a non-object frontmatter names no readers on either side', async () => {
     for (const fm of [null, [], ['readable_by'], 'readable_by', 3]) {
-      const [row] = await engine.executeRaw<{ readers: string[] | null }>('SELECT gbrain_access_readers($1::jsonb) AS readers', [JSON.stringify(fm)]);
+      const [row] = await engine.executeRaw<{ readers: string[] | null }>('SELECT tenxbrain_access_readers($1::jsonb) AS readers', [JSON.stringify(fm)]);
       expect(row.readers).toBeNull();
       expect(normalizeReaders(fm)).toBeNull();
     }

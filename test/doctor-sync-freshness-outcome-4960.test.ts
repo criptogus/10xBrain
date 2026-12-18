@@ -33,7 +33,7 @@ beforeAll(async () => {
 afterAll(async () => { await engine.disconnect(); }, 60_000);
 beforeEach(async () => {
   await engine.executeRaw("DELETE FROM sources WHERE id <> 'default'");
-  await engine.executeRaw('DELETE FROM gbrain_cycle_locks');
+  await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks');
   await engine.executeRaw("DELETE FROM minion_jobs WHERE name = 'sync'");
 });
 
@@ -49,7 +49,7 @@ async function addSource(id: string, lastSyncAt: Date | null, extra: { localPath
 
 async function holdLock(sourceId: string, acquiredMinutesAgo = 1) {
   await engine.executeRaw(
-    `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+    `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
      VALUES ($1, 4242, 'testhost', now() - ($2 || ' minutes')::interval, now() + interval '30 minutes', now())`,
     [syncLockId(sourceId), String(acquiredMinutesAgo)],
   );
@@ -78,13 +78,13 @@ describe('#4960 sync_freshness: a source with no successful sync', () => {
     const result = await checkSyncFreshness(engine);
     expect(result.status).toBe('warn');
     expect(result.message).toContain("Source 'wiki': first sync running (pid 4242 on testhost), no successful sync yet");
-    expect(result.message).not.toContain('Run `gbrain sync --source <id>`');
+    expect(result.message).not.toContain('Run `tenxbrain sync --source <id>`');
     expect(result.details?.code).toBe('sync_first_run_in_progress');
     expect(result.details?.stale_count).toBe(1);
     expect(result.details?.synced_recently_count).toBe(0);
     expect(counted(result.details)).toBe(1);
     expect(next(result.fix)).toBe('wait');
-    expect((result.fix as Action).verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'sync_freshness', '--json']);
+    expect((result.fix as Action).verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'sync_freshness', '--json']);
   });
 
   test('a first sync lock held past the staleness ceiling stays fail (wedged)', async () => {
@@ -99,12 +99,12 @@ describe('#4960 sync_freshness: a source with no successful sync', () => {
     await addSource('wiki', null);
     const result = await checkSyncFreshness(engine);
     expect(result.status).toBe('fail');
-    expect(result.message).toBe("Source 'wiki': no successful sync recorded; no attempt recorded; run `gbrain sync --source wiki`");
+    expect(result.message).toBe("Source 'wiki': no successful sync recorded; no attempt recorded; run `tenxbrain sync --source wiki`");
     expect(result.message).not.toContain('never been synced');
     expect(result.details?.code).toBe('sync_no_successful_sync');
     const [entry] = result.details?.no_successful_sync as Array<Record<string, unknown>>;
     expect(entry).toMatchObject({ source_id: 'wiki', reason: 'no_attempt', last_attempt_at: null, result: null, held: 0 });
-    expect((result.fix as Action).argv).toEqual(['gbrain', 'sync', '--source', 'wiki']);
+    expect((result.fix as Action).argv).toEqual(['tenxbrain', 'sync', '--source', 'wiki']);
     expect(next(result.fix)).toBe('run');
   });
 
@@ -113,12 +113,12 @@ describe('#4960 sync_freshness: a source with no successful sync', () => {
     const jobId = await addSyncJob('wiki', 'completed', { status: 'partial', failedFiles: 3 });
     const result = await checkSyncFreshness(engine);
     expect(result.status).toBe('fail');
-    expect(result.message).toMatch(/^Source 'wiki': no successful sync recorded; last attempt \d{4}-\d\d-\d\dT[\d:.]+Z, result completed \(partial\), 3 held; run `gbrain sync --source wiki`$/);
+    expect(result.message).toMatch(/^Source 'wiki': no successful sync recorded; last attempt \d{4}-\d\d-\d\dT[\d:.]+Z, result completed \(partial\), 3 held; run `tenxbrain sync --source wiki`$/);
     const [entry] = result.details?.no_successful_sync as Array<Record<string, unknown>>;
     expect(entry).toMatchObject({ reason: 'last_attempt_unsuccessful', result: 'completed (partial)', held: 3, job_id: jobId });
     const fix = result.fix as Action;
-    expect(fix.argv).toEqual(['gbrain', 'jobs', 'get', String(jobId), '--json']);
-    expect(fix.then?.argv).toEqual(['gbrain', 'sync', '--source', 'wiki']);
+    expect(fix.argv).toEqual(['tenxbrain', 'jobs', 'get', String(jobId), '--json']);
+    expect(fix.then?.argv).toEqual(['tenxbrain', 'sync', '--source', 'wiki']);
   });
 
   test('a queued sync job is a wait, not a retry', async () => {

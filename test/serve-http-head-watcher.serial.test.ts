@@ -1,5 +1,5 @@
 /**
- * #6858 ask 6: the on-commit HEAD watcher under the `gbrain serve --http`
+ * #6858 ask 6: the on-commit HEAD watcher under the `tenxbrain serve --http`
  * lifecycle (the HTTP twin of the stdio wiring in serve.ts installResidentTickers).
  *
  * Protects: runServeHttp starts the watcher beside the movement watch, so with
@@ -10,7 +10,7 @@
  * try/finally, or shuts down without stopping it (its poll interval would
  * outlive the server).
  *
- * Serial: mutates GBRAIN_HOME and GBRAIN_SERVE_HEAD_POLL_MS, spies on the
+ * Serial: mutates TENX_HOME and TENX_SERVE_HEAD_POLL_MS, spies on the
  * global timers, emits SIGINT on the process and reads the process-global
  * cleanup registry.
  */
@@ -29,27 +29,27 @@ const POLL_MS = 1_234;
 
 let engine: PGLiteEngine;
 let home: string;
-const priorHome = process.env.GBRAIN_HOME;
-const priorPoll = process.env.GBRAIN_SERVE_HEAD_POLL_MS;
+const priorHome = process.env.TENX_HOME;
+const priorPoll = process.env.TENX_SERVE_HEAD_POLL_MS;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
   await engine.setConfig(SYNC_ON_COMMIT_KEY, 'true');
-  home = mkdtempSync(join(tmpdir(), 'gbrain-serve-http-head-watcher-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-http-head-watcher-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(join(home, 'brain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain') }));
-  process.env.GBRAIN_HOME = home;
-  process.env.GBRAIN_SERVE_HEAD_POLL_MS = String(POLL_MS);
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain') }));
+  process.env.TENX_HOME = home;
+  process.env.TENX_SERVE_HEAD_POLL_MS = String(POLL_MS);
 });
 
 afterAll(async () => {
-  if (priorHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = priorHome;
-  if (priorPoll === undefined) delete process.env.GBRAIN_SERVE_HEAD_POLL_MS;
-  else process.env.GBRAIN_SERVE_HEAD_POLL_MS = priorPoll;
+  if (priorHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = priorHome;
+  if (priorPoll === undefined) delete process.env.TENX_SERVE_HEAD_POLL_MS;
+  else process.env.TENX_SERVE_HEAD_POLL_MS = priorPoll;
   await engine.disconnect();
   rmSync(home, { recursive: true, force: true });
 });

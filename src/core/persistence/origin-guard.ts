@@ -42,21 +42,21 @@ interface TargetRow { id: number; slug: string; source_path: string | null; dele
 
 /** The read-only preview of the origin-twin repair, which names the page that keeps the file. */
 export function originTwinsFix(sourceId: string) {
-  return readFix(`Previews which page of source ${sourceId} keeps each shared origin; read-only.`, { argv: ['gbrain', 'repair', 'origin-twins', '--source', sourceId] });
+  return readFix(`Previews which page of source ${sourceId} keeps each shared origin; read-only.`, { argv: ['tenxbrain', 'repair', 'origin-twins', '--source', sourceId] });
 }
 
 export function originAlreadyClaimed(sourceId: string, sourcePath: string, holders: readonly string[], target?: string): OperationError {
   const held = holders.length ? `Page ${holders.join(', ')} already records` : 'Another live page already records';
   return opError('page_identity_changed', `Another live page of source ${sourceId} already records ${JSON.stringify(sourcePath)} as its origin.`,
     `${held} ${JSON.stringify(sourcePath)} in source ${sourceId}, so ${target ? `page ${target}` : 'this page'} cannot become a second page of that file; nothing was written. `
-    + `Write to the page that records the file, or preview gbrain repair origin-twins --source ${sourceId} to see which page keeps it.`,
+    + `Write to the page that records the file, or preview tenxbrain repair origin-twins --source ${sourceId} to see which page keeps it.`,
     { detail: 'origin_already_claimed', fix: originTwinsFix(sourceId) });
 }
 
 /** A reader's refusal to pick one of several live pages recording a file (`origin_conflict`). */
 export function originConflictMessage(sourceId: string, sourcePath: string, slugs: readonly string[]): string {
   return `${sourcePath} is recorded by several live pages of source ${sourceId} (${slugs.join(', ')}) and none is its canonical page, so nothing was written into either. `
-    + `Preview gbrain repair origin-twins --source ${sourceId}, apply the merge it proposes, then preview this repair again.`;
+    + `Preview tenxbrain repair origin-twins --source ${sourceId}, apply the merge it proposes, then preview this repair again.`;
 }
 
 /** Whether `error` is the guard's refusal (or a mapped index violation). */
@@ -132,7 +132,7 @@ export async function assertOriginUnclaimed(tx: BrainEngine, target: OriginTarge
   const forms = [origin, ...(prefix ? [prefix + origin] : []), ...(prefix && origin.startsWith(prefix) ? [origin.slice(prefix.length)] : [])];
   const spellings = [...new Set(forms.map(originKey))].sort();
   for (const key of [...new Set(forms.map(lockKey))].sort()) {
-    await tx.executeRaw('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`gbrain:origin:${JSON.stringify([target.sourceId, key])}`]);
+    await tx.executeRaw('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`tenxbrain:origin:${JSON.stringify([target.sourceId, key])}`]);
   }
   const holders = (await tx.executeRaw<{ slug: string; source_path: string }>(
     process.platform === 'win32' ? ORIGIN_UNCLAIMED_WIN32_SQL : ORIGIN_UNCLAIMED_SQL, [target.sourceId, spellings, row?.id ?? -1]))

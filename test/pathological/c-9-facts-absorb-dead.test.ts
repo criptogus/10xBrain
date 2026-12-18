@@ -100,8 +100,8 @@ async function drainUntilDead(id: number): Promise<void> {
 }
 
 const isolated = (fn: () => Promise<void>) => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-c9-'));
-  return withEnv({ GBRAIN_HOME: home, ...KEYS }, fn).finally(() => rmSync(home, { recursive: true, force: true }));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-c9-'));
+  return withEnv({ TENX_HOME: home, ...KEYS }, fn).finally(() => rmSync(home, { recursive: true, force: true }));
 };
 
 describe('C-9: a dead put_page facts-absorb job is re-submitted once its cause clears', () => {
@@ -157,7 +157,7 @@ describe('C-9: a dead put_page facts-absorb job is re-submitted once its cause c
     const [check] = await factsExtractionEntry.run({ engine, progress: { heartbeat() {} } } as unknown as DoctorContext) as Check[];
     expect(check!.status).toBe('warn');
     expect(check!.message).toContain('1 exhausted after 2 re-submit(s)');
-    expect(check!.message).toContain(`gbrain facts retry-dead --reset '${key}'`);
+    expect(check!.message).toContain(`tenxbrain facts retry-dead --reset '${key}'`);
     expect(check!.details).toMatchObject({ facts_absorb_retry: { pending: 0, exhausted: [expect.objectContaining({ key })] } });
 
     expect(await updateDeadFactsAbsorbKeys(engine, 'reset', [key], now)).toEqual([key]);

@@ -29,7 +29,7 @@ describe('engine parity: owner_only', () => {
     'ownerOnlyMarkTriggers names a dropped trigger and ensure recreates it on a table the role owns',
     { methods: ['executeRaw', 'ownerOnlyMarkTriggers'], requires: 'raw_sql' },
     async (engine) => {
-      await engine.executeRaw('DROP TRIGGER gbrain_owner_only_row_deleted_trg ON takes');
+      await engine.executeRaw('DROP TRIGGER tenxbrain_owner_only_row_deleted_trg ON takes');
       const read = await engine.ownerOnlyMarkTriggers();
       const ensured = await engine.ownerOnlyMarkTriggers({ ensure: true });
       const answers = [read, ensured].map(s => ({ missing: s.missing.map(m => ({ table: m.table, owned: m.owned })), closed: s.closed }));

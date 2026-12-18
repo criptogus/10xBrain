@@ -234,7 +234,7 @@ const reason = (e: Ev): string => e.reason ?? (e.pre !== undefined ? (e.moved ? 
     const [left] = await e.executeRaw<{ tables: number; triggers: number; fns: number }>(`SELECT
       (SELECT count(*)::int FROM unnest($1::text[]) t WHERE to_regclass(t) IS NOT NULL) AS tables,
       (SELECT count(*)::int FROM pg_trigger WHERE tgname = ANY($2::text[])) AS triggers,
-      (SELECT count(*)::int FROM pg_proc WHERE proname = 'gbrain_shadow_capture') AS fns`, [[...CAPTURE_TABLES], Object.values(CAPTURE_TRIGGERS)]);
+      (SELECT count(*)::int FROM pg_proc WHERE proname = 'tenxbrain_shadow_capture') AS fns`, [[...CAPTURE_TABLES], Object.values(CAPTURE_TRIGGERS)]);
     expect({ ...left, manifest: existsSync(captureManifestPath(d)) }).toEqual({ tables: 0, triggers: 0, fns: 0, manifest: false });
   }, 120_000);
 
@@ -252,7 +252,7 @@ const reason = (e: Ev): string => e.reason ?? (e.pre !== undefined ? (e.moved ? 
       const [left] = await e.executeRaw<{ tables: number; triggers: number; fns: number }>(`SELECT
         (SELECT count(*)::int FROM unnest($1::text[]) t WHERE to_regclass(t) IS NOT NULL) AS tables,
         (SELECT count(*)::int FROM pg_trigger WHERE tgname = ANY($2::text[])) AS triggers,
-        (SELECT count(*)::int FROM pg_proc WHERE proname = 'gbrain_shadow_capture') AS fns`, [[...CAPTURE_TABLES], Object.values(CAPTURE_TRIGGERS)]);
+        (SELECT count(*)::int FROM pg_proc WHERE proname = 'tenxbrain_shadow_capture') AS fns`, [[...CAPTURE_TABLES], Object.values(CAPTURE_TRIGGERS)]);
       expect({ ...left, manifest: existsSync(captureManifestPath(d)) }).toEqual({ tables: 0, triggers: 0, fns: 0, manifest: false });
     } finally {
       await as.disconnect().catch(() => undefined);

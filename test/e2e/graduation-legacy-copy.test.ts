@@ -20,10 +20,10 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { configureGateway } from '../../src/core/ai/gateway.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { localHostId } from '../../src/core/persistence/identity.ts';
 import { buildDeferredIndexes, copySequences, deferIndexes } from '../../src/core/persistence/graduation-copy.ts';
@@ -48,7 +48,7 @@ describe.skipIf(!DATABASE_URL)('graduation copy layer on the legacy fixture', ()
       const c = await legacyCase(`legacy-copy-${bypass}`);
       closers.push(() => c.target.close());
       const result = await withSource(c.fx, async source => {
-        const drained = await drainForGraduation(source, { timeoutMs: 60_000, hostId: localHostId(), config: { engine: 'pglite', embedding_disabled: true } as GBrainConfig });
+        const drained = await drainForGraduation(source, { timeoutMs: 60_000, hostId: localHostId(), config: { engine: 'pglite', embedding_disabled: true } as TenxBrainConfig });
         expect(drained.blockers).toEqual([]);
         expect(drained.drained).toContain('00000000-0000-4000-8000-0000000000a1');
         await freezeSource(source);
@@ -68,7 +68,7 @@ describe.skipIf(!DATABASE_URL)('graduation copy layer on the legacy fixture', ()
           await copyAll(e, entries, { bypass, runId, batchBytes: 256 * 1024 });
           await copySequences(e, { runId });
           await buildDeferredIndexes(target, { runId, log: () => {} });
-          const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(target) });
+          const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(target) });
           return { digests: await digestMismatches(e, entries), mismatches: await legacyTargetMismatches(target, before, token => provider.verifyAccessToken(token)) };
         } finally { await target.disconnect(); }
       });

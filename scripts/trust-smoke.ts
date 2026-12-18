@@ -24,11 +24,11 @@ import { createTrustBrain, probeStores, resolveStepRow, rowTier, runTrustSteps, 
 import type { BrainBenchFixture } from '../src/eval/brainbench/types.ts';
 
 const OWNER_PAGE = ['---', 'title: Alice Example', 'type: person', '---', '', '# Alice Example', '', 'Alice Example founded Acme Example.', '',
-  '## Facts', '', '<!--- gbrain:facts:begin -->',
+  '## Facts', '', '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   '| 1 | Alice Example\'s door code is 4417-smoke | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |',
-  '<!--- gbrain:facts:end -->', ''].join('\n');
+  '<!--- tenxbrain:facts:end -->', ''].join('\n');
 const CLAIM = 'Alice Example\'s door code is 4417-smoke';
 
 export const SMOKE_FIXTURE: BrainBenchFixture = {

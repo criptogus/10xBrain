@@ -1,6 +1,6 @@
 /**
  * Removing an owned-folder source (GST-3022): one function, run by deleteSourceRow, so the CLI, MCP `sources_remove`,
- * cycle expiry and the purge all take it. It removes every file this source committed under `.gbrain-owned/<id>/`
+ * cycle expiry and the purge all take it. It removes every file this source committed under `.tenxbrain-owned/<id>/`
  * in one commit under the checkout's commit lock, with the writer's blob checks: a file it cannot prove it wrote (edited
  * or added by hand, or reached through a symlink) is kept and named. A failure (a busy lock, a refused commit) throws,
  * so the source row stays and the next attempt (the next cycle, for expiry) tries again. The remote's history still
@@ -52,7 +52,7 @@ export async function removeOwnedFolderThen<T>(engine: BrainEngine, sourceId: st
   const lock = await tryAcquireDbLock(engine, syncLockId(sourceId));
   if (!lock) {
     throw opError('lock_busy', `A sync of source ${sourceId} is running, so nothing was removed: it could still commit day files to ${ownedFolderRel(sourceId)}/.`,
-      `Wait for the sync to finish, then run gbrain sources remove ${sourceId} again.`);
+      `Wait for the sync to finish, then run tenxbrain sources remove ${sourceId} again.`);
   }
   try { return await work(); } finally { await lock.release(); }
 }
@@ -84,7 +84,7 @@ export async function assertOwnedPagesUnchanged(engine: Exec, sourceId: string, 
   if (!(await previewOwnedRemoval(engine, sourceId))) return;
   throw new OperationError('owned_folder_conflict',
     `Source ${sourceId} keeps its pages as files in ${ownedFolderRel(sourceId)}/, written from Messages on this Mac, so ${operation} would not last and nothing was written.`,
-    `Change the conversation in Messages and run gbrain sync --source ${sourceId}, or stop the source with gbrain sources remove ${sourceId}.`,
+    `Change the conversation in Messages and run tenxbrain sync --source ${sourceId}, or stop the source with tenxbrain sources remove ${sourceId}.`,
     'docs/guides/apple-setup.md#where-the-pages-live');
 }
 
@@ -94,14 +94,14 @@ export async function removeOwnedFolder(engine: Exec, sourceId: string, opts: { 
   const rel = ownedFolderRel(sourceId);
   const files = dayFiles(record.owned);
   if (opts.keep) {
-    const notice = '[gbrain notice owned_folder_kept]';
-    process.stderr.write(`${notice} ${sourceId}: gbrain sources remove --keep-storage leaves its ${files} day file(s) in ${rel}/; nothing will update or remove them.\n`);
+    const notice = '[tenxbrain notice owned_folder_kept]';
+    process.stderr.write(`${notice} ${sourceId}: tenxbrain sources remove --keep-storage leaves its ${files} day file(s) in ${rel}/; nothing will update or remove them.\n`);
     return { files, removed: 0, kept: Object.keys(record.owned.files), sha: null, kept_storage: true };
   }
   const checkout = await defaultCheckout(engine);
   const root = 'root' in checkout ? checkout.root : null;
   if (!root || !existsSync(join(root, rel, OWNER_FILE))) {
-    process.stderr.write(`[gbrain notice owned_folder_kept] ${sourceId}: ${rel}/ is not where it was written (${'reason' in checkout ? checkout.detail : 'no OWNER.json'}), so gbrain removed no file there.\n`);
+    process.stderr.write(`[tenxbrain notice owned_folder_kept] ${sourceId}: ${rel}/ is not where it was written (${'reason' in checkout ? checkout.detail : 'no OWNER.json'}), so tenxbrain removed no file there.\n`);
     return { files, removed: 0, kept: [], sha: null, kept_storage: false };
   }
   adoptRedactions(root, rel, record.owned);
@@ -113,7 +113,7 @@ export async function removeOwnedFolder(engine: Exec, sourceId: string, opts: { 
   await writeOwnedState(engine, sourceId, record.kind, { ...record.owned, files: remaining });
   pruneEmptyDirs(join(root, rel));
   try { const top = join(root, OWNED_FOLDER_ROOT); if (!readdirSync(top).length) rmdirSync(top); } catch { /* a folder something else holds stays */ }
-  process.stderr.write(`[gbrain notice owned_folder_removed] ${sourceId}: removed ${batch.removed.length} file(s) from ${rel}/${batch.sha ? ` in commit ${batch.sha.slice(0, 12)}` : ''}; the remote's history still holds what was pushed.${
-    kept.length ? ` Kept ${kept.length} file(s) gbrain cannot prove it wrote: ${kept.map(p => `${rel}/${p}`).join(', ')}.` : ''}\n`);
+  process.stderr.write(`[tenxbrain notice owned_folder_removed] ${sourceId}: removed ${batch.removed.length} file(s) from ${rel}/${batch.sha ? ` in commit ${batch.sha.slice(0, 12)}` : ''}; the remote's history still holds what was pushed.${
+    kept.length ? ` Kept ${kept.length} file(s) tenxbrain cannot prove it wrote: ${kept.map(p => `${rel}/${p}`).join(', ')}.` : ''}\n`);
   return { files, removed: batch.removed.length, kept, sha: batch.sha, kept_storage: false };
 }

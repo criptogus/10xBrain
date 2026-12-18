@@ -112,7 +112,7 @@ for (const backend of testBackends()) {
       await pages(2);
       const err = await backfill({ yes: true, max_usd: 50 }).catch((e) => e);
       expect(err?.code ?? err?.error).toBe('no_pricing');
-      expect(err.fix.argv.slice(0, 3)).toEqual(['gbrain', 'pricing', 'set']);
+      expect(err.fix.argv.slice(0, 3)).toEqual(['tenxbrain', 'pricing', 'set']);
       expect(await ledger()).toEqual([]);
     });
 
@@ -121,7 +121,7 @@ for (const backend of testBackends()) {
       const r = await runChronicleBackfill(engine, { yes: true, model: UNPRICED }) as unknown as Result;
       expect(r).toMatchObject({ queued: 2, worst_case_usd: 'unpriced', fits_under_cap: null, campaign_id: null });
       expect(r.message).toContain('--max-usd');
-      expect(r.message).toContain('gbrain pricing set');
+      expect(r.message).toContain('tenxbrain pricing set');
       expect((await ledger()).every((row) => row.campaign_id === null)).toBe(true);
     });
 

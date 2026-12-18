@@ -14,7 +14,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { CallToolResultSchema, McpError, type CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { RemoteMcpError, type ForwardRemoteToolOptions, type RemoteToolDefs } from '../src/core/mcp-client.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -26,23 +26,23 @@ import { withEnv } from './helpers/with-env.ts';
 const USERINFO = ['user', 's3cret'].join(':');
 const SECRET_URL = `https://${USERINFO}@host.example/mcp?token=abc123#frag`;
 const cfg = { engine: 'postgres', remote_mcp: { issuer_url: `https://${USERINFO}@host.example`, mcp_url: SECRET_URL,
-  oauth_client_id: 'gbrain_cl_example', oauth_client_secret: 'client-secret-example' } } as unknown as GBrainConfig;
-const HOST = { name: 'gbrain', version: '9.0.0.0' };
+  oauth_client_id: 'tenxbrain_cl_example', oauth_client_secret: 'client-secret-example' } } as unknown as TenxBrainConfig;
+const HOST = { name: 'tenxbrain', version: '9.0.0.0' };
 const TOOLS: RemoteToolDefs = { server: HOST, tools: ['get_page', 'put_page', 'query', 'whoami', 'request_tools', 'submit_job'].map(name => ({ name, inputSchema: { type: 'object' as const } })) };
 const homes: string[] = [];
 
 afterAll(() => { for (const h of homes) rmSync(h, { recursive: true, force: true }); });
 
-type Forward = (c: GBrainConfig, name: string, args: Record<string, unknown>, o: ForwardRemoteToolOptions & { meta?: Record<string, unknown> }) => Promise<CallToolResult>;
+type Forward = (c: TenxBrainConfig, name: string, args: Record<string, unknown>, o: ForwardRemoteToolOptions & { meta?: Record<string, unknown> }) => Promise<CallToolResult>;
 
-async function startBridge(over: { cfg?: GBrainConfig; forward?: Forward; list?: () => Promise<RemoteToolDefs>; transport?: RemoteBridgeOptions['transport']; surface?: RemoteBridgeOptions['surface']; advertise?: RemoteBridgeOptions['advertise']; eofDrainMs?: number } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-bridge-unit-'));
+async function startBridge(over: { cfg?: TenxBrainConfig; forward?: Forward; list?: () => Promise<RemoteToolDefs>; transport?: RemoteBridgeOptions['transport']; surface?: RemoteBridgeOptions['surface']; advertise?: RemoteBridgeOptions['advertise']; eofDrainMs?: number } = {}) {
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-bridge-unit-'));
   homes.push(home);
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const logs: string[] = [];
   const exits: number[] = [];
   const stdin = Object.assign(new EventEmitter(), { isTTY: over.eofDrainMs === undefined });
-  await withEnv({ GBRAIN_HOME: home, GBRAIN_SURFACE: undefined }, () => startRemoteStdioBridge(over.cfg ?? cfg, {
+  await withEnv({ TENX_HOME: home, TENX_SURFACE: undefined }, () => startRemoteStdioBridge(over.cfg ?? cfg, {
     installFatalHandlers: false, mcpStdio: false, eofDrainMs: over.eofDrainMs ?? 0, ...(over.surface ? { surface: over.surface } : {}), ...(over.advertise ? { advertise: over.advertise } : {}),
     transport: over.transport ?? (() => serverSide),
     lifecycle: { stdin: stdin as never, signals: new EventEmitter() as never, log: (m: string) => { logs.push(m); }, exit: (c?: number) => { exits.push(c ?? 0); },
@@ -127,7 +127,7 @@ describe('write identity', () => {
       expect(env.request_id).toBe(sentId);
       expect(env.retryable).toBe(false);
       expect(JSON.stringify(env)).toContain('get_write_request');
-      expect(env.fix.argv).toEqual(['gbrain', 'write-request', '--', sentId]);
+      expect(env.fix.argv).toEqual(['tenxbrain', 'write-request', '--', sentId]);
     } finally { await b.close(); }
   });
 
@@ -303,7 +303,7 @@ describe('unexpected faults', () => {
       for (let i = 0; i < 400 && !b.exits.length; i++) await Bun.sleep(5);
       const unknown = b.logs.filter(l => l.includes('code=write_outcome_unknown'));
       expect(unknown).toHaveLength(1);
-      expect(unknown[0]).toMatch(/tool=put_page submission_status=unknown request_id=[0-9a-f-]{36} fix="gbrain write-request -- [0-9a-f-]{36}"/);
+      expect(unknown[0]).toMatch(/tool=put_page submission_status=unknown request_id=[0-9a-f-]{36} fix="tenxbrain write-request -- [0-9a-f-]{36}"/);
       expect(b.exits[0]).toBe(1);
     } finally { await b.close(); }
   });
@@ -322,7 +322,7 @@ describe('audience', () => {
   test('an audience-bearing call to a host too old to enforce it is refused before it is sent', async () => {
     let sent = 0;
     const b = await startBridge({ forward: async (_c, _n, _a, o) => {
-      const refused = o.admit?.({ name: 'gbrain', version: '0.60.500.0' });
+      const refused = o.admit?.({ name: 'tenxbrain', version: '0.60.500.0' });
       if (refused) return refused;
       sent++;
       return { content: [{ type: 'text', text: '{}' }] };
@@ -390,7 +390,7 @@ describe('request_tools schemas the host describes enter the bridge tool list', 
   }
 
   test('GST-4958: non-widenable narrow bridge filters catalogs, resolves {area} locally without an existence oracle, strips hidden did_you_mean, and tolerates malformed groups', async () => {
-    const lockedCfg = { ...cfg, mcp: { allow_session_widen: false } } as unknown as GBrainConfig;
+    const lockedCfg = { ...cfg, mcp: { allow_session_widen: false } } as unknown as TenxBrainConfig;
     const newHostNote = 'Call request_tools {tools: ["name", ...]} for full schemas, {area: "name"} or {detail: "full"} for per-tool summaries, or {surface: "starter"|"full"} to persist a wider tool surface.';
     const compactPayload = {
       catalog: [
@@ -516,7 +516,7 @@ describe('request_tools schemas the host describes enter the bridge tool list', 
   });
 
   test('GST-4958: narrow bridge strips all-hidden did_you_mean and rewrites note cleanly', async () => {
-    const lockedCfg = { ...cfg, mcp: { allow_session_widen: false } } as unknown as GBrainConfig;
+    const lockedCfg = { ...cfg, mcp: { allow_session_widen: false } } as unknown as TenxBrainConfig;
     const newHostNote = 'Call request_tools {tools: ["name", ...]} for full schemas, {area: "name"} or {detail: "full"} for per-tool summaries, or {surface: "starter"|"full"} to persist a wider tool surface.';
     const b = await startBridge({
       cfg: lockedCfg,
@@ -558,8 +558,8 @@ describe('GST-4958: narrow bridge against real dispatchToolCall', () => {
     await engine.disconnect();
   });
 
-  test('normalizes null/empty optional idioms, preserves sibling/security keys, and honors GBRAIN_MCP_FORCE_SURFACE', async () => {
-    const lockedCfg = { ...cfg, mcp: { allow_session_widen: false } } as unknown as GBrainConfig;
+  test('normalizes null/empty optional idioms, preserves sibling/security keys, and honors TENX_MCP_FORCE_SURFACE', async () => {
+    const lockedCfg = { ...cfg, mcp: { allow_session_widen: false } } as unknown as TenxBrainConfig;
     const seenCaps: Array<readonly string[] | undefined> = [];
     const hostForward: Forward = async (_c, name, args, opts) => {
       seenCaps.push(opts.clientCapabilities);
@@ -624,8 +624,8 @@ describe('GST-4958: narrow bridge against real dispatchToolCall', () => {
       expect(rEmpty.isError ?? false).toBe(false);
     } finally { await wide.close(); }
 
-    // GBRAIN_MCP_FORCE_SURFACE=starter with default allow_session_widen=true filters catalog and {area} locally.
-    await withEnv({ GBRAIN_MCP_FORCE_SURFACE: 'starter' }, async () => {
+    // TENX_MCP_FORCE_SURFACE=starter with default allow_session_widen=true filters catalog and {area} locally.
+    await withEnv({ TENX_MCP_FORCE_SURFACE: 'starter' }, async () => {
       const clamped = await startBridge({ surface: 'starter', forward: hostForward });
       try {
         const schemaRes = body(await clamped.client.callTool({ name: 'request_tools', arguments: { area: 'schema' } }));

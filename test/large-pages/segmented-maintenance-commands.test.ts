@@ -2,7 +2,7 @@
  * Wave B PR 2 lane 2r-maint: whole-brain maintenance commands over a
  * segmented page (compiled_truth and timeline NULL, body in segments).
  *
- * 1. Protects: `gbrain integrity check` (sequential and the Postgres batch
+ * 1. Protects: `tenxbrain integrity check` (sequential and the Postgres batch
  *    path) and `integrity auto` read a segmented page block by block and give
  *    the hits the same text stored inline gives (line numbers, fenced lines
  *    skipped); `reconcile-links` finds the same code refs; `reindex --aliases`
@@ -15,7 +15,7 @@
  *    a command skips a segmented page without saying so.
  * 3. Why existing coverage misses it: these commands' tests write inline
  *    pages only.
- * Seams: none; the CLI arm runs the real `gbrain integrity auto` in a child.
+ * Seams: none; the CLI arm runs the real `tenxbrain integrity auto` in a child.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -36,8 +36,8 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { withEnv } from '../helpers/with-env.ts';
 import { runCli } from '../helpers/cli-spawn.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-maint-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-maint-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const engines: Array<{ engine: BrainEngine; config: Record<string, string> }> = [];
 let diskEngine: PGLiteEngine;
 const diskPath = join(home, 'disk-brain');
@@ -123,8 +123,8 @@ describe('maintenance commands over a segmented page', () => {
   test('integrity auto --dry-run: the CLI walks past the segmented page and counts its hits like the inline twin\'s', async () => {
     for (const { config } of engines) {
       const cliHome = mkdtempSync(join(home, 'cli-'));
-      mkdirSync(join(cliHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(cliHome, '.gbrain', 'config.json'), JSON.stringify({ ...config, embedding_disabled: true }));
+      mkdirSync(join(cliHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(cliHome, '.tenxbrain', 'config.json'), JSON.stringify({ ...config, embedding_disabled: true }));
       const out = await runCli(['integrity', 'auto', '--dry-run', '--skip-urls', '--fresh'], { home: cliHome, timeoutMs: 180_000 });
       expect({ exit: out.exitCode, stderr: out.exitCode ? out.stderr : '' }).toEqual({ exit: 0, stderr: '' });
       expect(out.stdout).toContain('Pages processed: 2');

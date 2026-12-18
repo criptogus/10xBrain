@@ -1,5 +1,5 @@
 /**
- * `gbrain post-upgrade` makes zero embedding-provider calls without
+ * `tenxbrain post-upgrade` makes zero embedding-provider calls without
  * affirmative consent (security wave ENG-3), in non-TTY and TTY runs.
  *
  * Protects: an upgrade on a brain with an embedding provider configured, with
@@ -37,7 +37,7 @@ const embeddingCalls: string[] = [];
 
 /** A brain upgraded from the previous release: schema one behind, every older orchestrator recorded complete. */
 async function seedBrain(home: string): Promise<void> {
-  const dir = join(home, '.gbrain');
+  const dir = join(home, '.tenxbrain');
   mkdirSync(join(dir, 'migrations'), { recursive: true });
   const databasePath = join(home, 'brain.pglite');
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: databasePath, ...LEGACY_EMBEDDING_CONFIG }));
@@ -63,10 +63,10 @@ async function postUpgrade(home: string, tty: boolean): Promise<{ exitCode: numb
   const env = keylessBrainEnv(process.env, home, {
     OPENAI_API_KEY: ['fixture', 'not', 'a', 'key'].join('-'),
     OPENAI_BASE_URL: `http://127.0.0.1:${provider.port}/v1`,
-    GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SKIP_REFERENCE_SWEEP: '1', GBRAIN_NO_AUTOPILOT_INSTALL: '1',
-    DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-    // The PTY case stands in for a human at the terminal; CI runners set CI, which declines prompts unless GBRAIN_INTERACTIVE=1.
-    GBRAIN_INTERACTIVE: tty ? '1' : undefined,
+    TENX_SKIP_STARTUP_HOOKS: '1', TENX_SKIP_REFERENCE_SWEEP: '1', TENX_NO_AUTOPILOT_INSTALL: '1',
+    DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+    // The PTY case stands in for a human at the terminal; CI runners set CI, which declines prompts unless TENX_INTERACTIVE=1.
+    TENX_INTERACTIVE: tty ? '1' : undefined,
   });
   const cli = [process.execPath, '--no-env-file', join(REPO, 'src/cli.ts'), 'post-upgrade', '--no-autopilot-install'];
   const cmd = tty ? ['/usr/bin/script', '-qec', cli.map(a => `'${a.replace(/'/g, `'\\''`)}'`).join(' '), '/dev/null'] : cli;
@@ -114,7 +114,7 @@ describe('post-upgrade with a configured embedding provider', () => {
 
   for (const tty of [false, true]) {
     test.skipIf(tty && !hasScript)(`${tty ? 'TTY (default answer)' : 'non-TTY'}: migrations finish, nothing is sent to the provider`, async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-zero-provider-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-zero-provider-'));
       homes.push(home);
       await seedBrain(home);
       embeddingCalls.length = 0;
@@ -123,7 +123,7 @@ describe('post-upgrade with a configured embedding provider', () => {
       expect(embeddingCalls, run.out).toEqual([]);
       expect(run.out).toContain('Not re-embedding without your consent');
       if (tty) expect(run.out).toContain('Re-embed now? [y/N]');
-      const ledger = readFileSync(join(home, '.gbrain', 'migrations', 'completed.jsonl'), 'utf8');
+      const ledger = readFileSync(join(home, '.tenxbrain', 'migrations', 'completed.jsonl'), 'utf8');
       expect(ledger).toContain('"version":"0.60.31"');
       const engine = new PGLiteEngine();
       await engine.connect({ database_path: join(home, 'brain.pglite') });

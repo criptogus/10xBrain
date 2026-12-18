@@ -542,15 +542,15 @@ describe('context_pack and delta: array and CSV entities handling', () => {
 describe('fresh-HOME keyless stdio MCP roundtrip (GST-4960)', () => {
   test('remember -> recall -> forget({ fact_id }) and context_pack({ entities: [...] }) succeed over stdio MCP', async () => {
     const cli = join(import.meta.dir, '..', 'src', 'cli.ts');
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-b5-stdio-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-b5-stdio-'));
     const env = keylessBrainEnv(process.env, home, {
       DATABASE_URL: undefined,
-      GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_SOURCE: undefined,
-      GBRAIN_SURFACE: undefined,
-      GBRAIN_NON_INTERACTIVE: '1',
-      GBRAIN_SKIP_STARTUP_HOOKS: '1',
-      GBRAIN_NO_BANNER: '1',
+      TENX_DATABASE_URL: undefined,
+      TENX_SOURCE: undefined,
+      TENX_SURFACE: undefined,
+      TENX_NON_INTERACTIVE: '1',
+      TENX_SKIP_STARTUP_HOOKS: '1',
+      TENX_NO_BANNER: '1',
       NO_COLOR: '1',
     });
     try {

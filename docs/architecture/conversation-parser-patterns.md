@@ -141,7 +141,7 @@ formats:
 
 - `**Speaker** (09:15): text` uses `bold-paren-time`.
 - `**Speaker** (9:15 AM): text` uses `bold-paren-time-12h`.
-- `**Speaker:** text` uses `bold-name-no-time`. Its `repeat_speaker_min_turns: 3` structure gate returns no_match when three or more turns never repeat a speaker — a status note's `**Status:**`/`**Owner:**`/`**Next step:**` labels are not a conversation (gbrain-evals N12-1). A bold label that is exactly a meeting-note metadata label (`METADATA_LABELS` in `builtins.ts`: Attendees, Date, Location, Summary, Agenda, Action items and similar, case-insensitive) is never a speaker, so `**Attendees:**` / `**Date:**` header lines on meeting notes are not turns.
+- `**Speaker:** text` uses `bold-name-no-time`. Its `repeat_speaker_min_turns: 3` structure gate returns no_match when three or more turns never repeat a speaker — a status note's `**Status:**`/`**Owner:**`/`**Next step:**` labels are not a conversation (10xbrain-evals N12-1). A bold label that is exactly a meeting-note metadata label (`METADATA_LABELS` in `builtins.ts`: Attendees, Date, Location, Summary, Agenda, Action items and similar, case-insensitive) is never a speaker, so `**Attendees:**` / `**Date:**` header lines on meeting notes are not turns.
 - `**Speaker** (2026-04-09 9:15 AM): text` uses `imessage-slack`.
 
 Keeping these examples in both `test_negative` and parser regression tests makes
@@ -149,7 +149,7 @@ the non-shadowing contract executable.
 
 ## Email threads
 
-`email-thread-heading` reads gbrain's Gmail thread page
+`email-thread-heading` reads 10xbrain's Gmail thread page
 (`src/core/google/google-render.ts`): one `## <From> · YYYY-MM-DD HH:MM` heading
 per message, `## → <From> · …` for a sent message, the message body below it.
 The speaker is the From display name (the `<address>` and quotes are dropped;
@@ -200,7 +200,7 @@ turns. Dates use the existing page-date fallback and recognized date headings.
 
 **Say to your agent:** *"Preview this conversation and tell me whether its
 speakers can be read without guessing."* The agent can use
-`gbrain extract-conversation-facts --source-id default --slug conversations/example --dry-run`;
+`10xbrain extract-conversation-facts --source-id default --slug conversations/example --dry-run`;
 the preview does not call a model or mark the page complete.
 
 ## Adding a built-in format

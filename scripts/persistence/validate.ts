@@ -33,8 +33,8 @@ export const CRASH_BOUNDARIES = ['admitted', 'prepared', 'before_publication', '
 export function childEnvironment(home: string): Record<string, string> {
   // Preserve the runtime executable/search paths, never an operator's brain or provider configuration.
   const env = Object.fromEntries(Object.entries(process.env).filter(([key, value]) => value !== undefined &&
-    !/^(GBRAIN_|CONDUCTOR_|MCP_|OPENCLAW_|ANTHROPIC_|OPENAI_|DATABASE_URL$)/.test(key))) as Record<string, string>;
-  return keylessBrainEnv(env, home, { GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1', GBRAIN_PERSISTENCE_FIXTURE_HOME: home });
+    !/^(TENX_|CONDUCTOR_|MCP_|OPENCLAW_|ANTHROPIC_|OPENAI_|DATABASE_URL$)/.test(key))) as Record<string, string>;
+  return keylessBrainEnv(env, home, { TENX_CI_DISABLE_TEST_ENV_FILE: '1', TENX_PERSISTENCE_FIXTURE_HOME: home });
 }
 export function spawnWorker(configPath: string, home: string, role: string, args: string[] = [], environment: Record<string, string> = {}) {
   const child = Bun.spawn([process.execPath, '--no-env-file', resolve(import.meta.dir, 'worker.ts'), role, configPath, ...args],
@@ -110,7 +110,7 @@ export async function runValidation(options: ValidationOptions) {
   const counts = { schedules: options.schedules ?? 1000, operations: options.operations ?? 10_000 };
   for (const [key, value] of Object.entries(counts)) assert(Number.isSafeInteger(value) && value >= 0, `Invalid ${key}`);
   assert(Number.isSafeInteger(options.seed ?? 5105) && (options.seed ?? 5105) >= 0 && (options.seed ?? 5105) <= 0xFFFFFFFF, 'Invalid unsigned 32-bit seed');
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-persistence-validation-')); const home = join(scratch, 'home'); mkdirSync(home);
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-persistence-validation-')); const home = join(scratch, 'home'); mkdirSync(home);
   const children: ReturnType<typeof spawnWorker>[] = []; const databases: string[] = [];
   const ownerUrls: string[] = [];
   let admin: ReturnType<typeof postgres> | undefined;
@@ -140,7 +140,7 @@ export async function runValidation(options: ValidationOptions) {
         [file, createHash('sha256').update(readFileSync(resolve(import.meta.dir, '../..', file))).digest('hex')]));
       let databaseUrl: string | undefined;
       if (admin) {
-        const database = `gbrain_persistence_test_${randomUUID().replaceAll('-', '')}`;
+        const database = `tenxbrain_persistence_test_${randomUUID().replaceAll('-', '')}`;
         await admin.unsafe(`CREATE DATABASE ${database}`); databases.push(database);
         const url = new URL(options.databaseUrl!); url.pathname = `/${database}`; databaseUrl = url.toString();
       }
@@ -153,7 +153,7 @@ export async function runValidation(options: ValidationOptions) {
     const robotOptions = (extra: Partial<Parameters<typeof runRobotPhase>[0]> = {}) => ({ engine: options.engine, seed: options.seed ?? 5105,
       seconds: options.robotSeconds ?? 0, scope: options.robotScope ?? 'full', ...(options.robotConcurrency ? { concurrency: options.robotConcurrency } : {}),
       extraSeeds: options.exploreDay === undefined ? [] : explorationSeeds(options.exploreDay), scratch, home, admin, databaseUrl: options.databaseUrl, databases,
-      pooledUrl: options.engine === 'postgres' ? process.env.GBRAIN_PGBOUNCER_URL || undefined : undefined,
+      pooledUrl: options.engine === 'postgres' ? process.env.TENX_PGBOUNCER_URL || undefined : undefined,
       spawn: spawnWorker, track: (child: ReturnType<typeof spawnWorker>) => { children.push(child); }, ...extra });
     if (options.replay || options.shrink) {
       const entries = replayEntries((options.replay ?? options.shrink)!, options.engine);

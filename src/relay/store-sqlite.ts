@@ -1,5 +1,5 @@
 /**
- * Standalone SQLite `RelayStore` (`~/.gbrain/relay/relay.sqlite`, mode 0600, WAL).
+ * Standalone SQLite `RelayStore` (`~/.tenxbrain/relay/relay.sqlite`, mode 0600, WAL).
  *
  * Deliberately outside `BrainEngine`: it opens its own `bun:sqlite` file and
  * knows nothing about brain pages, sources or the operation manifest. Bearer
@@ -32,8 +32,8 @@ import {
   type RelayUpstreamStatus,
 } from './types.ts';
 
-export const RELAY_TOKEN_PREFIX = 'gbrain_rl_';
-export const RELAY_TOKEN_RE = /^gbrain_rl_[0-9a-f]{64}$/;
+export const RELAY_TOKEN_PREFIX = 'tenxbrain_rl_';
+export const RELAY_TOKEN_RE = /^tenxbrain_rl_[0-9a-f]{64}$/;
 export const RELAY_DEFAULT_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const RELAY_MAX_TOKEN_TTL_SECONDS = 366 * 24 * 60 * 60;
 export const RELAY_UPSTREAM_ONLINE_MS = 60_000;

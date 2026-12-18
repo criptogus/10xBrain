@@ -1,6 +1,6 @@
 /**
  * The shadow child of the pipe-at-exit test: the real child loop (src/shadow/child.ts) on a seeded directory with a fake owner store, started late (READER_SLEEP seconds) so its pipe backs up.
- * Env: DIR, READER_SLEEP, DONE (written when the loop has ended and the tally is saved); GBRAIN_SHADOW_SESSION is the supervisor's.
+ * Env: DIR, READER_SLEEP, DONE (written when the loop has ended and the tally is saved); TENX_SHADOW_SESSION is the supervisor's.
  */
 import { writeFileSync } from 'node:fs';
 import { runShadowChild } from '../../src/shadow/child.ts';

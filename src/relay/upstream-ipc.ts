@@ -1,7 +1,7 @@
 /**
  * Upstream control plane for the relay, on a Unix domain socket only.
  *
- * The parent-side harness (`gbrain relay listen`) pulls kid messages and
+ * The parent-side harness (`tenxbrain relay listen`) pulls kid messages and
  * returns answers through these routes. They are never mounted on the
  * network listener: the socket lives in a mode-0700 directory at mode 0600,
  * and every request must carry a 32-byte secret (read from a mode-0600 file)
@@ -45,7 +45,7 @@ import {
 } from './types.ts';
 
 export const RELAY_UPSTREAM_PREFIX = '/relay/upstream/v1';
-export const RELAY_UPSTREAM_SECRET_HEADER = 'x-gbrain-relay-upstream-secret';
+export const RELAY_UPSTREAM_SECRET_HEADER = 'x-tenxbrain-relay-upstream-secret';
 export const RELAY_UPSTREAM_REJECTED_CODE = 'upstream_response_rejected';
 const SECRET_RE = /^[0-9a-f]{64}$/;
 const ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
@@ -682,7 +682,7 @@ class UpstreamIpcRoutes {
 
 export interface UpstreamIpcServerOptions {
   store: RelayStore;
-  /** Directory for the socket and secret; defaults to the relay directory (`~/.gbrain/relay`). */
+  /** Directory for the socket and secret; defaults to the relay directory (`~/.tenxbrain/relay`). */
   dir?: string;
   socketPath?: string;
   secretPath?: string;

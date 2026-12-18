@@ -1,5 +1,5 @@
 /**
- * #6374: `gbrain reindex-search-vector` rebuilds PAGE keyword vectors.
+ * #6374: `tenxbrain reindex-search-vector` rebuilds PAGE keyword vectors.
  *
  * Protects: after a language change every existing page is retokenized in the
  * new language, through the seal's own expression over the sanitized timeline,
@@ -10,7 +10,7 @@
  * was `UPDATE pages SET id = id`, which never fires the
  * `UPDATE OF title,timeline` trigger, so pages kept their old-language stems.
  *
- * SERIAL: mutates GBRAIN_FTS_LANGUAGE.
+ * SERIAL: mutates TENX_FTS_LANGUAGE.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
@@ -20,7 +20,7 @@ import { FACTS_FENCE_BEGIN, FACTS_FENCE_END, renderFactsTable } from '../src/cor
 import { TAKES_FENCE_BEGIN, TAKES_FENCE_END } from '../src/core/takes-fence.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 
-const ENV_KEY = 'GBRAIN_FTS_LANGUAGE';
+const ENV_KEY = 'TENX_FTS_LANGUAGE';
 const saved = process.env[ENV_KEY];
 let engine: PGLiteEngine;
 

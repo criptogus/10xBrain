@@ -77,11 +77,11 @@ export function readProcessCommand(pid: number, deps: ProcessCommandProbeDeps = 
   }
 }
 
-export function looksLikeGbrainAutopilotCommand(command: string): boolean {
+export function looksLiketenxbrainAutopilotCommand(command: string): boolean {
   const normalized = command.replace(/\\/g, '/').trim();
   if (!/(^|\s)autopilot(\s|$)/i.test(normalized)) return false;
-  // Win32_Process.CommandLine quotes executables under paths with spaces: `"C:/Program Files/gbrain/gbrain.exe" autopilot`.
-  if (/(^|[\/\s])"?gbrain(?:\.exe)?"?(\s|$)/i.test(normalized)) return true;
+  // Win32_Process.CommandLine quotes executables under paths with spaces: `"C:/Program Files/tenxbrain/tenxbrain.exe" autopilot`.
+  if (/(^|[\/\s])"?tenxbrain(?:\.exe)?"?(\s|$)/i.test(normalized)) return true;
   return /(^|[\/\s])["']?cli\.(?:ts|js|mjs)["']?(\s|$)/i.test(normalized);
 }
 
@@ -99,7 +99,7 @@ export function classifyAutopilotLockHolder(
   const probeCommand = deps.readProcessCommand ?? readProcessCommand;
   const command = probeCommand(pid);
   if (command === null) return { state: 'alive-unknown' };
-  return looksLikeGbrainAutopilotCommand(command)
+  return looksLiketenxbrainAutopilotCommand(command)
     ? { state: 'alive-autopilot' }
     : { state: 'alive-foreign' };
 }

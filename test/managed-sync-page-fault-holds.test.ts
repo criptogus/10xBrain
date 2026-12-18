@@ -48,7 +48,7 @@ import { contentHash } from '../src/core/utils.ts';
 import { PASS_MAX_ROUNDS } from '../src/core/persistence/sync-pass-run.ts';
 import { readShadowLevel } from '../src/core/persistence/sync-pass.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-page-fault-holds-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-page-fault-holds-'));
 const engines: BrainEngine[] = [];
 const sources: string[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -89,7 +89,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       for (const id of sources) await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]); await engine.disconnect(); }
   });
@@ -97,7 +97,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('after an interrupted pass, the next pass pins the new HEAD and imports a page committed past the interrupted target instead of refusing it (#6320, from PR #6323)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('after an interrupted pass, the next pass pins the new HEAD and imports a page committed past the interrupted target instead of refusing it (#6320, from PR #6323)', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'a.md': note('First observation, version one.'), 'b.md': note('Second observation, version one.') });
     expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');
@@ -125,7 +125,7 @@ test('after an interrupted pass, the next pass pins the new HEAD and imports a p
   }
 }), 120_000);
 
-test('an uncommitted edit under the catch-up is held worktree_dirty with the pinned blob; committing it imports on the next sync and clears the hold', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('an uncommitted edit under the catch-up is held worktree_dirty with the pinned blob; committing it imports on the next sync and clears the hold', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'a.md': note('Alpha, version one.'), 'b.md': note('Beta, version one.'), 'c.md': note('Gamma, version one.') });
     expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');
@@ -162,12 +162,12 @@ test('an uncommitted edit under the catch-up is held worktree_dirty with the pin
 
 // #6513: a pinned import whose canonical correction (a fixable facts fence: `partnership` maps to `fact`) must rewrite the
 // file, when the file already holds newer uncommitted bytes.
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const fixable = (body = 'A synthetic page.') => `---\ntitle: Fixable\n---\n${body}\n\n${FB}\n${FH}\n| 1 | Sentinelzq8 partners with an example vendor | partnership | 1.0 | private | medium | 2026-01-01 |  | chat |  |\n${FBE}\n`;
 const WRITEBACK_CONFLICT = 'Canonical sanitization cannot overwrite newer working-tree bytes.';
 
-test('#6513: a canonical writeback refused for newer uncommitted bytes is held worktree_dirty instead of blocking the cursor; the committed edit imports next', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('#6513: a canonical writeback refused for newer uncommitted bytes is held worktree_dirty instead of blocking the cursor; the committed edit imports next', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'a.md': note('Alpha one.'), 'b.md': note('Beta one.') });
     expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');
@@ -198,9 +198,9 @@ test('#6513: a canonical writeback refused for newer uncommitted bytes is held w
   }
 }), 120_000);
 
-test('#6513: working-tree bytes that already are the canonical correction import without a second writeback', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('#6513: working-tree bytes that already are the canonical correction import without a second writeback', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
-    // The correction gbrain itself writes for this fence, taken from a clean sync of the same bytes.
+    // The correction tenxbrain itself writes for this fence, taken from a clean sync of the same bytes.
     const reference = await fixture(engine, { 'people/fixable.md': fixable() });
     expect((await performManagedSync(engine, reference.opts)).status).toBe('first_sync');
     const canonical = readFileSync(join(reference.root, 'people/fixable.md'), 'utf8');
@@ -231,7 +231,7 @@ test('#6513: working-tree bytes that already are the canonical correction import
 // refusal blocks the pass on its receipt; once holds are on, --retry-failed (a plain sync) re-admits the file under a new
 // request of its own pass and holds it worktree_dirty (one attempt), imports the rest, keeps the agent's edit, and leaves the
 // blocked receipt exactly as it was.
-test('#6513: a pass blocked on the canonical-writeback conflict under sync.holds=fail is held worktree_dirty by the --retry-failed pass once holds are on, leaving the blocked receipt as it was', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('#6513: a pass blocked on the canonical-writeback conflict under sync.holds=fail is held worktree_dirty by the --retry-failed pass once holds are on, leaving the blocked receipt as it was', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'a.md': note('Alpha one.'), 'b.md': note('Beta one.') });
     expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');
@@ -271,7 +271,7 @@ test('#6513: a pass blocked on the canonical-writeback conflict under sync.holds
   }
 }), 120_000);
 
-test('a page edited in the database after an interrupted pass, whose file changed too, is held file_drift with both sides; one that already holds the import is waived; one deleted there is held on its deleted side and stays deleted', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a page edited in the database after an interrupted pass, whose file changed too, is held file_drift with both sides; one that already holds the import is waived; one deleted there is held on its deleted side and stays deleted', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'a.md': note('Alpha one.'), 'b.md': note('Beta one.'), 'c.md': note('Gamma one.'), 'd.md': note('Delta one.') });
     expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');
@@ -299,7 +299,7 @@ test('a page edited in the database after an interrupted pass, whose file change
     const [source] = await engine.executeRaw<{ incarnation: string }>('SELECT incarnation::text AS incarnation FROM sources WHERE id=$1', [f.id]);
     const hold = (await readGitHold(engine, f.id, source.incarnation, 'b.md'))!;
     expect(hold.meta).toMatchObject({ sides: 'both', page_revision: (await engine.readPageSnapshot('b', { sourceId: f.id }))!.revision, blob_oid: git(f.root, 'rev-parse', `${pin}:b.md`) });
-    expect(resumed.held![0]!.fix.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', f.id, '--slug', 'b', '--prefer', 'database']);
+    expect(resumed.held![0]!.fix.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', f.id, '--slug', 'b', '--prefer', 'database']);
     expect(await readGitHold(engine, f.id, source.incarnation, 'c.md')).toBeNull();
     const level = (await readShadowLevel(engine, { sourceId: f.id }))!;
     expect(level.paths.find(entry => entry.path === 'b.md')?.result).toMatchObject({ cls: 'held', settled: true });
@@ -327,7 +327,7 @@ test('a page edited in the database after an interrupted pass, whose file change
 // --retry-failed pass holds the file worktree_dirty under its own receipt, the blocked receipt stays as it was, and each
 // retry-held re-screen holds it again under a new receipt with the same code, counting attempts on the one hold row up to
 // the needs_human threshold.
-test('a pass blocked on a pinned-worktree conflict under sync.holds=fail is held worktree_dirty by the --retry-failed pass once holds are on, and each retry-held re-screen counts an attempt on the one hold', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('a pass blocked on a pinned-worktree conflict under sync.holds=fail is held worktree_dirty by the --retry-failed pass once holds are on, and each retry-held re-screen counts an attempt on the one hold', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'a.md': note('Alpha one.'), 'b.md': note('Beta one.'), 'c.md': note('Gamma one.') });
     expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');
@@ -368,7 +368,7 @@ test('a pass blocked on a pinned-worktree conflict under sync.holds=fail is held
   }
 }), 120_000);
 
-test('a dropped database connection mid-pass leaves no failure-ledger row, and the relaunch finishes without re-importing what the dropped pass committed', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('a dropped database connection mid-pass leaves no failure-ledger row, and the relaunch finishes without re-importing what the dropped pass committed', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'a.md': note('Alpha one.'), 'b.md': note('Beta one.'), 'c.md': note('Gamma one.'), 'd.md': note('Delta one.') });
     expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');
@@ -405,7 +405,7 @@ test('a dropped database connection mid-pass leaves no failure-ledger row, and t
   }
 }), 120_000);
 
-test('when HEAD moves past the pass\'s first level during the run, its next round reads the new HEAD and the drain ends there in one pass', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('when HEAD moves past the pass\'s first level during the run, its next round reads the new HEAD and the drain ends there in one pass', async () => withEnv({ TENX_HOME: home }, async () => {
   const { drainManagedSync } = await import('../src/core/persistence/sync-drain.ts');
   for (const engine of engines) {
     const f = await fixture(engine, { 'a.md': note('Alpha one.'), 'b.md': note('Beta one.'), 'c.md': note('Gamma one.') });
@@ -433,7 +433,7 @@ test('when HEAD moves past the pass\'s first level during the run, its next roun
   }
 }), 120_000);
 
-test('a file committed between admission and publication (raw_file_changed) is passed over and imported in a later round as HEAD has it; #6712: a file that keeps changing stops the pass not_converged after PASS_MAX_ROUNDS requests, unheld, and the next sync imports it', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('a file committed between admission and publication (raw_file_changed) is passed over and imported in a later round as HEAD has it; #6712: a file that keeps changing stops the pass not_converged after PASS_MAX_ROUNDS requests, unheld, and the next sync imports it', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'a.md': note('Alpha one.'), 'b.md': note('Beta one.'), 'c.md': note('Gamma one.') });
     expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');

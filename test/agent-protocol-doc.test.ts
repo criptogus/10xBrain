@@ -63,7 +63,7 @@ describe('entry points link the protocol page', () => {
     'INSTALL_FOR_AGENTS.md',
     'llms.txt',
     'docs/guides/troubleshooting.md',
-    'docs/GBRAIN_VERIFY.md',
+    'docs/TENX_VERIFY.md',
     'docs/mcp/README.md',
     'docs/guides/error-codes.md',
     'docs/guides/exit-codes.md',

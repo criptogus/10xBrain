@@ -2,12 +2,12 @@ name: Sync freshness gate
 
 # Commit -> keyword-visible regression gate for the resident commit notifier
 # (GBRA-133 PR 2b.6; procedure and baseline in the header of scripts/bench/sync-freshness-gate.ts).
-# Cells: gbrain serve with sync.on_commit=true, watch detection, a single-file commit,
+# Cells: tenxbrain serve with sync.on_commit=true, watch detection, a single-file commit,
 # 10k synthetic pages, on Postgres managed, PGLite managed and Postgres classic. The gate
 # value is the p50 of 10 reps after one discarded warm-up; a cell fails above the committed
 # baseline (scripts/bench/sync-freshness-baseline.json) + 25%. The baseline is valid only
 # on this runner class (Ubicloud standard-4). Then the untimed level-reuse oracle (--oracle):
-# the managed cells with GBRAIN_SYNC_LEVEL_REUSE_VERIFY=1. Nightly and on dispatch; never in the PR tier.
+# the managed cells with TENX_SYNC_LEVEL_REUSE_VERIFY=1. Nightly and on dispatch; never in the PR tier.
 
 on:
   schedule:
@@ -72,7 +72,7 @@ jobs:
         if: always()
         run: |
           pkill -9 -f 'src/cli\.ts serve' || true
-          docker rm -f gbrain-bench-pg gbrain-bench-toxiproxy >/dev/null 2>&1 || true
+          docker rm -f tenxbrain-bench-pg tenxbrain-bench-toxiproxy >/dev/null 2>&1 || true
       - name: Upload the per-cell results and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

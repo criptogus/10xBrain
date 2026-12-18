@@ -166,7 +166,7 @@ export function waitLine(child: Child, re: RegExp, timeoutMs: number, fromT = 0)
   });
 }
 
-// MCP stdio client over a gbrain serve child.
+// MCP stdio client over a tenxbrain serve child.
 export class McpClient {
   private id = 0;
   private pending = new Map<number, (v: { result?: any; error?: any }) => void>();
@@ -219,11 +219,11 @@ export function getTargets(c: Change): { present: string[]; gone: string[] } {
 }
 
 /**
- * `embeddedText` returns the input the embedding stub embedded for a token (the chunk text plus the context header gbrain
+ * `embeddedText` returns the input the embedding stub embedded for a token (the chunk text plus the context header tenxbrain
  * adds), so the vector check queries searchVector with exactly the vector the provider returned for that chunk.
  */
-export async function engineProber(gbrainRoot: string, databaseUrl: string, embed = false, embeddedText?: (token: string) => string | undefined): Promise<Prober> {
-  const { PostgresEngine } = await import(join(gbrainRoot, 'src/core/postgres-engine.ts'));
+export async function engineProber(tenxbrainRoot: string, databaseUrl: string, embed = false, embeddedText?: (token: string) => string | undefined): Promise<Prober> {
+  const { PostgresEngine } = await import(join(tenxbrainRoot, 'src/core/postgres-engine.ts'));
   const engine = new PostgresEngine();
   await engine.connect({ database_url: databaseUrl, poolSize: 2 });
   return {

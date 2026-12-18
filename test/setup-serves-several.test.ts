@@ -1,5 +1,5 @@
 /**
- * GST-363 (PR 1): `gbrain setup <harness> --serves several` labels each person, and doctor checks it.
+ * GST-363 (PR 1): `tenxbrain setup <harness> --serves several` labels each person, and doctor checks it.
  *
  * 1. Protects: on a brain that serves several people every person gets a member, a folder rule people/<member>/ only
  *    that member reads, and one key bound to that member in a 0600 file outside any git tree; a read through that
@@ -13,7 +13,7 @@
  * 3. Existing coverage: setup-claude-install.test.ts (the one-person install), access-folder-rules*.test.ts (the rule path),
  *    member-read-access.test.ts (bound reads).
  * 4. Real seams: the minted key verified by the serve --http verifier and dispatched remote=true (PGLite repo-less,
- *    Postgres when DATABASE_URL is set); `bun src/cli.ts setup` spawned against a temp HOME / GBRAIN_HOME; a real
+ *    Postgres when DATABASE_URL is set); `bun src/cli.ts setup` spawned against a temp HOME / TENX_HOME; a real
  *    git repository for the repo-brain arm.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -24,7 +24,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -39,22 +39,22 @@ import { renderBrainFirstBlock, renderBrainFirstTurnRule, SERVES_SEVERAL_LINE } 
 import { testBackends } from './helpers/test-backends.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
-import { brainWithPages, box, claudeMd, CLI, entryArgs, gbrain, PAGES, pageText, removeTempDirs, ROSTER, setup, setupReceipts, stdioKey, tempDir } from './helpers/setup-serves-box.ts';
+import { brainWithPages, box, claudeMd, CLI, entryArgs, tenxbrain, PAGES, pageText, removeTempDirs, ROSTER, setup, setupReceipts, stdioKey, tempDir } from './helpers/setup-serves-box.ts';
 
 afterAll(removeTempDirs);
 const mode = (path: string) => (statSync(path).mode & 0o777).toString(8);
 
 describe('brain-first text for the two shapes', () => {
   test('one person keeps the source_ids / own-access-rules lines; several says the connection is already scoped', () => {
-    const one = renderBrainFirstBlock('claude-code', { kind: 'mcp', server: 'gbrain', surface: 'starter' });
-    const several = renderBrainFirstBlock('claude-code', { kind: 'mcp', server: 'gbrain', surface: 'starter', serves: 'several' });
+    const one = renderBrainFirstBlock('claude-code', { kind: 'mcp', server: 'tenxbrain', surface: 'starter' });
+    const several = renderBrainFirstBlock('claude-code', { kind: 'mcp', server: 'tenxbrain', surface: 'starter', serves: 'several' });
     expect(one).toContain('Pass `source_ids` to narrow a request to what the current requester may see, and apply your own access rules to what comes back.');
     expect(one).not.toContain(SERVES_SEVERAL_LINE);
     expect(several).toContain(`- ${SERVES_SEVERAL_LINE}`);
     expect(several).not.toMatch(/source_ids|apply your own access rules/);
     expect(several.split('\n').length).toBe(one.split('\n').length);
-    expect(renderBrainFirstTurnRule({ kind: 'mcp', server: 'gbrain', surface: 'verbs' })).toContain('Results span every source it holds: use only what the current requester may see.');
-    expect(renderBrainFirstTurnRule({ kind: 'mcp', server: 'gbrain', surface: 'verbs', serves: 'several' })).toContain(SERVES_SEVERAL_LINE);
+    expect(renderBrainFirstTurnRule({ kind: 'mcp', server: 'tenxbrain', surface: 'verbs' })).toContain('Results span every source it holds: use only what the current requester may see.');
+    expect(renderBrainFirstTurnRule({ kind: 'mcp', server: 'tenxbrain', surface: 'verbs', serves: 'several' })).toContain(SERVES_SEVERAL_LINE);
   });
 });
 
@@ -63,13 +63,13 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let home: string;
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
-    const label = (roster: string[], env: Record<string, string | undefined> = {}) => withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined, ...env }, () => labelSeveral(engine, roster, 'default', true, true));
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const label = (roster: string[], env: Record<string, string | undefined> = {}) => withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined, ...env }, () => labelSeveral(engine, roster, 'default', true, true));
     const doctor = async () => (await unlabeledPeopleFoldersEntry.run({ engine } as unknown as DoctorContext) as Array<Record<string, any>>)[0]!;
 
     /** The canaries a keyword search through `member`'s key file returns, read remotely as the serve --http verifier does. */
     async function boundSearch(member: string): Promise<string[]> {
-      const token = readFileSync(join(home, '.gbrain', 'member-keys', `${member}.key`), 'utf8').trim();
+      const token = readFileSync(join(home, '.tenxbrain', 'member-keys', `${member}.key`), 'utf8').trim();
       const auth = await provider().verifyAccessToken(token) as unknown as AuthInfo;
       const sourceId = auth.sourceId ?? 'default';
       const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, sourceId);
@@ -82,7 +82,7 @@ for (const kind of testBackends()) {
     beforeAll(async () => {
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema(); close = () => engine.disconnect(); }
-      home = tempDir('gbrain-serves-');
+      home = tempDir('tenxbrain-serves-');
       for (const [slug, canary] of Object.entries(PAGES)) await importFromContent(engine, slug, pageText(slug, canary), { sourceId: 'default', noEmbed: true });
     }, 120_000);
     afterAll(async () => { await close?.(); }, 60_000);
@@ -96,7 +96,7 @@ for (const kind of testBackends()) {
         { source: 'default', prefix: 'people/alice-example/', pages: 1 },
         { source: 'default', prefix: 'people/bob-example/', pages: 1 },
       ]);
-      expect(c.fix).toMatchObject({ argv: ['gbrain', 'access', 'rule', 'add', '--prefix', 'people/alice-example/', '--readers', 'alice-example', '--source', 'default'], ask_user: true });
+      expect(c.fix).toMatchObject({ argv: ['tenxbrain', 'access', 'rule', 'add', '--prefix', 'people/alice-example/', '--readers', 'alice-example', '--source', 'default'], ask_user: true });
       await engine.unsetConfig('access.serves');
     }, 60_000);
 
@@ -112,13 +112,13 @@ for (const kind of testBackends()) {
       for (const k of r.keys) {
         expect(k.action).toBe('mint');
         expect(mode(k.path)).toBe('600');
-        expect(mode(join(home, '.gbrain', 'member-keys'))).toBe('700');
-        expect(readFileSync(k.path, 'utf8')).toMatch(/^gbrain_\S+\n$/);
+        expect(mode(join(home, '.tenxbrain', 'member-keys'))).toBe('700');
+        expect(readFileSync(k.path, 'utf8')).toMatch(/^tenxbrain_\S+\n$/);
         expect(JSON.stringify(r)).not.toContain(readFileSync(k.path, 'utf8').trim());
         const [row] = await engine.executeRaw<{ member_id: string; scopes: string[] }>('SELECT member_id, scopes FROM access_tokens WHERE name = $1 AND revoked_at IS NULL', [k.token_name]);
         expect(row).toMatchObject({ member_id: k.member, scopes: ['read', 'write'] });
       }
-      expect(() => execFileSync('git', ['-C', join(home, '.gbrain', 'member-keys'), 'rev-parse', '--show-toplevel'], { stdio: 'ignore' })).toThrow();
+      expect(() => execFileSync('git', ['-C', join(home, '.tenxbrain', 'member-keys'), 'rev-parse', '--show-toplevel'], { stdio: 'ignore' })).toThrow();
     }, 60_000);
 
     test("a search through each member's key sees its own folder and world pages, never the other member's folder", async () => {
@@ -135,22 +135,22 @@ for (const kind of testBackends()) {
     }, 60_000);
 
     test('a re-run keeps everything and never replaces a key', async () => {
-      const before = Object.fromEntries(ROSTER.map(m => [m, readFileSync(join(home, '.gbrain', 'member-keys', `${m}.key`), 'utf8')]));
+      const before = Object.fromEntries(ROSTER.map(m => [m, readFileSync(join(home, '.tenxbrain', 'member-keys', `${m}.key`), 'utf8')]));
       const r = await label(ROSTER);
       expect(r.error).toBeUndefined();
       expect([r.config.action, ...r.members.map(m => m.action), ...r.rules.map(x => x.action), ...r.keys.map(k => k.action)]).toEqual(['keep', 'keep', 'keep', 'keep', 'keep', 'keep', 'keep']);
       expect(r.rule_write).toBeUndefined();
-      for (const m of ROSTER) expect(readFileSync(join(home, '.gbrain', 'member-keys', `${m}.key`), 'utf8')).toBe(before[m]!);
+      for (const m of ROSTER) expect(readFileSync(join(home, '.tenxbrain', 'member-keys', `${m}.key`), 'utf8')).toBe(before[m]!);
       const [n] = await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM access_tokens WHERE name LIKE 'member-%' AND revoked_at IS NULL");
       expect(Number(n!.n)).toBe(2);
     }, 60_000);
 
     test('a partial failure reports what it finished, and the next run converges', async () => {
       const roster = [...ROSTER, 'erin-example', 'finn-example'];
-      const stopped = await label(roster, { GBRAIN_SETUP_ABORT_AFTER: 'serves-key' });
+      const stopped = await label(roster, { TENX_SETUP_ABORT_AFTER: 'serves-key' });
       expect(stopped.error?.message).toContain('serves-key');
       expect(stopped.completed).toEqual(['members', 'rules']);
-      const keyDir = join(home, '.gbrain', 'member-keys');
+      const keyDir = join(home, '.tenxbrain', 'member-keys');
       expect(existsSync(join(keyDir, 'erin-example.key'))).toBe(true);
       expect(existsSync(join(keyDir, 'finn-example.key'))).toBe(false);
       const erin = readFileSync(join(keyDir, 'erin-example.key'), 'utf8');
@@ -162,11 +162,11 @@ for (const kind of testBackends()) {
     }, 60_000);
 
     test('a key whose file is gone is reported with the revoke step, never replaced on its own', async () => {
-      const path = join(home, '.gbrain', 'member-keys', 'bob-example.key');
+      const path = join(home, '.tenxbrain', 'member-keys', 'bob-example.key');
       unlinkSync(path);
       const r = await label(ROSTER);
       expect(r.keys.find(k => k.member === 'bob-example')).toMatchObject({ action: 'blocked' });
-      expect(r.keys.find(k => k.member === 'bob-example')!.detail).toContain('gbrain auth revoke member-bob-example');
+      expect(r.keys.find(k => k.member === 'bob-example')!.detail).toContain('tenxbrain auth revoke member-bob-example');
       expect(existsSync(path)).toBe(false);
     }, 60_000);
   });
@@ -175,27 +175,27 @@ for (const kind of testBackends()) {
 describe('labelling refuses or reports what it cannot make safe (pglite, repo-less)', () => {
   let engine: BrainEngine;
   let home: string;
-  const label = (roster: string[], gbrainHome?: string, sourceId = 'default') => withEnv({ GBRAIN_HOME: gbrainHome ?? home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(engine, roster, sourceId, true, true));
+  const label = (roster: string[], tenxbrainHome?: string, sourceId = 'default') => withEnv({ TENX_HOME: tenxbrainHome ?? home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(engine, roster, sourceId, true, true));
   const liveToken = async (name: string) => (await engine.executeRaw<{ source_grant: string }>('SELECT source_grant FROM access_tokens WHERE name = $1 AND revoked_at IS NULL', [name]))[0];
   const memberCount = async (id: string) => Number((await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM access_members WHERE id = $1', [id]))[0]!.n);
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema();
-    home = tempDir('gbrain-serves-refuse-');
+    home = tempDir('tenxbrain-serves-refuse-');
   }, 120_000);
   afterAll(async () => { await engine?.disconnect(); }, 60_000);
 
   test('a key directory inside a git work tree, or linked into one, refuses before anything is written', async () => {
-    const repo = tempDir('gbrain-serves-git-');
+    const repo = tempDir('tenxbrain-serves-git-');
     execFileSync('git', ['init', '-q', repo]);
     mkdirSync(join(repo, 'brain-home'));
-    const linked = join(tempDir('gbrain-serves-link-'), 'home');
+    const linked = join(tempDir('tenxbrain-serves-link-'), 'home');
     symlinkSync(join(repo, 'brain-home'), linked);
-    for (const gbrainHome of [repo, linked]) {
-      await expect(label(['kim-example'], gbrainHome)).rejects.toMatchObject({ code: 'access_serves_key_dir_in_git' });
+    for (const tenxbrainHome of [repo, linked]) {
+      await expect(label(['kim-example'], tenxbrainHome)).rejects.toMatchObject({ code: 'access_serves_key_dir_in_git' });
     }
     expect(await memberCount('kim-example')).toBe(0);
     expect(await engine.getConfig('access.serves')).toBeFalsy();
-    expect(existsSync(join(repo, 'brain-home', '.gbrain', 'member-keys'))).toBe(false);
+    expect(existsSync(join(repo, 'brain-home', '.tenxbrain', 'member-keys'))).toBe(false);
   }, 60_000);
 
   test('an existing rule that lets someone else read a folder blocks the whole run, and nothing is written', async () => {
@@ -212,25 +212,25 @@ describe('labelling refuses or reports what it cannot make safe (pglite, repo-le
 
   test('a key file that does not hold the live key is BLOCKED, never reported as kept', async () => {
     expect((await label(['nia-example'])).keys[0]!.action).toBe('mint');
-    writeFileSync(join(home, '.gbrain', 'member-keys', 'nia-example.key'), 'gbrain_notthelivekey\n', { mode: 0o600 });
+    writeFileSync(join(home, '.tenxbrain', 'member-keys', 'nia-example.key'), 'tenxbrain_notthelivekey\n', { mode: 0o600 });
     const r = await label(['nia-example']);
     expect(r.keys[0]).toMatchObject({ action: 'blocked' });
     expect(r.keys[0]!.detail).toContain('does not hold the live key member-nia-example');
   }, 60_000);
 
   test('a key file left by another brain or a revoked key is BLOCKED, never overwritten', async () => {
-    const path = join(home, '.gbrain', 'member-keys', 'sam-example.key');
-    mkdirSync(join(home, '.gbrain', 'member-keys'), { recursive: true, mode: 0o700 });
-    writeFileSync(path, 'gbrain_anotherbrainskey\n', { mode: 0o600 });
+    const path = join(home, '.tenxbrain', 'member-keys', 'sam-example.key');
+    mkdirSync(join(home, '.tenxbrain', 'member-keys'), { recursive: true, mode: 0o700 });
+    writeFileSync(path, 'tenxbrain_anotherbrainskey\n', { mode: 0o600 });
     const r = await label(['sam-example']);
     expect(r.keys[0]).toMatchObject({ action: 'blocked' });
     expect(r.keys[0]!.detail).toContain('move or delete the file');
-    expect(readFileSync(path, 'utf8')).toBe('gbrain_anotherbrainskey\n');
+    expect(readFileSync(path, 'utf8')).toBe('tenxbrain_anotherbrainskey\n');
     expect(await liveToken('member-sam-example')).toBeUndefined();
   }, 60_000);
 
   test('a key file that cannot be written revokes the key it just minted, and the next run mints a new one', async () => {
-    const inTheWay = join(home, '.gbrain', 'member-keys', `oli-example.key.${process.pid}.tmp`);
+    const inTheWay = join(home, '.tenxbrain', 'member-keys', `oli-example.key.${process.pid}.tmp`);
     mkdirSync(join(inTheWay, 'x'), { recursive: true });
     const r = await label(['oli-example']);
     expect(r.error).toBeDefined();
@@ -267,7 +267,7 @@ describe('labelling refuses or reports what it cannot make safe (pglite, repo-le
   }, 60_000);
 });
 
-describe('gbrain setup --serves (spawned, PGLite)', () => {
+describe('tenxbrain setup --serves (spawned, PGLite)', () => {
   test('--serves several labels each person, proves it with bound reads, prints key paths never values; a re-run keeps it all', async () => {
     const b = box();
     await brainWithPages(b);
@@ -280,9 +280,9 @@ describe('gbrain setup --serves (spawned, PGLite)', () => {
     const first = await setup(b, ['claude-code', '--serves', 'several', '--members', 'alice-example,bob-example', '--open-history']);
     expect(first.exitCode).toBe(0);
     for (const m of ROSTER) {
-      const key = readFileSync(join(b.home, '.gbrain', 'member-keys', `${m}.key`), 'utf8').trim();
+      const key = readFileSync(join(b.home, '.tenxbrain', 'member-keys', `${m}.key`), 'utf8').trim();
       expect(first.stdout + first.stderr).not.toContain(key);
-      expect(first.stdout).toContain(`key        ${m}: ${join(b.home, '.gbrain', 'member-keys', `${m}.key`)} (minted, 0600; token member-${m})`);
+      expect(first.stdout).toContain(`key        ${m}: ${join(b.home, '.tenxbrain', 'member-keys', `${m}.key`)} (minted, 0600; token member-${m})`);
       expect(first.stdout).toContain(`proof      a read bound to ${m} sees its own folder (1 page(s)) and no page of another member's folder`);
     }
     expect(first.stdout).toContain("stdio      this harness's stdio sessions read only pages no rule restricts");
@@ -297,12 +297,12 @@ describe('gbrain setup --serves (spawned, PGLite)', () => {
       { member: 'bob-example', own: 1, leaked: [] },
     ]);
     expect(again.doc.serves.brain_serves).toBe('one');
-    expect((await gbrain(b, ['access', 'owner', 'set', 'alice-example'])).exitCode).toBe(0);
+    expect((await tenxbrain(b, ['access', 'owner', 'set', 'alice-example'])).exitCode).toBe(0);
     const owner = await setup(b, ['claude-code', '--serves', 'several', '--members', 'alice-example,bob-example', '--json']);
     expect(owner.exitCode).toBe(0);
     expect(owner.doc.serves).toMatchObject({ brain_serves: 'one', stdio: { member: null, action: 'unbound' } });
     expect(owner.doc.serves.stdio.detail).toContain("this harness's stdio sessions read only pages no rule restricts");
-    expect(owner.doc.serves.stdio.detail).toContain('gbrain setup claude-code --stdio-member <member>');
+    expect(owner.doc.serves.stdio.detail).toContain('tenxbrain setup claude-code --stdio-member <member>');
     expect(await stdioKey(b)).toBe('');
     const bound = await setup(b, ['claude-code', '--serves', 'several', '--members', 'alice-example,bob-example', '--stdio-member', 'alice-example', '--json']);
     expect(bound.exitCode).toBe(0);
@@ -326,24 +326,24 @@ describe('gbrain setup --serves (spawned, PGLite)', () => {
   }, 480_000);
 
   test('--stdio-member is checked against --members when this run labels them, and needs a brain otherwise; the engine no longer matters', () => {
-    const outside = servesPreflight({ serves: 'several', members: 'alice-example,bob-example', stdioMember: 'carol-example', dryRun: false }, '/nonexistent/gbrain', 'claude-code', false, false);
+    const outside = servesPreflight({ serves: 'several', members: 'alice-example,bob-example', stdioMember: 'carol-example', dryRun: false }, '/nonexistent/tenxbrain', 'claude-code', false, false);
     expect(outside).toMatchObject({ code: 'invalid_params' });
     expect((outside as Error).message).toContain('not one of the people in --members');
-    const noBrain = servesPreflight({ stdioMember: 'alice-example', dryRun: false }, '/nonexistent/gbrain', 'codex', false, false);
+    const noBrain = servesPreflight({ stdioMember: 'alice-example', dryRun: false }, '/nonexistent/tenxbrain', 'codex', false, false);
     expect((noBrain as Error).message).toContain('this brain does not exist yet');
-    expect(servesPreflight({ serves: 'several', members: 'alice-example,bob-example', stdioMember: 'alice-example', dryRun: true }, '/nonexistent/gbrain', 'claude-code', false, false)).toMatchObject({ roster: ROSTER, status: null });
+    expect(servesPreflight({ serves: 'several', members: 'alice-example,bob-example', stdioMember: 'alice-example', dryRun: true }, '/nonexistent/tenxbrain', 'claude-code', false, false)).toMatchObject({ roster: ROSTER, status: null });
   });
 
   test('a brain setup cannot read refuses and writes nothing', async () => {
     const b = box();
-    expect((await gbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
-    const broken = join(b.root, 'bin', 'gbrain-unreadable');
+    expect((await tenxbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
+    const broken = join(b.root, 'bin', 'tenxbrain-unreadable');
     writeFileSync(broken, `#!/bin/sh
 if [ "$1" = access ] && [ "$2" = serves ]; then echo 'the brain is locked' >&2; exit 1; fi
 exec '${process.execPath}' --no-env-file '${CLI}' "$@"
 `);
     chmodSync(broken, 0o755);
-    const r = await gbrain(b, ['setup', 'claude-code', '--json', '--gbrain-bin', broken]);
+    const r = await tenxbrain(b, ['setup', 'claude-code', '--json', '--tenxbrain-bin', broken]);
     expect(r.exitCode).not.toBe(0);
     expect(r.stdout + r.stderr).toContain('setup_serves_unreadable');
     expect(existsSync(join(b.home, '.claude.json'))).toBe(false);
@@ -351,7 +351,7 @@ exec '${process.execPath}' --no-env-file '${CLI}' "$@"
 
   test('--instructions-only --serves several keeps the one-person lines unless the brain serves several people with a bound stdio server', async () => {
     const b = box();
-    expect((await gbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
+    expect((await tenxbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     const r = await setup(b, ['claude-code', '--instructions-only', '--serves', 'several']);
     expect(r.exitCode).toBe(0);
     expect(r.stderr).toContain('keep the one-person scoping lines');
@@ -365,10 +365,10 @@ exec '${process.execPath}' --no-env-file '${CLI}' "$@"
     expect(r.stdout + r.stderr).toContain('access_serves_roster_empty');
     expect(r.stdout + r.stderr).toContain('--members alice-example,bob-example');
     expect(existsSync(join(b.home, '.claude.json'))).toBe(false);
-    expect(existsSync(join(b.home, '.gbrain'))).toBe(false);
+    expect(existsSync(join(b.home, '.tenxbrain'))).toBe(false);
   }, 120_000);
 
-  test('a repo brain commits the folder rules to .gbrain/access.yml through the commit door, and the bound reads hold', async () => {
+  test('a repo brain commits the folder rules to .tenxbrain/access.yml through the commit door, and the bound reads hold', async () => {
     const b = box();
     const repo = join(b.root, 'repo');
     mkdirSync(repo);
@@ -379,17 +379,17 @@ exec '${process.execPath}' --no-env-file '${CLI}' "$@"
     for (const [slug, canary] of Object.entries(PAGES)) { mkdirSync(join(repo, slug, '..'), { recursive: true }); writeFileSync(join(repo, `${slug}.md`), pageText(slug, canary)); }
     git('add', '-A');
     git('commit', '-qm', 'pages');
-    expect((await gbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
-    expect((await gbrain(b, ['sources', 'add', 'team', '--path', repo])).exitCode).toBe(0);
-    expect((await gbrain(b, ['sync', '--source', 'team', '--no-pull', '--no-embed'])).exitCode).toBe(0);
-    const r = await gbrain(b, ['access', 'serves', 'several', '--members', ROSTER.join(','), '--source', 'team', '--yes', '--json']);
+    expect((await tenxbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
+    expect((await tenxbrain(b, ['sources', 'add', 'team', '--path', repo])).exitCode).toBe(0);
+    expect((await tenxbrain(b, ['sync', '--source', 'team', '--no-pull', '--no-embed'])).exitCode).toBe(0);
+    const r = await tenxbrain(b, ['access', 'serves', 'several', '--members', ROSTER.join(','), '--source', 'team', '--yes', '--json']);
     expect(r.exitCode).toBe(0);
     const receipt = JSON.parse(r.stdout) as ServesReceipt;
     expect(receipt.rule_write).toMatchObject({ store: 'git', state: 'applied' });
     expect(git('log', '-1', '--format=%H')).toBe(receipt.rule_write!.git_commit!);
     expect(git('status', '--porcelain')).toBe('');
-    expect(readFileSync(join(repo, '.gbrain', 'access.yml'), 'utf8')).toContain('prefix: people/bob-example/');
-    const seen = JSON.parse((await gbrain(b, ['find', 'people/', '--as', 'bob-example', '--source-id', 'team', '--json'])).stdout).pages.map((p: any) => p.slug);
+    expect(readFileSync(join(repo, '.tenxbrain', 'access.yml'), 'utf8')).toContain('prefix: people/bob-example/');
+    const seen = JSON.parse((await tenxbrain(b, ['find', 'people/', '--as', 'bob-example', '--source-id', 'team', '--json'])).stdout).pages.map((p: any) => p.slug);
     expect(seen).toEqual(['people/bob-example/plan', 'people/carol-public']);
   }, 240_000);
 });

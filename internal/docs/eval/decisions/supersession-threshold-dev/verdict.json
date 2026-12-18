@@ -9,7 +9,7 @@
   "decided_at": "2026-10-05T06:05:34.876Z",
   "models": {
     "voyage:voyage-4": {
-      "fixture": {"seed": 20261005, "companies": 40, "seeded_rows": 1148, "probes": 400, "texts": 1506, "texts_sha256": "821285709ddfa63c28565c164719709f5853243d7803cf828a2a835b0fc3f0cb", "embedding_model": "voyage:voyage-4", "embedding_dims": 1024, "embeddings_sha256": "894ca7a6f86850e6c44df6c68b47750ca8a51014a540ee181f4c8e47b307ff11", "candidate_k": 5, "gbrain_git_head": "7d2cc1c7049ae6820131b91d146d2c950714583d", "gbrain_tree_dirty": false},
+      "fixture": {"seed": 20261005, "companies": 40, "seeded_rows": 1148, "probes": 400, "texts": 1506, "texts_sha256": "821285709ddfa63c28565c164719709f5853243d7803cf828a2a835b0fc3f0cb", "embedding_model": "voyage:voyage-4", "embedding_dims": 1024, "embeddings_sha256": "894ca7a6f86850e6c44df6c68b47750ca8a51014a540ee181f4c8e47b307ff11", "candidate_k": 5, "tenxbrain_git_head": "7d2cc1c7049ae6820131b91d146d2c950714583d", "tenxbrain_tree_dirty": false},
       "threshold_pick": {"rule": "lowest correction miss rate with false supersession <= 1% of probes and preserved distinct claims >= 99.5% (rrf_free arm); balanced = argmin(correction miss + coexisting false supersession)", "guarded": 0.95, "balanced": 0.94, "product": 0.95},
       "threshold_sweep": [
         {"threshold": 0.8, "arm": "rrf_free", "correction_miss_rate": 0.0042, "restatement_miss_rate": 0, "coexisting_false_supersession_rate": 1, "false_supersession_rate": 0.2075, "preserved_distinct_share": 0.9345, "correct_decision_rate": 0.79, "stale_single_value_claims_at_end": 2},
@@ -51,7 +51,7 @@
       ]
     },
     "openai:text-embedding-3-large": {
-      "fixture": {"seed": 20261005, "companies": 40, "seeded_rows": 1148, "probes": 400, "texts": 1506, "texts_sha256": "821285709ddfa63c28565c164719709f5853243d7803cf828a2a835b0fc3f0cb", "embedding_model": "openai:text-embedding-3-large", "embedding_dims": 1536, "embeddings_sha256": "7dc96538d1ecb1fd302e892ed4aec3afc2fccac602117fdb15c5cd1b374c82e8", "candidate_k": 5, "gbrain_git_head": "7d2cc1c7049ae6820131b91d146d2c950714583d", "gbrain_tree_dirty": false},
+      "fixture": {"seed": 20261005, "companies": 40, "seeded_rows": 1148, "probes": 400, "texts": 1506, "texts_sha256": "821285709ddfa63c28565c164719709f5853243d7803cf828a2a835b0fc3f0cb", "embedding_model": "openai:text-embedding-3-large", "embedding_dims": 1536, "embeddings_sha256": "7dc96538d1ecb1fd302e892ed4aec3afc2fccac602117fdb15c5cd1b374c82e8", "candidate_k": 5, "tenxbrain_git_head": "7d2cc1c7049ae6820131b91d146d2c950714583d", "tenxbrain_tree_dirty": false},
       "threshold_pick": {"rule": "lowest correction miss rate with false supersession <= 1% of probes and preserved distinct claims >= 99.5% (rrf_free arm); balanced = argmin(correction miss + coexisting false supersession)", "guarded": null, "balanced": 0.97, "product": 0.95},
       "threshold_sweep": [
         {"threshold": 0.8, "arm": "rrf_free", "correction_miss_rate": 0.0792, "restatement_miss_rate": 0, "coexisting_false_supersession_rate": 1, "false_supersession_rate": 0.2225, "preserved_distinct_share": 0.9298, "correct_decision_rate": 0.73, "stale_single_value_claims_at_end": 22},

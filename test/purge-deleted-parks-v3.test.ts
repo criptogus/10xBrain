@@ -54,8 +54,8 @@ afterAll(async () => {
   await engine.disconnect();
 });
 
-const env = () => ({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-  OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, GBRAIN_CONSENT: undefined });
+const env = () => ({ TENX_HOME: join(dir, 'home'), TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+  OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, TENX_CONSENT: undefined });
 const logger = { info() {}, warn() {}, error() {} };
 const ctx = (): OperationContext => ({ engine, sourceId: SOURCE, remote: false, dryRun: false, logger,
   config: { engine: engine.kind, embedding_disabled: true } as never });
@@ -148,8 +148,8 @@ describe('#6741 C v3: --retry-parked rides one eligibility selector', () => {
     const consent = purgeConsentRequest(withRetry.count, 72, true, [], true, 1);
     expect(consent.user_message).toContain('1 parked');
     expect(consent.what).toContain('1 parked');
-    expect(consent.argv).toEqual(['gbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--retry-parked', '--json', '--yes']);
-    expect(consent.preview_argv).toEqual(['gbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--retry-parked', '--dry-run', '--json']);
+    expect(consent.argv).toEqual(['tenxbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--retry-parked', '--json', '--yes']);
+    expect(consent.preview_argv).toEqual(['tenxbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--retry-parked', '--dry-run', '--json']);
     await allow();
     const result = await purge({ retryParked: true });
     expect([...result.slugs].sort()).toEqual([...withRetry.slugs].sort());
@@ -245,7 +245,7 @@ describe('#6741 C v3: doctor purge_parked_pages actor', () => {
     await park(PARKED);
     const finding = await checkPurgeParkedPages(engine);
     const local = computeDoctorReport([finding], { render: cliRenderContext() }).checks[0]!.fix;
-    expect(local).toMatchObject({ actor: 'agent', next: 'ask_user', argv: ['gbrain', 'pages', 'purge-deleted', '--retry-parked', '--yes'] });
+    expect(local).toMatchObject({ actor: 'agent', next: 'ask_user', argv: ['tenxbrain', 'pages', 'purge-deleted', '--retry-parked', '--yes'] });
     // The render context run_doctor builds for a remote caller (src/commands/doctor/remote-tier.ts).
     const remoteRender = { transport: 'http', isCallable: (op: string) => op === 'run_doctor' || op === 'get_brain_health', preapproved: () => false } as const;
     const remote = computeDoctorReport([await checkPurgeParkedPages(engine)], { render: remoteRender }).checks[0]!.fix;
@@ -264,7 +264,7 @@ describe('#6741 C v3: end to end', () => {
     const payload = JSON.parse(await cli(['purge-deleted', '--retry-parked', '--json']));
     expect(currentExitCode()).toBe(3);
     expect(payload.user_message).toContain('1 parked');
-    expect(payload.fix.argv).toEqual(['gbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--retry-parked', '--json', '--yes']);
+    expect(payload.fix.argv).toEqual(['tenxbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--retry-parked', '--json', '--yes']);
     expect(await exists(ORDINARY)).toBe(true);
     // 2. The user agreed and the cause of the parked failures is fixed: run the argv.
     _resetCliExitVerdictForTests();

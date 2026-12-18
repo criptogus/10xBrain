@@ -1,5 +1,5 @@
 /**
- * GST-3623 follow-up: `gbrain extract --stale` over a segmented transcript failed with code internal ("undefined is not an
+ * GST-3623 follow-up: `tenxbrain extract --stale` over a segmented transcript failed with code internal ("undefined is not an
  * object (evaluating '[key, entry]')") when a stored timeline derivation row named an entry digest its run's text no longer
  * yields (a row derived by an older parser). The incremental canonical timeline read must not trust such a row: it takes the
  * full pass, which reads every entry from the text.
@@ -46,7 +46,7 @@ for (const kind of testBackends()) {
   describe('segmented timeline read with a stale derivation row (' + kind + ')', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stale-timeline-row-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stale-timeline-row-'));
 
     beforeAll(async () => {
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -69,7 +69,7 @@ for (const kind of testBackends()) {
       const root = join(dir, 'brain');
       mkdirSync(root, { recursive: true });
       const sourceId = 'stale-row-' + kind;
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         const content = transcript();

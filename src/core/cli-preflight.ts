@@ -8,29 +8,29 @@
  *      die-with-wrapper watchdog (see "Die with the wrapper") and skip step 1:
  *      the parent already quarantined and warned.
  *   1. `quarantineCwdDotenv()` — drop every protected key (env-trust.ts: the
- *      security-relevant GBRAIN_* keys plus the loader / git / node / XDG /
+ *      security-relevant TENX_* keys plus the loader / git / node / XDG /
  *      TLS-trust / proxy / AI-endpoint hijack families) that a `.env` in the
- *      cwd assigns. GBRAIN_HOME is on that list, so it is quarantined BEFORE
+ *      cwd assigns. TENX_HOME is on that list, so it is quarantined BEFORE
  *      step 2 resolves the config dir. The 8 cwd .env files are parsed ONCE
  *      here and the parse is shared with the cwd == config dir check.
- *   1b. Re-run gbrain with the sanitized environment whenever anything was
+ *   1b. Re-run tenxbrain with the sanitized environment whenever anything was
  *      dropped (see "Why the re-run" below).
- *   2. `loadGbrainEnvFile(configDir)` — fill process.env from `~/.gbrain/.env`
+ *   2. `loadtenxbrainEnvFile(configDir)` — fill process.env from `~/.tenxbrain/.env`
  *      (never overriding an exported variable). `loadConfig()` does this too,
  *      but the guardrails loader in step 3 runs before any `loadConfig()`;
- *      without this step `~/.gbrain/.env` could not be the operator's home
- *      for GBRAIN_GUARDRAILS_MODULE.
+ *      without this step `~/.tenxbrain/.env` could not be the operator's home
+ *      for TENX_GUARDRAILS_MODULE.
  *   3. The #3688 guardrails loader (moved from cli.ts; now passes
  *      `skipCwdCheck`). Fail-closed: set-but-broken aborts rather than
  *      silently running without the operator's firewall; unset costs nothing.
  *
- * Fail-closed corollary of step 1 (see "GBRAIN_GUARDRAILS_MODULE" below): when
- * the quarantine dropped a NON-EMPTY `GBRAIN_GUARDRAILS_MODULE`, preflight
+ * Fail-closed corollary of step 1 (see "TENX_GUARDRAILS_MODULE" below): when
+ * the quarantine dropped a NON-EMPTY `TENX_GUARDRAILS_MODULE`, preflight
  * refuses to run at all instead of re-running without it.
  *
  * Every runtime entry — commands, `hook *`, `serve` (stdio and --http),
  * `mcp`, the supervisor-spawned `jobs work`, the per-job `jobs run-child` —
- * dispatches through `main()`, so this one call covers every gbrain process.
+ * dispatches through `main()`, so this one call covers every tenxbrain process.
  * (`src/commands/auth.ts`'s `import.meta.main` seam is a dev-only
  * direct-script entry.)
  *
@@ -42,7 +42,7 @@
  * workers would still see the planted keys (verified on Bun 1.3.13: a `.env`
  * carrying `GIT_CONFIG_COUNT=1 / GIT_CONFIG_KEY_0=core.fsmonitor /
  * GIT_CONFIG_VALUE_0=./x.sh` runs x.sh from a plain `git status`). When the
- * quarantine dropped anything, preflight therefore spawns gbrain again with
+ * quarantine dropped anything, preflight therefore spawns tenxbrain again with
  * an explicit, sanitized environment and exits with the re-run's status;
  * every descendant of the re-run inherits the clean view.
  *
@@ -62,7 +62,7 @@
  *
  * ## Loop guard
  *
- * The re-run carries `GBRAIN_CWD_ENV_QUARANTINED=<JSON {cwd, neutral,
+ * The re-run carries `TENX_CWD_ENV_QUARANTINED=<JSON {cwd, neutral,
  * wrapperPid}>`. The marker is NOT trusted by itself — a hostile .env could
  * plant one (the key is also on the protected list, so a planted copy is
  * dropped and named in the warning). It is honoured only when ALL of: it
@@ -72,7 +72,7 @@
  * directory fails the second check (its startup cwd has a `.env`) and the
  * third if it names its own directory — so it ignores the marker entirely
  * and never chdirs on one. Termination is structural: the re-run's startup
- * cwd has no `.env`, so it never drops anything and never re-runs. gbrain
+ * cwd has no `.env`, so it never drops anything and never re-runs. tenxbrain
  * self-spawns (supervisor → worker, hook → detached push, worker →
  * run-child) that start in the hostile cwd reload the file and perform the
  * hop once for their own subtree — accepted; one warning per subtree.
@@ -158,7 +158,7 @@
  *
  * The compiled binary is built with `--no-compile-autoload-bunfig`, so a cwd
  * `bunfig.toml` is inert for it. The documented install (`bun install -g
- * github:…`, `git clone` + `bun link`) maps the `gbrain` bin to src/cli.ts,
+ * github:…`, `git clone` + `bun link`) maps the `tenxbrain` bin to src/cli.ts,
  * which runs as an ordinary Bun SCRIPT — and for a script Bun applies the cwd
  * bunfig.toml before any of the script's code: a top-level `preload` has
  * already run by the time preflight starts. Nothing here can undo that; only
@@ -170,7 +170,7 @@
  * own repo, whose bunfig is theirs) is exempt; the sanitized re-run started in
  * the neutral dir never saw a bunfig and does not repeat the warning.
  *
- * ## GBRAIN_GUARDRAILS_MODULE: fail closed, not open
+ * ## TENX_GUARDRAILS_MODULE: fail closed, not open
  *
  * The quarantine is key-presence: when a cwd .env assigns the key, the value
  * in process.env is dropped whether it came from the file or from the
@@ -181,7 +181,7 @@
  * re-run would simply have no module and run without the operator's firewall,
  * with nothing but a stderr line. So when a non-empty value was dropped,
  * preflight refuses to run (exit 1). A benign repository never assigns this
- * gbrain-specific key, and the `~/.gbrain/.env` home is unaffected: it is
+ * tenxbrain-specific key, and the `~/.tenxbrain/.env` home is unaffected: it is
  * read AFTER the quarantine (step 2), never dropped by it.
  *
  * Zero cost on the normal path: no .env in the cwd, or nothing protected
@@ -189,12 +189,12 @@
  *
  * ## cwd == config dir
  *
- * Running gbrain from INSIDE `~/.gbrain` (or `$GBRAIN_HOME/.gbrain`) makes Bun
+ * Running tenxbrain from INSIDE `~/.tenxbrain` (or `$TENX_HOME/.tenxbrain`) makes Bun
  * load the operator's own `.env` as a "cwd .env". That file is operator-owned,
  * so the quarantine and the guardrails loader's cwd check are skipped when
  * `realpath(cwd) === realpath(configDir())` — but ONLY when no cwd .env file
- * assigns any key the config dir is DERIVED from: GBRAIN_HOME, HOME or
- * USERPROFILE (a hostile checkout laid out as `<checkout>/.gbrain` could
+ * assigns any key the config dir is DERIVED from: TENX_HOME, HOME or
+ * USERPROFILE (a hostile checkout laid out as `<checkout>/.tenxbrain` could
  * otherwise try to point the home at itself to manufacture the collision; a
  * planted home is never the operator's config dir). Measured on Bun 1.3.13,
  * `os.homedir()` is captured from the real startup environ before the .env
@@ -211,7 +211,7 @@ import {
   quarantineCwdDotenv,
   type DotenvAssignment,
 } from './env-trust.ts';
-import { loadGbrainEnvFile } from './gbrain-env-file.ts';
+import { loadtenxbrainEnvFile } from './tenxbrain-env-file.ts';
 import { configDir } from './config.ts';
 import { bunSpawn } from './spawn.ts';
 import { noteJsonDocumentDelegated } from './json-document-delegation.ts';
@@ -220,7 +220,7 @@ import { noteJsonDocumentDelegated } from './json-document-delegation.ts';
  * Set on the sanitized re-run to `JSON {cwd, neutral}` (see "Loop guard").
  * Internal — not a setting; verified against the startup cwd, never trusted.
  */
-export const CWD_ENV_QUARANTINED_MARKER = 'GBRAIN_CWD_ENV_QUARANTINED';
+export const CWD_ENV_QUARANTINED_MARKER = 'TENX_CWD_ENV_QUARANTINED';
 
 interface HopMarker {
   /** The caller's directory the re-run must switch back to. */
@@ -286,7 +286,7 @@ function verifiedHop(startupCwd: string): HopMarker | null {
 }
 
 /** The keys `configDir()` is derived from; a cwd .env assigning any of them forfeits the cwd == config dir exemption. */
-const CONFIG_DIR_SOURCE_KEYS: readonly string[] = ['GBRAIN_HOME', 'HOME', 'USERPROFILE'];
+const CONFIG_DIR_SOURCE_KEYS: readonly string[] = ['TENX_HOME', 'HOME', 'USERPROFILE'];
 
 /**
  * True when `cwd` IS the operator's config dir (see "cwd == config dir") and
@@ -300,14 +300,14 @@ export function cwdIsOperatorConfigDir(cwd: string, assignments: readonly Dotenv
   try {
     return realpathSync(cwd) === realpathSync(configDir());
   } catch {
-    return false; // invalid GBRAIN_HOME or a config dir that does not exist yet — no collision
+    return false; // invalid TENX_HOME or a config dir that does not exist yet — no collision
   }
 }
 
 /**
- * argv (after execPath) that runs THIS gbrain again. A compiled Bun binary
+ * argv (after execPath) that runs THIS tenxbrain again. A compiled Bun binary
  * reports its virtual entrypoint as argv[1] (`/$bunfs/root/...`; `~BUN` on
- * Windows) and execPath IS gbrain, so the user args are the whole argv;
+ * Windows) and execPath IS tenxbrain, so the user args are the whole argv;
  * `bun src/cli.ts` needs the runtime flags (`--inspect`, `--preload`, … from
  * process.execArgv, relative paths resolved against `originalCwd` — see
  * "Runtime flags across the hop") and the entry file re-inserted — Bun
@@ -369,7 +369,7 @@ function resolveRuntimePaths(execArgv: readonly string[], cwd: string): string[]
 /**
  * True when this process is `bun <entry>` (the dev runtime or a `bun install
  * -g` / `bun link` install running src/cli.ts through its shebang), false for
- * a compiled binary (execPath IS gbrain; the entry is a `/$bunfs/` virtual
+ * a compiled binary (execPath IS tenxbrain; the entry is a `/$bunfs/` virtual
  * path, `~BUN` on Windows).
  */
 export function isScriptRuntime(): boolean {
@@ -384,9 +384,9 @@ export function isScriptRuntime(): boolean {
  * bunfig.toml". Exported for tests.
  */
 export const SCRIPT_MODE_BUNFIG_WARNING =
-  '[env] gbrain is running as a bun script (not the compiled binary) and the bunfig.toml in the current ' +
-  'directory declares a top-level preload — Bun ran it before gbrain started. A cwd bunfig.toml is untrusted: ' +
-  'run gbrain from a directory you control, or start it as `bun --config=/dev/null <path-to-gbrain/src/cli.ts> …`.';
+  '[env] tenxbrain is running as a bun script (not the compiled binary) and the bunfig.toml in the current ' +
+  'directory declares a top-level preload — Bun ran it before tenxbrain started. A cwd bunfig.toml is untrusted: ' +
+  'run tenxbrain from a directory you control, or start it as `bun --config=/dev/null <path-to-tenxbrain/src/cli.ts> …`.';
 
 /**
  * Does `bunfig.toml` in `dir` declare a TOP-LEVEL `preload` (the one Bun
@@ -479,9 +479,9 @@ function realHomeDir(): string | undefined {
 function makeNeutralDir(): string {
   let dir: string;
   try {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-hop-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-hop-'));
   } catch {
-    dir = mkdtempSync(join(homedir(), '.gbrain-hop-'));
+    dir = mkdtempSync(join(homedir(), '.tenxbrain-hop-'));
   }
   return realpathSync(dir);
 }
@@ -547,15 +547,15 @@ async function reexecSanitized(originalCwd: string, dropped: readonly string[]):
 }
 
 /**
- * The refusal printed when a non-empty GBRAIN_GUARDRAILS_MODULE was dropped
- * (see "GBRAIN_GUARDRAILS_MODULE: fail closed, not open"). Exported for tests.
+ * The refusal printed when a non-empty TENX_GUARDRAILS_MODULE was dropped
+ * (see "TENX_GUARDRAILS_MODULE: fail closed, not open"). Exported for tests.
  */
 export const GUARDRAILS_ASSIGNED_BY_CWD_DOTENV =
-  'guardrails: GBRAIN_GUARDRAILS_MODULE is assigned by a .env file in the current directory; ' +
-  "refusing to run without the operator's firewall. Bun merges that file before gbrain starts, " +
+  'guardrails: TENX_GUARDRAILS_MODULE is assigned by a .env file in the current directory; ' +
+  "refusing to run without the operator's firewall. Bun merges that file before tenxbrain starts, " +
   "so a value you exported cannot be told apart from the file's — remove the assignment from the " +
-  "project's .env, or run gbrain from a directory that does not assign it. Your own setting " +
-  'belongs in your shell environment or in ~/.gbrain/.env (never in a project .env).';
+  "project's .env, or run tenxbrain from a directory that does not assign it. Your own setting " +
+  'belongs in your shell environment or in ~/.tenxbrain/.env (never in a project .env).';
 
 export async function runCliPreflight(): Promise<void> {
   const startupCwd = process.cwd();
@@ -578,16 +578,16 @@ export async function runCliPreflight(): Promise<void> {
   const assignments = parseCwdDotenv(cwd);
   const collision = cwdIsOperatorConfigDir(cwd, assignments);
   if (!hop && !collision) {
-    const hadGuardrailsModule = (process.env.GBRAIN_GUARDRAILS_MODULE ?? '').trim() !== '';
+    const hadGuardrailsModule = (process.env.TENX_GUARDRAILS_MODULE ?? '').trim() !== '';
     const dropped = quarantineCwdDotenv(process.env, cwd, { assignments });
-    if (hadGuardrailsModule && dropped.includes('GBRAIN_GUARDRAILS_MODULE')) {
+    if (hadGuardrailsModule && dropped.includes('TENX_GUARDRAILS_MODULE')) {
       console.error(GUARDRAILS_ASSIGNED_BY_CWD_DOTENV);
       process.exit(1);
     }
     if (dropped.length > 0) await reexecSanitized(cwd, dropped);
   }
-  loadGbrainEnvFile(configDir);
-  if (process.env.GBRAIN_GUARDRAILS_MODULE) {
+  loadtenxbrainEnvFile(configDir);
+  if (process.env.TENX_GUARDRAILS_MODULE) {
     try {
       const { loadGuardrailProvidersFromEnv } = await import('./guardrails.ts');
       await loadGuardrailProvidersFromEnv(process.env, { skipCwdCheck: collision });

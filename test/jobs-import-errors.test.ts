@@ -1,4 +1,4 @@
-// Serial: the real import command reads a temporary GBRAIN_HOME per test.
+// Serial: the real import command reads a temporary TENX_HOME per test.
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,11 +9,11 @@ import type { MinionJobContext } from '../src/core/minions/types.ts';
 import { registerBuiltinHandlers } from '../src/commands/jobs.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-job-import-errors-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-job-import-errors-'));
 const root = join(home, 'source');
 let engine: PGLiteEngine;
 let handler: (job: MinionJobContext) => Promise<unknown>;
-const isolated = (fn: () => Promise<void>) => withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined }, fn);
+const isolated = (fn: () => Promise<void>) => withEnv({ TENX_HOME: home, DATABASE_URL: undefined }, fn);
 
 beforeAll(async () => isolated(async () => {
   mkdirSync(root);
@@ -55,7 +55,7 @@ test('queued import rejects malformed frontmatter, preserves progress, and succe
   await expect(handler(job)).rejects.toThrow('Import failed for 1 file(s); fix rejected documents and retry the job.');
   expect(await engine.getPage('valid', { sourceId: 'default' })).not.toBeNull();
   expect(await engine.getPage('rejected', { sourceId: 'default' })).toBeNull();
-  const checkpoint = JSON.parse(readFileSync(join(home, '.gbrain', 'import-checkpoint.json'), 'utf8'));
+  const checkpoint = JSON.parse(readFileSync(join(home, '.tenxbrain', 'import-checkpoint.json'), 'utf8'));
   expect(checkpoint.completedPaths).toContain('valid.md');
   expect(checkpoint.completedPaths).not.toContain('rejected.md');
 

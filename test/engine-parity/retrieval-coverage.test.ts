@@ -47,7 +47,7 @@ describe('engine parity: retrieval coverage', () => {
   parityTest(
     'readProjectionReadinessGeneration advances after a page write',
     { methods: ['putPage', 'readProjectionReadinessGeneration'] },
-    async engine => withEnv({ GBRAIN_PROJECTION_READINESS_CACHE: undefined }, async () => {
+    async engine => withEnv({ TENX_PROJECTION_READINESS_CACHE: undefined }, async () => {
       const before = await engine.readProjectionReadinessGeneration();
       await engine.putPage('notes/widget', page('Widget'));
       const after = await engine.readProjectionReadinessGeneration();

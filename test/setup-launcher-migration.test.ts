@@ -20,7 +20,7 @@ const { box, cleanup } = createSetupFixture();
 afterAll(cleanup);
 
 describe('hooks written before the hook launcher (#8424): the next setup and post-upgrade move them', () => {
-  const env = (b: Box) => ({ ...CLEAN, HOME: b.home, GBRAIN_HOME: b.gbrainHome, CODEX_HOME: join(b.home, '.codex'), XDG_CONFIG_HOME: undefined });
+  const env = (b: Box) => ({ ...CLEAN, HOME: b.home, TENX_HOME: b.tenxbrainHome, CODEX_HOME: join(b.home, '.codex'), XDG_CONFIG_HOME: undefined });
   const viaLauncher = (b: Box, commands: string[]) => commands.length > 0 && commands.every((c) => c.includes(`${launcher(b)} ${b.bin} hook`));
 
   /** Rewrite setup's Claude Code entries and receipt hashes to what setup wrote before the launcher. */
@@ -29,10 +29,10 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     const r = readJson(receipt(b));
     for (const [event, groups] of Object.entries(s.hooks as Record<string, any[]>)) {
       for (const e of groups.flatMap((g) => g.hooks)) {
-        if (e._gbrain !== 'setup-v1') continue;
+        if (e._tenxbrain !== 'setup-v1') continue;
         e.command = e.command.replace(` ${launcher(b)} `, ' ');
         r.hooks.owned[event] = hookEntryHash(e);
-        if (stripMarker) delete e._gbrain;
+        if (stripMarker) delete e._tenxbrain;
       }
     }
     writeFileSync(settings(b), JSON.stringify(s, null, 2));
@@ -47,13 +47,13 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     for (const event of Object.keys(states)) {
       (hooks.hooks[event] as any[]).forEach((group, index) => {
         const h = group.hooks[0];
-        if (!h.command.includes('GBRAIN_HOOK_LANE=setup')) return;
+        if (!h.command.includes('TENX_HOOK_LANE=setup')) return;
         h.command = h.command.replace(` ${launcher(b)} `, ' ');
         r.hooks.owned[event] = ownedEntryFingerprint(group);
         const key = `${hooksJson(b)}:${states[event]}:${index}:0`;
         const table = { trusted_hash: codexHookTrustHash(states[event]!, h.command, h.timeout) };
         removeCodexTomlTable(codexToml(b), ['hooks', 'state', key]);
-        appendCodexTomlTable(codexToml(b), ['hooks', 'state', key], table, 'gbrain setup: trust');
+        appendCodexTomlTable(codexToml(b), ['hooks', 'state', key], table, 'tenxbrain setup: trust');
         r.trust.owned[event] = { key, hash: ownedEntryFingerprint({ key, table }) };
       });
     }
@@ -76,19 +76,19 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     await withEnv(env(b), async () => {
       const lines: string[] = [];
       await refreshHookLaunchers((l) => lines.push(l));
-      expect(lines.join('\n')).toContain("gbrain setup's claude-code hooks");
+      expect(lines.join('\n')).toContain("tenxbrain setup's claude-code hooks");
       expect(hookLauncherProblem('claude-code')).toBeNull();
     });
     expect(viaLauncher(b, claudeCommands())).toBe(true);
     expect((await setup(b, ['claude-code', '--json'])).doc.steps.map((s: any) => s.action)).toEqual(['keep', 'keep', 'keep']);
   });
 
-  test('claude-code: entries Claude Code rewrote without the _gbrain marker are still found by receipt hash', async () => {
+  test('claude-code: entries Claude Code rewrote without the _tenxbrain marker are still found by receipt hash', async () => {
     const b = box();
     expect((await setup(b, ['claude-code', '--json'])).exitCode).toBe(0);
     downgradeClaude(b, true);
     const commands = () => ['SessionStart', 'UserPromptSubmit'].flatMap((e) => entries(b, e).map((x) => x.command as string));
-    expect(entries(b, 'UserPromptSubmit')[0]._gbrain).toBeUndefined();
+    expect(entries(b, 'UserPromptSubmit')[0]._tenxbrain).toBeUndefined();
     await withEnv(env(b), async () => {
       expect(hookLauncherProblem('claude-code')).toMatchObject({ lane: 'setup', reason: 'session_cwd' });
       await refreshHookLaunchers(() => {});
@@ -103,7 +103,7 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     expect((await setup(b, ['claude-code', '--json'])).exitCode).toBe(0);
     downgradeClaude(b);
     const s = readJson(settings(b));
-    const mine = (s.hooks.UserPromptSubmit as any[]).flatMap((g) => g.hooks).find((e) => e._gbrain === 'setup-v1');
+    const mine = (s.hooks.UserPromptSubmit as any[]).flatMap((g) => g.hooks).find((e) => e._tenxbrain === 'setup-v1');
     mine.command = `${mine.command} # mine`;
     writeFileSync(settings(b), JSON.stringify(s, null, 2));
     await withEnv(env(b), async () => {
@@ -111,14 +111,14 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
       await refreshHookLaunchers((l) => lines.push(l));
       expect(lines.join('\n')).toContain('UserPromptSubmit hook');
       expect(lines.join('\n')).toContain('was edited after setup wrote it');
-      expect(lines.join('\n')).not.toContain('now start gbrain from its own directory');
+      expect(lines.join('\n')).not.toContain('now start tenxbrain from its own directory');
       const problem = hookLauncherProblem('claude-code');
       expect(problem).toMatchObject({ lane: 'setup', reason: 'session_cwd', edited: true });
       const fix = hookLauncherFix(problem!);
       expect(fix.actor).toBe('user');
       expect(fix.user_message).toContain('Remove or rewrite that entry');
     });
-    expect(entries(b, 'UserPromptSubmit').find((e) => e._gbrain === 'setup-v1').command).toBe(mine.command);
+    expect(entries(b, 'UserPromptSubmit').find((e) => e._tenxbrain === 'setup-v1').command).toBe(mine.command);
     expect(entries(b, 'SessionStart').every((e) => e.command.includes(launcher(b)))).toBe(true);
   });
 
@@ -128,11 +128,11 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     downgradeClaude(b);
     const r = readSetupReceipt(receipt(b)).setup!;
     const cfg = readJson(claudeJson(b));
-    cfg.mcpServers.gbrain = { type: 'http', url: 'https://new-brain.example/mcp' };
+    cfg.mcpServers.tenxbrain = { type: 'http', url: 'https://new-brain.example/mcp' };
     writeFileSync(claudeJson(b), JSON.stringify(cfg, null, 2));
     const before = { settings: readFileSync(settings(b), 'utf8'), config: readFileSync(claudeJson(b), 'utf8') };
     await withEnv(env(b), async () => {
-      const plan = { name: r.name, scope: r.scope, launcher: r.launcher, brainHome: r.gbrain_home, sourceId: r.source_id, surface: r.surface, advertise: r.advertise ?? null, events: Object.keys(r.hooks.owned) as any };
+      const plan = { name: r.name, scope: r.scope, launcher: r.launcher, brainHome: r.tenxbrain_home, sourceId: r.source_id, surface: r.surface, advertise: r.advertise ?? null, events: Object.keys(r.hooks.owned) as any };
       await expect(applyClaudeSetup(plan, r.consent, { pluginOwner: null, brainCreated: false, refreshOf: r })).rejects.toThrow('MCP entry changed');
     });
     expect({ settings: readFileSync(settings(b), 'utf8'), config: readFileSync(claudeJson(b), 'utf8') }).toEqual(before);
@@ -148,7 +148,7 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     writeFileSync(receipt(b), JSON.stringify(replaced, null, 2));
     const before = { settings: readFileSync(settings(b), 'utf8'), config: readFileSync(claudeJson(b), 'utf8'), receipt: readFileSync(receipt(b), 'utf8') };
     await withEnv(env(b), async () => {
-      const plan = { name: planned.name, scope: planned.scope, launcher: planned.launcher, brainHome: planned.gbrain_home, sourceId: planned.source_id, surface: planned.surface, advertise: planned.advertise ?? null, events: Object.keys(planned.hooks.owned) as any };
+      const plan = { name: planned.name, scope: planned.scope, launcher: planned.launcher, brainHome: planned.tenxbrain_home, sourceId: planned.source_id, surface: planned.surface, advertise: planned.advertise ?? null, events: Object.keys(planned.hooks.owned) as any };
       await expect(applyClaudeSetup(plan, planned.consent, { pluginOwner: null, brainCreated: false, refreshOf: planned })).rejects.toThrow('setup receipt changed');
     });
     expect({ settings: readFileSync(settings(b), 'utf8'), config: readFileSync(claudeJson(b), 'utf8'), receipt: readFileSync(receipt(b), 'utf8') }).toEqual(before);
@@ -158,7 +158,7 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     const b = box();
     expect((await setup(b, ['claude-code', '--json'])).exitCode).toBe(0);
     await withEnv(env(b), async () => {
-      expect(syncTurnRuleHook({ harness: 'claude-code', gbrainBin: b.bin, gbrainHome: b.gbrainHome, rerun: 'gbrain setup claude-code --instructions-only' }).action).toBe('write');
+      expect(syncTurnRuleHook({ harness: 'claude-code', tenxbrainBin: b.bin, tenxbrainHome: b.tenxbrainHome, rerun: 'tenxbrain setup claude-code --instructions-only' }).action).toBe('write');
     });
     const s = readJson(settings(b));
     const turnRule = (s.hooks.UserPromptSubmit as any[]).flatMap((g) => g.hooks).find((e) => isTurnRuleEntry(e));
@@ -182,8 +182,8 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
       expect(hookLauncherProblem('codex')).toMatchObject({ lane: 'setup', reason: 'session_cwd' });
       const lines: string[] = [];
       await refreshHookLaunchers((l) => lines.push(l));
-      expect(lines.join('\n')).toContain("gbrain setup's codex hooks");
-      expect(lines.join('\n')).toContain(`run gbrain setup codex --gbrain-bin ${b.bin} to rewrite them`);
+      expect(lines.join('\n')).toContain("tenxbrain setup's codex hooks");
+      expect(lines.join('\n')).toContain(`run tenxbrain setup codex --tenxbrain-bin ${b.bin} to rewrite them`);
       expect(hookLauncherProblem('codex')).toMatchObject({ lane: 'setup', reason: 'session_cwd' });
     });
     expect({ hooks: readFileSync(hooksJson(b), 'utf8'), config: readFileSync(codexToml(b), 'utf8') }).toEqual(before);
@@ -205,7 +205,7 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     await withEnv(env(b), async () => {
       const lines: string[] = [];
       await refreshHookLaunchers((l) => lines.push(l));
-      expect(lines.join('\n')).not.toContain('now start gbrain from its own directory');
+      expect(lines.join('\n')).not.toContain('now start tenxbrain from its own directory');
       expect(hookLauncherProblem('codex')).toMatchObject({ lane: 'setup', reason: 'session_cwd' });
     });
     expect({ hooks: readFileSync(hooksJson(b), 'utf8'), config: readFileSync(codexToml(b), 'utf8') }).toEqual(before);
@@ -214,10 +214,10 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
   /** Rewrite setup's MCP entry to the pre-launcher shape (bin serve …); with own, the receipt still owns it by hash. */
   function downgradeClaudeMcp(b: Box, own = true): Record<string, unknown> {
     const cfg = readJson(claudeJson(b));
-    const entry = cfg.mcpServers.gbrain;
+    const entry = cfg.mcpServers.tenxbrain;
     expect(entry.command).toBe(launcher(b));
     const old = { ...entry, command: entry.args[0], args: entry.args.slice(1) };
-    cfg.mcpServers.gbrain = old;
+    cfg.mcpServers.tenxbrain = old;
     writeFileSync(claudeJson(b), JSON.stringify(cfg, null, 2));
     if (own) {
       const r = readJson(receipt(b));
@@ -235,13 +235,13 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
       expect(hookLauncherProblem('claude-code')).toBeNull();
       const problem = hookLauncherProblems([]);
       expect(problem).toMatchObject({ harness: 'claude-code', lane: 'mcp', reason: 'session_cwd', owner: 'setup', setupOwned: true });
-      expect(hookLauncherFix(problem!)).toMatchObject({ actor: 'agent', argv: ['gbrain', 'setup', 'claude-code', '--gbrain-bin', b.bin] });
+      expect(hookLauncherFix(problem!)).toMatchObject({ actor: 'agent', argv: ['tenxbrain', 'setup', 'claude-code', '--tenxbrain-bin', b.bin] });
       const lines: string[] = [];
       await refreshHookLaunchers((l) => lines.push(l));
-      expect(lines.join('\n')).toContain("gbrain setup's claude-code MCP server and hooks now start gbrain from its own directory");
+      expect(lines.join('\n')).toContain("tenxbrain setup's claude-code MCP server and hooks now start tenxbrain from its own directory");
       expect(launcherLaneFindings()).toEqual([]);
     });
-    const moved = readJson(claudeJson(b)).mcpServers.gbrain;
+    const moved = readJson(claudeJson(b)).mcpServers.tenxbrain;
     expect([moved.command, ...moved.args.slice(0, 2)]).toEqual([launcher(b), b.bin, 'serve']);
     expect((await setup(b, ['claude-code', '--json'])).doc.steps.map((s: any) => s.action)).toEqual(['keep', 'keep', 'keep']);
   });
@@ -250,11 +250,11 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     const b = box();
     const brainA = join(b.root, 'brain-a');
     const brainB = join(b.root, 'brain-b');
-    expect((await setup(b, ['claude-code', '--json'], { GBRAIN_HOME: brainA })).exitCode).toBe(0);
-    expect((await setup(b, ['claude-code', '--name', 'beta', '--no-hooks', '--json'], { GBRAIN_HOME: brainB })).exitCode).toBe(0);
+    expect((await setup(b, ['claude-code', '--json'], { TENX_HOME: brainA })).exitCode).toBe(0);
+    expect((await setup(b, ['claude-code', '--name', 'beta', '--no-hooks', '--json'], { TENX_HOME: brainB })).exitCode).toBe(0);
     const before = readJson(claudeJson(b)).mcpServers;
-    expect(before.gbrain.env.GBRAIN_HOME).toBe(brainA);
-    expect(before.beta.env.GBRAIN_HOME).toBe(brainB);
+    expect(before.tenxbrain.env.TENX_HOME).toBe(brainA);
+    expect(before.beta.env.TENX_HOME).toBe(brainB);
     const cfg = readJson(claudeJson(b));
     const old = { ...cfg.mcpServers.beta, command: cfg.mcpServers.beta.args[0], args: cfg.mcpServers.beta.args.slice(1) };
     cfg.mcpServers.beta = old;
@@ -264,12 +264,12 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     r.entry_hash = ownedEntryFingerprint(old);
     writeFileSync(rb, JSON.stringify(r, null, 2));
     const lines: string[] = [];
-    await withEnv({ ...env(b), GBRAIN_HOME: brainB }, async () => { await refreshHookLaunchers((l) => lines.push(l)); });
+    await withEnv({ ...env(b), TENX_HOME: brainB }, async () => { await refreshHookLaunchers((l) => lines.push(l)); });
     const after = readJson(claudeJson(b)).mcpServers;
-    expect(lines.join('\n')).toContain("gbrain setup's claude-code MCP server and hooks now start gbrain from its own directory");
-    expect(after.beta.command).toBe(launcher({ ...b, gbrainHome: brainB }));
-    expect(after.beta.env.GBRAIN_HOME).toBe(brainB);
-    expect(after.gbrain.env.GBRAIN_HOME).toBe(brainA);
+    expect(lines.join('\n')).toContain("tenxbrain setup's claude-code MCP server and hooks now start tenxbrain from its own directory");
+    expect(after.beta.command).toBe(launcher({ ...b, tenxbrainHome: brainB }));
+    expect(after.beta.env.TENX_HOME).toBe(brainB);
+    expect(after.tenxbrain.env.TENX_HOME).toBe(brainA);
   });
 
   test('readiness reruns an existing setup install with what it recorded: never --no-hooks, never a doctor self-loop, Codex left to the user', async () => {
@@ -277,29 +277,29 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     expect((await setup(b, ['claude-code', '--json'])).exitCode).toBe(0);
     expect((await setup(b, ['codex', '--no-hooks', '--json'])).exitCode).toBe(0);
     await withEnv(env(b), async () => {
-      expect(harnessWiringEntry({ transport: 'cli', harnesses: ['claude-code'], lockOwner: null, gbrainBin: b.bin }).fix)
-        .toMatchObject({ actor: 'agent', consent: ['persistent_install'], argv: ['gbrain', 'setup', 'claude-code', '--gbrain-bin', b.bin] });
-      const codex = harnessWiringEntry({ transport: 'cli', harnesses: ['codex'], lockOwner: null, gbrainBin: b.bin }).fix!;
+      expect(harnessWiringEntry({ transport: 'cli', harnesses: ['claude-code'], lockOwner: null, tenxbrainBin: b.bin }).fix)
+        .toMatchObject({ actor: 'agent', consent: ['persistent_install'], argv: ['tenxbrain', 'setup', 'claude-code', '--tenxbrain-bin', b.bin] });
+      const codex = harnessWiringEntry({ transport: 'cli', harnesses: ['codex'], lockOwner: null, tenxbrainBin: b.bin }).fix!;
       expect(codex).toMatchObject({ actor: 'user' });
       expect(codex.argv).toBeUndefined();
-      expect(codex.user_message).toContain(`run it yourself: gbrain setup codex --no-hooks --gbrain-bin ${b.bin}`);
+      expect(codex.user_message).toContain(`run it yourself: tenxbrain setup codex --no-hooks --tenxbrain-bin ${b.bin}`);
     });
   });
 
-  test('claude-code (#8426): post-upgrade never takes a plugin-lane install\'s GBRAIN_HOME from an MCP entry setup does not own', async () => {
+  test('claude-code (#8426): post-upgrade never takes a plugin-lane install\'s TENX_HOME from an MCP entry setup does not own', async () => {
     const b = box();
     const brainA = join(b.root, 'brain-a');
     const brainC = join(b.root, 'brain-c');
     mkdirSync(join(b.home, '.claude'), { recursive: true });
-    writeFileSync(settings(b), JSON.stringify({ enabledPlugins: { 'gbrain@gbrain': true } }));
-    writeFileSync(claudeJson(b), JSON.stringify({ mcpServers: { gbrain: { type: 'stdio', command: b.bin, args: ['serve'], env: { GBRAIN_HOME: brainC } } } }));
-    expect((await setup(b, ['claude-code', '--json'], { GBRAIN_HOME: brainA })).exitCode).toBe(0);
-    const a = { ...b, gbrainHome: brainA };
+    writeFileSync(settings(b), JSON.stringify({ enabledPlugins: { 'tenxbrain@tenxbrain': true } }));
+    writeFileSync(claudeJson(b), JSON.stringify({ mcpServers: { tenxbrain: { type: 'stdio', command: b.bin, args: ['serve'], env: { TENX_HOME: brainC } } } }));
+    expect((await setup(b, ['claude-code', '--json'], { TENX_HOME: brainA })).exitCode).toBe(0);
+    const a = { ...b, tenxbrainHome: brainA };
     downgradeClaude(a);
-    await withEnv({ ...env(b), GBRAIN_HOME: brainA }, async () => { await refreshHookLaunchers(() => {}); });
+    await withEnv({ ...env(b), TENX_HOME: brainA }, async () => { await refreshHookLaunchers(() => {}); });
     const hooks = JSON.stringify(readJson(settings(b)).hooks);
     expect(hooks).not.toContain(brainC);
-    expect(hooks).toContain(`GBRAIN_HOME=${brainA}`);
+    expect(hooks).toContain(`TENX_HOME=${brainA}`);
     expect(hooks).toContain(launcher(a));
   });
 
@@ -310,11 +310,11 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     let argv: string[] = [];
     await withEnv(env(b), async () => {
       argv = hookLauncherFix(hookLauncherProblems([])!).argv!;
-      expect(argv).toEqual(['gbrain', 'setup', 'claude-code', '--no-hooks', '--gbrain-bin', b.bin]);
+      expect(argv).toEqual(['tenxbrain', 'setup', 'claude-code', '--no-hooks', '--tenxbrain-bin', b.bin]);
     });
     expect((await setup(b, [...argv.slice(2), '--json'])).exitCode).toBe(0);
     expect(readSetupReceipt(receipt(b)).setup!.consent.wiring_scope.value.hooks).toBe('none');
-    const moved = readJson(claudeJson(b)).mcpServers.gbrain;
+    const moved = readJson(claudeJson(b)).mcpServers.tenxbrain;
     expect(moved.command).toBe(launcher(b));
   });
 
@@ -326,7 +326,7 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     await withEnv(env(b), async () => {
       const lines: string[] = [];
       await refreshHookLaunchers((l) => lines.push(l));
-      expect(lines.join('\n')).toContain("the 'gbrain' MCP server in");
+      expect(lines.join('\n')).toContain("the 'tenxbrain' MCP server in");
       expect(lines.join('\n')).toContain('it was edited after setup wrote it, so it is kept as is');
       const problem = hookLauncherProblems([]);
       expect(problem).toMatchObject({ lane: 'mcp', owner: 'none', edited: true, setupOwned: false });
@@ -345,24 +345,24 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     await withEnv(env(b), async () => {
       const problem = hookLauncherProblem('claude-code');
       expect(problem).toMatchObject({ lane: 'setup', receiptPath: receipt(b) });
-      expect(hookLauncherFix(problem!)).toMatchObject({ actor: 'agent', argv: ['gbrain', 'setup', 'claude-code', '--gbrain-bin', b.bin] });
+      expect(hookLauncherFix(problem!)).toMatchObject({ actor: 'agent', argv: ['tenxbrain', 'setup', 'claude-code', '--tenxbrain-bin', b.bin] });
     });
   });
 
   test('setupRerunArgv carries the recorded hooks opt-out and source pin, and nothing setup keeps on its own', () => {
     const consent = (hooks: 'none' | 'read-context') => ({ wiring_scope: { value: { scope: 'user' as const, hooks }, source: 'flag' as const }, capture: { value: 'accepted' as const, source: 'flag' as const }, providers: { value: 'declined' as const, source: 'default' as const } });
-    expect(setupRerunArgv('codex', { name: 'gbrain', consent: consent('none') as any, source_id: 'source-a' })).toEqual(['gbrain', 'setup', 'codex', '--no-hooks', '--source', 'source-a']);
-    expect(setupRerunArgv('claude-code', { name: 'alpha', consent: consent('read-context') as any, source_id: null as any }, '/work/proj')).toEqual(['gbrain', 'setup', 'claude-code', '--name', 'alpha', '--scope', 'project']);
+    expect(setupRerunArgv('codex', { name: 'tenxbrain', consent: consent('none') as any, source_id: 'source-a' })).toEqual(['tenxbrain', 'setup', 'codex', '--no-hooks', '--source', 'source-a']);
+    expect(setupRerunArgv('claude-code', { name: 'alpha', consent: consent('read-context') as any, source_id: null as any }, '/work/proj')).toEqual(['tenxbrain', 'setup', 'claude-code', '--name', 'alpha', '--scope', 'project']);
   });
 
   test('setupRerunArgv pins the binary the install recorded, so a PATH lookup in another directory cannot swap it', () => {
     const consent = { wiring_scope: { value: { scope: 'user' as const, hooks: 'read-context' as const }, source: 'flag' as const }, capture: { value: 'accepted' as const, source: 'flag' as const }, providers: { value: 'declined' as const, source: 'default' as const } };
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-rerun-bin-'));
-    const bin = join(dir, 'gbrain');
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rerun-bin-'));
+    const bin = join(dir, 'tenxbrain');
     writeFileSync(bin, '#!/bin/sh\n');
     try {
-      expect(setupRerunArgv('claude-code', { name: 'gbrain', consent: consent as any, source_id: null as any, launcher: bin })).toEqual(['gbrain', 'setup', 'claude-code', '--gbrain-bin', bin]);
-      expect(setupRerunArgv('codex', { name: 'gbrain', consent: consent as any, source_id: null as any, launcher: join(dir, 'gone') })).toEqual(['gbrain', 'setup', 'codex']);
+      expect(setupRerunArgv('claude-code', { name: 'tenxbrain', consent: consent as any, source_id: null as any, launcher: bin })).toEqual(['tenxbrain', 'setup', 'claude-code', '--tenxbrain-bin', bin]);
+      expect(setupRerunArgv('codex', { name: 'tenxbrain', consent: consent as any, source_id: null as any, launcher: join(dir, 'gone') })).toEqual(['tenxbrain', 'setup', 'codex']);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -370,15 +370,15 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     const b = box();
     expect((await setup(b, ['codex', '--no-hooks', '--json'])).exitCode).toBe(0);
     const r = readJson(codexReceipt(b));
-    const old = { command: b.bin, args: ['serve'], env: { GBRAIN_HOME: b.gbrainHome } };
-    expect(removeCodexTomlTable(codexToml(b), ['mcp_servers', 'gbrain'])).toBe('removed');
-    appendCodexTomlTable(codexToml(b), ['mcp_servers', 'gbrain'], old, 'gbrain setup (gbrain): owned by fingerprint');
+    const old = { command: b.bin, args: ['serve'], env: { TENX_HOME: b.tenxbrainHome } };
+    expect(removeCodexTomlTable(codexToml(b), ['mcp_servers', 'tenxbrain'])).toBe('removed');
+    appendCodexTomlTable(codexToml(b), ['mcp_servers', 'tenxbrain'], old, 'tenxbrain setup (tenxbrain): owned by fingerprint');
     r.entry_hash = ownedEntryFingerprint(old);
     writeFileSync(codexReceipt(b), JSON.stringify(r, null, 2));
     await withEnv(env(b), async () => {
       const lines: string[] = [];
       await refreshHookLaunchers((l) => lines.push(l));
-      expect(lines.join('\n')).toContain(`run gbrain setup codex --no-hooks --gbrain-bin ${b.bin} to rewrite them`);
+      expect(lines.join('\n')).toContain(`run tenxbrain setup codex --no-hooks --tenxbrain-bin ${b.bin} to rewrite them`);
     });
   });
 
@@ -387,9 +387,9 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
     expect((await setup(b, ['codex', '--json'])).exitCode).toBe(0);
     const r = readJson(codexReceipt(b));
     const toml = readFileSync(codexToml(b), 'utf8');
-    const old = { command: b.bin, args: ['serve'], env: { GBRAIN_HOME: b.gbrainHome } };
-    expect(removeCodexTomlTable(codexToml(b), ['mcp_servers', 'gbrain'])).toBe('removed');
-    appendCodexTomlTable(codexToml(b), ['mcp_servers', 'gbrain'], old, 'gbrain setup (gbrain): owned by fingerprint');
+    const old = { command: b.bin, args: ['serve'], env: { TENX_HOME: b.tenxbrainHome } };
+    expect(removeCodexTomlTable(codexToml(b), ['mcp_servers', 'tenxbrain'])).toBe('removed');
+    appendCodexTomlTable(codexToml(b), ['mcp_servers', 'tenxbrain'], old, 'tenxbrain setup (tenxbrain): owned by fingerprint');
     r.entry_hash = ownedEntryFingerprint(old);
     writeFileSync(codexReceipt(b), JSON.stringify(r, null, 2));
     expect(toml).toContain(launcher(b));
@@ -399,7 +399,7 @@ describe('hooks written before the hook launcher (#8424): the next setup and pos
       expect(hookLauncherProblems([])).toMatchObject({ harness: 'codex', lane: 'mcp', reason: 'session_cwd', owner: 'setup' });
       const lines: string[] = [];
       await refreshHookLaunchers((l) => lines.push(l));
-      expect(lines.join('\n')).toContain(`gbrain setup's codex MCP server in ${codexToml(b)} start gbrain in the session's directory; run gbrain setup codex --gbrain-bin ${b.bin} to rewrite them`);
+      expect(lines.join('\n')).toContain(`tenxbrain setup's codex MCP server in ${codexToml(b)} start tenxbrain in the session's directory; run tenxbrain setup codex --tenxbrain-bin ${b.bin} to rewrite them`);
     });
     expect({ hooks: readFileSync(hooksJson(b), 'utf8'), config: readFileSync(codexToml(b), 'utf8') }).toEqual(before);
     expect((await setup(b, ['codex', '--json'])).exitCode).toBe(0);

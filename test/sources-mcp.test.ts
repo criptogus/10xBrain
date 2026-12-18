@@ -23,8 +23,8 @@ import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const FAKE_GIT_DIR = join(tmpdir(), `gbrain-sources-mcp-test-${process.pid}`);
-const GBRAIN_HOME = join(FAKE_GIT_DIR, 'gbrain-home');
+const FAKE_GIT_DIR = join(tmpdir(), `tenxbrain-sources-mcp-test-${process.pid}`);
+const TENX_HOME = join(FAKE_GIT_DIR, 'tenxbrain-home');
 
 function writeFakeGit(): void {
   mkdirSync(FAKE_GIT_DIR, { recursive: true });
@@ -71,8 +71,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  rmSync(GBRAIN_HOME, { recursive: true, force: true });
-  mkdirSync(GBRAIN_HOME, { recursive: true });
+  rmSync(TENX_HOME, { recursive: true, force: true });
+  mkdirSync(TENX_HOME, { recursive: true });
 });
 
 /** Drop the write-source axis entirely — an explicit `sourceId: undefined` is not the same shape as an absent key. */
@@ -90,8 +90,8 @@ function findOp(name: string): Operation {
 
 function ctxRemote(scopes: string[], allowedSources?: string[]): OperationContext {
   const auth: AuthInfo = {
-    token: 'gbrain_at_xxx',
-    clientId: 'gbrain_cl_test',
+    token: 'tenxbrain_at_xxx',
+    clientId: 'tenxbrain_cl_test',
     clientName: 'test-client',
     scopes,
     expiresAt: Math.floor(Date.now() / 1000) + 3600,
@@ -140,7 +140,7 @@ describe('sources_* op metadata', () => {
 
 describe('sources_* handlers — happy path', () => {
   test('sources_add (with --url) clones, INSERTs, returns row', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const op = findOp('sources_add');
       const ctx = ctxRemote(['sources_admin']);
       const row = (await op.handler(ctx, {
@@ -156,7 +156,7 @@ describe('sources_* handlers — happy path', () => {
   });
 
   test('sources_list returns array with remote_url', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const addOp = findOp('sources_add');
       await addOp.handler(ctxRemote(['sources_admin']), {
         id: 'mcp-list-test',
@@ -174,7 +174,7 @@ describe('sources_* handlers — happy path', () => {
   });
 
   test('sources_status returns clone_state', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const addOp = findOp('sources_add');
       await addOp.handler(ctxRemote(['sources_admin']), {
         id: 'mcp-status-test',
@@ -195,7 +195,7 @@ describe('sources_* handlers — happy path', () => {
   });
 
   test('sources_status: FEDERATED grant confines — out-of-grant EXISTING id answers exactly like a nonexistent id', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const addOp = findOp('sources_add');
       await addOp.handler(ctxRemote(['sources_admin']), {
         id: 'mcp-fed-test',
@@ -232,7 +232,7 @@ describe('sources_* handlers — happy path', () => {
   });
 
   test('sources_status: SCALAR-bound remote caller is confined too (wave-L); trusted local never is', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const addOp = findOp('sources_add');
       await addOp.handler(ctxRemote(['sources_admin']), {
         id: 'mcp-scalar-test',
@@ -259,7 +259,7 @@ describe('sources_* handlers — happy path', () => {
   });
 
   test('sources_remove deletes row + clone (with confirm_destructive)', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const addOp = findOp('sources_add');
       const row = (await addOp.handler(ctxRemote(['sources_admin']), {
         id: 'mcp-remove-test',
@@ -270,7 +270,7 @@ describe('sources_* handlers — happy path', () => {
       // target (a federated read grant naming it does not count — see the
       // fence test below). A freshly added source is outside the caller's
       // authority until the operator rescopes the client's write source
-      // onto it (`gbrain auth rescope-client <id> --source mcp-remove-test`).
+      // onto it (`tenxbrain auth rescope-client <id> --source mcp-remove-test`).
       const result = (await removeOp.handler({ ...ctxRemote(['sources_admin']), sourceId: 'mcp-remove-test' }, {
         id: 'mcp-remove-test',
         confirm_destructive: true,
@@ -281,7 +281,7 @@ describe('sources_* handlers — happy path', () => {
   });
 
   test('sources_remove: an UNBOUND remote sources_admin caller (no write source, no federated grant) keeps full authority', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const row = (await findOp('sources_add').handler(ctxRemote(['sources_admin']), {
         id: 'mcp-remove-unbound',
         url: 'https://github.com/example/repo',
@@ -299,7 +299,7 @@ describe('sources_* handlers — happy path', () => {
   });
 
   test('sources_remove: untrusted caller is confined to its source scope; out-of-scope → not_found, nothing removed', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const addOp = findOp('sources_add');
       const row = (await addOp.handler(ctxRemote(['sources_admin']), {
         id: 'mcp-remove-fenced',
@@ -409,7 +409,7 @@ describe('sources_* scope enforcement (simulates serve-http gate)', () => {
     expect(gate(findOp('sources_status'), granted).allowed).toBe(true);
   });
 
-  test('gstack /setup-gbrain Path 4 token (read + sources_admin) covers everything', () => {
+  test('gstack /setup-tenxbrain Path 4 token (read + sources_admin) covers everything', () => {
     const granted = ['read', 'sources_admin'];
     expect(gate(findOp('sources_add'), granted).allowed).toBe(true);
     expect(gate(findOp('sources_list'), granted).allowed).toBe(true);
@@ -556,25 +556,25 @@ describe('assertSourceInCallerWriteScope (destructive-op confinement helper)', (
 
 describe('sources_add — remote callers ignore path/clone_dir overrides', () => {
   test('remote sources_admin: clone_dir override is silently ignored', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const op = findOp('sources_add');
       const ctx = ctxRemote(['sources_admin']);
       const row = (await op.handler(ctx, {
         id: 'attack-clone-dir',
         url: 'https://github.com/example/repo',
-        clone_dir: '/etc/gbrain-pwned',  // attacker-supplied
+        clone_dir: '/etc/tenxbrain-pwned',  // attacker-supplied
       })) as any;
-      // Clone landed at the SAFE default, not /etc/gbrain-pwned.
-      expect(row.local_path).not.toBe('/etc/gbrain-pwned');
-      // defaultCloneDir → gbrainPath('clones', id) → join, so '\' on win32.
+      // Clone landed at the SAFE default, not /etc/tenxbrain-pwned.
+      expect(row.local_path).not.toBe('/etc/tenxbrain-pwned');
+      // defaultCloneDir → tenxbrainPath('clones', id) → join, so '\' on win32.
       expect(row.local_path).toContain(join('clones', 'attack-clone-dir'));
-      // /etc/gbrain-pwned was never written.
-      expect(existsSync('/etc/gbrain-pwned')).toBe(false);
+      // /etc/tenxbrain-pwned was never written.
+      expect(existsSync('/etc/tenxbrain-pwned')).toBe(false);
     });
   });
 
   test('remote sources_admin: path override (without url) is rejected with an error', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const op = findOp('sources_add');
       const ctx = ctxRemote(['sources_admin']);
       // Remote callers must not silently succeed when passing path — the call
@@ -589,7 +589,7 @@ describe('sources_add — remote callers ignore path/clone_dir overrides', () =>
   });
 
   test('local CLI caller (ctx.remote=false) keeps clone_dir override', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const op = findOp('sources_add');
       // Simulate trusted local CLI: ctx.remote = false, no auth needed.
       const ctxLocal: OperationContext = {
@@ -600,7 +600,7 @@ describe('sources_add — remote callers ignore path/clone_dir overrides', () =>
         remote: false,
         sourceId: 'default',
       };
-      const customDir = join(GBRAIN_HOME, 'custom-clones', 'local-override');
+      const customDir = join(TENX_HOME, 'custom-clones', 'local-override');
       const row = (await op.handler(ctxLocal, {
         id: 'local-override',
         url: 'https://github.com/example/repo',
@@ -618,7 +618,7 @@ describe('sources_add — remote callers ignore path/clone_dir overrides', () =>
 
 describe('sources_list — include_archived honored (was silently leaking)', () => {
   test('default: archived sources are NOT returned', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       // Add source then archive it.
       const addOp = findOp('sources_add');
       await addOp.handler(ctxRemote(['sources_admin']), {
@@ -640,7 +640,7 @@ describe('sources_list — include_archived honored (was silently leaking)', () 
   });
 
   test('include_archived: true returns archived sources', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const addOp = findOp('sources_add');
       await addOp.handler(ctxRemote(['sources_admin']), {
         id: 'archived-included',
@@ -663,7 +663,7 @@ describe('sources_list — include_archived honored (was silently leaking)', () 
 
 describe('sources_add SSRF gate (delegated to parseRemoteUrl)', () => {
   test('rejects RFC1918 192.168.x.x with structured error', async () => {
-    await withEnv({ GBRAIN_HOME, PATH: fakePath() }, async () => {
+    await withEnv({ TENX_HOME, PATH: fakePath() }, async () => {
       const op = findOp('sources_add');
       try {
         await op.handler(ctxRemote(['sources_admin']), {

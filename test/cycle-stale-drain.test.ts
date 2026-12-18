@@ -5,13 +5,13 @@
  * reported (or an fs walk of brainDir). Pages left stale for any other
  * reason — an extractor version bump, DB-only writes, a prior aborted
  * sweep — never re-extracted on the cycle, so the links_extracted_at
- * backlog grew unboundedly until someone hand-ran `gbrain extract --stale`.
+ * backlog grew unboundedly until someone hand-ran `tenxbrain extract --stale`.
  * This pins that the extract phase follows the targeted pass with a
  * bounded, source-scoped extractStaleFromDB drain and reports
  * staleRemaining in the phase details.
  *
- * GBRAIN_HOME is isolated per test because the PGLite cycle path takes a
- * file lock at ~/.gbrain/cycle.lock (see cycle-extract-source.test.ts).
+ * TENX_HOME is isolated per test because the PGLite cycle path takes a
+ * file lock at ~/.tenxbrain/cycle.lock (see cycle-extract-source.test.ts).
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach, spyOn } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'fs';
@@ -25,7 +25,7 @@ import { extractStaleFromDB, runExtractCore } from '../src/commands/extract.ts';
 
 let engine: PGLiteEngine;
 let brainDir: string;
-let gbrainHome: string;
+let tenxbrainHome: string;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -41,8 +41,8 @@ beforeEach(async () => {
   await resetPgliteState(engine);
   // Empty checkout: the targeted fs-walk pass finds nothing, so any links
   // created can only come from the stale DB drain.
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-cycle-stale-drain-'));
-  gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-cycle-stale-drain-home-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-cycle-stale-drain-'));
+  tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cycle-stale-drain-home-'));
 
   await engine.executeRaw(
     `INSERT INTO sources (id, name, local_path) VALUES ('wiki', 'wiki', $1)
@@ -67,13 +67,13 @@ async function stamped(slug: string): Promise<boolean> {
 
 afterEach(() => {
   rmSync(brainDir, { recursive: true, force: true });
-  rmSync(gbrainHome, { recursive: true, force: true });
+  rmSync(tenxbrainHome, { recursive: true, force: true });
 });
 
 describe('cycle extract phase stale drain (#4062)', () => {
   test('extraction totals count scanned pages rather than links', async () => {
     writeFileSync(join(brainDir, 'quiet.md'), '# Quiet page\nNo outgoing links.\n');
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       const report = await runCycle(engine, { brainDir, sourceId: 'wiki', phases: ['extract'] });
       expect(report.phases[0]?.details?.linksCreated).toBe(0);
       expect(report.phases[0]?.details?.pages_processed).toBe(1);
@@ -96,7 +96,7 @@ describe('cycle extract phase stale drain (#4062)', () => {
     const log = spyOn(console, 'log').mockImplementation(() => {});
     const stdout = spyOn(process.stdout, 'write').mockReturnValue(true);
     try {
-      await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+      await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
         const first = await runCycle(engine, { brainDir, sourceId: 'wiki', phases: ['extract'] });
         const second = await runCycle(engine, { brainDir, sourceId: 'wiki', phases: ['extract'] });
         expect(first.phases[0]?.details?.pages_processed).toBe(2);
@@ -152,7 +152,7 @@ describe('cycle extract phase stale drain (#4062)', () => {
 
   test('standalone stale helper prints its human summary when neither quiet nor JSON', async () => {
     // The quiet/JSON variants above pin silence; this pins that the default
-    // CLI path (`gbrain extract --stale`) still tells the operator what ran.
+    // CLI path (`tenxbrain extract --stale`) still tells the operator what ran.
     const log = spyOn(console, 'log').mockImplementation(() => {});
     const stdout = spyOn(process.stdout, 'write').mockReturnValue(true);
     try {
@@ -173,7 +173,7 @@ describe('cycle extract phase stale drain (#4062)', () => {
   });
 
   test('DB-only extraction contributes to totals and a working status', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       const report = await runCycle(engine, { brainDir, sourceId: 'wiki', phases: ['extract'] });
       expect(report.phases[0]?.details?.pages_processed).toBe(0);
       expect(report.phases[0]?.details?.stale_pages_drained).toBe(2);
@@ -183,7 +183,7 @@ describe('cycle extract phase stale drain (#4062)', () => {
   });
 
   test('drains stale DB-only pages after the targeted pass and reports staleRemaining', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       const report = await runCycle(engine, {
         brainDir,
         sourceId: 'wiki',
@@ -214,7 +214,7 @@ describe('cycle extract phase stale drain (#4062)', () => {
   });
 
   test('second cycle is a no-op drain (nothing stale, staleRemaining 0)', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       await runCycle(engine, { brainDir, sourceId: 'wiki', phases: ['extract'] });
       const report = await runCycle(engine, { brainDir, sourceId: 'wiki', phases: ['extract'] });
       const extractPhase = report.phases.find(p => p.phase === 'extract');
@@ -320,7 +320,7 @@ describe('cycle extract phase stale drain (#4062)', () => {
     const err = spyOn(console, 'error').mockImplementation(() => {});
     const stderr = spyOn(process.stderr, 'write').mockReturnValue(true);
     try {
-      await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+      await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
         const report = await runCycle(engine, { brainDir, sourceId: 'wiki', phases: ['extract'] });
         const extractPhase = report.phases.find(p => p.phase === 'extract');
         expect(extractPhase?.status).toBe('warn');

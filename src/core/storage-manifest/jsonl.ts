@@ -1,9 +1,9 @@
 /**
- * Storage shelf recovery as JSONL (GST-1943). `gbrain storage export --jsonl` writes one card per line, sorted by id,
+ * Storage shelf recovery as JSONL (GST-1943). `tenxbrain storage export --jsonl` writes one card per line, sorted by id,
  * stamped fields (`registered_by`, `origin`) included, and the card page's access labels (visibility, readable_by) under
- * `labels`, so an import restricts each card as it was. `gbrain storage import --jsonl <file>` previews each line
+ * `labels`, so an import restricts each card as it was. `tenxbrain storage import --jsonl <file>` previews each line
  * (create / identical / conflict / invalid) with a plan_hash, and the apply with that plan_hash registers the missing
- * cards through registerCard with origin `import`: gbrain stamps registered_by and origin again, so a file cannot set
+ * cards through registerCard with origin `import`: tenxbrain stamps registered_by and origin again, so a file cannot set
  * them. A card on the shelf that differs from its line is a conflict, reported and never overwritten. Idempotent: a
  * rerun finds the cards it created identical. Trusted local CLI only. Lines are validated like a new card, so an
  * invalid line never echoes its values.
@@ -91,14 +91,14 @@ export async function previewImport(engine: BrainEngine, file: string, text: str
   const summary = [`${lines.length} card line(s) in ${file}: ${counts.create} to create, ${counts.identical} already on the shelf, ${counts.conflict} conflict(s), ${counts.invalid} invalid.`];
   if (counts.conflict) summary.push('A conflict is a card already on the shelf that differs from its line, its access labels included; import never overwrites it.');
   if (counts.invalid) summary.push('Invalid lines are skipped; the line numbers and reasons are listed (values are not shown).');
-  const apply = counts.create ? ['gbrain', 'storage', 'import', '--jsonl', file, '--apply', '--expect', plan_hash] : undefined;
+  const apply = counts.create ? ['tenxbrain', 'storage', 'import', '--jsonl', file, '--apply', '--expect', plan_hash] : undefined;
   return { action: 'import', dry_run: true, file, lines, counts, plan_hash, summary, ...(apply ? { apply } : {}), cards };
 }
 
 /** Apply the previewed import. Creates only; a failure stops the run and reports side_effects and the rerun command. */
 export async function applyImport(ctx: OperationContext, file: string, text: string, expect: string): Promise<ImportApplyResult> {
   const { cards, ...plan } = await previewImport(ctx.engine, file, text);
-  const previewArgv = ['gbrain', 'storage', 'import', '--jsonl', file, '--json'];
+  const previewArgv = ['tenxbrain', 'storage', 'import', '--jsonl', file, '--json'];
   if (expect !== plan.plan_hash) {
     throw opError('preview_changed', `The import plan for ${file} changed since its preview (approved plan ${expect}); nothing was written.`,
       'Preview the import again, show the user the new plan, and apply the plan_hash it prints only if they approve it.',
@@ -126,5 +126,5 @@ export async function applyImport(ctx: OperationContext, file: string, text: str
     created, identical: ids('identical'), conflicts: ids('conflict'), invalid: plan.lines.filter((l) => l.action === 'invalid').map((l) => l.line),
     ...(pending.length ? { pending } : {}),
     ...(failure ? { failure } : {}),
-    ...(failure || pending.length ? { rerun: plan.apply ?? ['gbrain', 'storage', 'import', '--jsonl', file, '--apply', '--expect', plan.plan_hash] } : {}) };
+    ...(failure || pending.length ? { rerun: plan.apply ?? ['tenxbrain', 'storage', 'import', '--jsonl', file, '--apply', '--expect', plan.plan_hash] } : {}) };
 }

@@ -10,7 +10,7 @@
  *    region and open start with their bytes; `target_pages` and `sample_slugs` the slug, id and revision of given
  *    page ids. The provenance, inline-fence and segment-fence shortlists carry the page-visibility filter and stay
  *    at their call site in this slice.
- *  - Regression: `gbrain forget` withdraws a claim from every page that carries it; an engine that drops a clause
+ *  - Regression: `tenxbrain forget` withdraws a claim from every page that carries it; an engine that drops a clause
  *    leaves a stale copy on a page, or rewrites a page the claim never reached.
  *  - Why existing coverage misses it: the reads were raw SQL inside withdrawal-discovery.ts, so no engine arm ran them.
  *  - Seam: none. Sources come from the harness fixture, rows from typed members. Ids differ between arms, so pages are
@@ -38,7 +38,7 @@ const key = (norm: string | null, subject = '*', visibility = 'world'): Withdraw
 /** Insert facts in a transaction whose write trust settings declare the operator tier. */
 async function insert(engine: BrainEngine, rows: Array<{ fact: string; entity: string | null; page: string | null; visibility?: 'world' | 'private' }>, sourceId = 'default') {
   await engine.transaction(async (tx) => {
-    await tx.applyTransactionSettings(['gbrain.write_trust_tier', 'gbrain.write_trust_promotion', 'gbrain.write_origin'],
+    await tx.applyTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.write_trust_promotion', 'tenxbrain.write_origin'],
       ['operator_curated', 'operator_curated', JSON.stringify({ channel: 'operator_curated' })]);
     await tx.insertFacts(rows.map((r, i) => ({
       fact: r.fact, entity_slug: r.entity, source_markdown_slug: r.page, row_num: i + 1, kind: 'fact',

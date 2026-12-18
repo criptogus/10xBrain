@@ -5,19 +5,19 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "gbrain mcp — provision access on the host; install it inside the harness",
+        "tenxbrain mcp — provision access on the host; install it inside the harness",
         "",
-        "gbrain mcp grant NAME --harness ID --profile PROFILE --source SOURCE --url URL --credentials-out FILE",
-        "gbrain mcp grant NAME --client ID --if-version N --profile PROFILE --url URL --harness ID --dry-run",
-        "gbrain mcp verify --client ID --harness ID --url URL --credentials-file FILE [--delegate]",
-        "gbrain mcp admin --help",
-        "gbrain mcp adapters | profiles",
-        "gbrain mcp expose [--port N] [--funnel] [--surface verbs|core|starter|full] [--enable-dcr] [--no-tailscale] [--no-service] [--no-install] [--force] [--dry-run] [--yes] [--json]",
-        "gbrain mcp expose --status [--json]",
-        "gbrain mcp expose --remove [--yes] [--json]",
+        "tenxbrain mcp grant NAME --harness ID --profile PROFILE --source SOURCE --url URL --credentials-out FILE",
+        "tenxbrain mcp grant NAME --client ID --if-version N --profile PROFILE --url URL --harness ID --dry-run",
+        "tenxbrain mcp verify --client ID --harness ID --url URL --credentials-file FILE [--delegate]",
+        "tenxbrain mcp admin --help",
+        "tenxbrain mcp adapters | profiles",
+        "tenxbrain mcp expose [--port N] [--funnel] [--surface verbs|core|starter|full] [--enable-dcr] [--no-tailscale] [--no-service] [--no-install] [--force] [--dry-run] [--yes] [--json]",
+        "tenxbrain mcp expose --status [--json]",
+        "tenxbrain mcp expose --remove [--yes] [--json]",
         "",
-        "expose publishes the gbrain HTTP MCP server on your Tailscale tailnet (--funnel: public, for cloud agents)",
-        "and keeps it running as a user service. Engine-free. See: gbrain mcp expose --help",
+        "expose publishes the tenxbrain HTTP MCP server on your Tailscale tailnet (--funnel: public, for cloud agents)",
+        "and keeps it running as a user service. Engine-free. See: tenxbrain mcp expose --help",
         "",
         "--profile defaults to memory-writer for new clients; omitted profiles preserve existing grants.",
         "New connections follow this brain's published skills within their approved read sources.",
@@ -31,7 +31,7 @@
         "--bound-max-concurrent N           Default for new clients: 1",
         "--budget-usd-per-day USD|unlimited Default for new clients: unlimited",
         "--token-ttl SECONDS                Override new access-token lifetime",
-        "--admin-token-file FILE            Owner credential; otherwise GBRAIN_ADMIN_BOOTSTRAP_TOKEN",
+        "--admin-token-file FILE            Owner credential; otherwise TENX_ADMIN_BOOTSTRAP_TOKEN",
         "--credentials-out FILE             Private credential handoff (required for creation)",
         "--credentials-file FILE            Existing private handoff; never printed",
         "--resume                           Recover the original private handoff for --client",
@@ -41,7 +41,7 @@
         "--json                             Machine-readable redacted receipt",
         "",
         "Next, in the intended harness environment:",
-        "gbrain connect URL --harness ID --credentials-file FILE --install",
+        "tenxbrain connect URL --harness ID --credentials-file FILE --install",
         "Thin CLI adapters additionally require --root ABSOLUTE-PERSISTENT-DIRECTORY.",
         ""
       ]
@@ -50,10 +50,10 @@
       "argv": "import",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain import` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain import",
-        "Why: import reads files on the brain host. With an admin grant on a git-backed filesystem source you can queue a host import via `gbrain jobs submit import`; otherwise ask the host operator to run `gbrain import` on the brain host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain import` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain import",
+        "Why: import reads files on the brain host. With an admin grant on a git-backed filesystem source you can queue a host import via `tenxbrain jobs submit import`; otherwise ask the host operator to run `tenxbrain import` on the brain host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -61,9 +61,9 @@
       "argv": "access",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain access` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain access",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain access` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain access",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -71,10 +71,10 @@
       "argv": "export",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain export` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain export",
-        "Why: export dumps the host brain to disk and has no MCP equivalent. Run `gbrain export` on the host, or read pages with the `get_page` MCP tool.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain export` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain export",
+        "Why: export dumps the host brain to disk and has no MCP equivalent. Run `tenxbrain export` on the host, or read pages with the `get_page` MCP tool.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -82,10 +82,10 @@
       "argv": "files",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain files` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain files",
-        "Why: `files list` and `files url` MCP ops are localOnly (paths live on the host filesystem). Use `gbrain files` on the host machine.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain files` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain files",
+        "Why: `files list` and `files url` MCP ops are localOnly (paths live on the host filesystem). Use `tenxbrain files` on the host machine.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -93,10 +93,10 @@
       "argv": "embed",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain embed` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain embed",
-        "Why: embed runs on the host. Run `gbrain embed` or `gbrain cycle` on the host machine.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain embed` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain embed",
+        "Why: embed runs on the host. Run `tenxbrain embed` or `tenxbrain cycle` on the host machine.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -104,8 +104,8 @@
       "argv": "serve",
       "exitCode": 0,
       "stderr": [
-        "[gbrain-bridge] relaying stdio to http://127.0.0.1:1/mcp surface=full (source: default)",
-        "[gbrain-bridge] exit (stdin-end)"
+        "[tenxbrain-bridge] relaying stdio to http://127.0.0.1:1/mcp surface=full (source: default)",
+        "[tenxbrain-bridge] exit (stdin-end)"
       ],
       "stdout": []
     },
@@ -113,10 +113,10 @@
       "argv": "sweep",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain sweep` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain sweep",
+        "Error [requires_local_engine]: `tenxbrain sweep` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain sweep",
         "Why: sweep runs the serve-resident maintenance passes against the LOCAL engine. Run it on the host (the serve process also runs it automatically).",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -124,10 +124,10 @@
       "argv": "config",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain config` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain config",
-        "Why: config reads/writes the host brain's config plane. Edit the host's .gbrain/config.json (file-plane keys) or run on the host with GBRAIN_HOME set. self_upgrade.* keys are machine-local and work here.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain config` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain config",
+        "Why: config reads/writes the host brain's config plane. Edit the host's .tenxbrain/config.json (file-plane keys) or run on the host with TENX_HOME set. self_upgrade.* keys are machine-local and work here.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -135,10 +135,10 @@
       "argv": "pricing",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain pricing` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain pricing",
-        "Why: pricing registers model prices in the host brain's config and is trusted-local only (a remote caller could void a cost cap). Ask the brain's operator to run `gbrain pricing set <model> ...` on the host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain pricing` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain pricing",
+        "Why: pricing registers model prices in the host brain's config and is trusted-local only (a remote caller could void a cost cap). Ask the brain's operator to run `tenxbrain pricing set <model> ...` on the host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -146,9 +146,9 @@
       "argv": "policy",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain policy` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain policy",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain policy` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain policy",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -156,9 +156,9 @@
       "argv": "ledger",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain ledger` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain ledger",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain ledger` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain ledger",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -166,10 +166,10 @@
       "argv": "migrate",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain migrate` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain migrate",
+        "Error [requires_local_engine]: `tenxbrain migrate` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain migrate",
         "Why: migrate runs on the host's local engine. Run on the host machine.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -177,10 +177,10 @@
       "argv": "retrieval-upgrade",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain retrieval-upgrade` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain retrieval-upgrade",
+        "Error [requires_local_engine]: `tenxbrain retrieval-upgrade` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain retrieval-upgrade",
         "Why: retrieval-upgrade (embedding migration) rebuilds the host brain's schema + re-embeds. Run on the host machine.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -188,10 +188,10 @@
       "argv": "eval",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain eval` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain eval",
-        "Why: `eval` export/prune/replay touch the local engine and have no MCP equivalents. Run `gbrain eval` on the host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain eval` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain eval",
+        "Why: `eval` export/prune/replay touch the local engine and have no MCP equivalents. Run `tenxbrain eval` on the host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -199,10 +199,10 @@
       "argv": "jobs",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain jobs` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain jobs",
+        "Error [requires_local_engine]: `tenxbrain jobs` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain jobs",
         "Why: `jobs list`, `jobs get <id>`, `jobs wait <id>`, `jobs stats`, `jobs submit <sync|import|lint|lint-fix>`, `jobs cancel <id>`, and `jobs retry <id>` are thin-client routable (admin scope). This subcommand or flag runs against the host queue — ask the host operator to run it on the brain host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -210,10 +210,10 @@
       "argv": "agent",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain agent` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain agent",
+        "Error [requires_local_engine]: `tenxbrain agent` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain agent",
         "Why: agent subcommands (`register`, `run`, `logs`) run on the brain host. For remote delegation with a `delegating-agent` grant, call the `submit_agent` and `get_agent_job` MCP tools instead.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -221,10 +221,10 @@
       "argv": "book-mirror",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain book-mirror` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain book-mirror",
-        "Why: book-mirror writes a local mirror from the brain host. Ask the host operator to run `gbrain book-mirror` on the brain host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain book-mirror` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain book-mirror",
+        "Why: book-mirror writes a local mirror from the brain host. Ask the host operator to run `tenxbrain book-mirror` on the brain host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -232,10 +232,10 @@
       "argv": "sync",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain sync` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain sync",
-        "Why: sync runs on the brain host (the sync_brain MCP op is localOnly). With an admin grant on a git-backed filesystem source you can queue a host sync via `gbrain jobs submit sync` (submit_job); for connector sources or repo-less brains, ask the host operator to run `gbrain sync` on the brain host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain sync` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain sync",
+        "Why: sync runs on the brain host (the sync_brain MCP op is localOnly). With an admin grant on a git-backed filesystem source you can queue a host sync via `tenxbrain jobs submit sync` (submit_job); for connector sources or repo-less brains, ask the host operator to run `tenxbrain sync` on the brain host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -243,10 +243,10 @@
       "argv": "extract",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain extract` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain extract",
-        "Why: extract runs on the host. Run `gbrain extract` or `gbrain cycle` on the host machine.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain extract` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain extract",
+        "Why: extract runs on the host. Run `tenxbrain extract` or `tenxbrain cycle` on the host machine.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -254,10 +254,10 @@
       "argv": "extract-conversation-facts",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain extract-conversation-facts` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain extract-conversation-facts",
+        "Error [requires_local_engine]: `tenxbrain extract-conversation-facts` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain extract-conversation-facts",
         "Why: extract-conversation-facts runs on the host (requires local engine + chat gateway). Run on the host machine.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -265,10 +265,10 @@
       "argv": "enrich",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain enrich` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain enrich",
+        "Error [requires_local_engine]: `tenxbrain enrich` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain enrich",
         "Why: enrich runs on the host (requires local engine + chat gateway for grounded synthesis). Run on the host machine.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -276,9 +276,9 @@
       "argv": "features",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain features` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain features",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain features` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain features",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -286,9 +286,9 @@
       "argv": "autopilot",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain autopilot` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain autopilot",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain autopilot` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain autopilot",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -297,7 +297,7 @@
       "exitCode": 1,
       "stderr": [],
       "stdout": [
-        "Usage: gbrain graph-query <slug> [options]",
+        "Usage: tenxbrain graph-query <slug> [options]",
         "",
         "Traverse the link graph from a page. Returns an indented tree of edges.",
         "Per-edge type filter: traversal only follows matching links.",
@@ -308,7 +308,7 @@
         "  --depth <N>            Max traversal depth (default 5).",
         "  --direction <dir>      'out' (default), 'in', or 'both'.",
         "  --source <id>          Scope the walk to this source. Defaults to the",
-        "                         resolved source (GBRAIN_SOURCE, .gbrain-source,",
+        "                         resolved source (TENX_SOURCE, .tenxbrain-source,",
         "                         path match, brain default); __all__ spans every",
         "                         source. An unknown source is a hard error. Local",
         "                         installs only: a thin client rejects it (the server",
@@ -331,15 +331,15 @@
         "  -h, --help             Show this message.",
         "",
         "Examples:",
-        "  gbrain graph-query people/alice --type attended --depth 2",
+        "  tenxbrain graph-query people/alice --type attended --depth 2",
         "    -> who attended meetings with Alice (multi-hop)",
-        "  gbrain graph-query companies/acme --type works_at --direction in",
+        "  tenxbrain graph-query companies/acme --type works_at --direction in",
         "    -> who works at Acme",
-        "  gbrain graph-query people/bob --depth 1",
+        "  tenxbrain graph-query people/bob --depth 1",
         "    -> Bob's direct connections",
-        "  gbrain graph-query people/bob --include-foreign",
+        "  tenxbrain graph-query people/bob --include-foreign",
         "    -> include edges to pages in other sources",
-        "  gbrain graph-query people/alice --hop invested_in:object --hop founded:subject",
+        "  tenxbrain graph-query people/alice --hop invested_in:object --hop founded:subject",
         "    -> founders of the companies Alice invested in, with evidence",
         ""
       ]
@@ -348,9 +348,9 @@
       "argv": "reconcile-links",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain reconcile-links` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain reconcile-links",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain reconcile-links` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain reconcile-links",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -358,10 +358,10 @@
       "argv": "repair",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain repair` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain repair",
-        "Why: repair runs on the brain host (it publishes coordinated page writes against the local engine). Run `gbrain repair` on the brain host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain repair` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain repair",
+        "Why: repair runs on the brain host (it publishes coordinated page writes against the local engine). Run `tenxbrain repair` on the brain host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -369,9 +369,9 @@
       "argv": "secrets",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain secrets` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain secrets",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain secrets` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain secrets",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -379,9 +379,9 @@
       "argv": "diag",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain diag` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain diag",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain diag` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain diag",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -389,10 +389,10 @@
       "argv": "orphans",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain orphans` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain orphans",
+        "Error [requires_local_engine]: `tenxbrain orphans` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain orphans",
         "Why: orphans needs the host's brain. Run on the host or use the `find_orphans` MCP tool from your agent.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -400,9 +400,9 @@
       "argv": "maintain",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain maintain` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain maintain",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain maintain` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain maintain",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -410,9 +410,9 @@
       "argv": "reindex",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain reindex` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain reindex",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain reindex` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain reindex",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -421,8 +421,8 @@
       "exitCode": 1,
       "stderr": [
         "Error [unavailable]: OAuth discovery failed: OAuth discovery network error: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-        "Fix: gbrain remote doctor",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#unavailable"
+        "Fix: tenxbrain remote doctor",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#unavailable"
       ],
       "stdout": []
     },
@@ -430,10 +430,10 @@
       "argv": "anomalies",
       "exitCode": 1,
       "stderr": [
-        "[gbrain] reading anomalous cohorts; large brains can take minutes. Progress prints here every 10 s; the result prints on stdout when it is ready.",
+        "[tenxbrain] reading anomalous cohorts; large brains can take minutes. Progress prints here every 10 s; the result prints on stdout when it is ready.",
         "Error [unavailable]: OAuth discovery failed: OAuth discovery network error: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-        "Fix: gbrain remote doctor",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#unavailable"
+        "Fix: tenxbrain remote doctor",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#unavailable"
       ],
       "stdout": []
     },
@@ -441,9 +441,9 @@
       "argv": "dedupe",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain dedupe` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain dedupe",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain dedupe` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain dedupe",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -451,9 +451,9 @@
       "argv": "feedback",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain feedback` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain feedback",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain feedback` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain feedback",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -461,11 +461,11 @@
       "argv": "status",
       "exitCode": 0,
       "stderr": [
-        "[gbrain] reading the brain status snapshot; large brains can take minutes. Progress prints here every 10 s; the result prints on stdout when it is ready."
+        "[tenxbrain] reading the brain status snapshot; large brains can take minutes. Progress prints here every 10 s; the result prints on stdout when it is ready."
       ],
       "stdout": [
         "",
-        "GBrain Status",
+        "TenxBrain Status",
         "=============",
         "Mode: thin-client  ·  v<version>  ·  <ts>",
         "",
@@ -483,10 +483,10 @@
       "argv": "advisor",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain advisor` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain advisor",
-        "Why: advisor ranks next actions from the host brain. Use the `advisor` MCP tool from your agent (when the host publishes it), or run `gbrain advisor` on the host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain advisor` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain advisor",
+        "Why: advisor ranks next actions from the host brain. Use the `advisor` MCP tool from your agent (when the host publishes it), or run `tenxbrain advisor` on the host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -495,7 +495,7 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "Usage: gbrain conversation-parser <subcommand> [options]",
+        "Usage: tenxbrain conversation-parser <subcommand> [options]",
         "",
         "Subcommands:",
         "  scan <slug>          Dry-run the parser on a page; report pattern hit.",
@@ -505,9 +505,9 @@
         "                        emits \"TODO v0.42+\" notice.)",
         "",
         "Examples:",
-        "  gbrain conversation-parser scan conversations/imessage/alice-example",
-        "  gbrain conversation-parser list-builtins --json",
-        "  gbrain conversation-parser validate ./my-pattern.json",
+        "  tenxbrain conversation-parser scan conversations/imessage/alice-example",
+        "  tenxbrain conversation-parser list-builtins --json",
+        "  tenxbrain conversation-parser validate ./my-pattern.json",
         "",
         "Global flags:",
         "  --json               Emit JSON envelope on stdout (where applicable).",
@@ -518,9 +518,9 @@
       "argv": "edges-backfill",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain edges-backfill` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain edges-backfill",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain edges-backfill` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain edges-backfill",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -528,8 +528,8 @@
       "argv": "whoknows",
       "exitCode": 2,
       "stderr": [
-        "gbrain whoknows: topic argument required",
-        "Usage: gbrain whoknows <topic> [options]",
+        "tenxbrain whoknows: topic argument required",
+        "Usage: tenxbrain whoknows <topic> [options]",
         "",
         "Ask your brain who knows about a topic. Returns ranked person/company",
         "pages by expertise depth, relationship recency, and salience.",
@@ -541,9 +541,9 @@
         "  --help, -h          Show this help",
         "",
         "Examples:",
-        "  gbrain whoknows \"lab automation\"",
-        "  gbrain whoknows fintech compliance --explain",
-        "  gbrain whoknows \"ai agents\" --limit 10 --json",
+        "  tenxbrain whoknows \"lab automation\"",
+        "  tenxbrain whoknows fintech compliance --explain",
+        "  tenxbrain whoknows \"ai agents\" --limit 10 --json",
         ""
       ],
       "stdout": []
@@ -552,9 +552,9 @@
       "argv": "identity",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain identity` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain identity",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain identity` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain identity",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -562,10 +562,10 @@
       "argv": "brainstorm",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain brainstorm` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain brainstorm",
-        "Why: brainstorm runs against the local engine on the brain host. Ask the host operator to run `gbrain brainstorm` on the brain host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain brainstorm` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain brainstorm",
+        "Why: brainstorm runs against the local engine on the brain host. Ask the host operator to run `tenxbrain brainstorm` on the brain host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -573,10 +573,10 @@
       "argv": "lsd",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain lsd` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain lsd",
-        "Why: lsd runs against the local engine on the brain host. Ask the host operator to run `gbrain lsd` on the brain host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain lsd` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain lsd",
+        "Why: lsd runs against the local engine on the brain host. Ask the host operator to run `tenxbrain lsd` on the brain host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -584,9 +584,9 @@
       "argv": "skillopt",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain skillopt` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain skillopt",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain skillopt` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain skillopt",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -594,10 +594,10 @@
       "argv": "calibration",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain calibration` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain calibration",
-        "Why: calibration runs against the local engine on the brain host (use `gbrain takes calibration` for remote read-only take calibration). Ask the host operator to run `gbrain calibration` on the brain host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain calibration` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain calibration",
+        "Why: calibration runs against the local engine on the brain host (use `tenxbrain takes calibration` for remote read-only take calibration). Ask the host operator to run `tenxbrain calibration` on the brain host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -605,10 +605,10 @@
       "argv": "transcripts",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain transcripts` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain transcripts",
+        "Error [requires_local_engine]: `tenxbrain transcripts` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain transcripts",
         "Why: transcripts is server-private (raw chat exports stay on the host). Read transcripts on the host machine.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -616,10 +616,10 @@
       "argv": "models",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain models` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain models",
-        "Why: models inspects and configures provider models on the brain host. Ask the host operator to run `gbrain models` on the brain host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain models` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain models",
+        "Why: models inspects and configures provider models on the brain host. Ask the host operator to run `tenxbrain models` on the brain host.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -627,10 +627,10 @@
       "argv": "takes",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain takes` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain takes",
+        "Error [requires_local_engine]: `tenxbrain takes` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain takes",
         "Why: takes list/search/scorecard/calibration + add/update/resolve/supersede route to the brain host automatically (takes_* MCP ops). This subcommand (extract/revisit) is host-bound: run it on the host machine.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -638,9 +638,9 @@
       "argv": "onboard",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain onboard` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain onboard",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain onboard` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain onboard",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -648,9 +648,9 @@
       "argv": "onboarding",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain onboarding` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain onboarding",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain onboarding` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain onboarding",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -658,9 +658,9 @@
       "argv": "value",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain value` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain value",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain value` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain value",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -668,9 +668,9 @@
       "argv": "propose",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain propose` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain propose",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain propose` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain propose",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -680,7 +680,7 @@
       "stderr": [
         "Unknown founder subcommand: (none). Did you mean \"founder scorecard\"?",
         "",
-        "Usage: gbrain founder scorecard <entity-slug> [options]",
+        "Usage: tenxbrain founder scorecard <entity-slug> [options]",
         "",
         "Rolls up the entity's typed-claim trajectory + resolved-take outcomes into",
         "the four founder-evaluation metrics: claim accuracy, consistency, growth",
@@ -693,8 +693,8 @@
         "  --help, -h          Show this help",
         "",
         "Examples:",
-        "  gbrain founder scorecard companies/acme-example",
-        "  gbrain founder scorecard companies/acme-example --since 2025-05-17 --json",
+        "  tenxbrain founder scorecard companies/acme-example",
+        "  tenxbrain founder scorecard companies/acme-example --since 2025-05-17 --json",
         ""
       ],
       "stdout": []
@@ -704,8 +704,8 @@
       "exitCode": 1,
       "stderr": [
         "Error [unavailable]: OAuth discovery failed: OAuth discovery network error: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-        "Fix: gbrain remote doctor",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#unavailable"
+        "Fix: tenxbrain remote doctor",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#unavailable"
       ],
       "stdout": []
     },
@@ -714,7 +714,7 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "Usage: gbrain think \"<question>\" [options]",
+        "Usage: tenxbrain think \"<question>\" [options]",
         "",
         "Options:",
         "  --anchor <slug>          Pull the entity subgraph around this slug",
@@ -747,7 +747,7 @@
         "Dates: the reader sees today's date in brain.timezone and each page's content",
         "date; see docs/guides/time-aware-recall.md.",
         "",
-        "Set ANTHROPIC_API_KEY (or run: gbrain config set anthropic_api_key ...) to run",
+        "Set ANTHROPIC_API_KEY (or run: tenxbrain config set anthropic_api_key ...) to run",
         "real synthesis. Without it AND without --save, the gather phase still runs and",
         "prints what would have been the input (exit 0).",
         ""
@@ -758,8 +758,8 @@
       "exitCode": 1,
       "stderr": [
         "Error [unavailable]: OAuth discovery failed: OAuth discovery network error: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-        "Fix: gbrain remote doctor",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#unavailable"
+        "Fix: tenxbrain remote doctor",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#unavailable"
       ],
       "stdout": []
     },
@@ -767,9 +767,9 @@
       "argv": "notability-eval",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain notability-eval` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain notability-eval",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain notability-eval` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain notability-eval",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -777,10 +777,10 @@
       "argv": "sources",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain sources` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain sources",
+        "Error [requires_local_engine]: `tenxbrain sources` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain sources",
         "Why: sources commands manage local DB + config rows. Per-subcommand thin-client routing lands in v0.31.x. For now: use `sources_list` / `sources_status` MCP tools, or run on the host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -789,7 +789,7 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "gbrain loops — inspect and manage open loops",
+        "tenxbrain loops — inspect and manage open loops",
         "  list  [--status open|done|dropped|stale] [--type <loop_type>] [--source <id>] [--json]",
         "  show  <id> [--json]",
         "  done  <id> [--note <text>]   mark handled",
@@ -801,16 +801,16 @@
         "  unmute sender <email> | thread <thread-id>  [--source <id>] [--dry-run]",
         "        undo a mute; loops it closed are re-checked on the next sync",
         "",
-        "The ranked digest lives at: gbrain waiting"
+        "The ranked digest lives at: tenxbrain waiting"
       ]
     },
     {
       "argv": "claims",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain claims` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain claims",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain claims` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain claims",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -818,9 +818,9 @@
       "argv": "correct",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain correct` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain correct",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain correct` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain correct",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -828,9 +828,9 @@
       "argv": "rules",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain rules` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain rules",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain rules` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain rules",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -838,9 +838,9 @@
       "argv": "household",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain household` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain household",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain household` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain household",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -848,9 +848,9 @@
       "argv": "questions",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain questions` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain questions",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain questions` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain questions",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -858,9 +858,9 @@
       "argv": "edge-proposals",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain edge-proposals` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain edge-proposals",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain edge-proposals` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain edge-proposals",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -868,9 +868,9 @@
       "argv": "memory-proposals",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain memory-proposals` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain memory-proposals",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain memory-proposals` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain memory-proposals",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -878,9 +878,9 @@
       "argv": "core",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain core` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain core",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain core` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain core",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -888,10 +888,10 @@
       "argv": "connectors",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain connectors` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain connectors",
-        "Why: connectors manage provider session credentials in ~/.gbrain/connectors and sync your chat history on the host. Credentials never cross the wire — run on the host machine.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain connectors` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain connectors",
+        "Why: connectors manage provider session credentials in ~/.tenxbrain/connectors and sync your chat history on the host. Credentials never cross the wire — run on the host machine.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -899,9 +899,9 @@
       "argv": "apple-contacts",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain apple-contacts` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain apple-contacts",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain apple-contacts` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain apple-contacts",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -909,10 +909,10 @@
       "argv": "works",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain works` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain works",
+        "Error [requires_local_engine]: `tenxbrain works` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain works",
         "Why: Published-works registration and sync run on the brain host; remote agents read published works via search and get_page.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -920,10 +920,10 @@
       "argv": "wakeshift",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain wakeshift` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain wakeshift",
+        "Error [requires_local_engine]: `tenxbrain wakeshift` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain wakeshift",
         "Why: `wakeshift watch job|write|cron` and `wakeshift accept-terms` route to the brain host automatically (watch_job / watch_write_request / watch_cron / accept_wakeshift_terms MCP tools). enable, disable, status and test read or change the brain host's Wakeshift key and settings: run those on the brain host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -931,10 +931,10 @@
       "argv": "pages",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain pages` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain pages",
+        "Error [requires_local_engine]: `tenxbrain pages` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain pages",
         "Why: `pages purge-deleted` is admin+localOnly (hard-deletes from the local DB). Run on the host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -942,10 +942,10 @@
       "argv": "quarantine",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain quarantine` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain quarantine",
+        "Error [requires_local_engine]: `tenxbrain quarantine` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain quarantine",
         "Why: `quarantine list` routes to the brain host automatically (quarantine_list MCP op). scan/clear are host-bound (bulk re-import; the clear trust decision) — run those on the host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -953,9 +953,9 @@
       "argv": "beliefs",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain beliefs` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain beliefs",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain beliefs` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain beliefs",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -963,9 +963,9 @@
       "argv": "guests",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain guests` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain guests",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain guests` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain guests",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -973,9 +973,9 @@
       "argv": "people",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain people` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain people",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain people` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain people",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -983,9 +983,9 @@
       "argv": "trust",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain trust` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain trust",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain trust` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain trust",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -993,9 +993,9 @@
       "argv": "watch",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain watch` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain watch",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain watch` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain watch",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -1003,10 +1003,10 @@
       "argv": "storage",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain storage` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain storage",
+        "Error [requires_local_engine]: `tenxbrain storage` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain storage",
         "Why: storage operates on the local repo on disk. Run on the host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -1014,10 +1014,10 @@
       "argv": "code-def",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain code-def` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain code-def",
+        "Error [requires_local_engine]: `tenxbrain code-def` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain code-def",
         "Why: `code-def` needs symbol-aware lookup that has no MCP op yet. Run on the host or use `search` from your agent with a symbol-shaped query.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -1025,10 +1025,10 @@
       "argv": "code-refs",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain code-refs` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain code-refs",
+        "Error [requires_local_engine]: `tenxbrain code-refs` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain code-refs",
         "Why: `code-refs` has no MCP op yet. Run on the host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -1036,9 +1036,9 @@
       "argv": "reindex-code",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain reindex-code` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain reindex-code",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain reindex-code` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain reindex-code",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -1046,9 +1046,9 @@
       "argv": "reindex-search-vector",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain reindex-search-vector` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain reindex-search-vector",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain reindex-search-vector` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain reindex-search-vector",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -1056,9 +1056,9 @@
       "argv": "reindex-frontmatter",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain reindex-frontmatter` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain reindex-frontmatter",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain reindex-frontmatter` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain reindex-frontmatter",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -1066,9 +1066,9 @@
       "argv": "backfill",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain backfill` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain backfill",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain backfill` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain backfill",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -1076,10 +1076,10 @@
       "argv": "code-callers",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain code-callers` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain code-callers",
+        "Error [requires_local_engine]: `tenxbrain code-callers` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain code-callers",
         "Why: `code-callers` has no MCP op yet. Run on the host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -1087,10 +1087,10 @@
       "argv": "code-callees",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain code-callees` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain code-callees",
+        "Error [requires_local_engine]: `tenxbrain code-callees` is not routable (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain code-callees",
         "Why: `code-callees` has no MCP op yet. Run on the host.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     },
@@ -1098,9 +1098,9 @@
       "argv": "repos",
       "exitCode": 1,
       "stderr": [
-        "Error [requires_local_engine]: `gbrain repos` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
-        "Fix: gbrain repos",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
+        "Error [requires_local_engine]: `tenxbrain repos` requires a local engine (thin-client of http://127.0.0.1:1/mcp); run it on the brain host.",
+        "Fix: tenxbrain repos",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#requires_local_engine"
       ],
       "stdout": []
     }

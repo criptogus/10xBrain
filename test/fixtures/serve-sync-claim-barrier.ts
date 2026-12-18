@@ -3,7 +3,7 @@ import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import type { BrainEngine, TransactionOptions } from '../../src/core/engine.ts';
 import type { WriteRequest } from '../../src/core/persistence/model.ts';
 
-const marker = process.env.GBRAIN_TEST_SYNC_CLAIM_BARRIER;
+const marker = process.env.TENX_TEST_SYNC_CLAIM_BARRIER;
 if (!marker) throw new Error('The sync claim barrier requires an isolated marker path.');
 const transaction = PGLiteEngine.prototype.transactionDirect;
 let stopped = false;

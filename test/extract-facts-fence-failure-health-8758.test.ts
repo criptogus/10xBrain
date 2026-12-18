@@ -24,9 +24,9 @@ import { withEnv } from './helpers/with-env.ts';
 const SLUG = 'people/alice-example';
 
 async function unmanagedBrain(databaseUrl: string | undefined, run: (brain: { engine: BrainEngine; root: string; path: string }) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-fence-health-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fence-health-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         const root = join(home, 'brain');

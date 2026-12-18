@@ -29,7 +29,7 @@ describe('openclaw-skill-resolver matrix receipts (GST-3837)', () => {
     const [, script, ...args] = step.run!.trim().split(/\s+/);
     expect(script).toBe('scripts/run-with-receipt.sh');
     expect(args).toContain(FILE);
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-openclaw-cells-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-openclaw-cells-'));
     try {
       mkdirSync(join(root, 'scripts/lib'), { recursive: true });
       mkdirSync(join(root, 'test/e2e'), { recursive: true });
@@ -37,16 +37,16 @@ describe('openclaw-skill-resolver matrix receipts (GST-3837)', () => {
       copyFileSync(join(REPO, 'scripts/lib/test-env.sh'), join(root, 'scripts/lib/test-env.sh'));
       writeFileSync(join(root, FILE), `import { test, expect } from 'bun:test';
 test('resolves a skill through the gateway', () => {
-  expect(process.env.GBRAIN_TEST_RECEIPT_ARM).toBeUndefined();
+  expect(process.env.TENX_TEST_RECEIPT_ARM).toBeUndefined();
   if (process.env.CELL_FAILS) throw new Error(process.env.CELL_FAILS);
 });`);
       const receipts = join(root, 'receipts');
       versions.forEach((version, i) => {
-        const env = Object.fromEntries(Object.entries(step.env ?? {}).filter(([k]) => k.startsWith('GBRAIN_TEST_RECEIPT_')).map(([k, v]) => [k, cell(v, version)]));
+        const env = Object.fromEntries(Object.entries(step.env ?? {}).filter(([k]) => k.startsWith('TENX_TEST_RECEIPT_')).map(([k, v]) => [k, cell(v, version)]));
         const dir = join(receipts, `receipts-openclaw-skill-resolver-${version}`);
         const r = spawnSync('bash', [script!, ...args.map(a => a.replace(/^--timeout=\d+$/, '--timeout=60000'))], {
           cwd: root, encoding: 'utf8',
-          env: { ...process.env, GBRAIN_NO_SNAPSHOT: '1', ...env, GBRAIN_TEST_RECEIPT_DIR: dir, GITHUB_SHA: SHA, GITHUB_RUN_ID: String(RUN), GITHUB_RUN_ATTEMPT: '1', ...(fails[i] ? { CELL_FAILS: fails[i] } : {}) },
+          env: { ...process.env, TENX_NO_SNAPSHOT: '1', ...env, TENX_TEST_RECEIPT_DIR: dir, GITHUB_SHA: SHA, GITHUB_RUN_ID: String(RUN), GITHUB_RUN_ATTEMPT: '1', ...(fails[i] ? { CELL_FAILS: fails[i] } : {}) },
         });
         expect(r.status, r.stdout + r.stderr).toBe(fails[i] ? 1 : 0);
         const receipt = join(dir, 'openclaw-skill-resolver--real-gateway--primary.receipt');

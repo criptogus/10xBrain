@@ -31,7 +31,7 @@ const retryRoutines = new Set([
   'transformAssignedExpr'
 ])
 
-// GBrain (GST-2260): a statement whose result type changed (another session added, renamed or dropped a column of a
+// TenxBrain (GST-2260): a statement whose result type changed (another session added, renamed or dropped a column of a
 // table it reads with SELECT * or RETURNING *) fails on every connection that prepared it. Stock postgres.js forgets it
 // only on the connection that failed, so each pooled connection failed once, and inside a transaction the caller saw
 // the failure. The first one in the process starts a new plan generation: each connection drops its prepared
@@ -156,7 +156,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     end,
     count: 0,
     id,
-    // GBrain: the pid the server sent this connection in BackendKeyData at startup (null before it), read by sql.backend_pids.
+    // TenxBrain: the pid the server sent this connection in BackendKeyData at startup (null before it), read by sql.backend_pids.
     get backend_pid() { return backend.pid }
   }
 
@@ -222,7 +222,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
         && sent.length < pipelineLimit()
         && mayPipeline
     } catch (error) {
-      // GBrain (#6383), the approach of porsager/postgres#1236: q already has its place in the queue of
+      // TenxBrain (#6383), the approach of porsager/postgres#1236: q already has its place in the queue of
       // queries awaiting an answer, but nothing of it was written. The stock catch rejected the connection's
       // current query with q's error and left q waiting, so every later answer went to the wrong query.
       // Send a query the server is sure to refuse in q's place: q gets an answer of its own, every later
@@ -233,7 +233,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
       q.retried = error
       q.describeFirst = false
       q.cursorFn = null
-      // GBrain (#6543): the stock `return true` let the pool route more statements behind q whatever max_pipeline and
+      // TenxBrain (#6543): the stock `return true` let the pool route more statements behind q whatever max_pipeline and
       // onexecute said, so a pool built not to pipeline (a transaction-mode pooler) pipelined after every build failure.
       // onexecute (a transaction's begin) ran only if q built; a begin that failed to build is never pipelined behind.
       options.onbuilderror && reportBuildError(q, error)
@@ -243,7 +243,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     }
   }
 
-  // GBrain (#6930): a transaction-mode pooler cannot carry statements pipelined across a transaction boundary (#6543,
+  // TenxBrain (#6930): a transaction-mode pooler cannot carry statements pipelined across a transaction boundary (#6543,
   // max_pipeline 0), but it pins one server connection from BEGIN until the transaction ends. So on a connection its
   // owner holds (sql.begin, sql.reserve) a statement may follow others still in flight when every one of them leaves the
   // connection inside a transaction: the last ReadyForQuery said T or E, or an in-flight statement began one, and none
@@ -270,7 +270,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     } catch (_) {}
   }
 
-  // GBrain (#6930): 'begin' when the text opens a transaction, 'end' when any statement in it may end one.
+  // TenxBrain (#6930): 'begin' when the text opens a transaction, 'end' when any statement in it may end one.
   function transactionControl(text) {
     let control = null
     for (const part of text.replace(/^(?:\s|\/\*[\s\S]*?\*\/|--[^\n]*(?:\n|$))*/, '').split(';')) {
@@ -289,12 +289,12 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     return String(q.string || strings.reduce((a, s, i) => a + '$' + i + s)).replace(/\s+/g, ' ').trim().slice(0, 200)
   }
 
-  // GBrain (#6383): the head statement's clock. It starts when a statement becomes the head, restarts on every
+  // TenxBrain (#6383): the head statement's clock. It starts when a statement becomes the head, restarts on every
   // byte the server sends and stops at ReadyForQuery. A statement that outlives options.inflight_timeout with
   // nothing coming back (a desynced connection, a pooler that swallowed a CancelRequest, a dead peer) has no
   // server-side timeout left to save it: the connection is retired instead of holding its queue forever.
   //
-  // GBrain (#6543 A4): a second clock, `ageTimer`, is not restarted by received bytes, so a statement that keeps
+  // TenxBrain (#6543 A4): a second clock, `ageTimer`, is not restarted by received bytes, so a statement that keeps
   // streaming (or keeps receiving notices) past its budget is retired too (`reason: 'age'`; `'idle'` when nothing came
   // back). Both budgets are derived per statement from the statement_timeout the operation itself declared on this
   // connection (`SET [LOCAL] statement_timeout`, `set_config('statement_timeout', ...)`, tracked client-side so it
@@ -429,7 +429,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     q.onlyDescribe && (delete statements[q.signature])
     q.parameters = q.parameters || parameters
     q.prepared = q.prepare && q.signature in statements
-    // GBrain: a statement this pool already described on another connection reuses its parameter
+    // TenxBrain: a statement this pool already described on another connection reuses its parameter
     // types, so it is parsed, described and executed in one pipelined message group (no describe first).
     q.typesKey = options.shared_types && parameters.length && !q.onlyDescribe ? types + string : null
     const shared = !q.prepared && q.typesKey && options.shared_types.get(q.typesKey)
@@ -639,7 +639,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     initial && (queryError(initial, err), initial = null)
   }
 
-  // GBrain (#6543 A6): a connection retired by an incident (stuck, desync, closed under statements) that completes a
+  // TenxBrain (#6543 A6): a connection retired by an incident (stuck, desync, closed under statements) that completes a
   // new startup is `recovered`; one whose reconnect fails is `recovery_failed` (it stays marked until one succeeds).
   function recoveryFailed(err) {
     try {
@@ -682,7 +682,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     if (socket) {
       socket.removeListener('data', data)
       socket.removeListener('connect', connected)
-      // GBrain (#8155 follow-up): a peer that never answers the Terminate never sends the FIN that closes the socket, and
+      // TenxBrain (#8155 follow-up): a peer that never answers the Terminate never sends the FIN that closes the socket, and
       // the pool counts the connection as open until it closes. Destroy it once the grace for a clean close has passed.
       if (socket.readyState === 'open') {
         const closing = socket
@@ -701,7 +701,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     incomings = null
     lastWritten = null
     clearImmediate(nextWriteTimer)
-    // GBrain (#6355): bytes still waiting for the cleared immediate belonged to this socket. Left in place, the next
+    // TenxBrain (#6355): bytes still waiting for the cleared immediate belonged to this socket. Left in place, the next
     // connection's StartupMessage is appended to them and never scheduled for writing (the timer handle is not
     // null), so the connection sits open until CONNECT_TIMEOUT and every statement bound to it fails.
     chunk = nextWriteTimer = null
@@ -724,7 +724,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
         : cancelResolve()
 
     if (initial) {
-      // GBrain (#6355): a connection that died during startup (its backend terminated under the array-types fetch)
+      // TenxBrain (#6355): a connection that died during startup (its backend terminated under the array-types fetch)
       // leaves that internal query and the error it saw behind. The fresh connection must not deliver the stale
       // error to the caller's query at its first ReadyForQuery, and the internal query settles here instead of
       // rejecting with nobody to hear it.
@@ -734,14 +734,14 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
       return reconnect()
     }
 
-    // GBrain (#6543 A6): a socket that closed under statements is a recovery the next completed startup reports.
+    // TenxBrain (#6543 A6): a socket that closed under statements is a recovery the next completed startup reports.
     ;(query || sent.length) && (recovering = recovering || 'closed')
     // GBRA-133: a socket error rejects the statements in flight, but their rejection handlers run before 'close' and may
     // issue more on this connection (a transaction's settings restore in its finally). Skipped on hadError, those stayed
     // queued: the next socket's startup ReadyForQuery made one the current statement without ever sending it, so it hung
     // until the in-flight watchdog (330 s) and the reservation waiting for that startup never got its connection.
     ;(query || sent.length || deferredRetries.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
-    // GBrain (#6543): the dead socket's ErrorResponse (a FATAL 57P01, a pooler's XX000) and its partial result belonged
+    // TenxBrain (#6543): the dead socket's ErrorResponse (a FATAL 57P01, a pooler's XX000) and its partial result belonged
     // to statements that just failed. Left in place, the replacement connection's startup ReadyForQuery handed that
     // error to its first statement, and a stale row count left holes at the start of the next result.
     query = errorResponse = results = null
@@ -789,7 +789,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     )(xs)
   }
 
-  // GBrain: a message that answers a statement (its columns, rows, completion, parse/bind acknowledgements or a
+  // TenxBrain: a message that answers a statement (its columns, rows, completion, parse/bind acknowledgements or a
   // statement error) arriving when no statement is waiting for one means the client and the server no longer
   // agree on which answer belongs to which statement: every later answer on this connection would be read for
   // the wrong query. The connection is retired and everything queued on it fails with CONNECTION_DESYNC.
@@ -876,7 +876,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     if (query) {
       options.shared.completed++
       if (errorResponse) {
-        // GBrain: a failed statement describes again next time instead of trusting shared parameter types.
+        // TenxBrain: a failed statement describes again next time instead of trusting shared parameter types.
         query.sharedTypes && options.shared_types.delete(query.typesKey)
         query.prepared && query.generation === planGeneration && errorResponse.routine === 'RevalidateCachedQuery' && planGeneration++
         query.retried
@@ -885,7 +885,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
             ? retry(query, errorResponse)
             : errored(errorResponse)
       } else if (query.cancelled) {
-        // GBrain: a query cancelled while it waited behind another one on this connection still gets the
+        // TenxBrain: a query cancelled while it waited behind another one on this connection still gets the
         // server's answer to it; that answer is consumed here and the query rejects as cancelled.
         query.reject(Errors.generic('57014', 'canceling statement due to user request'))
       } else {
@@ -895,7 +895,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
       errored(errorResponse)
     }
 
-    // GBrain: a statement that streamed rows and then failed (a cancel, a timeout or an error after its first rows) never
+    // TenxBrain: a statement that streamed rows and then failed (a cancel, a timeout or an error after its first rows) never
     // reached CommandComplete, which is where the row count resets. Left in place, the next statement on this connection
     // stored its rows after that many empty slots: a one-row read came back as [empty, row], so a reader that requires
     // exactly one row refused and `const [row] = rows` read nothing.
@@ -914,7 +914,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
           return terminate()
       }
 
-      // GBrain (#6930): the array types a pool for this database already fetched are applied without a round trip.
+      // TenxBrain (#6930): the array types a pool for this database already fetched are applied without a round trip.
       if (needsTypes && options.array_types && options.array_types.rows) {
         needsTypes = false
         options.array_types.rows.forEach(([oid, typarray]) => addArrayType(oid, typarray))
@@ -940,7 +940,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
         return
     }
 
-    // GBrain: the stock loop skipped a query cancelled while it waited behind another one, so the answer the
+    // TenxBrain: the stock loop skipped a query cancelled while it waited behind another one, so the answer the
     // server still sent for it was read for the next query (the next query resolved with another statement's
     // rows, and the cancelled one never settled). The cancelled query stays current and absorbs its own answer.
     // A server cancel targets the backend, not a statement, so it is only sent when nothing is pipelined behind.
@@ -1010,9 +1010,9 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     for (let i = 0; i < length; ++i)
       !query.statement.types[i] && (query.statement.types[i] = x.readUInt32BE(7 + i * 4))
 
-    // GBrain (GST-2260): a statement built before this connection's plan generation moved stays out of its new map.
+    // TenxBrain (GST-2260): a statement built before this connection's plan generation moved stays out of its new map.
     query.prepare && query.generation === statementGeneration && (statements[query.signature] = query.statement)
-    // GBrain: only built-in parameter types are shared; a database's own types may be recreated under a new oid.
+    // TenxBrain: only built-in parameter types are shared; a database's own types may be recreated under a new oid.
     query.typesKey && query.statement.types.every(t => t > 0 && t < 16384)
       && options.shared_types.set(query.typesKey, query.statement.types.slice())
     query.describeFirst && !query.onlyDescribe && (write(prepared(query)), query.describeFirst = false)
@@ -1108,7 +1108,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     if (channel_binding === 'require')
       return bindingRequired()
     if (!allow_md5_auth)
-      return authFailure('POSTGRES_MD5_AUTH_REFUSED', 'Postgres server requested legacy MD5 password authentication, which is refused by default. Migrate the database role to scram-sha-256, or explicitly opt in with allow_md5_auth=true or GBRAIN_PG_ALLOW_MD5_AUTH=1.')
+      return authFailure('POSTGRES_MD5_AUTH_REFUSED', 'Postgres server requested legacy MD5 password authentication, which is refused by default. Migrate the database role to scram-sha-256, or explicitly opt in with allow_md5_auth=true or TENX_PG_ALLOW_MD5_AUTH=1.')
     const payload = 'md5' + (
       await md5(
         Buffer.concat([
@@ -1209,7 +1209,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
         order by b.oid
       `], [], execute)
     } catch (error) {
-      // GBrain (#6355): the fetch failed or its connection closed; errored() has already told the caller's query, and
+      // TenxBrain (#6355): the fetch failed or its connection closed; errored() has already told the caller's query, and
       // connected() re-arms the fetch for the next connection. Nothing awaits this promise, so it must not reject.
       return
     }
@@ -1264,7 +1264,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
     flushRetries()
   }
 
-  // GBrain: a describe-first or cursor query writes its next messages only when the server answers its first
+  // TenxBrain: a describe-first or cursor query writes its next messages only when the server answers its first
   // ones. A retry written in that gap lands between them on the wire, and every later response is then read
   // for the wrong query (rows built with another statement's columns). Retries wait for that query.
   function flushRetries() {
@@ -1564,7 +1564,7 @@ function xor(a, b) {
   return buffer
 }
 
-// GBrain (#6543 A4): what one statement does to the connection's statement_timeout, in order: `set` (`local`, `ms`;
+// TenxBrain (#6543 A4): what one statement does to the connection's statement_timeout, in order: `set` (`local`, `ms`;
 // 0 disables it, undefined is DEFAULT), `reset` (RESET statement_timeout / RESET ALL / DISCARD ALL), `end` (a
 // transaction began or ended, which drops a SET LOCAL), and `unknown` for a change whose value cannot be read here.
 // Dollar-quoted bodies are skipped, so a function body's BEGIN/END is not a transaction boundary.

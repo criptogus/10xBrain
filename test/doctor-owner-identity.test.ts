@@ -53,7 +53,7 @@ for (const kind of testBackends()) {
       expect(JSON.stringify(c)).not.toContain(OWNER_MAIL);
     });
 
-    test('an identifier two members claim warns, points at gbrain identity, and still prints no identifier', async () => {
+    test('an identifier two members claim warns, points at tenxbrain identity, and still prints no identifier', async () => {
       await addMember(engine, 'owner-example', { email: OWNER_MAIL });
       await addMember(engine, 'bob-example');
       await setOwner(engine, 'owner-example');
@@ -64,7 +64,7 @@ for (const kind of testBackends()) {
       expect(id.conflicts.some(x => x.kind === 'identifier_shared')).toBe(true);
       const c = await ownerIdentityCheck(engine);
       expect(c.status).toBe('warn');
-      expect(c.fix?.argv).toEqual(['gbrain', 'identity', '--json']);
+      expect(c.fix?.argv).toEqual(['tenxbrain', 'identity', '--json']);
       expect(c.fix?.consent).toEqual([]);
       expect((c.details as { identifier_shared: number }).identifier_shared).toBeGreaterThan(0);
       expect(JSON.stringify(c)).not.toContain(OWNER_MAIL);
@@ -114,7 +114,7 @@ for (const kind of testBackends()) {
           to_basis: 'identifier_page',
         }],
       });
-      expect(c.fix?.argv).toEqual(['gbrain', 'facts', 'relink', '--owner', '--move-entity', '--source', 'mail-a', '--json']);
+      expect(c.fix?.argv).toEqual(['tenxbrain', 'facts', 'relink', '--owner', '--move-entity', '--source', 'mail-a', '--json']);
       expect(c.fix?.consent).toEqual([]);
       expect(JSON.stringify(c)).not.toContain(OWNER_MAIL);
       // Strictly read-only: doctor never mutates the recorded owner entity checkpoint.
@@ -129,7 +129,7 @@ for (const kind of testBackends()) {
       expect((cleared.details as Record<string, unknown>).owner_entity_changed).toBeUndefined();
     });
 
-    test('when both an identifier conflict and an entity flip exist, doctor points at gbrain identity first', async () => {
+    test('when both an identifier conflict and an entity flip exist, doctor points at tenxbrain identity first', async () => {
       await addMember(engine, 'owner-example', { email: OWNER_MAIL });
       await addMember(engine, 'bob-example');
       await setOwner(engine, 'owner-example');
@@ -140,7 +140,7 @@ for (const kind of testBackends()) {
       await recordOwnerEntityChoice(engine, 'default', id, 'memory/owner');
       const c = await ownerIdentityCheck(engine);
       expect(c.status).toBe('warn');
-      expect(c.fix?.argv).toEqual(['gbrain', 'identity', '--json']);
+      expect(c.fix?.argv).toEqual(['tenxbrain', 'identity', '--json']);
       expect((c.details as { owner_entity_changed?: unknown[] }).owner_entity_changed).toHaveLength(1);
       expect(JSON.stringify(c)).not.toContain(OWNER_MAIL);
     });
@@ -156,7 +156,7 @@ for (const kind of testBackends()) {
       expect(c.details).toMatchObject({
         owner_entity_changed: [expect.objectContaining({ source_id: 'mail-split', from_entity: 'memory/owner', to_entity: 'people/alice-example' })],
       });
-      expect(c.fix?.argv).toEqual(['gbrain', 'facts', 'relink', '--owner', '--move-entity', '--source', 'mail-split', '--json']);
+      expect(c.fix?.argv).toEqual(['tenxbrain', 'facts', 'relink', '--owner', '--move-entity', '--source', 'mail-split', '--json']);
     });
 
     test('rebound source resolves its current owner via sourceIdentity consistently with move-entity', async () => {

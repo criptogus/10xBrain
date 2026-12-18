@@ -1,5 +1,5 @@
 /**
- * #1963 regression test: `gbrain reindex-frontmatter` (and `gbrain backfill
+ * #1963 regression test: `tenxbrain reindex-frontmatter` (and `tenxbrain backfill
  * <kind>`, same class) on a PGLite brain.
  *
  * Pre-fix, cli.ts's dispatch connected the primary engine (taking the PGLite
@@ -32,10 +32,10 @@ async function runCli(
   env: Record<string, string>,
   timeoutMs: number,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
-  // Scrub inherited GBRAIN_* so a developer's shell config (embedding model,
+  // Scrub inherited TENX_* so a developer's shell config (embedding model,
   // pace mode, …) can't change what the spawned CLI does.
   const base = Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => !k.startsWith('GBRAIN_')),
+    Object.entries(process.env).filter(([k]) => !k.startsWith('TENX_')),
   ) as Record<string, string>;
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, ...args], {
     cwd: REPO,
@@ -60,15 +60,15 @@ async function runCli(
 
 describe('reindex-frontmatter + backfill on PGLite (#1963 double-connect)', () => {
   test('init → import → reindex-frontmatter --yes → backfill effective_date --dry-run (all exit 0, no lock timeout)', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-1963-'));
-    const notes = mkdtempSync(join(tmpdir(), 'gbrain-1963-notes-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-1963-'));
+    const notes = mkdtempSync(join(tmpdir(), 'tenxbrain-1963-notes-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(
-        join(home, '.gbrain', 'config.json'),
+        join(home, '.tenxbrain', 'config.json'),
         JSON.stringify({
           engine: 'pglite',
-          database_path: join(home, '.gbrain', 'brain.pglite'),
+          database_path: join(home, '.tenxbrain', 'brain.pglite'),
           embedding_dimensions: 1536,
         }) + '\n',
       );
@@ -78,7 +78,7 @@ describe('reindex-frontmatter + backfill on PGLite (#1963 double-connect)', () =
           `---\neffective_date: 2025-01-0${i}\n---\n# note ${i}\n\nbody ${i}\n`,
         );
       }
-      const env = { HOME: home, GBRAIN_HOME: home };
+      const env = { HOME: home, TENX_HOME: home };
 
       const init = await runCli(['init', '--migrate-only'], env, 120_000);
       if (init.exitCode !== 0) {
@@ -110,7 +110,7 @@ describe('reindex-frontmatter + backfill on PGLite (#1963 double-connect)', () =
       expect(reindex.exitCode).toBe(0);
       expect(reindex.stdout).toMatch(/"status":\s*"ok"/);
 
-      // `gbrain backfill <kind>` had the identical double-connect. dry-run
+      // `tenxbrain backfill <kind>` had the identical double-connect. dry-run
       // still connects, so pre-fix it hit the same 30s timeout.
       const backfill = await runCli(['backfill', 'effective_date', '--dry-run'], env, 120_000);
       const backfillOut = backfill.stdout + backfill.stderr;

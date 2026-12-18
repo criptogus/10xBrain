@@ -25,8 +25,8 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
   // #4655: pin the active pack via the DB plane (tier-4) so the write-time
-  // vocabulary checks resolve gbrain-base regardless of the host's file config.
-  await engine.setConfig('schema_pack', 'gbrain-base');
+  // vocabulary checks resolve tenxbrain-base regardless of the host's file config.
+  await engine.setConfig('schema_pack', 'tenxbrain-base');
 });
 
 afterAll(async () => {
@@ -82,7 +82,7 @@ describe('capture op', () => {
     }, { ...STDIO }));
     expect(body.error).toBe('invalid_params');
     expect(body.message).toContain("page type 'definitely_not_a_type' is not declared");
-    expect(body.message).toContain('gbrain-base');
+    expect(body.message).toContain('tenxbrain-base');
     // The suggestion names the declared vocabulary so agents self-correct.
     expect(body.suggestion).toContain('Use a declared page type');
     expect(body.suggestion).toContain('analysis');

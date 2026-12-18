@@ -15,11 +15,11 @@ export type PlannerStatsTable = typeof PLANNER_STATS_TABLES[number];
 
 const triggers = (table: PlannerStatsTable) => `
 CREATE OR REPLACE TRIGGER planner_stats_ins AFTER INSERT ON ${table} REFERENCING NEW TABLE AS new_rows
-  FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+  FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 CREATE OR REPLACE TRIGGER planner_stats_upd AFTER UPDATE ON ${table} REFERENCING NEW TABLE AS new_rows
-  FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+  FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 CREATE OR REPLACE TRIGGER planner_stats_del AFTER DELETE ON ${table} REFERENCING OLD TABLE AS old_rows
-  FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();`;
+  FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();`;
 
 export const PLANNER_STATS_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS planner_stats_deltas (
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS planner_stats_state (
   analyzed_at TIMESTAMPTZ,
   last_analyze_ms INTEGER
 );
-CREATE OR REPLACE FUNCTION gbrain_count_modifications() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
+CREATE OR REPLACE FUNCTION tenxbrain_count_modifications() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   modified BIGINT;
 BEGIN

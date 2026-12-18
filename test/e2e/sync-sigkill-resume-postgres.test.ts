@@ -9,12 +9,12 @@
  *      leaves a durable partial checkpoint (0 < bankedFiles < total) and does
  *      NOT advance the per-source `sources.last_commit` bookmark.
  *   2. SIGKILL is untrappable, so process-cleanup never runs and the
- *      source and filesystem `gbrain_cycle_locks` rows are STRANDED: holder pid dead, TTL
+ *      source and filesystem `tenxbrain_cycle_locks` rows are STRANDED: holder pid dead, TTL
  *      still live, heartbeat recent. Lock-reclaim mechanics under test
  *      (src/core/db-lock.ts:tryAcquireDbLock):
  *        - a fresh strand is NOT stealable — the upsert's ON CONFLICT gate
  *          requires ttl_expires_at < NOW() AND last_refreshed_at older than
- *          the steal grace (GBRAIN_LOCK_STEAL_GRACE_SECONDS, default derived
+ *          the steal grace (TENX_LOCK_STEAL_GRACE_SECONDS, default derived
  *          ~600s at 30-min TTL), and the same-host dead-PID fallback (#1780
  *          Gap 3) requires lock age >= 60s (HOLDER_TAKEOVER_GRACE_MS). So an
  *          immediate second sync is refused (SyncLockBusyError, exit 1).
@@ -23,7 +23,7 @@
  *          upsert steal branch takes the row. The default windows (30-min
  *          TTL) are too long for a test, so we simulate the age-out by
  *          backdating the stranded row's timestamps and shrink the grace via
- *          the documented GBRAIN_LOCK_STEAL_GRACE_SECONDS env knob, driving
+ *          the documented TENX_LOCK_STEAL_GRACE_SECONDS env knob, driving
  *          the second sync through the exact production steal predicate.
  *   3. The second sync resumes from the banked checkpoint (never re-imports
  *      banked paths), converges — every file imported exactly once (page
@@ -31,13 +31,13 @@
  *      pinned target, checkpoint rows clear, and the lock row is released.
  *
  * DETERMINISM (CEO Finding 11): the kill point is derived by POLLING the DB
- * for the first banked op_checkpoint_paths row (GBRAIN_SYNC_CHECKPOINT_EVERY=1
+ * for the first banked op_checkpoint_paths row (TENX_SYNC_CHECKPOINT_EVERY=1
  * banks after the first file), THEN sending SIGKILL. Never sleep-then-kill.
  *
  * Isolated-DB etiquette: fresh init gets a dedicated test database, then this
  * legacy checkpoint/TTL-lock scenario uses DB-only sync within that database.
  *
- * Run: DATABASE_URL=... GBRAIN_TEST_ALLOW_DATABASE_URL=1 \
+ * Run: DATABASE_URL=... TENX_TEST_ALLOW_DATABASE_URL=1 \
  *        bun test --timeout=180000 test/e2e/sync-sigkill-resume-postgres.test.ts
  */
 
@@ -62,7 +62,7 @@ const CLI = join(import.meta.dir, '..', '..', 'src', 'cli.ts');
 
 /** Unique per-run source id: 1-32 lowercase alnum + interior hyphens. */
 const SRC_ID = `sigkill-e2e-${Math.random().toString(36).slice(2, 10)}`;
-const LOCK_KEY = `gbrain-sync:${SRC_ID}`;
+const LOCK_KEY = `tenxbrain-sync:${SRC_ID}`;
 /** New files added in commit B (the incremental range the kill lands in). */
 const NEW_FILES = 30;
 /** Total pages after convergence: the commit-A seed page + the 30 new files. */
@@ -93,14 +93,14 @@ function baseEnv(extra: Record<string, string> = {}): Record<string, string> {
   }
   // Ambient knobs must not leak into the children — each spawn sets its own.
   for (const k of [
-    'GBRAIN_SYNC_CHECKPOINT_EVERY', 'GBRAIN_SYNC_CHECKPOINT_SECONDS',
-    'GBRAIN_SYNC_MAX_CHECKPOINT_FAILURES', 'GBRAIN_SYNC_YIELD_EVERY',
-    'GBRAIN_SYNC_STALL_ABORT_SECONDS', 'GBRAIN_LOCK_STEAL_GRACE_SECONDS',
-    'GBRAIN_SOURCE', 'GBRAIN_BRAIN_ID',
+    'TENX_SYNC_CHECKPOINT_EVERY', 'TENX_SYNC_CHECKPOINT_SECONDS',
+    'TENX_SYNC_MAX_CHECKPOINT_FAILURES', 'TENX_SYNC_YIELD_EVERY',
+    'TENX_SYNC_STALL_ABORT_SECONDS', 'TENX_LOCK_STEAL_GRACE_SECONDS',
+    'TENX_SOURCE', 'TENX_BRAIN_ID',
   ]) delete env[k];
-  env.GBRAIN_HOME = home;
+  env.TENX_HOME = home;
   env.DATABASE_URL = isolatedUrl;
-  delete env.GBRAIN_DATABASE_URL;
+  delete env.TENX_DATABASE_URL;
   return { ...env, ...extra };
 }
 
@@ -182,7 +182,7 @@ async function lockRows(): Promise<LockRow[]> {
             (ttl_expires_at < NOW()) AS ttl_expired,
             (EXTRACT(EPOCH FROM (NOW() - acquired_at)) * 1000)::float8 AS age_ms,
             last_refreshed_at
-       FROM gbrain_cycle_locks WHERE id = ANY($1::text[]) ORDER BY id`,
+       FROM tenxbrain_cycle_locks WHERE id = ANY($1::text[]) ORDER BY id`,
     [fixtureLockIds()],
   );
 }
@@ -200,7 +200,7 @@ async function sourceLastCommit(): Promise<string | null> {
 describeE2E('E2E: real SIGKILL mid-sync on Postgres — checkpoint bank, stranded lock, exactly-once resume', () => {
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(DATABASE_URL!);
-    databaseName = `gbrain_test_sigkill_${randomUUID().replaceAll('-', '')}`;
+    databaseName = `tenxbrain_test_sigkill_${randomUUID().replaceAll('-', '')}`;
     admin = postgres(DATABASE_URL!, { max: 1, prepare: false });
     await admin.unsafe(`CREATE DATABASE ${databaseName}`);
     createdDatabase = true;
@@ -208,11 +208,11 @@ describeE2E('E2E: real SIGKILL mid-sync on Postgres — checkpoint bank, strande
     url.pathname = `/${databaseName}`;
     isolatedUrl = url.toString();
 
-    home = mkdtempSync(join(tmpdir(), 'gbrain-sigkill-home-'));
-    repoDir = mkdtempSync(join(tmpdir(), 'gbrain-sigkill-repo-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-sigkill-home-'));
+    repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-sigkill-repo-'));
     // The fixture is itself the Git worktree root, with no registered parent.
     // Pin both locks independently of the lock implementation's helpers.
-    filesystemLockKey = `gbrain-fs:${createHash('sha256').update(JSON.stringify(realpathSync(repoDir))).digest('hex')}`;
+    filesystemLockKey = `tenxbrain-fs:${createHash('sha256').update(JSON.stringify(realpathSync(repoDir))).digest('hex')}`;
 
     // Fixture repo, commit A: one seed file (establishes last_commit so the
     // killed run takes the INCREMENTAL checkpointed path, not first_sync).
@@ -289,9 +289,9 @@ describeE2E('E2E: real SIGKILL mid-sync on Postgres — checkpoint bank, strande
     const proc = Bun.spawn({
       cmd: ['bun', CLI, 'sync', '--source', SRC_ID, '--no-embed', '--no-pull'],
       env: baseEnv({
-        GBRAIN_SYNC_CHECKPOINT_EVERY: '1',   // bank after the FIRST file (F7 spec)
-        GBRAIN_SYNC_CHECKPOINT_SECONDS: '1', // time-based flush floor
-        GBRAIN_SYNC_YIELD_EVERY: '1',        // yield per file: heartbeat fires, drain slows
+        TENX_SYNC_CHECKPOINT_EVERY: '1',   // bank after the FIRST file (F7 spec)
+        TENX_SYNC_CHECKPOINT_SECONDS: '1', // time-based flush floor
+        TENX_SYNC_YIELD_EVERY: '1',        // yield per file: heartbeat fires, drain slows
       }),
       cwd: home,
       stdin: 'ignore',
@@ -395,7 +395,7 @@ describeE2E('E2E: real SIGKILL mid-sync on Postgres — checkpoint bank, strande
     // production ON CONFLICT predicate:
     //   ttl_expires_at < NOW() AND last_refreshed_at < NOW() - grace.
     const aged = await engine.executeRaw<{ id: string }>(
-      `UPDATE gbrain_cycle_locks
+      `UPDATE tenxbrain_cycle_locks
           SET ttl_expires_at = NOW() - INTERVAL '1 second',
               last_refreshed_at = NOW() - INTERVAL '10 minutes',
               acquired_at = acquired_at - INTERVAL '10 minutes'
@@ -407,7 +407,7 @@ describeE2E('E2E: real SIGKILL mid-sync on Postgres — checkpoint bank, strande
 
     const r = await runCli(
       ['sync', '--source', SRC_ID, '--no-embed', '--no-pull'],
-      { GBRAIN_LOCK_STEAL_GRACE_SECONDS: '60' },
+      { TENX_LOCK_STEAL_GRACE_SECONDS: '60' },
     );
     expect(r.exitCode, `stdout:\n${r.stdout}\nstderr:\n${r.stderr}`).toBe(0);
     // It RESUMED the banked checkpoint (did not restart): the resume banner

@@ -46,7 +46,7 @@ export async function findMatchingRevisionSource(
         suggestion: `Page ${slug} is at exactly this expected_revision in source ${other}, so it was probably read there; this write went to source ${writeSource}. `
           + `Re-read it with source_id ${other}; a write to that page must carry source_id ${other} and the revision get_page returns.`,
         fix: readFix(`Reads page ${slug} from source ${other}, where its revision matches the one this write sent.`,
-          { argv: ['gbrain', 'get', '--source', other, '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: other, include_content: true } } }),
+          { argv: ['tenxbrain', 'get', '--source', other, '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: other, include_content: true } } }),
       };
     }
   } catch (err) { // silent-read-ok: advisory revision-source hint leaves the primary refusal unchanged

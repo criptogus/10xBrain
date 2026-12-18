@@ -1,5 +1,5 @@
 /**
- * Two rules end a fact. Supersession (facts/supersede-interval.ts, GBRA-574 A3) ends a replaced fact when gbrain learns of
+ * Two rules end a fact. Supersession (facts/supersede-interval.ts, GBRA-574 A3) ends a replaced fact when tenxbrain learns of
  * the replacement; consolidate ends a cluster member at the next member with a different claim. Neither path re-ends a
  * fact the other already ended: consolidate reads only unexpired, open facts, so a superseded fact keeps its end; and a
  * replacement that starts after a consolidated fact's end leaves that end as it is.
@@ -20,7 +20,7 @@ const HYBRID = 'Alice Example prefers hybrid work.';
 const at = (day: string) => new Date(`${day}T00:00:00Z`);
 
 async function add(engine: BrainEngine, sourceId: string, fact: string, day: string, supersedeId?: number): Promise<number> {
-  const { id } = await engine.insertFact({ fact, entity_slug: SLUG, source: 'test', visibility: 'world', valid_from: at(day) }, // gbrain-allow-direct-insert: probes the engine supersede rule against consolidate
+  const { id } = await engine.insertFact({ fact, entity_slug: SLUG, source: 'test', visibility: 'world', valid_from: at(day) }, // tenxbrain-allow-direct-insert: probes the engine supersede rule against consolidate
     { source_id: sourceId, ...(supersedeId ? { supersedeId } : {}) });
   const [{ t }] = await engine.executeRaw<{ t: string }>("SELECT format_type(atttypid, atttypmod) AS t FROM pg_attribute WHERE attrelid = 'facts'::regclass AND attname = 'embedding'");
   const vec = '[' + Array.from({ length: Number(t.match(/\((\d+)\)/)![1]) }, (_, k) => (k % 7 === 0 ? 0.3 : 0.01)).join(',') + ']';

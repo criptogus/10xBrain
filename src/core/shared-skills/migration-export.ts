@@ -8,7 +8,7 @@ import type { Action } from '../agent-output.ts';
 import { parseMarkdown, serializeMarkdown } from '../markdown.ts';
 import { stableJson } from '../persistence/digest.ts';
 import { acquireNativeLock } from '../persistence/native-lock.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { privateWrite } from '../agent-install/state.ts';
 import { runManagedSourceLifecycle } from '../persistence/source-lifecycle.ts';
 import { assertTopologyCommitted } from '../persistence/managed-sources.ts';
@@ -32,7 +32,7 @@ export interface DatabaseContentExportOptions {
   dryRun?: boolean;
   confirmQuiesced?: boolean;
   backup?: 'operator_verified' | 'acknowledged_unprotected';
-  /** Acquisition token of the calling runner's own `gbrain_cycle_locks` lease. */
+  /** Acquisition token of the calling runner's own `tenxbrain_cycle_locks` lease. */
   ownLeaseToken?: string;
 }
 export interface DatabaseContentExportReceipt {
@@ -54,20 +54,20 @@ export interface DatabaseContentExportReceipt {
   pending_actions: string[];
   root_identity?: RootFilesystemIdentity;
   schema_policy?: { schema: ApprovedSchemaIdentity; source_config_sha256: string };
-  /** #8528: roots an earlier attempt of this checkpoint filled before it moved; gbrain no longer manages them. */
+  /** #8528: roots an earlier attempt of this checkpoint filled before it moved; tenxbrain no longer manages them. */
   earlier_roots?: string[];
 }
 
 function exportPreviewFix(root: string, sourceId: string, why: string): Action {
-  return readFix(why, { argv: ['gbrain', 'apply-migrations', '--migration', '0.53.0', '--export-db-only', '--content-root', root, '--export-source', sourceId, '--dry-run', '--json'] });
+  return readFix(why, { argv: ['tenxbrain', 'apply-migrations', '--migration', '0.53.0', '--export-db-only', '--content-root', root, '--export-source', sourceId, '--dry-run', '--json'] });
 }
-const SOURCES_FIX = readFix('Lists the registered sources and whether each is archived.', { argv: ['gbrain', 'sources', 'list', '--json'] });
+const SOURCES_FIX = readFix('Lists the registered sources and whether each is archived.', { argv: ['tenxbrain', 'sources', 'list', '--json'] });
 
 function exportPath(page: Page): string {
   const path = page.source_path ?? `${page.slug}.md`;
-  if (path.length > 1024 || !path.endsWith('.md') || isAbsolute(path) || path.normalize('NFC') !== path || /[\\:\x00-\x1f\x7f]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..' || part.startsWith('.')) || /^(skills|\.git|\.gbrain)(\/|$)/i.test(path)) {
+  if (path.length > 1024 || !path.endsWith('.md') || isAbsolute(path) || path.normalize('NFC') !== path || /[\\:\x00-\x1f\x7f]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..' || part.startsWith('.')) || /^(skills|\.git|\.tenxbrain)(\/|$)/i.test(path)) {
     throw opError('unsupported_export_data', 'An unsafe, reserved or non-Markdown source path requires a format-specific export.',
-      `Page ${page.slug} stays database-only: its source path must be a plain relative .md path outside skills/, .git and .gbrain to be exported as Markdown.`);
+      `Page ${page.slug} stays database-only: its source path must be a plain relative .md path outside skills/, .git and .tenxbrain to be exported as Markdown.`);
   }
   return path;
 }
@@ -182,7 +182,7 @@ function verifyFiles(root: string, hashes: Record<string, string>, exact = false
 export async function exportDatabaseContent(ctx: OperationContext, options: DatabaseContentExportOptions): Promise<DatabaseContentExportReceipt> {
   if (ctx.remote !== false) {
     throw hostOnlyError(ctx, 'permission_denied', 'DB-only export is a trusted host action.',
-      ['gbrain', 'apply-migrations', '--migration', '0.53.0', '--export-db-only', '--content-root', options.root, '--export-source', options.sourceId, '--dry-run', '--json'],
+      ['tenxbrain', 'apply-migrations', '--migration', '0.53.0', '--export-db-only', '--content-root', options.root, '--export-source', options.sourceId, '--dry-run', '--json'],
       `Previews the database-only export of source ${options.sourceId}; only the brain host's CLI writes and binds the exported files.`);
   }
   const root = checkedContentRoot(options.root);
@@ -194,12 +194,12 @@ export async function exportDatabaseContent(ctx: OperationContext, options: Data
   }
   await assertPackagedSkillSource(ctx.engine, options.sourceId);
   if (!options.dryRun && options.confirmQuiesced && ((await ctx.engine.executeRaw(
-    'SELECT id FROM gbrain_cycle_locks WHERE $1::uuid IS NULL OR acquisition_token IS DISTINCT FROM $1::uuid LIMIT 1',
+    'SELECT id FROM tenxbrain_cycle_locks WHERE $1::uuid IS NULL OR acquisition_token IS DISTINCT FROM $1::uuid LIMIT 1',
     [options.ownLeaseToken ?? null])).length ||
     (await ctx.engine.executeRaw("SELECT id FROM persistence_requests WHERE state IN ('queued','deferred','running','recovering') OR recovery IS NOT NULL LIMIT 1")).length)) {
     throw opError('writer_not_quiesced', 'Active maintenance locks or durable writes remain; finish or recover them before exporting.',
       `Stop memory and file writers and old skill servers, let queued or recovering writes settle (the command in fix shows them for source ${options.sourceId}), then run the export again with --confirm-quiesced. Nothing was exported.`,
-      { fix: readFix(`Shows source ${options.sourceId}'s writer, queued requests and pending recovery.`, { argv: ['gbrain', 'sources', 'writer', 'status', '--source', options.sourceId, '--json'] }) });
+      { fix: readFix(`Shows source ${options.sourceId}'s writer, queued requests and pending recovery.`, { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', options.sourceId, '--json'] }) });
   }
   const key = `shared_skills.export.v1.${options.sourceId}.${source.incarnation}`;
   const saved = await ctx.engine.getConfig(key);
@@ -207,7 +207,7 @@ export async function exportDatabaseContent(ctx: OperationContext, options: Data
   try { if (saved) prior = JSON.parse(saved); } catch {
     throw opError('local_conflict', 'The export checkpoint is malformed.',
       `The saved export checkpoint for source ${options.sourceId} (config key ${key}) is not valid JSON, so nothing was exported. Show it to the user and ask how to proceed before changing it.`,
-      { fix: readFix('Prints the saved export checkpoint.', { argv: ['gbrain', 'config', 'get', key] }) });
+      { fix: readFix('Prints the saved export checkpoint.', { argv: ['tenxbrain', 'config', 'get', key] }) });
   }
   // #8528: an export that stopped before its source was bound (a destination the Git worktree or privacy checks refused,
   // or an interruption) moves to another absent root. Its staging directory is removed under the lock once it is proven
@@ -219,7 +219,7 @@ export async function exportDatabaseContent(ctx: OperationContext, options: Data
     && !(await ctx.engine.executeRaw("SELECT 1 FROM persistence_topology_changes WHERE request_id=$1::uuid AND state<>'failed'", [prior.request_id])).length) {
     if (existsSync(prior.staging_root)) assertOwnedStaging(prior.staging_root, prior.files);
     moved = prior;
-    prior = { ...prior, root, staging_root: `${root}.gbrain-export-${randomUUID()}`, request_id: randomUUID(), stage: 'inventory', root_identity: undefined,
+    prior = { ...prior, root, staging_root: `${root}.tenxbrain-export-${randomUUID()}`, request_id: randomUUID(), stage: 'inventory', root_identity: undefined,
       ...(existsSync(prior.root) ? { earlier_roots: [...(prior.earlier_roots ?? []), prior.root] } : {}) };
   }
   if (prior && (prior.version !== 1 || prior.root !== root || prior.brain_id !== brain.brain_id || prior.source_incarnation !== source.incarnation)) {
@@ -229,7 +229,7 @@ export async function exportDatabaseContent(ctx: OperationContext, options: Data
   }
   if (prior?.root_identity && !existsSync(root)) {
     throw opError('local_conflict', 'The verified exported root is missing. Restore it; migration will not silently create a replacement.',
-      `Restore ${root} from the user's copy of the verified export, then resume the same export; gbrain never recreates it silently.`);
+      `Restore ${root} from the user's copy of the verified export, then resume the same export; tenxbrain never recreates it silently.`);
   }
   const fallback = options.sourceId === 'default' ? await ctx.engine.getConfig('sync.repo_path') : null;
   if ((source.local_path || fallback) && (!prior || resolve(source.local_path || fallback!) !== root)) {
@@ -244,7 +244,7 @@ export async function exportDatabaseContent(ctx: OperationContext, options: Data
   const hashes = Object.fromEntries(Object.entries(inventory.files).map(([path, content]) => [path, setupHash(content)]));
   const receipt: DatabaseContentExportReceipt = prior ?? {
     version: 1, brain_id: brain.brain_id, source_id: options.sourceId, source_incarnation: source.incarnation, root,
-    staging_root: `${root}.gbrain-export-${randomUUID()}`, request_id: randomUUID(), stage: 'inventory', status: 'planned',
+    staging_root: `${root}.tenxbrain-export-${randomUUID()}`, request_id: randomUUID(), stage: 'inventory', status: 'planned',
     database_retained: true, backup: options.backup ?? 'choice_required', validation: 'parsed_markdown_and_raw_hashes',
     files: hashes, pages: inventory.pages, conflicts: [], pending_actions: [],
     schema_policy: inventory.schemaPolicy,
@@ -256,13 +256,13 @@ export async function exportDatabaseContent(ctx: OperationContext, options: Data
   if (!options.confirmQuiesced) receipt.pending_actions.push('Stop all memory/file writers and old skill servers, then pass --confirm-quiesced.');
   if (!options.backup) receipt.pending_actions.push('Verify an operational backup and pass --backup-confirmed, or explicitly choose --acknowledge-no-backup. Markdown is not a full database backup.');
   receipt.backup = options.backup ?? receipt.backup;
-  const earlier = receipt.earlier_roots?.length ? [`An earlier export of every page, private ones included, remains at ${receipt.earlier_roots.join(', ')}; gbrain no longer manages it. Ask the user whether to keep or delete it.`] : [];
+  const earlier = receipt.earlier_roots?.length ? [`An earlier export of every page, private ones included, remains at ${receipt.earlier_roots.join(', ')}; tenxbrain no longer manages it. Ask the user whether to keep or delete it.`] : [];
   if (receipt.conflicts.length || options.dryRun || receipt.pending_actions.length) {
     receipt.status = receipt.conflicts.length ? 'conflict' : options.dryRun ? 'planned' : 'action_required';
     receipt.pending_actions.push(...earlier);
     return receipt;
   }
-  const lock = await acquireNativeLock(gbrainPath('persistence', 'locks', `export-${brain.brain_id}-${source.incarnation}.lock`), { timeoutMs: 1000 });
+  const lock = await acquireNativeLock(tenxbrainPath('persistence', 'locks', `export-${brain.brain_id}-${source.incarnation}.lock`), { timeoutMs: 1000 });
   if (!lock) {
     throw opError('writer_lock_unavailable', 'Another export is using this source checkpoint.',
       `Another export of source ${options.sourceId} holds its checkpoint lock. Wait for it to finish and preview the checkpoint before starting again; nothing was written by this run.`,

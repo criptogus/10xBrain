@@ -124,7 +124,7 @@ export async function runLoopbackFlow(
             }
             resolve({ code });
             return new Response(
-              '<html><body><h3>gbrain: authorization complete.</h3>You can close this window.</body></html>',
+              '<html><body><h3>tenxbrain: authorization complete.</h3>You can close this window.</body></html>',
               { headers: { 'content-type': 'text/html' } },
             );
           },

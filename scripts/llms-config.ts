@@ -9,7 +9,7 @@
  *
  * Fork-friendliness: `rawBaseUrl` reads from `LLMS_REPO_BASE` so forks can
  * regenerate without manual URL rewrites:
- *   LLMS_REPO_BASE=https://raw.githubusercontent.com/fork-org/gbrain/main bun run build:llms
+ *   LLMS_REPO_BASE=https://raw.githubusercontent.com/fork-org/tenxbrain/main bun run build:llms
  */
 import { INSTALL_RAW_BASE } from '../src/core/install-ref.ts';
 import { repoBaseOrThrow } from '../src/core/repo-base.ts';
@@ -28,10 +28,10 @@ export type DocSection = {
 };
 
 export const PROJECT = {
-  name: "GBrain",
+  name: "TenxBrain",
   summary:
-    "GBrain gives AI agents shared, cited memory over plain Markdown via MCP and the CLI. Keyless by default on local PGLite (keyword search and a typed knowledge graph; Postgres + pgvector for scale; synthesis needs a connected agent or chat API key), MIT-licensed to self-host or managed at gbrain.io. 0.x with frequent releases; #stable tracks soaked builds with a 14-day / 2-release contract deprecation window; the opt-in Rust engine is experimental and off by default.",
-  repoUrl: "https://github.com/garrytan/gbrain",
+    "TenxBrain gives AI agents shared, cited memory over plain Markdown via MCP and the CLI. Keyless by default on local PGLite (keyword search and a typed knowledge graph; Postgres + pgvector for scale; synthesis needs a connected agent or chat API key), MIT-licensed to self-host or managed at tenxbrain.io. 0.x with frequent releases; #stable tracks soaked builds with a 14-day / 2-release contract deprecation window; the opt-in Rust engine is experimental and off by default.",
+  repoUrl: "https://github.com/garrytan/tenxbrain",
   // Intentional: default raw URLs target INSTALL_RAW_BASE (stable) so downstream
   // readers stay on soaked docs; newly added master docs resolve on stable after
   // the next weekly/urgent promotion (override with LLMS_REPO_BASE when needed).
@@ -44,27 +44,27 @@ export const SECTIONS: DocSection[] = [
     entries: [
       // Linked, not inlined: AGENTS.md (inlined) already routes agents to this guide, and
       // inlining it left llms-full.txt within a few bytes of FULL_SIZE_BUDGET.
-      { title: "Google token socket", path: "docs/guides/google-socket.md", description: "`gbrain google mint serve`: a private Unix socket that gives local agents short-lived read-only Google tokens and makes owner-approved Google Workspace writes through an allowlisted broker; peers, approvals, gwscli and error codes.", includeInFull: false },
-      { title: "Use your brain from anywhere over MCP", path: "docs/guides/remote-mcp.md", description: "`gbrain mcp expose`: publish serve --http on your Tailscale tailnet (Funnel explicit for cloud agents), user service, admin token file, grant/connect/verify hand-off, --status/--remove, troubleshooting, security posture, ngrok and cloud-host alternatives.", includeInFull: false },
+      { title: "Google token socket", path: "docs/guides/google-socket.md", description: "`tenxbrain google mint serve`: a private Unix socket that gives local agents short-lived read-only Google tokens and makes owner-approved Google Workspace writes through an allowlisted broker; peers, approvals, gwscli and error codes.", includeInFull: false },
+      { title: "Use your brain from anywhere over MCP", path: "docs/guides/remote-mcp.md", description: "`tenxbrain mcp expose`: publish serve --http on your Tailscale tailnet (Funnel explicit for cloud agents), user service, admin token file, grant/connect/verify hand-off, --status/--remove, troubleshooting, security posture, ngrok and cloud-host alternatives.", includeInFull: false },
       // Linked, not inlined: these three guides only apply inside Grok Bot, Muse or another
       // hosted agent, and AGENTS.md (inlined) routes those agents to them. Dropping them from the
       // bundle freed about 48 KB of FULL_SIZE_BUDGET.
-      { title: "Grok Bot", path: "docs/guides/grok-bot.md", description: "Recommended: keep the brain on your computer, publish it with `gbrain mcp expose --funnel`, grant the Bot a client and install the thin CLI; local in-Bot memory as the no-host alternative. Native skill activation, shared-computer trust and dated evidence.", includeInFull: false },
-      { title: "Muse personal agent", path: "docs/guides/muse.md", description: "Verify durable storage first; connect Muse to your published brain (`gbrain mcp expose --funnel` + thin CLI) or add local explicit memory with provenance alongside Muse's native memory; distinguish Muse Code and unverified native MCP.", includeInFull: false },
+      { title: "Grok Bot", path: "docs/guides/grok-bot.md", description: "Recommended: keep the brain on your computer, publish it with `tenxbrain mcp expose --funnel`, grant the Bot a client and install the thin CLI; local in-Bot memory as the no-host alternative. Native skill activation, shared-computer trust and dated evidence.", includeInFull: false },
+      { title: "Muse personal agent", path: "docs/guides/muse.md", description: "Verify durable storage first; connect Muse to your published brain (`tenxbrain mcp expose --funnel` + thin CLI) or add local explicit memory with provenance alongside Muse's native memory; distinguish Muse Code and unverified native MCP.", includeInFull: false },
       { title: "Inside an existing agent", path: "docs/guides/in-agent-setup.md", description: "Isolated setup, absolute launcher, receipts, keyless maintenance, complete private backup and safe restoration.", includeInFull: false },
-      { title: "Owner turns in a shared room", path: "docs/guides/rooms.md", description: "Declare the group chat an answer goes into (X-Gbrain-Room, _meta.room, a room argument): the owner's read is unchanged and every page and fact is marked room_access with whether the room could have read it; reasons, notices, who may ask, and keeping raw results out of the group transcript.", includeInFull: false },
-      { title: "Guest notes", path: "docs/guides/guest-notes.md", description: "Keep what outside guests in a group chat say apart from your own pages: a database-only guest source (`gbrain guests init`), the writer list, how the broker saves a note with its sender and group, the warning every read shows, `gbrain guests promote`, `gbrain guests grant-owner-clients` and the guest_source doctor check.", includeInFull: false },
-      { title: "Portable profile", path: "docs/guides/profile.md", description: "Save your sizes, diet, allergies and constraints with remember --facet; any connected agent reads them with context_pack {profile: true} or gbrain profile, scoped to the caller (a member reads only its own).", includeInFull: false },
-      { title: "Known names", path: "docs/guides/known-names.md", description: "`gbrain known-names --json` (MCP tool `known_names`): every name the brain knows a person by (title, aliases, handle), for a privacy check a tool runs on its own machine before it publishes text; the digest for unchanged lists, source and type filters.", includeInFull: false },
-      { title: "Memory boundaries", path: "docs/guides/memory-boundaries.md", description: "Durable shared preferences versus harness state; remote graph maintenance, provider text disclosure, authorization and full-backup limits; large pages (segmented storage up to 256 MiB on Postgres, append_page / gbrain append, upload sessions, windowed reads, limits per entry point).", includeInFull: false },
-      { title: "Page history", path: "docs/guides/page-history.md", description: "Why a page changed: an optional reason on page writes, replaced_because in get_versions, the gbrain-reason commit trailer, remote visibility and repo-less brains.", includeInFull: false },
-      { title: "The value card", path: "docs/guides/value-card.md", description: "gbrain value, a command on the brain host only (not an MCP tool): real counts of what the brain holds and has done, each measured, off or unavailable.", includeInFull: false },
-      { title: "Where gbrain wins and loses", path: "docs/proof.md", description: "Ten verified wins and six honest losses from gbrain-evals at a pinned commit, each with its build, date, size, judge and interval where published, including where simpler setups win or trade accuracy for cost; vendor LongMemEval figures and why they aren't comparable.", includeInFull: false },
-      { title: "What you'd build without gbrain", path: "docs/guides/what-youd-build.md", description: "Each part of gbrain (sync with a writer lock, hybrid search, facts with provenance, per-page access, entity resolution, the conversation archive, doctor and repair, the MCP server, evals), what it does and what a simpler setup covers instead.", includeInFull: false },
-      { title: "The morning note", path: "docs/guides/morning-note.md", description: "What the nightly cycle learned and how to answer it: gbrain learned, learned-keep and learned-undo, the session-start count line, expiry and the defaults that turn nightly learning on.", includeInFull: false },
+      { title: "Owner turns in a shared room", path: "docs/guides/rooms.md", description: "Declare the group chat an answer goes into (X-tenxbrain-Room, _meta.room, a room argument): the owner's read is unchanged and every page and fact is marked room_access with whether the room could have read it; reasons, notices, who may ask, and keeping raw results out of the group transcript.", includeInFull: false },
+      { title: "Guest notes", path: "docs/guides/guest-notes.md", description: "Keep what outside guests in a group chat say apart from your own pages: a database-only guest source (`tenxbrain guests init`), the writer list, how the broker saves a note with its sender and group, the warning every read shows, `tenxbrain guests promote`, `tenxbrain guests grant-owner-clients` and the guest_source doctor check.", includeInFull: false },
+      { title: "Portable profile", path: "docs/guides/profile.md", description: "Save your sizes, diet, allergies and constraints with remember --facet; any connected agent reads them with context_pack {profile: true} or tenxbrain profile, scoped to the caller (a member reads only its own).", includeInFull: false },
+      { title: "Known names", path: "docs/guides/known-names.md", description: "`tenxbrain known-names --json` (MCP tool `known_names`): every name the brain knows a person by (title, aliases, handle), for a privacy check a tool runs on its own machine before it publishes text; the digest for unchanged lists, source and type filters.", includeInFull: false },
+      { title: "Memory boundaries", path: "docs/guides/memory-boundaries.md", description: "Durable shared preferences versus harness state; remote graph maintenance, provider text disclosure, authorization and full-backup limits; large pages (segmented storage up to 256 MiB on Postgres, append_page / tenxbrain append, upload sessions, windowed reads, limits per entry point).", includeInFull: false },
+      { title: "Page history", path: "docs/guides/page-history.md", description: "Why a page changed: an optional reason on page writes, replaced_because in get_versions, the tenxbrain-reason commit trailer, remote visibility and repo-less brains.", includeInFull: false },
+      { title: "The value card", path: "docs/guides/value-card.md", description: "tenxbrain value, a command on the brain host only (not an MCP tool): real counts of what the brain holds and has done, each measured, off or unavailable.", includeInFull: false },
+      { title: "Where tenxbrain wins and loses", path: "docs/proof.md", description: "Ten verified wins and six honest losses from tenxbrain-evals at a pinned commit, each with its build, date, size, judge and interval where published, including where simpler setups win or trade accuracy for cost; vendor LongMemEval figures and why they aren't comparable.", includeInFull: false },
+      { title: "What you'd build without tenxbrain", path: "docs/guides/what-youd-build.md", description: "Each part of tenxbrain (sync with a writer lock, hybrid search, facts with provenance, per-page access, entity resolution, the conversation archive, doctor and repair, the MCP server, evals), what it does and what a simpler setup covers instead.", includeInFull: false },
+      { title: "The morning note", path: "docs/guides/morning-note.md", description: "What the nightly cycle learned and how to answer it: tenxbrain learned, learned-keep and learned-undo, the session-start count line, expiry and the defaults that turn nightly learning on.", includeInFull: false },
       { title: "Brain versus session memory", path: "docs/guides/brain-vs-memory.md", description: "Route durable facts and preferences to shared memory, configuration to the harness, and temporary work to session state.", includeInFull: false },
       // Linked, not inlined: it applies only once a brain already runs on another machine, and AGENTS.md (inlined) routes those agents to it; dropping it gave the bundle room under FULL_SIZE_BUDGET.
-      { title: "Connect a hosted brain", path: "docs/guides/hosted-harness-access.md", description: "Getting the HTTPS endpoint (`gbrain mcp expose`, admin token file), host-side grants, private credential handoff, harness installation, profile repair, delegation limits and honest verification.", includeInFull: false },
+      { title: "Connect a hosted brain", path: "docs/guides/hosted-harness-access.md", description: "Getting the HTTPS endpoint (`tenxbrain mcp expose`, admin token file), host-side grants, private credential handoff, harness installation, profile repair, delegation limits and honest verification.", includeInFull: false },
       { title: "Harness adapter reference", path: "docs/guides/harness-adapters.md", description: "Registry-generated transport, authentication lifetime and configuration facts.", includeInFull: false },
       { title: "Harness validation evidence", path: "docs/guides/harness-validation.md", description: "Local lifecycle and HTTP/worker proof, reproducible tests, and the remaining actual-harness acceptance checks.", includeInFull: false },
     ],
@@ -118,7 +118,7 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/protocol/AGENT_OPERATOR_v1.md",
         description:
-          "The agent operator contract: read `code`, follow `fix.next` (run / ask_user / tell_user_to_run / wait / report), run `fix.verify`. Error envelope, notices and mute, effects/actor/next table, consent and preapproval, exit codes, marker grammar, compatibility policy, first run, and how to make gbrain work better for your user.",
+          "The agent operator contract: read `code`, follow `fix.next` (run / ask_user / tell_user_to_run / wait / report), run `fix.verify`. Error envelope, notices and mute, effects/actor/next table, consent and preapproval, exit codes, marker grammar, compatibility policy, first run, and how to make tenxbrain work better for your user.",
         path: "docs/protocol/AGENT_OPERATOR_v1.md",
       },
       {
@@ -133,7 +133,7 @@ export const SECTIONS: DocSection[] = [
       },
       {
         title: "docs/README.md",
-        description: "One-screen map of GBrain documentation with reading orders for new users, agent/MCP setup, operators, and contributors.",
+        description: "One-screen map of TenxBrain documentation with reading orders for new users, agent/MCP setup, operators, and contributors.",
         path: "docs/README.md",
         includeInFull: false,
       },
@@ -167,13 +167,13 @@ export const SECTIONS: DocSection[] = [
       },
       {
         title: "docs/guides/engine-shadow-bench.md",
-        description: "Rust engine shadow mode, criterion 8: `gbrain engine shadow bench --import <receipt.json>`, what the speed receipt must hold, how a row counts as worse, better or not measured, and what the import never does.",
+        description: "Rust engine shadow mode, criterion 8: `tenxbrain engine shadow bench --import <receipt.json>`, what the speed receipt must hold, how a row counts as worse, better or not measured, and what the import never does.",
         path: "docs/guides/engine-shadow-bench.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/engine-shadow-drill.md",
-        description: "Rust engine shadow mode, criterion 10: `gbrain engine shadow drill`, the restore drill on the shadow store and the eval-gates fetch, what they check and keep, and what status and the swap read.",
+        description: "Rust engine shadow mode, criterion 10: `tenxbrain engine shadow drill`, the restore drill on the shadow store and the eval-gates fetch, what they check and keep, and what status and the swap read.",
         path: "docs/guides/engine-shadow-drill.md",
         includeInFull: false,
       },
@@ -201,7 +201,7 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/guides/page-anatomy.md",
         description:
-          "Anatomy of a page on one annotated example: frontmatter keys gbrain reads and stamps, compiled truth, the `<!-- timeline -->` sentinel and `- **YYYY-MM-DD** | Source — Summary` rows, the facts and takes fences, and schema-pack types; links to the four reference docs.",
+          "Anatomy of a page on one annotated example: frontmatter keys tenxbrain reads and stamps, compiled truth, the `<!-- timeline -->` sentinel and `- **YYYY-MM-DD** | Source — Summary` rows, the facts and takes fences, and schema-pack types; links to the four reference docs.",
         path: "docs/guides/page-anatomy.md",
         includeInFull: false,
       },
@@ -213,10 +213,10 @@ export const SECTIONS: DocSection[] = [
         includeInFull: false,
       },
       {
-        title: "docs/GBRAIN_RECOMMENDED_SCHEMA.md",
+        title: "docs/TENX_RECOMMENDED_SCHEMA.md",
         description:
           "MECE directory structure (people/, companies/, concepts/).",
-        path: "docs/GBRAIN_RECOMMENDED_SCHEMA.md",
+        path: "docs/TENX_RECOMMENDED_SCHEMA.md",
         // v0.40.6.0: 64KB reference doc. Web index entry stays; the single-fetch
         // bundle gets the README + setup guides instead. Keeps llms-full.txt
         // under the 600KB budget as CLAUDE.md grows with each release.
@@ -234,7 +234,7 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/schema-author-tutorial.md",
         description:
-          "5-minute walkthrough: fork the bundled pack, add a custom `researcher` type, backfill existing pages via `gbrain schema sync --apply`, prove the T1.5 wiring via `gbrain whoknows`.",
+          "5-minute walkthrough: fork the bundled pack, add a custom `researcher` type, backfill existing pages via `tenxbrain schema sync --apply`, prove the T1.5 wiring via `tenxbrain whoknows`.",
         path: "docs/schema-author-tutorial.md",
         // GBRA-199: an optional walkthrough; dropped from the single-fetch
         // bundle so the memory-verb listing docs fit FULL_SIZE_BUDGET.
@@ -244,21 +244,21 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/guides/system-one.md",
         description:
-          "System One decision support (TypeSafe Jev or an llm: provider): every slot off or on, executed quickstart (`gbrain decide probe`, `probe --query`, `enable --recommended`, `status`), each slot in plain words, calibration and qualification, fail directions, egress rules, reading status/doctor, receipts, troubleshooting by refusal reason.",
+          "System One decision support (TypeSafe Jev or an llm: provider): every slot off or on, executed quickstart (`tenxbrain decide probe`, `probe --query`, `enable --recommended`, `status`), each slot in plain words, calibration and qualification, fail directions, egress rules, reading status/doctor, receipts, troubleshooting by refusal reason.",
         path: "docs/guides/system-one.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/retrieval-feedback.md",
         description:
-          "Use-attributed retrieval feedback: answer ids, `rate_answer` / `gbrain rate` (whole answer or single pages), how ratings move page weights and ranking (bounded ±λ), citation learning, revision handling, who may teach the brain, `gbrain feedback status|reset`, config keys and every refusal code.",
+          "Use-attributed retrieval feedback: answer ids, `rate_answer` / `tenxbrain rate` (whole answer or single pages), how ratings move page weights and ranking (bounded ±λ), citation learning, revision handling, who may teach the brain, `tenxbrain feedback status|reset`, config keys and every refusal code.",
         path: "docs/guides/retrieval-feedback.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/pinned-questions.md",
         description:
-          "Pinned questions: cited answers kept current from your notes (`gbrain questions pin|list|status|refresh|unpin`, `questions_*` MCP tools), read-time staleness, receipts and blocked reasons, owner-private visibility, consent for paid refresh, the standing_questions phase and the dream.auto_think migration.",
+          "Pinned questions: cited answers kept current from your notes (`tenxbrain questions pin|list|status|refresh|unpin`, `questions_*` MCP tools), read-time staleness, receipts and blocked reasons, owner-private visibility, consent for paid refresh, the standing_questions phase and the dream.auto_think migration.",
         path: "docs/guides/pinned-questions.md",
         includeInFull: false,
       },
@@ -273,55 +273,55 @@ export const SECTIONS: DocSection[] = [
       },
       {
         title: "docs/guides/on-commit-sync.md",
-        description: "Opt-in on-commit sync in gbrain serve (sync.on_commit) and the per-source commit→searchable/embedded latency.",
+        description: "Opt-in on-commit sync in tenxbrain serve (sync.on_commit) and the per-source commit→searchable/embedded latency.",
         path: "docs/guides/on-commit-sync.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/shared-checkout-git.md",
         description:
-          "Committing and pushing when several agents share one brain checkout: `gbrain git commit-push` / `scripts/brain-commit-push.sh` (writer lock, path-scoped commit, in-memory merge, fast-forward-only advance), the outcome table, conflict resolution with --resolve, recovering a stuck rebase, the lock contract for host daemons, and the git commands never to run there.",
+          "Committing and pushing when several agents share one brain checkout: `tenxbrain git commit-push` / `scripts/brain-commit-push.sh` (writer lock, path-scoped commit, in-memory merge, fast-forward-only advance), the outcome table, conflict resolution with --resolve, recovering a stuck rebase, the lock contract for host daemons, and the git commands never to run there.",
         path: "docs/guides/shared-checkout-git.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/sync-unblock-runbook.md",
-        description: "Operator-agent loop for a managed catch-up on a live checkout: gbrain sync status --json (cursor, committed_last_10m, each hold and the last error with class / safe_actions / needs_human), gbrain sync unblock --apply, and the decision table (page / connection / systemic) behind them.",
+        description: "Operator-agent loop for a managed catch-up on a live checkout: tenxbrain sync status --json (cursor, committed_last_10m, each hold and the last error with class / safe_actions / needs_human), tenxbrain sync unblock --apply, and the decision table (page / connection / systemic) behind them.",
         path: "docs/guides/sync-unblock-runbook.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/git-canonical.md",
         description:
-          "Git-canonical (strict) sources, opt-in per source: every write committed to Git through one door before the database row, the database derived from commits (Git wins), when to turn it on, `gbrain sources canonical <id> --to git|mixed` preview and apply, remote writes through the owner's door (write_pending), declared database-only classes, rollback, doctor git_index_lag / db_ahead_of_git, `sources git-gap` and `sources reindex --from-git`.",
+          "Git-canonical (strict) sources, opt-in per source: every write committed to Git through one door before the database row, the database derived from commits (Git wins), when to turn it on, `tenxbrain sources canonical <id> --to git|mixed` preview and apply, remote writes through the owner's door (write_pending), declared database-only classes, rollback, doctor git_index_lag / db_ahead_of_git, `sources git-gap` and `sources reindex --from-git`.",
         path: "docs/guides/git-canonical.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/multi-source-brains.md",
         description:
-          "Several repos in one brain: `gbrain sources add|list|federate`, per-request `source_ids` narrowing on search and query (never widens a grant), hosting an empty source in a bare repository (`gbrain sources host-repo`), read-only mirrors and the full `gbrain sources` verb list.",
+          "Several repos in one brain: `tenxbrain sources add|list|federate`, per-request `source_ids` narrowing on search and query (never widens a grant), hosting an empty source in a bare repository (`tenxbrain sources host-repo`), read-only mirrors and the full `tenxbrain sources` verb list.",
         path: "docs/guides/multi-source-brains.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/exact-search.md",
         description:
-          "`gbrain search --exact \"<phrase>\"` / MCP `search_exact`: unranked, exhaustive literal scan instead of grep, with a `complete` flag that says whether the whole scope was read; filters and limits.",
+          "`tenxbrain search --exact \"<phrase>\"` / MCP `search_exact`: unranked, exhaustive literal scan instead of grep, with a `complete` flag that says whether the whole scope was read; filters and limits.",
         path: "docs/guides/exact-search.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/cli-socket.md",
         description:
-          "Opt-in warm CLI socket on Postgres (`gbrain serve --cli-socket`): one-shot `gbrain search`, `query`, `get` and `recall` answered by the running serve, identity matching, refusals and GBRAIN_DEBUG=1 diagnostics.",
+          "Opt-in warm CLI socket on Postgres (`tenxbrain serve --cli-socket`): one-shot `tenxbrain search`, `query`, `get` and `recall` answered by the running serve, identity matching, refusals and TENX_DEBUG=1 diagnostics.",
         path: "docs/guides/cli-socket.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/upgrades-auto-update.md",
         description:
-          "`gbrain upgrade` and auto-update: the stable release channel, restarting every gbrain process onto the new build, doctor runtime_build_skew, known-bad releases and recovery.",
+          "`tenxbrain upgrade` and auto-update: the stable release channel, restarting every tenxbrain process onto the new build, doctor runtime_build_skew, known-bad releases and recovery.",
         path: "docs/guides/upgrades-auto-update.md",
         includeInFull: false,
       },
@@ -347,7 +347,7 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/guides/minions-deployment.md",
         description:
-          "Deploying the gbrain jobs worker: crontab + watchdog, inline --follow, systemd/Procfile/fly.toml, upgrade checklist.",
+          "Deploying the tenxbrain jobs worker: crontab + watchdog, inline --follow, systemd/Procfile/fly.toml, upgrade checklist.",
         path: "docs/guides/minions-deployment.md",
         // v0.41.8.0: 13KB deployment runbook. Web index entry stays;
         // single-fetch bundle drops it to keep under FULL_SIZE_BUDGET
@@ -366,7 +366,7 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/guides/scaling-skills.md",
         description:
-          "Three-tier architecture for agents with 300+ skills: always-loaded, resolver-routed, and dormant. Per-turn token math, the compact list-format resolver, and the `gbrain doctor` safety net. 306 skills, ~21K tokens freed per turn, zero capability loss.",
+          "Three-tier architecture for agents with 300+ skills: always-loaded, resolver-routed, and dormant. Per-turn token math, the compact list-format resolver, and the `tenxbrain doctor` safety net. 306 skills, ~21K tokens freed per turn, zero capability loss.",
         path: "docs/guides/scaling-skills.md",
         // Linked, not inlined: the operator-lessons wave (cron wrapper, managed checkout, identity) put llms-full.txt over FULL_SIZE_BUDGET.
         includeInFull: false,
@@ -374,28 +374,28 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/guides/life-chronicle.md",
         description:
-          "Life Chronicle automatic event extraction (on by default): what qualifies, per-page cost and daily ceiling, privacy, the receipt -> `gbrain dream --phase chronicle` -> `gbrain day` check, skip/failure codes with fixes, opt-out `gbrain config set auto_chronicle false`, history backfill.",
+          "Life Chronicle automatic event extraction (on by default): what qualifies, per-page cost and daily ceiling, privacy, the receipt -> `tenxbrain dream --phase chronicle` -> `tenxbrain day` check, skip/failure codes with fixes, opt-out `tenxbrain config set auto_chronicle false`, history backfill.",
         path: "docs/guides/life-chronicle.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/dream-patterns.md",
         description:
-          "Dream patterns phase: settings (min_evidence, subagent timeouts), in-cycle budget sizing from the recorded `dream.patterns.last_run` (first batch, timeout halving, `insufficient_cycle_budget` skip, probe after 3 skips), reset with `gbrain config unset dream.patterns.last_run`.",
+          "Dream patterns phase: settings (min_evidence, subagent timeouts), in-cycle budget sizing from the recorded `dream.patterns.last_run` (first batch, timeout halving, `insufficient_cycle_budget` skip, probe after 3 skips), reset with `tenxbrain config unset dream.patterns.last_run`.",
         path: "docs/guides/dream-patterns.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/facts-drain.md",
         description:
-          "Automatic facts drain on PGLite (on by default): queued facts-absorb jobs run inside gbrain serve, serve --http and the facts_drain cycle phase with no command; per-run, daily and job-count caps, deferrals that never drop work, doctor facts_drain, opt-out `gbrain config set facts.extraction_enabled false`.",
+          "Automatic facts drain on PGLite (on by default): queued facts-absorb jobs run inside tenxbrain serve, serve --http and the facts_drain cycle phase with no command; per-run, daily and job-count caps, deferrals that never drop work, doctor facts_drain, opt-out `tenxbrain config set facts.extraction_enabled false`.",
         path: "docs/guides/facts-drain.md",
         includeInFull: false,
       },
       {
         title: "docs/guides/push-context.md",
         description:
-          "Push-based context: the brain volunteers confidence-gated pages from the rolling conversation window. Three channels (ambient reflex, volunteer_context op, gbrain watch), config knobs, and the volunteered-vs-used feedback loop.",
+          "Push-based context: the brain volunteers confidence-gated pages from the rolling conversation window. Three channels (ambient reflex, volunteer_context op, tenxbrain watch), config knobs, and the volunteered-vs-used feedback loop.",
         path: "docs/guides/push-context.md",
         // Linked, not inlined: same budget trim as scaling-skills.md.
         includeInFull: false,
@@ -403,7 +403,7 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/guides/time-aware-recall.md",
         description:
-          "Time-aware recall in `gbrain think`: the current date in brain.timezone (or `--reference-date`) and content dates on each page block, with the measured accuracy gain.",
+          "Time-aware recall in `tenxbrain think`: the current date in brain.timezone (or `--reference-date`) and content dates on each page block, with the measured accuracy gain.",
         path: "docs/guides/time-aware-recall.md",
         includeInFull: false,
       },
@@ -438,7 +438,7 @@ export const SECTIONS: DocSection[] = [
           "The frozen memory-verb protocol (recall/remember/entity/synthesize/forget plus context_pack and delta): response envelopes, error contract, additive-forever versioning, surface modes, conformance certification, per-harness installs.",
         path: "docs/protocol/MEMORY_VERBS_v1.md",
         // Linked, not inlined: an 85 KB frozen wire spec for harness and server implementers;
-        // `gbrain protocol --json` emits the same contract and CLAUDE.md (inlined) routes to it.
+        // `tenxbrain protocol --json` emits the same contract and CLAUDE.md (inlined) routes to it.
         includeInFull: false,
       },
     ],
@@ -456,7 +456,7 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/ai-providers/llama-server-reranker.md",
         description:
-          "Local reranker via llama.cpp --reranking: Qwen3-Reranker, --alias setup, gbrain config keys, cold-start timeout, budget-cap interaction.",
+          "Local reranker via llama.cpp --reranking: Qwen3-Reranker, --alias setup, tenxbrain config keys, cold-start timeout, budget-cap interaction.",
         path: "docs/ai-providers/llama-server-reranker.md",
         includeInFull: false,
       },
@@ -473,10 +473,10 @@ export const SECTIONS: DocSection[] = [
     heading: "Debugging",
     entries: [
       {
-        title: "docs/GBRAIN_VERIFY.md",
+        title: "docs/TENX_VERIFY.md",
         description:
-          "Post-setup verification checks for the capabilities you enabled. When a gbrain call fails or something feels off, start with docs/protocol/AGENT_OPERATOR_v1.md, then run these checks.",
-        path: "docs/GBRAIN_VERIFY.md",
+          "Post-setup verification checks for the capabilities you enabled. When a tenxbrain call fails or something feels off, start with docs/protocol/AGENT_OPERATOR_v1.md, then run these checks.",
+        path: "docs/TENX_VERIFY.md",
         // Linked, not inlined: the GBRA-224 doctor --alert guide (troubleshooting rows and the Doctor alert section, train T #8302) put llms-full.txt over FULL_SIZE_BUDGET at the v0.60.620.0 merge.
         includeInFull: false,
       },
@@ -489,7 +489,7 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/guides/error-codes.md",
         description:
-          "Generated user guide: error classes, common errors, frozen legacy `error` pairs, and direct code index. Offline: `gbrain errors <code>`.",
+          "Generated user guide: error classes, common errors, frozen legacy `error` pairs, and direct code index. Offline: `tenxbrain errors <code>`.",
         path: "docs/guides/error-codes.md",
         includeInFull: false,
       },
@@ -516,14 +516,14 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/guides/repair.md",
         description:
-          "`gbrain repair <kind>` user guide: preview vs --apply, kind index, resume, capacity stop, doctor remediation plans, and upgrade recovery steps.",
+          "`tenxbrain repair <kind>` user guide: preview vs --apply, kind index, resume, capacity stop, doctor remediation plans, and upgrade recovery steps.",
         path: "docs/guides/repair.md",
         includeInFull: false,
       },
       {
         title: "docs/reference/repair-runbook.md",
         description:
-          "Detailed per-kind `gbrain repair` runbooks, held-files and fences walkthroughs, upgrade symptom tables, refusal codes, setup refusals, connection notices, and identity backfill.",
+          "Detailed per-kind `tenxbrain repair` runbooks, held-files and fences walkthroughs, upgrade symptom tables, refusal codes, setup refusals, connection notices, and identity backfill.",
         path: "docs/reference/repair-runbook.md",
         includeInFull: false,
       },
@@ -537,7 +537,7 @@ export const SECTIONS: DocSection[] = [
       {
         title: "docs/guides/fence-format.md",
         description:
-          "Facts and takes fence format, generated from the parser: markers, columns and layouts, allowed values, holders, row-number rules, one valid example per fence, what gbrain fixes by itself and what it never guesses, and the repair gates.",
+          "Facts and takes fence format, generated from the parser: markers, columns and layouts, allowed values, holders, row-number rules, one valid example per fence, what tenxbrain fixes by itself and what it never guesses, and the repair gates.",
         path: "docs/guides/fence-format.md",
         includeInFull: false,
       },
@@ -649,14 +649,14 @@ export const SECTIONS: DocSection[] = [
 ];
 
 export const INLINE_TIPS = [
-  "`gbrain doctor [--json] [--fast] [--fix]` - built-in health checks.",
-  "`gbrain orphans [--json]` - pages with zero inbound wikilinks.",
-  "`gbrain repair-jsonb [--dry-run]` - repair v0.12.0 double-encoded JSONB rows.",
-  "`gbrain repair [<kind>] [--apply]` - preview, then fix timeline, visibility and safe-chunk damage doctor reports.",
-  "`gbrain upgrade` runs post-upgrade + apply-migrations.",
-  "`gbrain errors <code> [--json]` - explain any error code offline; follow its `fix.next`.",
-  "`gbrain search --exact \"<phrase>\"` - every page containing a literal phrase, instead of grep.",
-  "`gbrain sources git-gap <id> [--json]` - read-only: how far a source's database is from what Git has committed.",
+  "`tenxbrain doctor [--json] [--fast] [--fix]` - built-in health checks.",
+  "`tenxbrain orphans [--json]` - pages with zero inbound wikilinks.",
+  "`tenxbrain repair-jsonb [--dry-run]` - repair v0.12.0 double-encoded JSONB rows.",
+  "`tenxbrain repair [<kind>] [--apply]` - preview, then fix timeline, visibility and safe-chunk damage doctor reports.",
+  "`tenxbrain upgrade` runs post-upgrade + apply-migrations.",
+  "`tenxbrain errors <code> [--json]` - explain any error code offline; follow its `fix.next`.",
+  "`tenxbrain search --exact \"<phrase>\"` - every page containing a literal phrase, instead of grep.",
+  "`tenxbrain sources git-gap <id> [--json]` - read-only: how far a source's database is from what Git has committed.",
 ];
 
 // Target ~800KB so llms-full.txt fits in ~200k-token contexts with room to spare.

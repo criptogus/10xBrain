@@ -280,7 +280,7 @@ async function backfillSummary(engine: BrainEngine, sourceId: string, slug: stri
 
 function coverageRefusal(c: { code: 'coverage_from' | 'coverage_gap'; from: string | null; message: string; until?: string | null; reason?: string },
   q: { sourceId: string; slug: string; at: Date }, backfill?: { complete: boolean; versions: number; reasons: string[] } | null) {
-  const fix = readFix('Lists the coverage intervals, watermark and restore gaps the read is checked against.', { argv: ['gbrain', 'beliefs', 'status', '--source', q.sourceId, '--json'] });
+  const fix = readFix('Lists the coverage intervals, watermark and restore gaps the read is checked against.', { argv: ['tenxbrain', 'beliefs', 'status', '--source', q.sourceId, '--json'] });
   if (c.code === 'coverage_gap') {
     return opError('coverage_gap', c.message, `Ask about an instant before ${c.from ?? 'the gap'} or after ${c.until ?? 'it'}.`, { reason: c.reason, fix });
   }

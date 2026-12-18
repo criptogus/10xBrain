@@ -17,7 +17,7 @@ import { withEnv } from './with-env.ts';
 export const PROBE_VERSION = LATEST_VERSION + 1;
 
 export type Runner = (engine: BrainEngine) => Promise<unknown>;
-/** What `gbrain apply-migrations` runs under its orchestration lease. */
+/** What `tenxbrain apply-migrations` runs under its orchestration lease. */
 export const explicitRun: Runner = engine => runMigrations(engine);
 /** What every process start runs on connect. */
 export const processStart: Runner = engine => engine.initSchema();
@@ -25,7 +25,7 @@ export const processStart: Runner = engine => engine.initSchema();
 /** A scratch database at the latest schema with an empty probe table; `drop` removes it. */
 export async function probeDatabase(databaseUrl: string): Promise<{ url: string; drop: () => Promise<void> }> {
   assertSafeE2eDatabaseUrl(databaseUrl);
-  const name = `gbrain_test_schema_lock_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_schema_lock_${randomUUID().replaceAll('-', '')}`;
   const admin = postgres(databaseUrl, { max: 1, prepare: false, onnotice: () => {} });
   await admin.unsafe(`CREATE DATABASE ${name}`);
   const drop = async () => {
@@ -67,7 +67,7 @@ export async function expectProbeAppliedOnce(a: BrainEngine, b: BrainEngine, fir
     idempotent: false,
   });
   try {
-    await withEnv({ GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '90' }, async () => {
+    await withEnv({ TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '90' }, async () => {
       const firstRun = first(a);
       await bounded('first runner entering the probe step', 60_000, inside);
       const results = await bounded('both runners', 150_000, Promise.allSettled([firstRun, second(b)]));

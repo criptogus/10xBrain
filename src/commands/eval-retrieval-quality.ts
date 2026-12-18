@@ -1,5 +1,5 @@
 /**
- * `gbrain eval retrieval-quality <fixture.jsonl> [--json] [--source <id>]`
+ * `tenxbrain eval retrieval-quality <fixture.jsonl> [--json] [--source <id>]`
  * (T6 — NamedThingBench). Runs the gold query set against the brain's hybrid
  * retrieval and gates on the families that ARE the retrieval-maxpool incident.
  *
@@ -24,7 +24,7 @@ import {
   type SearchFn,
 } from '../eval/retrieval-quality/harness.ts';
 
-const USAGE = 'Usage: gbrain eval retrieval-quality <fixture.jsonl> [--json] [--source <id>] [--ab-relational] [--decide <slot>=<off|on|shadow> ...] [--decide-provider <id>] [--decide-dataset <jsonl>]';
+const USAGE = 'Usage: tenxbrain eval retrieval-quality <fixture.jsonl> [--json] [--source <id>] [--ab-relational] [--decide <slot>=<off|on|shadow> ...] [--decide-provider <id>] [--decide-dataset <jsonl>]';
 
 export async function runEvalRetrievalQuality(engine: BrainEngine, argv: string[]): Promise<void> {
   if (argv.includes('--help') || argv.includes('-h')) {
@@ -37,7 +37,7 @@ export async function runEvalRetrievalQuality(engine: BrainEngine, argv: string[
   try {
     const parsed = extractDecideEvalFlags(argv);
     args = parsed.rest;
-    decideRun = prepareDecideEval(parsed.decide, { command: 'gbrain eval retrieval-quality', throwaway: false });
+    decideRun = prepareDecideEval(parsed.decide, { command: 'tenxbrain eval retrieval-quality', throwaway: false });
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     process.exit(2);
@@ -131,7 +131,7 @@ export async function runEvalRetrievalQuality(engine: BrainEngine, argv: string[
   if (json) {
     console.log(JSON.stringify({ schema_version: 1, report, gate, ...(decide ? { decide } : {}) }, null, 2));
   } else {
-    if (decide) console.log(`System One arm: GBRAIN_DECIDE_SLOTS=${decideRun!.envValue}; per-slot roll-up: ${JSON.stringify(decide.summary)}\n`);
+    if (decide) console.log(`System One arm: TENX_DECIDE_SLOTS=${decideRun!.envValue}; per-slot roll-up: ${JSON.stringify(decide.summary)}\n`);
     console.log(`NamedThingBench — ${report.total} queries across ${report.families.length} families\n`);
     for (const f of report.families) {
       console.log(`  ${f.family.padEnd(22)} n=${f.n}  Hit@1=${(f.hit_at_1 * 100).toFixed(0)}%  Hit@3=${(f.hit_at_3 * 100).toFixed(0)}%  MRR=${f.mrr.toFixed(3)}`);

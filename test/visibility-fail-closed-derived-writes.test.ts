@@ -117,8 +117,8 @@ async function remoteReadable(remote: OperationContext) {
 
 async function onEachEngine(body: (engine: BrainEngine) => Promise<void>) {
   for (const engine of engines) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-visibility-'));
-    try { await withEnv({ GBRAIN_HOME: home }, () => body(engine)); }
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-visibility-'));
+    try { await withEnv({ TENX_HOME: home }, () => body(engine)); }
     finally {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw("DELETE FROM config WHERE key='facts.default_visibility'");
@@ -290,11 +290,11 @@ describe('already-affected rows: listed by doctor, previewed by the repair, chan
       expect(check.details).toMatchObject({ alias_pages_without_visibility: 1, looser_events: 1, world_facts_from_private_sources: 1,
         world_facts_remotely_readable: 1, remotely_readable_fact_ids: [String(fact!.id)] });
       expect(check.message).not.toContain(meeting);
-      expect(check.message).toContain('Remote page reads hide them (to show them: gbrain config set visibility.honor_aliases false).');
+      expect(check.message).toContain('Remote page reads hide them (to show them: tenxbrain config set visibility.honor_aliases false).');
 
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-visibility-repair-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-visibility-repair-'));
       try {
-        await withEnv({ GBRAIN_HOME: home }, async () => {
+        await withEnv({ TENX_HOME: home }, async () => {
           const ctx = { ...s.local, config: { engine: engine.kind, embedding_disabled: true } } as OperationContext;
           const scope = await resolveRepairScope(engine, s.sourceId);
           const preview = await runRepair(ctx, visibilityRepair, scope, { apply: false });
@@ -328,7 +328,7 @@ describe('connector pages keep a private label', () => {
   test('a re-render of a page the owner made private keeps it private (tighten-only)', async () => {
     await onEachEngine(async engine => {
       const s = await source(engine, false);
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-connector-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-connector-'));
       try {
         const deps = { engine, sourceId: s.sourceId, cfg: { account: 'me@example.com', dir }, opts: {}, log() {}, tick() {} } as never;
         const summary = { pagesAffected: [], chunksCreated: 0, added: 0, modified: 0 } as never;

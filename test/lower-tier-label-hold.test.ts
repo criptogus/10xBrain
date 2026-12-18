@@ -32,7 +32,7 @@ import { performManagedSync } from '../src/core/persistence/sync-run.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { readsUnscopedOnPurpose } from './helpers/reads-unscoped.ts';
@@ -102,7 +102,7 @@ async function remoteReaders(engine: BrainEngine, sourceId: string) {
     if (member) await bindCredential(engine, { kind: 'token', id: minted.id }, { member });
     else await readsUnscopedOnPurpose(engine, minted.id);
   }
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   return async (who: Reader, slug: string, canary: string): Promise<boolean> => {
     const auth = await provider.verifyAccessToken(tokens[who]) as unknown as AuthInfo;
     const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, auth.sourceId ?? sourceId);
@@ -128,9 +128,9 @@ for (const backend of testBackends()) describe('[' + backend + '] a lower-tier l
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
   const SRC = 'labels-src';
   async function repoless(fn: (b: Brain, reads: Awaited<ReturnType<typeof remoteReaders>>) => Promise<void>) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-label-hold-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-label-hold-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           __resetPrivateVisibilityCacheForTests();
@@ -306,11 +306,11 @@ for (const backend of testBackends()) describe('[' + backend + '] a lower-tier l
     const edited = await put(b, neutral, file(neutral, ['visibility: private', READERS], 'canaryneutral', 'Edited.'));
     expect(edited.privacy_labels_kept).toBeUndefined();
     expect((await proposalsOf(b, neutral))[0]!.after_state.labels).toBeUndefined();
-    // The brain host's readers setter (gbrain repair visibility --readers) widens a page's readers without a hold.
+    // The brain host's readers setter (tenxbrain repair visibility --readers) widens a page's readers without a hold.
     const host = 'notes/host-example';
     await seedOwnerPage(b.engine, SRC, host, file(host, [READERS], 'canaryhost'));
     const out = async (argv: string[]) => { const log = console.log; let printed = ''; console.log = (...p: unknown[]) => { printed += p.join(' ') + NL; };
-      try { await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => runRepairCommand(b.engine, [...argv, '--json'])); } finally { console.log = log; _resetCliExitVerdictForTests(); }
+      try { await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => runRepairCommand(b.engine, [...argv, '--json'])); } finally { console.log = log; _resetCliExitVerdictForTests(); }
       return JSON.parse(printed).results[0]; };
     const argv = ['visibility', '--source', SRC, '--slug', host, '--readers', 'alice-example,bob-example,' + OWNER];
     const preview = await out(argv);

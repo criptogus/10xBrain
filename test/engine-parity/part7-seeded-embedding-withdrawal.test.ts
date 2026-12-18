@@ -1,5 +1,5 @@
 /**
- * Parity for the stale-fact embedding scan (`gbrain embed --stale --facts`) when a withdrawal
+ * Parity for the stale-fact embedding scan (`tenxbrain embed --stale --facts`) when a withdrawal
  * names a fact that already exists.
  *
  * Both cases seed a withdrawn fact and an unwithdrawn control, then read the census and one batch.
@@ -32,11 +32,11 @@ import type { BrainEngine } from '../../src/core/engine.ts';
 
 // Fail, never skip, when a lane asks for the Rust arm and the addon is missing.
 const target = detectAddonTarget();
-const addonPath = process.env.GBRAIN_TEST_RUST_ENGINE_ADDON
-  ?? join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${target ?? 'unsupported'}.node`);
+const addonPath = process.env.TENX_TEST_RUST_ENGINE_ADDON
+  ?? join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${target ?? 'unsupported'}.node`);
 const haveAddon = target !== null && existsSync(addonPath);
-if (!haveAddon && (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' || process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1' || process.env.GBRAIN_TEST_RUST_ARM === '1')) {
-  throw new Error(`GBRAIN_TEST_RUST_ARM=1 (or GBRAIN_TEST_REQUIRE_RUST_ADDON=1) needs the Rust addon, and ${addonPath} does not exist; run bun run rust:build`);
+if (!haveAddon && (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' || process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1' || process.env.TENX_TEST_RUST_ARM === '1')) {
+  throw new Error(`TENX_TEST_RUST_ARM=1 (or TENX_TEST_REQUIRE_RUST_ADDON=1) needs the Rust addon, and ${addonPath} does not exist; run bun run rust:build`);
 }
 
 const { parityTest } = parityArms(testBackends());
@@ -162,7 +162,7 @@ parityTest('an unbacked-name withdrawal under another subject keeps the fact out
 });
 
 /**
- * The real caller, end to end (gbrain embed --stale --facts): embedStaleFacts on each arm with a stubbed provider, a
+ * The real caller, end to end (tenxbrain embed --stale --facts): embedStaleFacts on each arm with a stubbed provider, a
  * withdrawn fact and two eligible stale controls. The eligible facts embed, the withdrawn one is skipped (never sent to
  * the provider, still stale), and the batch installs through ONE installFactEmbeddings call, so the install's config
  * and source checks run once per batch, not once per fact (p3 outside-voice #6).

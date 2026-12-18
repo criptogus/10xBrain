@@ -1,6 +1,6 @@
 /**
  * Read-only segmented page-body materializer bundled into
- * `plugins/gbrain-context-engine/index.js` so Direct Postgres core-memory reads
+ * `plugins/tenxbrain-context-engine/index.js` so Direct Postgres core-memory reads
  * materialize segmented pages (both plain and withdrawn) instead of blanking
  * them or pulling in the full write-side `page-body/ingest.ts` /
  * `persistence/segmented-apply.ts` closures.

@@ -7,7 +7,7 @@
  * The SQL is captured below the engine at the driver: the bytes the `postgres` driver writes to its socket
  * (test/helpers/shadow-off-cost-probe.ts decodes Parse, Bind and Query messages). Each arm runs in its own process against
  * its own freshly cloned database, so no arm sees the other's rows.
- * Needs DATABASE_URL (GBRAIN_TEST_ALLOW_DATABASE_URL=1 for a non-default test database); skips without it.
+ * Needs DATABASE_URL (TENX_TEST_ALLOW_DATABASE_URL=1 for a non-default test database); skips without it.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, rmSync } from 'node:fs';
@@ -37,10 +37,10 @@ async function arms() {
   turnShadowOn(unseededHome, { engine: 'postgres', database_url: unseededUrl });
   turnShadowOn(seededHome, { engine: 'postgres', database_url: seededUrl }, { seeded: true });
   const [off, direct, onUnseeded, onSeeded] = await Promise.all([
-    runProbe('factory', 'postgres', { GBRAIN_HOME: offHome, DATABASE_URL: offUrl }),
-    runProbe('direct', 'postgres', { GBRAIN_HOME: directHome, DATABASE_URL: directUrl }),
-    runProbe('factory', 'postgres', { GBRAIN_HOME: unseededHome, DATABASE_URL: unseededUrl }),
-    runProbe('factory', 'postgres', { GBRAIN_HOME: seededHome, DATABASE_URL: seededUrl }),
+    runProbe('factory', 'postgres', { TENX_HOME: offHome, DATABASE_URL: offUrl }),
+    runProbe('direct', 'postgres', { TENX_HOME: directHome, DATABASE_URL: directUrl }),
+    runProbe('factory', 'postgres', { TENX_HOME: unseededHome, DATABASE_URL: unseededUrl }),
+    runProbe('factory', 'postgres', { TENX_HOME: seededHome, DATABASE_URL: seededUrl }),
   ]);
   return { off, direct, onUnseeded, onSeeded, offHome };
 }
@@ -51,7 +51,7 @@ const getRuns = () => (runs ??= arms());
 d('shadow mode off costs nothing (Postgres)', () => {
   test('the brain has no shadow state and the factory engine is the primary engine itself, not a Proxy', async () => {
     const { off, direct, offHome } = await getRuns();
-    expect(existsSync(join(offHome, '.gbrain', 'shadow'))).toBe(false);
+    expect(existsSync(join(offHome, '.tenxbrain', 'shadow'))).toBe(false);
     expect(off.constructorName).toBe('PostgresEngine');
     expectSameEngineObject(off, direct);
   }, 300_000);

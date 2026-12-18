@@ -1,15 +1,15 @@
-# Secret store and `gbrain repair secret-spans`
+# Secret store and `10xbrain repair secret-spans`
 
-The Rust store serves the secret store (GST-2988) and the page-store reads and writes of `gbrain repair secret-spans`, so
-the repair previews and applies on a Rust brain, and `gbrain secrets` lists, restores, backs up and cascades there. The SQL
+The Rust store serves the secret store (GST-2988) and the page-store reads and writes of `10xbrain repair secret-spans`, so
+the repair previews and applies on a Rust brain, and `10xbrain secrets` lists, restores, backs up and cascades there. The SQL
 engines run the statements `secret-store/store.ts`, `restore.ts`, `spool.ts` and `repair/secret-spans.ts` ran through
 `executeRaw`; they are typed members now (`src/core/engine-sql/secret-store.ts`, `secret-spans-rows.ts`; the queue row is main's `queuePageProjectionJob`, engine-sql/projection-rebuild.ts) and a Rust brain serves each from what the store keeps
 (`src/core/rust-engine/store-members/secret-store.ts`). The crypto stays in TypeScript (`secret-store/keyring.ts`): the
 store keeps the ciphertext, nonce, tag and MACs it is given and never sees a value. Each write member is one store write, so
 the engine's transaction holds a repair's writes together.
 
-Files: `gbrain-store/src/secret_store.rs`, `gbrain-store/src/repair_secret_spans.rs`,
-`gbrain-store/src/timeline_queries/redaction.rs`, `gbrain-napi/src/families/secret_store.rs`. Cargo tests:
+Files: `10xbrain-store/src/secret_store.rs`, `10xbrain-store/src/repair_secret_spans.rs`,
+`10xbrain-store/src/timeline_queries/redaction.rs`, `10xbrain-napi/src/families/secret_store.rs`. Cargo tests:
 `tests/secret_store.rs`, `tests/repair_secret_spans.rs`. Parity: `test/engine-parity/repair-secret-spans.test.ts`.
 
 ## Keys (tag `3`, `keys::SECRET_STORE`)
@@ -66,7 +66,7 @@ occurrence) refuse as the tables do: `constraint_violation`, or `source_not_foun
 The purge is not a member on the Rust brain: the store runs it inside `deletePages` and `purgeDeletedPages`. On the SQL engines
 `purgeSecretsForSlugs` runs the cascade through `engine-sql/secret-store.ts purgeSecretOccurrences`.
 
-## Members: `gbrain repair secret-spans`
+## Members: `10xbrain repair secret-spans`
 
 | Member | Rust brain |
 | --- | --- |
@@ -88,7 +88,7 @@ is `readOpCheckpointRecord` and `writeOpCheckpointRecord`; the page revision aft
 - A raw data row has no serial id here (one record per page and source). `readPageRedactionRows` numbers a page's rows from 1 in
   source order, so a field key reads `raw_data/1/data/...`, and `readRawDataValue` and `setRawDataValue` take that number with the page id.
 - The reseal of the page's chunks after the commit (`resealSafeChunks`, `buildSegmentedProjection`) runs raw SQL the store does not
-  serve. On the Rust brain the apply (and `gbrain secrets restore`) leaves the page's projection queued: the rewrite deletes the
+  serve. On the Rust brain the apply (and `10xbrain secrets restore`) leaves the page's projection queued: the rewrite deletes the
   chunk rows that held a value and queues the page, the detail says `projection: queued`, and the queue rebuilds the chunks.
   `--embed` after an apply embeds nothing there for the same reason.
 - A segmented body write (`applySegmentedBody` stages and flips through raw SQL) stops by name, before the page is written:

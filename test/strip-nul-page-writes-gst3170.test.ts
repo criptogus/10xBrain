@@ -49,7 +49,7 @@ for (const kind of testBackends()) {
     afterAll(async () => { await disposePersistenceConsumer(engine); await close?.(); rmSync(dir, { recursive: true, force: true }); }, 60_000);
 
     test('a remote put_page, edit_page, add_timeline_entry and put_pages store page text with U+0000 removed, and the file matches', async () => {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await disposePersistenceConsumer(engine);
         _resetWriteThroughCacheForTest();
         await engine.setConfig('sync.repo_path', root);
@@ -131,7 +131,7 @@ for (const kind of testBackends()) {
             n1: { id: 'n1', parent: 'root', children: ['n2'], message: message('user', 1786080005, `Bring canap${NUL}es for acme-example.`) },
             n2: { id: 'n2', parent: 'n1', children: [], message: message('assistant', 1786080015, `Sure, canap${NUL}es it is.`) },
           } }]));
-        const result = await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        const result = await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           await stopPersistenceConsumer(engine);
           await engine.executeRaw('UPDATE persistence_brain SET enabled = $1 WHERE singleton = 1', [managed]);
           try {

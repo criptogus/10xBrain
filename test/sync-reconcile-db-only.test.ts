@@ -37,7 +37,7 @@ function gitInit(repo: string): void {
 
 describe('listEverCommittedPaths (#2426)', () => {
   test('returns every path ever added, including later-deleted ones; null for non-git dirs', () => {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-ecp-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-ecp-'));
     try {
       gitInit(repo);
       writeFileSync(join(repo, 'kept.md'), 'kept\n');
@@ -51,7 +51,7 @@ describe('listEverCommittedPaths (#2426)', () => {
       expect(set!.has('gone.md')).toBe(true); // deleted, but WAS committed
       expect(set!.has('never-committed.md')).toBe(false);
 
-      const plain = mkdtempSync(join(tmpdir(), 'gbrain-ecp-plain-'));
+      const plain = mkdtempSync(join(tmpdir(), 'tenxbrain-ecp-plain-'));
       try {
         expect(listEverCommittedPaths(plain)).toBeNull();
       } finally {
@@ -76,7 +76,7 @@ describe('#2426 — full-sync reconcile keeps never-committed (DB-only) pages', 
 
   beforeEach(async () => {
     await resetPgliteState(engine);
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-dbonly-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-dbonly-'));
     gitInit(repoPath);
     mkdirSync(join(repoPath, 'topics'), { recursive: true });
     writeFileSync(join(repoPath, 'topics/keep.md'), [

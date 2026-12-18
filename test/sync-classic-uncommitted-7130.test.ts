@@ -4,7 +4,7 @@
  * - `sync --full` keeps every stale page when Git cannot list the history that proves a file was committed (a dangling
  *   ref fails `git log --all`); it used to skip the #2426 never-committed gate and delete them all;
  * - the absolute caps (`sync.max_deletes`, per source too) withhold a classic full reconcile and a working-tree sync
- *   below the 50% valve, and `GBRAIN_ALLOW_MASS_RECONCILE=1` still lets the deletion through;
+ *   below the 50% valve, and `TENX_ALLOW_MASS_RECONCILE=1` still lets the deletion through;
  * - the working-tree valve's ratio is of the source's file-backed pages, so database-only pages cannot dilute it.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -36,7 +36,7 @@ afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
   if (repoPath) rmSync(repoPath, { recursive: true, force: true });
-  repoPath = mkdtempSync(join(tmpdir(), 'gbrain-7130-classic-'));
+  repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-7130-classic-'));
   git(repoPath, 'init', '-q');
   await engine.setConfig('sync.repo_path', repoPath);
 });
@@ -64,9 +64,9 @@ describe('#7130 classic sync: a missing file is deletion evidence only when Git 
     await engine.setConfig('sync.max_deletes.source.default', '5');
     for (let i = 0; i < 10; i++) git(repoPath, 'rm', '-q', `notes/n${String(i).padStart(2, '0')}.md`);
     commit(repoPath, 'remove ten');
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: undefined }, () => sync({ full: true }));
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: undefined }, () => sync({ full: true }));
     expect((await live()).length).toBe(40);
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, () => sync({ full: true }));
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, () => sync({ full: true }));
     expect((await live()).length).toBe(30);
   }, 120_000);
 
@@ -75,7 +75,7 @@ describe('#7130 classic sync: a missing file is deletion evidence only when Git 
     expect(['first_sync', 'synced']).toContain((await sync()).status);
     for (let i = 0; i < 30; i++) await engine.putPage(`memories/m${i}`, { type: 'concept', title: `m${i}`, compiled_truth: `Database-only note ${i}.`, timeline: '', frontmatter: { type: 'concept' } });
     for (let i = 0; i < 12; i++) rmSync(join(repoPath, `notes/n${String(i).padStart(2, '0')}.md`));
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: undefined }, () => sync({ workingTree: true }));
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: undefined }, () => sync({ workingTree: true }));
     expect((await live()).filter(slug => slug.startsWith('notes/')).length).toBe(20);
   }, 120_000);
 
@@ -84,9 +84,9 @@ describe('#7130 classic sync: a missing file is deletion evidence only when Git 
     expect(['first_sync', 'synced']).toContain((await sync()).status);
     await engine.setConfig('sync.max_deletes', '5');
     for (let i = 0; i < 10; i++) rmSync(join(repoPath, `notes/n${String(i).padStart(2, '0')}.md`));
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: undefined }, () => sync({ workingTree: true }));
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: undefined }, () => sync({ workingTree: true }));
     expect((await live()).length).toBe(40);
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, () => sync({ workingTree: true }));
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, () => sync({ workingTree: true }));
     expect((await live()).length).toBe(30);
   }, 120_000);
 });

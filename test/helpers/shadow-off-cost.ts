@@ -31,16 +31,16 @@ export const HOOK_MODULES = ['attach.ts', 'wrapper.ts', 'follow.ts', 'follower.t
 const PROBE = join(import.meta.dir, 'shadow-off-cost-probe.ts');
 
 export function tempHome(): string {
-  return mkdtempSync(join(tmpdir(), 'gbrain-shadow-off-cost-'));
+  return mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-off-cost-'));
 }
 
 /**
- * What `gbrain engine shadow start` leaves behind for the brain `config` opens: state.json with shadow on. With
+ * What `tenxbrain engine shadow start` leaves behind for the brain `config` opens: state.json with shadow on. With
  * `seeded`, also a seed.json, which is what makes attachShadow start the follow hook (src/shadow/attach.ts).
  */
 export function turnShadowOn(home: string, config: EngineConfig, opts: { seeded?: boolean } = {}): void {
   const brain = shadowBrainKey(config)!;
-  const dir = join(home, '.gbrain', 'shadow', brain); // GBRAIN_HOME is the parent of .gbrain (src/core/config.ts configDir)
+  const dir = join(home, '.tenxbrain', 'shadow', brain); // TENX_HOME is the parent of .tenxbrain (src/core/config.ts configDir)
   mkdirSync(dir, { recursive: true });
   writeShadowState(dir, {
     version: SHADOW_STATE_VERSION, enabled: true, started_at: new Date().toISOString(),
@@ -58,8 +58,8 @@ export function turnShadowOn(home: string, config: EngineConfig, opts: { seeded?
 
 export async function runProbe(arm: 'factory' | 'direct', kind: ProbeKind, env: Record<string, string>): Promise<ProbeResult> {
   const clean: Record<string, string> = {};
-  for (const [key, value] of Object.entries(process.env)) if (value !== undefined && !key.startsWith('GBRAIN_') && key !== 'DATABASE_URL') clean[key] = value;
-  const child = Bun.spawn(['bun', PROBE, arm, kind], { env: { ...clean, GBRAIN_HOME: env.GBRAIN_HOME!, ...env }, stdout: 'pipe', stderr: 'pipe' });
+  for (const [key, value] of Object.entries(process.env)) if (value !== undefined && !key.startsWith('TENX_') && key !== 'DATABASE_URL') clean[key] = value;
+  const child = Bun.spawn(['bun', PROBE, arm, kind], { env: { ...clean, TENX_HOME: env.TENX_HOME!, ...env }, stdout: 'pipe', stderr: 'pipe' });
   const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   const line = out.split('\n').find((l) => l.startsWith('PROBE_RESULT '));
   if (code !== 0 || !line) throw new Error(`probe ${arm}/${kind} exited ${code}\n${err.slice(-2000)}`);

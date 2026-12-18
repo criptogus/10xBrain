@@ -9,7 +9,7 @@
  * explicit pack). Read-only.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { OwedConflict } from '../migration-ledger.ts';
 import type { SharedMigrationReport } from './migration.ts';
 import { sharedSkillSourcePolicyOrPreserve } from './setup-source-policy.ts';
@@ -73,7 +73,7 @@ export function owedConflicts(report: Pick<SharedMigrationReport, 'sources'> | n
  * The sources in conflict now, from the migration's read-only preview on this brain (the per-source inspect, run in
  * process: it inventories each registered pack and writes nothing). Null when the preview cannot run here.
  */
-export async function readOwedConflicts(engine: BrainEngine, config: GBrainConfig): Promise<OwedConflict[] | null> {
+export async function readOwedConflicts(engine: BrainEngine, config: TenxBrainConfig): Promise<OwedConflict[] | null> {
   try {
     const { runSharedSkillsMigration } = await import('./migration.ts');
     return owedConflicts(await runSharedSkillsMigration({ engine, config, sourceId: 'default', remote: false, dryRun: true,

@@ -9,11 +9,11 @@ export function worksSourceMissing(wanted?: string): OperationError {
     wanted
       ? `No published-works source named "${wanted}" is registered; nothing was changed.`
       : 'No published-works source is registered on this brain; nothing was changed.',
-    'Register one with: gbrain sources add my-works --kind published-works',
+    'Register one with: tenxbrain sources add my-works --kind published-works',
     {
       docs: anchor('works_source_missing'),
       fix: {
-        argv: ['gbrain', 'sources', 'add', wanted ?? 'my-works', '--kind', 'published-works'],
+        argv: ['tenxbrain', 'sources', 'add', wanted ?? 'my-works', '--kind', 'published-works'],
         consent: [],
         actor: 'agent',
         why: 'Registers a published-works catalog source with zero-AI deterministic defaults.',
@@ -27,11 +27,11 @@ export function worksAmbiguousSource(ids: readonly string[]): OperationError {
   return opError(
     'works_ambiguous_source',
     `Multiple published-works sources are registered (${ids.join(', ')}) and --source was omitted; nothing was changed.`,
-    `Run gbrain works list --json and retry with --source ${ids[0] ?? 'my-works'} (registered: ${ids.join(', ')}).`,
+    `Run tenxbrain works list --json and retry with --source ${ids[0] ?? 'my-works'} (registered: ${ids.join(', ')}).`,
     {
       docs: anchor('works_ambiguous_source'),
       fix: {
-        argv: ['gbrain', 'works', 'list', '--json'],
+        argv: ['tenxbrain', 'works', 'list', '--json'],
         consent: [],
         actor: 'agent',
         why: 'Lists registered published-works sources so you can pass --source <id>.',
@@ -45,11 +45,11 @@ export function worksAmbiguousFeedFlags(sourceId = '<id>'): OperationError {
   return opError(
     'works_ambiguous_feed_flags',
     'Combining multiple feed flags with per-feed ownership, role, or match-host flags on sources add is ambiguous; nothing was registered.',
-    `Register one feed on sources add (or register an empty container), then add each additional feed with gbrain works feeds add --source ${sourceId}.`,
+    `Register one feed on sources add (or register an empty container), then add each additional feed with tenxbrain works feeds add --source ${sourceId}.`,
     {
       docs: anchor('works_ambiguous_feed_flags'),
       fix: {
-        argv: ['gbrain', 'works', 'feeds', 'add', '--source', sourceId],
+        argv: ['tenxbrain', 'works', 'feeds', 'add', '--source', sourceId],
         consent: [],
         actor: 'agent',
         why: 'Adds each feed with its own explicit ownership, role, and subtype.',
@@ -90,7 +90,7 @@ export function worksPublicStatusUnverified(targetLabel: string, sourceId?: stri
   return opError(
     'works_public_status_unverified',
     `Could not positively verify that ${targetLabel} is publicly listed (unlisted, private, or unverifiable); item was held with zero bytes written.`,
-    `Configure --token-env for YouTube Data API verification, ingest via a registered public channel/playlist feed, or pass --confirm-public on single-item gbrain works add <url>${srcFlag}.`,
+    `Configure --token-env for YouTube Data API verification, ingest via a registered public channel/playlist feed, or pass --confirm-public on single-item tenxbrain works add <url>${srcFlag}.`,
     { docs: anchor('works_public_status_unverified') },
   );
 }
@@ -164,7 +164,7 @@ export function worksRateLimited(safeHost: string, retryAfterSec?: number): Oper
   return Object.assign(opError(
     'rate_limited',
     `Upstream host ${safeHost} rate-limited or returned quota exceeded.${wait} Healthy feeds kept their cursors.`,
-    'Wait for the quota window to reset, then run gbrain sync again.',
+    'Wait for the quota window to reset, then run tenxbrain sync again.',
     { docs: anchor('rate_limited') },
   ), retryAfterSec ? { retryAfterSec } : {});
 }

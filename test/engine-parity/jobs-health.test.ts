@@ -1,5 +1,5 @@
 /**
- * BrainEngine parity: queue health reads (engine-sql/jobs-health.ts), the counts `gbrain doctor`'s queue checks, the
+ * BrainEngine parity: queue health reads (engine-sql/jobs-health.ts), the counts `tenxbrain doctor`'s queue checks, the
  * advisor's stalled-jobs collector and the submit-time queue probe ask of `minion_jobs`: readQueueHealthSignals,
  * listWaitingByQueue, readQueueDivergence, listQueueWedgeCounts, listPrivateQueueHealth, readWedgeSignals,
  * readOldestWaitingAge and listStuckActiveJobsByName.
@@ -12,7 +12,7 @@
  *    `prompt_too_long:` match, the dream phase a dead subagent's key names, a delayed job that is due, a lapsed lock
  *    against a live one, and the bytewise order of equal counts.
  *  - Regression: an engine that counts delayed as waiting, a lapsed lock as live, a cancellation outside its prefix or
- *    window, or drops the total behind the five listed would make `gbrain doctor` call a healthy queue wedged (or a
+ *    window, or drops the total behind the five listed would make `tenxbrain doctor` call a healthy queue wedged (or a
  *    wedged one healthy), and make the advisor and the submit probe misreport it.
  *  - Why existing coverage misses it: test/doctor-*.test.ts and test/supervisor-wedge.test.ts script `executeRaw` or run
  *    PGLite only; nothing compares the engines on one scenario, and a Rust engine has no raw SQL.

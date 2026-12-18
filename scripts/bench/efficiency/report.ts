@@ -33,7 +33,7 @@ const imp = latest(readRows(join(dir, 'import.jsonl')));
 const hot = latest(readRows(join(dir, 'hot.jsonl')));
 const remote = latest(readRows(join(dir, 'remote.jsonl')));
 const machines = [...new Set([...imp, ...hot, ...remote].map((r) => r.machine))];
-const parts: string[] = [`# gbrain efficiency bench`, '', `Machine(s): ${machines.map((m) => '`' + m + '`').join(', ')}`, ''];
+const parts: string[] = [`# tenxbrain efficiency bench`, '', `Machine(s): ${machines.map((m) => '`' + m + '`').join(', ')}`, ''];
 
 if (remote.length) parts.push('## Hosted brain remote reads', '', table(remote, [['note', (r) => String(r.extra?.note ?? '')]]), '');
 if (imp.length) {

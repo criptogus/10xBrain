@@ -254,7 +254,7 @@ describe('resolveServeStallWatchdogMs (#4281 env knob)', () => {
       const { warns, warn } = collect();
       expect(resolveServeStallWatchdogMs(raw, warn)).toBe(0);
       expect(warns.length).toBe(1);
-      expect(warns[0]).toContain('GBRAIN_SERVE_STALL_WATCHDOG_MS');
+      expect(warns[0]).toContain('TENX_SERVE_STALL_WATCHDOG_MS');
     }
   });
 

@@ -35,7 +35,7 @@ import { WRITER_HOOK_TRIGGER, writerHooksManifestPath } from '../src/shadow/writ
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 const FOREIGN = 'follower-invalidations.jsonl';
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-follow-seal-')); dirs.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-follow-seal-')); dirs.push(d); return d; };
 
 const SEED = { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as unknown as SeedRecord;
 const STATE = { version: SHADOW_STATE_VERSION, enabled: true, started_at: 'state-start-1', sample_rate: 0.1, queue_bound: 1, plan_hash: 'h', brain: 'b', primary_engine: 'postgres' } as ShadowState;
@@ -565,11 +565,11 @@ function fakeReads(o: FakeOptions = {}): ReadSource & { sql: string[]; activityP
     },
   } as never;
 }
-const FACTS = { version: 160016, track_counts: 'on', counts_role_off: false, app: 'gbrain-1-abc', stats_reset: '1700000000.5', postmaster: '1700000000.25' };
+const FACTS = { version: 160016, track_counts: 'on', counts_role_off: false, app: 'tenxbrain-1-abc', stats_reset: '1700000000.5', postmaster: '1700000000.25' };
 const ACTIVITY = { writing: 0, prepared: 0, live: 0, recent: 0, unseen: 0, gaps: 0, gaps_max: '' };
 const rel = (name: string, o: Rows = {}): Rows => ({ name, oid: '16400', relfilenode: '16400', ins: '5', upd: '1', del: '0', ...o });
 const RELS = [rel('pages'), rel('page_projection_jobs', { oid: '16500', relfilenode: '16500', ins: '0', upd: '0' })];
-const MARK = { v: 3, app: 'gbrain-1-abc', stats_reset: '1700000000.5', postmaster: '1700000000.25', rels: { pages: { oid: '16400', relfilenode: '16400', ins: '5', upd: '1', del: '0' }, old_table: null, page_projection_jobs: { oid: '16500', relfilenode: '16500', ins: '0', upd: '0', del: '0' } }, gaps: 0, gaps_max: '' };
+const MARK = { v: 3, app: 'tenxbrain-1-abc', stats_reset: '1700000000.5', postmaster: '1700000000.25', rels: { pages: { oid: '16400', relfilenode: '16400', ins: '5', upd: '1', del: '0' }, old_table: null, page_projection_jobs: { oid: '16500', relfilenode: '16500', ins: '0', upd: '0', del: '0' } }, gaps: 0, gaps_max: '' };
 const mark = JSON.stringify(MARK);
 const withRels = (rels: Record<string, unknown>): string => JSON.stringify({ ...MARK, rels: { ...MARK.rels, ...rels } });
 /** A brain dir with the writer hooks installed and a seed that copied `pages` (and knew `old_table` as absent). */
@@ -659,7 +659,7 @@ describe('seal.ts: the primary\'s change token', () => {
     await sealMark({ dir, reads: atSeal, postgres: true }, mark);
     expect(atSeal.activityParams.map((p) => p.slice(0, 2))).toEqual([[[], []]]);
     expect(atSeal.activityParams[0]![2]).toContain('page_projection_jobs'); // the relations whose writers are waited on
-    const atCheck = fakeReads({ facts: { app: 'gbrain-2-def' }, named: [41] });
+    const atCheck = fakeReads({ facts: { app: 'tenxbrain-2-def' }, named: [41] });
     await quietSince({ dir, reads: atCheck, postgres: true }, mark);
     expect(atCheck.activityParams.map((p) => p.slice(0, 2))).toEqual([[[], []]]); // the previous sealing process's name leaves nothing out either
     // A primary whose pool connections are 41, 42 and 43 (43 does not carry the name the read sees): 41 and 42 are proven,
@@ -725,7 +725,7 @@ describe('seal.ts: the primary\'s change token', () => {
 
   test('parse error: no mark, an unreadable mark, the writer fingerprint of an older build, or one of the wrong shape is not quiet', async () => {
     const dir = hooked();
-    const old = JSON.stringify({ app: 'gbrain-1-abc', writers: 2, writers_max: '2026-11-28 10:00:00+00', gaps: 0, gaps_max: '' });
+    const old = JSON.stringify({ app: 'tenxbrain-1-abc', writers: 2, writers_max: '2026-11-28 10:00:00+00', gaps: 0, gaps_max: '' });
     for (const token of [null, '', 'not json', '{"app":"x"}', old, JSON.stringify({ ...MARK, v: 1 }), JSON.stringify({ ...MARK, v: 2 }), JSON.stringify({ ...MARK, v: 4 }), JSON.stringify({ ...MARK, gaps: '0' }), withRels({ pages: { oid: 16400, relfilenode: '1', ins: '0', upd: '0', del: '0' } }), withRels({ pages: { oid: '1', relfilenode: '1', ins: '-1', upd: '0', del: '0' } }), JSON.stringify({ ...MARK, rels: [] })]) {
       expect(await quietSince({ dir, reads: fakeReads(), postgres: true }, token)).toEqual({ ok: false, reason: 'mark_unreadable' });
     }
@@ -1371,10 +1371,10 @@ describe('the settings check compares the settings the store holds', () => {
       .toEqual({ seal: { token: mark }, since: { ok: true } });
   });
 
-  // The open writes the chunk strategy and embedding identity only when its caller names them, and no gbrain open does
+  // The open writes the chunk strategy and embedding identity only when its caller names them, and no tenxbrain open does
   // (src/core/rust-engine/store.ts opens with the schema version and creator alone). A store that holds one the database
   // lacks was changed after its seed, and Rust would embed or chunk by it.
-  test('an embedding or chunk setting only the store holds refuses (config_differs): no gbrain open writes them', async () => {
+  test('an embedding or chunk setting only the store holds refuses (config_differs): no tenxbrain open writes them', async () => {
     for (const [key, value] of [['embedding_dimensions', '768'], ['embedding_model', 'model-b'], ['chunk_strategy', 'semantic']] as const) {
       expect(await check([['access.owner_member', 'alice']], { 'access.owner_member': 'alice', [key]: value }), key)
         .toEqual({ seal: { refused: 'config_differs' }, since: { ok: false, reason: 'config_differs' } });
@@ -1383,21 +1383,21 @@ describe('the settings check compares the settings the store holds', () => {
 
   /**
    * The same check over a real Rust store's settings (the addon `bun run rust:build` writes, or the file
-   * GBRAIN_TEST_RUST_ENGINE_ADDON names; GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error). The stand-in
+   * TENX_TEST_RUST_ENGINE_ADDON names; TENX_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error). The stand-in
    * stores above list settings as a JavaScript object would; the addon's object form drops a key named `__proto__`.
    */
   describe('read from a real Rust store', () => {
     const target = detectAddonTarget();
-    const built = process.env.GBRAIN_TEST_RUST_ENGINE_ADDON ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${target ?? 'unsupported'}.node`);
+    const built = process.env.TENX_TEST_RUST_ENGINE_ADDON ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${target ?? 'unsupported'}.node`);
     const haveAddon = target !== null && existsSync(built);
-    if (!haveAddon && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${built} does not exist; run bun run rust:build`);
+    if (!haveAddon && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${built} does not exist; run bun run rust:build`);
     const withAddon = test.skipIf(!haveAddon);
     const opened: RustStore[] = [];
     afterEach(async () => { for (const st of opened.splice(0)) await st.close(); });
     /** A new store holding `rows` as well as the rows its open wrote. */
     async function realStore(rows: Setting[]): Promise<RustStore> {
-      const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: built } });
-      const at = mkdtempSync(join(tmpdir(), 'gbrain-held-native-'));
+      const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: built } });
+      const at = mkdtempSync(join(tmpdir(), 'tenxbrain-held-native-'));
       dirs.push(at);
       const st = await openRustStore(addon, join(at, 'store'));
       opened.push(st);
@@ -1435,8 +1435,8 @@ describe('the settings check compares the settings the store holds', () => {
 
   // The excused rows are the ones a new store's open writes: a row added there and not here would refuse every seal on a
   // brain whose database lacks it, and a row listed here that the open no longer writes would be excused for nothing.
-  test('the opened rows match the list in rust/crates/gbrain-store/src/seed.rs', () => {
-    const root = join(import.meta.dir, '..', 'rust', 'crates', 'gbrain-store', 'src');
+  test('the opened rows match the list in rust/crates/tenxbrain-store/src/seed.rs', () => {
+    const root = join(import.meta.dir, '..', 'rust', 'crates', 'tenxbrain-store', 'src');
     // test-reads-source-ok[structural]: the Rust open's row list and baseline key are the contract this list must equal; no TS export carries them.
     const seed = readFileSync(join(root, 'seed.rs'), 'utf8');
     const block = /let opened_config: Vec<Vec<u8>> = \[([\s\S]*?)\]/.exec(seed)?.[1] ?? '';

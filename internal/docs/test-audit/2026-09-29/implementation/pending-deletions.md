@@ -1,8 +1,8 @@
 # Slice evidence: pending deletions + process-cleanup double-signal fix
 
-Branch: `test-reduction-wave` (uncommitted). Bun 1.3.14. Mutations applied one at a time with an exact-string replace and reverted with `git checkout -- <file>`; counts are executed-test counts (`N pass / M fail`). E2E runs used a local `pgvector/pgvector:pg16` container (`GBRAIN_TEST_ALLOW_DATABASE_URL=1`).
+Branch: `test-reduction-wave` (uncommitted). Bun 1.3.14. Mutations applied one at a time with an exact-string replace and reverted with `git checkout -- <file>`; counts are executed-test counts (`N pass / M fail`). E2E runs used a local `pgvector/pgvector:pg16` container (`TENX_TEST_ALLOW_DATABASE_URL=1`).
 
-## 1. `gbrain features` typeof probes (vacuous assertion)
+## 1. `10xbrain features` typeof probes (vacuous assertion)
 
 | Deleted test | Probe edit | Result | Surviving owner | Owner result |
 |---|---|---|---|---|
@@ -14,7 +14,7 @@ The teaser had no behavioral owner before; the new case (real PGLite, one missin
 
 ## 2. `test/embed-helper-migration.test.ts` (8 source-grep pins, deleted)
 
-New file `test/embed-pool-abort.test.ts`: real `runEmbedCore` → gateway path, one worker (`GBRAIN_EMBED_CONCURRENCY=1` via `withEnv`), an embed transport that aborts the caller's `AbortController` on its first call; asserts exactly one embed call and that only the first page's snapshot was read, on `--stale` and `--all`.
+New file `test/embed-pool-abort.test.ts`: real `runEmbedCore` → gateway path, one worker (`TENX_EMBED_CONCURRENCY=1` via `withEnv`), an embed transport that aborts the caller's `AbortController` on its first call; asserts exactly one embed call and that only the first page's snapshot was read, on `--stale` and `--all`.
 
 | Pin / property | Probe edit (`src/commands/embed.ts` unless noted) | Deleted pin | New / surviving owner | Owner result |
 |---|---|---|---|---|
@@ -59,7 +59,7 @@ Fix: `runCleanupPass` keeps the in-flight pass promise (`cleanupPass ??= runClea
 |---|---|---|
 | NEW `test/process-cleanup.test.ts` › "later signals and a stdout EPIPE during the cleanup pass wait for it before exiting" (held cleanup callback; SIGTERM, SIGPIPE, stdout `EPIPE`; expects exits `[143, 141, 0]` all after the callback finished) | fails (14/1: SIGPIPE exits before cleanup finished) | passes (15/0) |
 | NEW `test/e2e/sync-lock-recovery.test.ts` › "closing the output pipe as soon as the lock row appears still releases the lock" | fails 3 of 3 | passes 20 of 20 consecutive local runs; whole file 9/0 |
-| scratch repro (`(scratch) scratch/repro-lock-boundary.ts`: 1,000-file repo, close stdout+stderr the moment `gbrain-sync:default` carries the child PID) | lock row left 6 of 6 (exit 141, 0 imported) | lock row left 0 of 6, then 0 of 20 |
+| scratch repro (`(scratch) scratch/repro-lock-boundary.ts`: 1,000-file repo, close stdout+stderr the moment `10xbrain-sync:default` carries the child PID) | lock row left 6 of 6 (exit 141, 0 imported) | lock row left 0 of 6, then 0 of 20 |
 
 The 20-run check was on this Capy machine without a unit shard alongside, not the plan's Ubicloud bar.
 

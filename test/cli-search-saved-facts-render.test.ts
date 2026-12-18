@@ -1,8 +1,8 @@
 /**
- * GST-2714: `gbrain search` on the CLI dropped the saved facts (remember) that the
- * search op matched, so an agent that saved a fact with `gbrain remember` and
- * looked it up later with `gbrain search` saw "No results." (install eval
- * gbrain-install-2026-11, OpenClaw CLI runs). MCP search already printed them.
+ * GST-2714: `tenxbrain search` on the CLI dropped the saved facts (remember) that the
+ * search op matched, so an agent that saved a fact with `tenxbrain remember` and
+ * looked it up later with `tenxbrain search` saw "No results." (install eval
+ * tenxbrain-install-2026-11, OpenClaw CLI runs). MCP search already printed them.
  */
 
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';

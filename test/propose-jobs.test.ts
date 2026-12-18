@@ -1,5 +1,5 @@
 /**
- * Onboarding job proposals (lane 5, O2: src/core/onboard/propose.ts, `gbrain propose`, MCP propose_jobs and
+ * Onboarding job proposals (lane 5, O2: src/core/onboard/propose.ts, `tenxbrain propose`, MCP propose_jobs and
  * propose_decide), on a repo-less in-memory PGLite brain with invented data only.
  *
  * 1. Protects: the five keyless detectors (people waiting on you, threads you owe a reply, recurring meetings with no
@@ -99,7 +99,7 @@ async function seed(engine: BrainEngine) {
 
 const sentenceLeaks = ['alice', 'acme', 'Secret summary', 'Weekly sync', 'rotate', 'staging', 'news@', 'Subject'];
 
-describe('gbrain propose (repo-less PGLite)', () => {
+describe('tenxbrain propose (repo-less PGLite)', () => {
   let engine: BrainEngine;
   let home: string;
   beforeAll(async () => {
@@ -133,7 +133,7 @@ describe('gbrain propose (repo-less PGLite)', () => {
     for (const j of r.jobs) {
       expect(j.sentence.length).toBeGreaterThan(10);
       for (const leak of sentenceLeaks) expect(j.sentence).not.toContain(leak);
-      expect(j.fallback_command).toStartWith('gbrain ');
+      expect(j.fallback_command).toStartWith('tenxbrain ');
     }
     expect(JSON.stringify(r)).not.toMatch(/\$\d/);
     // The two opening-request and paste signals are planted in test/propose-transcript-signals.test.ts.
@@ -336,7 +336,7 @@ describe('gbrain propose (repo-less PGLite)', () => {
       const first = await section('s-1');
       expect(first).toContain('people are waiting on you');
       expect(first).toContain('propose_decide');
-      expect(first).toContain('gbrain propose decline waiting_on_you');
+      expect(first).toContain('tenxbrain propose decline waiting_on_you');
       for (const leak of sentenceLeaks) expect(first).not.toContain(leak);
       expect(Buffer.byteLength(first, 'utf8')).toBeLessThan(2048);
 
@@ -346,7 +346,7 @@ describe('gbrain propose (repo-less PGLite)', () => {
       expect(stored.proposals.waiting_on_you).toMatchObject({ decision: 'declined', by: 'cli' });
       const second = await section('s-2');
       expect(second).not.toContain('waiting on you');
-      expect(second).toContain('gbrain propose decline owe_reply');
+      expect(second).toContain('tenxbrain propose decline owe_reply');
 
       const r = await proposeJobs(engine, { days: 7, now: NOW, resolver: { home } });
       expect(r.jobs.find(j => j.signal === 'waiting_on_you')!.decision).toBe('declined');

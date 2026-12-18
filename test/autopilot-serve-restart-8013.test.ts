@@ -18,11 +18,11 @@ const tempDir = (prefix: string) => { const d = mkdtempSync(join(tmpdir(), prefi
 
 describe('serve restart attempt marker (#8013)', () => {
   function brainHome(): { home: string; audit: string } {
-    const root = tempDir('gbrain-serve-restart-8013-');
+    const root = tempDir('tenxbrain-serve-restart-8013-');
     const start = new Date().getUTCHours();
-    mkdirSync(join(root, '.gbrain'), { recursive: true });
-    writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify({
-      engine: 'pglite', database_path: join(root, '.gbrain', 'brain.pglite'),
+    mkdirSync(join(root, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify({
+      engine: 'pglite', database_path: join(root, '.tenxbrain', 'brain.pglite'),
       self_upgrade: { mode: 'auto', quiet_hours: { start, end: (start + 2) % 24, tz: 'UTC' } },
     }));
     return { home: root, audit: join(root, 'audit') };
@@ -32,7 +32,7 @@ describe('serve restart attempt marker (#8013)', () => {
     const { home, audit } = brainHome();
     let calls = 0;
     const restart = async (): Promise<ServeRestartOutcome> => { calls++; return { outcome: 'unverified', detail: 'serve did not come back' }; };
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: audit }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: audit }, async () => {
       await restartServeAfterSelfUpgrade(async () => true, { state: { tried: false }, restart });
       await restartServeAfterSelfUpgrade(async () => true, { state: { tried: false }, restart });
       expect(readRecentSelfUpgrades(1).filter(e => e.action === 'restart_serve')).toHaveLength(1);
@@ -42,27 +42,27 @@ describe('serve restart attempt marker (#8013)', () => {
 
   test('a marker left by another build does not hold the restart back', async () => {
     const { home, audit } = brainHome();
-    writeFileSync(join(home, '.gbrain', 'serve-restart-attempt.json'), JSON.stringify({ version: '0.0.1.0', ts: '2026-01-01T00:00:00.000Z' }));
+    writeFileSync(join(home, '.tenxbrain', 'serve-restart-attempt.json'), JSON.stringify({ version: '0.0.1.0', ts: '2026-01-01T00:00:00.000Z' }));
     let calls = 0;
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: audit }, () =>
+    await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: audit }, () =>
       restartServeAfterSelfUpgrade(async () => true, { state: { tried: false }, restart: async () => { calls++; return { outcome: 'current' }; } }));
     expect(calls).toBe(1);
   });
 
   test('a busy brain leaves no marker, so a later idle tick still tries', async () => {
     const { home, audit } = brainHome();
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: audit }, () =>
+    await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: audit }, () =>
       restartServeAfterSelfUpgrade(async () => false, { state: { tried: false }, restart: async () => ({ outcome: 'current' }) }));
-    expect(existsSync(join(home, '.gbrain', 'serve-restart-attempt.json'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain', 'serve-restart-attempt.json'))).toBe(false);
   });
 });
 
 describe('serveServiceRunsWrapper (#8013)', () => {
-  const own = '/srv/brain-a/.gbrain/serve/gbrain-serve.sh';
-  const other = '/srv/brain-b/.gbrain/serve/gbrain-serve.sh';
+  const own = '/srv/brain-a/.tenxbrain/serve/tenxbrain-serve.sh';
+  const other = '/srv/brain-b/.tenxbrain/serve/tenxbrain-serve.sh';
 
   test('launchd: true only for the plist that starts this brain\'s wrapper', () => {
-    const home = tempDir('gbrain-serve-owner-mac-');
+    const home = tempDir('tenxbrain-serve-owner-mac-');
     mkdirSync(join(home, 'Library', 'LaunchAgents'), { recursive: true });
     writeFileSync(launchdPlistPath(home), renderServeLaunchdPlist({ wrapperPath: own, home, logPath: '/tmp/l', errPath: '/tmp/e' }));
     expect(serveServiceRunsWrapper('darwin', home, own)).toBe(true);
@@ -70,8 +70,8 @@ describe('serveServiceRunsWrapper (#8013)', () => {
   });
 
   test('systemd: true only for the unit that starts this brain\'s wrapper, including a path with spaces', () => {
-    const home = tempDir('gbrain-serve-owner-linux-');
-    const spaced = '/srv/brain a/.gbrain/serve/gbrain-serve.sh';
+    const home = tempDir('tenxbrain-serve-owner-linux-');
+    const spaced = '/srv/brain a/.tenxbrain/serve/tenxbrain-serve.sh';
     mkdirSync(join(home, '.config', 'systemd', 'user'), { recursive: true });
     writeFileSync(systemdUnitPath(home), renderServeSystemdUnit({ wrapperPath: spaced, logPath: '/tmp/l', errPath: '/tmp/e' }));
     expect(serveServiceRunsWrapper('linux', home, spaced)).toBe(true);
@@ -79,7 +79,7 @@ describe('serveServiceRunsWrapper (#8013)', () => {
   });
 
   test('no service file, or another platform, is never this brain\'s', () => {
-    const home = tempDir('gbrain-serve-owner-none-');
+    const home = tempDir('tenxbrain-serve-owner-none-');
     expect(serveServiceRunsWrapper('darwin', home, own)).toBe(false);
     expect(serveServiceRunsWrapper('linux', home, own)).toBe(false);
     expect(serveServiceRunsWrapper('win32', home, own)).toBe(false);
@@ -115,10 +115,10 @@ describe('hostExecutor run (#8013)', () => {
   });
 });
 
-describe('hostExecutor runs gbrain steps as this build (#10536)', () => {
-  test('a restart step naming gbrain starts this build\'s own invocation, not a PATH lookup; other commands are unchanged', async () => {
+describe('hostExecutor runs tenxbrain steps as this build (#10536)', () => {
+  test('a restart step naming tenxbrain starts this build\'s own invocation, not a PATH lookup; other commands are unchanged', async () => {
     const exec = hostExecutor('/nonexistent/supervisor.pid', 10_000, ['sh', '-c', 'echo "self:$*"', 'self']);
-    const own = await exec.run(['gbrain', 'jobs', 'supervisor', 'stop']);
+    const own = await exec.run(['tenxbrain', 'jobs', 'supervisor', 'stop']);
     expect(own.status).toBe(0);
     expect(own.output).toContain('self:jobs supervisor stop');
     const other = await exec.run(['sh', '-c', 'echo plain']);

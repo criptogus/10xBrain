@@ -46,10 +46,10 @@ import { TEST_WRITE_ATTRIBUTION } from '../helpers/write-attribution.ts';
 import { conversationPage } from '../helpers/conversation-page.ts';
 import { ownerImportFile } from '../helpers/owner-import.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-file-drift-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-file-drift-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const logger = { info() {}, warn() {}, error() {} };
 // Over the single-string ceiling, under the 25 MiB pre-push scan cap a restored file must fit.
 const huge = conversationPage(PAGE_MAX_BYTES + 512 * 1024, { seed: 97, needles: [{ at: 0.5, word: 'midpointmarker' }] });

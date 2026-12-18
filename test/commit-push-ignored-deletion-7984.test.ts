@@ -1,5 +1,5 @@
 /**
- * #7984: `gbrain git commit-push -- <path>` publishes a tracked file's deletion under a wildcard-ignored directory.
+ * #7984: `tenxbrain git commit-push -- <path>` publishes a tracked file's deletion under a wildcard-ignored directory.
  *
  * Protects: a named tracked path is staged as a tracked path (`git add -u`), so its deletion commits and pushes whether
  * or not it was already staged, with the ignore policy left as it is; visible untracked files still go through
@@ -21,10 +21,10 @@ let root: string;
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, '-c', 'protocol.file.allow=always', ...args],
   { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const status = (cwd: string) => execFileSync('git', ['-C', cwd, 'status', '--porcelain'], { encoding: 'utf8' }).replace(/\n$/, '');
-const publish = (repo: string, paths: string[]) => withEnv({ GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' },
+const publish = (repo: string, paths: string[]) => withEnv({ TENX_GIT_ALLOW_FILE_TRANSPORT: '1' },
   () => commitAndPush({ repo, paths, message: 'remove artifacts', cwd: repo }));
 
-beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'gbrain-7984-')); });
+beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'tenxbrain-7984-')); });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 /** A pushed checkout whose `.gitignore` ignores everything (`*`), with force-tracked files under artifact/. */

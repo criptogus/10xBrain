@@ -19,7 +19,7 @@ export async function checkOrphanBindings(engine: BrainEngine): Promise<Check> {
     return { name: 'orphan_persistence_bindings', status: 'warn', details,
       message: `${bindings.length}${truncated ? '+' : ''} persistence source binding(s) belong to a removed source or an earlier incarnation `
         + `(${bindings.map(row => row.source_id).slice(0, 10).join(', ')}); a source re-added under the same id cannot be claimed while one remains. `
-        + 'Preview on the brain host: gbrain repair orphan-bindings — then apply after the user agrees: gbrain repair orphan-bindings --apply' };
+        + 'Preview on the brain host: tenxbrain repair orphan-bindings — then apply after the user agrees: tenxbrain repair orphan-bindings --apply' };
   } catch (error) {
     return { name: 'orphan_persistence_bindings', status: 'warn',
       message: `Persistence source bindings could not be inspected: ${error instanceof Error ? error.message : String(error)}. Health is unknown.`,
@@ -28,8 +28,8 @@ export async function checkOrphanBindings(engine: BrainEngine): Promise<Check> {
 }
 
 /**
- * #5808: ownership markers (`.gbrain-owner.json` inside a source checkout and
- * the private `.gbrain-owner-<sha>.json` reservation beside it) that name a
+ * #5808: ownership markers (`.tenxbrain-owner.json` inside a source checkout and
+ * the private `.tenxbrain-owner-<sha>.json` reservation beside it) that name a
  * brain other than this one, or a worktree this brain does not know. An
  * earlier brain on the same checkout (a PGLite brain later moved to Postgres,
  * a re-init) leaves them behind, and every claim then refuses

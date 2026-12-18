@@ -7,7 +7,7 @@
  *   - meta accounting (used / kept / dropped) matches the actual cut
  *   - undefined / <=0 budget is a no-op
  *   - first-result-too-big keeps ONE truncated copy (WP2/T3 minKeep:1);
- *     GBRAIN_SEARCH_SALVAGE=off restores the strict [] (ENG-7)
+ *     TENX_SEARCH_SALVAGE=off restores the strict [] (ENG-7)
  *   - packToBudget's strict [] edge is FROZEN for the memory-verb
  *     consumers (recall/entity/context_pack) \u2014 pinned directly (FOV-2)
  *
@@ -173,18 +173,18 @@ describe('enforceTokenBudget', () => {
   });
 });
 
-describe('GBRAIN_SEARCH_SALVAGE=off \u2014 strict budget wrapper restored (ENG-7)', () => {
+describe('TENX_SEARCH_SALVAGE=off \u2014 strict budget wrapper restored (ENG-7)', () => {
   test('searchSalvageEnabled reads the env kill switch', async () => {
-    await withEnv({ GBRAIN_SEARCH_SALVAGE: undefined }, () => {
+    await withEnv({ TENX_SEARCH_SALVAGE: undefined }, () => {
       expect(searchSalvageEnabled()).toBe(true);
     });
-    await withEnv({ GBRAIN_SEARCH_SALVAGE: 'off' }, () => {
+    await withEnv({ TENX_SEARCH_SALVAGE: 'off' }, () => {
       expect(searchSalvageEnabled()).toBe(false);
     });
   });
 
   test('first-result-exceeds returns [] again under the kill switch', async () => {
-    await withEnv({ GBRAIN_SEARCH_SALVAGE: 'off' }, () => {
+    await withEnv({ TENX_SEARCH_SALVAGE: 'off' }, () => {
       const big = makeResult({ slug: 'big', title: 'a', chunk_text: 'x'.repeat(1000) });
       const small = makeResult({ slug: 'small', title: 'a', chunk_text: 'xxxx' });
       const { results: kept, meta } = enforceTokenBudget([big, small], 5);
@@ -203,7 +203,7 @@ describe('GBRAIN_SEARCH_SALVAGE=off \u2014 strict budget wrapper restored (ENG-7
 describe('packToBudget \u2014 frozen strict edge (memory-verb consumers)', () => {
   test('first item alone exceeds budget \u2192 [] (strict, regardless of salvage env)', async () => {
     // salvage ON \u2014 must not leak into the frozen packer edge.
-    await withEnv({ GBRAIN_SEARCH_SALVAGE: undefined }, () => {
+    await withEnv({ TENX_SEARCH_SALVAGE: undefined }, () => {
       const big = makeResult({ slug: 'big', title: 'a', chunk_text: 'x'.repeat(1000) });
       const { items, meta } = packToBudget([big], resultTokens, 5);
       expect(items).toHaveLength(0);

@@ -10,7 +10,7 @@
 // codex #7 finding's wrong shape. Cancelled queries actually stop on
 // Postgres; PGLite has a documented gap.
 //
-// Bypass: GBRAIN_NO_ONBOARD_NUDGE=1 short-circuits. Non-interactive callers
+// Bypass: TENX_NO_ONBOARD_NUDGE=1 short-circuits. Non-interactive callers
 // (agents) get the same coaching as an [AGENT] block (agent contract F7).
 
 import type { BrainEngine } from '../engine.ts';
@@ -23,7 +23,7 @@ const NUDGE_BUDGET_MS = 3000;
  * Post-initSchema nudge. Fail-open per A18.
  *
  * Returns silently when:
- *   - GBRAIN_NO_ONBOARD_NUDGE=1
+ *   - TENX_NO_ONBOARD_NUDGE=1
  *   - All 4 onboard checks complete within 3s AND surface 0 recommendations
  *   - ANY error during check execution (logged to stderr, suppressed)
  *
@@ -84,12 +84,12 @@ export async function runInitNudge(engine: BrainEngine): Promise<void> {
     // lines, an [AGENT] block for a non-interactive caller (no more silence
     // exactly when an agent runs init).
     const why = parts.length === 0
-      ? `Init checks incomplete (${checksRan}/${checksAttempted}) — run 'gbrain onboard --check' for full recommendations.`
-      : `Brain has opportunities: ${parts.join(', ')}. Run 'gbrain onboard --check' to see the plan.` +
-        (partial ? ` (${checksRan}/${checksAttempted} checks complete; run gbrain onboard --check for full recommendations)` : '');
+      ? `Init checks incomplete (${checksRan}/${checksAttempted}) — run 'tenxbrain onboard --check' for full recommendations.`
+      : `Brain has opportunities: ${parts.join(', ')}. Run 'tenxbrain onboard --check' to see the plan.` +
+        (partial ? ` (${checksRan}/${checksAttempted} checks complete; run tenxbrain onboard --check for full recommendations)` : '');
     writeCliNotices([{
       code: 'onboard_opportunities', kind: 'coaching', why,
-      fix: { argv: ['gbrain', 'onboard', '--check'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists each recommendation with its command; read-only.' },
+      fix: { argv: ['tenxbrain', 'onboard', '--check'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists each recommendation with its command; read-only.' },
     }]);
   } catch (err) {
     // A18: NEVER crash init from the nudge. Log and continue.
@@ -106,8 +106,8 @@ export async function runUpgradeBanner(_engine: BrainEngine): Promise<void> {
     if (isOnboardNudgeMuted()) return;
     writeCliNotices([{
       code: 'onboard_opportunities', kind: 'coaching',
-      why: "Upgrade complete. Run 'gbrain onboard --check' to see if the new version surfaces any new opportunities.",
-      fix: { argv: ['gbrain', 'onboard', '--check'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists each recommendation with its command; read-only.' },
+      why: "Upgrade complete. Run 'tenxbrain onboard --check' to see if the new version surfaces any new opportunities.",
+      fix: { argv: ['tenxbrain', 'onboard', '--check'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists each recommendation with its command; read-only.' },
     }]);
   } catch {
     // A18 posture for symmetry.

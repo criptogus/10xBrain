@@ -48,9 +48,9 @@ let prevHome: string | undefined;
 let home: string;
 
 beforeAll(() => {
-  prevHome = process.env.GBRAIN_HOME;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-identifier-probe-'));
-  process.env.GBRAIN_HOME = home;
+  prevHome = process.env.TENX_HOME;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-identifier-probe-'));
+  process.env.TENX_HOME = home;
   configureGateway({ embedding_model: MODEL, embedding_dimensions: DIMS, env: { OPENAI_API_KEY: 'sk-test' } });
   __setEmbedTransportForTests(async (args: any) => ({ embeddings: args.values.map(() => QUERY_VEC) }) as any);
 });
@@ -58,8 +58,8 @@ beforeAll(() => {
 afterAll(() => {
   __setEmbedTransportForTests(null);
   resetGateway();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -215,7 +215,7 @@ for (const kind of testBackends()) {
           expect(retrieval.degraded).toContainEqual({ stage: 'keyword_candidates_incomplete', reason: 'timeout' });
           const stamp = degradedStampFor('search', rows, { retrieval });
           expect(stamp?.reasons).toContain('keyword_candidates_incomplete');
-          expect(degradedStampLine(stamp!)).toStartWith('[gbrain degraded: keyword_candidates_incomplete');
+          expect(degradedStampLine(stamp!)).toStartWith('[tenxbrain degraded: keyword_candidates_incomplete');
         } finally {
           db.query = query;
         }

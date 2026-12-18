@@ -10,7 +10,7 @@ import { PREPARATION_BUDGET_KEYS, readPreparationConfigValues, resolvePreparatio
 import { readTerminalThresholds, TERMINAL_SPIKE_FACTOR_KEY, TERMINAL_SPIKE_MIN_KEY, TERMINAL_WINDOW_KEY } from '../../core/persistence/terminal-failures.ts';
 
 async function unsetKeyDefault(engine: BrainEngine, key: string, env: Record<string, string | undefined>): Promise<{ value: string; note: string } | null> {
-  const overrides = `gbrain config set ${key} <value> overrides it`;
+  const overrides = `tenxbrain config set ${key} <value> overrides it`;
   const sw = unsetWriteSwitch(key, env);
   if (sw) return { value: String(sw.value), note: sw.fromEnv ? `${sw.env} env (the config key is unset)` : `built-in default (unset; ${sw.env} or ${overrides})` };
   const budget = (Object.keys(PREPARATION_BUDGET_KEYS) as Array<keyof typeof PREPARATION_BUDGET_KEYS>).find(name => PREPARATION_BUDGET_KEYS[name] === key);
@@ -29,7 +29,7 @@ export async function reportUnsetKey(engine: BrainEngine, key: string, env: Reco
     console.error(`[config] source: ${unset.note}`);
     return true;
   }
-  if (KNOWN_CONFIG_KEYS.includes(key)) console.error(`[config] ${key} is a known key with no value set, so its built-in default applies (gbrain config set ${key} <value> overrides it).`);
+  if (KNOWN_CONFIG_KEYS.includes(key)) console.error(`[config] ${key} is a known key with no value set, so its built-in default applies (tenxbrain config set ${key} <value> overrides it).`);
   console.error(`Config key not found: ${key}`);
   return false;
 }
@@ -37,13 +37,13 @@ export async function reportUnsetKey(engine: BrainEngine, key: string, env: Reco
 const DEFAULT_ON_UNSET_NOTES: Readonly<Record<string, string>> = {
   auto_chronicle:
     '\nauto_chronicle now uses its default, which is ON: eligible new or changed meeting, conversation and calendar pages each get one paid extraction call.' +
-    '\nTo turn automatic extraction off, run: gbrain config set auto_chronicle false',
+    '\nTo turn automatic extraction off, run: tenxbrain config set auto_chronicle false',
   'cycle.purge.mcp_request_log_retention_days':
     '\ncycle.purge.mcp_request_log_retention_days now uses its default, which is 90 days: request details older than 90 days are pruned on the next purge run (per-client totals and audit rows are kept).' +
-    '\nTo turn request-log retention off, run: gbrain config set cycle.purge.mcp_request_log_retention_days off',
+    '\nTo turn request-log retention off, run: tenxbrain config set cycle.purge.mcp_request_log_retention_days off',
   'google_contacts.identity_links':
     '\ngoogle_contacts.identity_links now uses its default, which is ON: configured Google Contacts sources automatically link exact-email/phone matches on sync.' +
-    '\nTo turn automatic contact identity linking off, run: gbrain config set google_contacts.identity_links off',
+    '\nTo turn automatic contact identity linking off, run: tenxbrain config set google_contacts.identity_links off',
 };
 
 export function defaultOnUnsetNote(key: string): string {

@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { readDeletionProvenance, readOriginEvidence } from '../src/core/persistence/sync-origin-evidence.ts';
 
 const dirs: string[] = [];
-const scratch = () => { const dir = mkdtempSync(join(tmpdir(), 'gbrain-provenance-scale-')); dirs.push(dir); return dir; };
+const scratch = () => { const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-provenance-scale-')); dirs.push(dir); return dir; };
 afterAll(() => { for (const dir of dirs) rmSync(dir, { recursive: true, force: true }); });
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
   '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();

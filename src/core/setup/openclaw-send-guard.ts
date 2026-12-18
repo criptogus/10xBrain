@@ -1,6 +1,6 @@
 /**
  * openclaw-send-guard.ts — GST-4377: the opt-in send guard of the OpenClaw skill-resolver plugin
- * (gbrain setup openclaw --send-guard off|ask|owner-direct, --send-guard-allow <tool>).
+ * (tenxbrain setup openclaw --send-guard off|ask|owner-direct, --send-guard-allow <tool>).
  *
  * The plugin's before_tool_call runs it after the agent policy (openclaw-skill-plugin-code.ts TOOL_GUARDS): a policy
  * block wins, and when both ask, OpenClaw shows one approval card with the stricter terms. Per agent:
@@ -11,13 +11,13 @@
  *    fields count (ctx.trigger, ctx.requester and the plugin's --owner-sender ids), never message text or tool params.
  *
  * What asks is a list compiled into the plugin code (SEND_GUARD_LIST), pinned by version and sha256 digest: a newer
- * list reaches a gateway only through a gbrain release and a setup run that rewrites the plugin, so a list change never
+ * list reaches a gateway only through a tenxbrain release and a setup run that rewrites the plugin, so a list change never
  * silently changes what asks. Tools are matched by their exact name, or by the part after OpenClaw's server separator
- * for an MCP tool (<server>__<tool>); GBrain's own tools are never on it. OpenClaw's message tool asks by action from
+ * for an MCP tool (<server>__<tool>); TenxBrain's own tools are never on it. OpenClaw's message tool asks by action from
  * its core-owned action vocabulary, which is the same on every channel; a send to the conversation the turn came from
  * passes only when every destination field the host can check equals that conversation.
  *
- * Opt-in is durable: setup records every agent that ever had ask or owner-direct in <gbrain home>/openclaw-send-guard.json,
+ * Opt-in is durable: setup records every agent that ever had ask or owner-direct in <tenxbrain home>/openclaw-send-guard.json,
  * so when the plugin state is missing, unreadable or from a newer schema, that agent asks instead of going quiet.
  * An agent that never opted in stays off. Removing the plugin entirely removes the record too.
  */
@@ -115,7 +115,7 @@ export function parseSendGuardFlags(args: string[]): SendGuardTuning | string {
     const hit = normalizeSendGuardToolName(n);
     if (hit) canonical.push(hit); else unknown.push(n);
   }
-  if (unknown.length) return `--send-guard-allow takes a tool on the send guard's list (${unknown.join(', ')} is not); run gbrain setup openclaw --status --json to see the list`;
+  if (unknown.length) return `--send-guard-allow takes a tool on the send guard's list (${unknown.join(', ')} is not); run tenxbrain setup openclaw --status --json to see the list`;
   if (mode === 'off' && canonical.length) return '--send-guard-allow requires an active --send-guard mode (ask or owner-direct), not off; pass --send-guard-allow none to clear it';
   return { ...(mode !== undefined ? { send_guard: mode as SendGuardMode } : {}), ...(names.length ? { send_guard_allow: hasNone ? [] : [...new Set(canonical)].sort() } : {}) };
 }
@@ -136,7 +136,7 @@ export function validateSendGuardAllow(guard: SendGuardTuning, opts: { agents: s
 
 export interface SendGuardAgentFields { send_guard?: SendGuardMode; send_guard_allow?: string[]; send_guard_list?: { version: number; digest: string } }
 
-/** The send-guard fields of an agent's state entry: this run's flags over the agent's earlier values, with the list this gbrain pins. Nothing when neither was ever set. */
+/** The send-guard fields of an agent's state entry: this run's flags over the agent's earlier values, with the list this tenxbrain pins. Nothing when neither was ever set. */
 export function sendGuardEntry(tune: SendGuardTuning, before: SendGuardAgentFields | undefined): SendGuardAgentFields {
   const mode = tune.send_guard ?? before?.send_guard;
   const prevAllow = sendGuardConfigured(before) ? before?.send_guard_allow : undefined;
@@ -206,10 +206,10 @@ export function effectiveSendGuard(recorded: unknown, optedIn: boolean): { mode:
 }
 
 /** The setup command that sets an agent's send guard, and the one that reinstalls the plugin code that enforces it. */
-export const sendGuardFix = (agentId: string, mode: SendGuardMode = 'ask'): string => `gbrain setup openclaw --skills-index-only --agent ${agentId} --send-guard ${mode}`;
+export const sendGuardFix = (agentId: string, mode: SendGuardMode = 'ask'): string => `tenxbrain setup openclaw --skills-index-only --agent ${agentId} --send-guard ${mode}`;
 export const sendGuardReinstall = (agentId: string, skillMode: string | null | undefined): string => skillMode === 'live' || skillMode === 'shadow'
-  ? `gbrain setup openclaw --skill-loading ${skillMode === 'live' ? 'resolve' : 'shadow'} --agent ${agentId}`
-  : 'the gbrain setup openclaw command you installed with';
+  ? `tenxbrain setup openclaw --skill-loading ${skillMode === 'live' ? 'resolve' : 'shadow'} --agent ${agentId}`
+  : 'the tenxbrain setup openclaw command you installed with';
 
 export interface SendGuardStatusAgent {
   id: string;
@@ -247,7 +247,7 @@ export interface SendGuardStatus {
   agents: SendGuardStatusAgent[];
 }
 
-/** gbrain setup openclaw --status: each agent's send guard as the plugin applies it, and whether the gateway's plugin code enforces it. */
+/** tenxbrain setup openclaw --status: each agent's send guard as the plugin applies it, and whether the gateway's plugin code enforces it. */
 export function sendGuardStatus(opts: { statePath: string; home: string; loader: number | null; running: number | null; registered: boolean; codeVersion: number }): SendGuardStatus {
   const state = readSendGuardStateFile(opts.statePath);
   const optin = readSendGuardOptin(opts.home);
@@ -280,7 +280,7 @@ export function sendGuardStatus(opts: { statePath: string; home: string; loader:
   };
 }
 
-/** One human line per agent for gbrain setup openclaw --status. */
+/** One human line per agent for tenxbrain setup openclaw --status. */
 export function describeSendGuardStatus(s: SendGuardStatus): string[] {
   const lines = [`send guard list v${s.send_guard_list.version} (sha256 ${s.send_guard_list.digest.slice(0, 12)}), plugin code ${s.plugin.installed_code_version ?? 'not installed'} installed, ${s.plugin.running_code_version ?? 'no turn logged'} running (enforces from ${s.plugin.send_guard_min_code_version})`];
   if (!s.agents.length) lines.push('no OpenClaw agent has a send guard recorded; every agent is off');
@@ -299,7 +299,7 @@ export const sendGuardConfigured = (a: SendGuardAgentFields | undefined): boolea
 
 /** The send guard's code inside the plugin loader (openclaw-skill-plugin-code.ts interpolates it next to TOOL_GUARDS). Plain ES, no template literals. */
 export const SEND_GUARD_LOADER_JS = String.raw`
-// Send guard (GST-4377): the opt-in before_tool_call guard set per agent with gbrain setup openclaw --send-guard
+// Send guard (GST-4377): the opt-in before_tool_call guard set per agent with tenxbrain setup openclaw --send-guard
 // off|ask|owner-direct. Only calls of a tool on the pinned list below (and OpenClaw's message tool by action) are
 // looked at; every other tool is never touched. off does nothing; ask returns requireApproval (allow-once or deny);
 // owner-direct lets a user turn from a verified owner sender through (host-derived ctx.trigger and ctx.requester only,
@@ -418,7 +418,7 @@ function guardSettingsOf(agentId) {
 }
 
 // The listed tool a call names, or null: normalized across case, hyphens, underscores, whitespace and MCP server
-// prefixes (<server>__, <server>:, <server>/, <server>.), with collision suffixes (-2) dropped; GBrain's own server is
+// prefixes (<server>__, <server>:, <server>/, <server>.), with collision suffixes (-2) dropped; TenxBrain's own server is
 // never listed. OpenClaw's message and cron tools are classed by their action.
 function guardClassOf(call) {
   const shownName = String((call && call.tool_name) || '').trim();
@@ -429,7 +429,7 @@ function guardClassOf(call) {
   const clean = parts.map((p) => p.trim()).filter(Boolean);
   if (!clean.length) return null;
   const server = clean.length > 1 ? clean.slice(0, -1).join('.') : '';
-  if (clean.length === 2 && clean[0] === 'gbrain') return null;
+  if (clean.length === 2 && clean[0] === 'tenxbrain') return null;
   const key = guardCompactKey(clean[clean.length - 1]);
   if (!key) return null;
   if (clean.length === 1 && key === SEND_GUARD_LIST.message.tool) {
@@ -574,7 +574,7 @@ function guardApproval(c, call, ctx, g, why, line) {
   const amount = p.amount !== undefined && /^-?\d+(\.\d+)?$/.test(String(p.amount)) ? String(p.amount) : null;
   const currency = typeof p.currency === 'string' && /^[A-Za-z]{3,12}$/.test(p.currency) ? p.currency.toUpperCase() : null;
   const merchant = [p.merchant, p.payee, p.vendor].find((x) => typeof x === 'string' && x.trim());
-  const parts = ['GBrain send guard (' + g.mode + ') on agent ' + guardClip(line.agent, 40) + ': ' + why + '.'];
+  const parts = ['TenxBrain send guard (' + g.mode + ') on agent ' + guardClip(line.agent, 40) + ': ' + why + '.'];
   if (c.tool === 'message') parts.push('Message action ' + (c.shown || 'send (none named)') + (c.action === 'unknown' ? ' (not one the guard list names)' : '') + ' on ' + where + '.');
   else if (c.tool === 'cron') parts.push('Cron action ' + (c.shown || 'unspecified') + (c.action === 'unknown' ? ' (not one the guard list names)' : '') + (where ? ' (' + where + ')' : '') + '.');
   else parts.push('Tool ' + c.name + ' (' + c.cls + ').');
@@ -594,7 +594,7 @@ function guardApproval(c, call, ctx, g, why, line) {
   } };
 }
 
-const GUARD_FALLBACK = { requireApproval: { title: 'GBrain send guard: approve this action', description: 'The send guard could not read this call, so it asks before it runs. Allow once or deny; a timeout or no answer blocks it.',
+const GUARD_FALLBACK = { requireApproval: { title: 'TenxBrain send guard: approve this action', description: 'The send guard could not read this call, so it asks before it runs. Allow once or deny; a timeout or no answer blocks it.',
   severity: 'warning', allowedDecisions: ['allow-once', 'deny'], timeoutMs: SEND_GUARD_TIMEOUT_MS } };
 
 async function sendGuard(call, event, ctx) {

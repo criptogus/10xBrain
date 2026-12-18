@@ -21,7 +21,7 @@ export interface OwnedContentFreshness {
   recovering: number;
 }
 
-/** C-7: a gbrain-owned content source whose complete receipt names another root than the source and its owner binding. */
+/** C-7: a tenxbrain-owned content source whose complete receipt names another root than the source and its owner binding. */
 export interface StaleOwnedContent {
   sourceId: string;
   receiptRoot: string | null;
@@ -89,7 +89,7 @@ export async function ownedContentFreshness(engine: BrainEngine, sourceIds?: str
 
 /**
  * C-7: owned content sources whose complete receipt, local_path and owner binding disagree on the root (a transfer or
- * relocation an older release ran, or a set-path still to run). Doctor names `gbrain repair content-receipt-root` for them.
+ * relocation an older release ran, or a set-path still to run). Doctor names `tenxbrain repair content-receipt-root` for them.
  */
 export async function staleOwnedContent(engine: BrainEngine, sourceIds?: string[]): Promise<StaleOwnedContent[]> {
   const result: StaleOwnedContent[] = [];

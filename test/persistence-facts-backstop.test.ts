@@ -25,8 +25,8 @@ beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); a
 afterAll(async () => { await engine.disconnect(); });
 
 async function fixture(run: () => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-facts-effect-'));
-  try { await withEnv({ GBRAIN_HOME: home }, async () => { await resetPgliteState(engine); await engine.setConfig('version', String(LATEST_SCHEMA_VERSION)); await registerLocalWriter(engine, 'cli'); await run(); }); }
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-effect-'));
+  try { await withEnv({ TENX_HOME: home }, async () => { await resetPgliteState(engine); await engine.setConfig('version', String(LATEST_SCHEMA_VERSION)); await registerLocalWriter(engine, 'cli'); await run(); }); }
   finally { rmSync(home, { force: true, recursive: true }); }
 }
 async function prepare(overrides: Partial<OperationContext> = {}, params: Record<string, unknown> = {}) {

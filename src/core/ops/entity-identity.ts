@@ -8,7 +8,7 @@
  *
  * The identity KEY is (source_id, slug) — see src/core/entity-identity.ts
  * and docs/architecture/brains-and-sources.md. There is NO auto-matching:
- * every row is an explicit human assertion (these ops, or gbrain dedupe
+ * every row is an explicit human assertion (these ops, or tenxbrain dedupe
  * confirm, whose rows these ops refuse to move), which is why the write ops
  * are localOnly (identity merges change what retrieval unions together
  * across sources — too sharp for a remote agent surface in v1).
@@ -16,7 +16,7 @@
  * Read scoping: entity_identity_list honors a federated grant
  * (ctx.auth.allowedSources) and a remote scalar scope by restricting MEMBER
  * visibility. A trusted local caller sees the full cross-source group even
- * when a .gbrain-source dotfile sets a scalar scope — cross-source IS the
+ * when a .tenxbrain-source dotfile sets a scalar scope — cross-source IS the
  * feature (same posture as the engine's scalar getLinks branch).
  */
 
@@ -31,10 +31,10 @@ import { validateSourceId } from '../utils.ts';
 import { opError } from './contract.ts';
 
 /**
- * Duplicate people PR 2 (review round 2, d5): a member that gbrain dedupe confirm linked is the projection of a recorded
- * decision, so the hand-link ops never move or remove it; gbrain dedupe reject records the decision and removes the link.
+ * Duplicate people PR 2 (review round 2, d5): a member that tenxbrain dedupe confirm linked is the projection of a recorded
+ * decision, so the hand-link ops never move or remove it; tenxbrain dedupe reject records the decision and removes the link.
  * A company the sync linked ('dedupe:auto') is moved by hand like any other link, and the next sweep leaves it there; it
- * is not unlinked by hand, since the next sweep would link it again: gbrain dedupe reject keeps the pair apart.
+ * is not unlinked by hand, since the next sweep would link it again: tenxbrain dedupe reject keeps the pair apart.
  */
 async function refuseDedupeMember(ctx: Parameters<Operation['handler']>[0], slug: string, sourceId: string, op: string): Promise<void> {
   const member = (await listEntityIdentities(ctx.engine, { slug, slugSourceId: sourceId, sourceId }))
@@ -44,12 +44,12 @@ async function refuseDedupeMember(ctx: Parameters<Operation['handler']>[0], slug
   const auto = member.established_by === 'dedupe:auto';
   throw opError('identity_link_owned_by_dedupe', auto
     ? `${op}: ${sourceId}:${slug} was linked into ${member.entity_id} by the sync, as a company that shares an id with its copies, so it is not unlinked by hand; nothing changed.`
-    : `${op}: ${sourceId}:${slug} was linked into ${member.entity_id} by gbrain dedupe confirm, so it is not moved or removed by hand; nothing changed.`,
-    `Run gbrain dedupe reject ${member.entity_id} on the brain host to record that the pages are different people or companies and remove the link.`,
-    { fix: { ask_user: true, argv: ['gbrain', 'dedupe', 'reject', member.entity_id], consent: [], actor: 'user', requires_exclusive: false,
+    : `${op}: ${sourceId}:${slug} was linked into ${member.entity_id} by tenxbrain dedupe confirm, so it is not moved or removed by hand; nothing changed.`,
+    `Run tenxbrain dedupe reject ${member.entity_id} on the brain host to record that the pages are different people or companies and remove the link.`,
+    { fix: { ask_user: true, argv: ['tenxbrain', 'dedupe', 'reject', member.entity_id], consent: [], actor: 'user', requires_exclusive: false,
       why: 'Records the "different people or companies" decision (in git on a brain with a repository) and removes the confirmed link.',
       user_message: `${sourceId}:${slug} is in the group ${auto ? 'the sync linked as one company' : 'you confirmed as one person or company'} (${member.entity_id}). Should I record that they are different people or companies?`,
-      verify: { argv: ['gbrain', 'doctor', '--only', 'entity_duplicates', '--json'] } } });
+      verify: { argv: ['tenxbrain', 'doctor', '--only', 'entity_duplicates', '--json'] } } });
 }
 
 /** Member-visibility restriction for list/union reads (fail-closed remote). */

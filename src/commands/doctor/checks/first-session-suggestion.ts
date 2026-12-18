@@ -22,7 +22,7 @@ async function runFirstSessionSuggestion(ctx: DoctorContext): Promise<Check[]> {
     checks.push({
       name: 'first_session_suggestion',
       status: 'ok',
-      message: `${s.why}${lastLine} Details: gbrain onboarding status.`,
+      message: `${s.why}${lastLine} Details: tenxbrain onboarding status.`,
       details: { state: s.state, ...(s.reason ? { reason: s.reason } : {}), delivered_sessions: s.delivered_sessions, max_sessions: s.max_sessions, window_ends_at: s.window_ends_at, last_session: last },
     });
   } catch (err) {

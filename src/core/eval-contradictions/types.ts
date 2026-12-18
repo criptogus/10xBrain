@@ -1,7 +1,7 @@
 /**
  * eval-contradictions/types — stable shapes for the contradiction probe.
  *
- * `schema_version: 1` is the wire contract for `gbrain eval suspected-contradictions --json`.
+ * `schema_version: 1` is the wire contract for `tenxbrain eval suspected-contradictions --json`.
  * `PROMPT_VERSION` is the cache-key discriminator: bumping this invalidates every
  * cached judge verdict from prior runs, which is the point — when the prompt edits,
  * old verdicts are no longer trustworthy.
@@ -62,7 +62,7 @@ export type Verdict =
  * Resolution kinds. v0.34 / Lane A2 added three new members covering the new
  * verdicts; the original four still apply to `verdict === 'contradiction'`.
  *
- * - temporal_supersede     → render `gbrain takes supersede ... --since <date>`
+ * - temporal_supersede     → render `tenxbrain takes supersede ... --since <date>`
  * - flag_for_review        → informational; no CLI command rendered
  * - log_timeline_change    → render a hint pointing at the future
  *                             timeline-writer subcommand (deferred)
@@ -124,7 +124,7 @@ export interface PairMember {
   /** Present for intra_page_chunk_take when this end is a take. */
   take_id: number | null;
   /**
-   * gbrain#4169: the take's PER-PAGE row number — what the takes CLI's
+   * tenxbrain#4169: the take's PER-PAGE row number — what the takes CLI's
    * `--row` flag actually addresses. `take_id` is the global PK; rendering
    * it into `--row` made every generated resolution command fail with
    * "Row #N not found". Null when this end is a chunk.
@@ -187,7 +187,7 @@ export interface PerQueryResult {
 
 /**
  * v0.34 / Lane A2: per-run tally across all 6 verdicts. Surfaces in the trend
- * rollup so operators can see whether `gbrain eval suspected-contradictions`
+ * rollup so operators can see whether `tenxbrain eval suspected-contradictions`
  * is finding mostly genuine contradictions or mostly temporal noise.
  */
 export interface VerdictBreakdown {

@@ -33,11 +33,11 @@ beforeAll(async () => {
 afterAll(async () => { await engine.disconnect(); resetGateway(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
-  tmpRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-capture-path-')));
+  tmpRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-capture-path-')));
   brainDir = path.join(tmpRoot, 'brain');
   fs.mkdirSync(path.join(brainDir, 'notes'), { recursive: true });
   await engine.setConfig('sync.repo_path', brainDir);
-  await engine.setConfig('schema_pack', 'gbrain-base');
+  await engine.setConfig('schema_pack', 'tenxbrain-base');
 });
 async function capture(args: string[]) {
   const log = console.log; console.log = () => {};

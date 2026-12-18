@@ -15,7 +15,7 @@
  * (two rows), or writes the slugified fallback as the entity.
  * Seams: the gateway is configured keyless (`env: {}`) so `degraded_dedup:
  * true` is pinned even on lanes that keep real provider keys (the scheduled
- * full E2E runs with `GBRAIN_TEST_KEEP_PROVIDER_KEYS=1`); the keyed branch
+ * full E2E runs with `TENX_TEST_KEEP_PROVIDER_KEYS=1`); the keyed branch
  * uses `__setEmbedTransportForTests`. PGLite always, Postgres when
  * DATABASE_URL is set.
  * Dedup is sequential: the exact check runs before, not inside, the insert

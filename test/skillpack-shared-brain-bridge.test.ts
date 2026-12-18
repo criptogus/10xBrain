@@ -5,22 +5,22 @@ import { tmpdir } from 'node:os';
 import { sharedBrainBridgePlan, installSharedBrainBridge } from '../src/core/skillpack/shared-brain-bridge.ts';
 import { sha256 } from '../src/core/agent-install/state.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 function fixture() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-shared-bridge-')); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-bridge-')); roots.push(root);
   const dest = join(root, 'skills'), statePath = join(root, 'bridge.json');
   mkdirSync(join(dest, 'recall'), { recursive: true });
   mkdirSync(join(dest, 'unrelated'));
   writeFileSync(join(dest, 'recall', 'SKILL.md'), 'old owned copy');
   writeFileSync(join(dest, 'unrelated', 'SKILL.md'), 'unrelated identity skill');
-  writeFileSync(statePath, JSON.stringify({ schema_version: 'gbrain-skillpack-bridge-v1', entries: [{
+  writeFileSync(statePath, JSON.stringify({ schema_version: 'tenxbrain-skillpack-bridge-v1', entries: [{
     harness: 'codex', dest, written: { recall: { mode: 'full', files: { 'recall/SKILL.md': sha256('old owned copy') } } },
   }] }));
   const engine = { executeRaw: async () => [{ skill_bundles_enabled: true }] } as unknown as BrainEngine;
-  return { root, dest, statePath, engine, config: { engine: 'pglite' } as GBrainConfig, harness: 'codex' };
+  return { root, dest, statePath, engine, config: { engine: 'pglite' } as TenxBrainConfig, harness: 'codex' };
 }
 
 test('active shared brains inventory unchanged owned copies without installing or removing stale bodies', async () => {
@@ -66,7 +66,7 @@ test('edited and escaping ledger paths remain visible conflicts without modifyin
 test('thin connection needs its explicit remote grant and never probes or mints from a local brain', async () => {
   const f = fixture(); let touched = false;
   const result = await sharedBrainBridgePlan({ ...f, dest: undefined,
-    config: { remote_mcp: { mcp_url: 'https://brain.example/mcp' } } as GBrainConfig,
+    config: { remote_mcp: { mcp_url: 'https://brain.example/mcp' } } as TenxBrainConfig,
     engine: { executeRaw: async () => { touched = true; throw new Error('wrong local brain'); } } as unknown as BrainEngine });
   expect(touched).toBe(false);
   expect(result?.reason).toBe('follow_approval_required');

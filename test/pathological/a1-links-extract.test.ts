@@ -114,7 +114,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
           const check = await checkLinksExtractionLag(engine, { sourceId: 'default' });
           expect((check.details as { held?: number }).held).toBe(1);
           expect(check.status).toBe('warn');
-          expect(check.fix?.argv).toEqual(['gbrain', 'extract', '--stale', '--source-id', 'default', '--retry-held']);
+          expect(check.fix?.argv).toEqual(['tenxbrain', 'extract', '--stale', '--source-id', 'default', '--retry-held']);
           expect(check.message).toContain(BAD);
         } finally { restore(); }
       }, { databaseUrl, setup: ({ engine }) => seed(engine) });

@@ -6,7 +6,7 @@
 // plus RESCUE_SLUG_PREFIXES = ['meetings/', 'personal/', 'daily/'].
 //
 // v0.38 T7d: the active schema pack declares which types are
-// `extractable: true`. gbrain-base preserves the 7 legacy types so
+// `extractable: true`. tenxbrain-base preserves the 7 legacy types so
 // existing facts extraction behavior is byte-for-byte unchanged.
 // User packs (research-state, legal, …) override by setting
 // `extractable: true` on their domain-specific types — e.g. a paper
@@ -19,7 +19,7 @@
 //   if (!eligible.has(parsed.type)) { ... }
 //
 // Until the wiring lands, legacy facts/eligibility.ts callers continue
-// to use the hardcoded ELIGIBLE_TYPES list — which gbrain-base also
+// to use the hardcoded ELIGIBLE_TYPES list — which tenxbrain-base also
 // declares, so behavior is preserved.
 
 import type { SchemaPackManifest, ExtractableSpec } from './manifest-v1.ts';
@@ -89,8 +89,8 @@ export function isExtractableType(
  * want pack-supplied prompts + fixtures opt into the struct shape per
  * `ExtractableSpec`.
  *
- * Consumed by `gbrain extract benchmark`, `gbrain extract --explain`,
- * and `gbrain schema scaffold-extractable`.
+ * Consumed by `tenxbrain extract benchmark`, `tenxbrain extract --explain`,
+ * and `tenxbrain schema scaffold-extractable`.
  */
 export function extractableSpecsFromPack(
   pack: Pick<SchemaPackManifest, 'page_types'>,

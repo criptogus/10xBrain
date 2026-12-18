@@ -11,15 +11,15 @@
  *     USER-GLOBAL (opencode spawns project-config servers with no trust gate
  *     — the committed-file scope is explicit-opt-in only). An explicit
  *     'project' answer writes the workspace opencode.json with a
- *     PATH-resolved "gbrain" command (committed-candidate file: no absolute
+ *     PATH-resolved "tenxbrain" command (committed-candidate file: no absolute
  *     machine paths) and prints the SHARING WARNING.
- *  3. Ownership: a remote-type mcp.gbrain in the global config (harness lane
+ *  3. Ownership: a remote-type mcp.tenxbrain in the global config (harness lane
  *     or foreign) makes the stdio lane STEP ASIDE; a foreign local entry
  *     refuses loudly.
  *  4. The rendered AGENTS.md pull protocol names opencode alongside Codex —
  *     a hookless opencode agent's per-turn seam is that prose.
  *
- * Serial: mutates GBRAIN_HOME and XDG_CONFIG_HOME.
+ * Serial: mutates TENX_HOME and XDG_CONFIG_HOME.
  */
 import { hookLauncherPath } from '../src/core/setup/hook-launcher.ts';
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -53,7 +53,7 @@ let home: string;
 let xdg: string;
 let prevHome: string | undefined;
 let prevXdg: string | undefined;
-const FAKE_BIN = '/opt/fake/bin/gbrain';
+const FAKE_BIN = '/opt/fake/bin/tenxbrain';
 
 function makeRunner(): { runner: ExecRunner; calls: string[][] } {
   const calls: string[][] = [];
@@ -129,18 +129,18 @@ async function readyWs(opts: { scope?: 'project' | 'user' } = {}): Promise<strin
 
 beforeAll(() => {
   tmpParent = mkdtempSync(join(tmpdir(), 'gb-opencode-door-'));
-  home = join(tmpParent, '.gbrain');
+  home = join(tmpParent, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   xdg = join(tmpParent, 'xdg-config');
-  prevHome = process.env.GBRAIN_HOME;
+  prevHome = process.env.TENX_HOME;
   prevXdg = process.env.XDG_CONFIG_HOME;
-  process.env.GBRAIN_HOME = tmpParent;
+  process.env.TENX_HOME = tmpParent;
   process.env.XDG_CONFIG_HOME = xdg;
 });
 
 afterAll(() => {
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   if (prevXdg === undefined) delete process.env.XDG_CONFIG_HOME;
   else process.env.XDG_CONFIG_HOME = prevXdg;
   rmSync(tmpParent, { recursive: true, force: true });
@@ -177,21 +177,21 @@ describe('opencode workspace lane — default scope is USER-GLOBAL', () => {
     const { runner } = makeRunner();
     const probe = makeProbeSpawn(); // opencode absent → 127 branch
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], { runner, probeSpawn: probe.spawn }),
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], { runner, probeSpawn: probe.spawn }),
     );
     expect(r.result).toBe(0);
 
     const cfgPath = opencodeGlobalConfigPath();
     expect(cfgPath.startsWith(join(xdg, 'opencode'))).toBe(true);
     const parsed = parseOpencodeConfig(readFileSync(cfgPath, 'utf8'), cfgPath);
-    const entry = (parsed.mcp as Record<string, unknown>).gbrain as {
+    const entry = (parsed.mcp as Record<string, unknown>).tenxbrain as {
       type: string; command: string[]; environment: Record<string, string>; enabled: boolean;
     };
     expect(entry.type).toBe('local');
-    // user scope: gbrain's launcher, then the absolute path (#8435: opencode starts it in the session's directory)
+    // user scope: tenxbrain's launcher, then the absolute path (#8435: opencode starts it in the session's directory)
     expect(entry.command.slice(0, 2)).toEqual([hookLauncherPath(), FAKE_BIN]);
     expect(entry.command.slice(2)).toEqual(['serve', '--surface', 'starter', '--advertise', 'verbs']);
-    expect(entry.environment.GBRAIN_SOURCE).toBeDefined();
+    expect(entry.environment.TENX_SOURCE).toBeDefined();
     expect(entry.enabled).toBe(true);
 
     expect(r.out).toContain('scope: user-global');
@@ -211,62 +211,62 @@ describe('opencode workspace lane — default scope is USER-GLOBAL', () => {
   test('probe branches: ✓ connected logs the handshake; ✗ failed warns without failing the install', async () => {
     const okWs = await readyWs();
     const ok = await capture(() =>
-      runBootstrap(['hooks', '--workspace', okWs, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', okWs, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
-        probeSpawn: makeProbeSpawn('┌ MCP Servers\n✓ gbrain connected\n').spawn,
+        probeSpawn: makeProbeSpawn('┌ MCP Servers\n✓ tenxbrain connected\n').spawn,
       }),
     );
     expect(ok.result).toBe(0);
-    expect(ok.out).toContain('✓ gbrain connected');
+    expect(ok.out).toContain('✓ tenxbrain connected');
     rmSync(okWs, { recursive: true, force: true });
 
     const badWs = await readyWs();
     const bad = await capture(() =>
-      runBootstrap(['hooks', '--workspace', badWs, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', badWs, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
-        probeSpawn: makeProbeSpawn('┌ MCP Servers\n✗ gbrain failed\n   Executable not found in $PATH\n').spawn,
+        probeSpawn: makeProbeSpawn('┌ MCP Servers\n✗ tenxbrain failed\n   Executable not found in $PATH\n').spawn,
       }),
     );
     expect(bad.result).toBe(0); // config parse-back is authoritative; the probe warns
-    expect(bad.err).toContain('✗ gbrain failed');
+    expect(bad.err).toContain('✗ tenxbrain failed');
     rmSync(badWs, { recursive: true, force: true });
   });
 
   test('probe hardening: ANSI-colored output still matches, and OPENCODE_DISABLE_AUTOUPDATE=1 rides the spawn env', async () => {
     const ws = await readyWs();
-    const probe = makeProbeSpawn('\u001b[1m┌ MCP Servers\u001b[0m\n\u001b[32m✓\u001b[0m gbrain connected\n');
+    const probe = makeProbeSpawn('\u001b[1m┌ MCP Servers\u001b[0m\n\u001b[32m✓\u001b[0m tenxbrain connected\n');
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
         probeSpawn: probe.spawn,
       }),
     );
     expect(r.result).toBe(0);
-    expect(r.out).toContain('✓ gbrain connected'); // ANSI stripped before matching
+    expect(r.out).toContain('✓ tenxbrain connected'); // ANSI stripped before matching
     // The auto-updater kill rides the spawn's OWN env (no process.env staging).
     expect(probe.calls[0]?.env.OPENCODE_DISABLE_AUTOUPDATE).toBe('1');
     rmSync(ws, { recursive: true, force: true });
   });
 
-  test('probe hardening: a ✓ gbrain-remote row never false-positives the bare gbrain name', async () => {
+  test('probe hardening: a ✓ tenxbrain-remote row never false-positives the bare tenxbrain name', async () => {
     const ws = await readyWs();
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
-        probeSpawn: makeProbeSpawn('┌ MCP Servers\n✓ gbrain-remote connected\n✗ gbrain failed\n').spawn,
+        probeSpawn: makeProbeSpawn('┌ MCP Servers\n✓ tenxbrain-remote connected\n✗ tenxbrain failed\n').spawn,
       }),
     );
     expect(r.result).toBe(0);
-    expect(r.out).not.toContain('✓ gbrain connected'); // gbrain-remote must NOT satisfy the success match
-    expect(r.err).toContain('✗ gbrain failed');
+    expect(r.out).not.toContain('✓ tenxbrain connected'); // tenxbrain-remote must NOT satisfy the success match
+    expect(r.err).toContain('✗ tenxbrain failed');
     rmSync(ws, { recursive: true, force: true });
   });
 
   test('SECURITY: the user-scope probe spawns from a fresh EMPTY temp dir, never the workspace cwd', async () => {
     const ws = await readyWs();
-    const probe = makeProbeSpawn('┌ MCP Servers\n✓ gbrain connected\n');
+    const probe = makeProbeSpawn('┌ MCP Servers\n✓ tenxbrain connected\n');
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
         probeSpawn: probe.spawn,
       }),
@@ -312,9 +312,9 @@ describe('opencode workspace lane — explicit project opt-in', () => {
   test('MCP_SCOPE=project → workspace opencode.json, PATH-resolved command, SHARING WARNING, live probe SKIPPED', async () => {
     const ws = await readyWs({ scope: 'project' });
     const { runner } = makeRunner();
-    const probe = makeProbeSpawn('┌ MCP Servers\n✓ gbrain connected\n');
+    const probe = makeProbeSpawn('┌ MCP Servers\n✓ tenxbrain connected\n');
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner,
         probeSpawn: probe.spawn,
       }),
@@ -323,14 +323,14 @@ describe('opencode workspace lane — explicit project opt-in', () => {
 
     const cfgPath = join(ws, 'opencode.json');
     const parsed = parseOpencodeConfig(readFileSync(cfgPath, 'utf8'), cfgPath);
-    const entry = (parsed.mcp as Record<string, unknown>).gbrain as { command: string[] };
-    expect(entry.command).toEqual(['gbrain', 'serve', '--surface', 'starter', '--advertise', 'verbs']); // committed-candidate file: PATH-resolved, never absolute
+    const entry = (parsed.mcp as Record<string, unknown>).tenxbrain as { command: string[] };
+    expect(entry.command).toEqual(['tenxbrain', 'serve', '--surface', 'starter', '--advertise', 'verbs']); // committed-candidate file: PATH-resolved, never absolute
     expect(r.out).toContain('project (explicit opt-in)');
     expect(r.err).toContain('SHARING WARNING');
     expect(r.err).toContain('"enabled": false');
-    // GBRAIN_HOME is set in this suite → the committed-candidate entry embeds
+    // TENX_HOME is set in this suite → the committed-candidate entry embeds
     // a machine-specific path, and the warning must say so (portability).
-    expect(r.err).toContain('GBRAIN_HOME');
+    expect(r.err).toContain('TENX_HOME');
     expect(r.err).toContain("won't be portable");
 
     // SECURITY: project scope never runs the live probe — `opencode mcp list`
@@ -356,9 +356,9 @@ describe('opencode workspace lane — explicit project opt-in', () => {
     const state = JSON.parse(readFileSync(statePath, 'utf8')) as { answers: Record<string, unknown> };
     state.answers.MCP_SCOPE = { value: ' project ' };
     writeFileSync(statePath, JSON.stringify(state, null, 2));
-    const probe = makeProbeSpawn('┌ MCP Servers\n✓ gbrain connected\n');
+    const probe = makeProbeSpawn('┌ MCP Servers\n✓ tenxbrain connected\n');
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
         probeSpawn: probe.spawn,
       }),
@@ -374,19 +374,19 @@ describe('opencode never-narrow: a rewritten entry keeps its surface form', () =
   async function rerunWith(command: string[], extra: string[] = []): Promise<string[]> {
     const ws = await readyWs();
     const cfgPath = opencodeGlobalConfigPath();
-    const first = await capture(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], { runner: makeRunner().runner, probeSpawn: makeProbeSpawn().spawn }));
+    const first = await capture(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], { runner: makeRunner().runner, probeSpawn: makeProbeSpawn().spawn }));
     expect(first.result).toBe(0);
     const parsed = parseOpencodeConfig(readFileSync(cfgPath, 'utf8'), cfgPath) as { mcp: Record<string, { command: string[] }> };
-    parsed.mcp.gbrain.command = command;
+    parsed.mcp.tenxbrain.command = command;
     writeFileSync(cfgPath, JSON.stringify(parsed, null, 2));
-    const again = await capture(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN, ...extra], { runner: makeRunner().runner, probeSpawn: makeProbeSpawn().spawn }));
+    const again = await capture(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN, ...extra], { runner: makeRunner().runner, probeSpawn: makeProbeSpawn().spawn }));
     expect(again.result).toBe(0);
     rmSync(ws, { recursive: true, force: true });
-    return ((parseOpencodeConfig(readFileSync(cfgPath, 'utf8'), cfgPath).mcp as Record<string, { command: string[] }>).gbrain).command;
+    return ((parseOpencodeConfig(readFileSync(cfgPath, 'utf8'), cfgPath).mcp as Record<string, { command: string[] }>).tenxbrain).command;
   }
 
   test('a pinned --surface stays pinned, a bare serve stays bare, an explicit --surface wins', async () => {
-    // A rewrite also moves the entry onto gbrain's launcher (#8435).
+    // A rewrite also moves the entry onto tenxbrain's launcher (#8435).
     const L = hookLauncherPath();
     expect(await rerunWith([FAKE_BIN, 'serve', '--surface', 'full'])).toEqual([L, FAKE_BIN, 'serve', '--surface', 'full']);
     // S0: starter differs from the registration default (full), so keeping it is observable.
@@ -398,7 +398,7 @@ describe('opencode never-narrow: a rewritten entry keeps its surface form', () =
 });
 
 describe('opencode two-filename WRITE reconcile (sibling global file)', () => {
-  test('a gbrain LOCAL entry in the SIBLING global file is cleaned when the write lands in the other (note printed)', async () => {
+  test('a tenxbrain LOCAL entry in the SIBLING global file is cleaned when the write lands in the other (note printed)', async () => {
     const ws = await readyWs();
     const ocDir = join(xdg, 'opencode');
     rmSync(ocDir, { recursive: true, force: true });
@@ -407,11 +407,11 @@ describe('opencode two-filename WRITE reconcile (sibling global file)', () => {
     // BOTH files exist so the resolver picks .jsonc for the write.
     writeFileSync(
       join(ocDir, 'opencode.json'),
-      JSON.stringify({ mcp: { gbrain: { type: 'local', command: ['gbrain', 'serve'], environment: { GBRAIN_SOURCE: 'some-other-ws' } } } }),
+      JSON.stringify({ mcp: { tenxbrain: { type: 'local', command: ['tenxbrain', 'serve'], environment: { TENX_SOURCE: 'some-other-ws' } } } }),
     );
     writeFileSync(join(ocDir, 'opencode.jsonc'), '{}\n');
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
         probeSpawn: makeProbeSpawn().spawn,
       }),
@@ -419,9 +419,9 @@ describe('opencode two-filename WRITE reconcile (sibling global file)', () => {
     expect(r.result).toBe(0);
     // The write landed in .jsonc; the shadow entry in .json is GONE.
     const jsonc = parseOpencodeConfig(readFileSync(join(ocDir, 'opencode.jsonc'), 'utf8'), 'opencode.jsonc');
-    expect((jsonc.mcp as Record<string, unknown>).gbrain).toBeDefined();
+    expect((jsonc.mcp as Record<string, unknown>).tenxbrain).toBeDefined();
     const json = parseOpencodeConfig(readFileSync(join(ocDir, 'opencode.json'), 'utf8'), 'opencode.json');
-    expect((json.mcp as Record<string, unknown> | undefined)?.gbrain).toBeUndefined();
+    expect((json.mcp as Record<string, unknown> | undefined)?.tenxbrain).toBeUndefined();
     expect(r.err).toContain('opencode merges both global filenames');
     rmSync(ocDir, { recursive: true, force: true });
     rmSync(ws, { recursive: true, force: true });
@@ -432,17 +432,17 @@ describe('opencode two-filename WRITE reconcile (sibling global file)', () => {
     const ocDir = join(xdg, 'opencode');
     rmSync(ocDir, { recursive: true, force: true });
     mkdirSync(ocDir, { recursive: true });
-    const foreign = JSON.stringify({ mcp: { gbrain: { type: 'local', command: ['npx', 'other-brain'], environment: {} } } });
+    const foreign = JSON.stringify({ mcp: { tenxbrain: { type: 'local', command: ['npx', 'other-brain'], environment: {} } } });
     writeFileSync(join(ocDir, 'opencode.json'), foreign);
     writeFileSync(join(ocDir, 'opencode.jsonc'), '{}\n');
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
         probeSpawn: makeProbeSpawn().spawn,
       }),
     );
     expect(r.result).toBe(1);
-    expect(r.err).toContain('not a gbrain-managed entry');
+    expect(r.err).toContain('not a tenxbrain-managed entry');
     expect(r.err).toContain(join(ocDir, 'opencode.json'));
     expect(r.err).toContain(join(ocDir, 'opencode.jsonc'));
     expect(readFileSync(join(ocDir, 'opencode.json'), 'utf8')).toBe(foreign);
@@ -453,16 +453,16 @@ describe('opencode two-filename WRITE reconcile (sibling global file)', () => {
 });
 
 describe('opencode ownership arbitration', () => {
-  test('remote-type mcp.gbrain in the global config → stdio lane steps aside (exit 0, config untouched)', async () => {
+  test('remote-type mcp.tenxbrain in the global config → stdio lane steps aside (exit 0, config untouched)', async () => {
     const ws = await readyWs();
     const cfgPath = join(xdg, 'opencode', 'opencode.jsonc');
     mkdirSync(join(xdg, 'opencode'), { recursive: true });
     const harnessOwned = JSON.stringify({
-      mcp: { gbrain: { type: 'remote', url: 'http://127.0.0.1:7411/mcp', headers: { Authorization: 'Bearer tok' } } },
+      mcp: { tenxbrain: { type: 'remote', url: 'http://127.0.0.1:7411/mcp', headers: { Authorization: 'Bearer tok' } } },
     });
     writeFileSync(cfgPath, harnessOwned);
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
       }),
     );
@@ -473,25 +473,25 @@ describe('opencode ownership arbitration', () => {
     rmSync(ws, { recursive: true, force: true });
   });
 
-  test('foreign local mcp.gbrain → refuse loudly (exit 1, config untouched)', async () => {
+  test('foreign local mcp.tenxbrain → refuse loudly (exit 1, config untouched)', async () => {
     const ws = await readyWs();
     const cfgPath = join(xdg, 'opencode', 'opencode.jsonc');
     mkdirSync(join(xdg, 'opencode'), { recursive: true });
-    const foreign = JSON.stringify({ mcp: { gbrain: { type: 'local', command: ['npx', 'other-brain'], environment: {} } } });
+    const foreign = JSON.stringify({ mcp: { tenxbrain: { type: 'local', command: ['npx', 'other-brain'], environment: {} } } });
     writeFileSync(cfgPath, foreign);
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
       }),
     );
     expect(r.result).toBe(1);
-    expect(r.err).toContain('not a gbrain-managed entry');
+    expect(r.err).toContain('not a tenxbrain-managed entry');
     expect(readFileSync(cfgPath, 'utf8')).toBe(foreign);
     rmSync(cfgPath, { force: true });
     rmSync(ws, { recursive: true, force: true });
   });
 
-  test('remote-type mcp.gbrain in the OTHER global filename also steps the stdio lane aside (merge blind spot)', async () => {
+  test('remote-type mcp.tenxbrain in the OTHER global filename also steps the stdio lane aside (merge blind spot)', async () => {
     // opencode merges opencode.json AND opencode.jsonc when both exist — a
     // harness-lane remote entry in opencode.json owns the name even when the
     // write resolver would pick opencode.jsonc.
@@ -500,12 +500,12 @@ describe('opencode ownership arbitration', () => {
     rmSync(ocDir, { recursive: true, force: true });
     mkdirSync(ocDir, { recursive: true });
     const harnessOwned = JSON.stringify({
-      mcp: { gbrain: { type: 'remote', url: 'http://127.0.0.1:7411/mcp', headers: { Authorization: 'Bearer tok' } } },
+      mcp: { tenxbrain: { type: 'remote', url: 'http://127.0.0.1:7411/mcp', headers: { Authorization: 'Bearer tok' } } },
     });
     writeFileSync(join(ocDir, 'opencode.json'), harnessOwned);
     writeFileSync(join(ocDir, 'opencode.jsonc'), '{}\n'); // resolver picks .jsonc — the gate must still see .json
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
       }),
     );
@@ -525,7 +525,7 @@ describe('opencode ownership arbitration', () => {
     const cfgPath = join(ocDir, 'opencode.jsonc');
     writeFileSync(cfgPath, '{"mcp": {{{');
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
         runner: makeRunner().runner,
       }),
     );
@@ -539,13 +539,13 @@ describe('opencode ownership arbitration', () => {
 });
 
 describe('opencode uninstall sweep', () => {
-  /** Workspace with an ISOLATED gbrain home INSIDE it (uninstall's HOME_GUARD
-   * requires a contained, signature-bearing home when GBRAIN_HOME is set) —
+  /** Workspace with an ISOLATED tenxbrain home INSIDE it (uninstall's HOME_GUARD
+   * requires a contained, signature-bearing home when TENX_HOME is set) —
    * interview + render run under that home so the receipt lands there. */
   async function isolatedWs(opts: { scope?: 'project' | 'user' } = {}): Promise<{ ws: string; isolatedHome: string }> {
     const ws = mkdtempSync(join(tmpdir(), 'gb-opencode-uninst-ws-'));
-    process.env.GBRAIN_HOME = ws; // configDir() appends '.gbrain'
-    const isolatedHome = join(ws, '.gbrain');
+    process.env.TENX_HOME = ws; // configDir() appends '.tenxbrain'
+    const isolatedHome = join(ws, '.tenxbrain');
     mkdirSync(join(isolatedHome, 'brain.pglite'), { recursive: true });
     mkdirSync(join(isolatedHome, 'bootstrap'), { recursive: true });
     writeFileSync(join(isolatedHome, 'config.json'), '{"engine":"pglite"}');
@@ -564,11 +564,11 @@ describe('opencode uninstall sweep', () => {
   }
 
   function restoreSuiteHome(ws: string): void {
-    process.env.GBRAIN_HOME = tmpParent;
+    process.env.TENX_HOME = tmpParent;
     rmSync(ws, { recursive: true, force: true });
   }
 
-  test('user-scope install → uninstall removes mcp.gbrain from the global config — BOTH filenames swept even when resolution flips', async () => {
+  test('user-scope install → uninstall removes mcp.tenxbrain from the global config — BOTH filenames swept even when resolution flips', async () => {
     const ocDir = join(xdg, 'opencode');
     rmSync(ocDir, { recursive: true, force: true });
     mkdirSync(ocDir, { recursive: true });
@@ -577,14 +577,14 @@ describe('opencode uninstall sweep', () => {
     const { ws, isolatedHome } = await isolatedWs();
     try {
       const hooks = await capture(() =>
-        runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+        runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
           runner: makeRunner().runner,
           probeSpawn: makeProbeSpawn().spawn,
         }),
       );
       expect(hooks.result).toBe(0);
       const installed = parseOpencodeConfig(readFileSync(join(ocDir, 'opencode.json'), 'utf8'), 'opencode.json');
-      expect((installed.mcp as Record<string, unknown>).gbrain).toBeDefined();
+      expect((installed.mcp as Record<string, unknown>).tenxbrain).toBeDefined();
 
       // NOW an empty opencode.jsonc appears — the path resolver flips to it,
       // but opencode still merges BOTH files, so the sweep must hit .json too.
@@ -597,8 +597,8 @@ describe('opencode uninstall sweep', () => {
       );
       expect(uninst.result).toBe(0);
       const after = parseOpencodeConfig(readFileSync(join(ocDir, 'opencode.json'), 'utf8'), 'opencode.json');
-      expect((after.mcp as Record<string, unknown> | undefined)?.gbrain).toBeUndefined();
-      expect(uninst.out).toContain('removed the gbrain opencode MCP entry');
+      expect((after.mcp as Record<string, unknown> | undefined)?.tenxbrain).toBeUndefined();
+      expect(uninst.out).toContain('removed the tenxbrain opencode MCP entry');
     } finally {
       rmSync(ocDir, { recursive: true, force: true });
       restoreSuiteHome(ws);
@@ -611,14 +611,14 @@ describe('opencode uninstall sweep', () => {
     const { ws, isolatedHome } = await isolatedWs({ scope: 'project' });
     try {
       const hooks = await capture(() =>
-        runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', FAKE_BIN], {
+        runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', FAKE_BIN], {
           runner: makeRunner().runner,
           probeSpawn: makeProbeSpawn().spawn,
         }),
       );
       expect(hooks.result).toBe(0);
       const projPath = join(ws, 'opencode.json');
-      expect((parseOpencodeConfig(readFileSync(projPath, 'utf8'), projPath).mcp as Record<string, unknown>).gbrain).toBeDefined();
+      expect((parseOpencodeConfig(readFileSync(projPath, 'utf8'), projPath).mcp as Record<string, unknown>).tenxbrain).toBeDefined();
 
       const uninst = await capture(() =>
         runBootstrap(['uninstall', '--workspace', ws, '--home', isolatedHome, '--yes'], {
@@ -627,7 +627,7 @@ describe('opencode uninstall sweep', () => {
       );
       expect(uninst.result).toBe(0);
       const after = parseOpencodeConfig(readFileSync(projPath, 'utf8'), projPath);
-      expect((after.mcp as Record<string, unknown> | undefined)?.gbrain).toBeUndefined();
+      expect((after.mcp as Record<string, unknown> | undefined)?.tenxbrain).toBeUndefined();
     } finally {
       rmSync(ocDir, { recursive: true, force: true });
       restoreSuiteHome(ws);

@@ -19,7 +19,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function workDir(): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-bench-rundir-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-rundir-'));
   dirs.push(d);
   return d;
 }
@@ -45,12 +45,12 @@ describe('bench run directory', () => {
 describe('coverage run owner', () => {
   test('a resume of a run database another run owns is refused before it registers any cleanup, and the home stays', () => {
     const work = workDir();
-    const db = 'gbrain_seedbench_cov_owned1';
+    const db = 'tenxbrain_seedbench_cov_owned1';
     // Port 1 refuses at once: a run that got past the owner check fails at its first query and runs its cleanups.
     const admin = 'postgresql://postgres@127.0.0.1:1/postgres';
     const home = join(work, 'cov-owned1');
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: `postgresql://postgres@127.0.0.1:1/${db}` }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: `postgresql://postgres@127.0.0.1:1/${db}` }));
     writeFileSync(join(home, 'store-and-progress'), 'the owning run\'s files');
     // The owning run: this test process holds the owner lock of the database.
     const owner = takeLifecycleLock(join(work, '.owners', db), 'bench');

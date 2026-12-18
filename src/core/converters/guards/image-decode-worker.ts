@@ -219,7 +219,7 @@ export function decodeSubprocessDecodeResponse(frame: Buffer): ImageDecodeWorker
 }
 
 /**
- * Isolated killable subprocess entrypoint invoked via GBRAIN_INTERNAL_IMAGE_DECODE=1
+ * Isolated killable subprocess entrypoint invoked via TENX_INTERNAL_IMAGE_DECODE=1
  * from compiled binaries (and tests). Reads one framed request from stdin and
  * writes one framed response to stdout.
  */

@@ -34,7 +34,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { CREATOR_ACTOR, asCreator, revisionActor, rowActors, unmanagedBrain, type Actor, type UnmanagedBrain } from './helpers/unmanaged-attribution.ts';
 
 const engines: BrainEngine[] = [];
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-write-attribution-misc-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-write-attribution-misc-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
@@ -71,10 +71,10 @@ async function repair(engine: BrainEngine, kind: string, args: string[]) {
 const expectHash = (preview: { apply_command: string }) => preview.apply_command.match(/--expect ([0-9a-f]+)/)![1];
 
 describe('remaining unmanaged writers', () => {
-  test('gbrain repair captured-facts --apply expires a database-only self-capture row, keeping its creator', async () => {
+  test('tenxbrain repair captured-facts --apply expires a database-only self-capture row, keeping its creator', async () => {
     const claude = join(scratch, 'claude');
-    mkdirSync(join(claude, 'projects', '-tmp-gbrain-claude-cli-cwd-4242'), { recursive: true });
-    writeFileSync(join(claude, 'projects', '-tmp-gbrain-claude-cli-cwd-4242', 'sess-self.jsonl'), '{}\n');
+    mkdirSync(join(claude, 'projects', '-tmp-tenxbrain-claude-cli-cwd-4242'), { recursive: true });
+    writeFileSync(join(claude, 'projects', '-tmp-tenxbrain-claude-cli-cwd-4242', 'sess-self.jsonl'), '{}\n');
     for (const engine of engines) {
       const brain = await unmanagedBrain(engine);
       await asCreator(engine, tx => tx.executeRaw(`INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, source, source_session)
@@ -87,7 +87,7 @@ describe('remaining unmanaged writers', () => {
     }
   }, 120_000);
 
-  test('gbrain repair extractor-facts --apply restores an expired extractor fact, keeping its creator', async () => {
+  test('tenxbrain repair extractor-facts --apply restores an expired extractor fact, keeping its creator', async () => {
     for (const engine of engines) {
       const brain = await unmanagedBrain(engine);
       await creatorPage(brain, 'conversations/example-call');
@@ -108,7 +108,7 @@ describe('remaining unmanaged writers', () => {
       const wave = `wave-${brain.sourceId}`;
       await asCreator(engine, async tx => {
         await tx.addTakesBatch([{ page_id: page.id, row_num: 1, claim: 'Ships on time', kind: 'bet', holder: 'world', weight: 0.7 }]);
-        await tx.executeRaw(`UPDATE takes SET resolved_at=now(), resolved_quality='correct', resolved_outcome=true, resolved_by='gbrain:grade_takes' WHERE page_id=$1`, [page.id]);
+        await tx.executeRaw(`UPDATE takes SET resolved_at=now(), resolved_quality='correct', resolved_outcome=true, resolved_by='tenxbrain:grade_takes' WHERE page_id=$1`, [page.id]);
       });
       const [take] = await engine.executeRaw<{ id: number }>('SELECT id::int AS id FROM takes WHERE page_id=$1', [page.id]);
       await engine.executeRaw(`INSERT INTO take_grade_cache (take_id, prompt_version, judge_model_id, evidence_signature, verdict, confidence, applied, wave_version)

@@ -43,7 +43,7 @@ describe('unknown settings keys', () => {
   });
 
   test('every known key opens, storage included (Wave C checks its fields)', async () => {
-    const store = mkdtempSync(join(tmpdir(), 'gbrain-settings-keys-'));
+    const store = mkdtempSync(join(tmpdir(), 'tenxbrain-settings-keys-'));
     try {
       const settings = { ...base(), pool: { max: 2 }, embedding: { model: 'openai:text-embedding-3-small', dimensions: 1536 }, keyword_statement_timeout_ms: 1000, pglite: {}, storage: { backend: 'local', localPath: store } };
       expect(await refusal(settings)).toBeNull();

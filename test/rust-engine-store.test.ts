@@ -4,7 +4,7 @@
  * store's error codes to the typed errors PGLite callers already catch.
  *
  * The addon tests need the file `bun run rust:build` writes (rust/target/addon) and skip without it;
- * GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error (the Rust CI job sets it). The last describe needs
+ * TENX_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error (the Rust CI job sets it). The last describe needs
  * no addon.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -24,10 +24,10 @@ import { ENGINE_CAPABILITIES } from '../src/core/engine-capabilities.ts';
 import { withCallerAccess } from '../src/core/search/private-visibility.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
@@ -36,8 +36,8 @@ const dirs: string[] = [];
 const engines: RustEngine[] = [];
 
 async function newEngine(dir?: string): Promise<{ engine: RustEngine; dir: string }> {
-  addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-  const path = dir ?? mkdtempSync(join(tmpdir(), 'gbrain-rust-store-'));
+  addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+  const path = dir ?? mkdtempSync(join(tmpdir(), 'tenxbrain-rust-store-'));
   if (!dir) dirs.push(path);
   const engine = openRustEngine({ addon, databasePath: path });
   engines.push(engine);
@@ -130,7 +130,7 @@ describe('Rust engine on the store', () => {
 
   withAddon('the store directory is private (0700) even when the owner socket path is too long to live in it', async () => {
     if (process.platform === 'win32') return;
-    const base = mkdtempSync(join(tmpdir(), 'gbrain-rust-store-long-'));
+    const base = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-store-long-'));
     dirs.push(base);
     // Over the unix socket byte budget, so the owner socket moves to a private fallback outside the store.
     const dir = join(base, 'x'.repeat(120), 'brain');

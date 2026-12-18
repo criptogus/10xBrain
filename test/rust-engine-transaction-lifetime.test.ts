@@ -25,7 +25,7 @@
  * and coalesceOnIdempotencyKey are not engine members here). The trunk's shared-skill read case is not carried: this
  * tree has no shared-skill publication read on the engine.
  *
- * The test needs the addon `bun run rust:build` writes and skips without it. GBRAIN_TEST_REQUIRE_RUST_ADDON=1 makes a
+ * The test needs the addon `bun run rust:build` writes and skips without it. TENX_TEST_REQUIRE_RUST_ADDON=1 makes a
  * missing addon an error: the rust-store lane in .github/workflows/rust-engine.yml sets it and fails when no test ran,
  * so the stress gate does not stress this file where no addon exists (as test/rust-engine-withdrawn-lead.test.ts).
  */
@@ -39,8 +39,8 @@ import { loadRustArmAddon, openRustBrain, removeBrainDir, rustArmAddonPath, type
 
 const TARGET = detectAddonTarget();
 const HAVE_ADDON = TARGET !== null && existsSync(rustArmAddonPath());
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1') {
-  throw new Error(`GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but ${rustArmAddonPath()} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1') {
+  throw new Error(`TENX_TEST_REQUIRE_RUST_ADDON=1 but ${rustArmAddonPath()} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 

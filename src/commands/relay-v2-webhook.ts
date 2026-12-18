@@ -1,8 +1,8 @@
 /**
- * Standalone CLI command group: `gbrain relay webhook <create|list|pause|resume|delete|deliveries|replay>`.
+ * Standalone CLI command group: `tenxbrain relay webhook <create|list|pause|resume|delete|deliveries|replay>`.
  *
  * Strictly pre-connect and engine-free: operates ONLY on the isolated
- * mode-0600 RelayV2Store (`<GBRAIN_HOME>/relay/relay-v2.sqlite`). Never imports
+ * mode-0600 RelayV2Store (`<TENX_HOME>/relay/relay-v2.sqlite`). Never imports
  * src/relay/ or BrainEngine.
  */
 import { randomBytes } from 'node:crypto';
@@ -131,14 +131,14 @@ function resolveCreateGrantId(store: ReturnType<typeof openRelayV2Store>, explic
     });
   if (active.length > 0) return active[0]!.grant_id;
   throw new Error(
-    'No active non-worker grant found in relay-v2.sqlite. Create a grant first (gbrain relay grant create --principal <id> --role controller ...) or pass --grant-id <id>.',
+    'No active non-worker grant found in relay-v2.sqlite. Create a grant first (tenxbrain relay grant create --principal <id> --role controller ...) or pass --grant-id <id>.',
   );
 }
 
 async function printWebhookHelp(): Promise<void> {
   await writeStdoutFinal(
     [
-      'Usage: gbrain relay webhook <subcommand> [options]',
+      'Usage: tenxbrain relay webhook <subcommand> [options]',
       '',
       'Manage Standard Webhooks v1.0.0 outbound subscriptions in relay-v2.sqlite.',
       '',
@@ -175,9 +175,9 @@ export async function runRelayV2Webhook(args: string[]): Promise<void> {
   try {
     if (action === 'create') {
       const rawUrlArg = readFlagValue(rest, '--url');
-      if (!rawUrlArg) throw new Error('gbrain relay webhook create requires --url <https://...|- (stdin)>');
+      if (!rawUrlArg) throw new Error('tenxbrain relay webhook create requires --url <https://...|- (stdin)>');
       const url = rawUrlArg === '-' ? readFileSync(0, 'utf8').trim() : rawUrlArg;
-      if (!url) throw new Error('gbrain relay webhook create received empty URL from stdin');
+      if (!url) throw new Error('tenxbrain relay webhook create received empty URL from stdin');
       const eventKinds = parseCsvList(readFlagValue(rest, '--events')) ?? ['approval.requested', 'handoff.completed'];
       const allowedCidrs = readFlagValues(rest, '--allow-cidr');
       const outSecretFile = readFlagValue(rest, '--out-secret-file');
@@ -228,7 +228,7 @@ export async function runRelayV2Webhook(args: string[]): Promise<void> {
 
     if (action === 'pause' || action === 'resume') {
       const webhookId = readFlagValue(rest, '--webhook-id') ?? readFirstPositional(rest, valueFlags);
-      if (!webhookId) throw new Error(`gbrain relay webhook ${action} requires <webhook_id>`);
+      if (!webhookId) throw new Error(`tenxbrain relay webhook ${action} requires <webhook_id>`);
       const res = setRelayV2WebhookStatus(store, webhookId, action === 'resume' ? 'active' : 'disabled');
       if (!res.ok || !res.webhook) {
         await emitOutput(jsonMode, { ok: false, webhook_id: webhookId, error: res.reason ?? 'update_failed' }, `Failed to ${action} webhook ${webhookId}: ${res.reason ?? 'unknown'}`);
@@ -241,7 +241,7 @@ export async function runRelayV2Webhook(args: string[]): Promise<void> {
 
     if (action === 'delete' || action === 'rm') {
       const webhookId = readFlagValue(rest, '--webhook-id') ?? readFirstPositional(rest, valueFlags);
-      if (!webhookId) throw new Error('gbrain relay webhook delete requires <webhook_id>');
+      if (!webhookId) throw new Error('tenxbrain relay webhook delete requires <webhook_id>');
       const deleted = deleteRelayV2Webhook(store, webhookId);
       await emitOutput(jsonMode, { ok: deleted, webhook_id: webhookId, deleted }, deleted ? `Deleted webhook ${webhookId}` : `Webhook not found: ${webhookId}`);
       if (!deleted) setCliExitVerdict(1);
@@ -250,7 +250,7 @@ export async function runRelayV2Webhook(args: string[]): Promise<void> {
 
     if (action === 'deliveries') {
       const webhookId = readFlagValue(rest, '--webhook-id') ?? readFirstPositional(rest, valueFlags);
-      if (!webhookId) throw new Error('gbrain relay webhook deliveries requires <webhook_id>');
+      if (!webhookId) throw new Error('tenxbrain relay webhook deliveries requires <webhook_id>');
       const statusRaw = readFlagValue(rest, '--status');
       const allowedStatuses = new Set(['pending', 'delivered', 'dlq']);
       if (statusRaw !== undefined && !allowedStatuses.has(statusRaw)) {
@@ -276,7 +276,7 @@ export async function runRelayV2Webhook(args: string[]): Promise<void> {
     if (action === 'replay') {
       const webhookId = readFlagValue(rest, '--webhook-id');
       const deliveryId = readFlagValue(rest, '--delivery-id') ?? (!webhookId ? readFirstPositional(rest, valueFlags) : undefined);
-      if (!deliveryId && !webhookId) throw new Error('gbrain relay webhook replay requires <delivery_id> or --webhook-id <id>');
+      if (!deliveryId && !webhookId) throw new Error('tenxbrain relay webhook replay requires <delivery_id> or --webhook-id <id>');
       const res = replayRelayV2WebhookDlq(store, { deliveryId, webhookId });
       await emitOutput(
         jsonMode,
@@ -287,7 +287,7 @@ export async function runRelayV2Webhook(args: string[]): Promise<void> {
       return;
     }
 
-    throw new Error(`Unknown relay webhook subcommand '${action}'. Run 'gbrain relay webhook --help'.`);
+    throw new Error(`Unknown relay webhook subcommand '${action}'. Run 'tenxbrain relay webhook --help'.`);
   } finally {
     store.close();
   }

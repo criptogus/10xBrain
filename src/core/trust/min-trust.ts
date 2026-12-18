@@ -3,7 +3,7 @@
  * `access_tokens.min_trust` hold the lowest trust tier a connection may read;
  * token verification carries it as `AuthInfo.minTrust` and read ops apply
  * max(floor, caller param). Only the trusted local CLI writes it
- * (`gbrain auth create --min-trust`, `gbrain auth set-min-trust`); no MCP or
+ * (`tenxbrain auth create --min-trust`, `tenxbrain auth set-min-trust`); no MCP or
  * admin HTTP surface can change it.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -23,8 +23,8 @@ function migrationsPending(): Error {
   return opError('migrations_pending', 'This brain is missing the per-token min_trust column, so it cannot store a read floor.',
     'Apply the pending schema migrations on the brain host, then set the floor again.', {
       why: 'Read floors live in a column the memory-trust migration adds.',
-      fix: { argv: ['gbrain', 'apply-migrations', '--yes'], consent: [], actor: 'agent', requires_exclusive: true,
-        why: 'Applies the pending schema migrations, including the min_trust column; no user decision needed.', verify: { argv: ['gbrain', 'doctor', '--json'] } },
+      fix: { argv: ['tenxbrain', 'apply-migrations', '--yes'], consent: [], actor: 'agent', requires_exclusive: true,
+        why: 'Applies the pending schema migrations, including the min_trust column; no user decision needed.', verify: { argv: ['tenxbrain', 'doctor', '--json'] } },
     });
 }
 
@@ -54,12 +54,12 @@ export async function setMinTrust(engine: BrainEngine, target: string, tier: Tru
         WHERE revoked_at IS NULL AND (id::text = $1 OR name = $1)`, [target]);
     if (tokens.length > 1) {
       throw opError('invalid_params', `${tokens.length} active tokens are named "${target}".`,
-        'Name the token by its id from gbrain auth list instead.');
+        'Name the token by its id from tenxbrain auth list instead.');
     }
     const token = tokens[0];
     if (!token) {
       throw opError('not_found', `No active OAuth client or token is named "${target}".`,
-        'List clients with gbrain auth clients and tokens with gbrain auth list, then pass a client id, token id or token name.');
+        'List clients with tenxbrain auth clients and tokens with tenxbrain auth list, then pass a client id, token id or token name.');
     }
     await setTokenMinTrust(engine, token.id, tier);
     return { kind: 'legacy_token', id: token.id, name: token.name, before: token.before as TrustTier | null, after: tier };

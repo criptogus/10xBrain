@@ -1,5 +1,5 @@
 /**
- * #6650 §1.10 on real Postgres: a `gbrain repair stuck-recovery` apply SIGKILLed at each of its fault seams (while it
+ * #6650 §1.10 on real Postgres: a `tenxbrain repair stuck-recovery` apply SIGKILLed at each of its fault seams (while it
  * holds the native worktree lock) resumes to the same end state, a write abandoned by `--keep disk` keeps its recovery
  * record unchanged for the unchanged resident recovery pass to clear, and an identical apply replays.
  */
@@ -22,20 +22,20 @@ import { AFTER, EDITED, PRIOR, stuckRecoveryFixture } from '../helpers/stuck-rec
 const url = process.env.DATABASE_URL;
 const WORKER = resolve(import.meta.dir, '../fixtures/stuck-recovery-worker.ts');
 
-describe.skipIf(!url)('gbrain repair stuck-recovery on Postgres', () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-stuck-recovery-pg-'));
+describe.skipIf(!url)('tenxbrain repair stuck-recovery on Postgres', () => {
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-stuck-recovery-pg-'));
   const roots: string[] = [];
   let admin: ReturnType<typeof postgres>;
   let database: string;
   let databaseUrl: string;
   let engine: PostgresEngine;
-  const run = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+  const run = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
   const fixture = () => stuckRecoveryFixture(engine, roots);
 
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(url!);
     admin = postgres(url!, { max: 1, prepare: false, onnotice() {} });
-    database = `gbrain_test_stuck_recovery_${randomUUID().replaceAll('-', '')}`;
+    database = `tenxbrain_test_stuck_recovery_${randomUUID().replaceAll('-', '')}`;
     await admin.unsafe(`CREATE DATABASE ${database}`);
     const target = new URL(url!); target.pathname = `/${database}`; databaseUrl = target.toString();
     engine = new PostgresEngine();
@@ -56,7 +56,7 @@ describe.skipIf(!url)('gbrain repair stuck-recovery on Postgres', () => {
   async function killAt(sourceId: string, hash: string, keep: 'prior' | 'disk', point: FaultPoint): Promise<void> {
     const configPath = join(home, `worker-${randomUUID()}.json`);
     writeFileSync(configPath, JSON.stringify({ databaseUrl, sourceId, hash, keep, point }), { mode: 0o600 });
-    const env = { ...process.env, GBRAIN_HOME: home } as Record<string, string>;
+    const env = { ...process.env, TENX_HOME: home } as Record<string, string>;
     delete env.DATABASE_URL;
     const child = Bun.spawn([process.execPath, '--no-env-file', WORKER, configPath], { env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
     const decoder = new TextDecoder();

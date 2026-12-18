@@ -25,7 +25,7 @@ const hosts: Partial<Record<'en_US' | 'C' | 'icu', Host>> = {};
 let admin: ReturnType<typeof postgres>;
 
 async function createHost(locale: string): Promise<Host> {
-  const name = `gbrain_test_fp_probe_${randomUUID().replace(/-/g, '')}`;
+  const name = `tenxbrain_test_fp_probe_${randomUUID().replace(/-/g, '')}`;
   await admin.unsafe(`CREATE DATABASE ${name} TEMPLATE template0 ENCODING 'UTF8' ${locale}`);
   const url = new URL(process.env.DATABASE_URL!);
   url.pathname = `/${name}`;
@@ -94,7 +94,7 @@ const clearFacts = (host: Host) => host.engine.executeRaw('DELETE FROM facts');
       await addFact(host, 'Bob likes C++ and .NET, v3.5.');
       await host.engine.executeRaw(`DELETE FROM fact_purges`);
       expect((await probe(host)).fact_purges_unverifiable).toBe(0);
-      await host.engine.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', '*', gbrain_fact_fingerprint('Alice\u1680owes Acme money'))`);
+      await host.engine.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint('Alice\u1680owes Acme money'))`);
       const record = await probe(host);
       expect(record.facts_with_differing_code_points).toBe(0);
       expect(record.fact_purges_unverifiable).toBe(0);

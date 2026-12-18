@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { OAuthGrants, REFRESH_REUSE_GRACE_MS } from '../src/core/oauth-grants.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { hashToken } from '../src/core/utils.ts';
@@ -22,7 +22,7 @@ for (const kind of testBackends()) {
     let close: () => Promise<void>;
     let clock = Date.now();
     const transaction = <T>(fn: (sql: ReturnType<typeof sqlQueryForEngine>) => Promise<T>) => engine.transaction(tx => fn(sqlQueryForEngine(tx)));
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction });
     const grants = () => new OAuthGrants({ sql: sqlQueryForEngine(engine), transaction, tokenTtl: 3600, refreshTtl: 30 * 24 * 3600, now: () => clock });
 
     beforeAll(async () => {

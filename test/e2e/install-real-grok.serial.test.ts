@@ -1,9 +1,9 @@
 /**
  * install-real-grok door e2e — drives the REAL `grok` binary (xAI Grok Build
- * CLI) against THIS checkout's gbrain over stdio MCP.
+ * CLI) against THIS checkout's tenxbrain over stdio MCP.
  *
- * WHAT THIS PROVES: gbrain WIRED INTO grok via the DOCUMENTED command shape
- * (`grok mcp add gbrain -- gbrain serve --surface verbs`, bare command
+ * WHAT THIS PROVES: tenxbrain WIRED INTO grok via the DOCUMENTED command shape
+ * (`grok mcp add tenxbrain -- tenxbrain serve --surface verbs`, bare command
  * resolved via a PATH-staged bin dir) + recall through MCP. Every asserted
  * shape was observed against v1.0.4 — see docs/mcp/GROK-CLI-PIN.md; update
  * that file, the heavy-tests grok-door pins, and these assertions together.
@@ -12,7 +12,7 @@
  * add/list/doctor all run KEYLESS (observed), so the compat tier needs only
  * the binary — missing auth must not discard it. Two describes:
  *   - keyless tier (T1 version pin, T2 INSTALL, T2b provenance, T3 direct
- *     TOML): GBRAIN_REAL_GROK_E2E=1 + resolvable binary.
+ *     TOML): TENX_REAL_GROK_E2E=1 + resolvable binary.
  *   - paid tier (T4 SMOKE): additionally hasGrokAuth() (non-empty
  *     XAI_API_KEY; blank CI secret ⇒ skip, never a paid failure).
  *
@@ -55,20 +55,20 @@ import {
   grokChildEnv,
   grokOneShotTurn,
   hermeticChildEnv,
-  stageGbrainBinDir,
-  ensureCompiledGbrain,
+  stagetenxbrainBinDir,
+  ensureCompiledtenxbrain,
   seedBrainForAgent,
 } from '../helpers/agent-harness.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..', '..');
 const CLI = join(REPO_ROOT, 'src', 'cli.ts');
 const GROK_BIN = resolveGrokBinary();
-const CAN_RUN_KEYLESS = process.env.GBRAIN_REAL_GROK_E2E === '1' && !!GROK_BIN;
+const CAN_RUN_KEYLESS = process.env.TENX_REAL_GROK_E2E === '1' && !!GROK_BIN;
 const CAN_RUN_PAID = CAN_RUN_KEYLESS && hasGrokAuth();
 
 if (!CAN_RUN_KEYLESS) {
-  const why = process.env.GBRAIN_REAL_GROK_E2E !== '1'
-    ? 'GBRAIN_REAL_GROK_E2E is not 1 (explicit opt-in required)'
+  const why = process.env.TENX_REAL_GROK_E2E !== '1'
+    ? 'TENX_REAL_GROK_E2E is not 1 (explicit opt-in required)'
     : 'grok binary not found';
   console.warn(`[install-real-grok] SKIP (keyless tier): ${why}`);
 } else if (!CAN_RUN_PAID) {
@@ -76,8 +76,8 @@ if (!CAN_RUN_KEYLESS) {
 }
 
 const ENV_KEYS = [
-  'GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID',
-  'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GROK_HOME',
+  'TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID',
+  'TENX_SOURCE', 'TENX_HOOKS', 'GROK_HOME',
 ];
 const SAVED_ENV: Record<string, string | undefined> = {};
 
@@ -105,7 +105,7 @@ function grokHomeManifest(): string | null {
 const CHECKOUT_MARKERS = [join(REPO_ROOT, '.grok'), join(REPO_ROOT, '.mcp.json')];
 let checkoutMarkersBefore: boolean[] = [];
 
-const EVIDENCE_DIR = process.env.GBRAIN_E2E_EVIDENCE_DIR;
+const EVIDENCE_DIR = process.env.TENX_E2E_EVIDENCE_DIR;
 const createdHomes: { label: string; home: string }[] = [];
 function trackHome(label: string): string {
   const home = mkdtempSync(join(tmpdir(), `gb-grok-${label}-`));
@@ -185,7 +185,7 @@ afterAll(() => {
 
 /** Run the real grok binary under a hermetic home with a REQUIRED tmp cwd
  *  (never the checkout: vendor-config + .envrc channels). `binDir`, when
- *  given, is PATH-prepended so bare `gbrain` resolves to the staged binary —
+ *  given, is PATH-prepended so bare `tenxbrain` resolves to the staged binary —
  *  both for grok's own resolution and for the server it spawns. */
 function runGrok(
   home: string,
@@ -209,13 +209,13 @@ function runGrok(
 
 /** Keyless PGLite brain init (compiled binary preferred, bun-run fallback). */
 function initBrain(home: string): { code: number | null; stderr: string } {
-  const { binPath } = ensureCompiledGbrain(REPO_ROOT);
+  const { binPath } = ensureCompiledtenxbrain(REPO_ROOT);
   const argv = binPath
     ? [binPath, 'init', '--pglite', '--no-embedding', '--non-interactive']
     : ['bun', 'run', CLI, 'init', '--pglite', '--no-embedding', '--non-interactive'];
   const res = spawnSync(argv[0], argv.slice(1), {
     cwd: REPO_ROOT,
-    env: hermeticChildEnv({ HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1' }),
+    env: hermeticChildEnv({ HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1' }),
     encoding: 'utf8',
     timeout: 180_000,
   });
@@ -256,19 +256,19 @@ function doctorProbe(home: string, cwd: string, name: string, binDir?: string): 
   return { code: res.code, report };
 }
 
-/** Documented registration shape (GROK.md): bare `gbrain` via staged PATH. */
-function registerGbrainIntoGrok(
+/** Documented registration shape (GROK.md): bare `tenxbrain` via staged PATH. */
+function registertenxbrainIntoGrok(
   home: string,
   cwd: string,
   binDir: string,
-  gbrainHome: string,
+  tenxbrainHome: string,
   sourceId: string,
 ): { code: number | null; stdout: string; stderr: string } {
   return runGrok(home, cwd, [
-    'mcp', 'add', 'gbrain',
-    '-e', `GBRAIN_HOME=${gbrainHome}`,
-    '-e', `GBRAIN_SOURCE=${sourceId}`,
-    '--', 'gbrain', 'serve', '--surface', 'verbs',
+    'mcp', 'add', 'tenxbrain',
+    '-e', `TENX_HOME=${tenxbrainHome}`,
+    '-e', `TENX_SOURCE=${sourceId}`,
+    '--', 'tenxbrain', 'serve', '--surface', 'verbs',
   ], binDir);
 }
 
@@ -296,31 +296,31 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-grok door — keyless tier (seri
 
     const init = initBrain(home);
     expect(init.code).toBe(0);
-    expect(existsSync(join(home, '.gbrain', 'brain.pglite'))).toBe(true);
+    expect(existsSync(join(home, '.tenxbrain', 'brain.pglite'))).toBe(true);
 
     const binDir = join(home, 'staged-bin');
-    const staged = stageGbrainBinDir(REPO_ROOT, binDir);
-    console.warn(`[install-real-grok] staged gbrain kind=${staged.kind}`);
+    const staged = stagetenxbrainBinDir(REPO_ROOT, binDir);
+    console.warn(`[install-real-grok] staged tenxbrain kind=${staged.kind}`);
 
-    const add = registerGbrainIntoGrok(home, ws, binDir, home, 'default');
+    const add = registertenxbrainIntoGrok(home, ws, binDir, home, 'default');
     // Add is LAZY (observed): exit 0 proves only that the config was written
     // — a nonexistent command also exits 0. The handshake proof is doctor.
     expect(add.code).toBe(0);
 
     const cfg = readGrokConfig(home);
     try { cpSync(join(home, '.grok', 'config.toml'), join(home, 'door-config.toml')); } catch { /* evidence */ }
-    expect(cfg.mcp_servers?.gbrain).toBeDefined();
-    expect(cfg.mcp_servers!.gbrain.command).toBe('gbrain');
-    expect(cfg.mcp_servers!.gbrain.args).toEqual(['serve', '--surface', 'verbs']);
-    expect(cfg.mcp_servers!.gbrain.env?.GBRAIN_HOME).toBe(home);
-    expect(cfg.mcp_servers!.gbrain.env?.GBRAIN_SOURCE).toBe('default');
+    expect(cfg.mcp_servers?.tenxbrain).toBeDefined();
+    expect(cfg.mcp_servers!.tenxbrain.command).toBe('tenxbrain');
+    expect(cfg.mcp_servers!.tenxbrain.args).toEqual(['serve', '--surface', 'verbs']);
+    expect(cfg.mcp_servers!.tenxbrain.env?.TENX_HOME).toBe(home);
+    expect(cfg.mcp_servers!.tenxbrain.env?.TENX_SOURCE).toBe('default');
     // Seeded kill-switch survived registration (observed: add preserves
     // pre-existing sections).
     expect(cfg.cli?.auto_update).toBe(false);
 
-    const { code, report } = doctorProbe(home, ws, 'gbrain', binDir);
+    const { code, report } = doctorProbe(home, ws, 'tenxbrain', binDir);
     expect(code).toBe(0);
-    const checks = report.servers?.find((s) => s.name === 'gbrain')?.checks ?? [];
+    const checks = report.servers?.find((s) => s.name === 'tenxbrain')?.checks ?? [];
     expect(checks.every((c) => c.passed)).toBe(true);
     expect(checks.some((c) => /handshake OK/i.test(c.label))).toBe(true);
     // The verbs surface end-to-end, keyless: seven verbs discovered.
@@ -329,8 +329,8 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-grok door — keyless tier (seri
     // Soft probe (exit-0-only; shape logged, not asserted).
     const list = runGrok(home, ws, ['mcp', 'list', '--json'], binDir);
     expect(list.code).toBe(0);
-    if (!list.stdout.includes('gbrain')) {
-      console.warn('[install-real-grok] mcp list --json did not mention gbrain — shape drift? output:', list.stdout.slice(0, 400));
+    if (!list.stdout.includes('tenxbrain')) {
+      console.warn('[install-real-grok] mcp list --json did not mention tenxbrain — shape drift? output:', list.stdout.slice(0, 400));
     }
   }, 420_000);
 
@@ -341,22 +341,22 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-grok door — keyless tier (seri
     mkdirSync(ws, { recursive: true });
 
     const binDir = join(home, 'staged-bin');
-    stageGbrainBinDir(REPO_ROOT, binDir);
+    stagetenxbrainBinDir(REPO_ROOT, binDir);
     const init = initBrain(home);
     expect(init.code).toBe(0);
-    registerGbrainIntoGrok(home, ws, binDir, home, 'default');
+    registertenxbrainIntoGrok(home, ws, binDir, home, 'default');
 
     // Decoy vendor entry in the fresh cwd: grok SEES it but must not
     // activate it — fresh home ⇒ folder untrusted (observed).
     writeFileSync(join(ws, '.mcp.json'), JSON.stringify({
-      mcpServers: { 'gbrain-vendor-decoy': { command: join(binDir, 'gbrain'), args: ['serve'] } },
+      mcpServers: { 'tenxbrain-vendor-decoy': { command: join(binDir, 'tenxbrain'), args: ['serve'] } },
     }), 'utf-8');
 
-    const { code, report } = doctorProbe(home, ws, 'gbrain', binDir);
+    const { code, report } = doctorProbe(home, ws, 'tenxbrain', binDir);
     expect(code).toBe(0);
-    const gbrain = report.servers?.find((s) => s.name === 'gbrain');
-    expect(gbrain?.source).toBe('config'); // grok-native, not a vendor pickup
-    const decoy = report.servers?.find((s) => s.name === 'gbrain-vendor-decoy');
+    const tenxbrain = report.servers?.find((s) => s.name === 'tenxbrain');
+    expect(tenxbrain?.source).toBe('config'); // grok-native, not a vendor pickup
+    const decoy = report.servers?.find((s) => s.name === 'tenxbrain-vendor-decoy');
     if (decoy) {
       // When doctor reports the decoy at all, it must be inert (untrusted).
       expect(decoy.checks?.some((c) => /untrusted/i.test(c.label))).toBe(true);
@@ -372,7 +372,7 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-grok door — keyless tier (seri
     expect(init.code).toBe(0);
 
     const binDir = join(home, 'staged-bin');
-    stageGbrainBinDir(REPO_ROOT, binDir);
+    stagetenxbrainBinDir(REPO_ROOT, binDir);
 
     // Full document (not just the server block): the kill-switch and the
     // observed schema keys, startup_timeout_sec=60 for the bun-run
@@ -382,38 +382,38 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-grok door — keyless tier (seri
       '[cli]',
       'auto_update = false',
       '',
-      '[mcp_servers.gbrain]',
-      'command = "gbrain"',
+      '[mcp_servers.tenxbrain]',
+      'command = "tenxbrain"',
       'args = ["serve", "--surface", "verbs"]',
       'startup_timeout_sec = 60',
       'enabled = true',
       '',
-      '[mcp_servers.gbrain.env]',
-      `GBRAIN_HOME = "${home}"`,
-      'GBRAIN_SOURCE = "default"',
+      '[mcp_servers.tenxbrain.env]',
+      `TENX_HOME = "${home}"`,
+      'TENX_SOURCE = "default"',
       '',
     ].join('\n');
     expect(() => (Bun as unknown as { TOML: { parse(s: string): unknown } }).TOML.parse(doc)).not.toThrow();
     mkdirSync(join(home, '.grok'), { recursive: true });
     writeFileSync(join(home, '.grok', 'config.toml'), doc, 'utf-8');
 
-    const { code, report } = doctorProbe(home, ws, 'gbrain', binDir);
+    const { code, report } = doctorProbe(home, ws, 'tenxbrain', binDir);
     expect(code).toBe(0);
-    const checks = report.servers?.find((s) => s.name === 'gbrain')?.checks ?? [];
+    const checks = report.servers?.find((s) => s.name === 'tenxbrain')?.checks ?? [];
     expect(checks.some((c) => /handshake OK/i.test(c.label))).toBe(true);
 
     // Config-preservation pin: a subsequent CLI add must not clobber the
     // hand-written sections (observed; the eng review predicted the clobber).
-    const add2 = runGrok(home, ws, ['mcp', 'add', 'second', '-e', 'A=1', '--', join(binDir, 'gbrain'), 'serve'], binDir);
+    const add2 = runGrok(home, ws, ['mcp', 'add', 'second', '-e', 'A=1', '--', join(binDir, 'tenxbrain'), 'serve'], binDir);
     expect(add2.code).toBe(0);
     const cfg = readGrokConfig(home);
     expect(cfg.cli?.auto_update).toBe(false);
-    expect(cfg.mcp_servers?.gbrain?.startup_timeout_sec).toBe(60);
+    expect(cfg.mcp_servers?.tenxbrain?.startup_timeout_sec).toBe(60);
   }, 420_000);
 });
 
 describe.skipIf(!CAN_RUN_PAID)('install real-grok door — paid tier (serial e2e)', () => {
-  test('SMOKE: real grok -p answers the per-run nonce fact through the gbrain MCP server', async () => {
+  test('SMOKE: real grok -p answers the per-run nonce fact through the tenxbrain MCP server', async () => {
     const home = trackHome('smoke');
     const ws = join(home, 'ws');
     mkdirSync(ws, { recursive: true });
@@ -422,7 +422,7 @@ describe.skipIf(!CAN_RUN_PAID)('install real-grok door — paid tier (serial e2e
     // has filesystem/shell tools, so recall of a string that is greppable in
     // ANY reachable file proves nothing. The nonce exists only in the
     // hermetic brain — which lives under this same hermetic HOME, so an agent
-    // that greps $HOME/.gbrain could still surface it without MCP; web search
+    // that greps $HOME/.tenxbrain could still surface it without MCP; web search
     // is flag-disabled, fs/shell are prompt-forbidden only. The planned
     // streaming-json toolCall assertion (pending the authed observation) is
     // what upgrades this to proof of tool mediation.
@@ -436,12 +436,12 @@ describe.skipIf(!CAN_RUN_PAID)('install real-grok door — paid tier (serial e2e
     seedGrokConfig(home);
 
     const binDir = join(home, 'staged-bin');
-    stageGbrainBinDir(REPO_ROOT, binDir);
-    registerGbrainIntoGrok(home, ws, binDir, home, 'workspace');
+    stagetenxbrainBinDir(REPO_ROOT, binDir);
+    registertenxbrainIntoGrok(home, ws, binDir, home, 'workspace');
 
     // Doctor pre-flight — the observed-honest discriminator gates the paid
     // loop: never enter a paid attempt on a broken registration.
-    const pre = doctorProbe(home, ws, 'gbrain', binDir);
+    const pre = doctorProbe(home, ws, 'tenxbrain', binDir);
     if (pre.code !== 0) {
       console.error('[install-real-grok] doctor pre-flight failed; not spending a paid attempt:',
         JSON.stringify(pre.report).slice(0, 600));
@@ -449,9 +449,9 @@ describe.skipIf(!CAN_RUN_PAID)('install real-grok door — paid tier (serial e2e
     expect(pre.code).toBe(0);
 
     const prompt =
-      'You have an MCP server named gbrain connected to a knowledge brain. ' +
+      'You have an MCP server named tenxbrain connected to a knowledge brain. ' +
       `Using ONLY that brain (no general knowledge, no web search, no filesystem or shell tools), answer: ${seeded.query} ` +
-      'Report exactly what the brain says. If no gbrain tool is available to you, reply with exactly: NO-GBRAIN-TOOL';
+      'Report exactly what the brain says. If no tenxbrain tool is available to you, reply with exactly: NO-TENX-TOOL';
 
     let finalText = '';
     let lastExit: number | null = null;
@@ -462,7 +462,7 @@ describe.skipIf(!CAN_RUN_PAID)('install real-grok door — paid tier (serial e2e
         home,
         timeoutMs: 240_000,
         disableWebSearch: true,
-        // The MCP registration is the DOCUMENTED bare `gbrain` — the turn's
+        // The MCP registration is the DOCUMENTED bare `tenxbrain` — the turn's
         // own child env must resolve it too, or grok can't start the server
         // mid-turn on a clean runner (doctor passing is not enough).
         binDir,
@@ -478,7 +478,7 @@ describe.skipIf(!CAN_RUN_PAID)('install real-grok door — paid tier (serial e2e
     // token did not.
     expect(lastExit).toBe(0);
     expect(finalText.toLowerCase()).toContain(nonce);
-    expect(finalText).not.toContain('NO-GBRAIN-TOOL');
+    expect(finalText).not.toContain('NO-TENX-TOOL');
 
     // NOTE (pending observation, GROK-CLI-PIN.md): the JSON event-stream
     // shapes are unobserved keyless. Once the first authed run pins the

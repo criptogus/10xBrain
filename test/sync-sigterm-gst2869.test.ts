@@ -1,5 +1,5 @@
 /**
- * GST-2869: `gbrain sync` stopped by SIGTERM or SIGHUP in the middle of a managed pass recorded nothing: process-cleanup's
+ * GST-2869: `tenxbrain sync` stopped by SIGTERM or SIGHUP in the middle of a managed pass recorded nothing: process-cleanup's
  * generic handler released the locks and exited 143, the pass row stayed open and status could only guess `pass_interrupted`.
  * The CLI now owns those signals while a managed pass is live: the pass ends its row `resumable` / `terminated`, the drain
  * stops `terminated`, status reads `pass_terminated`, the run exits 128 + n, and a terminated pass that committed nothing
@@ -41,7 +41,7 @@ describe('GST-2869: a terminated pass', () => {
     expect(transientEnding(terminated.value.telemetry)).toBe(true);
     expect(passStatusState(terminated, null, null, now, true)).toEqual(['resumable', 'pass_terminated']);
     const next = passStatusNext('s', 'pass_terminated', terminated, ['--source', 's'], null, true);
-    expect(next.argv).toEqual(['gbrain', 'sync', '--source', 's']);
+    expect(next.argv).toEqual(['tenxbrain', 'sync', '--source', 's']);
     expect(next.why).toContain('termination signal');
     expect(abandonedPasses(terminated, now, true)).toBe(1);
     expect(abandonedPasses(terminated, now, true, true)).toBe(0);
@@ -133,7 +133,7 @@ for (const backend of testBackends()) {
       expect([ended.telemetry.outcome, ended.telemetry.stop_reason]).toEqual(['resumable', 'terminated']);
       const status = await readSyncStatus(engine, 'default', { detail: false });
       expect([status.state, status.reason]).toEqual(['resumable', 'pass_terminated']);
-      expect(status.next?.argv?.slice(0, 4)).toEqual(['gbrain', 'sync', '--source', 'default']);
+      expect(status.next?.argv?.slice(0, 4)).toEqual(['tenxbrain', 'sync', '--source', 'default']);
 
       setCliExitVerdict(0);
       await quiet(() => runSync(engine, SYNC, { ownSignals: true }));
@@ -324,7 +324,7 @@ for (const backend of testBackends()) {
     } finally { globalThis.clearTimeout = realClearTimeout; watermark.mockRestore(); exit.mockRestore(); kill.mockRestore(); }
   }, { databaseUrl, setup: seed }), 120_000);
 
-  // Value: protects=gbrain sync --all stopped by SIGTERM records the pass terminated and exits 143;
+  // Value: protects=tenxbrain sync --all stopped by SIGTERM records the pass terminated and exits 143;
   //   fails_when=runSyncAll stops wrapping dispatch in the signal owner or drops the terminated exit verdict;
   //   why_new=existing arms run single-source only; seam=none; no_claim=the skipped extraction and backup extras (not observed; pglite unit only)
   test(`GST-2869 [${backend}]: sync --all stopped by SIGTERM records terminated and exits 143`, () => managedBrain(async ({ engine, root }) => {

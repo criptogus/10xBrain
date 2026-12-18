@@ -18,7 +18,7 @@
  *      Code-truth note vs the TODO's wording ("one skip per remaining
  *      transcript"): the REFUSED transcript gets a skip too — N transcripts
  *      → N skips, 1 message-form + (N-1) latch-form.
- *   3. `gbrain agent run --fanout-manifest` (src/commands/agent.ts): a
+ *   3. `tenxbrain agent run --fanout-manifest` (src/commands/agent.ts): a
  *      mid-fanout refusal cancels the WHOLE tree (aggregator + already-
  *      submitted children, via cancelJob's recursive cascade) and the CLI
  *      exits 1.
@@ -159,8 +159,8 @@ async function seedReflections(): Promise<void> {
 
 describe('patterns phase — admission quota degradation (C3.1)', () => {
   test('quota refusal → phase reports skipped with reason admission_quota (never a crash)', async () => {
-    const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-c3-patterns-'));
-    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-c3-isol-'));
+    const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-c3-patterns-'));
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-c3-isol-'));
     try {
       await seedReflections();
       await seedWaitingSubagentFiller();
@@ -169,7 +169,7 @@ describe('patterns phase — admission quota degradation (C3.1)', () => {
 
       // Fake key only satisfies the probeChatModel gate (which sits BEFORE
       // queue.add); the refused submit means no child ever dispatches.
-      const result = await withEnv({ ANTHROPIC_API_KEY: 'sk-ant-test', GBRAIN_HOME: tmpHome }, () =>
+      const result = await withEnv({ ANTHROPIC_API_KEY: 'sk-ant-test', TENX_HOME: tmpHome }, () =>
         runPhasePatterns(engine, { brainDir, dryRun: false }),
       );
 
@@ -191,14 +191,14 @@ describe('patterns phase — admission quota degradation (C3.1)', () => {
   }, 60_000);
 
   test('control: quota configured but not binding → submit is admitted, phase proceeds past admission', async () => {
-    const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-c3-patterns-ctl-'));
-    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-c3-isol-'));
+    const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-c3-patterns-ctl-'));
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-c3-isol-'));
     try {
       await seedReflections();
       await engine.setConfig('minions.quota_max_waiting.subagent', '10');
       _resetAdmissionCacheForTest();
 
-      const result = await withEnv({ ANTHROPIC_API_KEY: 'sk-ant-test', GBRAIN_HOME: tmpHome }, () =>
+      const result = await withEnv({ ANTHROPIC_API_KEY: 'sk-ant-test', TENX_HOME: tmpHome }, () =>
         withSubagentAutoCancel(() =>
           runPhasePatterns(engine, { brainDir, dryRun: false }),
         ),
@@ -235,8 +235,8 @@ interface SynthRig {
 }
 
 async function setupSynthRig(): Promise<SynthRig> {
-  const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-c3-synth-brain-'));
-  const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-c3-synth-corpus-'));
+  const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-c3-synth-brain-'));
+  const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-c3-synth-corpus-'));
   await engine.setConfig('dream.synthesize.enabled', 'true');
   await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
   return {
@@ -276,7 +276,7 @@ interface SynthDetails {
 describe('synthesize phase — admission-quota latch (C3.2)', () => {
   test('refusal at first submit latches: one skip per transcript, exactly one submit attempt, cooldown unstamped', async () => {
     const rig = await setupSynthRig();
-    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-c3-isol-'));
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-c3-isol-'));
     try {
       const files = [
         await seedPassingFile(rig, '2026-08-01-a.txt'),
@@ -298,7 +298,7 @@ describe('synthesize phase — admission-quota latch (C3.2)', () => {
       };
       let result: Awaited<ReturnType<typeof runPhaseSynthesize>>;
       try {
-        result = await withEnv({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: tmpHome }, () =>
+        result = await withEnv({ ANTHROPIC_API_KEY: undefined, TENX_HOME: tmpHome }, () =>
           runPhaseSynthesize(engine, { brainDir: rig.brainDir, dryRun: false }),
         );
       } finally {
@@ -343,14 +343,14 @@ describe('synthesize phase — admission-quota latch (C3.2)', () => {
 
   test('control: quota configured but not binding → every transcript submits, zero admission skips', async () => {
     const rig = await setupSynthRig();
-    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-c3-isol-'));
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-c3-isol-'));
     try {
       await seedPassingFile(rig, '2026-08-04-d.txt');
       await seedPassingFile(rig, '2026-08-05-e.txt');
       await engine.setConfig('minions.quota_max_waiting.subagent', '10');
       _resetAdmissionCacheForTest();
 
-      const result = await withEnv({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: tmpHome }, () =>
+      const result = await withEnv({ ANTHROPIC_API_KEY: undefined, TENX_HOME: tmpHome }, () =>
         withSubagentAutoCancel(() =>
           runPhaseSynthesize(engine, { brainDir: rig.brainDir, dryRun: false }),
         ),
@@ -373,7 +373,7 @@ describe('synthesize phase — admission-quota latch (C3.2)', () => {
   }, 60_000);
 });
 
-// ── consumer 3: `gbrain agent run --fanout-manifest` ─────────────────────
+// ── consumer 3: `tenxbrain agent run --fanout-manifest` ─────────────────────
 
 function writeManifest(dir: string, prompts: string[]): string {
   const manifestPath = path.join(dir, 'manifest.json');
@@ -383,7 +383,7 @@ function writeManifest(dir: string, prompts: string[]): string {
 
 describe('agent fanout — admission quota cancels the whole tree (C3.3)', () => {
   test('mid-fanout refusal → aggregator + submitted children cancelled, CLI exits 1', async () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-c3-fanout-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-c3-fanout-'));
     const manifestPath = writeManifest(tmp, ['chunk one', 'chunk two', 'chunk three']);
     // quota=1, no filler: child 1 admits (0 waiting < 1), child 2 is refused
     // (1 >= 1) — the aggregator is name 'subagent_aggregator' and never
@@ -396,7 +396,7 @@ describe('agent fanout — admission quota cancels the whole tree (C3.3)', () =>
     }) as never);
     const errSpy = spyOn(console, 'error').mockImplementation(() => {});
     try {
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
         try {
           await runAgentRun(engine, ['--fanout-manifest', manifestPath, '--detach']);
           throw new Error('expected runAgentRun to exit 1 on mid-fanout quota refusal');
@@ -439,7 +439,7 @@ describe('agent fanout — admission quota cancels the whole tree (C3.3)', () =>
   }, 60_000);
 
   test('control: quota configured but sufficient → full tree submits, no exit', async () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-c3-fanout-ctl-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-c3-fanout-ctl-'));
     const manifestPath = writeManifest(tmp, ['chunk one', 'chunk two', 'chunk three']);
     // quota=3 admits all three children (waiting counts 0, 1, 2 at check time).
     await engine.setConfig('minions.quota_max_waiting.subagent', '3');
@@ -449,7 +449,7 @@ describe('agent fanout — admission quota cancels the whole tree (C3.3)', () =>
       throw new Error(`__EXIT_${code}__`);
     }) as never);
     try {
-      await withEnv({ GBRAIN_SOURCE: undefined }, () =>
+      await withEnv({ TENX_SOURCE: undefined }, () =>
         runAgentRun(engine, ['--fanout-manifest', manifestPath, '--detach']),
       );
       expect(exitSpy).not.toHaveBeenCalled();

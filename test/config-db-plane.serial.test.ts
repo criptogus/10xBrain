@@ -1,7 +1,7 @@
 /**
  * DB-connection config keys are FILE-plane canonical and ENGINE-FREE
  * (db-availability loop 5c): `handleDbPlaneRoutedKeys` must write
- * ~/.gbrain/config.json without EVER touching an engine — "fix your URL with
+ * ~/.tenxbrain/config.json without EVER touching an engine — "fix your URL with
  * config set database_url" has to work while the database it names is down.
  * No engine object exists anywhere in these tests; that absence IS the
  * regression pin (the old path sat behind connectEngine and died on the
@@ -19,13 +19,13 @@ import { join } from 'node:path';
 
 import { handleDbPlaneRoutedKeys, redactConfigValue, tryRunConfigEngineFree } from '../src/commands/config.ts';
 
-const PG_URL = 'postgresql://user:sekret-pw@db.example.com:5432/gbrain';
+const PG_URL = 'postgresql://user:sekret-pw@db.example.com:5432/tenxbrain';
 
 // ---------------------------------------------------------------------------
 // Hermetic home + console/exit capture (the db-repair.test.ts pattern)
 // ---------------------------------------------------------------------------
 
-const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL'] as const;
+const ENV_KEYS = ['TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL'] as const;
 const envSnapshot: Record<string, string | undefined> = {};
 
 let home: string;
@@ -38,11 +38,11 @@ let exitSpy: ReturnType<typeof spyOn>;
 
 beforeEach(() => {
   for (const k of ENV_KEYS) envSnapshot[k] = process.env[k];
-  home = mkdtempSync(join(tmpdir(), 'gbrain-config-db-plane-'));
-  process.env.GBRAIN_HOME = home;
-  delete process.env.GBRAIN_DATABASE_URL;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-config-db-plane-'));
+  process.env.TENX_HOME = home;
+  delete process.env.TENX_DATABASE_URL;
   delete process.env.DATABASE_URL;
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   logs = [];
   errs = [];
   exitCode = null;
@@ -66,7 +66,7 @@ afterEach(() => {
 });
 
 function configPath(): string {
-  return join(home, '.gbrain', 'config.json');
+  return join(home, '.tenxbrain', 'config.json');
 }
 
 function writeConfig(cfg: Record<string, unknown>): void {
@@ -110,7 +110,7 @@ describe('config set database_url/database_path — file plane, engine-free', ()
 
   test('database_path routes to the file plane with engine pglite (and drops database_url)', async () => {
     writeConfig({ engine: 'postgres', database_url: PG_URL });
-    const dbPath = join(home, '.gbrain', 'brain.pglite');
+    const dbPath = join(home, '.tenxbrain', 'brain.pglite');
     const handled = await runRouted('database_path', dbPath);
     expect(handled).toBe(true);
     expect(exitCode).toBeNull();
@@ -121,18 +121,18 @@ describe('config set database_url/database_path — file plane, engine-free', ()
     expect('database_url' in cfg).toBe(false);
     // The flip note points at the data-moving recipe for the pglite direction.
     expect(errs.join('\n')).toContain('engine flipped postgres → pglite');
-    expect(errs.join('\n')).toContain('gbrain migrate --to pglite');
+    expect(errs.join('\n')).toContain('tenxbrain migrate --to pglite');
   });
 
   test('engine-flip warning: pglite → postgres names the flip and the migrate recipe', async () => {
-    writeConfig({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+    writeConfig({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
     const handled = await runRouted('database_url', PG_URL);
     expect(handled).toBe(true);
 
     const err = errs.join('\n');
     expect(err).toContain('engine flipped pglite → postgres');
     expect(err).toContain('NOT moved');
-    expect(err).toContain('gbrain migrate --to supabase');
+    expect(err).toContain('tenxbrain migrate --to supabase');
 
     const cfg = readConfig();
     expect(cfg.engine).toBe('postgres');

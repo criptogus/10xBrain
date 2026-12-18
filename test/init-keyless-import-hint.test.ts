@@ -1,5 +1,5 @@
 /**
- * A keyless PGLite init ends with "More: bulk-load notes \`gbrain import <dir>\`".
+ * A keyless PGLite init ends with "More: bulk-load notes \`tenxbrain import <dir>\`".
  * On a brain initialized with --no-embedding that printed command must work as
  * written instead of refusing with embedding_disabled.
  */
@@ -14,7 +14,7 @@ let home: string;
 async function cli(args: string[]) {
   const child = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], {
     cwd: home, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore',
-    env: { PATH: process.env.PATH, HOME: home, GBRAIN_HOME: home, GBRAIN_DISABLE_UPDATE_CHECK: '1', GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' },
+    env: { PATH: process.env.PATH, HOME: home, TENX_HOME: home, TENX_DISABLE_UPDATE_CHECK: '1', TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' },
   });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   return { stdout, stderr, code };
@@ -22,7 +22,7 @@ async function cli(args: string[]) {
 
 let initOut = '';
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-init-keyless-hint-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-init-keyless-hint-'));
   const init = await cli(['init', '--pglite', '--no-embedding']);
   expect(init.code, init.stderr).toBe(0);
   initOut = init.stdout;
@@ -37,7 +37,7 @@ describe('keyless init bulk-load hint', () => {
     mkdirSync(notes);
     writeFileSync(join(notes, 'alice.md'), '---\ntitle: Alice\ntype: person\n---\nAlice is an engineer.\n');
     const argv = hint![1].split(/\s+/).map(a => (a === '<dir>' ? notes : a));
-    expect(argv[0]).toBe('gbrain');
+    expect(argv[0]).toBe('tenxbrain');
     const run = await cli(argv.slice(1));
     expect(run.code, run.stdout + run.stderr).toBe(0);
   }, 120_000);

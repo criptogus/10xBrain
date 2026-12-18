@@ -160,7 +160,7 @@ function chatReturning(atoms: unknown[]): (o: ChatOpts) => Promise<ChatResult> {
 async function onlyAtom() {
   const pages = await engine.listPages({ type: 'atom', limit: 10 });
   expect(pages.length).toBe(1);
-  return (await engine.getPage(pages[0]!.slug))!; // gbrain-allow-unscoped-getpage
+  return (await engine.getPage(pages[0]!.slug))!; // tenxbrain-allow-unscoped-getpage
 }
 
 describe('extract_atoms persists provenance, not claims (#4706)', () => {

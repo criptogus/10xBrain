@@ -13,26 +13,26 @@ import { opError } from '../ops/contract.ts';
 import { callerIdentities } from '../search/private-visibility.ts';
 import { TEAM_ID_RE } from './record.ts';
 
-const DIAGNOSE: Action = { argv: ['gbrain', 'access', 'serves'], consent: [], actor: 'agent', requires_exclusive: false,
+const DIAGNOSE: Action = { argv: ['tenxbrain', 'access', 'serves'], consent: [], actor: 'agent', requires_exclusive: false,
   why: 'Shows whether this brain serves one person or several, what decided it, and its members; changes nothing.' };
-const GROUP_LIST: Action = { argv: ['gbrain', 'access', 'group', 'list', '--json'], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'Lists the access groups on this brain; changes nothing.' };
+const GROUP_LIST: Action = { argv: ['tenxbrain', 'access', 'group', 'list', '--json'], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'Lists the access groups on this brain; changes nothing.' };
 
 /**
  * The refusal for a team write on a brain that serves one person, branched on why it does (R2-L). An explicit
- * `access.serves one` is not changed by adding a member, so that branch names the owner's `gbrain access serves
+ * `access.serves one` is not changed by adding a member, so that branch names the owner's `tenxbrain access serves
  * several`; an unset setting with fewer than two enabled members names adding a member. Both lead with the read-only
- * diagnosis (`gbrain access serves`) and name the brain's owner, on the brain host, as the one who acts.
+ * diagnosis (`tenxbrain access serves`) and name the brain's owner, on the brain host, as the one who acts.
  */
 export function teamNeedsMembersError(team: string, serves: { from: 'config' | 'members'; enabled_members: string[] }) {
   if (serves.from === 'config') {
     return opError('household_team_needs_members', `Team records need a brain that serves several people, and this brain is set to serve one person (access.serves one), so nothing was written for team ${team}.`,
-      `Ask the brain's owner to set the brain to serve several people on the brain host (gbrain access serves several --members, naming each person; adding a member does not change an explicit access.serves one), then to add the team's people to group ${team}.`,
-      { reason: 'serves_one_explicit', fix: { ...DIAGNOSE, then: { argv: ['gbrain', 'access', 'serves', 'several', '--members', '<ids>'], inputs: [{ name: 'ids', how: 'The member ids of the people this brain serves, comma-separated.' }],
+      `Ask the brain's owner to set the brain to serve several people on the brain host (tenxbrain access serves several --members, naming each person; adding a member does not change an explicit access.serves one), then to add the team's people to group ${team}.`,
+      { reason: 'serves_one_explicit', fix: { ...DIAGNOSE, then: { argv: ['tenxbrain', 'access', 'serves', 'several', '--members', '<ids>'], inputs: [{ name: 'ids', how: 'The member ids of the people this brain serves, comma-separated.' }],
         consent: [], actor: 'host_admin', requires_exclusive: false, why: 'The brain owner sets the brain to serve several people; it previews first and --yes applies.' } } });
   }
   return opError('household_team_needs_members', `Team records need a brain that serves several people, and this brain has ${serves.enabled_members.length} enabled member(s), so nothing was written for team ${team}.`,
-    `Ask the brain's owner to add the team's people as members in group ${team} on the brain host (gbrain access member add, with --groups ${team}); the brain serves several people once two members are enabled.`,
-    { reason: 'too_few_members', fix: { ...DIAGNOSE, then: { argv: ['gbrain', 'access', 'member', 'add', '<id>', '--groups', team], inputs: [{ name: 'id', how: 'A member id for a person on the team, e.g. alice-example.' }],
+    `Ask the brain's owner to add the team's people as members in group ${team} on the brain host (tenxbrain access member add, with --groups ${team}); the brain serves several people once two members are enabled.`,
+    { reason: 'too_few_members', fix: { ...DIAGNOSE, then: { argv: ['tenxbrain', 'access', 'member', 'add', '<id>', '--groups', team], inputs: [{ name: 'id', how: 'A member id for a person on the team, e.g. alice-example.' }],
       consent: [], actor: 'host_admin', requires_exclusive: false, why: 'The brain owner adds a member in the team group.' } } });
 }
 
@@ -44,14 +44,14 @@ export async function assertTeamPlacement(engine: Pick<BrainEngine, 'executeRaw'
   const team = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (!TEAM_ID_RE.test(team)) {
     throw opError('household_team_unknown', 'A team record needs team: <group id> naming an access group, and it names none, so nothing was written.',
-      'Set team to an access group id from gbrain access group list.', { fix: GROUP_LIST });
+      'Set team to an access group id from tenxbrain access group list.', { fix: GROUP_LIST });
   }
   const serves = await brainServes(engine);
   if (serves.serves !== 'several') throw teamNeedsMembersError(team, serves);
   const [group] = await listGroups(engine as BrainEngine, team);
   if (!group) {
     throw opError('household_team_unknown', `No access group named ${team} exists on this brain, so nothing was written.`,
-      `Name an existing group, or ask the brain's owner to create it on the brain host (gbrain access group add ${team} --members, naming each person).`, { fix: GROUP_LIST });
+      `Name an existing group, or ask the brain's owner to create it on the brain host (tenxbrain access group add ${team} --members, naming each person).`, { fix: GROUP_LIST });
   }
   return team;
 }
@@ -60,6 +60,6 @@ export async function assertTeamPlacement(engine: Pick<BrainEngine, 'executeRaw'
 export function assertCallerInTeam(team: string): void {
   if (callerIdentities().every(identity => identity.includes(`group:${team}`))) return;
   throw opError('household_team_not_member', `Only members of team ${team} and the brain's owner can write its records, and this connection is not in group ${team}, so nothing was written.`,
-    `Ask the brain's owner to add you to the team on the brain host (gbrain access group add ${team} --members, with your member id), or write a home record instead.`,
-    { fix: { argv: ['gbrain', 'whoami', '--json'], mcp: { tool: 'whoami', arguments: {} }, consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the member and groups this connection acts as; changes nothing.' } });
+    `Ask the brain's owner to add you to the team on the brain host (tenxbrain access group add ${team} --members, with your member id), or write a home record instead.`,
+    { fix: { argv: ['tenxbrain', 'whoami', '--json'], mcp: { tool: 'whoami', arguments: {} }, consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the member and groups this connection acts as; changes nothing.' } });
 }

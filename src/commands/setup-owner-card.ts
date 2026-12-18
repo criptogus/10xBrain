@@ -1,5 +1,5 @@
 /**
- * GST-3216 A1: the owner card's file side for `gbrain setup`: the opt-out ledger (<configDir>/owner-card.json), writing and
+ * GST-3216 A1: the owner card's file side for `tenxbrain setup`: the opt-out ledger (<configDir>/owner-card.json), writing and
  * removing the marked card beside the brain-first block, and the setup step that decides whether to. The card itself
  * (what it says, how it renders) is core/setup/owner-card.ts.
  */
@@ -9,7 +9,7 @@ import { claudeUserMcpConfigPath, codexConfigPath } from '../core/bootstrap/host
 import { inspectCodexTomlTable } from '../core/bootstrap/codex-toml.ts';
 import { atomicWriteTextFile } from '../core/bootstrap/atomic-write.ts';
 import { configDir, isThinClient, loadConfig } from '../core/config.ts';
-import { resolveGbrainBin } from '../core/gbrain-bin.ts';
+import { resolvetenxbrainBin } from '../core/tenxbrain-bin.ts';
 import { probeBlock, removeBlock, spliceBlock } from '../core/managed-block.ts';
 import { spawnSync } from '../core/spawn.ts';
 import { chosenBrainEnv } from './setup-brain-layout.ts';
@@ -59,7 +59,7 @@ export function syncOwnerCard(opts: { harness: string; path: string; card: Owner
   return { action: 'write', path, detail: `owner card (name, aliases, emails and owner page; no phone numbers) in ${path}. Anyone who can read that file sees it; leave it out with --no-owner-card` };
 }
 
-/** Strips the card and nothing else; the file itself stays (brain-first removal deletes only a file gbrain created). */
+/** Strips the card and nothing else; the file itself stays (brain-first removal deletes only a file tenxbrain created). */
 export function removeOwnerCard(opts: { path: string; dryRun: boolean; why?: string }): OwnerCardOutcome {
   const { path } = opts;
   const why = opts.why ? ` (${opts.why})` : '';
@@ -82,18 +82,18 @@ export function describeOwnerCardOutcome(o: OwnerCardOutcome, dryRun: boolean): 
 /** Why the read failed, with the child's error code when it printed one (pglite_busy: a running session holds the brain). */
 function childFailure(r: { error?: Error; status: number | null; stderr?: unknown }): string {
   const code = /Error \[([a-z0-9_]+)\]/.exec(String(r.stderr ?? ''))?.[1];
-  return `gbrain identity --card ${r.error ? `failed (${r.error.message})` : `exited ${r.status ?? 'on a signal'}`}${code ? ` (${code})` : ''}`;
+  return `tenxbrain identity --card ${r.error ? `failed (${r.error.message})` : `exited ${r.status ?? 'on a signal'}`}${code ? ` (${code})` : ''}`;
 }
 
-/** The owner card as `gbrain identity --card` reads it from the brain setup pinned, or why it could not. */
+/** The owner card as `tenxbrain identity --card` reads it from the brain setup pinned, or why it could not. */
 export function readOwnerCard(bin: string | null): { card: OwnerCard | null; several?: true } | { error: string } {
-  if (!bin) return { error: 'no gbrain binary to read the owner from' };
+  if (!bin) return { error: 'no tenxbrain binary to read the owner from' };
   const r = spawnSync(bin, ['identity', '--card'], { encoding: 'utf8', timeout: 20_000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...chosenBrainEnv() } });
   if (r.status !== 0) return { error: childFailure(r) };
   try {
     const got = JSON.parse(String(r.stdout).trim().split('\n').pop() ?? '') as { card: OwnerCard | null; serves: string };
     return got.serves === 'several' ? { card: null, several: true } : { card: got.card ?? null };
-  } catch { return { error: 'gbrain identity --card printed no card' }; }
+  } catch { return { error: 'tenxbrain identity --card printed no card' }; }
 }
 
 type McpHolder = { mcpServers?: Record<string, unknown> } | undefined;
@@ -147,8 +147,8 @@ export function gitRepoOf(path: string): string | null {
  * several-person brain nor in a file that resolves into a git repository. Declining the block (--no-instructions) or
  * the card (--no-owner-card) removes it.
  */
-export function ownerCardStep(o: BrainFirstOutcome, target: BrainFirstTarget, access: BrainFirstAccess, flags: { ownerCard?: boolean; dryRun: boolean; gbrainBin?: string },
-  read: () => ReturnType<typeof readOwnerCard> = () => readOwnerCard(flags.gbrainBin ?? resolveGbrainBin())): BrainFirstOutcome {
+export function ownerCardStep(o: BrainFirstOutcome, target: BrainFirstTarget, access: BrainFirstAccess, flags: { ownerCard?: boolean; dryRun: boolean; tenxbrainBin?: string },
+  read: () => ReturnType<typeof readOwnerCard> = () => readOwnerCard(flags.tenxbrainBin ?? resolvetenxbrainBin())): BrainFirstOutcome {
   if (target.project) return o;
   const present = (): boolean => {
     try { return existsSync(o.path) && probeBlock(OWNER_CARD_MARKERS, readFileSync(o.path, 'utf8')).state !== 'absent'; } catch { return true; }

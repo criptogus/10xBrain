@@ -43,7 +43,7 @@ async function reset(): Promise<void> {
 }
 beforeEach(async () => {
   await reset();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-auto-drain-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-auto-drain-'));
   await engine.setConfig('autopilot.auto_drain.threshold', '1');
 });
 
@@ -74,7 +74,7 @@ async function tick(now = DAY1, timeoutMs = 60_000): Promise<string> {
   const write = process.stderr.write.bind(process.stderr);
   process.stderr.write = ((chunk: string | Uint8Array) => { stderr += String(chunk); return true; }) as typeof process.stderr.write;
   try {
-    await withEnv({ GBRAIN_HOME: home }, () => submitAutoDrains(engine, queue, { timeoutMs, jsonMode: true, now: () => now }));
+    await withEnv({ TENX_HOME: home }, () => submitAutoDrains(engine, queue, { timeoutMs, jsonMode: true, now: () => now }));
   } finally { process.stderr.write = write; }
   await engine.executeRaw("UPDATE minion_jobs SET created_at=$1::timestamptz WHERE idempotency_key LIKE '%:' || $2",
     [new Date(now).toISOString(), new Date(now).toISOString().slice(0, 10)]);
@@ -228,6 +228,6 @@ test('#7076: the clamp line names the chat timeout when it leaves no room for a 
   const tight = resolveAutopilotAutoDrainBounds(600_000, 900, 900_000);
   expect(tight).toEqual({ windowSeconds: 1, timeoutMs: 1_861_000 });
   const reason = autoDrainWindowClampReason(900, tight, 900_000)!;
-  expect(reason).toContain('GBRAIN_AI_CHAT_TIMEOUT_MS');
+  expect(reason).toContain('TENX_AI_CHAT_TIMEOUT_MS');
   expect(reason).toContain('1861 s');
 });

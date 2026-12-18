@@ -10,31 +10,31 @@ export function renderAgentLauncher(p: { root: string; bunPath: string; cliPath?
   const missing = `! -x ${shellQuote(p.bunPath)}` + (p.cliPath ? ` || ! -f ${shellQuote(p.cliPath)}` : '');
   const invocation = shellQuote(p.bunPath) + (p.cliPath ? ` --no-env-file ${shellQuote(p.cliPath)}` : '');
   const repair = p.repairHint ?? 'Restore the runtime used by this launcher, then repeat this installation.';
-  const captureCallerCwd = p.mode === 'thin-client' ? 'gbrain_caller_cwd="$PWD"\n' : '';
+  const captureCallerCwd = p.mode === 'thin-client' ? 'tenxbrain_caller_cwd="$PWD"\n' : '';
   const routing = p.mode === 'thin-client'
-    ? 'export GBRAIN_CALLER_CWD="$gbrain_caller_cwd"\n'
-    : `export GBRAIN_BRAIN_ID=host\nexport GBRAIN_SOURCE=${shellQuote(p.sourceId ?? 'default')}\n`;
+    ? 'export TENX_CALLER_CWD="$tenxbrain_caller_cwd"\n'
+    : `export TENX_BRAIN_ID=host\nexport TENX_SOURCE=${shellQuote(p.sourceId ?? 'default')}\n`;
   const brainArg = p.mode === 'thin-client' ? '' : ' --brain host';
   const dependencies = p.dependencies ? `if [[ ! -d ${shellQuote(`${p.dependencies}/node_modules`)} ]]; then
-  printf '%s\\n' ${shellQuote(`GBrain dependencies are missing from ${p.dependencies}/node_modules. Restore them from the lockfile: cd ${shellQuote(p.dependencies)} && ${shellQuote(p.bunPath)} install --frozen-lockfile --ignore-scripts`)} >&2
+  printf '%s\\n' ${shellQuote(`TenxBrain dependencies are missing from ${p.dependencies}/node_modules. Restore them from the lockfile: cd ${shellQuote(p.dependencies)} && ${shellQuote(p.bunPath)} install --frozen-lockfile --ignore-scripts`)} >&2
   exit 1
 fi
 ` : '';
   return `#!/usr/bin/env bash
 set -euo pipefail
-# This launcher belongs to the GBrain installation named below.
-${captureCallerCwd}for gbrain_env_name in $(compgen -e); do
-  case "$gbrain_env_name" in
-    ${AGENT_ENV_SHELL_PATTERN}) unset "$gbrain_env_name" ;;
+# This launcher belongs to the TenxBrain installation named below.
+${captureCallerCwd}for tenxbrain_env_name in $(compgen -e); do
+  case "$tenxbrain_env_name" in
+    ${AGENT_ENV_SHELL_PATTERN}) unset "$tenxbrain_env_name" ;;
   esac
 done
-export GBRAIN_HOME=${shellQuote(p.root)}
-${routing}export GBRAIN_SKIP_STARTUP_HOOKS=1
-# Empty, present keys also prevent .gbrain/.env from redirecting this installation.
-export DATABASE_URL='' GBRAIN_DATABASE_URL=''
+export TENX_HOME=${shellQuote(p.root)}
+${routing}export TENX_SKIP_STARTUP_HOOKS=1
+# Empty, present keys also prevent .tenxbrain/.env from redirecting this installation.
+export DATABASE_URL='' TENX_DATABASE_URL=''
 cd ${shellQuote(p.root)}
-${p.mode === 'thin-client' ? 'export GBRAIN_LAUNCHER_ROOT="$(pwd -P)"\n' : ''}if [[ ${missing} ]]; then
-  printf '%s\\n' ${shellQuote(`GBrain runtime is missing. ${repair}`)} >&2
+${p.mode === 'thin-client' ? 'export TENX_LAUNCHER_ROOT="$(pwd -P)"\n' : ''}if [[ ${missing} ]]; then
+  printf '%s\\n' ${shellQuote(`TenxBrain runtime is missing. ${repair}`)} >&2
   exit 1
 fi
 ${dependencies}exec ${invocation}${brainArg} "$@"

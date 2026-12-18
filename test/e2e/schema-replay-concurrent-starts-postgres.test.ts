@@ -2,7 +2,7 @@
  * GST-7031 Postgres E2E regression & concurrency stress suite:
  *
  * Proves under real Postgres (and transaction-mode PgBouncer when
- * GBRAIN_PGBOUNCER_URL is set):
+ * TENX_PGBOUNCER_URL is set):
  *   1. Lock-internal fast-path skip (`initSchema({ ifNeeded: true })`) skips
  *      DDL completely when config.version === latest and
  *      `schema.replay_fingerprint` matches (never waits behind a SHARE lock on
@@ -71,7 +71,7 @@ describeE2E('GST-7031 concurrent schema starts, fast-path skip, and zero-40P01 s
     try {
       await holder.unsafe('BEGIN');
       await holder.unsafe('LOCK TABLE pages IN SHARE MODE');
-      await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, async () => {
+      await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, async () => {
         await pg.engine.initSchema({ ifNeeded: true });
       });
     } finally {
@@ -80,10 +80,10 @@ describeE2E('GST-7031 concurrent schema starts, fast-path skip, and zero-40P01 s
     }
 
     // Drift a guard function body; forceReplay: true must heal it even when fingerprint matches.
-    await installNewerBody(pg.engine, 'gbrain_require_managed_writer');
-    expect(await functionBody(pg.engine, 'gbrain_require_managed_writer')).toContain(NEWER_BODY_MARKER);
+    await installNewerBody(pg.engine, 'tenxbrain_require_managed_writer');
+    expect(await functionBody(pg.engine, 'tenxbrain_require_managed_writer')).toContain(NEWER_BODY_MARKER);
     await pg.engine.initSchema({ ifNeeded: true, forceReplay: true });
-    expect(await functionBody(pg.engine, 'gbrain_require_managed_writer')).not.toContain(NEWER_BODY_MARKER);
+    expect(await functionBody(pg.engine, 'tenxbrain_require_managed_writer')).not.toContain(NEWER_BODY_MARKER);
     expect(await schemaFunctionBodyDrift(pg.engine)).toMatchObject({ status: 'checked', differing: [] });
 
     // Stale fingerprint triggers one replay under ifNeeded: true and re-stamps the current fingerprint.
@@ -118,14 +118,14 @@ describeE2E('GST-7031 concurrent schema starts, fast-path skip, and zero-40P01 s
 
     // Parameterized synthetic topology: pooled tx lane (PgBouncer when available, else direct),
     // capped direct DDL lane (max=3), plus 2 concurrent reader/worker engines.
-    const pooledUrl = process.env.GBRAIN_PGBOUNCER_URL
-      ? (() => { const u = new URL(process.env.GBRAIN_PGBOUNCER_URL!); u.pathname = `/${dbName}`; return u.toString(); })()
+    const pooledUrl = process.env.TENX_PGBOUNCER_URL
+      ? (() => { const u = new URL(process.env.TENX_PGBOUNCER_URL!); u.pathname = `/${dbName}`; return u.toString(); })()
       : pg.databaseUrl;
     const directUrl = pg.databaseUrl;
 
     const readerEngines = [new PostgresEngine(), new PostgresEngine()];
     const starterPool = Array.from({ length: 10 }, () => new PostgresEngine());
-    await withEnv({ GBRAIN_DIRECT_DATABASE_URL: directUrl, GBRAIN_DIRECT_POOL_SIZE: '3' }, async () => {
+    await withEnv({ TENX_DIRECT_DATABASE_URL: directUrl, TENX_DIRECT_POOL_SIZE: '3' }, async () => {
       for (const re of readerEngines) {
         await re.connect({ database_url: pooledUrl, poolSize: 3 });
       }
@@ -256,7 +256,7 @@ describeE2E('GST-7031 concurrent schema starts, fast-path skip, and zero-40P01 s
 
   test('same-engine concurrent initSchema calls on a capped directPoolSize=2 engine never self-starve lock 42', async () => {
     const capped = new PostgresEngine();
-    await withEnv({ GBRAIN_DIRECT_DATABASE_URL: pg.databaseUrl, GBRAIN_DIRECT_POOL_SIZE: '2' }, async () => {
+    await withEnv({ TENX_DIRECT_DATABASE_URL: pg.databaseUrl, TENX_DIRECT_POOL_SIZE: '2' }, async () => {
       await capped.connect({ database_url: pg.databaseUrl, poolSize: 2 });
       try {
         let completed = 0;
@@ -281,7 +281,7 @@ describeE2E('GST-7031 concurrent schema starts, fast-path skip, and zero-40P01 s
       await reader.unsafe('SELECT 1 FROM sources LIMIT 1');
       await reader.unsafe('SELECT 1 FROM pages LIMIT 1');
       await reader.unsafe('SELECT 1 FROM source_ingestion_receipts LIMIT 1');
-      await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '2' }, async () => {
+      await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '2' }, async () => {
         await pg.engine.initSchema({ forceReplay: true });
       });
     } finally {
@@ -292,14 +292,14 @@ describeE2E('GST-7031 concurrent schema starts, fast-path skip, and zero-40P01 s
 
   test('one_shot and short_lived profiles route DDL to the direct pool while preserving direct_pool_size=1 heartbeat reservation on dual-pool profiles', async () => {
     const prevProfile = directPoolProfile();
-    const pooledUrl = process.env.GBRAIN_PGBOUNCER_URL
-      ? (() => { const u = new URL(process.env.GBRAIN_PGBOUNCER_URL!); u.pathname = `/${dbName}`; return u.toString(); })()
+    const pooledUrl = process.env.TENX_PGBOUNCER_URL
+      ? (() => { const u = new URL(process.env.TENX_PGBOUNCER_URL!); u.pathname = `/${dbName}`; return u.toString(); })()
       : pg.databaseUrl;
     try {
       for (const [profile, directPoolSize] of [['one_shot', '1'], ['short_lived', '2']] as const) {
         setDirectPoolProfile(profile);
         const eng = new PostgresEngine();
-        await withEnv({ GBRAIN_DIRECT_DATABASE_URL: pg.databaseUrl, GBRAIN_DIRECT_POOL_SIZE: directPoolSize }, async () => {
+        await withEnv({ TENX_DIRECT_DATABASE_URL: pg.databaseUrl, TENX_DIRECT_POOL_SIZE: directPoolSize }, async () => {
           await eng.connect({ database_url: pooledUrl, poolSize: 2 });
           try {
             const reservedTimeout = await eng.withReservedConnection(

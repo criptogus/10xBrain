@@ -4,7 +4,7 @@
  * attributes each call to the right touchpoint and caller.
  *
  * Serial lane: installs gateway module state (chat / embed / rerank test
- * transports, configureGateway) and redirects GBRAIN_AUDIT_DIR.
+ * transports, configureGateway) and redirects TENX_AUDIT_DIR.
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -43,7 +43,7 @@ function reply(model: string): ChatResult {
 }
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-ledger-records-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-ledger-records-'));
   tracker = new BudgetTracker({ label: 'ledger-records', auditPath: join(tmp, 'budget.jsonl') });
 });
 
@@ -119,7 +119,7 @@ describe('rerank() record site', () => {
   });
 
   test('success -> estimated rerank row; HTTP failure -> failed call', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: tmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: tmp }, async () => {
       gw();
       __setRerankTransportForTests(async () => new Response(
         JSON.stringify({ results: [{ index: 0, relevance_score: 0.9 }] }), { status: 200, headers: { 'content-type': 'application/json' } },

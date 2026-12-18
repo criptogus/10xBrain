@@ -55,9 +55,9 @@ const root = (depends_on: string[] = []) => ({ path: ROOT, content: 'Synthetic s
 interface Fixture { engine: BrainEngine; root: string; local: OperationContext; reader: OperationContext; editor: OperationContext; incarnation: string }
 
 async function fixture(run: (f: Fixture) => Promise<void>, databaseUrl?: string): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-closure-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-closure-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine(databaseUrl);
       const engine = isolated.engine;
       try {

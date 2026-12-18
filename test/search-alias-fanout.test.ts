@@ -5,7 +5,7 @@
  * name found it.
  *
  * Protects: records filed only under a nickname or a code reach a query that
- * names the account (gbrain-evals Cat 40 Hard: code-only misses with the code
+ * names the account (tenxbrain-evals Cat 40 Hard: code-only misses with the code
  * on the card); a lowercase common word never fans out; the per-call caps
  * (4 names, 8 rows) hold and say so; a private sibling's names never reach an
  * untrusted caller.

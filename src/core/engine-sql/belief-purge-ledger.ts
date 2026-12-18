@@ -121,8 +121,8 @@ export async function listPageBeliefLifetimes(exec: LegacyUnscopedRead, sourceId
 
 /** Each distinct claim of the page's facts (by fence page) and takes, with its fingerprint. No set order. */
 export async function listPagePurgeLiveClaims(exec: LegacyUnscopedRead, sourceId: string, slug: string, pageId: number): Promise<Array<{ claim: string; fp: string }>> {
-  return exec.executeRaw<{ claim: string; fp: string }>(`SELECT fact AS claim, gbrain_fact_fingerprint(fact) AS fp FROM facts WHERE source_id = $1 AND source_markdown_slug = $2
-    UNION SELECT claim, gbrain_fact_fingerprint(claim) FROM takes WHERE page_id = $3`, [sourceId, slug, pageId]);
+  return exec.executeRaw<{ claim: string; fp: string }>(`SELECT fact AS claim, tenxbrain_fact_fingerprint(fact) AS fp FROM facts WHERE source_id = $1 AND source_markdown_slug = $2
+    UNION SELECT claim, tenxbrain_fact_fingerprint(claim) FROM takes WHERE page_id = $3`, [sourceId, slug, pageId]);
 }
 
 /** The next 1000 versions of the page after `after`, in id order: id, compiled_truth and timeline. */

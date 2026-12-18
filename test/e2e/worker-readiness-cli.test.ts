@@ -18,8 +18,8 @@ describeDatabase('worker CLI admission against Postgres', () => {
     const queueName = `readiness-${process.pid}`;
     const job = await queue.add('shell', { cmd: 'printf readiness-fixture', cwd: home }, { queue: queueName }, { allowProtectedSubmit: true });
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
         engine: 'postgres',
         database_url: process.env.DATABASE_URL,
       }));
@@ -29,7 +29,7 @@ describeDatabase('worker CLI admission against Postgres', () => {
       const result = await runCli(['jobs', 'work', '--queue', queueName, '--job-isolation', 'process', '--allow-shell-jobs', '--health-interval', '0', '--max-rss', '0'], {
         home,
         timeoutMs: 25_000,
-        env: { GBRAIN_JOB_CHILD_CLI: child },
+        env: { TENX_JOB_CHILD_CLI: child },
       });
       expect(result.exitCode).toBe(16);
       expect(result.stderr).toContain('child_protocol_incompatible');
@@ -50,12 +50,12 @@ describeDatabase('worker CLI admission against Postgres', () => {
     const queue = new MinionQueue(getEngine());
     const queueName = `ready-${process.pid}`;
     const job = await queue.add('shell', { cmd: 'printf ready-fixture', cwd: home }, { queue: queueName }, { allowProtectedSubmit: true });
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'postgres', database_url: process.env.DATABASE_URL,
     }));
-    const env: Record<string, string | undefined> = { ...process.env, HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
-    for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_JOB_CHILD_CLI', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) delete env[key];
+    const env: Record<string, string | undefined> = { ...process.env, HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1' };
+    for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_JOB_CHILD_CLI', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) delete env[key];
     const child = Bun.spawn({
       cmd: [process.execPath, '--no-env-file', resolve(import.meta.dir, '../../src/cli.ts'), 'jobs', 'work', '--queue', queueName, '--job-isolation', 'process', '--allow-shell-jobs', '--max-rss', '0', '--health-interval', '0'],
       env,
@@ -95,12 +95,12 @@ describeDatabase('worker CLI admission against Postgres', () => {
     const queue = new MinionQueue(getEngine());
     const queueName = `legacy-owner-${process.pid}`;
     const job = await queue.add('shell', { cmd: 'printf legacy-owner-fixture', cwd: home }, { queue: queueName }, { allowProtectedSubmit: true });
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'postgres', database_url: process.env.DATABASE_URL,
     }));
-    const env: Record<string, string | undefined> = { ...process.env, HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SUPERVISED: '1' };
-    for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_JOB_CHILD_CLI', 'GBRAIN_WORKER_STATUS_PATH', 'GBRAIN_WORKER_STATUS_TOKEN', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) delete env[key];
+    const env: Record<string, string | undefined> = { ...process.env, HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1', TENX_SUPERVISED: '1' };
+    for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_JOB_CHILD_CLI', 'TENX_WORKER_STATUS_PATH', 'TENX_WORKER_STATUS_TOKEN', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY']) delete env[key];
     const child = Bun.spawn({
       cmd: [process.execPath, '--no-env-file', resolve(import.meta.dir, '../../src/cli.ts'), 'jobs', 'work', '--queue', queueName, '--allow-shell-jobs', '--max-rss', '0', '--health-interval', '0'],
       env,

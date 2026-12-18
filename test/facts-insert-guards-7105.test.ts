@@ -18,7 +18,7 @@
  *    and detail for a batch carrying a purged claim, and the same stamped
  *    expired_at / valid_until for a batch carrying withdrawn rows, and keeps
  *    the last_write_* attribution the INSERT stamped or supplied (the stamp is
- *    an UPDATE under gbrain.fact_withdrawal_stamp). Updates still go through
+ *    an UPDATE under tenxbrain.fact_withdrawal_stamp). Updates still go through
  *    the per-row guards.
  * 3. INSERT ... RETURNING (a CTE included) reads a withdrawn row's stamp, as
  *    the per-row guard returned it; only an insert under the deferral setting
@@ -44,9 +44,9 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const SLUG = 'people/alice-example';
-const GUARD_FUNCTIONS = ['gbrain_refuse_purged_fact', 'gbrain_preserve_fact_withdrawal', 'gbrain_guard_inserted_facts'];
+const GUARD_FUNCTIONS = ['tenxbrain_refuse_purged_fact', 'tenxbrain_preserve_fact_withdrawal', 'tenxbrain_guard_inserted_facts'];
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-facts-guards-7105-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-guards-7105-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
@@ -122,18 +122,18 @@ test('a 6,000-row bulk insert calls the guard functions once per statement, not 
       return Object.fromEntries(GUARD_FUNCTIONS.map(name => [name, (after[name] ?? 0) - (before[name] ?? 0)]));
     });
     // 6,000 rows in statements of 500.
-    expect(calls).toEqual({ gbrain_refuse_purged_fact: 0, gbrain_preserve_fact_withdrawal: 0, gbrain_guard_inserted_facts: 12 });
+    expect(calls).toEqual({ tenxbrain_refuse_purged_fact: 0, tenxbrain_preserve_fact_withdrawal: 0, tenxbrain_guard_inserted_facts: 12 });
   }
 }, 120_000);
 
 test('a managed put of a 6,000-row fence fires the guard triggers once per insert statement', async () => {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-facts-guards-7105-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-guards-7105-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `guards-${randomUUID().slice(0, 8)}`;
     const twins: string[] = [];
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         await engine.executeRaw('CREATE TABLE IF NOT EXISTS guard_firings_7105 (trigger_name text, level text)');
         await engine.executeRaw(`CREATE OR REPLACE FUNCTION count_guard_firing_7105() RETURNS trigger LANGUAGE plpgsql AS $fn$
           BEGIN INSERT INTO guard_firings_7105 VALUES (TG_ARGV[0], TG_LEVEL); IF TG_LEVEL = 'ROW' THEN RETURN NEW; END IF; RETURN NULL; END $fn$`);
@@ -151,11 +151,11 @@ test('a managed put of a 6,000-row fence fires the guard triggers once per inser
         await claimWorktree(engine, sourceId, root);
         await engine.setConfig('sync.write_through', 'true');
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
-        const fence = `## Facts\n\n<!--- gbrain:facts:begin -->
+        const fence = `## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${Array.from({ length: 6000 }, (_, i) => `| ${i + 1} | ${claim(i + 1)} | fact | 1.0 | private | medium | 2020-01-01 |  | chat |  |`).join('\n')}
-<!--- gbrain:facts:end -->\n`;
+<!--- tenxbrain:facts:end -->\n`;
         await submitPageMutation({ engine, sourceId, remote: false, config: { engine: engine.kind, embedding_disabled: true },
           dryRun: false, logger: { info() {}, warn() {}, error() {} } } as any,
           { operation: 'put_page', params: { slug: SLUG, content: `---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n\n${fence}`, request_id: randomUUID() } });
@@ -181,12 +181,12 @@ test('a batch insert carrying a purged claim is refused exactly as the per-row g
     const sourceId = await newSource(engine);
     const arm = (perRow: boolean) => inRolledBack(engine, perRow, async tx => {
       const tomb = (i: number, subject: string) => tx.executeRaw(
-        `INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ($1, 'private', $2, gbrain_fact_fingerprint($3))`,
+        `INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ($1, 'private', $2, tenxbrain_fact_fingerprint($3))`,
         [sourceId, subject, claim(i)]);
       await tomb(530, '*'); await tomb(560, SLUG); await tomb(20, 'people/other-example');
-      const fp = async (i: number) => (await tx.executeRaw<{ h: string }>('SELECT gbrain_fact_fingerprint($1) AS h', [claim(i)]))[0]!.h;
+      const fp = async (i: number) => (await tx.executeRaw<{ h: string }>('SELECT tenxbrain_fact_fingerprint($1) AS h', [claim(i)]))[0]!.h;
       // 600 rows, two statements: the purged claims are in the second, a withdrawn one in the first.
-      await tx.executeRaw(`INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES ($1, 'private', '*', gbrain_fact_fingerprint($2))`, [sourceId, claim(5)]);
+      await tx.executeRaw(`INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES ($1, 'private', '*', tenxbrain_fact_fingerprint($2))`, [sourceId, claim(5)]);
       const insert = (rows: ReturnType<typeof row>[]) => refusal(tx, () => tx.insertFacts(rows, { source_id: sourceId }));
       const batch = await insert(Array.from({ length: 600 }, (_, i) => row(i + 1)));
       const landed = await tx.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM facts WHERE source_id=$1', [sourceId]);
@@ -217,7 +217,7 @@ test('a batch insert carrying withdrawn rows is stamped exactly as the per-row g
     const arm = (perRow: boolean) => inRolledBack(engine, perRow, async tx => {
       const withdraw = (i: number, subject: string, at: string, opts: { v1?: boolean; visibility?: string } = {}) => tx.executeRaw(
         `INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at)
-           VALUES ($1, $2, $3, ${opts.v1 ? 'gbrain_fact_fingerprint_v1' : 'gbrain_fact_fingerprint'}($4), $5::timestamptz)`,
+           VALUES ($1, $2, $3, ${opts.v1 ? 'tenxbrain_fact_fingerprint_v1' : 'tenxbrain_fact_fingerprint'}($4), $5::timestamptz)`,
         [sourceId, opts.visibility ?? 'private', subject, claim(i), at]);
       await withdraw(10, '*', '2023-01-01T00:00:00Z');
       await withdraw(520, SLUG, '2023-02-01T00:00:00Z', { v1: true });
@@ -258,7 +258,7 @@ test('a withdrawal stamp keeps the write attribution the INSERT stamped or suppl
     const sourceId = await newSource(engine);
     const arm = (perRow: boolean) => inRolledBack(engine, perRow, async tx => {
       for (const i of [1, 2]) await tx.executeRaw(
-        `INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES ($1, 'private', '*', gbrain_fact_fingerprint($2), '2023-01-01T00:00:00Z')`,
+        `INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES ($1, 'private', '*', tenxbrain_fact_fingerprint($2), '2023-01-01T00:00:00Z')`,
         [sourceId, claim(i)]);
       const insert = (rows: Array<[number, number, string | null]>) => tx.executeRaw(`INSERT INTO facts (source_id, fact, kind, visibility, source, entity_slug,
           source_markdown_slug, row_num, valid_from, write_request_id, write_principal_kind, write_principal_id,
@@ -273,17 +273,17 @@ test('a withdrawal stamp keeps the write attribution the INSERT stamped or suppl
       // No actor set (an engine copy or backfill): supplied and absent attribution, withdrawn and not.
       await insert([[1, 1, supplied], [2, 2, null], [3, 3, supplied]]);
       // An actor set (a coordinated write): the INSERT stamps the actor.
-      await tx.executeRaw(`SELECT set_config('gbrain.write_request', $1, true), set_config('gbrain.write_principal_kind', 'local_cli', true),
-        set_config('gbrain.write_principal_id', 'principal-actor', true)`, [actor]);
+      await tx.executeRaw(`SELECT set_config('tenxbrain.write_request', $1, true), set_config('tenxbrain.write_principal_kind', 'local_cli', true),
+        set_config('tenxbrain.write_principal_id', 'principal-actor', true)`, [actor]);
       await insert([[1, 4, null]]);
-      await tx.executeRaw(`SELECT set_config('gbrain.write_request', '', true), set_config('gbrain.write_principal_kind', '', true),
-        set_config('gbrain.write_principal_id', '', true), set_config('${FACT_WITHDRAWAL_STAMP_DEFERRED_SETTING}', '', true)`);
+      await tx.executeRaw(`SELECT set_config('tenxbrain.write_request', '', true), set_config('tenxbrain.write_principal_kind', '', true),
+        set_config('tenxbrain.write_principal_id', '', true), set_config('${FACT_WITHDRAWAL_STAMP_DEFERRED_SETTING}', '', true)`);
       // The stamp setting does not outlive the stamp: a later expiry by an unattributed writer moves attribution.
       await tx.executeRaw(`UPDATE facts SET expired_at = '2024-01-01T00:00:00Z' WHERE source_id = $1 AND row_num = 3`, [sourceId]);
       return (await tx.executeRaw<Record<string, unknown>>(`SELECT row_num, expired_at, write_request_id::text AS created_req, write_principal_id AS created_by,
           last_write_request_id::text AS last_req, last_write_principal_kind AS last_kind, last_write_principal_id AS last_by,
           CASE WHEN last_written_at = now() THEN 'now' ELSE last_written_at::text END AS last_at,
-          current_setting('gbrain.fact_withdrawal_stamp', true) AS setting
+          current_setting('tenxbrain.fact_withdrawal_stamp', true) AS setting
         FROM facts WHERE source_id = $1 ORDER BY row_num`, [sourceId]))
         .map(r => ({ ...r, row_num: Number(r.row_num), expired_at: iso(r.expired_at), last_at: r.last_at === 'now' || r.last_at == null ? r.last_at : iso(r.last_at),
           setting: r.setting || null }) as Record<string, unknown>);
@@ -308,7 +308,7 @@ test('INSERT ... RETURNING reads the withdrawal stamp; only a deferred insert re
   for (const engine of engines) {
     const sourceId = await newSource(engine);
     const seen = await inRolledBack(engine, false, async tx => {
-      await tx.executeRaw(`INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES ($1, 'private', '*', gbrain_fact_fingerprint($2), '2023-01-01T00:00:00Z')`,
+      await tx.executeRaw(`INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at) VALUES ($1, 'private', '*', tenxbrain_fact_fingerprint($2), '2023-01-01T00:00:00Z')`,
         [sourceId, claim(1)]);
       const insert = async () => {
         const [returned] = await tx.executeRaw<{ id: number; expired_at: unknown }>(`WITH ins AS (INSERT INTO facts (source_id, fact, kind, visibility, source)

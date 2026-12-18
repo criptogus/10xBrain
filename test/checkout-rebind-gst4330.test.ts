@@ -10,7 +10,7 @@
  *      git ancestry of all authored commits, and uncommitted local file hashes all verify.
  *   4. Untrusted/remote/MCP callers (`remote: true` / `drainHolder.kind === 'mcp'`) can never
  *      trigger auto-rebind or invoke `--rebind-checkout`.
- *   5. Snapshot restores that drop gbrain-authored git-first commits (from `persistence_requests`
+ *   5. Snapshot restores that drop tenxbrain-authored git-first commits (from `persistence_requests`
  *      or `persistence_effects`, even beyond `sources.last_commit`) or uncommitted
  *      `durability_not_enabled` file writes are refused without mutating markers.
  *   6. Pending requests, pending/unsettled git effects, foreign ownership markers, moved stamps,
@@ -109,7 +109,7 @@ test('CLI flag registration for --rebind-checkout stays local-only and hardened 
 });
 
 for (const kind of testBackends()) describe(`safe local checkout identity rebind (GST-4330, ${kind})`, () => {
-  const suiteDir = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-gst4330-')));
+  const suiteDir = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-gst4330-')));
   let engine: BrainEngine;
   let close: (() => Promise<void>) | undefined;
 
@@ -119,7 +119,7 @@ for (const kind of testBackends()) describe(`safe local checkout identity rebind
   }, 120_000);
 
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: suiteDir }, () => disposePersistenceConsumer(engine));
+    await withEnv({ TENX_HOME: suiteDir }, () => disposePersistenceConsumer(engine));
     if (close) await close();
     else await engine.disconnect();
     rmSync(suiteDir, { recursive: true, force: true });
@@ -144,9 +144,9 @@ for (const kind of testBackends()) describe(`safe local checkout identity rebind
     mkdirSync(join(home, 'work'), { recursive: true });
     const initialHead = initRepo(root, opts.files);
     await withEnv({
-      GBRAIN_HOME: home,
-      GBRAIN_BRAIN_ID: 'host',
-      GBRAIN_SOURCE: undefined,
+      TENX_HOME: home,
+      TENX_BRAIN_ID: 'host',
+      TENX_SOURCE: undefined,
       OPENAI_API_KEY: undefined,
       ANTHROPIC_API_KEY: undefined,
     }, async () => {

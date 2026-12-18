@@ -1,5 +1,5 @@
 /**
- * GST-2476 G2: enforced member mode. When GBRAIN_ENFORCED_MEMBER is set, the CLI acts as that member: the gate in
+ * GST-2476 G2: enforced member mode. When TENX_ENFORCED_MEMBER is set, the CLI acts as that member: the gate in
  * src/cli/main.ts classifies the command (src/cli/enforced-member-classes.ts) before any other work, reads run as the
  * in-process stdio MCP server bound to the member would answer them (remote: true, privacy always hidden, other
  * members' personal sources out of scope), and writes stay trusted local writes that land exactly where they land
@@ -15,8 +15,8 @@ import { opError } from '../core/ops/contract.ts';
 import { writeCliError } from './cli-error.ts';
 import { CLI_COMMAND_CLASSES, OPERATION_CLASSES, OPERATION_SUBCOMMANDS, enforcedClassOf, type EnforcedClass } from './enforced-member-classes.ts';
 
-export const ENFORCED_MEMBER_ENV = 'GBRAIN_ENFORCED_MEMBER';
-export const ENFORCED_REFUSED_TAG = 'GBRAIN_ENFORCED_REFUSED';
+export const ENFORCED_MEMBER_ENV = 'TENX_ENFORCED_MEMBER';
+export const ENFORCED_REFUSED_TAG = 'TENX_ENFORCED_REFUSED';
 export const ENFORCED_DOCS = 'docs/guides/enforced-member.md#refused';
 
 export type EnforcedReason = 'command_not_allowed' | 'member_not_usable' | 'target_not_readable' | 'label_change' | 'thin_client'
@@ -54,7 +54,7 @@ function commandLabel(command: string): string {
 
 /** The one constant stderr line every read-filtered command prints, whether or not anything was hidden. */
 export function filteredNotice(): string {
-  return 'gbrain: results limited to what GBRAIN_ENFORCED_MEMBER=' + enforcedMemberLabel() + ' may read\n';
+  return 'tenxbrain: results limited to what TENX_ENFORCED_MEMBER=' + enforcedMemberLabel() + ' may read\n';
 }
 
 let noticeWritten = false;
@@ -82,7 +82,7 @@ const NOTHING_CHANGED = 'do not retry here; nothing was changed.';
 
 /** The refusal's stderr text: the exact first line, the retry shape, the fix, the recovery and the docs anchor; no secret values. */
 export function refusalText(command: string, reason: EnforcedReason, retry?: string, why?: string): string {
-  return ['gbrain: refused under ' + ENFORCED_MEMBER_ENV + '=' + enforcedMemberLabel() + ': ' + (REASON_HEADLINE[reason] ?? commandLabel(command)) + ' [' + ENFORCED_REFUSED_TAG + ']',
+  return ['tenxbrain: refused under ' + ENFORCED_MEMBER_ENV + '=' + enforcedMemberLabel() + ': ' + (REASON_HEADLINE[reason] ?? commandLabel(command)) + ' [' + ENFORCED_REFUSED_TAG + ']',
     ...(retry ? ['Retry: ' + retry] : []),
     'Why: ' + (why ?? REASON_TEXT[reason]),
     'Fix: ' + (REASON_NEXT[reason]?.fix ?? OWNER_FIX),
@@ -133,7 +133,7 @@ export async function enforcedGate(input: EnforcedGateInput): Promise<EnforcedCl
   const value = enforcedMemberValue();
   if (value === undefined) return undefined;
   const label = enforcedCommandLabel(input.command, input.args);
-  process.env.GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE = '1';
+  process.env.TENX_NO_SOLE_NON_DEFAULT_NUDGE = '1';
   if (input.asFlag) return refuseEnforced(label, 'as_flag');
   const cls = enforcedClassOf(input.command, input.args, input.opName);
   if (cls === 'silent') {
@@ -304,7 +304,7 @@ function syncSourceArg(command: string, args: readonly string[]): string | null 
 }
 
 export interface EnforcedScope {
-  sourceId?: string; localFederatedSourceIds?: string[]; config?: import('../core/config.ts').GBrainConfig;
+  sourceId?: string; localFederatedSourceIds?: string[]; config?: import('../core/config.ts').TenxBrainConfig;
   /** Receives the dispatch's `_meta.retrieval`, when it set one, so the CLI can read what the lookup reported (entity_lookup_failed). */
   retrieval?: (meta: unknown) => void;
 }
@@ -377,15 +377,15 @@ export async function memberPageView(engine: BrainEngine, ea: EnforcedAccess, so
     if (row) { if (!row.ok) return 'hidden'; view = 'readable'; continue; }
     const folder = withCallerAccess(access, () => folderRulesAllowedSql('p', access.satisfiedRuleIds))
       + (access.labelledOnly ? ' AND ' + labelledOnlyForSql('p', [access.identity], access.satisfiedRuleIds, false) : '');
-    const [rule] = await engine.executeRaw<{ ok: boolean }>('SELECT (' + folder + ') AS ok FROM (SELECT $1::text AS source_id, $2::text AS slug, gbrain_access_folder_rules($1, $2) AS folder_rule_ids) p', [sourceId, candidate]);
+    const [rule] = await engine.executeRaw<{ ok: boolean }>('SELECT (' + folder + ') AS ok FROM (SELECT $1::text AS source_id, $2::text AS slug, tenxbrain_access_folder_rules($1, $2) AS folder_rule_ids) p', [sourceId, candidate]);
     if (!rule?.ok) return 'hidden';
   }
   return view;
 }
 
 const LABEL_KEYS = ['visibility', 'readable_by', 'access', 'confidentiality', 'pinned_question', 'derived_from'] as const;
-/** A gbrain fence marker (<!--- gbrain:takes:begin -->, three dashes; any dash count and spacing). */
-const FENCE_MARKER_RE = /<!--+\s*gbrain\s*:/i;
+/** A tenxbrain fence marker (<!--- tenxbrain:takes:begin -->, three dashes; any dash count and spacing). */
+const FENCE_MARKER_RE = /<!--+\s*tenxbrain\s*:/i;
 const LABEL_TEXT_RE = new RegExp(/readable_by|visibility|confidentiality|pinned_question|derived_from|\bprivate\b|^\s*(access|type)\s*:|^\s*---\s*$/.source + '|' + FENCE_MARKER_RE.source, 'im');
 
 /** The protected-fence text a remote reader never sees (private fact rows and takes), which the member cannot change. */
@@ -483,7 +483,7 @@ export async function checkEnforcedWrite(engine: BrainEngine, command: string, o
   }
 }
 
-export const REMEMBER_RETRY = 'gbrain remember "<one fact>" --entity <exact slug of a page you can read, from gbrain find or gbrain search> --provenance "<where you learned it>"';
+export const REMEMBER_RETRY = 'tenxbrain remember "<one fact>" --entity <exact slug of a page you can read, from tenxbrain find or tenxbrain search> --provenance "<where you learned it>"';
 
 /**
  * Where a remember may save under the mode, decided here and nowhere else: one fact on --entity, the exact slug of a
@@ -510,7 +510,7 @@ async function receiptLedgerPath(): Promise<string> {
 
 /**
  * Records the request ids an accepted write under the mode returned (its result, or the pending receipt on its error),
- * so gbrain write-request can answer the member's own receipts and nothing else. A failed record only makes the
+ * so tenxbrain write-request can answer the member's own receipts and nothing else. A failed record only makes the
  * receipt answer as unknown.
  */
 export async function recordEnforcedReceipts(opName: string, value: unknown, params: Record<string, unknown>): Promise<void> {
@@ -567,7 +567,7 @@ export async function namesHiddenPage(engine: BrainEngine, command: string, resu
   return rows.some(r => r.hidden && !visible.has(r.slug));
 }
 
-export const WITHHELD_LINE = (command: string) => 'gbrain: ' + commandLabel(command) + ' finished; its output is withheld under ' + ENFORCED_MEMBER_ENV + '\n';
+export const WITHHELD_LINE = (command: string) => 'tenxbrain: ' + commandLabel(command) + ' finished; its output is withheld under ' + ENFORCED_MEMBER_ENV + '\n';
 
 /**
  * Runs an allowed operation (sync, sources refresh, git commit-push) with stdout and stderr withheld: it prints one
@@ -618,7 +618,7 @@ async function captureOutput(run: () => Promise<void>): Promise<{ stdout: string
 
 function withheldFailureLine(command: string, text: string, exit: number): string {
   const code = /Error \[([a-z0-9_]+)\]/.exec(text)?.[1] ?? /"code"\s*:\s*"([a-z0-9_]+)"/.exec(text)?.[1];
-  return 'gbrain: ' + commandLabel(command) + ' failed' + (code ? ' [' + code + ']' : '') + ' (exit ' + exit + '); its output is withheld under ' + ENFORCED_MEMBER_ENV + '\n';
+  return 'tenxbrain: ' + commandLabel(command) + ' failed' + (code ? ' [' + code + ']' : '') + ' (exit ' + exit + '); its output is withheld under ' + ENFORCED_MEMBER_ENV + '\n';
 }
 
 export async function withWithheldOutput(command: string, run: () => Promise<void>): Promise<void> {
@@ -626,7 +626,7 @@ export async function withWithheldOutput(command: string, run: () => Promise<voi
   process.stderr.write(out.exit === 0 ? WITHHELD_LINE(command) : withheldFailureLine(command, out.all, out.exit));
 }
 
-export const DOCTOR_COUNTS_LINE = 'gbrain: doctor shows check names, statuses and counts only under ' + ENFORCED_MEMBER_ENV + '\n';
+export const DOCTOR_COUNTS_LINE = 'tenxbrain: doctor shows check names, statuses and counts only under ' + ENFORCED_MEMBER_ENV + '\n';
 
 /**
  * doctor under the mode: runs doctor --json with its output captured and prints only each check's name and status and

@@ -105,7 +105,7 @@ describe('engine pre-gate cache saves', () => {
     // The dataset saves only a copy this run downloaded and checked, so a good restored copy is not saved again.
     { restore: 'lmecache', save: 'lmesave', path: '~/datasets/longmemeval/longmemeval_s_cleaned.json', after: 'lmedownload', extra: " && steps.lmedownload.outputs.downloaded == 'true'" },
     // The embedding cache saves only when the check before the save (embedready) found it sound and grown.
-    { restore: 'embedcache', save: 'embedsave', path: '~/.cache/gbrain-engine-pregate', after: null, extra: " && steps.embedready.outputs.save == 'true'" },
+    { restore: 'embedcache', save: 'embedsave', path: '~/.cache/tenxbrain-engine-pregate', after: null, extra: " && steps.embedready.outputs.save == 'true'" },
   ];
 
   for (const p of pairs) {
@@ -150,7 +150,7 @@ describe('engine pre-gate cache saves', () => {
     const ready = byId('embedready');
     expect(ready.if).toBe("${{ !cancelled() && steps.embedcache.outputs.cache-hit != 'true' && steps.embedcheck.outcome == 'success' && steps.pregate.outcome == 'success' }}");
     expect(ready.env).toEqual({ RESTORED: '${{ steps.embedcheck.outputs.rows }}', WRITTEN: '${{ steps.pregate.outputs.cache_rows }}' });
-    expect(ready.run).toContain('scripts/engine-pregate-cache-check.ts save "$HOME/.cache/gbrain-engine-pregate" --dims 384 --restored "$RESTORED" --written "$WRITTEN"');
+    expect(ready.run).toContain('scripts/engine-pregate-cache-check.ts save "$HOME/.cache/tenxbrain-engine-pregate" --dims 384 --restored "$RESTORED" --written "$WRITTEN"');
     expect(indexOf(s => s.id === 'embedready')).toBeLessThan(indexOf(s => s.id === 'embedsave'));
   });
 
@@ -158,7 +158,7 @@ describe('engine pre-gate cache saves', () => {
     const plain = steps().filter(s => s.uses?.startsWith('actions/cache@'));
     for (const s of plain) {
       expect(String(s.with?.path)).not.toContain('longmemeval');
-      expect(String(s.with?.path)).not.toContain('gbrain-engine-pregate');
+      expect(String(s.with?.path)).not.toContain('tenxbrain-engine-pregate');
     }
   });
 });
@@ -283,7 +283,7 @@ describe('engine pre-gate dataset download', () => {
 describe('engine pre-gate embedding cache check', () => {
   const ROOT = fileURLToPath(new URL('../..', import.meta.url));
   const DIMS = 384;
-  /** A cache in gbrain-evals' EmbeddingCache shape (eval/runner/longmemeval-cache.ts): WAL mode, float32 blobs. */
+  /** A cache in tenxbrain-evals' EmbeddingCache shape (eval/runner/longmemeval-cache.ts): WAL mode, float32 blobs. */
   function openCache(f: string): Database {
     const db = new Database(f);
     db.exec('PRAGMA journal_mode = WAL');
@@ -323,7 +323,7 @@ describe('engine pre-gate embedding cache check', () => {
   function runStep(id: string, file: ((path: string) => void) | null, env: Record<string, string> = {}) {
     const home = mkdtempSync(join(tmpdir(), 'pregate-embed-'));
     try {
-      const dir = join(home, '.cache', 'gbrain-engine-pregate');
+      const dir = join(home, '.cache', 'tenxbrain-engine-pregate');
       const f = join(dir, 'embed-all-minilm-384.sqlite');
       if (file) { mkdirSync(dir, { recursive: true }); file(f); }
       const out = join(home, 'github-output');

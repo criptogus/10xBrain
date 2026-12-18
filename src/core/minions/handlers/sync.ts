@@ -108,14 +108,14 @@ export function makeSyncHandler(engine: BrainEngine): MinionHandler {
     // worker runs during a rolling upgrade (it holds no lease). The lease's holder records are not jobs.
     if (plan.opts.drain && await (await import('../../persistence/managed-mode.ts')).readManagedMode(engine).catch(() => false)) {
       const [live] = await engine.executeRaw<{ id: number | string }>(`SELECT id FROM minion_jobs WHERE name='sync' AND status='active' AND lock_until > now() AND id <> $1 AND id <> $3
-        AND queue <> 'gbrain-drain-lease' AND (started_at, id) < (SELECT started_at, id FROM minion_jobs WHERE id = $1)
+        AND queue <> 'tenxbrain-drain-lease' AND (started_at, id) < (SELECT started_at, id FROM minion_jobs WHERE id = $1)
         AND (COALESCE(data->>'sourceId', data->>'source_id')=$2 OR (COALESCE(data->>'sourceId', data->>'source_id') IS NULL AND ($4::text IS NULL AND $2='default' OR data->>'repoPath'=$4))) LIMIT 1`,
         [job.id, sourceId ?? 'default', typeof job.data.continuation_of === 'number' ? job.data.continuation_of : -1, repoPath ?? null]).catch(() => []);
       if (live) {
         if (githubItem) throw githubItemBusy(sourceId ?? 'default', githubItem);
         console.error(`[sync] skipped: sync job #${live.id} is already draining ${sourceId ?? 'default'}.`);
         return { skipped: true, reason: 'sync_in_progress', source_id: sourceId ?? 'default', running_job_id: Number(live.id),
-          next: { command: `gbrain jobs get ${live.id} --json`, safe_to_loop: true, retry_after_ms: 30_000, why: `Sync job #${live.id} is draining source ${sourceId ?? 'default'}; it resumes the cursor, so nothing else needs to run.` } };
+          next: { command: `tenxbrain jobs get ${live.id} --json`, safe_to_loop: true, retry_after_ms: 30_000, why: `Sync job #${live.id} is draining source ${sourceId ?? 'default'}; it resumes the cursor, so nothing else needs to run.` } };
       }
     }
     // GBRA-133 PR 2a: the wanted markers this run can satisfy, read before it starts; after the run each is cleared
@@ -154,13 +154,13 @@ export function makeSyncHandler(engine: BrainEngine): MinionHandler {
         await recordBusyMarker(engine, id, { pull: !noPull });
         // A job result is readable by remote callers (get_job), so it carries the public holder: kind and times only.
         return { skipped: true, reason: 'sync_in_progress', source_id: id, ...(holder ? { holder: publicDrainHolder(holder) } : {}),
-          ...(runningJob !== null ? { running_job_id: runningJob, next: { command: `gbrain jobs get ${runningJob} --json`, safe_to_loop: true, retry_after_ms: 30_000,
+          ...(runningJob !== null ? { running_job_id: runningJob, next: { command: `tenxbrain jobs get ${runningJob} --json`, safe_to_loop: true, retry_after_ms: 30_000,
             why: `Sync job #${runningJob} is draining source ${id}; it resumes the cursor, so nothing else needs to run.` } } : {}) };
       }
-      // P4.2 (supersedes #6465): a job an older daemon queued for a gbrain-owned content directory completes as a
+      // P4.2 (supersedes #6465): a job an older daemon queued for a tenxbrain-owned content directory completes as a
       // skip instead of dying after its attempts; the dispatchers no longer queue one (automaticSyncSkip).
       if ((err as { code?: unknown } | null)?.code === 'sync_not_applicable') {
-        console.error(`[sync] skipped: sync does not apply to ${sourceId ?? 'default'} (gbrain-owned content directory, not a Git checkout).`);
+        console.error(`[sync] skipped: sync does not apply to ${sourceId ?? 'default'} (tenxbrain-owned content directory, not a Git checkout).`);
         return { skipped: true, reason: 'sync_not_applicable', source_id: sourceId ?? 'default' };
       }
       // #7646: a relative stored anchor refuses the same way on every retry, so the job completes as a skip carrying the

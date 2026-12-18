@@ -73,7 +73,7 @@ describe('classic plain-directory sync locks', () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-plain-lock-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-plain-lock-'));
   });
   afterAll(async () => {
     await engine.disconnect();
@@ -87,7 +87,7 @@ describe('classic plain-directory sync locks', () => {
     return dir;
   }
 
-  test('a held filesystem-writer lock stops the import before it starts, and a later sync imports', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a held filesystem-writer lock stops the import before it starts, and a later sync imports', () => withEnv({ TENX_HOME: home }, async () => {
     const dir = await plainSource('source-fs');
     const entered = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
@@ -103,7 +103,7 @@ describe('classic plain-directory sync locks', () => {
     expect(await lastSync(engine, 'source-fs')).not.toBeNull();
   }), 120_000);
 
-  test('a held classic sync lease refuses busy without importing; skipLock leaves the lease to its caller', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a held classic sync lease refuses busy without importing; skipLock leaves the lease to its caller', () => withEnv({ TENX_HOME: home }, async () => {
     await plainSource('source-lease');
     const held = await tryAcquireDbLock(engine, syncLockId('source-lease'));
     expect(held).not.toBeNull();

@@ -29,7 +29,7 @@ beforeAll(async () => {
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); resetGateway(); });
 
 test('a busy writer during a two-batch drain costs one wait; the deferred batch commits after it frees up', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-drain-wait-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-drain-wait-'));
   const root = join(home, 'repo');
   const sourceId = 'atoms-wait';
   const waits: number[] = [];
@@ -41,7 +41,7 @@ test('a busy writer during a two-batch drain costs one wait; the deferred batch 
   });
   __setMaintenanceWriteWaitForTests(400);
   try {
-    await withEnv({ GBRAIN_HOME: join(home, 'home'), ANTHROPIC_API_KEY: 'sk-test-drain-wait' }, async () => {
+    await withEnv({ TENX_HOME: join(home, 'home'), ANTHROPIC_API_KEY: 'sk-test-drain-wait' }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       mkdirSync(join(root, 'notes'), { recursive: true });
       for (const n of [1, 2]) {

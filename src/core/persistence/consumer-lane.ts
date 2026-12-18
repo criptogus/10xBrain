@@ -6,7 +6,7 @@
  * pooler (Supavisor :6543) the consumer's `expired_claims` round-trip never
  * completed (backend `active` in `ClientRead` for minutes), while the same
  * drain on the session-mode URL ran clean. So when the engine has a direct
- * route (the dual pool: `GBRAIN_DIRECT_DATABASE_URL`, or the Supabase
+ * route (the dual pool: `TENX_DIRECT_DATABASE_URL`, or the Supabase
  * auto-derived direct URL; postgres-engine.ts `executeRawDirect` and
  * `transactionDirect` take it when `connectionManager.isDualPoolActive()`),
  * the consumer's tick statements (the idle probe, switch read, recovery and
@@ -20,9 +20,9 @@
  * detectable sign, db.ts `resolvePrepare`: port 6543 or `?prepare=false`),
  * the consumer logs one loud line at start and `status()` reports
  * `connection.pooler_mode: 'transaction'`, so an operator sees the exposure in
- * `gbrain sources writer status --json` before the first stall.
+ * `tenxbrain sources writer status --json` before the first stall.
  *
- * `GBRAIN_CONSUMER_DIRECT_LANE=0` keeps the tick statements on the ordinary
+ * `TENX_CONSUMER_DIRECT_LANE=0` keeps the tick statements on the ordinary
  * pool even with a direct route (the claims, renewals and heartbeat still take
  * it): the escape hatch when the direct pool is too small for the scans, and
  * what the phase-liveness tests set to exercise the claim's BEGIN as the first
@@ -50,7 +50,7 @@ export function consumerConnectionRoute(engine: BrainEngine): ConsumerConnection
   if (engine.kind !== 'postgres') return { lane: 'pool', pooler_mode: 'not_postgres' };
   const routed = unwrapReadOnlyEngine(engine) as RoutedEngine;
   let direct = false, directHost: string | undefined, prepare: boolean | undefined;
-  try { direct = process.env.GBRAIN_CONSUMER_DIRECT_LANE !== '0' && routed.connectionManager?.isDualPoolActive() === true; directHost = direct ? routed.connectionManager?.describeMode().direct_host : undefined; } catch { direct = false; }
+  try { direct = process.env.TENX_CONSUMER_DIRECT_LANE !== '0' && routed.connectionManager?.isDualPoolActive() === true; directHost = direct ? routed.connectionManager?.describeMode().direct_host : undefined; } catch { direct = false; }
   try { prepare = routed.sql?.options?.prepare; } catch { prepare = undefined; }
   return { lane: direct ? 'direct' : 'pool', pooler_mode: prepare === false ? 'transaction' : prepare === undefined ? 'unknown' : 'session_or_direct', ...(directHost ? { direct_host: directHost } : {}) };
 }
@@ -75,6 +75,6 @@ export function poolerExposureLine(route: ConsumerConnectionRoute): string | nul
   if (route.lane === 'direct' || route.pooler_mode !== 'transaction') return null;
   return '[persistence] phase=start reason=transaction_pooler message="the persistence consumer runs its statements through a transaction-mode pooler '
     + '(prepare=false, port 6543) with no direct route; a round-trip the pooler never completes cannot be ended by any server timeout"; '
-    + 'fix: set GBRAIN_DIRECT_DATABASE_URL to the session-mode (port 5432) or direct URL of the same database and restart; verify: gbrain sources writer status --json (connection.lane: direct); '
+    + 'fix: set TENX_DIRECT_DATABASE_URL to the session-mode (port 5432) or direct URL of the same database and restart; verify: tenxbrain sources writer status --json (connection.lane: direct); '
     + 'docs: docs/ENGINES.md#persistence-consumer-log';
 }

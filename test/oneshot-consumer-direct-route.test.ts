@@ -1,8 +1,8 @@
 /**
- * A one-shot command that starts a persistence consumer (`gbrain repair <kind> --apply`, `gbrain cli`, ...) takes the
+ * A one-shot command that starts a persistence consumer (`tenxbrain repair <kind> --apply`, `tenxbrain cli`, ...) takes the
  * direct route when one is configured. Since the direct pool follows the command (#7312), a one-shot process routed
  * nothing direct until it took a lease, so a consumer it started ran its claims and scans through the transaction-mode
- * pooler even with GBRAIN_DIRECT_DATABASE_URL set, and printed the `reason=transaction_pooler` line. Starting a consumer
+ * pooler even with TENX_DIRECT_DATABASE_URL set, and printed the `reason=transaction_pooler` line. Starting a consumer
  * now makes the process short-lived (one direct connection), as taking a lease does.
  *
  * And a write admission that database contention kept blocking (`storage_error`, detail `database_contention`) is
@@ -23,7 +23,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const ROUTE = { GBRAIN_DIRECT_POOL_SIZE: undefined, GBRAIN_DIRECT_POOL_BY_COMMAND: undefined, GBRAIN_DISABLE_DIRECT_POOL: undefined, GBRAIN_CONSUMER_DIRECT_LANE: undefined };
+const ROUTE = { TENX_DIRECT_POOL_SIZE: undefined, TENX_DIRECT_POOL_BY_COMMAND: undefined, TENX_DISABLE_DIRECT_POOL: undefined, TENX_CONSUMER_DIRECT_LANE: undefined };
 
 afterEach(() => setDirectPoolProfile('resident'));
 
@@ -45,7 +45,7 @@ describe('a one-shot command that starts a persistence consumer', () => {
   });
 
   if (testBackends().includes('postgres')) {
-    test('postgres with a transaction-pooler URL and GBRAIN_DIRECT_DATABASE_URL: the consumer runs on the direct route', async () => {
+    test('postgres with a transaction-pooler URL and TENX_DIRECT_DATABASE_URL: the consumer runs on the direct route', async () => {
       const brain = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
       const engine = new PostgresEngine();
       const pooler = new URL(brain.databaseUrl);
@@ -53,7 +53,7 @@ describe('a one-shot command that starts a persistence consumer', () => {
       const lines: string[] = [];
       const write = process.stderr.write.bind(process.stderr);
       try {
-        await withEnv({ ...ROUTE, GBRAIN_DIRECT_DATABASE_URL: brain.databaseUrl }, async () => {
+        await withEnv({ ...ROUTE, TENX_DIRECT_DATABASE_URL: brain.databaseUrl }, async () => {
           setDirectPoolProfile('one_shot');
           await engine.connect({ database_url: pooler.toString(), poolSize: 2 });
           expect(consumerConnectionRoute(engine)).toMatchObject({ lane: 'pool', pooler_mode: 'transaction' });

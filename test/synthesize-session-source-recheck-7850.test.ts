@@ -9,7 +9,7 @@
  *    no longer resolves to the job's source or the source's incarnation
  *    changed. A child queued by an earlier release (no pin) is re-checked from
  *    its `dream_output.raw_source` and the configured corpus dir.
- * 2. `gbrain dream --dry-run` (synthesize) resolves corpus files read-only:
+ * 2. `tenxbrain dream --dry-run` (synthesize) resolves corpus files read-only:
  *    an unresolved session's record is not frozen by a preview.
  *
  * Repo-less brain directories; PGLite and, with DATABASE_URL, Postgres.
@@ -38,7 +38,7 @@ const engines: BrainEngine[] = [];
 let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-recheck-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-recheck-db-'));
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
@@ -66,7 +66,7 @@ interface Fixture { engine: BrainEngine; dir: string; cycle: { id: string; root:
 
 async function fixture(run: (f: Fixture) => Promise<void>): Promise<void> {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-synth-recheck-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-recheck-'));
     const corpus = join(dir, 'corpus');
     const tag = randomUUID().slice(0, 8);
     const cycle = { id: `source-a-${tag}`, root: join(dir, 'brain-a') };
@@ -75,7 +75,7 @@ async function fixture(run: (f: Fixture) => Promise<void>): Promise<void> {
     mkdirSync(cycle.root);
     let calls = 0;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-synth-recheck', GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-synth-recheck', TENX_SOURCE: undefined }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [cycle.id, cycle.root]);
         await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [other]);

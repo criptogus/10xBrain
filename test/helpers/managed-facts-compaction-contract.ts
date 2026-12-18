@@ -28,10 +28,10 @@ export const factCompactionCases = ['explicit_failed', 'derived_failed', 'explic
 type Case = typeof factCompactionCases[number];
 
 export async function exerciseFactCompaction(engine: BrainEngine, scenario: Case): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-fact-compaction-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fact-compaction-'));
   const restoreWait = __setMaintenanceWriteWaitForTests(testWaitMs(250));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const sourceId = `compact-${randomUUID()}`;
       const config = { engine: engine.kind, embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536 };
       configureGateway({ ...config, env: { OPENAI_API_KEY: 'test' } });

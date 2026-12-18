@@ -24,7 +24,7 @@
  * The fix pattern (operations.ts): `getPage(slug, { sourceId: x ?? 'default' })`
  * — mirror the write's schema default on the read.
  *
- * Opt-out: a `gbrain-allow-unscoped-getpage: <reason>` comment ANYWHERE in the
+ * Opt-out: a `tenxbrain-allow-unscoped-getpage: <reason>` comment ANYWHERE in the
  * getPage call span or on the line above it (for genuinely read-only,
  * first-match-semantics callers).
  *
@@ -39,7 +39,7 @@ const ROOTS = process.argv.slice(2).length > 0 ? process.argv.slice(2) : ['src']
 
 const GETPAGE_RE = /\.\s*getPage\s*(?:<[^>;]*>)?\s*\(/g;
 const WRITE_RE = /\b(putPage|importFromContent|importFromFile)\s*(?:<[^>;]*>)?\s*\(/;
-const OPT_OUT = 'gbrain-allow-unscoped-getpage';
+const OPT_OUT = 'tenxbrain-allow-unscoped-getpage';
 
 /** Walk from the '(' at openIdx and return [start,end) of the balanced span,
  *  respecting strings, template literals, and comments. */

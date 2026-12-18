@@ -167,7 +167,7 @@ for (const backend of arms) describe(`typed belief privacy [${backend}]`, () => 
     const hidden = await fact(engine, 'private'); await fact(engine);
     const dimensioned = await fact(engine, 'world', { dimension: 'status', valueHash: 'hidden-value' });
     await fact(engine, 'world', { dimension: 'status', valueHash: 'clean-value' });
-    const [{ fp }] = await engine.executeRaw<{ fp: string }>(`SELECT gbrain_fact_fingerprint('Shared fixture claim') AS fp`);
+    const [{ fp }] = await engine.executeRaw<{ fp: string }>(`SELECT tenxbrain_fact_fingerprint('Shared fixture claim') AS fp`);
     const ref = lifetimeRef(life);
     await events(engine, life, [
       { subject_key: factKey(ref, fp, 'private'), visibility: 'private', label: 'private' },
@@ -189,7 +189,7 @@ for (const backend of arms) describe(`typed belief privacy [${backend}]`, () => 
     if (backend === 'rust') return refuses('readBeliefHistoryRows', () => engine.readBeliefHistoryRows(query()));
     const id = await page(engine), life = await lifetime(engine, 'notes/derived', id);
     const hidden = await take(engine, id, 'alice-example', 1); await take(engine, id, 'world', 2);
-    const [{ fp }] = await engine.executeRaw<{ fp: string }>(`SELECT gbrain_fact_fingerprint('Shared fixture claim') AS fp`);
+    const [{ fp }] = await engine.executeRaw<{ fp: string }>(`SELECT tenxbrain_fact_fingerprint('Shared fixture claim') AS fp`);
     const hiddenKey = takeKey(life, 'fixture', 0);
     await events(engine, life, [
       { subject_key: hiddenKey, value: '{"holder":"alice-example","kind":"take","label":"hidden"}' },

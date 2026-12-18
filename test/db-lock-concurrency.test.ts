@@ -26,19 +26,19 @@ describe('database lease concurrency', () => {
   test('every cleanup path preserves a successor with the same PID and timestamp', async () => {
     const handle = (await tryAcquireDbLock(engine, 'fixture-cleanup-aba'))!;
     const snapshot = (await inspectLock(engine, handle.id))!;
-    await engine.executeRaw(`UPDATE gbrain_cycle_locks SET acquisition_token = gen_random_uuid(), last_refreshed_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, [handle.id]);
+    await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET acquisition_token = gen_random_uuid(), last_refreshed_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, [handle.id]);
     expect((await deleteLockRow(engine, handle.id, snapshot.holder_pid, snapshot.acquisition_token)).deleted).toBe(false);
     expect((await deleteLockRowExact(engine, handle.id, snapshot.holder_pid, snapshot.acquisition_token)).deleted).toBe(false);
     expect((await deleteLockRowIfStale(engine, handle.id, snapshot.holder_pid, 1, snapshot.acquisition_token)).deleted).toBe(false);
     await handle.release();
     expect((await inspectLock(engine, handle.id))!.acquisition_token).not.toBe(snapshot.acquisition_token);
-    await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id = $1', [handle.id]);
+    await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [handle.id]);
   });
   test('a timed-out refresh stays single-flight and drains before release; late loss cannot return success', async () => {
     const db = engine.db, query = db.query, entered = deferred(), releaseRefresh = deferred();
     let refreshes = 0, returned = false;
     db.query = (async (sql: string, params?: unknown[]) => {
-      if (sql.includes('UPDATE gbrain_cycle_locks') && sql.includes('RETURNING id')) {
+      if (sql.includes('UPDATE tenxbrain_cycle_locks') && sql.includes('RETURNING id')) {
         refreshes++; entered.resolve(); await releaseRefresh.promise;
       }
       return query(sql, params);
@@ -55,19 +55,19 @@ describe('database lease concurrency', () => {
       expect(returned).toBe(false);
       // The work body has returned, but the real renewal has not settled.
       expect(await inspectLock(engine, 'fixture-late-refresh')).not.toBeNull();
-      await query(`UPDATE gbrain_cycle_locks SET acquisition_token = gen_random_uuid() WHERE id = $1`, ['fixture-late-refresh']);
+      await query(`UPDATE tenxbrain_cycle_locks SET acquisition_token = gen_random_uuid() WHERE id = $1`, ['fixture-late-refresh']);
       releaseRefresh.resolve();
       expect((await verdict).error).toBeInstanceOf(LockStolenError);
       expect(await inspectLock(engine, 'fixture-late-refresh')).not.toBeNull();
     } finally {
       releaseRefresh.resolve(); await verdict; db.query = query;
-      await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id = $1', ['fixture-late-refresh']);
+      await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', ['fixture-late-refresh']);
     }
   });
   test('renewal expiry always aborts work even without an optional loss observer', async () => {
     const db = engine.db, query = db.query;
     db.query = (async (sql: string, params?: unknown[]) => {
-      if (sql.includes('UPDATE gbrain_cycle_locks') && sql.includes('RETURNING id')) throw new Error('injected renewal outage');
+      if (sql.includes('UPDATE tenxbrain_cycle_locks') && sql.includes('RETURNING id')) throw new Error('injected renewal outage');
       return query(sql, params);
     }) as typeof db.query;
     let signal: AbortSignal | undefined;

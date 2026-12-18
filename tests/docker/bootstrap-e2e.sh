@@ -14,17 +14,17 @@
 # keyless verify on a temp PGLite brain.
 #
 # Env knobs:
-#   GBRAIN_E2E_BUN_IMAGE   base image override (default oven/bun:1.4.4 —
+#   TENX_E2E_BUN_IMAGE   base image override (default oven/bun:1.4.4 —
 #                          keep in step with heavy-tests.yml's bun-version)
-#   GBRAIN_E2E_IMAGE_TAG   image tag override (default gbrain-bootstrap-e2e:local)
+#   TENX_E2E_IMAGE_TAG   image tag override (default tenxbrain-bootstrap-e2e:local)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 INNER="$SCRIPT_DIR/bootstrap-e2e-inner.sh"
 DOCKERFILE="$SCRIPT_DIR/Dockerfile"
-BUN_IMAGE="${GBRAIN_E2E_BUN_IMAGE:-oven/bun:1.4.4}"
-IMAGE_TAG="${GBRAIN_E2E_IMAGE_TAG:-gbrain-bootstrap-e2e:local}"
+BUN_IMAGE="${TENX_E2E_BUN_IMAGE:-oven/bun:1.4.4}"
+IMAGE_TAG="${TENX_E2E_IMAGE_TAG:-tenxbrain-bootstrap-e2e:local}"
 
 DRY_RUN=0
 for arg in "$@"; do
@@ -52,9 +52,9 @@ RUN_ARGS=(
   --cap-drop ALL
   --tmpfs /tmp:rw,exec,size=1024m
   -e HOME=/tmp/home
-  -e GBRAIN_HOME=/tmp/gb
+  -e TENX_HOME=/tmp/gb
   -e TMPDIR=/tmp
-  -e GBRAIN_SKIP_STARTUP_HOOKS=1
+  -e TENX_SKIP_STARTUP_HOOKS=1
   "$IMAGE_TAG"
   bash /app/tests/docker/bootstrap-e2e-inner.sh
 )

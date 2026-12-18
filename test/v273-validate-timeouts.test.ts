@@ -9,7 +9,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 // v273 adds facts_source_window_chk NOT VALID in its SQL and validates it in the handler's own statement. That
-// statement gets the migration's bounds: the schema lock wait (GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS) and the
+// statement gets the migration's bounds: the schema lock wait (TENX_SCHEMA_LOCK_TIMEOUT_SECONDS) and the
 // migration statement budget, on a dedicated backend. Before, it ran on the pool with neither, so a session
 // holding facts waited the VALIDATE out (forever, or until a server statement_timeout).
 for (const kind of testBackends()) describe(`v273 facts_source_window_chk validation (${kind})`, () => {
@@ -47,7 +47,7 @@ for (const kind of testBackends()) describe(`v273 facts_source_window_chk valida
   test('a session holding facts makes the VALIDATE refuse at the schema lock bound, and a rerun validates', async () => {
     const release = await holdFacts();
     try {
-      await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '0.2' }, () =>
+      await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '0.2' }, () =>
         expect(v273.handler!(engine)).rejects.toMatchObject({ code: 'schema_lock_blocked' }));
       expect(await validated()).toEqual([false]);
     } finally { await release(); }

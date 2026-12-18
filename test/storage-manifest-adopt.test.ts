@@ -1,5 +1,5 @@
 /**
- * GST-1943: `gbrain storage adopt` on a repo-less brain (PGLite; the database is the record). Protects:
+ * GST-1943: `tenxbrain storage adopt` on a repo-less brain (PGLite; the database is the record). Protects:
  *   - the preview maps each interim stored-object page under the prefix (never the index page) onto a card, lists every
  *     refused field with its reason, and writes nothing;
  *   - the apply needs the preview's plan_hash (a stale one refuses preview_changed) and each refused field named with
@@ -103,7 +103,7 @@ describe('storage adopt on a repo-less brain', () => {
     expect(plan.drop_fields).toEqual(['owner_note', 'restore.command']);
     expect(plan.shelf).toBe('creates');
     expect(plan.plan_hash).toMatch(/^[a-f0-9]{64}$/);
-    expect(plan.apply).toEqual(['gbrain', 'storage', 'adopt', '--drop-field', 'owner_note', '--drop-field', 'restore.command', '--apply', '--expect', plan.plan_hash]);
+    expect(plan.apply).toEqual(['tenxbrain', 'storage', 'adopt', '--drop-field', 'owner_note', '--drop-field', 'restore.command', '--apply', '--expect', plan.plan_hash]);
     expect(await engine.executeRaw("SELECT 1 FROM sources WHERE id='storage'")).toEqual([]);
     expect(await live()).toEqual(pagesBefore);
     expect(await tagged()).toEqual([]);
@@ -123,7 +123,7 @@ describe('storage adopt on a repo-less brain', () => {
 
     const pagesBefore = await live();
     const applied = await applyAdopt(ctx(), { ...opts, expect: plan.plan_hash, dropFields: ['restore.command'] });
-    expect(applied).toMatchObject({ side_effects: 'complete', conflicts: [], finalize: ['gbrain', 'storage', 'adopt', '--finalize'] });
+    expect(applied).toMatchObject({ side_effects: 'complete', conflicts: [], finalize: ['tenxbrain', 'storage', 'adopt', '--finalize'] });
     expect(applied.results.map((r) => r.outcome)).toEqual(['registered', 'retagged', 'registered', 'retagged']);
     const got = await call('storage_get', { id: 'dataset-a' });
     expect(got).toMatchObject({ origin: 'adopt', card: { id: 'dataset-a', restore: { skill: 'restore-data' }, locations: [{ hash_kind: 'b2-listing-sha1-v1' }] } });
@@ -244,7 +244,7 @@ describe('storage adopt on a repo-less brain', () => {
 
     await call('storage_update', { id: 'dataset-b', expected_revision: (await call('storage_get', { id: 'dataset-b' })).revision, patch: { status: 'archived' } });
     const ready = await previewFinalize(ctx(), opts);
-    expect(ready.apply).toEqual(['gbrain', 'storage', 'adopt', '--finalize', '--expect', ready.plan_hash]);
+    expect(ready.apply).toEqual(['tenxbrain', 'storage', 'adopt', '--finalize', '--expect', ready.plan_hash]);
     expect(await live()).toContain('storage-manifest/dataset-a');
     expect((await refusal(applyFinalize(ctx(), { ...opts, expect: blocked.plan_hash })))?.code).toBe('preview_changed');
     const done = await applyFinalize(ctx(), { ...opts, expect: ready.plan_hash });
@@ -272,7 +272,7 @@ describe('storage adopt on a repo-less brain', () => {
       ['storage-manifest/dataset-b', 'delete', ['Restore'], false], ['storage-manifest/dataset-c', 'delete', ['Notes'], true]]);
     expect(preview.summary.join(' ')).toContain('hold sections the card does not carry (Restore, Notes)');
     expect(preview.summary.join(' ')).toContain('longer than 64 KiB, so sections past that point were not read (storage-manifest/dataset-c)');
-    expect(preview.apply).toEqual(['gbrain', 'storage', 'adopt', '--finalize', '--expect', preview.plan_hash]);
+    expect(preview.apply).toEqual(['tenxbrain', 'storage', 'adopt', '--finalize', '--expect', preview.plan_hash]);
 
     const original = await engine.readPageSnapshot('storage-manifest/dataset-b', { sourceId: 'default' });
     await call('put_page', { slug: 'storage-manifest/dataset-b', expected_revision: original!.revision, request_id: randomUUID(),
@@ -353,8 +353,8 @@ describe('storage adopt on a repo-less brain', () => {
     await interim('storage-manifest/dataset-a', record('dataset-a'));
     const plan = await previewAdopt(ctx(), opts);
     const held = await applyAdopt(ctx({ writeWaitMs: 0 }), { ...opts, expect: plan.plan_hash, dropFields: [] });
-    expect(held).toMatchObject({ side_effects: 'partial', results: [], pending: [{ item: 'storage-manifest/dataset-a', state: expect.any(String), poll: ['gbrain', 'write-request', expect.any(String)] }],
-      rerun: ['gbrain', 'storage', 'adopt', '--apply', '--expect', plan.plan_hash] });
+    expect(held).toMatchObject({ side_effects: 'partial', results: [], pending: [{ item: 'storage-manifest/dataset-a', state: expect.any(String), poll: ['tenxbrain', 'write-request', expect.any(String)] }],
+      rerun: ['tenxbrain', 'storage', 'adopt', '--apply', '--expect', plan.plan_hash] });
     expect(held.failure).toBeUndefined();
     expect(held.finalize).toBeUndefined();
     await committed('dataset-a', 'storage');

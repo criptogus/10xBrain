@@ -73,7 +73,7 @@ const DEC_1_FRONTIER_MODELS: readonly ExpectedFrontierRow[] = [
 let tmpDir: string;
 
 beforeEach(() => {
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-frontier-pricing-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-frontier-pricing-'));
   _resetBudgetMeterWarningsForTest();
   _resetBudgetTrackerWarningsForTest();
 });
@@ -326,7 +326,7 @@ describe('GST-4681 — Gemini 4 thinking-off floor, skill-resolver Google thinki
         });
       },
     });
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-frontier-picker-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-frontier-picker-'));
     try {
       const env = {
         GOOGLE_GENERATIVE_AI_BASE_URL: `http://127.0.0.1:${srv.port}`,

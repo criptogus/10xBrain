@@ -28,7 +28,7 @@ const UNSUPPORTED = 'Reliable memories should never survive a tool change on the
 let engine: PGLiteEngine;
 let dataDir: string;
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-decide-phase-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-phase-db-'));
   engine = new PGLiteEngine();
   await engine.connect({ database_path: dataDir });
   await engine.initSchema();
@@ -43,14 +43,14 @@ afterAll(async () => {
 });
 
 async function managedRun(decideConfig: Record<string, string>, opts: { typesafeKey?: boolean } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-decide-phase-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-phase-'));
   const root = join(dir, 'brain');
   mkdirSync(root);
   const sourceId = `synthesis-${randomUUID().slice(0, 8)}`;
   const chatSystems: string[] = [];
   const decideQuestions: Array<{ type: string; text: string }> = [];
   try {
-    return await withEnv({ GBRAIN_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-synthesis' }, async () => {
+    return await withEnv({ TENX_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-synthesis' }, async () => {
       configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: { ...(opts.typesafeKey === false ? {} : { TYPESAFE_API_KEY: 'sk-test-typesafe' }), ANTHROPIC_API_KEY: 'sk-test-synthesis' } });
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw(`DELETE FROM config WHERE key LIKE 'decide.%'`);

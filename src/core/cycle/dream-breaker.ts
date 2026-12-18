@@ -26,7 +26,7 @@
  * `source_id`, not its incarnation, so a brain that went managed keeps its
  * count). The same work is "this transcript file in this source", whatever
  * its length or chunking; the rule stays 3 dead runs in 24 h, and only the
- * window or `gbrain dream reset-key` clears it ('@' cannot occur in an
+ * window or `tenxbrain dream reset-key` clears it ('@' cannot occur in an
  * encoded identity, so the prefix never collides with a job key). The
  * per-transcript row exists only once its deaths span two content keys, so a
  * loop on one unchanged transcript still reports under its own key.
@@ -49,7 +49,7 @@ export function dreamPatternsSourceKey(sourceId: string): string {
 export const DREAM_PHASE_KEY_PREFIX = 'dream:phase:';
 /** Base-key prefix of the per-transcript synthesize count, whatever each pass's content hash. */
 export const DREAM_SYNTH_FILE_KEY_PREFIX = 'dream:synth-v2:@file:';
-/** Every key family `gbrain dream reset-key` accepts: the ones `--list` and the breaker refusals print. */
+/** Every key family `tenxbrain dream reset-key` accepts: the ones `--list` and the breaker refusals print. */
 export const DREAM_RESETTABLE_KEY_PREFIXES = [...DREAM_BREAKER_KEY_PREFIXES, DREAM_PHASE_KEY_PREFIX] as const;
 
 /** The stable key every synthesize death of this transcript counts under (W3). */
@@ -69,7 +69,7 @@ export function dreamBreakerBaseKey(key: string): string {
 }
 
 export function dreamBreakerResetCommand(baseKey: string): string {
-  return `gbrain dream reset-key '${baseKey.replaceAll("'", "'\\''")}'`;
+  return `tenxbrain dream reset-key '${baseKey.replaceAll("'", "'\\''")}'`;
 }
 
 /** 0 disables the breaker; unset or invalid values use the default. */
@@ -91,7 +91,7 @@ async function loadResets(engine: BrainEngine): Promise<Record<string, string>> 
 }
 
 /**
- * The one counting rule shared by the breaker, `gbrain dream reset-key --list`
+ * The one counting rule shared by the breaker, `tenxbrain dream reset-key --list`
  * and the doctor check. Dead submissions finished before a key's persisted
  * reset time do not count. Backed by the partial index on dead subagent
  * finish times.
@@ -203,9 +203,9 @@ export async function patternsBreakerSkip(engine: BrainEngine, sourceId: string)
   process.stderr.write(`[dream] patterns: ${refusal}\n`);
   return { phase: 'patterns', status: 'skipped', duration_ms: 0, summary: refusal, details: { reason: 'dream_breaker_tripped', code: 'dream_breaker_tripped',
     base_key: key, why: 'The patterns phase died (or was cancelled after paid work) that many times in a row for this source within 24 hours, so it is not submitted again until reset.',
-    fix: { argv: ['gbrain', 'dream', 'reset-key', key], consent: ['paid'], actor: 'agent', requires_exclusive: false,
+    fix: { argv: ['tenxbrain', 'dream', 'reset-key', key], consent: ['paid'], actor: 'agent', requires_exclusive: false,
       why: 'Re-enables patterns runs for this source; the next cycle pays for a run, so fix the cause and ask the user first.',
-      verify: { argv: ['gbrain', 'doctor', '--only', 'dream_paid_loop', '--json'] } } } };
+      verify: { argv: ['tenxbrain', 'doctor', '--only', 'dream_paid_loop', '--json'] } } } };
 }
 
 /**
@@ -253,7 +253,7 @@ export async function resetDreamBreakerKey(engine: BrainEngine, baseKey: string)
        VALUES ($1, jsonb_build_object($2::text, to_char((now() + interval '1 millisecond') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))::text)
      ON CONFLICT (key) DO UPDATE SET value = ((
        SELECT COALESCE(jsonb_object_agg(entry.key, entry.value), '{}'::jsonb)
-         FROM jsonb_each_text(CASE WHEN jsonb_typeof(gbrain_try_jsonb(config.value)) = 'object' THEN gbrain_try_jsonb(config.value) ELSE '{}'::jsonb END) entry
+         FROM jsonb_each_text(CASE WHEN jsonb_typeof(tenxbrain_try_jsonb(config.value)) = 'object' THEN tenxbrain_try_jsonb(config.value) ELSE '{}'::jsonb END) entry
         WHERE entry.key <> $2::text AND entry.value ~ '^[0-9]{4}-' AND entry.value::timestamptz > now() - interval '24 hours'
      ) || EXCLUDED.value::jsonb)::text`,
     [DREAM_BREAKER_RESETS_KEY, dreamBreakerBaseKey(baseKey)],

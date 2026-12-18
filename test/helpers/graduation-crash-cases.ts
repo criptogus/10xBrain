@@ -10,7 +10,7 @@
 import { describe, expect } from 'bun:test';
 import { rmSync } from 'node:fs';
 import { GRADUATION_RUN_BOUNDARIES } from '../../src/core/persistence/engine-graduation.types.ts';
-import { DATABASE_URL, gbrain, graduationTest, planHashOf, readEvents, startGbrain, stateOf, TARGET_ENV, waitForEvent } from './graduation-e2e.ts';
+import { DATABASE_URL, tenxbrain, graduationTest, planHashOf, readEvents, starttenxbrain, stateOf, TARGET_ENV, waitForEvent } from './graduation-e2e.ts';
 import {
   authority, configuredEngine, expectAtMostOneWriter, expectGraduated, legacyCase, manifestState, planAndRun, scratchRoot,
   targetFenceTriggers, withSource, type Case,
@@ -32,7 +32,7 @@ export async function fresh(name: string): Promise<Case> {
 /** Start the confirmed run paused at `pause`, wait for it, SIGKILL it. */
 export async function killAt(c: Case, pause: string, extra: string[] = []): Promise<void> {
   const { argv, env } = await planAndRun(c, { extra });
-  const child = startGbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: [pause] }, timeoutMs: 600_000 });
+  const child = starttenxbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: [pause] }, timeoutMs: 600_000 });
   await waitForEvent(c.events, e => e.event === 'paused', child);
   child.kill('SIGKILL');
   const result = await child.exited;
@@ -42,19 +42,19 @@ export async function killAt(c: Case, pause: string, extra: string[] = []): Prom
 /** Graduate to completion with no kill. */
 export async function graduate(c: Case): Promise<void> {
   const { argv, env } = await planAndRun(c);
-  const run = await gbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 });
+  const run = await tenxbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 });
   expect({ code: run.code, stderr: run.code === 0 ? '' : run.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
 }
 
 /** Start the rollback as an agent would (confirming with the hash if asked), paused at `boundary`, then SIGKILL it. */
 export async function killRollbackAt(c: Case, boundary: string): Promise<void> {
   const hooks = { events: c.events, pause: [boundary] };
-  let child = startGbrain(['migrate', '--rollback-to-source', '--json'], { home: c.fx.home, hooks });
+  let child = starttenxbrain(['migrate', '--rollback-to-source', '--json'], { home: c.fx.home, hooks });
   const paused = await waitForEvent(c.events, e => e.event === 'paused', child).then(() => true, () => false);
   if (!paused) {
     const first = await child.exited;
     expect(first.code).toBe(3);
-    child = startGbrain(['migrate', '--rollback-to-source', '--yes', '--expect', String(planHashOf(first.json)), '--json'], { home: c.fx.home, hooks });
+    child = starttenxbrain(['migrate', '--rollback-to-source', '--yes', '--expect', String(planHashOf(first.json)), '--json'], { home: c.fx.home, hooks });
     await waitForEvent(c.events, e => e.event === 'paused' && e.boundary === boundary, child);
   }
   child.kill('SIGKILL');
@@ -77,13 +77,13 @@ export function runKillSuite(kills: typeof RUN_KILLS, more: () => void = () => {
         expect(readEvents(c.events).filter(e => e.event === 'boundary').at(-1)?.boundary).toBe(pause.split('@')[0]);
         await expectAtMostOneWriter(c, `after kill at ${pause}`);
 
-        const status = await gbrain(['migrate', '--status', '--json'], { home: c.fx.home });
+        const status = await tenxbrain(['migrate', '--status', '--json'], { home: c.fx.home });
         expect(status.code).toBe(0);
         // `graduated` is announced after its own durable write, so a kill there already reads graduated.
         if (pause !== 'graduated') expect(stateOf(status.json)).not.toBe('graduated');
 
         // No target URL in the environment: resume reads the 0600 manifest's recorded identities.
-        const resumed = await gbrain(['migrate', '--resume', '--json'], { home: c.fx.home, env: { [TARGET_ENV]: undefined }, timeoutMs: 900_000 });
+        const resumed = await tenxbrain(['migrate', '--resume', '--json'], { home: c.fx.home, env: { [TARGET_ENV]: undefined }, timeoutMs: 900_000 });
         expect({ code: resumed.code, stderr: resumed.code === 0 ? '' : resumed.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
         await expectGraduated(c, `kill at ${pause}`);
       }, 900_000);
@@ -101,17 +101,17 @@ export function rollbackKillSuite(boundaries: readonly string[], more: () => voi
         await graduate(c);
         await killRollbackAt(c, boundary);
         await expectAtMostOneWriter(c, `after kill at ${boundary}`);
-        const status = await gbrain(['migrate', '--status', '--json'], { home: c.fx.home });
+        const status = await tenxbrain(['migrate', '--status', '--json'], { home: c.fx.home });
         expect(status.code).toBe(0);
 
-        const resumed = await gbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 600_000 });
+        const resumed = await tenxbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 600_000 });
         expect({ code: resumed.code, stderr: resumed.code === 0 ? '' : resumed.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
         const a = await authority(c);
         if (boundary === 'rollback_fenced') {
           // Not yet approved: the live brain stays on the target.
           expect({ source: a.source, target: a.target }).toEqual({ source: false, target: true });
           expect(configuredEngine(c.fx).engine).toBe('postgres');
-          const put = await gbrain(['put', 'notes/after-fenced-crash', '--source', 'default'], { home: c.fx.home, stdin: 'still live\n' });
+          const put = await tenxbrain(['put', 'notes/after-fenced-crash', '--source', 'default'], { home: c.fx.home, stdin: 'still live\n' });
           expect(put.code).toBe(0);
         } else {
           // Approved: never back to target authority; the source is live again.
@@ -119,7 +119,7 @@ export function rollbackKillSuite(boundaries: readonly string[], more: () => voi
           expect(configuredEngine(c.fx).engine).toBe('pglite');
           expect(await targetFenceTriggers(c.target.url)).toBeGreaterThan(0);
           expect(manifestState(c.fx)).toBe('rolled_back');
-          const put = await gbrain(['put', 'notes/after-rollback', '--source', 'default'], { home: c.fx.home, stdin: 'back on pglite\n' });
+          const put = await tenxbrain(['put', 'notes/after-rollback', '--source', 'default'], { home: c.fx.home, stdin: 'back on pglite\n' });
           expect(put.code).toBe(0);
           await withSource(c.fx, async source => {
             const [row] = await source.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM pages WHERE slug IN ('notes/queued-request','notes/after-rollback')`);

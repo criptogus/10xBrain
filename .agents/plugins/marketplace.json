@@ -1,9 +1,9 @@
 {
-  "name": "gbrain",
-  "interface": { "displayName": "GBrain" },
+  "name": "tenxbrain",
+  "interface": { "displayName": "TenxBrain" },
   "plugins": [
     {
-      "name": "gbrain",
+      "name": "tenxbrain",
       "source": { "source": "local", "path": "./" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
       "category": "Productivity"

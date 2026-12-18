@@ -1,5 +1,5 @@
 /**
- * `gbrain get` prints a guest page with its warning line above the frontmatter. Saved to a file and published, that
+ * `tenxbrain get` prints a guest page with its warning line above the frontmatter. Saved to a file and published, that
  * line hid the frontmatter from makeShareable (the file no longer started with ---), so every frontmatter line went
  * into the shared page. Publish now drops the exact warning line when frontmatter opens right after it.
  */
@@ -16,7 +16,7 @@ const LINE = guestWarningLine(GUEST);
 const FRONTMATTER = '---\ntype: note\ntitle: A note\nprivate: alice-example\n---\n';
 const BODY = '# A note\n\nThe offsite moved to Friday.\n';
 
-describe('gbrain publish on a guest page saved from gbrain get', () => {
+describe('tenxbrain publish on a guest page saved from tenxbrain get', () => {
   test('the warning line and the frontmatter after it stay out of the shared page', () => {
     for (const line of [LINE, guestWarningLine(unattributedGuest())]) {
       const out = makeShareable(`${line}\n${FRONTMATTER}${BODY}`);
@@ -28,7 +28,7 @@ describe('gbrain publish on a guest page saved from gbrain get', () => {
     expect(makeShareable(`${LINE}\r\n${FRONTMATTER.replace(/\n/g, '\r\n')}${BODY}`)).not.toContain('alice-example');
   });
 
-  test('the real gbrain get text, saved and published, writes no frontmatter into the HTML', async () => {
+  test('the real tenxbrain get text, saved and published, writes no frontmatter into the HTML', async () => {
     const text = formatGetPage({
       slug: 'notes/guest-note', type: 'note', title: 'A note', tags: [], frontmatter: { private: 'alice-example' },
       compiled_truth: BODY, timeline: '', guest: GUEST,

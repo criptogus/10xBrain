@@ -5,7 +5,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 A per-source cycle that runs no sync lists the pages changed since its last cycle (`listSourceChangedPages`,
 `src/core/cycle/source-window.ts`). It read the listing instant and the page window through `executeRaw`. PGLite and
 Postgres run the same SQL, now in `src/core/engine-sql/cycle-reads.ts`. The store answers from its page records
-(`crates/gbrain-store/src/cycle_window.rs`) and has no keys of its own. The caller reads the source's stamped cursor with
+(`crates/10xbrain-store/src/cycle_window.rs`) and has no keys of its own. The caller reads the source's stamped cursor with
 `readSourceState`. The TypeScript members are in `src/core/rust-engine/store-members/cycle-reads.ts`.
 
 | JS | Resolves | Mirrors |

@@ -1,5 +1,5 @@
 /**
- * The supervised shadow child (plan PR S1; decision D13 s3). Runs as `gbrain engine shadow __child <shadow dir>`.
+ * The supervised shadow child (plan PR S1; decision D13 s3). Runs as `tenxbrain engine shadow __child <shadow dir>`.
  *
  * The serving process never loads the Rust addon: this child does. It reads NDJSON events from stdin, runs each
  * mirrored read on the Rust engine over `<shadow dir>/store`, classifies the result against the primary's
@@ -8,7 +8,7 @@
  * serving process. When the addon is missing or mismatched, every event is recorded `addon_unavailable` with the
  * loader's code, so the evidence shows why nothing was compared. Stdin closing ends the child.
  *
- * The store is the one `gbrain engine shadow seed` filled from the brain, and the follower (follow-child.ts) keeps it level
+ * The store is the one `tenxbrain engine shadow seed` filled from the brain, and the follower (follow-child.ts) keeps it level
  * with the brain's writes, so a read's answer comes from the brain's own data. A brain that was never seeded, or whose
  * seed is not followed, has an empty or stale store; reads against it mostly `diff`, and `status` says the brain needs a seed or a reseed.
  * A child started while the first seed runs has no store to open; it admits itself and opens the store when the finished seed appears.
@@ -96,7 +96,7 @@ export interface ShadowChildDeps {
   adapterVersion?: number | string;
   /** The capability names the Rust engine reports; default `servedCapabilities()`. */
   capabilities?: () => Iterable<string>;
-  /** The session nonce the supervisor gave this child (GBRAIN_SHADOW_SESSION); asks and answers carry it. */
+  /** The session nonce the supervisor gave this child (TENX_SHADOW_SESSION); asks and answers carry it. */
   session?: string;
   /** Seam for tests: called with each ledger row as it is recorded, before it is flushed. */
   onRow?: (row: ShadowLedgerRow) => void;
@@ -531,7 +531,7 @@ export async function runShadowChild(shadowDir: string, deps: ShadowChildDeps): 
   };
 
   // Write comparisons (write-compare.ts): sampled page and link writes replayed on a scratch store, counted under the current epoch.
-  const session = deps.session ?? process.env.GBRAIN_SHADOW_SESSION ?? '';
+  const session = deps.session ?? process.env.TENX_SHADOW_SESSION ?? '';
   // The tally saves once per event-loop turn, not once per sample, so the child keeps up with a burst of write samples.
   // The scratch store is a copy, not the shadow store: its opens need no admission, so the hook it is handed lets everything through.
   const writes = createWriteComparer({ dir: shadowDir, load, tally: new WriteTally(shadowDir, curEpoch, () => !deleted(), process.pid, session, now, (save) => { setImmediate(save); }), alive: () => !deleted(), openEngine: deps.openEngine && ((addon, path) => deps.openEngine!(addon, path, async () => () => {}, async () => {})), onError: recordRustError, adapterVersion: deps.adapterVersion });

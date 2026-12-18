@@ -4,7 +4,7 @@
  * `initSchema` replays `schema.sql` through one `conn.unsafe(sqlText)` (dozens
  * of `ALTER TABLE` and `ENABLE ROW LEVEL SECURITY`, each an ACCESS EXCLUSIVE
  * lock even as a no-op) on the reserved DDL backend, with no `lock_timeout`.
- * One idle-in-transaction session touching any table made every `gbrain init`
+ * One idle-in-transaction session touching any table made every `tenxbrain init`
  * and `upgrade` wait in `wait_event_type=Lock` with no output until killed.
  *
  * The replay is many statements, not one transaction, so `SET LOCAL` binds
@@ -33,7 +33,7 @@ export interface BlockingSession {
 }
 
 export interface SchemaLockTimeoutOpts {
-  /** The session lock_timeout in ms. Default: GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS or 60 s. */
+  /** The session lock_timeout in ms. Default: TENX_SCHEMA_LOCK_TIMEOUT_SECONDS or 60 s. */
   timeoutMs?: number;
   /** Which schema step runs under the bound; named in the refusal. */
   step: string;
@@ -45,9 +45,9 @@ export interface SchemaLockTimeoutOpts {
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 
-/** Resolve an explicit operator override from GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS, or undefined when unset/invalid. */
+/** Resolve an explicit operator override from TENX_SCHEMA_LOCK_TIMEOUT_SECONDS, or undefined when unset/invalid. */
 export function resolveSchemaLockTimeoutOverrideMs(env: NodeJS.ProcessEnv = process.env): number | undefined {
-  const raw = env.GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS;
+  const raw = env.TENX_SCHEMA_LOCK_TIMEOUT_SECONDS;
   if (raw !== undefined && raw !== '') {
     const n = Number(raw);
     if (Number.isFinite(n) && n > 0) return n * 1000;
@@ -95,7 +95,7 @@ export function schemaLockBlockedError(input: { step: string; timeoutMs: number;
     `Schema ${step} waited ${Math.round(timeoutMs / 1000)}s for ${input.lock ?? 'a table lock'} another session holds, and stopped instead of hanging. ${holders} Query text is not shown.`,
     `Nothing was changed by the cancelled step; the schema is as it was. Find what holds the lock (an open transaction in another client, a stuck job): ${pids.length
       ? `the blocking pid(s) are ${pids.join(', ')}. Let that session finish or, with the user's agreement, end it with SELECT pg_terminate_backend(<pid>) on the database host.`
-      : 'run SELECT pid, application_name, state FROM pg_stat_activity WHERE state LIKE \'idle in transaction%\' on the database host and let that session finish or, with the user\'s agreement, end it with SELECT pg_terminate_backend(<pid>).'} Then rerun the same gbrain command; a longer wait is GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS.`,
+      : 'run SELECT pid, application_name, state FROM pg_stat_activity WHERE state LIKE \'idle in transaction%\' on the database host and let that session finish or, with the user\'s agreement, end it with SELECT pg_terminate_backend(<pid>).'} Then rerun the same tenxbrain command; a longer wait is TENX_SCHEMA_LOCK_TIMEOUT_SECONDS.`,
     { detail: step, docs: 'docs/ENGINES.md#schema-lock-blocked' });
 }
 
@@ -106,7 +106,7 @@ export function schemaLockBlockedError(input: { step: string; timeoutMs: number;
 export function schemaDiagnosticConnection(url: string | undefined): SchemaLockTimeoutOpts['diagnostic'] {
   if (!url) return undefined;
   return async () => {
-    const sql = postgres(url, withPgTls(url, { max: 1, connect_timeout: 10, prepare: false, onnotice: () => {}, connection: { application_name: 'gbrain-schema-lock-diagnostic' } }));
+    const sql = postgres(url, withPgTls(url, { max: 1, connect_timeout: 10, prepare: false, onnotice: () => {}, connection: { application_name: 'tenxbrain-schema-lock-diagnostic' } }));
     return { unsafe: (query: string, params?: unknown[]) => sql.unsafe(query, params as never), end: () => sql.end({ timeout: 5 }) };
   };
 }

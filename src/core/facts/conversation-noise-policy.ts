@@ -148,7 +148,7 @@ export function skipCronPageByPolicy(
     const cliOpt = check.jobName ? ` --include-cron ${check.jobName}` : ' --include-cron';
     process.stderr.write(
       `[extract-conversation-facts] SKIP ${page.slug}: OpenClaw cron page (${check.jobName ?? 'unnamed'}) skipped by facts.extract_cron_jobs=${policy.cronPolicy.raw}; ` +
-        `opt in with 'gbrain config set facts.extract_cron_jobs ${optJob}' or${cliOpt}\n`,
+        `opt in with 'tenxbrain config set facts.extract_cron_jobs ${optJob}' or${cliOpt}\n`,
     );
   }
   return true;
@@ -215,7 +215,7 @@ export function printNoiseSummaryLines(
 ): void {
   if (aggregate.pages_skipped_cron_policy) {
     console.log(
-      `  Skipped ${aggregate.pages_skipped_cron_policy} OpenClaw cron page(s) by default policy (opt in with 'gbrain config set facts.extract_cron_jobs <job,...|all>' or '--include-cron').`,
+      `  Skipped ${aggregate.pages_skipped_cron_policy} OpenClaw cron page(s) by default policy (opt in with 'tenxbrain config set facts.extract_cron_jobs <job,...|all>' or '--include-cron').`,
     );
   }
   if (aggregate.windows_noise_skipped) {

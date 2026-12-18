@@ -1,9 +1,9 @@
-// `gbrain schema lint <name>` must lint the RESOLVED manifest.
+// `tenxbrain schema lint <name>` must lint the RESOLVED manifest.
 //
 // The named-pack branch of runLintCmd loads the manifest with loadPackFromFile,
 // which returns the raw child with its `extends` chain unresolved. Every lint
 // rule tests against `manifest.page_types`, so an extending pack that maps
-// `frontmatter_links` onto an INHERITED type (e.g. `note` from gbrain-base-v2)
+// `frontmatter_links` onto an INHERITED type (e.g. `note` from tenxbrain-base-v2)
 // is reported as referencing an undeclared page type -- a type the resolved
 // pack plainly declares.
 //
@@ -17,12 +17,12 @@ import { join } from 'node:path';
 import { runSchema } from '../src/commands/schema.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-/** Extends gbrain-base-v2 and declares NO page types of its own. */
-const CHILD_PACK = `api_version: gbrain-schema-pack-v1
+/** Extends tenxbrain-base-v2 and declares NO page types of its own. */
+const CHILD_PACK = `api_version: tenxbrain-schema-pack-v1
 name: extends-child-test
 version: 1.0.0
 description: extending pack that reuses inherited base-v2 types
-extends: gbrain-base-v2
+extends: tenxbrain-base-v2
 page_types: []
 link_types:
   - name: part_of
@@ -36,8 +36,8 @@ frontmatter_links:
 let home: string;
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-lint-extends-'));
-  const dir = join(home, '.gbrain', 'schema-packs', 'extends-child-test');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-lint-extends-'));
+  const dir = join(home, '.tenxbrain', 'schema-packs', 'extends-child-test');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'pack.yaml'), CHILD_PACK);
 });
@@ -61,7 +61,7 @@ describe('schema lint resolves the extends chain for a named pack', () => {
     }) as never;
 
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => runSchema(['lint', 'extends-child-test', '--json']));
+      await withEnv({ TENX_HOME: home }, () => runSchema(['lint', 'extends-child-test', '--json']));
     } catch (e) {
       if ((e as Error).message !== '__exit__') throw e;
     } finally {

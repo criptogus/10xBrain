@@ -1,11 +1,11 @@
 /**
  * #7360: a thin client reuses its OAuth access token across CLI processes.
  *
- * Every `gbrain` command is its own process, and the access token used to
+ * Every `tenxbrain` command is its own process, and the access token used to
  * live only in process memory, so each call minted a fresh
  * client_credentials token. A per-prompt hook then spent the host's /token
  * budget (50 per 15 minutes by default) and locked itself out with 429s.
- * The token is now cached on disk (mode 0600) under the gbrain home, keyed by
+ * The token is now cached on disk (mode 0600) under the tenxbrain home, keyed by
  * the issuer, MCP URL, client id and a hash of the secret, and re-minted
  * shortly before it expires.
  *
@@ -15,7 +15,7 @@
  * cached token never acts with more scope than the client holds now, and a
  * different client or secret never reuses another client's token.
  *
- * Servers: production `gbrain serve --http` (buildServeHttpApp) on an
+ * Servers: production `tenxbrain serve --http` (buildServeHttpApp) on an
  * ephemeral loopback port over an in-memory keyless PGLite brain.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
@@ -32,11 +32,11 @@ import { withEnv } from './helpers/with-env.ts';
 let engine: PGLiteEngine;
 let serve: LiveServeHttp;
 let cookie: string;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-token-cache-7360-'));
-const inHome = (fn: () => Promise<void>) => () => withEnv({ GBRAIN_HOME: home }, fn);
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-token-cache-7360-'));
+const inHome = (fn: () => Promise<void>) => () => withEnv({ TENX_HOME: home }, fn);
 type Client = { clientId: string; clientSecret: string };
 const cacheFile = (client: Client, root = home) =>
-  join(root, '.gbrain', 'remote-tokens', `${tokenCacheKey(thinClientConfig(serve, client).remote_mcp!, client.clientSecret)}.json`);
+  join(root, '.tenxbrain', 'remote-tokens', `${tokenCacheKey(thinClientConfig(serve, client).remote_mcp!, client.clientSecret)}.json`);
 
 async function mintedTokens(clientId: string): Promise<number> {
   const rows = await engine.executeRaw<{ n: number }>(
@@ -44,7 +44,7 @@ async function mintedTokens(clientId: string): Promise<number> {
   return Number(rows[0]!.n);
 }
 
-/** A new CLI process: the in-process token map is gone, the gbrain home stays. */
+/** A new CLI process: the in-process token map is gone, the tenxbrain home stays. */
 const newProcess = () => _clearMcpClientTokenCache({ keepDisk: true });
 
 async function errorOf(fn: () => Promise<unknown>): Promise<RemoteMcpError> {
@@ -53,7 +53,7 @@ async function errorOf(fn: () => Promise<unknown>): Promise<RemoteMcpError> {
 }
 
 beforeAll(inHome(async () => {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -82,14 +82,14 @@ describe('#7360 token reuse across processes', () => {
 
   test('real CLI processes share the cached token', inHome(async () => {
     const client = await registerOAuthClient(serve, cookie, 'read write');
-    const cliHome = mkdtempSync(join(tmpdir(), 'gbrain-token-cache-cli-'));
+    const cliHome = mkdtempSync(join(tmpdir(), 'tenxbrain-token-cache-cli-'));
     try {
-      mkdirSync(join(cliHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(cliHome, '.gbrain', 'config.json'), JSON.stringify(thinClientConfig(serve, client), null, 2));
+      mkdirSync(join(cliHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(cliHome, '.tenxbrain', 'config.json'), JSON.stringify(thinClientConfig(serve, client), null, 2));
       for (let i = 0; i < 3; i++) {
         const r = await runCli(['search', 'hello'], { home: cliHome, timeoutMs: 60_000 });
         // The keyless host's degraded search adds the GBRA-200 stamp line (pinned in test/degraded-stamp-cli.test.ts) and the keyword count line (pinned in test/cli-keyword-count-9412.test.ts); nothing else reaches stderr.
-        const stderr = r.stderr.split('\n').filter(line => !line.startsWith('[gbrain degraded: ') && !line.startsWith('Keyword matches: ')).join('\n');
+        const stderr = r.stderr.split('\n').filter(line => !line.startsWith('[tenxbrain degraded: ') && !line.startsWith('Keyword matches: ')).join('\n');
         expect(`${r.exitCode}\n${stderr}`).toBe('0\n');
       }
       expect(await mintedTokens(client.clientId)).toBe(1);
@@ -193,7 +193,7 @@ describe('#7360 cache file hygiene', () => {
     const client = await registerOAuthClient(serve, cookie, 'read write');
     const target = join(home, 'elsewhere.json');
     writeFileSync(target, 'untouched', { mode: 0o600 });
-    mkdirSync(join(home, '.gbrain', 'remote-tokens'), { recursive: true, mode: 0o700 });
+    mkdirSync(join(home, '.tenxbrain', 'remote-tokens'), { recursive: true, mode: 0o700 });
     rmSync(cacheFile(client), { force: true });
     symlinkSync(target, cacheFile(client));
     await callRemoteTool(thinClientConfig(serve, client), 'get_brain_identity', {});

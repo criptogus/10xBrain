@@ -31,31 +31,31 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-serve-notice-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-notice-'));
   __resetServeBehaviorNoticeForTests();
   __resetBehaviorNoticeForTests();
 });
 
 const cfg = { engine: 'pglite' as const, database_path: '/tmp/serve-notice-test-brain' };
 
-test('serve logs pending behavior changes once per process and not on the next start of the same release', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('serve logs pending behavior changes once per process and not on the next start of the same release', async () => withEnv({ TENX_HOME: home }, async () => {
   try {
     const lines: string[] = [];
     expect(await logServeBehaviorNotice(engine, cfg, { write: line => lines.push(line) })).toBe(true);
     expect(await logServeBehaviorNotice(engine, cfg, { write: line => lines.push(line) })).toBe(false);
     expect(lines.length).toBe(1);
-    expect(lines[0]).toStartWith(`[gbrain serve] notice=${BEHAVIOR_NOTICE_CODE}: `);
-    expect(lines[0]).toContain('gbrain doctor --only behavior_changes');
+    expect(lines[0]).toStartWith(`[tenxbrain serve] notice=${BEHAVIOR_NOTICE_CODE}: `);
+    expect(lines[0]).toContain('tenxbrain doctor --only behavior_changes');
     __resetServeBehaviorNoticeForTests();
     expect(await logServeBehaviorNotice(engine, cfg, { write: line => lines.push(line) })).toBe(false);
     expect(lines.length).toBe(1);
   } finally { rmSync(home, { recursive: true, force: true }); }
 }), 30_000);
 
-test('serve logging leaves the CLI notice, the stdio marker and the baseline untouched', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('serve logging leaves the CLI notice, the stdio marker and the baseline untouched', async () => withEnv({ TENX_HOME: home }, async () => {
   try {
     await logServeBehaviorNotice(engine, cfg, { write: () => undefined });
-    const dir = join(home, '.gbrain', 'notices', 'behavior-changes');
+    const dir = join(home, '.tenxbrain', 'notices', 'behavior-changes');
     const names = existsSync(dir) ? readdirSync(dir) : [];
     expect(names.filter(name => name.endsWith('.cli.shown') || name.endsWith('.stdio.shown') || name.endsWith('.baseline'))).toEqual([]);
     expect(names.filter(name => name.endsWith('.serve_log.shown')).length).toBe(1);

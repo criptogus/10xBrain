@@ -100,10 +100,10 @@ export function defaultRelayV2RenderContext(transport: RelayV2Transport = 'http'
   };
 }
 
-const MARKER_RE = /\[(\/?)(AGENT|SHOW USER|gbrain notice)/gi;
+const MARKER_RE = /\[(\/?)(AGENT|SHOW USER|tenxbrain notice)/gi;
 const MAX_INLINE = 2_000;
 const SAFE_SHELL = /^[A-Za-z0-9_@%+=:,./-]+$/;
-const REPO_BLOB = 'https://github.com/garrytan/gbrain/blob';
+const REPO_BLOB = 'https://github.com/garrytan/tenxbrain/blob';
 
 export function relayV2InertText(value: string, max: number = MAX_INLINE): string {
   const flat = value.replace(/\r\n|\r|\n|\u2028|\u2029/g, ' ').replace(MARKER_RE, '($1$2');
@@ -235,7 +235,7 @@ export function renderRelayV2Error(
     ...(err.why ? { why: relayV2InertText(err.why) } : {}),
     ...(err.fix ? { fix: renderRelayV2Action(err.fix, ctx) } : {}),
     docs: relayV2DocsUrl(err.docs),
-    docs_cmd: ['gbrain', 'errors', err.code],
+    docs_cmd: ['tenxbrain', 'errors', err.code],
     class: err.errorClass,
     retryable: err.retryable,
     ...(err.notAdmitted ? { not_admitted: true as const } : {}),
@@ -467,7 +467,7 @@ export function relayCanaryRequiredError(
   port: number,
   opts: { behindServe?: boolean; funnel?: boolean } = {},
 ): RelayV2Error {
-  const argv = ['gbrain', 'relay', 'canary', '--v2', '--host', host, '--port', String(port)];
+  const argv = ['tenxbrain', 'relay', 'canary', '--v2', '--host', host, '--port', String(port)];
   if (opts.behindServe) argv.push('--behind-serve');
   if (opts.funnel) argv.push('--funnel');
   argv.push('--json');
@@ -477,7 +477,7 @@ export function relayCanaryRequiredError(
     reason,
     message: `Relay v2 startup refused: valid canary receipt required (${relayV2InertText(reason, 120)}).`,
     why: 'Non-loopback listeners and --require-canary mode require a fresh passing v2 canary receipt matching release_sha and config_hash.',
-    suggestion: 'Run gbrain relay canary --v2 for this host and port before starting the server.',
+    suggestion: 'Run tenxbrain relay canary --v2 for this host and port before starting the server.',
     retryable: false,
     httpStatus: 503,
     fix: {
@@ -518,7 +518,7 @@ export function relayMailboxRouteForbiddenError(reason = 'route_not_allowed'): R
     reason,
     message: 'Mailbox operation refused because no active peer route or required scope permits it.',
     why: 'Relay v2 peer mailboxes enforce an explicit directed allowlist and fail closed immediately when a route is missing or revoked.',
-    suggestion: 'Verify the peer grant scopes and active mailbox routes with gbrain relay mailbox route list.',
+    suggestion: 'Verify the peer grant scopes and active mailbox routes with tenxbrain relay mailbox route list.',
     retryable: false,
     notAdmitted: true,
     httpStatus: 403,

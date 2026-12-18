@@ -1,6 +1,6 @@
 /**
- * GBRA-585 (company brains, item 2): after `gbrain setup --serves several --shape company`, the owner's first local
- * `gbrain put` with no source landed in the `company` source with no word (the sole-non-default rule while 'default'
+ * GBRA-585 (company brains, item 2): after `tenxbrain setup --serves several --shape company`, the owner's first local
+ * `tenxbrain put` with no source landed in the `company` source with no word (the sole-non-default rule while 'default'
  * is empty), and later puts went to 'default'. Routing stays as it is; the result now says where the page went.
  * 1. Protects: a trusted local put that named no source, on a brain that serves several people, returns
  *    `placement` naming the source, the rule that picked it and who may read the page; a put that named its source,
@@ -22,7 +22,7 @@ import { resolveSourceWithTier } from '../src/core/source-resolver.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
 import { withImplicitPlacement } from '../src/core/access/implicit-placement.ts';
 import { withEnv } from './helpers/with-env.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { bindCredential } from '../src/core/access/members.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
@@ -33,7 +33,7 @@ const note = (title: string) => ['---', 'type: note', 'title: ' + title, '---', 
 describe('a local put that names no source says where its page went (company brain, PGLite)', () => {
   let engine: BrainEngine;
   let dir: string;
-  const quiet = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, fn);
+  const quiet = <T>(fn: () => Promise<T>) => withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, fn);
 
   async function put(slug: string, opts: { sourceId: string; implicit?: boolean }) {
     const out = await dispatchToolCall(engine, 'put_page', { slug, content: note(slug), request_id: randomUUID() },
@@ -65,7 +65,7 @@ describe('a local put that names no source says where its page went (company bra
     expect(out.source_id).toBe('company');
     expect(out.placement).toMatchObject({ source_id: 'company', picked_by: 'sole_non_default', readers: 'every_source_reader' });
     expect(out.placement!.note).toContain("went to source 'company'");
-    expect(out.placement!.note).toContain('gbrain sources federate company');
+    expect(out.placement!.note).toContain('tenxbrain sources federate company');
     expect(out.placement!.note).toContain('--source <id>');
     expect(out.placement!.note).toContain('readable_by');
   }), 120_000);
@@ -104,7 +104,7 @@ describe('a local put that names no source says where its page went (company bra
     expect(doc.placement?.note).toContain('private_pages: granted_sources');
     const minted = await mintLegacyToken(engine, { name: 'member-alice-placement', scopes: ['read', 'write'], takesHolders: ['world'] });
     await bindCredential(engine, { kind: 'token', id: minted.id }, { member: 'alice-example' });
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const auth = await provider.verifyAccessToken(minted.token) as unknown as AuthInfo;
     const read = await dispatchToolCall(engine, 'get_page', { slug: 'notes/owner-private' }, { remote: true, transport: 'http', auth, sourceId: 'default', takesHoldersAllowList: ['world'] });
     expect(read.isError).toBe(true);

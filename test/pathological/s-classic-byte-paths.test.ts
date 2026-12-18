@@ -66,12 +66,12 @@ describe('unsupported_path key, display and fix (no engine)', () => {
     const { encodeBytePathKey, decodeBytePathKey, displayBytePath, bytePathItemId } = await import('../../src/core/sync-byte-paths.ts');
     const tab = Buffer.from('notes/tab\there.md');
     const pct = Buffer.concat([Buffer.from('a%b/'), Buffer.from([0xff, 0x0a])]);
-    expect(encodeBytePathKey(CAFE)).toBe('/gbrain-bytes/notes/caf%E9.md');
-    expect(encodeBytePathKey(tab)).toBe('/gbrain-bytes/notes/tab%09here.md');
-    expect(encodeBytePathKey(pct)).toBe('/gbrain-bytes/a%25b/%FF%0A');
+    expect(encodeBytePathKey(CAFE)).toBe('/tenxbrain-bytes/notes/caf%E9.md');
+    expect(encodeBytePathKey(tab)).toBe('/tenxbrain-bytes/notes/tab%09here.md');
+    expect(encodeBytePathKey(pct)).toBe('/tenxbrain-bytes/a%25b/%FF%0A');
     for (const raw of [CAFE, tab, pct, Buffer.from('notes/jos\u00e9.md')]) expect(decodeBytePathKey(encodeBytePathKey(raw))).toEqual(raw);
     expect(decodeBytePathKey('notes/caf%E9.md')).toBeNull();
-    expect(decodeBytePathKey('/gbrain-bytes/notes/%ZZ.md')).toBeNull();
+    expect(decodeBytePathKey('/tenxbrain-bytes/notes/%ZZ.md')).toBeNull();
     expect(displayBytePath(CAFE)).toBe('notes/caf\\351.md');
     expect(displayBytePath(Buffer.from('notes/line\nbreak.md'))).toBe('notes/line\\nbreak.md');
     expect(bytePathItemId(CAFE)).toBe(itemId(CAFE));
@@ -79,7 +79,7 @@ describe('unsupported_path key, display and fix (no engine)', () => {
 
   test('the rename command in the fix reads the name from printf escapes, so it renames the real file', async () => {
     const { bytePathRenameCommand } = await import('../../src/core/sync-byte-paths.ts');
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-byte-rename-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-byte-rename-'));
     try {
       for (const raw of [CAFE, Buffer.from("notes/it's 100%\tdone\n.md")]) {
         mkdirSync(join(dir, 'notes'), { recursive: true });
@@ -107,7 +107,7 @@ describe('unsupported_path key, display and fix (no engine)', () => {
 
 describe('sync Git reads take no optional lock (GIT_OPTIONAL_LOCKS=0)', () => {
   test('diff, ls-files, cat-file and rev-parse carry GIT_OPTIONAL_LOCKS=0; a ref write does not', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-optional-locks-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-optional-locks-'));
     const bin = join(dir, 'bin'), log = join(dir, 'git.log'), repo = join(dir, 'repo');
     try {
       const realGit = execFileSync('bash', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
@@ -149,7 +149,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect({ thrown: obs.thrown, healthy: obs.healthy, cursorAtHead: obs.cursorAtHead, ledger: obs.ledger }).toEqual({ thrown: null, healthy: true, cursorAtHead: true, ledger: [] });
         const holds = await holdsOf(r);
         const hold = holds.find(h => h.code === 'unsupported_path');
-        expectItemFailure(hold && { key: hold.path, code: hold.code }, { key: '/gbrain-bytes/notes/caf%E9.md', code: 'unsupported_path' });
+        expectItemFailure(hold && { key: hold.path, code: hold.code }, { key: '/tenxbrain-bytes/notes/caf%E9.md', code: 'unsupported_path' });
         expect(hold!.meta.reason).toBe('not_utf8');
         expect(hold!.message).toContain('notes/caf\\351.md');
         expect(hold!.message).toContain(itemId(CAFE));
@@ -158,16 +158,16 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect(item.docs).toBe('docs/guides/write-refusals.md#unsupported_path-not_utf8');
         const fix = item.fix;
         for (const arg of [fix.argv, fix.verify?.argv, fix.then?.argv].flatMap(argv => argv ?? [])) expect(arg).not.toMatch(/notes\/caf|[^\x20-\x7e]/);
-        expect(renderFix(fix)).toBe(`gbrain sources status ${r.sourceId} --json`);
+        expect(renderFix(fix)).toBe(`tenxbrain sources status ${r.sourceId} --json`);
         expect(fix.actor).toBe('user');
         expect(fix.user_message).toContain(itemId(CAFE));
         expect(fix.user_message).toContain("printf 'notes/caf\\351.md\\000'");
-        expect(fix.then?.argv).toEqual(['gbrain', 'sync', '--source', r.sourceId, '--no-pull']);
+        expect(fix.then?.argv).toEqual(['tenxbrain', 'sync', '--source', r.sourceId, '--no-pull']);
 
         r.write('ok/healthy-2.md', md('healthy two')); r.commitAll('next');
         const again = await observe(r, 'ok/healthy-2');
         expect({ thrown: again.thrown, healthy: again.healthy, cursorAtHead: again.cursorAtHead, ledger: again.ledger }).toEqual({ thrown: null, healthy: true, cursorAtHead: true, ledger: [] });
-        expect((await holdsOf(r)).map(h => [h.path, h.code])).toEqual([['/gbrain-bytes/notes/caf%E9.md', 'unsupported_path']]);
+        expect((await holdsOf(r)).map(h => [h.path, h.code])).toEqual([['/tenxbrain-bytes/notes/caf%E9.md', 'unsupported_path']]);
       });
     }, 120_000);
 
@@ -179,8 +179,8 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
           .toEqual({ thrown: null, healthy: true, cursorAtHead: true, ledger: [], malformed: 0 });
         const holds = (await holdsOf(r)).map(h => ({ path: h.path, code: h.code, reason: h.meta.reason })).sort((a, b) => a.path.localeCompare(b.path));
         expect(holds).toEqual([
-          { path: '/gbrain-bytes/notes/line%0Abreak.md', code: 'unsupported_path', reason: 'control_character' },
-          { path: '/gbrain-bytes/notes/tab%09here.md', code: 'unsupported_path', reason: 'control_character' },
+          { path: '/tenxbrain-bytes/notes/line%0Abreak.md', code: 'unsupported_path', reason: 'control_character' },
+          { path: '/tenxbrain-bytes/notes/tab%09here.md', code: 'unsupported_path', reason: 'control_character' },
         ]);
         const message = (await holdsOf(r)).find(h => h.path.endsWith('tab%09here.md'))!.message;
         expect(message).toContain('notes/tab\\there.md');

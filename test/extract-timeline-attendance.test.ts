@@ -61,8 +61,8 @@ for (const kind of testBackends()) {
     });
 
     test.each([
-      ['gbrain-base-v2', person, meeting],
-      ['gbrain-base', person, meeting],
+      ['tenxbrain-base-v2', person, meeting],
+      ['tenxbrain-base', person, meeting],
     ])('%s qualified evidence reaches the attendee timeline', async (pack, from, to) => {
       await engine.setConfig('schema_pack', pack);
       await seed(person, 'person');
@@ -90,11 +90,11 @@ for (const kind of testBackends()) {
         await seed(meeting, 'note', source, { legacy_type: 'meeting' });
       }
       await attended(direction, 'team-b', 'default');
-      const off = await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined }, () => extract('team-b'));
+      const off = await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined }, () => extract('team-b'));
       expect(off).toMatchObject({ meetings_scanned: 1, entries_created: 0 });
-      expect(await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: '1' }, () => extract('default')))
+      expect(await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: '1' }, () => extract('default')))
         .toMatchObject({ meetings_scanned: 1, entries_created: 0 });
-      expect(await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: '1' }, () => extract('team-b')))
+      expect(await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: '1' }, () => extract('team-b')))
         .toMatchObject({ meetings_scanned: 1, entries_created: 1, entities_touched: 1 });
       expect(await engine.getTimeline(person, { sourceId: 'default' })).toHaveLength(1);
       expect(await engine.getTimeline(person, { sourceId: 'team-b' })).toHaveLength(0);

@@ -60,7 +60,7 @@ describe('a notes/-bound client remembering through dispatch (#5913)', () => {
 
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-    await engine.setConfig('schema_pack', 'gbrain-base');
+    await engine.setConfig('schema_pack', 'tenxbrain-base');
     await engine.setConfig('sync.write_through', 'false');
     await engine.executeRaw(`INSERT INTO oauth_clients(client_id,client_name,scope,source_id,bound_slug_prefixes)
       VALUES ('bound-example','Synthetic bound client','read write','default',$1::text[])`, [['notes/']]);

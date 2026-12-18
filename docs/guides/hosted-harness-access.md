@@ -1,6 +1,6 @@
-# Connect your agent to an existing hosted GBrain
+# Connect your agent to an existing hosted 10xBrain
 
-Use this guide when your memory already lives on another machine. If you want to run GBrain inside your current agent instead, start with [Grok Bot](grok-bot.md), [Muse](muse.md), or the [coding-agent walkthrough](../tutorials/connect-coding-agent.md).
+Use this guide when your memory already lives on another machine. If you want to run 10xBrain inside your current agent instead, start with [Grok Bot](grok-bot.md), [Muse](muse.md), or the [coding-agent walkthrough](../tutorials/connect-coding-agent.md).
 
 The brain owner grants access on the running server; the connecting harness
 configures access in its own environment. Installing configuration on the host
@@ -11,7 +11,7 @@ does not configure your laptop or Bot. First select the connection method:
 | Harness has native OAuth/PKCE settings | [Native OAuth path](#native-oauth-path) below |
 | Managed bearer configuration or a thin CLI adapter | The [machine handoff path](#1-grant-access-on-the-brain-host) below |
 | Open the dashboard, inspect clients, change permissions, or end access | [MCP administration](../mcp/ADMIN.md) |
-| A member key `gbrain setup --serves several` minted (`member-keys/<member>.key`) | [A member's key into their harness](setup.md#a-members-key-into-their-harness) |
+| A member key `10xbrain setup --serves several` minted (`member-keys/<member>.key`) | [A member's key into their harness](setup.md#a-members-key-into-their-harness) |
 
 An endpoint URL, ordinary OAuth token, client secret, or MCP `admin` scope does
 not grant owner administration. The owner uses a separately protected bootstrap
@@ -22,8 +22,8 @@ credential. Local stdio connections do not create an HTTP admin panel.
 Paste this into the agent that should use the hosted brain:
 
 ```text
-Connect this existing agent to my hosted GBrain. Follow:
-https://raw.githubusercontent.com/garrytan/gbrain/master/docs/guides/hosted-harness-access.md
+Connect this existing agent to my hosted 10xBrain. Follow:
+https://raw.githubusercontent.com/garrytan/10xbrain/master/docs/guides/hosted-harness-access.md
 Keep my identity and unrelated configuration. Use memory-writer unless I explicitly
 request another capability. Select this harness's native OAuth/PKCE flow when
 available; otherwise have the owner provision a private machine handoff and
@@ -43,14 +43,14 @@ Do not claim that generated instructions or a job ID prove a working integration
    `none` and has no client secret; confidential PKCE uses its documented
    `client_secret_post` or `client_secret_basic` method.
 2. The owner follows [native registration](../mcp/ADMIN.md#native-oauth-with-pkce)
-   with `gbrain mcp admin register NAME --redirect-uri URI`. Select the desired
+   with `10xbrain mcp admin register NAME --redirect-uri URI`. Select the desired
    source and permissions explicitly; the native CLI default is read access.
    This creates authorization-code/refresh registration, not a machine token.
-3. The owner runs `gbrain mcp admin setup CLIENT_ID --harness ID --flow
+3. The owner runs `10xbrain mcp admin setup CLIENT_ID --harness ID --flow
    authorization-code` against that server. It returns live endpoint,
    registration, and setup instructions. Confidential delivery additionally
    requires `--credentials-out PRIVATE_FILE`. An `OAuthClientSetup` export is
-   not the machine handoff accepted by `gbrain connect --credentials-file`.
+   not the machine handoff accepted by `10xbrain connect --credentials-file`.
 4. Enter the setup fields in the actual harness and start its OAuth connection.
    The native harness generates and retains the PKCE verifier. When the browser
    asks for owner approval, the authorized administrator issues a login link
@@ -71,27 +71,27 @@ as a substitute when the native client requires OAuth/PKCE.
 
 ## 1. Grant access on the brain host
 
-The owner needs a current GBrain runtime and an initialized brain. Stop older servers and workers while applying the grant migration; do not run mixed authorization implementations. Use your normal upgrade and maintenance procedure before restarting them.
+The owner needs a current 10xBrain runtime and an initialized brain. Stop older servers and workers while applying the grant migration; do not run mixed authorization implementations. Use your normal upgrade and maintenance procedure before restarting them.
 
-**Get the HTTPS endpoint.** Use the configured endpoint if the brain is already served over HTTPS; do not republish it. When the brain runs on the owner's own computer and needs publishing, `gbrain mcp expose` publishes `gbrain serve --http` on the owner's Tailscale tailnet with HTTPS, keeps it running as a user service, and writes the admin bootstrap token to `~/.gbrain/serve/admin-token`. Tailnet-only reach (the default) serves the owner's own devices; agents that run in a vendor's cloud — Grok Bot, Muse, ChatGPT, Claude.ai, Perplexity — need `gbrain mcp expose --funnel`. The printed MCP URL looks like `https://your-machine.your-tailnet.ts.net/mcp`. Steps, flags and troubleshooting: [Use your brain from anywhere over MCP](remote-mcp.md). Other HTTPS fronts (ngrok, a cloud host) come from your [server deployment](../mcp/DEPLOY.md); substitute the intended server's configured URL in every example below.
+**Get the HTTPS endpoint.** Use the configured endpoint if the brain is already served over HTTPS; do not republish it. When the brain runs on the owner's own computer and needs publishing, `10xbrain mcp expose` publishes `10xbrain serve --http` on the owner's Tailscale tailnet with HTTPS, keeps it running as a user service, and writes the admin bootstrap token to `~/.tenxbrain/serve/admin-token`. Tailnet-only reach (the default) serves the owner's own devices; agents that run in a vendor's cloud — Grok Bot, Muse, ChatGPT, Claude.ai, Perplexity — need `10xbrain mcp expose --funnel`. The printed MCP URL looks like `https://your-machine.your-tailnet.ts.net/mcp`. Steps, flags and troubleshooting: [Use your brain from anywhere over MCP](remote-mcp.md). Other HTTPS fronts (ngrok, a cloud host) come from your [server deployment](../mcp/DEPLOY.md); substitute the intended server's configured URL in every example below.
 
 **Say to your agent:** *"use my brain over mcp"* — *"connect grok bot to my brain"* — the `remote-mcp` skill publishes, then grants.
 
 For ordinary memory, choose `memory-writer`:
 
 ```bash
-gbrain mcp grant agent-example --harness codex --profile memory-writer \
+10xbrain mcp grant agent-example --harness codex --profile memory-writer \
   --source default --url https://your-machine.your-tailnet.ts.net/mcp \
-  --admin-token-file ~/.gbrain/serve/admin-token \
+  --admin-token-file ~/.tenxbrain/serve/admin-token \
   --credentials-out /absolute/private/agent-example.json --json
 ```
 
 Replace `codex` with the actual adapter identifier. The protected owner file
 provisions through the running server's authenticated admin API and existing
-database connection. `~/.gbrain/serve/admin-token` is the file `gbrain mcp
+database connection. `~/.tenxbrain/serve/admin-token` is the file `10xbrain mcp
 expose` maintains; for another deployment, use the private file holding that
 server's configured owner credential. Without the flag,
-`GBRAIN_ADMIN_BOOTSTRAP_TOKEN` supplies the credential. An ordinary OAuth token
+`TENX_ADMIN_BOOTSTRAP_TOKEN` supplies the credential. An ordinary OAuth token
 or the endpoint URL cannot provision access. A local maintenance CLI can omit
 both owner credential mechanisms only when it can safely open the intended
 brain. Do not open the live PGLite database from a second process.
@@ -120,39 +120,39 @@ are one principal. See [shared brain skills](shared-brain-skills.md).
 
 A **profile grants authority**. A **surface selects visible tools**. Full surface does not bypass a grant, and `admin` does not imply delegation, the named shared-skill scopes, or owner dashboard/client-management authority. Starter includes authorized skill discovery and membership; the exact seven-tool `verbs` surface is memory-only. `rescope-client <client_id> --surface full` lists every tool. Thin CLI adapters use the full surface while retaining their source, operation, and write restrictions. Direct local CLI access is trusted access to the local computer; OAuth profiles do not confine a local shell.
 
-Clients granted a memory profile before the full-surface default keep their stored `starter` surface; no migration or repair widens it, and only an explicit `--profile` application regrants it. New grants snapshot operation names and source access. A later server upgrade does not silently give a snapshot-bound client new operations. The connection's own `whoami` reports `grant_diagnosis`: which blocker applies (scope, operation snapshot, client pin or server ceiling) and how many operations it hides, without naming them; `gbrain doctor` on the host reports the same as `grant_new_ops_available` with the commands. The connection is also told once per session, in band, by the `grant_blocked_operations` notice (same blockers and counts, the owner's preview-then-apply command as `fix`, `next: tell_user_to_run`; once per grant revision for stateless HTTP calls), and a read that left out takes a hidden tool serves carries `hidden_tool_content` with the next step that connection can actually take ([connection notices](repair.md#connection-notices)). Neither notice changes what the connection can call. A grant written before snapshots recorded their operation catalog says "original intent unknown" rather than claiming it predates the operations. Explicitly regrant to include them: `gbrain auth rescope --client <client_id> --operations <op,...> --surface full --dry-run` (then without `--dry-run`; `--surface full` only when the stored surface also blocks) for OAuth clients, or `gbrain auth rescope-token <name> --refresh-operations` (preview) then `--add <op,...>` for legacy tokens ([grants that cannot reach new operations](../mcp/ADMIN.md#grants-that-cannot-reach-new-operations)). `gbrain auth rescope --client <client_id> --operations all` (alias: `gbrain auth rescope-client <client_id> --allowed-operations all`) stores no snapshot and clears the profile instead, so the scopes and the surface alone decide, including operations later upgrades add. `gbrain auth clients` marks su... (line truncated to 2000 chars)
+Clients granted a memory profile before the full-surface default keep their stored `starter` surface; no migration or repair widens it, and only an explicit `--profile` application regrants it. New grants snapshot operation names and source access. A later server upgrade does not silently give a snapshot-bound client new operations. The connection's own `whoami` reports `grant_diagnosis`: which blocker applies (scope, operation snapshot, client pin or server ceiling) and how many operations it hides, without naming them; `10xbrain doctor` on the host reports the same as `grant_new_ops_available` with the commands. The connection is also told once per session, in band, by the `grant_blocked_operations` notice (same blockers and counts, the owner's preview-then-apply command as `fix`, `next: tell_user_to_run`; once per grant revision for stateless HTTP calls), and a read that left out takes a hidden tool serves carries `hidden_tool_content` with the next step that connection can actually take ([connection notices](repair.md#connection-notices)). Neither notice changes what the connection can call. A grant written before snapshots recorded their operation catalog says "original intent unknown" rather than claiming it predates the operations. Explicitly regrant to include them: `10xbrain auth rescope --client <client_id> --operations <op,...> --surface full --dry-run` (then without `--dry-run`; `--surface full` only when the stored surface also blocks) for OAuth clients, or `10xbrain auth rescope-token <name> --refresh-operations` (preview) then `--add <op,...>` for legacy tokens ([grants that cannot reach new operations](../mcp/ADMIN.md#grants-that-cannot-reach-new-operations)). `10xbrain auth rescope --client <client_id> --operations all` (alias: `10xbrain auth rescope-client <client_id> --allowed-operations all`) stores no snapshot and clears the profile instead, so the scopes and the surface alone decide, including operations later upgrades add. `10xbrain auth clients` marks su... (line truncated to 2000 chars)
 
 Snapshot-bound clients write through approved MCP operations such as `remember`, `capture`, or `put_page`. They cannot use the legacy `POST /ingest` webhook, whose queued writes do not yet enforce operation snapshots. Existing webhook clients with a `NULL` snapshot keep their legacy behavior.
 
 ## 2. Install inside the intended harness
 
-Install GBrain there if needed, using the documented GitHub/Bun distribution. Then:
+Install 10xBrain there if needed, using the documented GitHub/Bun distribution. Then:
 
 ```bash
-gbrain connect https://your-machine.your-tailnet.ts.net/mcp --harness codex \
+10xbrain connect https://your-machine.your-tailnet.ts.net/mcp --harness codex \
   --credentials-file /absolute/private/agent-example.json --install
 ```
 
-For Grok Bot, OpenClaw, Muse, or another supported thin CLI adapter, keep the GBrain CLI runtime installed outside `--root` (for example via `bun install -g` or `/workspace/gbrain-runtime`), and supply `--root /absolute/verified/persistent-root` (`/workspace/gbrain` is recommended for Grok Bot; discover and verify Muse's durable location before choosing a root). Thin-CLI adapters require a renewable OAuth 2.1 `client_credentials` handoff from `gbrain mcp grant`.
+For Grok Bot, OpenClaw, Muse, or another supported thin CLI adapter, keep the 10xBrain CLI runtime installed outside `--root` (for example via `bun install -g` or `/workspace/10xbrain-runtime`), and supply `--root /absolute/verified/persistent-root` (`/workspace/10xbrain` is recommended for Grok Bot; discover and verify Muse's durable location before choosing a root). Thin-CLI adapters require a renewable OAuth 2.1 `client_credentials` handoff from `10xbrain mcp grant`.
 
-Use the generated **absolute launcher** (`<root>/bin/gbrain`) for every later GBrain call: it strips inherited `GBRAIN_*` and provider env vars, pins `GBRAIN_HOME=<root>`, keeps `cd <root>` so a caller directory's `.env` cannot leak back to `~/.gbrain`, and exports `GBRAIN_CALLER_CWD` so relative CLI file arguments (`--file`, `publish`, `check-backlinks`) resolve from the caller's working directory with zero `~/.gbrain` reads or writes.
+Use the generated **absolute launcher** (`<root>/bin/tenxbrain`) for every later 10xBrain call: it strips inherited `TENX_*` and provider env vars, pins `TENX_HOME=<root>`, keeps `cd <root>` so a caller directory's `.env` cannot leak back to `~/.tenxbrain`, and exports `TENX_CALLER_CWD` so relative CLI file arguments (`--file`, `publish`, `check-backlinks`) resolve from the caller's working directory with zero `~/.tenxbrain` reads or writes.
 
-By default, `gbrain connect ... --install` on a thin-CLI adapter runs a bounded post-install identity check through the installed launcher (`<root>/bin/gbrain whoami --json`, configurable with `--timeout-ms`, opt out with `--no-verify` for offline staging). That gate verifies the launcher script, `GBRAIN_HOME` isolation, HTTPS reachability, OAuth token mint, and `whoami` identity without failing installation on corpus hygiene checks such as `orphan_ratio`. Run `<root>/bin/gbrain doctor --json` (which includes `whoami_capabilities`) for full thin-client health diagnostics.
+By default, `10xbrain connect ... --install` on a thin-CLI adapter runs a bounded post-install identity check through the installed launcher (`<root>/bin/tenxbrain whoami --json`, configurable with `--timeout-ms`, opt out with `--no-verify` for offline staging). That gate verifies the launcher script, `TENX_HOME` isolation, HTTPS reachability, OAuth token mint, and `whoami` identity without failing installation on corpus hygiene checks such as `orphan_ratio`. Run `<root>/bin/tenxbrain doctor --json` (which includes `whoami_capabilities`) for full thin-client health diagnostics.
 
 The installer preserves unrelated configuration and refuses an unowned or edited connection. By default, Codex, Claude Code, and opencode receive private managed configuration (mode 0600) with the bearer token stored **inline** in that file: `~/.codex/config.toml`, Claude Code's user MCP config, or opencode's global config.
 
 To keep live bearer tokens out of `~/.codex/config.toml` and `~/.claude.json`, opt into **helper-based auth** with `--headers-helper` on `codex` or `claude-code`:
 
 ```bash
-gbrain connect https://your-machine.your-tailnet.ts.net/mcp --harness codex \
+10xbrain connect https://your-machine.your-tailnet.ts.net/mcp --harness codex \
   --credentials-file /absolute/private/agent-example.json --install --headers-helper
 ```
 
-With `--headers-helper`, GBrain stores the private mode-0600 credential handoff under `~/.gbrain/headers-helper/<harness>-<name>/`, creates an isolated mode-0700 launcher script (`bin/gbrain`), and writes Codex's `http_headers_helper` or Claude Code's `headersHelper` pointing to `<launcher> connect headers-helper` instead of an inline `Authorization` header. The helper outputs only `{"Authorization":"Bearer <token>"}` on stdout, caches and automatically refreshes expiring OAuth `client_credentials` tokens without editing the harness config, and never logs secrets. Keep `gbrain connect headers-helper` for harness invocation (it prints the live `Authorization` header to stdout); to rotate cached tokens safely without printing a bearer token, re-run `gbrain connect ... --install --headers-helper --fresh-token`, and pass `--remove` to clean up both the MCP entry and the private helper store. If the stored `credentials.json` (`client_secret`) itself is exposed, revoke the client with `gbrain mcp admin revoke <client_id>` and provision a new private handoff rather than only invalidating tokens.
+With `--headers-helper`, 10xBrain stores the private mode-0600 credential handoff under `~/.tenxbrain/headers-helper/<harness>-<name>/`, creates an isolated mode-0700 launcher script (`bin/tenxbrain`), and writes Codex's `http_headers_helper` or Claude Code's `headersHelper` pointing to `<launcher> connect headers-helper` instead of an inline `Authorization` header. The helper outputs only `{"Authorization":"Bearer <token>"}` on stdout, caches and automatically refreshes expiring OAuth `client_credentials` tokens without editing the harness config, and never logs secrets. Keep `10xbrain connect headers-helper` for harness invocation (it prints the live `Authorization` header to stdout); to rotate cached tokens safely without printing a bearer token, re-run `10xbrain connect ... --install --headers-helper --fresh-token`, and pass `--remove` to clean up both the MCP entry and the private helper store. If the stored `credentials.json` (`client_secret`) itself is exposed, revoke the client with `10xbrain mcp admin revoke <client_id>` and provision a new private handoff rather than only invalidating tokens.
 
-When using the default inline mode, the receipt names it with `token_storage: "inline"` and `config_path`, gives the `renew_command` that exchanges and writes a fresh token (`--install --fresh-token`), and lists `if_exposed`: preview and apply `gbrain mcp admin invalidate-tokens <client_id>` on the brain host ([invalidate tokens](../mcp/ADMIN.md#invalidate-tokens-revoke-or-delete)), run the renew command, which exchanges a new token instead of reusing the cached invalidated one (a handoff without a client secret needs a new handoff from the owner), then reload the harness. Neither the receipt nor the output prints the token. Treat that config file as a secret: when it sits in a Git working tree that does not ignore it, the receipt adds `token_warning`; add the file to the repository's `.gitignore` or move it, and follow `if_exposed` if it was already committed. Rotating the client secret does not invalidate issued access tokens. Generic adapters supply endpoint/authentication guidance; there is no universal configuration file. [Adapter reference](harness-adapters.md) lists supported mechanisms and reload steps.
+When using the default inline mode, the receipt names it with `token_storage: "inline"` and `config_path`, gives the `renew_command` that exchanges and writes a fresh token (`--install --fresh-token`), and lists `if_exposed`: preview and apply `10xbrain mcp admin invalidate-tokens <client_id>` on the brain host ([invalidate tokens](../mcp/ADMIN.md#invalidate-tokens-revoke-or-delete)), run the renew command, which exchanges a new token instead of reusing the cached invalidated one (a handoff without a client secret needs a new handoff from the owner), then reload the harness. Neither the receipt nor the output prints the token. Treat that config file as a secret: when it sits in a Git working tree that does not ignore it, the receipt adds `token_warning`; add the file to the repository's `.gitignore` or move it, and follow `if_exposed` if it was already committed. Rotating the client secret does not invalidate issued access tokens. Generic adapters supply endpoint/authentication guidance; there is no universal configuration file. [Adapter reference](harness-adapters.md) lists supported mechanisms and reload steps.
 
-A configured server is only one step. Follow the adapter's reload instructions and enable the GBrain standing instruction through the harness's actual controls. Thin CLI installations write that instruction to `<ROOT>/GBRAIN-INSTRUCTIONS.md`. Grok Bot/Muse native skill activation remains a separate, visible step until observed in that harness. Generated files alone do not activate a skill.
+A configured server is only one step. Follow the adapter's reload instructions and enable the 10xBrain standing instruction through the harness's actual controls. Thin CLI installations write that instruction to `<ROOT>/TENX-INSTRUCTIONS.md`. Grok Bot/Muse native skill activation remains a separate, visible step until observed in that harness. Generated files alone do not activate a skill.
 
 With an approved follow handoff, managed Claude Code, Codex, and opencode
 connections also install an owned, namespaced shared-brain router. Successful
@@ -163,7 +163,7 @@ or ownership conflict can leave memory working while skill enrollment is pending
 The router's freshness instruction is advisory, not a vendor-enforced hook.
 
 Inspect this connection's local skill receipt without credentials or a live
-host using `gbrain connect --harness codex --status --json`. Supply the actual
+host using `10xbrain connect --harness codex --status --json`. Supply the actual
 adapter, connection `--name`, and the recorded `--root` for thin CLI adapters.
 It reports desired/installed/acknowledged views and pending cleanup, but keeps
 `current_authority: unprobed` and `native_use: unverified`; reconnect and test
@@ -172,14 +172,14 @@ the native session separately.
 ### Harnesses that only speak stdio
 
 A harness that can launch a command but cannot reach an HTTP MCP server uses
-a thin client's `gbrain serve`: install the CLI there, run `gbrain init
+a thin client's `10xbrain serve`: install the CLI there, run `10xbrain init
 --mcp-only` with the client from step 1, then register
-`gbrain serve --surface starter --advertise verbs` (absolute path from
-`command -v gbrain`) as the harness's stdio server. It relays to the brain
+`10xbrain serve --surface starter --advertise verbs` (absolute path from
+`command -v 10xbrain`) as the harness's stdio server. It relays to the brain
 host with that client's grant and adds nothing to it
 ([stdio bridge](../architecture/thin-client.md#stdio-bridge)). For a narrower
 harness, register its own client (`--scopes read` for read-only) and init it
-under a separate `GBRAIN_HOME`, set in the harness entry's env as well;
+under a separate `TENX_HOME`, set in the harness entry's env as well;
 `serve --access read-only` is refused on a thin client because only the
 host can enforce it.
 
@@ -194,7 +194,7 @@ not a full database backup. See [memory boundaries](memory-boundaries.md).
 Run the server verifier from the harness environment:
 
 ```bash
-gbrain mcp verify --client CLIENT_ID --harness codex \
+10xbrain mcp verify --client CLIENT_ID --harness codex \
   --url https://your-machine.your-tailnet.ts.net/mcp \
   --credentials-file /absolute/private/agent-example.json --json
 ```
@@ -203,7 +203,7 @@ It checks transport, authentication, effective permissions, reading, a randomize
 
 `server_status: "passed"` proves those server checks. Overall `status: "partial"` and exit code **2** mean actual harness evidence is still missing; exit **1** means a failed stage. A fluent response or an SDK probe is not proof that your Bot loaded its standing instructions.
 
-Now ask the actual agent to remember a unique harmless fact, with provenance, and note the observed GBrain call and returned ID. Start a new conversation and ask for it without repeating the fact. Observe `recall`. Correct it, read it back, then withdraw it and check active recall again. Keep the result in your private setup receipt. The harness must identify uncertainty if it cannot load the tool or retrieve the record.
+Now ask the actual agent to remember a unique harmless fact, with provenance, and note the observed 10xBrain call and returned ID. Start a new conversation and ask for it without repeating the fact. Observe `recall`. Correct it, read it back, then withdraw it and check active recall again. Keep the result in your private setup receipt. The harness must identify uncertainty if it cannot load the tool or retrieve the record.
 
 For native OAuth, make these calls through the harness's authenticated MCP
 connection; the private-handoff verifier above is for machine credentials.
@@ -222,7 +222,7 @@ verify an authenticated capabilities/read call without adding write authority.
 Only grant delegation when you want this client to start work on the brain host. Supply a nonempty set of tools from the running registry:
 
 ```bash
-gbrain mcp grant research-example --harness grok-bot \
+10xbrain mcp grant research-example --harness grok-bot \
   --profile delegating-agent --source default \
   --bound-tools search,get_page --delegated-namespace job \
   --url https://brain.example.com/mcp \
@@ -240,24 +240,24 @@ Queued and running work stays restricted by both its submitted policy and the cu
 
 ## Repair permissions without replacing credentials
 
-Inspect `whoami` or the authenticated `gbrain://capabilities` resource. It reports the effective profile, revision, scopes, source access, direct/delegated policies, spending mode, and repair reasons. Worker readiness is reported separately from grant validity.
+Inspect `whoami` or the authenticated `10xbrain://capabilities` resource. It reports the effective profile, revision, scopes, source access, direct/delegated policies, spending mode, and repair reasons. Worker readiness is reported separately from grant validity.
 
 Preview an explicit profile update:
 
 ```bash
-gbrain mcp grant agent-example --client CLIENT_ID --if-version REVISION \
+10xbrain mcp grant agent-example --client CLIENT_ID --if-version REVISION \
   --harness codex --profile memory-reader --source default \
   --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token --dry-run --json
 ```
 
-Get the current revision with `gbrain mcp admin client CLIENT_ID` using the
+Get the current revision with `10xbrain mcp admin client CLIENT_ID` using the
 same server URL and owner credential. Review the before/after grant, then repeat
 without `--dry-run`. `--if-version` rejects a stale edit. The client ID and secret
 remain unchanged. When updating a client, omit `--profile` to preserve its
 profile, scopes, operation snapshot, and bindings while changing only the fields
 you supply. An explicit profile selection regrants its eligible operations.
-Advanced local-maintenance repairs remain available through `gbrain auth
+Advanced local-maintenance repairs remain available through `10xbrain auth
 rescope-client CLIENT_ID --help`; omitted restrictions are retained.
 
 Omitting `--skills` preserves the existing follow choice, including previously
@@ -278,14 +278,14 @@ Scope removals affect existing tokens immediately. Added scopes need a newly iss
 The host retains a private delivery journal before committing a new client. If the response or destination write is lost, recover the original handoff without duplicating the client:
 
 ```bash
-gbrain mcp grant agent-example --client CLIENT_ID --resume --harness codex \
+10xbrain mcp grant agent-example --client CLIENT_ID --resume --harness codex \
   --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token \
   --credentials-out /absolute/private/recovered-agent.json --json
 ```
 
 Resume changes no permissions and rotates no secret. If the client ID was lost,
-use `gbrain mcp admin clients` with the same URL and owner credential and inspect
+use `10xbrain mcp admin clients` with the same URL and owner credential and inspect
 the existing registration before retrying. A lost response can follow a
 committed mutation; it does not prove that creation failed.
 
@@ -303,7 +303,7 @@ secret** requires journal/handoff recovery or an explicit maintenance decision;
 see [legacy rotation limits](../mcp/ADMIN.md#recover-a-failed-step). The local
 `agent register --reissue` path supports confidential machine clients and leaves
 outstanding access tokens valid; it is not a general remote/native-PKCE recovery
-command. Protect or remove the host's `.gbrain/credential-deliveries` files
+command. Protect or remove the host's `.tenxbrain/credential-deliveries` files
 deliberately after secure delivery; they contain credentials and are excluded
 from default backups.
 
@@ -312,7 +312,7 @@ from default backups.
 Keep the host runtime and schema current together. Keep native instructions enabled for each harness, check token expiry for static adapters, and periodically repeat a harmless memory round trip. The host's normal maintenance schedule serves its connected clients; installing a remote connection does not silently create another server or paid routine.
 
 For a hosted thin CLI connection, a removed runtime is repaired by reinstalling
-GBrain in the harness (outside `--root`), then repeating `gbrain connect ... --install`
+10xBrain in the harness (outside `--root`), then repeating `10xbrain connect ... --install`
 with the existing private handoff, endpoint, harness identifier, and root. Re-running
 with the same `(client_id, mcp_url, root)` — including a rotated `client_secret` — is
 idempotent and updates the owned launcher while preserving recall cursors, the host's
@@ -321,14 +321,14 @@ memory, and client identity. To switch an existing managed thin-CLI root to a ne
 the installer verifies owned-file SHA-256 hashes (never converting a local DB or
 overwriting user-edited files), verifies the candidate credential before overwriting,
 rolls back atomically if installation or post-install launcher verification fails,
-clears `$GBRAIN_HOME/.gbrain/recall-cursors/` and prior-principal owned `shared-skills/`
+clears `$TENX_HOME/.tenxbrain/recall-cursors/` and prior-principal owned `shared-skills/`
 state, and prints the host revocation command for the old client. This connection has
-no local database backup or `bin/gbrain-setup` helper; complete backups belong on the
+no local database backup or `bin/tenxbrain-setup` helper; complete backups belong on the
 brain host. If the handoff was lost, recover it through the host's delivery procedure first.
 
 Before applying the grant migration, stop old servers and workers and take a protected backup. Start only runtimes that enforce the migrated grants. If rollout fails, disable the affected entry points and restore a compatible runtime while preserving memory and the tightened grants; do not run an older authorization implementation against the migrated database. Local installations can be released independently of hosted delegation.
 
-Remove a managed configuration with the same private handoff and `gbrain connect
+Remove a managed configuration with the same private handoff and `10xbrain connect
 ... --remove`, or remove the native OAuth connection through its harness
 settings. Disable saved skills/routines through the harness controls. Use
 [token invalidation, revocation, or deletion](../mcp/ADMIN.md#invalidate-tokens-revoke-or-delete)
@@ -350,16 +350,16 @@ policy history, revocations, or receipts. See
 
 | Symptom | Next action | Who acts | Consent | Verify |
 | --- | --- | --- | --- | --- |
-| PGLite is busy | Use authenticated host administration (`--admin-token-file ~/.gbrain/serve/admin-token` against the running server) or wait for the current owner to close. Never remove a live lock. | brain host | none | `gbrain doctor --only connection --json` on the host |
-| Published URL unreachable from the agent | On the host, `gbrain mcp expose --status`. A cloud agent needs `--funnel`; tailnet-only reach serves only the owner's own devices. Certificate issuance can leave tailnet health `pending` for a minute. See the [remote MCP troubleshooting table](remote-mcp.md#troubleshooting). | brain host | `egress` when switching to `--funnel` | `gbrain mcp expose --status --json` |
-| Configuration conflict | For a managed thin-CLI root rotating to a new client or host URL, use `--replace` (unchanged owned files only). Otherwise select a fresh connection name/root or inspect the changed entry; do not overwrite unrelated settings. | agent | none | re-read the harness's MCP configuration or run `<root>/bin/gbrain whoami --json` |
-| `verification_failed` / `whoami_capabilities` failure | Confirm the HTTPS endpoint is reachable, the OAuth client is active and has non-empty `read_sources`, and multi-user brains have bound the client (`requester_scope_required`). On `--replace`, the prior working installation is preserved automatically. | agent / brain host | none | `<root>/bin/gbrain doctor --json` |
+| PGLite is busy | Use authenticated host administration (`--admin-token-file ~/.tenxbrain/serve/admin-token` against the running server) or wait for the current owner to close. Never remove a live lock. | brain host | none | `10xbrain doctor --only connection --json` on the host |
+| Published URL unreachable from the agent | On the host, `10xbrain mcp expose --status`. A cloud agent needs `--funnel`; tailnet-only reach serves only the owner's own devices. Certificate issuance can leave tailnet health `pending` for a minute. See the [remote MCP troubleshooting table](remote-mcp.md#troubleshooting). | brain host | `egress` when switching to `--funnel` | `10xbrain mcp expose --status --json` |
+| Configuration conflict | For a managed thin-CLI root rotating to a new client or host URL, use `--replace` (unchanged owned files only). Otherwise select a fresh connection name/root or inspect the changed entry; do not overwrite unrelated settings. | agent | none | re-read the harness's MCP configuration or run `<root>/bin/tenxbrain whoami --json` |
+| `verification_failed` / `whoami_capabilities` failure | Confirm the HTTPS endpoint is reachable, the OAuth client is active and has non-empty `read_sources`, and multi-user brains have bound the client (`requester_scope_required`). On `--replace`, the prior working installation is preserved automatically. | agent / brain host | none | `<root>/bin/tenxbrain doctor --json` |
 | `grant_conflict` | Fetch the new revision and preview again. | agent, after the user agrees | none | preview the grant again |
 | Delegation missing | Inspect repair reasons and explicitly bind supported tools, an active source, path policy, and positive concurrency. | brain host | none | the harness's tool list |
-| Read works, writes fail | Check issued/current scopes, operation snapshot, source grant, and direct fence. Full surface alone adds no authority. | brain host | none | `whoami` (where callable) or `gbrain doctor --json` on the host |
-| Work queues but never finishes | Check the host worker and terminal job status; queue admission is not worker verification. | brain host | none | `gbrain jobs stats` on the host |
-| Finite cap blocks a call | Inspect unresolved reservations and provider pricing/bounds; do not treat unknown usage as zero. | user (sets or raises the cap) | `paid` | `gbrain doctor --json` on the host |
-| Server checks pass, new conversation fails | Verify native instruction activation, reload, absolute launcher, and observed GBrain calls inside that harness. | user (restarts or reloads the harness) | none | a `recall` from a new conversation |
+| Read works, writes fail | Check issued/current scopes, operation snapshot, source grant, and direct fence. Full surface alone adds no authority. | brain host | none | `whoami` (where callable) or `10xbrain doctor --json` on the host |
+| Work queues but never finishes | Check the host worker and terminal job status; queue admission is not worker verification. | brain host | none | `10xbrain jobs stats` on the host |
+| Finite cap blocks a call | Inspect unresolved reservations and provider pricing/bounds; do not treat unknown usage as zero. | user (sets or raises the cap) | `paid` | `10xbrain doctor --json` on the host |
+| Server checks pass, new conversation fails | Verify native instruction activation, reload, absolute launcher, and observed 10xBrain calls inside that harness. | user (restarts or reloads the harness) | none | a `recall` from a new conversation |
 
 ## Evidence and release gates
 

@@ -1,5 +1,5 @@
 /**
- * #7394: `gbrain extract <links|timeline|all> --type T` (and `--since`, `--infer-dates`) on the file walk.
+ * #7394: `tenxbrain extract <links|timeline|all> --type T` (and `--since`, `--infer-dates`) on the file walk.
  *
  * 1. Protects: the default `--source fs` walk reads files, not page rows, so it cannot apply a page-row filter; it refuses
  *    with exit 2 and the paste-ready `--source db` command instead of walking every file and reporting it as a
@@ -38,7 +38,7 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
   setCliOptions({ quiet: true, progressJson: false, progressInterval: 1000, explain: false, timeoutMs: null, brain: null });
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-extract-7394-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-extract-7394-'));
   writeFileSync(join(dir, 'alice-example.md'), '---\ntype: person\ntitle: Alice Example\n---\n\n## Timeline\n\n- **2026-01-15** | Met with acme-example\n');
   await engine.putPage('people/alice-example', { type: 'person', title: 'Alice Example', compiled_truth: 'Alice.',
     timeline: '- **2026-01-15** | Met with acme-example', frontmatter: {} });
@@ -52,7 +52,7 @@ describe('page-row filters on extract (#7394)', () => {
       const r = await runCli([sub, '--dir', dir, '--type', 'banana', '--dry-run', '--json']);
       expect(r.exit).toBe(2);
       expect(r.err).toContain('--type filters synced pages, so it requires --source db');
-      expect(r.err).toContain(`gbrain extract ${sub} --source db --type banana --dry-run --json`);
+      expect(r.err).toContain(`tenxbrain extract ${sub} --source db --type banana --dry-run --json`);
       expect(r.out).not.toContain('pages_processed');
     });
   }
@@ -61,7 +61,7 @@ describe('page-row filters on extract (#7394)', () => {
     const r = await runCli(['timeline', '--dir', dir, '--since', '2026-01-01', '--infer-dates', '--dry-run']);
     expect(r.exit).toBe(2);
     expect(r.err).toContain('--since, --infer-dates filter synced pages, so they require --source db');
-    expect(r.err).toContain('gbrain extract timeline --source db --since 2026-01-01 --infer-dates --dry-run');
+    expect(r.err).toContain('tenxbrain extract timeline --source db --since 2026-01-01 --infer-dates --dry-run');
   });
 
   test('the file walk without a row filter still runs', async () => {

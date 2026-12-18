@@ -2,7 +2,7 @@
  * In-process migration helpers (v0.41.37.0 #1605).
  *
  * Why this exists: migration schema phases used to shell out to a child
- * `gbrain init --migrate-only` via `execSync`. On Windows + bun + Supabase
+ * `tenxbrain init --migrate-only` via `execSync`. On Windows + bun + Supabase
  * pooler, the spawned CHILD process dies with `getaddrinfo ENOTFOUND` before it
  * can connect — even though the PARENT connects fine and `env: process.env` is
  * passed. It is a bun-on-Windows child-process DNS-resolution failure, not an
@@ -11,12 +11,12 @@
  * pattern; this generalizes it to every engine + every schema phase.
  *
  * `runMigrateOnlyCore` is the single source of truth for "bring schema to head"
- * — `init.ts:initMigrateOnly` (the `gbrain init --migrate-only` CLI path) and
+ * — `init.ts:initMigrateOnly` (the `tenxbrain init --migrate-only` CLI path) and
  * the migration orchestrators both call it, so the configureGateway-before-
  * initSchema fix can't drift between them.
  *
- * `runGbrainSubprocess` is the diagnostic wrapper for the REMAINING (non-schema)
- * gbrain-subprocess spawns (extract/repair/stats). It captures child stderr and
+ * `runtenxbrainSubprocess` is the diagnostic wrapper for the REMAINING (non-schema)
+ * tenxbrain-subprocess spawns (extract/repair/stats). It captures child stderr and
  * folds it into the thrown error so a Windows failure shows the real
  * `getaddrinfo ENOTFOUND` line instead of the bare `Command failed: ...`.
  */
@@ -29,7 +29,7 @@ import { buildGatewayConfig } from '../../core/ai/build-gateway-config.ts';
 import { connectMigrationEngine } from './run-engine.ts';
 
 /** Default wall-clock guard for in-process initSchema. Matches the 600s cap
- *  the old `execSync('gbrain init --migrate-only', { timeout: 600_000 })` used,
+ *  the old `execSync('tenxbrain init --migrate-only', { timeout: 600_000 })` used,
  *  so a hung schema bring-up surfaces as a phase failure instead of wedging
  *  the whole cascade. */
 export const MIGRATE_ONLY_TIMEOUT_MS = 600_000;
@@ -53,7 +53,7 @@ export class MigrateOnlyError extends Error {
 
 /**
  * Bring the configured brain's schema to head, in-process. Mirrors what
- * `gbrain init --migrate-only` did via subprocess: configureGateway →
+ * `tenxbrain init --migrate-only` did via subprocess: configureGateway →
  * createEngine → connect → initSchema → disconnect. Idempotent (initSchema is
  * a no-op when already at head). Throws `MigrateOnlyError` on no-config or
  * timeout so callers report a failed phase rather than hanging.
@@ -62,7 +62,7 @@ export async function runMigrateOnlyCore(opts?: { timeoutMs?: number; ifNeeded?:
   const config = loadConfig();
   if (!config) {
     throw new MigrateOnlyError(
-      'No brain configured. Run `gbrain init` (interactive) or `gbrain init --pglite` / `gbrain init --supabase` first.',
+      'No brain configured. Run `tenxbrain init` (interactive) or `tenxbrain init --pglite` / `tenxbrain init --supabase` first.',
     );
   }
 
@@ -89,15 +89,15 @@ export async function runMigrateOnlyCore(opts?: { timeoutMs?: number; ifNeeded?:
 }
 
 /**
- * #5184: point every `gbrain` command word in a migration's shell command at
+ * #5184: point every `tenxbrain` command word in a migration's shell command at
  * the CLI that is running this migration (the compiled executable, or bun plus
  * the source entrypoint), through the same `resolveChildCliInvocation` the
- * supervisor and autopilot use. A bare `gbrain` resolved from PATH can be a
- * different version, or a wrapper that sets its own GBRAIN_HOME or database
+ * supervisor and autopilot use. A bare `tenxbrain` resolved from PATH can be a
+ * different version, or a wrapper that sets its own TENX_HOME or database
  * URL, so backfills and installs would act on another brain. When the running
  * CLI cannot be identified the command is left as written (PATH resolution).
  */
-export function gbrainChildCommand(
+export function tenxbrainChildCommand(
   cmd: string,
   env: Record<string, string | undefined> = process.env,
   execPath: string = process.execPath,
@@ -111,24 +111,24 @@ export function gbrainChildCommand(
     ? (s: string) => `"${s}"`
     : (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
   const prefix = [inv.cmd, ...inv.argsPrefix].map(quote).join(' ');
-  return cmd.replace(/(^|\|\||&&|;)(\s*)gbrain(?=\s|$)/g, (_m, sep: string, space: string) => `${sep}${space}${prefix}`);
+  return cmd.replace(/(^|\|\||&&|;)(\s*)tenxbrain(?=\s|$)/g, (_m, sep: string, space: string) => `${sep}${space}${prefix}`);
 }
 
 /**
- * Run a `gbrain ...` subcommand as a subprocess, capturing child stderr so a
+ * Run a `tenxbrain ...` subcommand as a subprocess, capturing child stderr so a
  * failure surfaces the real reason. Used for the non-schema backfill phases
  * (extract/repair/stats) that aren't yet in-process. On Windows these may still
  * fail with `getaddrinfo ENOTFOUND`, but the operator now sees WHY instead of a
  * bare `Command failed`. Returns captured stdout (utf-8) on success.
  *
- * Note: stderr is piped (captured), so gbrain progress lines (which go to
+ * Note: stderr is piped (captured), so tenxbrain progress lines (which go to
  * stderr) are not shown live during these phases — acceptable for a one-shot
  * `apply-migrations` run; the failure reason matters more than live progress.
  */
-export function runGbrainSubprocess(cmd: string, opts?: { timeoutMs?: number }): string {
+export function runtenxbrainSubprocess(cmd: string, opts?: { timeoutMs?: number }): string {
   try {
-    // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process -- cmd is a fixed migration subcommand string from the orchestrators; gbrainChildCommand prefixes the running CLI (#5184)
-    const out = execSync(gbrainChildCommand(cmd), {
+    // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process -- cmd is a fixed migration subcommand string from the orchestrators; tenxbrainChildCommand prefixes the running CLI (#5184)
+    const out = execSync(tenxbrainChildCommand(cmd), {
       stdio: ['inherit', 'pipe', 'pipe'],
       timeout: opts?.timeoutMs ?? MIGRATE_ONLY_TIMEOUT_MS,
       env: process.env,

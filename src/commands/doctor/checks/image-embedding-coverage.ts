@@ -6,7 +6,7 @@
  * Counts live image pages without an image vector, image pages whose
  * `source_path` was never recorded (the sweep finds them by slug), and the
  * images managed sync holds as `managed_image_sync_unsupported`. Warns only
- * on a multimodal install (`GBRAIN_EMBEDDING_MULTIMODAL=true`): without the
+ * on a multimodal install (`TENX_EMBEDDING_MULTIMODAL=true`): without the
  * image provider the counts are informational.
  */
 import type { BrainEngine } from '../../../core/engine.ts';
@@ -34,15 +34,15 @@ export async function imageEmbeddingCoverageCheck(engine: BrainEngine): Promise<
       ...(details.null_source_path ? [`${details.null_source_path} with no recorded source_path`] : []),
       ...(unsupportedHolds ? [`${unsupportedHolds} held as managed_image_sync_unsupported`] : [])];
     if (!multimodal) {
-      return { name, status: 'ok', details, message: `${parts.join('; ')}. Multimodal embedding is off (GBRAIN_EMBEDDING_MULTIMODAL), so image search is not expected to work; `
+      return { name, status: 'ok', details, message: `${parts.join('; ')}. Multimodal embedding is off (TENX_EMBEDDING_MULTIMODAL), so image search is not expected to work; `
         + 'text coverage of these pages is counted with the other pages.' };
     }
     if (details.without_image_vector === 0 && unsupportedHolds === 0 && details.null_source_path === 0) {
       return { name, status: 'ok', details, message: `All ${details.image_pages} image page(s) have an image vector.` };
     }
     return { name, status: 'warn', details, message: `${parts.join('; ')}. Text coverage counts these pages as embedded, but image search does not see them. `
-      + 'Fix: run gbrain embed --stale --images (gbrain embed --stale runs it first on this install; a page with no source_path is found by its slug and gets it recorded), '
-      + 'and gbrain sync --no-pull --source <id> imports held images now that multimodal embedding is on.' };
+      + 'Fix: run tenxbrain embed --stale --images (tenxbrain embed --stale runs it first on this install; a page with no source_path is found by its slug and gets it recorded), '
+      + 'and tenxbrain sync --no-pull --source <id> imports held images now that multimodal embedding is on.' };
   } catch (e) {
     return { name, status: 'warn', message: `image embedding coverage scan skipped: ${e instanceof Error ? e.message : String(e)}` };
   }

@@ -73,7 +73,7 @@ describe('#9918 real CLI on PGLite: --purge=0 never hard-deletes', () => {
   const body = 'Synthetic page for the inline boolean probe.';
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-inline-bool-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-inline-bool-'));
     const init = await cli(['init', '--pglite', '--no-embedding']);
     expect(init.exitCode, init.stderr).toBe(0);
     const put = await cli(['put', 'people/x-example', '--content', `---\ntitle: X\n---\n${body}\n`]);

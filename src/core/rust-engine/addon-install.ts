@@ -1,12 +1,12 @@
 /**
- * `gbrain engine install rust`: puts the Rust engine addon this gbrain release names into the gbrain home, where the
+ * `tenxbrain engine install rust`: puts the Rust engine addon this tenxbrain release names into the tenxbrain home, where the
  * loader (addon-loader.ts) finds it with no environment variable.
  *
  * Steps, each refusing before the next:
  *   1. This platform must be one a release publishes an addon for (RELEASE_ADDON_TARGETS); otherwise
  *      `unsupported_target`, with no network call.
  *   2. An addon already installed for this version, whose SHA-256 matches its cached manifest, is kept: no network.
- *   3. Download the release's manifest (`gbrain-engine-rust.sha256.json` of release `v<VERSION>`) and this target's
+ *   3. Download the release's manifest (`tenxbrain-engine-rust.sha256.json` of release `v<VERSION>`) and this target's
  *      addon (or take it from `--from <file>`) into a staging directory under `<home>/engines/rust/`.
  *   4. Check the addon's SHA-256 and size against the manifest, and check both files against their build-provenance
  *      attestation from this repository's release workflow (verifyIntegrity, as the binary self-update does).
@@ -25,7 +25,7 @@ import { closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, mkdtempSync,
 import { homedir } from 'node:os';
 import { join, relative, isAbsolute } from 'node:path';
 import { relativeEscapesRoot } from '../path-confine.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { VERSION } from '../../version.ts';
 import { defaultComputeDigest, defaultFetchAttestation, verifyIntegrity, type ParsedAttestation } from '../binary-self-update.ts';
 import { OperationError } from '../ops/contract.ts';
@@ -40,9 +40,9 @@ import { detectAddonTarget } from './addon-target.ts';
 const MANIFEST_MAX_BYTES = 64 * 1024;
 
 export interface RustAddonInstallDeps {
-  /** gbrain home's `engines/rust` directory. */
+  /** tenxbrain home's `engines/rust` directory. */
   rustDir: string;
-  /** The running gbrain version; its release `v<version>` is the one read. */
+  /** The running tenxbrain version; its release `v<version>` is the one read. */
   version: string;
   /** This platform's addon target name, or null when it cannot be identified. */
   target: string | null;
@@ -55,9 +55,9 @@ export interface RustAddonInstallDeps {
 
 /** Downloads one asset of release `v<version>` from GitHub. 404 is null; anything else that is not 2xx throws. */
 export async function defaultFetchReleaseAsset(version: string, name: string): Promise<Uint8Array | null> {
-  const url = `https://github.com/garrytan/gbrain/releases/download/v${encodeURIComponent(version)}/${encodeURIComponent(name)}`;
+  const url = `https://github.com/garrytan/tenxbrain/releases/download/v${encodeURIComponent(version)}/${encodeURIComponent(name)}`;
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'gbrain-engine-install' },
+    headers: { 'User-Agent': 'tenxbrain-engine-install' },
     redirect: 'follow',
     signal: AbortSignal.timeout(300_000),
   });
@@ -68,7 +68,7 @@ export async function defaultFetchReleaseAsset(version: string, name: string): P
 
 export function defaultRustAddonInstallDeps(): RustAddonInstallDeps {
   return {
-    rustDir: gbrainPath('engines', 'rust'),
+    rustDir: tenxbrainPath('engines', 'rust'),
     version: VERSION,
     target: detectAddonTarget(),
     fetchAsset: defaultFetchReleaseAsset,
@@ -134,10 +134,10 @@ async function fetchOrRefuse(deps: RustAddonInstallDeps, name: string): Promise<
   try {
     bytes = await deps.fetchAsset(deps.version, name);
   } catch (err) {
-    throw addonMissing('fetch_failed', `Downloading ${name} of gbrain v${deps.version} failed: ${err instanceof Error ? err.message : String(err)}. Nothing was installed; try again when the network is back.`);
+    throw addonMissing('fetch_failed', `Downloading ${name} of tenxbrain v${deps.version} failed: ${err instanceof Error ? err.message : String(err)}. Nothing was installed; try again when the network is back.`);
   }
   if (!bytes) {
-    throw addonMissing('not_published', `The gbrain v${deps.version} release publishes no ${name}, so there is no Rust engine addon to install for this version.`);
+    throw addonMissing('not_published', `The tenxbrain v${deps.version} release publishes no ${name}, so there is no Rust engine addon to install for this version.`);
   }
   return bytes;
 }
@@ -146,10 +146,10 @@ async function verifyAttested(deps: RustAddonInstallDeps, path: string, name: st
   let why = '';
   const failure = await verifyIntegrity(path, name, deps.computeDigest, (digest) => deps.fetchAttestation(digest, (detail) => { why = detail; }));
   if (failure === 'integrity_unavailable') {
-    throw addonMissing('fetch_failed', `The build attestation for ${name} of gbrain v${deps.version} could not be read from GitHub${why ? ` (${why})` : ''}, so it was not installed; try again later.`);
+    throw addonMissing('fetch_failed', `The build attestation for ${name} of tenxbrain v${deps.version} could not be read from GitHub${why ? ` (${why})` : ''}, so it was not installed; try again later.`);
   }
   if (failure) {
-    throw addonMismatch('verification_failed', `${name} of gbrain v${deps.version} has no build attestation from the gbrain release workflow for its SHA-256, so it was deleted and not installed.`);
+    throw addonMismatch('verification_failed', `${name} of tenxbrain v${deps.version} has no build attestation from the tenxbrain release workflow for its SHA-256, so it was deleted and not installed.`);
   }
 }
 
@@ -179,21 +179,21 @@ export async function installRustAddon(opts: { from?: string } = {}, overrides: 
   try {
     const manifestBytes = await fetchOrRefuse(deps, RUST_ADDON_MANIFEST_ASSET);
     if (manifestBytes.byteLength > MANIFEST_MAX_BYTES) {
-      throw addonMismatch('verification_failed', `${RUST_ADDON_MANIFEST_ASSET} of gbrain v${deps.version} is ${manifestBytes.byteLength} bytes, larger than any real manifest, so it was not used.`);
+      throw addonMismatch('verification_failed', `${RUST_ADDON_MANIFEST_ASSET} of tenxbrain v${deps.version} is ${manifestBytes.byteLength} bytes, larger than any real manifest, so it was not used.`);
     }
     const stagedManifest = join(staging, RUST_ADDON_MANIFEST_ASSET);
     writeSynced(stagedManifest, manifestBytes);
     await verifyAttested(deps, stagedManifest, RUST_ADDON_MANIFEST_ASSET);
     const manifest = parseRustAddonManifest(new TextDecoder().decode(manifestBytes));
-    if (!manifest || manifest.gbrain_version !== deps.version) {
-      throw addonMismatch('verification_failed', `${RUST_ADDON_MANIFEST_ASSET} of gbrain v${deps.version} is not a manifest for this version, so it was not used.`);
+    if (!manifest || manifest.tenxbrain_version !== deps.version) {
+      throw addonMismatch('verification_failed', `${RUST_ADDON_MANIFEST_ASSET} of tenxbrain v${deps.version} is not a manifest for this version, so it was not used.`);
     }
     if (manifest.engine_abi !== RUST_ENGINE_ABI) {
-      throw addonMismatch('engine_abi', `The gbrain v${deps.version} release names an addon with engine_abi ${manifest.engine_abi}; this gbrain loads engine_abi ${RUST_ENGINE_ABI}.`);
+      throw addonMismatch('engine_abi', `The tenxbrain v${deps.version} release names an addon with engine_abi ${manifest.engine_abi}; this tenxbrain loads engine_abi ${RUST_ENGINE_ABI}.`);
     }
     const entry = manifest.targets[target];
     if (!entry || entry.asset !== rustAddonAssetName(target)) {
-      throw addonMissing('not_published', `The gbrain v${deps.version} release publishes no Rust engine addon for ${target}.`);
+      throw addonMissing('not_published', `The tenxbrain v${deps.version} release publishes no Rust engine addon for ${target}.`);
     }
 
     const dest = addonPath(deps.rustDir, manifest.engine_build, target, entry.sha256);
@@ -203,7 +203,7 @@ export async function installRustAddon(opts: { from?: string } = {}, overrides: 
       else writeSynced(stagedAddon, await fetchOrRefuse(deps, entry.asset));
       const digest = deps.computeDigest(stagedAddon);
       if (digest !== entry.sha256) {
-        throw addonMismatch('verification_failed', `${opts.from ?? entry.asset} has SHA-256 ${digest}; the gbrain v${deps.version} manifest names ${entry.sha256}. It was not installed.`);
+        throw addonMismatch('verification_failed', `${opts.from ?? entry.asset} has SHA-256 ${digest}; the tenxbrain v${deps.version} manifest names ${entry.sha256}. It was not installed.`);
       }
       await verifyAttested(deps, stagedAddon, entry.asset);
       mkdirSync(join(deps.rustDir, manifest.engine_build), { recursive: true, mode: 0o700 });
@@ -219,12 +219,12 @@ export async function installRustAddon(opts: { from?: string } = {}, overrides: 
   }
 }
 
-/** What `gbrain engine status` reports about the addon: read from disk only, with no network call and no load. */
+/** What `tenxbrain engine status` reports about the addon: read from disk only, with no network call and no load. */
 export interface RustAddonStatus {
   target: string | null;
   /** True when releases publish an addon for this target. */
   preview_target: boolean;
-  /** GBRAIN_RUST_ENGINE_ADDON is set, so the loader uses that file and none of the fields below. */
+  /** TENX_RUST_ENGINE_ADDON is set, so the loader uses that file and none of the fields below. */
   override: boolean;
   installed: boolean;
   path: string | null;
@@ -234,14 +234,14 @@ export interface RustAddonStatus {
   engine_build: string | null;
 }
 
-/** `env` is the caller's environment; only GBRAIN_RUST_ENGINE_ADDON is read from it. */
+/** `env` is the caller's environment; only TENX_RUST_ENGINE_ADDON is read from it. */
 export function rustAddonStatus(env: Record<string, string | undefined>, overrides: Partial<RustAddonInstallDeps> = {}): RustAddonStatus {
   const deps: RustAddonInstallDeps = { ...defaultRustAddonInstallDeps(), ...overrides };
   const target = deps.target;
   const status: RustAddonStatus = {
     target,
     preview_target: !!target && RELEASE_ADDON_TARGETS.includes(target),
-    override: !!env.GBRAIN_RUST_ENGINE_ADDON?.trim(),
+    override: !!env.TENX_RUST_ENGINE_ADDON?.trim(),
     installed: false, path: null, sha256: null, pinned_sha256: null, engine_build: null,
   };
   const manifest = readCachedManifest(deps.rustDir, deps.version);
@@ -280,12 +280,12 @@ export async function refreshRustAddonAfterUpgrade(
   if (!applies) return null;
   try {
     const result = await installRustAddon({}, overrides);
-    if (result.status === 'installed') log(`Rust engine addon for gbrain v${result.version} installed (${result.target}).`);
+    if (result.status === 'installed') log(`Rust engine addon for tenxbrain v${result.version} installed (${result.target}).`);
     return null;
   } catch (err) {
     // A refusal names its code and reason; anything else (a full disk, a permission error) is reported by its message.
     const what = err instanceof OperationError ? `${err.code} (${err.reason ?? 'unknown'}): ${err.message}` : (err instanceof Error ? err.message : String(err));
-    const warning = `Rust engine addon not installed: ${what} Run gbrain engine install rust to try again.`;
+    const warning = `Rust engine addon not installed: ${what} Run tenxbrain engine install rust to try again.`;
     log(warning);
     return warning;
   }

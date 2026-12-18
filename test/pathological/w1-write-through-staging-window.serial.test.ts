@@ -34,9 +34,9 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
     for (const late of [true, false]) {
       test(late ? 'W-1 a save during staging survives and the write reports file_changed'
         : 'W-1 control: with no save during staging the compared file is replaced', async () => {
-        const home = mkdtempSync(join(tmpdir(), 'gbrain-w1-'));
+        const home = mkdtempSync(join(tmpdir(), 'tenxbrain-w1-'));
         try {
-          await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+          await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
             _resetWriteThroughCacheForTest();
             const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
             try {

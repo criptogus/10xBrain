@@ -88,13 +88,13 @@ describe('physical-root records with a negative signed inode (#10737)', () => {
 describe('config set mcp.instructions cap note (#10750)', () => {
   test('the success line says the text is appended last and may be cut by a capped client', async () => {
     const home = mkdtempSync(join(tmpdir(), 'gb-mcp-cap-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
     const logs: string[] = [];
     const log = console.log;
     console.log = (...a: unknown[]) => { logs.push(a.map(String).join(' ')); };
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MCP_INSTRUCTIONS: undefined }, () =>
+      await withEnv({ TENX_HOME: home, TENX_MCP_INSTRUCTIONS: undefined }, () =>
         runConfig(null as unknown as BrainEngine, ['set', 'mcp.instructions', 'Read the routing skill first.']));
     } finally {
       console.log = log;

@@ -21,7 +21,7 @@ export function capabilityMissing(capability: Capability, member: string, outcom
   const nothingRan = outcome === 'none';
   return opError('engine_capability_missing',
     `This brain's engine does not support ${member} yet (it needs the ${capability} capability)${nothingRan ? ', so nothing ran.' : '.'}`,
-    'Run it on a pglite or postgres brain, or wait for a gbrain release whose Rust engine supports it.',
+    'Run it on a pglite or postgres brain, or wait for a tenxbrain release whose Rust engine supports it.',
     { reason: capability, detail: `member=${member} capability=${capability} outcome=${outcome} written=${nothingRan ? 'nothing' : outcome}` });
 }
 
@@ -31,7 +31,7 @@ export function capabilityMissing(capability: Capability, member: string, outcom
  */
 export type NamedRefusal = 'suppress_flagged_unseeded' | 'owner_only_lineage' | 'owner_only_closed' | 'withdrawal_overlay'
   | 'private_grant' | 'folder_rules_unseeded' | 'empty_source_scope';
-const NAMED_REFUSAL = Symbol('gbrain.namedRefusal');
+const NAMED_REFUSAL = Symbol('tenxbrain.namedRefusal');
 
 /** Marks `error` with its named refusal, as a hidden symbol key: the error's text, envelope and JSON stay as they are. */
 export function nameRefusal<E extends object>(error: E, refusal: NamedRefusal): E {

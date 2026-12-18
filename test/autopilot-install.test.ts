@@ -1,5 +1,5 @@
 /**
- * Tests for env-aware `gbrain autopilot --install`.
+ * Tests for env-aware `tenxbrain autopilot --install`.
  *
  * Covers:
  *   - detectInstallTarget picks the right target based on env vars +
@@ -22,21 +22,21 @@ import { join } from 'path';
 import { tmpdir } from 'os';
 
 import { detectInstallTarget, writeWrapperScript, chatBootWarning } from '../src/commands/autopilot.ts';
-import { gbrainPath } from '../src/core/config.ts';
+import { tenxbrainPath } from '../src/core/config.ts';
 import { surfaceFileSource, surfaceSource } from './helpers/source-surface.ts';
 
 let tmp: string;
 const envSnapshot: Record<string, string | undefined> = {};
 
 function envKeys() {
-  return ['HOME', 'GBRAIN_HOME', 'RENDER', 'RAILWAY_ENVIRONMENT', 'FLY_APP_NAME', 'OPENCLAW_HOME'] as const;
+  return ['HOME', 'TENX_HOME', 'RENDER', 'RAILWAY_ENVIRONMENT', 'FLY_APP_NAME', 'OPENCLAW_HOME'] as const;
 }
 
 beforeEach(() => {
   for (const k of envKeys()) envSnapshot[k] = process.env[k];
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-install-test-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-install-test-'));
   process.env.HOME = tmp;
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
   // Start each test with a clean slate for ephemeral env vars.
   delete process.env.RENDER;
   delete process.env.RAILWAY_ENVIRONMENT;
@@ -52,12 +52,12 @@ afterEach(() => {
   try { rmSync(tmp, { recursive: true, force: true }); } catch { /* best-effort */ }
 });
 
-function makeFakeGbrainOnPath(): { binDir: string; restore: () => void } {
-  // writeWrapperScript() calls resolveGbrainCliPath(), which shells out to
-  // `which gbrain`. Put a harmless shim on PATH so the test is deterministic
-  // regardless of whether the CI/dev machine has a real gbrain on PATH.
-  const binDir = mkdtempSync(join(tmpdir(), 'gbrain-fake-bin-'));
-  writeFileSync(join(binDir, 'gbrain'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+function makeFaketenxbrainOnPath(): { binDir: string; restore: () => void } {
+  // writeWrapperScript() calls resolvetenxbrainCliPath(), which shells out to
+  // `which tenxbrain`. Put a harmless shim on PATH so the test is deterministic
+  // regardless of whether the CI/dev machine has a real tenxbrain on PATH.
+  const binDir = mkdtempSync(join(tmpdir(), 'tenxbrain-fake-bin-'));
+  writeFileSync(join(binDir, 'tenxbrain'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   const originalPath = process.env.PATH;
   process.env.PATH = `${binDir}:${originalPath ?? ''}`;
   return {
@@ -69,15 +69,15 @@ function makeFakeGbrainOnPath(): { binDir: string; restore: () => void } {
   };
 }
 
-test('wrapper and env template stay under the per-test GBRAIN_HOME', () => {
-  const fakeBin = makeFakeGbrainOnPath();
+test('wrapper and env template stay under the per-test TENX_HOME', () => {
+  const fakeBin = makeFaketenxbrainOnPath();
   try {
     const repoDir = join(tmp, 'repo-isolated');
     mkdirSync(repoDir, { recursive: true });
     const wrapper = writeWrapperScript(repoDir, 'linux-cron');
-    expect(wrapper).toBe(join(tmp, '.gbrain', 'autopilot-run.sh'));
-    expect(existsSync(join(tmp, '.gbrain', 'env'))).toBe(true);
-    expect(readFileSync(wrapper, 'utf8')).toContain(`export GBRAIN_HOME='${tmp}'`);
+    expect(wrapper).toBe(join(tmp, '.tenxbrain', 'autopilot-run.sh'));
+    expect(existsSync(join(tmp, '.tenxbrain', 'env'))).toBe(true);
+    expect(readFileSync(wrapper, 'utf8')).toContain(`export TENX_HOME='${tmp}'`);
   } finally {
     fakeBin.restore();
   }
@@ -118,7 +118,7 @@ describe('detectInstallTarget', () => {
 // ~/.zshenv BEFORE ~/.zshrc. zshenv is the canonical place for env vars in
 // non-interactive zsh; zshrc only fires for interactive shells, so vars
 // exported in zshrc never reach the LaunchAgent subprocess. Operators who
-// exported GBRAIN_DATABASE_URL or {OPENAI,ANTHROPIC}_API_KEY in zshrc and
+// exported TENX_DATABASE_URL or {OPENAI,ANTHROPIC}_API_KEY in zshrc and
 // expected autopilot to inherit them hit silent missing-secret failures.
 describe('autopilot wrapper script — env source order (v0.36.1.x #966)', () => {
   test('wrapper sources ~/.zshenv before ~/.zshrc', async () => {
@@ -135,7 +135,7 @@ describe('autopilot wrapper script — env source order (v0.36.1.x #966)', () =>
 });
 
 // v0.42.x: the wrapper must export PATH with ~/.bun/bin before exec'ing
-// gbrain. The exec'd gbrain has a `#!/usr/bin/env bun` shebang, and the
+// tenxbrain. The exec'd tenxbrain has a `#!/usr/bin/env bun` shebang, and the
 // standard Debian ~/.bashrc ships a non-interactive guard
 // (`case $- in *i*) ;; *) return;; esac`) that exits early when cron/launchd/
 // systemd invokes bash non-interactively — so the PATH exports that
@@ -157,7 +157,7 @@ describe('autopilot wrapper script — bun PATH export (v0.42.x regression)', ()
     expect(src).toMatch(/const runtimeDir = dirname\(process\.execPath/);
     // The export must precede the exec line, otherwise env never sees it.
     const exportIdx = src.search(/export PATH=\$\{runtimePathPrefix\}/);
-    const execIdx = src.search(/exec\s+'\${safeGbrainPath}'/);
+    const execIdx = src.search(/exec\s+'\${safetenxbrainPath}'/);
     expect(exportIdx).toBeGreaterThan(0);
     expect(execIdx).toBeGreaterThan(0);
     expect(exportIdx).toBeLessThan(execIdx);
@@ -165,7 +165,7 @@ describe('autopilot wrapper script — bun PATH export (v0.42.x regression)', ()
 });
 
 // Status detection must recognize the wrapper-based cron line that --install
-// actually writes (…/autopilot-run.sh), not just the legacy `gbrain autopilot`
+// actually writes (…/autopilot-run.sh), not just the legacy `tenxbrain autopilot`
 // invocation — otherwise `--status` reports installed:false on every Linux host
 // that installed via the wrapper indirection.
 describe('autopilot showStatus — wrapper-path detection', () => {
@@ -175,7 +175,7 @@ describe('autopilot showStatus — wrapper-path detection', () => {
     // read as an install). Pin the behavior through the function itself and
     // the detect path's wiring to it.
     const { crontabIndicatesAutopilotInstall } = await import('../src/commands/autopilot.ts');
-    expect(crontabIndicatesAutopilotInstall("*/5 * * * * '/h/.gbrain/autopilot-run.sh' >> log 2>&1")).toBe(true);
+    expect(crontabIndicatesAutopilotInstall("*/5 * * * * '/h/.tenxbrain/autopilot-run.sh' >> log 2>&1")).toBe(true);
     const src = surfaceSource('autopilot');
     expect(src).toMatch(/crontabIndicatesAutopilotInstall\(crontab\)/);
   });
@@ -186,12 +186,12 @@ describe('autopilot showStatus — wrapper-path detection', () => {
 // both files the bash-managed keys never loaded, every LLM phase silently
 // no-op'd, and chronicle reported clean no_events runs forever. The wrapper
 // now sources both rc files independently; the deterministic env channel is
-// the gbrain-owned env file pinned by the suite below.
+// the tenxbrain-owned env file pinned by the suite below.
 describe('autopilot wrapper script — key sourcing (#2608)', () => {
   test('wrapper sources zshrc AND bashrc independently (no || chain)', async () => {
     // PATH shim like the env-file suite below: writeWrapperScript resolves
-    // the gbrain CLI path and throws on CI runners with no gbrain on PATH.
-    const fakeBin = makeFakeGbrainOnPath();
+    // the tenxbrain CLI path and throws on CI runners with no tenxbrain on PATH.
+    const fakeBin = makeFaketenxbrainOnPath();
     try {
       const { writeWrapperScript } = await import('../src/commands/autopilot.ts');
       const path = writeWrapperScript(join(tmp, 'fake-repo'), 'linux-cron');
@@ -209,13 +209,13 @@ describe('autopilot wrapper script — key sourcing (#2608)', () => {
 // zshrc, bashrc). Non-interactive daemon shells (launchd/systemd/cron) never
 // run zshrc-only exports, and the stock Debian ~/.bashrc non-interactive
 // guard blocks even the .bashrc fallback — a common config, not a rare one.
-// The fix is additive: the wrapper now ALSO sources a gbrain-owned env file
-// (same resolved gbrain home the daemon itself uses, so it honors
-// GBRAIN_HOME) after the profiles, and silently no-ops when that file is
+// The fix is additive: the wrapper now ALSO sources a tenxbrain-owned env file
+// (same resolved tenxbrain home the daemon itself uses, so it honors
+// TENX_HOME) after the profiles, and silently no-ops when that file is
 // absent.
-describe('autopilot wrapper script — gbrain-owned env file (#2608)', () => {
-  test('wrapper additively sources <gbrainDir>/env after the rc-file profiles, before PATH export/exec', () => {
-    const fakeBin = makeFakeGbrainOnPath();
+describe('autopilot wrapper script — tenxbrain-owned env file (#2608)', () => {
+  test('wrapper additively sources <tenxbrainDir>/env after the rc-file profiles, before PATH export/exec', () => {
+    const fakeBin = makeFaketenxbrainOnPath();
     try {
       const repoDir = join(tmp, 'repo');
       mkdirSync(repoDir, { recursive: true });
@@ -223,9 +223,9 @@ describe('autopilot wrapper script — gbrain-owned env file (#2608)', () => {
       const src = readFileSync(wrapperPath, 'utf8');
 
       // Ground truth: ask the SAME resolver the production code uses for the
-      // gbrain-owned home, rather than hand-assuming ~/.gbrain — this is what
-      // makes the assertion honor a GBRAIN_HOME override too.
-      const envFilePath = gbrainPath('env');
+      // tenxbrain-owned home, rather than hand-assuming ~/.tenxbrain — this is what
+      // makes the assertion honor a TENX_HOME override too.
+      const envFilePath = tenxbrainPath('env');
       // set -a wrap: plain KEY=value lines (no `export`) must reach the
       // exec'd daemon too — bare `source` leaves them unexported.
       expect(src).toContain(`[ -f '${envFilePath}' ] && { set -a; source '${envFilePath}' 2>/dev/null; set +a; }`);
@@ -254,30 +254,30 @@ describe('autopilot wrapper script — gbrain-owned env file (#2608)', () => {
     }
   });
 
-  test('honors GBRAIN_HOME: sources <GBRAIN_HOME>/.gbrain/env, not a hardcoded ~/.gbrain', () => {
-    const fakeBin = makeFakeGbrainOnPath();
-    const customHome = mkdtempSync(join(tmpdir(), 'gbrain-custom-home-'));
-    const originalGbrainHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = customHome;
+  test('honors TENX_HOME: sources <TENX_HOME>/.tenxbrain/env, not a hardcoded ~/.tenxbrain', () => {
+    const fakeBin = makeFaketenxbrainOnPath();
+    const customHome = mkdtempSync(join(tmpdir(), 'tenxbrain-custom-home-'));
+    const originaltenxbrainHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = customHome;
     try {
       const repoDir = join(tmp, 'repo-custom');
       mkdirSync(repoDir, { recursive: true });
       const wrapperPath = writeWrapperScript(repoDir, 'linux-cron');
       const src = readFileSync(wrapperPath, 'utf8');
-      const expectedEnvFile = join(customHome, '.gbrain', 'env');
+      const expectedEnvFile = join(customHome, '.tenxbrain', 'env');
       expect(src).toContain(`[ -f '${expectedEnvFile}' ] && { set -a; source '${expectedEnvFile}' 2>/dev/null; set +a; }`);
-      // Must NOT fall back to a bare ~/.gbrain/env guess that ignores GBRAIN_HOME.
-      expect(src).not.toContain(`[ -f '${join(tmp, '.gbrain', 'env')}'`);
+      // Must NOT fall back to a bare ~/.tenxbrain/env guess that ignores TENX_HOME.
+      expect(src).not.toContain(`[ -f '${join(tmp, '.tenxbrain', 'env')}'`);
     } finally {
-      if (originalGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = originalGbrainHome;
+      if (originaltenxbrainHome === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = originaltenxbrainHome;
       rmSync(customHome, { recursive: true, force: true });
       fakeBin.restore();
     }
   });
 
   test('behavior: real bash actually sets the var when the file is present, and no-ops (exit 0, var unset) when absent', () => {
-    const fakeBin = makeFakeGbrainOnPath();
+    const fakeBin = makeFaketenxbrainOnPath();
     try {
       const repoDir = join(tmp, 'repo-behavior');
       mkdirSync(repoDir, { recursive: true });
@@ -285,21 +285,21 @@ describe('autopilot wrapper script — gbrain-owned env file (#2608)', () => {
       const fullSrc = readFileSync(wrapperPath, 'utf8');
 
       // Execute the REAL generated sourcing preamble (everything up to, but
-      // excluding, the final `exec '<gbrain>' autopilot ...` line) so this
+      // excluding, the final `exec '<tenxbrain>' autopilot ...` line) so this
       // proves runtime behavior of the actual generated code, not a
       // hand-duplicated copy of it — without launching autopilot for real.
       const execIdx = fullSrc.indexOf("exec '");
       expect(execIdx).toBeGreaterThan(-1);
       const preamble = fullSrc.slice(0, execIdx);
 
-      const envFilePath = gbrainPath('env');
-      const runPreamble = () => spawnSync('bash', ['-c', `${preamble}\necho "MARKER=[$GBRAIN_TEST_MARKER_2608]"`], {
+      const envFilePath = tenxbrainPath('env');
+      const runPreamble = () => spawnSync('bash', ['-c', `${preamble}\necho "MARKER=[$TENX_TEST_MARKER_2608]"`], {
         env: { HOME: tmp, PATH: process.env.PATH || '' },
         encoding: 'utf8',
         timeout: 15_000,
       });
 
-      // Absent case: no ~/.gbrain/env yet. Must be a clean no-op — exit 0,
+      // Absent case: no ~/.tenxbrain/env yet. Must be a clean no-op — exit 0,
       // marker stays unset (not an error, not a partial/garbled sourcing).
       rmSync(envFilePath, { force: true });
       const absent = runPreamble();
@@ -307,9 +307,9 @@ describe('autopilot wrapper script — gbrain-owned env file (#2608)', () => {
       expect(absent.stdout).toContain('MARKER=[]');
       expect(absent.stderr).toBe('');
 
-      // Present case: write the gbrain-owned env file with a marker export.
-      mkdirSync(gbrainPath(), { recursive: true });
-      writeFileSync(envFilePath, 'export GBRAIN_TEST_MARKER_2608=from-envfile\n');
+      // Present case: write the tenxbrain-owned env file with a marker export.
+      mkdirSync(tenxbrainPath(), { recursive: true });
+      writeFileSync(envFilePath, 'export TENX_TEST_MARKER_2608=from-envfile\n');
       const present = runPreamble();
       expect(present.status).toBe(0);
       expect(present.stdout).toContain('MARKER=[from-envfile]');
@@ -317,7 +317,7 @@ describe('autopilot wrapper script — gbrain-owned env file (#2608)', () => {
       // Dotenv-style case: a plain KEY=value line (no `export`) must ALSO
       // reach the exec'd daemon — the #2608 reporter's env file is exactly
       // this shape. Only the set -a wrap makes the assignment exported.
-      writeFileSync(envFilePath, 'GBRAIN_TEST_MARKER_2608=dotenv-style\n');
+      writeFileSync(envFilePath, 'TENX_TEST_MARKER_2608=dotenv-style\n');
       const dotenv = runPreamble();
       expect(dotenv.status).toBe(0);
       expect(dotenv.stdout).toContain('MARKER=[dotenv-style]');
@@ -327,21 +327,21 @@ describe('autopilot wrapper script — gbrain-owned env file (#2608)', () => {
   });
 
   // #2608 hardening: --install writes a fully-commented 0600 template at
-  // <gbrainDir>/env so the boot warning points at a file that exists, with
-  // secret-safe perms from birth. GBRAIN_HOME (not HOME) scopes these tests:
+  // <tenxbrainDir>/env so the boot warning points at a file that exists, with
+  // secret-safe perms from birth. TENX_HOME (not HOME) scopes these tests:
   // config's homedir() fallback ignores runtime HOME mutation under bun, but
-  // GBRAIN_HOME is read at call time — proven by the test above.
-  test('install creates a 0600 fully-commented env template (no GBRAIN_HOME example), never overwrites', () => {
-    const fakeBin = makeFakeGbrainOnPath();
-    const customHome = mkdtempSync(join(tmpdir(), 'gbrain-tpl-home-'));
-    const originalGbrainHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = customHome;
+  // TENX_HOME is read at call time — proven by the test above.
+  test('install creates a 0600 fully-commented env template (no TENX_HOME example), never overwrites', () => {
+    const fakeBin = makeFaketenxbrainOnPath();
+    const customHome = mkdtempSync(join(tmpdir(), 'tenxbrain-tpl-home-'));
+    const originaltenxbrainHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = customHome;
     try {
       const repoDir = join(tmp, 'repo-template');
       mkdirSync(repoDir, { recursive: true });
       writeWrapperScript(repoDir, 'linux-cron');
 
-      const envFile = join(customHome, '.gbrain', 'env');
+      const envFile = join(customHome, '.tenxbrain', 'env');
       expect(existsSync(envFile)).toBe(true);
       expect(statSync(envFile).mode & 0o777).toBe(0o600);
 
@@ -355,35 +355,35 @@ describe('autopilot wrapper script — gbrain-owned env file (#2608)', () => {
       // Names the key lanes and the process-level vars that justify the file.
       expect(body).toContain('ANTHROPIC_API_KEY');
       expect(body).toContain('NODE_EXTRA_CA_CERTS');
-      // GBRAIN_HOME must NOT be offered as an example: the wrapper bakes it
+      // TENX_HOME must NOT be offered as an example: the wrapper bakes it
       // AFTER sourcing this file, so a value here is clobbered/divergent.
-      expect(body).toContain('Do NOT set GBRAIN_HOME here');
-      expect(body).not.toMatch(/^#?\s*export GBRAIN_HOME=/m);
+      expect(body).toContain('Do NOT set TENX_HOME here');
+      expect(body).not.toMatch(/^#?\s*export TENX_HOME=/m);
 
       // Reinstall must never overwrite a user's existing env file.
       writeFileSync(envFile, '# user-owned sentinel\nexport USER_KEY=real\n', { mode: 0o600 });
       writeWrapperScript(repoDir, 'linux-cron');
       expect(readFileSync(envFile, 'utf8')).toContain('user-owned sentinel');
     } finally {
-      if (originalGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = originalGbrainHome;
+      if (originaltenxbrainHome === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = originaltenxbrainHome;
       rmSync(customHome, { recursive: true, force: true });
       fakeBin.restore();
     }
   });
 
   test('install warns on a loose-permission pre-existing env file but never chmods it', () => {
-    const fakeBin = makeFakeGbrainOnPath();
-    const customHome = mkdtempSync(join(tmpdir(), 'gbrain-perm-home-'));
-    const originalGbrainHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = customHome;
+    const fakeBin = makeFaketenxbrainOnPath();
+    const customHome = mkdtempSync(join(tmpdir(), 'tenxbrain-perm-home-'));
+    const originaltenxbrainHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = customHome;
     const errSpy = spyOn(console, 'error').mockImplementation(() => {});
     try {
       const repoDir = join(tmp, 'repo-perms');
       mkdirSync(repoDir, { recursive: true });
-      const gbrainDir = join(customHome, '.gbrain');
-      mkdirSync(gbrainDir, { recursive: true });
-      const envFile = join(gbrainDir, 'env');
+      const tenxbrainDir = join(customHome, '.tenxbrain');
+      mkdirSync(tenxbrainDir, { recursive: true });
+      const envFile = join(tenxbrainDir, 'env');
       writeFileSync(envFile, 'export USER_KEY=real\n', { mode: 0o644 });
 
       writeWrapperScript(repoDir, 'linux-cron');
@@ -395,8 +395,8 @@ describe('autopilot wrapper script — gbrain-owned env file (#2608)', () => {
       expect(warned).toBe(true);
     } finally {
       errSpy.mockRestore();
-      if (originalGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = originalGbrainHome;
+      if (originaltenxbrainHome === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = originaltenxbrainHome;
       rmSync(customHome, { recursive: true, force: true });
       fakeBin.restore();
     }
@@ -408,26 +408,26 @@ describe('autopilot wrapper script — gbrain-owned env file (#2608)', () => {
 // gives the operator zero signal that the daemon has no LLM credentials.
 describe('chatBootWarning (#2608)', () => {
   test('returns null when a chat provider is available', () => {
-    expect(chatBootWarning(true, '/custom/.gbrain')).toBeNull();
+    expect(chatBootWarning(true, '/custom/.tenxbrain')).toBeNull();
   });
 
   test('returns a warning naming the failure mode and the fix when unavailable', () => {
-    const warn = chatBootWarning(false, '/custom/.gbrain');
+    const warn = chatBootWarning(false, '/custom/.tenxbrain');
     expect(warn).not.toBeNull();
     expect(warn).toContain('[autopilot]');
     expect(warn).toMatch(/no chat provider/i);
     // Names both remediation paths so the operator isn't left guessing —
-    // derived from the passed gbrain dir, never a literal ~/.gbrain guess
-    // that lies on GBRAIN_HOME installs.
-    expect(warn).toContain('/custom/.gbrain/env');
-    expect(warn).toContain('/custom/.gbrain/config.json');
-    expect(warn).not.toContain('~/.gbrain');
-    // `gbrain config set` is banned for API keys by the canonical install
+    // derived from the passed tenxbrain dir, never a literal ~/.tenxbrain guess
+    // that lies on TENX_HOME installs.
+    expect(warn).toContain('/custom/.tenxbrain/env');
+    expect(warn).toContain('/custom/.tenxbrain/config.json');
+    expect(warn).not.toContain('~/.tenxbrain');
+    // `tenxbrain config set` is banned for API keys by the canonical install
     // docs — the warning must not teach it.
     expect(warn).not.toContain('config set');
     // Load-bearing: the wrapper sources the env file only at exec and the
     // gateway folds env once pre-dispatch — without a reload nothing changes.
-    expect(warn).toContain('gbrain autopilot --install');
+    expect(warn).toContain('tenxbrain autopilot --install');
   });
 });
 

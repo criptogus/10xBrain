@@ -1,21 +1,21 @@
 /**
  * G6: Team skill sharing with G8 names + secrets scrub and publisher proposal approval.
  *
- * - `gbrain skills share <name-or-dir> --to <source> --dry-run [--json]`
+ * - `tenxbrain skills share <name-or-dir> --to <source> --dry-run [--json]`
  *     Previews exact outbound files, byte counts, hashes, and G8 known-names +
  *     secrets scrub result. Fails closed when G8 known_names is unavailable.
- * - `gbrain skills share <name-or-dir> --to <source> [--json]` (no --yes)
+ * - `tenxbrain skills share <name-or-dir> --to <source> [--json]` (no --yes)
  *     Exits 3 (confirmation_required) with the exact outbound payload (uc11).
- * - `gbrain skills share <name-or-dir> --to <source> --yes [--json]`
+ * - `tenxbrain skills share <name-or-dir> --to <source> --yes [--json]`
  *     Creates a durable NON-PUBLISHING ShareProposal artifact (`status: 'proposed'`)
  *     bound to immutable SHA-256 hashes (d13, d25). Never writes to live catalog.
- * - `gbrain skills share --list [--source <id>] [--status <s>] [--json]`
- * - `gbrain skills share --show <proposal_id> [--json]`
- * - `gbrain skills share --approve <proposal_id> [--expect-hash <sha256>] [--yes] [--json]`
+ * - `tenxbrain skills share --list [--source <id>] [--status <s>] [--json]`
+ * - `tenxbrain skills share --show <proposal_id> [--json]`
+ * - `tenxbrain skills share --approve <proposal_id> [--expect-hash <sha256>] [--yes] [--json]`
  *     Re-verifies every file's SHA-256 and the bundle inventory hash against the
  *     reviewed proposal before publishing via submitSharedSkillMutation (d13, d25).
  *     Supports repo-less and git-backed target sources without touching `default`.
- * - `gbrain skills share --reject <proposal_id> [--reason <text>] [--json]`
+ * - `tenxbrain skills share --reject <proposal_id> [--reason <text>] [--json]`
  */
 import { isUtf8 } from 'node:buffer';
 import { createHash, randomUUID } from 'node:crypto';
@@ -335,7 +335,7 @@ export async function previewAndProposeShare(
             throw opError(
               'invalid_params',
               `Target source "${sourceId}" is owner-only; team skill sharing cannot target a personal owner-only skills source.`,
-              'Pass a shared team skills source id after --to, or use gbrain skills personal-source / follow-dir for personal skills.',
+              'Pass a shared team skills source id after --to, or use tenxbrain skills personal-source / follow-dir for personal skills.',
             );
           }
         } else {
@@ -344,7 +344,7 @@ export async function previewAndProposeShare(
             throw opError(
               'invalid_params',
               `Target source "${sourceId}" is owner-only; team skill sharing cannot target a personal owner-only skills source.`,
-              'Pass a shared team skills source id after --to, or use gbrain skills personal-source / follow-dir for personal skills.',
+              'Pass a shared team skills source id after --to, or use tenxbrain skills personal-source / follow-dir for personal skills.',
             );
           }
           if (!readOnlyPreview || !selectedPack) {
@@ -454,7 +454,7 @@ export async function previewAndProposeShare(
       {
         fix: {
           ask_user: true,
-          argv: ['gbrain', 'skills', 'share', skillName, '--to', sourceId, ...(selectedPack ? ['--pack', selectedPack] : []), '--yes'],
+          argv: ['tenxbrain', 'skills', 'share', skillName, '--to', sourceId, ...(selectedPack ? ['--pack', selectedPack] : []), '--yes'],
           consent: ['egress'],
           actor: 'user',
           requires_exclusive: false,
@@ -532,7 +532,7 @@ export async function showShareProposal(
     const engine = await client.localEngine();
     const proposal = await readProposal(engine, proposalId);
     if (!proposal) {
-      throw opError('skill_proposal_not_found', `No share proposal found with id "${proposalId}".`, 'List proposals with gbrain skills share --list --json.');
+      throw opError('skill_proposal_not_found', `No share proposal found with id "${proposalId}".`, 'List proposals with tenxbrain skills share --list --json.');
     }
     const check = verifyProposalHashes(proposal);
     const { files: _files, ...summary } = proposal;
@@ -555,7 +555,7 @@ export async function approveShareProposal(
     const engine = await client.localEngine();
     const proposal = await readProposal(engine, proposalId);
     if (!proposal) {
-      throw opError('skill_proposal_not_found', `No share proposal found with id "${proposalId}".`, 'List proposals with gbrain skills share --list --json.');
+      throw opError('skill_proposal_not_found', `No share proposal found with id "${proposalId}".`, 'List proposals with tenxbrain skills share --list --json.');
     }
     let retryPendingRequestId: string | null = null;
     if (proposal.status === 'pending') {
@@ -633,7 +633,7 @@ export async function approveShareProposal(
       throw opError(
         'revision_conflict',
         `Expected hash ${opts.expectHash} does not match proposal "${proposalId}" hash ${proposal.inventory_sha256}. Nothing was published.`,
-        `Inspect the proposal with gbrain skills share --show ${proposalId} --json before approving.`,
+        `Inspect the proposal with tenxbrain skills share --show ${proposalId} --json before approving.`,
       );
     }
     // Re-run live G8 known_names + secrets scrub against current brain state before publishing.
@@ -647,7 +647,7 @@ export async function approveShareProposal(
         {
           fix: {
             ask_user: true,
-            argv: ['gbrain', 'skills', 'share', '--approve', proposalId, '--expect-hash', proposal.inventory_sha256, '--yes'],
+            argv: ['tenxbrain', 'skills', 'share', '--approve', proposalId, '--expect-hash', proposal.inventory_sha256, '--yes'],
             consent: ['egress'],
             actor: 'user',
             requires_exclusive: false,
@@ -849,7 +849,7 @@ export async function rejectShareProposal(
     const engine = await client.localEngine();
     const proposal = await readProposal(engine, proposalId);
     if (!proposal) {
-      throw opError('skill_proposal_not_found', `No share proposal found with id "${proposalId}".`, 'List proposals with gbrain skills share --list --json.');
+      throw opError('skill_proposal_not_found', `No share proposal found with id "${proposalId}".`, 'List proposals with tenxbrain skills share --list --json.');
     }
     let rejectPendingRequestId: string | null = null;
     if (proposal.status === 'pending') {
@@ -861,7 +861,7 @@ export async function rejectShareProposal(
             'skill_proposal_not_found',
             `Share proposal "${proposalId}" has a ${pending.kind === 'committed' ? 'committed' : 'pending in-flight'} write request; nothing was changed.`,
             pending.kind === 'committed'
-              ? 'Run gbrain skills share --approve to reconcile its published status.'
+              ? 'Run tenxbrain skills share --approve to reconcile its published status.'
               : 'Wait for the in-flight write request to settle before approving or rejecting.',
           );
         }

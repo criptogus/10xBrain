@@ -16,9 +16,9 @@ import { normalizeSkillFiles, skillMetadata } from '../src/core/shared-skills/ma
 import { withEnv } from './helpers/with-env.ts';
 import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 
-test.skipIf(process.env.GBRAIN_TEST_SHARED_SKILLS_BENCHMARK !== '1')('measure sealed projection reads at 10/100/1000 skills', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-shared-benchmark-'));
-  await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+test.skipIf(process.env.TENX_TEST_SHARED_SKILLS_BENCHMARK !== '1')('measure sealed projection reads at 10/100/1000 skills', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-benchmark-'));
+  await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
     const { engine, close } = await isolatedSharedSkillsEngine();
     try {
       const root = join(dir, 'content'); mkdirSync(root);

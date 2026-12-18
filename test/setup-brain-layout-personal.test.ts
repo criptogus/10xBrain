@@ -1,5 +1,5 @@
 /**
- * GST-2731: `gbrain setup <harness> --shape personal` end to end (setup-brain-layout.ts): the brain_shape decision, create-only
+ * GST-2731: `tenxbrain setup <harness> --shape personal` end to end (setup-brain-layout.ts): the brain_shape decision, create-only
  * starter pages, a notes folder read and never written, and the layout block.
  * Split from test/setup-brain-layout.test.ts (GST-4082).
  * Shared fixture: test/helpers/setup-brain-layout-box.ts. The authoring gate for the whole suite is in test/setup-brain-layout.test.ts.
@@ -7,7 +7,7 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanupBoxes, box, setup, gbrain, claudeMd, envOf, notesDir, treeHash } from './helpers/setup-brain-layout-box.ts';
+import { cleanupBoxes, box, setup, tenxbrain, claudeMd, envOf, notesDir, treeHash } from './helpers/setup-brain-layout-box.ts';
 import { LAYOUT_BEGIN } from '../src/commands/setup-brain-layout.ts';
 
 afterAll(cleanupBoxes);
@@ -20,9 +20,9 @@ describe('setup --shape personal', () => {
     const bundle = r.doc.notices.find((n: any) => n.code === 'first_run_decisions');
     const shape = bundle.decisions.find((d: any) => d.id === 'brain_shape');
     expect(shape.default).toBe('none');
-    expect(shape.options.find((o: any) => o.id === 'personal').argv).toEqual(['gbrain', 'setup', 'claude-code', '--shape', 'personal']);
+    expect(shape.options.find((o: any) => o.id === 'personal').argv).toEqual(['tenxbrain', 'setup', 'claude-code', '--shape', 'personal']);
     expect(r.doc.brain_layout).toBeUndefined();
-    expect((await gbrain(b, ['get', 'me/facts', '--json'])).exitCode).not.toBe(0);
+    expect((await tenxbrain(b, ['get', 'me/facts', '--json'])).exitCode).not.toBe(0);
     expect(readFileSync(claudeMd(b), 'utf8')).not.toContain(LAYOUT_BEGIN);
   }, 120_000);
 
@@ -39,7 +39,7 @@ describe('setup --shape personal', () => {
     expect(r.doc.notices.some((n: any) => n.decisions?.some((d: any) => d.id === 'brain_shape'))).toBe(false);
     expect(treeHash(notes)).toBe(before);
     expect(readFileSync(claudeMd(b), 'utf8')).toContain(LAYOUT_BEGIN);
-    const facts = await gbrain(b, ['get', 'me/facts']);
+    const facts = await tenxbrain(b, ['get', 'me/facts']);
     expect(facts.stdout).toContain('status: stub');
 
     const edited = '---\ntitle: Facts about me\n---\n# Facts about me\n\n- 2026-11-15: I like tea. Source: I said so.\n';
@@ -49,13 +49,13 @@ describe('setup --shape personal', () => {
     expect(again.exitCode).toBe(0);
     expect(again.doc.brain_layout.pages.map((p: any) => p.action)).toEqual(['keep', 'keep', 'keep']);
     expect(again.doc.brain_layout.block.action).toBe('keep');
-    expect((await gbrain(b, ['get', 'me/facts'])).stdout).toContain('I like tea');
+    expect((await tenxbrain(b, ['get', 'me/facts'])).stdout).toContain('I like tea');
 
     const none = await setup(b, ['claude-code', '--shape', 'none']);
     expect(none.exitCode).toBe(0);
     expect(none.doc.brain_layout.block.action).toBe('remove');
     expect(readFileSync(claudeMd(b), 'utf8')).not.toContain(LAYOUT_BEGIN);
-    expect((await gbrain(b, ['get', 'me/facts'])).stdout).toContain('I like tea');
+    expect((await tenxbrain(b, ['get', 'me/facts'])).stdout).toContain('I like tea');
   }, 240_000);
 
   test('a folder over the inline limit is handed to the agent as a command', async () => {
@@ -65,7 +65,7 @@ describe('setup --shape personal', () => {
     expect(r.exitCode).toBe(0);
     expect(r.doc.brain_layout.notes.action).toBe('deferred');
     const n = r.doc.notices.find((x: any) => x.code === 'brain_layout_import_pending');
-    expect(n.fix.argv.slice(0, 4)).toEqual(['gbrain', 'import', notes, '--no-embed']);
+    expect(n.fix.argv.slice(0, 4)).toEqual(['tenxbrain', 'import', notes, '--no-embed']);
     expect(r.doc.brain_layout.pages.every((p: any) => p.action === 'write')).toBe(true);
   }, 180_000);
 

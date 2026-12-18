@@ -93,7 +93,7 @@ describe('LocalStorage privateMode', () => {
   let suiteRoot: string;
 
   beforeAll(() => {
-    suiteRoot = mkdtempSync(join(tmpdir(), 'gbrain-priv-suite-'));
+    suiteRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-priv-suite-'));
   });
 
   afterAll(() => {
@@ -199,7 +199,7 @@ describe('LocalStorage privateMode', () => {
     }
 
     // 3. Uncreated path directly inside /tmp (nearest ancestor is world-writable)
-    const uncreatedInTmp = join('/tmp', `gbrain-priv-uncreated-${randomBytes(8).toString('hex')}`);
+    const uncreatedInTmp = join('/tmp', `tenxbrain-priv-uncreated-${randomBytes(8).toString('hex')}`);
     expect(() => new LocalStorage(uncreatedInTmp, { privateMode: true })).toThrow(StorageNotPrivateError);
     expect(existsSync(uncreatedInTmp)).toBe(false);
 
@@ -218,7 +218,7 @@ describe('LocalStorage privateMode', () => {
     expect(() => new LocalStorage(join(openDir, 'child'), { privateMode: true })).toThrow(StorageNotPrivateError);
 
     // 6. Existing non-private (0o755) directory directly under /tmp
-    const looseInTmp = join('/tmp', `gbrain-priv-loose-${randomBytes(8).toString('hex')}`);
+    const looseInTmp = join('/tmp', `tenxbrain-priv-loose-${randomBytes(8).toString('hex')}`);
     mkdirSync(looseInTmp, { mode: 0o755 });
     chmodSync(looseInTmp, 0o755);
     try {
@@ -235,7 +235,7 @@ describe('LocalStorage privateMode', () => {
     // 8. Symlink living inside /tmp pointing to a safe 0700 dir
     const safeTarget = join(suiteRoot, 'safe-target');
     mkdirSync(safeTarget, { mode: 0o700 });
-    const symInTmp = join('/tmp', `gbrain-priv-sym-${randomBytes(8).toString('hex')}`);
+    const symInTmp = join('/tmp', `tenxbrain-priv-sym-${randomBytes(8).toString('hex')}`);
     symlinkSync(safeTarget, symInTmp);
     try {
       expect(() => new LocalStorage(symInTmp, { privateMode: true })).toThrow(StorageNotPrivateError);
@@ -343,7 +343,7 @@ describe('LocalStorage uploadExclusive, downloadBounded, listWithMeta', () => {
   let storage: LocalStorage;
 
   beforeAll(() => {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-local-prim-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-local-prim-'));
     storage = new LocalStorage(root, { privateMode: true });
   });
 
@@ -490,14 +490,14 @@ describe('LocalStorage uploadExclusive, downloadBounded, listWithMeta', () => {
     expect(await storage.listWithMeta('traces/missing')).toEqual([]);
     expect(await storage.listWithMeta('traces/ns-1/2026-12-07/a.zst')).toEqual([]);
 
-    // Stray .gbrain-stage.<24hex>.partial files are skipped, while real dotfiles and staging-shaped directories remain listed
-    writeFileSync(join(root, 'traces/ns-1/.gbrain-stage.0123456789abcdef01234567.partial'), 'in-flight');
-    mkdirSync(join(root, 'traces/ns-1/.gbrain-stage.abcdef0123456789abcdef01.partial'), { mode: 0o700 });
-    writeFileSync(join(root, 'traces/ns-1/.gbrain-stage.abcdef0123456789abcdef01.partial/real.zst'), 'ok');
+    // Stray .tenxbrain-stage.<24hex>.partial files are skipped, while real dotfiles and staging-shaped directories remain listed
+    writeFileSync(join(root, 'traces/ns-1/.tenxbrain-stage.0123456789abcdef01234567.partial'), 'in-flight');
+    mkdirSync(join(root, 'traces/ns-1/.tenxbrain-stage.abcdef0123456789abcdef01.partial'), { mode: 0o700 });
+    writeFileSync(join(root, 'traces/ns-1/.tenxbrain-stage.abcdef0123456789abcdef01.partial/real.zst'), 'ok');
     writeFileSync(join(root, 'traces/ns-1/.owner.json'), '{}');
     const afterPartial = await storage.listWithMeta('./traces/ns-1');
     expect(afterPartial.map(e => e.key)).toEqual([
-      'traces/ns-1/.gbrain-stage.abcdef0123456789abcdef01.partial/real.zst',
+      'traces/ns-1/.tenxbrain-stage.abcdef0123456789abcdef01.partial/real.zst',
       'traces/ns-1/.owner.json',
       'traces/ns-1/2026-12-07/a.zst',
       'traces/ns-1/2026-12-08/conv-1/b.zst',
@@ -509,7 +509,7 @@ describe('LocalStorage uploadExclusive, downloadBounded, listWithMeta', () => {
 
   test('downloadBounded refuses symlinks, symlinked parent dirs, directories, and FIFOs without hanging', async () => {
     if (!IS_POSIX) return;
-    const outsideDir = mkdtempSync(join(tmpdir(), 'gbrain-outside-sym-'));
+    const outsideDir = mkdtempSync(join(tmpdir(), 'tenxbrain-outside-sym-'));
     try {
       const secretFile = join(outsideDir, 'outside-secret.txt');
       writeFileSync(secretFile, 'do-not-read');
@@ -539,11 +539,11 @@ describe('LocalStorage uploadExclusive, downloadBounded, listWithMeta', () => {
       await expect(storage.exists('tenant-a/pivot/secret.txt')).rejects.toThrow('Path traversal blocked');
       await expect(storage.delete('tenant-a/pivot/secret.txt')).rejects.toThrow('Path traversal blocked');
       await expect(storage.hashObject('tenant-a/pivot/secret.txt')).rejects.toThrow('Path traversal blocked');
-      await expect(storage.uploadExclusive('traces/.gbrain-stage.0123456789abcdef01234567.partial', Buffer.from('x')))
+      await expect(storage.uploadExclusive('traces/.tenxbrain-stage.0123456789abcdef01234567.partial', Buffer.from('x')))
         .rejects.toThrow('reserved staging filename');
-      await expect(storage.download('traces/.gbrain-stage.0123456789abcdef01234567.partial'))
+      await expect(storage.download('traces/.tenxbrain-stage.0123456789abcdef01234567.partial'))
         .rejects.toThrow('reserved staging filename');
-      await expect(storage.delete('traces/.gbrain-stage.0123456789abcdef01234567.partial'))
+      await expect(storage.delete('traces/.tenxbrain-stage.0123456789abcdef01234567.partial'))
         .rejects.toThrow('reserved staging filename');
 
       // 4. Directory path rejected cleanly
@@ -581,12 +581,12 @@ describe('S3Storage uploadExclusive, downloadBounded, listWithMeta', () => {
       if (cmd instanceof HeadObjectCommand) {
         headCount++;
         if (headCount === 1) throw awsError('NotFound', 404);
-        return { Metadata: { 'gbrain-write-nonce': storedNonce! }, ETag: '"etag-1"', ContentLength: 4 };
+        return { Metadata: { 'tenxbrain-write-nonce': storedNonce! }, ETag: '"etag-1"', ContentLength: 4 };
       }
       if (cmd instanceof PutObjectCommand) {
         expect(cmd.input.IfNoneMatch).toBe('*');
         expect(cmd.input.ContentType).toBe('application/json');
-        storedNonce = cmd.input.Metadata?.['gbrain-write-nonce'];
+        storedNonce = cmd.input.Metadata?.['tenxbrain-write-nonce'];
         expect(storedNonce).toMatch(/^[0-9a-f]{32}$/);
         expect(Buffer.from(cmd.input.Body as Uint8Array).toString('utf8')).toBe('DATA');
         return { ETag: '"etag-1"' };
@@ -611,7 +611,7 @@ describe('S3Storage uploadExclusive, downloadBounded, listWithMeta', () => {
         if (cmd instanceof HeadObjectCommand) {
           heads++;
           if (heads === 1) throw awsError('NotFound', 404);
-          return { Metadata: { 'gbrain-write-nonce': 'incumbent-nonce' }, ContentLength: 1 };
+          return { Metadata: { 'tenxbrain-write-nonce': 'incumbent-nonce' }, ContentLength: 1 };
         }
         if (cmd instanceof PutObjectCommand) throw conflictErr;
         throw new Error('Unexpected command');
@@ -628,10 +628,10 @@ describe('S3Storage uploadExclusive, downloadBounded, listWithMeta', () => {
         if (cmd instanceof HeadObjectCommand) {
           heads++;
           if (heads === 1) throw awsError('NotFound', 404);
-          return { Metadata: { 'gbrain-write-nonce': ourNonce! }, ContentLength: 1 };
+          return { Metadata: { 'tenxbrain-write-nonce': ourNonce! }, ContentLength: 1 };
         }
         if (cmd instanceof PutObjectCommand) {
-          ourNonce = cmd.input.Metadata?.['gbrain-write-nonce'];
+          ourNonce = cmd.input.Metadata?.['tenxbrain-write-nonce'];
           throw conflictErr;
         }
         throw new Error('Unexpected command');
@@ -669,7 +669,7 @@ describe('S3Storage uploadExclusive, downloadBounded, listWithMeta', () => {
       if (cmd instanceof HeadObjectCommand) {
         headCalls++;
         if (headCalls === 1) throw awsError('NotFound', 404);
-        return { Metadata: { 'gbrain-write-nonce': 'other-writer-nonce' }, ContentLength: 5 };
+        return { Metadata: { 'tenxbrain-write-nonce': 'other-writer-nonce' }, ContentLength: 5 };
       }
       if (cmd instanceof PutObjectCommand) return { ETag: '"e1"' };
       throw new Error('Unexpected command');
@@ -726,11 +726,11 @@ describe('S3Storage uploadExclusive, downloadBounded, listWithMeta', () => {
       if (cmd instanceof HeadObjectCommand) {
         headCount++;
         if (headCount === 1) throw awsError('Forbidden', 403);
-        return { Metadata: { 'gbrain-write-nonce': storedNonce! }, ETag: '"ok"', ContentLength: 2 };
+        return { Metadata: { 'tenxbrain-write-nonce': storedNonce! }, ETag: '"ok"', ContentLength: 2 };
       }
       if (cmd instanceof PutObjectCommand) {
         expect(cmd.input.IfNoneMatch).toBe('*');
-        storedNonce = cmd.input.Metadata?.['gbrain-write-nonce'];
+        storedNonce = cmd.input.Metadata?.['tenxbrain-write-nonce'];
         return { ETag: '"ok"' };
       }
       throw new Error('Unexpected command');
@@ -1342,7 +1342,7 @@ describe('prefixedStorage forwarding & prefix stripping', () => {
   let root: string;
 
   beforeAll(() => {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-prefixed-prim-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-prefixed-prim-'));
   });
 
   afterAll(() => {

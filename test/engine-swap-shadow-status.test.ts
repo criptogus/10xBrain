@@ -1,14 +1,14 @@
 /**
  * The engine swap reads the shadow's own status document (docs/guides/engine-swap.md#plan, #no_shadow).
  *
- * Authoring gate (docs/TESTING.md): (1) protects the swap verdict in production: before this, `gbrain engine swap`
+ * Authoring gate (docs/TESTING.md): (1) protects the swap verdict in production: before this, `tenxbrain engine swap`
  * was never given the shadow status, so every criterion read as missing and the swap could never be READY. (2) Fails
- * when the swap reads a different document than `gbrain engine shadow status --json` prints, when a brain with no
+ * when the swap reads a different document than `tenxbrain engine shadow status --json` prints, when a brain with no
  * shadow is not refused as `no_shadow`, when a failed fingerprint probe in the shadow's files does not reach the
  * verdict as a failed criterion 7, or when extra probe fields the shadow adds break criterion 7. (3) The
  * readiness evaluator tests (test/engine-swap-readiness.test.ts) take a hand-made document; nothing tested the read
  * from the shadow's files. (4) No seam on the read: real shadow files written by the shadow's own writers under a
- * temporary GBRAIN_HOME, and the real shadow status command.
+ * temporary TENX_HOME, and the real shadow status command.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -43,7 +43,7 @@ function follower(now: Date, probe: Record<string, unknown>): FollowerFile {
 
 const homes: string[] = [];
 afterEach(() => { for (const h of homes.splice(0)) rmSync(h, { recursive: true, force: true }); });
-const home = (): string => { const h = mkdtempSync(join(tmpdir(), 'gbrain-swap-shadow-')); homes.push(h); return h; };
+const home = (): string => { const h = mkdtempSync(join(tmpdir(), 'tenxbrain-swap-shadow-')); homes.push(h); return h; };
 
 /** Writes a seeded, running shadow for CONFIG with the shadow's own writers. Returns its directory. */
 function writeShadow(now: Date, probe: Record<string, unknown>): string {
@@ -81,9 +81,9 @@ async function swapPlan(now: Date): Promise<{ code: number; plan: SwapPlan; text
 manifestIsRunningBuild();
 
 describe('the engine swap reads the shadow status document', () => {
-  test('the swap reads exactly the document `gbrain engine shadow status --json` prints', async () => {
+  test('the swap reads exactly the document `tenxbrain engine shadow status --json` prints', async () => {
     const h = home();
-    await withEnv({ GBRAIN_HOME: h }, async () => {
+    await withEnv({ TENX_HOME: h }, async () => {
       const now = new Date();
       const dir = writeShadow(now, { ...NOT_RUN_PROBE, state: 'pass', checked_at: now.toISOString(), server_version: '16', collation: 'C' });
       let printed = '';
@@ -98,7 +98,7 @@ describe('the engine swap reads the shadow status document', () => {
   // epoch the status document does, or every plan on an open epoch would refuse evidence_epoch_changed.
   test('the epoch re-check names the epoch the status document names, and none when no epoch or no shadow', async () => {
     const h = home();
-    await withEnv({ GBRAIN_HOME: h }, async () => {
+    await withEnv({ TENX_HOME: h }, async () => {
       expect(readConfiguredEpochId(() => CONFIG)).toBeNull();
       const now = new Date();
       const dir = writeShadow(now, { ...NOT_RUN_PROBE, state: 'pass', checked_at: now.toISOString(), server_version: '16', collation: 'C' });
@@ -111,9 +111,9 @@ describe('the engine swap reads the shadow status document', () => {
     });
   });
 
-  test('no shadow for this brain: NOT READY with reason no_shadow, pointing at `gbrain engine shadow start`', async () => {
+  test('no shadow for this brain: NOT READY with reason no_shadow, pointing at `tenxbrain engine shadow start`', async () => {
     const h = home();
-    await withEnv({ GBRAIN_HOME: h }, async () => {
+    await withEnv({ TENX_HOME: h }, async () => {
       const now = new Date();
       expect(await readConfiguredShadowStatus(() => CONFIG, now)).toBeNull();
       const { plan, text } = await swapPlan(now);
@@ -121,16 +121,16 @@ describe('the engine swap reads the shadow status document', () => {
       expect(plan.reason).toBe('no_shadow');
       expect(plan.shadow).toBe(false);
       expect(text).toContain('verdict: NOT READY (no_shadow)');
-      expect(text).toContain('gbrain engine shadow start');
-      expect(text.indexOf('gbrain engine shadow seed')).toBeGreaterThan(-1);
-      expect(text.indexOf('gbrain engine shadow seed')).toBeLessThan(text.indexOf('gbrain engine shadow start')); // seed refuses while shadow mode is on
+      expect(text).toContain('tenxbrain engine shadow start');
+      expect(text.indexOf('tenxbrain engine shadow seed')).toBeGreaterThan(-1);
+      expect(text.indexOf('tenxbrain engine shadow seed')).toBeLessThan(text.indexOf('tenxbrain engine shadow start')); // seed refuses while shadow mode is on
       expect(renderPlanText(plan)).toBe(text);
     });
   });
 
   test('a failed fingerprint probe in the shadow files fails criterion 7', async () => {
     const h = home();
-    await withEnv({ GBRAIN_HOME: h }, async () => {
+    await withEnv({ TENX_HOME: h }, async () => {
       const now = new Date();
       writeShadow(now, { state: 'fail', checked_at: now.toISOString(), server_version: '16', collation: 'en_US.utf8', mismatches: 3 });
       const { plan } = await swapPlan(now);
@@ -149,7 +149,7 @@ describe('the engine swap reads the shadow status document', () => {
 
   test('extra fields the shadow adds under fingerprints.probe are ignored; criterion 7 still passes', async () => {
     const h = home();
-    await withEnv({ GBRAIN_HOME: h }, async () => {
+    await withEnv({ TENX_HOME: h }, async () => {
       const now = new Date();
       writeShadow(now, {
         state: 'pass', checked_at: now.toISOString(), server_version: '16', collation: 'C', mismatches: 0,
@@ -168,7 +168,7 @@ describe('the engine swap reads the shadow status document', () => {
   });
 });
 
-describe('the production `gbrain engine swap` command', () => {
+describe('the production `tenxbrain engine swap` command', () => {
   /** Runs the CLI's own `engine swap --to rust --plan --json` and returns the plan it printed. */
   async function cliPlan(): Promise<SwapPlan> {
     const { run } = await import('../src/cli/commands/engine.ts');
@@ -186,15 +186,15 @@ describe('the production `gbrain engine swap` command', () => {
   afterAll(() => { for (const h of brainHomes.splice(0)) rmSync(h, { recursive: true, force: true }); });
   beforeAll(async () => {
     for (const broken of [false, true]) {
-      const h = mkdtempSync(join(tmpdir(), 'gbrain-swap-cli-'));
+      const h = mkdtempSync(join(tmpdir(), 'tenxbrain-swap-cli-'));
       brainHomes.push(h);
-      mkdirSync(join(h, '.gbrain'), { recursive: true });
+      mkdirSync(join(h, '.tenxbrain'), { recursive: true });
       const config = { engine: 'pglite' as const, database_path: join(h, 'brain.pglite') };
-      writeFileSync(join(h, '.gbrain', 'config.json'), JSON.stringify(config));
+      writeFileSync(join(h, '.tenxbrain', 'config.json'), JSON.stringify(config));
       const brain = new PGLiteEngine();
       await brain.connect({ database_path: config.database_path });
       await brain.initSchema();
-      await brain.executeRaw(`INSERT INTO engine_writer_observations (host_id, application_name, process_kind, gbrain_version, write_protocol) VALUES ('11111111-1111-4111-8111-111111111111', 'gbrain cli:1:abcdef01', 'cli', 'test', 2)`);
+      await brain.executeRaw(`INSERT INTO engine_writer_observations (host_id, application_name, process_kind, tenxbrain_version, write_protocol) VALUES ('11111111-1111-4111-8111-111111111111', 'tenxbrain cli:1:abcdef01', 'cli', 'test', 2)`);
       if (broken) await brain.executeRaw('ALTER TABLE engine_writer_observations RENAME TO engine_writer_observations_moved');
       await brain.disconnect();
       if (broken) brokenHome = h; else healthyHome = h;
@@ -203,7 +203,7 @@ describe('the production `gbrain engine swap` command', () => {
 
   /** Seeds a running shadow for the brain under `h` and prints criterion 11 as the production command reads it. */
   async function criterion11(h: string): Promise<string> {
-    return withEnv({ GBRAIN_HOME: h, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    return withEnv({ TENX_HOME: h, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const config = { engine: 'pglite' as const, database_path: join(h, 'brain.pglite') };
       const now = new Date();
       const dir = shadowDirFor(shadowBrainKey(config)!);

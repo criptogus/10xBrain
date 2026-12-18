@@ -5,7 +5,7 @@
  * environment variable overrides the brain config key; `0` or `false` (either
  * source) turns a switch off, `1` or `true` turns it on. The snapshot
  * reads every switch key in one statement and is reused for SWITCH_TTL_MS, so
- * `gbrain config set <key> false` reaches a running `serve` within that time
+ * `tenxbrain config set <key> false` reaches a running `serve` within that time
  * without a round trip per write. Config writes are trusted-local only (no
  * remote operation writes config), so a remote caller cannot flip a switch.
  */
@@ -18,7 +18,7 @@ import { DEFAULT_PREPARATION_POLICY, PREPARATION_BUDGET_CONFIG_KEYS, resolvePrep
  * environment variable overrides the brain config key; `0` or `false` (either
  * source) turns a switch off, `1` or `true` turns it on. The snapshot
  * reads every switch key in one statement and is reused for SWITCH_TTL_MS, so
- * `gbrain config set <key> false` reaches a running `serve` within that time
+ * `tenxbrain config set <key> false` reaches a running `serve` within that time
  * without a round trip per write. Config writes are trusted-local only (no
  * remote operation writes config), so a remote caller cannot flip a switch.
  */
@@ -28,45 +28,45 @@ import { withoutReadDeadline } from '../read-deadline.ts';
 
 export const WRITE_SWITCHES = {
   /** Phase 4.1/4.3/4.4: single page writes publish as a group of one, the own admission claims directly, publication reuses a warm connection. */
-  single_write_group: { key: 'persistence.single_write_group', env: 'GBRAIN_SINGLE_WRITE_GROUP' },
+  single_write_group: { key: 'persistence.single_write_group', env: 'TENX_SINGLE_WRITE_GROUP' },
   /** Phase 4.2: per-process cache of pre-admission reads that admission rechecks under lock. */
-  preadmit_cache: { key: 'persistence.preadmit_cache', env: 'GBRAIN_PREADMIT_CACHE' },
-  /** Batched waiver runs; `GBRAIN_SYNC_WAIVE_NOOP=0` wins over it. */
-  waive_batch: { key: 'sync.waive_batch', env: 'GBRAIN_SYNC_WAIVE_BATCH' },
+  preadmit_cache: { key: 'persistence.preadmit_cache', env: 'TENX_PREADMIT_CACHE' },
+  /** Batched waiver runs; `TENX_SYNC_WAIVE_NOOP=0` wins over it. */
+  waive_batch: { key: 'sync.waive_batch', env: 'TENX_SYNC_WAIVE_BATCH' },
   /** Phase 4.5: a foreground write goes ahead of queued sync groups that do not name its page; off restores the FIFO and the sync side's pauses. */
-  foreground_priority: { key: 'sync.foreground_priority', env: 'GBRAIN_SYNC_FOREGROUND_PRIORITY' },
+  foreground_priority: { key: 'sync.foreground_priority', env: 'TENX_SYNC_FOREGROUND_PRIORITY' },
   /** #6278: every preparation has a deadline and a counted attempt; off restores the 30 s budget for remember/put_page/edit_page only and never counts. */
-  preparation_deadlines: { key: 'persistence.preparation_deadlines', env: 'GBRAIN_PREPARATION_DEADLINES' },
+  preparation_deadlines: { key: 'persistence.preparation_deadlines', env: 'TENX_PREPARATION_DEADLINES' },
   /**
    * #6317 (B1): resident processes (`sync`, `jobs`, `autopilot`, `mcp`) defer to the first live full consumer of their host
    * (consumer-election.ts) instead of starting their own. Off by default until Phase 0's preregistered reading sets it.
    */
-  single_consumer: { key: 'persistence.single_consumer', env: 'GBRAIN_SINGLE_CONSUMER', defaultOn: false },
+  single_consumer: { key: 'persistence.single_consumer', env: 'TENX_SINGLE_CONSUMER', defaultOn: false },
   /**
    * Convergence PR B: a page write that meets a worktree refresh is admitted `deferred` and publishes after the refresh, instead
    * of being refused `worktree_refreshing`. Off by default; turned on per brain once every routed producer polls its receipts.
    */
-  refresh_barrier: { key: 'persistence.refresh_barrier', env: 'GBRAIN_REFRESH_BARRIER', defaultOn: false },
+  refresh_barrier: { key: 'persistence.refresh_barrier', env: 'TENX_REFRESH_BARRIER', defaultOn: false },
   /**
    * GST-5715 PR 1: single-page inline fast-import of cleanly committed Git HEAD ahead of Postgres.
    * Off by default in PR 1 for canary soak.
    */
-  fast_import_ahead: { key: 'persistence.fast_import_ahead', env: 'GBRAIN_FAST_IMPORT_AHEAD', defaultOn: false },
+  fast_import_ahead: { key: 'persistence.fast_import_ahead', env: 'TENX_FAST_IMPORT_AHEAD', defaultOn: false },
   /**
    * GST-5715 PR 1: owner-host pre-admission check, bounded probe, and durable 120 s dirty-file retryable wait
    * (also gates consumer Class 2 probe fallback). Off by default in PR 1 for canary soak.
    */
-  uncommitted_precheck: { key: 'persistence.uncommitted_precheck', env: 'GBRAIN_UNCOMMITTED_PRECHECK', defaultOn: false },
+  uncommitted_precheck: { key: 'persistence.uncommitted_precheck', env: 'TENX_UNCOMMITTED_PRECHECK', defaultOn: false },
   /**
    * GST-5715 PR 1: three-way (DB, HEAD, disk) fence on matched files and baseline pin verification in git-door/effect-git.
    * Off by default in PR 1 for canary soak.
    */
-  three_way_head_fence: { key: 'persistence.three_way_head_fence', env: 'GBRAIN_THREE_WAY_HEAD_FENCE', defaultOn: false },
+  three_way_head_fence: { key: 'persistence.three_way_head_fence', env: 'TENX_THREE_WAY_HEAD_FENCE', defaultOn: false },
   /**
    * GST-5715 PR 1: observe-only drift classifier shadow telemetry (logs classification without altering any response).
    * Off by default.
    */
-  drift_classifier_shadow: { key: 'persistence.drift_classifier_shadow', env: 'GBRAIN_DRIFT_CLASSIFIER_SHADOW', defaultOn: false },
+  drift_classifier_shadow: { key: 'persistence.drift_classifier_shadow', env: 'TENX_DRIFT_CLASSIFIER_SHADOW', defaultOn: false },
 } as const;
 export type WriteSwitch = keyof typeof WRITE_SWITCHES;
 export type WriteSwitches = Record<WriteSwitch, boolean>;

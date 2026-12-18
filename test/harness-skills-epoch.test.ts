@@ -5,7 +5,7 @@
  * HTTP transport on PGLite (and on Postgres when DATABASE_URL is set).
  *
  * Protects: doctor's epoch comparison (`supersededEnrollments`) names the
- * stale receipt; `gbrain bootstrap harness --refresh-skills`
+ * stale receipt; `tenxbrain bootstrap harness --refresh-skills`
  * (`refreshHarnessSkills`) makes the receipt and the native router adopt the
  * current epoch under the recorded credential; a local leave whose own epoch
  * was superseded completes instead of staying `remote_membership_pending`
@@ -27,18 +27,18 @@ test('re-enrollment over MCP is detected, refreshed in place and leaves converge
   await withTransportFixture(async f => {
     await f.seed();
     const peer = f.peers.reader;
-    const home = join(f.dir, 'gbrain-home');
+    const home = join(f.dir, 'tenxbrain-home');
     const root = join(home, 'bootstrap', 'shared-skills', 'codex', randomUUID());
     const nativeSkillsDir = join(f.dir, 'codex-skills');
     const credentials: HarnessCredentials = { version: 1, mcp_url: f.url, issuer_url: f.url.replace(/\/mcp$/, ''),
       client_id: peer.id, access_token: peer.token, shared_skills: { follow: true } };
     writeCredentials(join(root, 'credentials.json'), credentials);
-    const installed = await installSharedSkillsConnection(credentials, { harness: 'codex', root, name: 'gbrain', nativeSkillsDir });
+    const installed = await installSharedSkillsConnection(credentials, { harness: 'codex', root, name: 'tenxbrain', nativeSkillsDir });
     expect(installed.status).toBe('restart_required');
     const first = localEnrollment(root)!;
     const receipt = { harness_receipt_version: 1, created_at: new Date().toISOString(), created_by: 'test', url: f.url, source_id: 'default',
       token: { name: 'bootstrap-harness', minted: false }, skills_policy: 'follow', harness_tokens: {}, targets: [],
-      shared_skills: [{ host: 'codex', root, name: 'gbrain', url: f.url, status: installed.status }] } as HarnessReceipt;
+      shared_skills: [{ host: 'codex', root, name: 'tenxbrain', url: f.url, status: installed.status }] } as HarnessReceipt;
     writeHarnessReceipt(home, receipt);
     expect(await supersededEnrollments(f.engine, receipt)).toEqual([]);
 
@@ -51,7 +51,7 @@ test('re-enrollment over MCP is detected, refreshed in place and leaves converge
       local_epoch: first.enrollment_epoch, server_epoch: rejoined.enrollment_epoch, active: true }]);
 
     const output: string[] = [];
-    expect(await refreshHarnessSkills({ gbrainHome: home, runner: async () => ({ code: 0, stdout: '', stderr: '' }),
+    expect(await refreshHarnessSkills({ tenxbrainHome: home, runner: async () => ({ code: 0, stdout: '', stderr: '' }),
       nativeSkillsDir: () => nativeSkillsDir, log: line => output.push(line), logError: line => output.push(line) })).toBe(0);
     expect(output.join('\n')).toContain(`enrollment epoch ${first.enrollment_epoch} -> ${rejoined.enrollment_epoch}`);
     expect(localEnrollment(root)).toEqual({ installation_id: first.installation_id, enrollment_epoch: rejoined.enrollment_epoch });
@@ -62,7 +62,7 @@ test('re-enrollment over MCP is detected, refreshed in place and leaves converge
 
     await call(peer.client, 'leave_brain', { installation_id: first.installation_id, enrollment_epoch: rejoined.enrollment_epoch });
     await call(peer.client, 'join_brain', { adapter: 'codex', follow_policy: { approved: true } });
-    const left = await installSharedSkillsConnection(credentials, { harness: 'codex', root, name: 'gbrain', nativeSkillsDir, remove: true }) as {
+    const left = await installSharedSkillsConnection(credentials, { harness: 'codex', root, name: 'tenxbrain', nativeSkillsDir, remove: true }) as {
       status: string; remote_membership_pending?: boolean; remote_membership_reason?: string };
     expect(left.status).toBe('left');
     expect(left.remote_membership_pending).toBe(false);

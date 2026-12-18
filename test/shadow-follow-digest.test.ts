@@ -9,7 +9,7 @@ const int = col('id', 'bigint');
 const txt = col('source_id', 'text', true);
 const uid = col('u', 'uuid');
 
-// The same vectors pin the Rust interval digest (rust/crates/gbrain-store/src/seed/follow tests).
+// The same vectors pin the Rust interval digest (rust/crates/tenxbrain-store/src/seed/follow tests).
 const VECTORS = JSON.parse(readFileSync(join(import.meta.dir, 'fixtures', 'shadow-follow-digest-vectors.json'), 'utf8')) as Record<string, string>;
 
 describe('follow digest byte contract', () => {

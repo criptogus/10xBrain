@@ -40,7 +40,7 @@ const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const quiet = { info() {}, warn() {}, error() {} };
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
@@ -121,7 +121,7 @@ async function heldRemember(engine: BrainEngine, managed: boolean, slug: string,
 const arms = [0, 1].flatMap(engineIndex => [true, false].map(managed => ({ engineIndex, managed })));
 const label = (a: { engineIndex: number; managed: boolean }) => (a.engineIndex ? 'postgres' : 'pglite') + ', ' + (a.managed ? 'managed' : 'unmanaged');
 const each = (name: string, fn: (engine: BrainEngine, managed: boolean) => Promise<void>) => {
-  for (const a of arms) test(name + ' (' + label(a) + ')', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  for (const a of arms) test(name + ' (' + label(a) + ')', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines.slice(a.engineIndex, a.engineIndex + 1)) await fn(engine, a.managed);
   }), 180_000);
 };

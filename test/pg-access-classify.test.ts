@@ -100,7 +100,7 @@ const REASON_SAMPLES: Array<{
   {
     reason: 'db_missing',
     code: errWithCode('3D000', 'missing db'),
-    message: new Error('database "gbrain" does not exist'),
+    message: new Error('database "tenxbrain" does not exist'),
   },
   {
     reason: 'schema_missing',
@@ -193,10 +193,10 @@ describe('transient axis — agreement with isRetryableConnError on shared class
 describe('fix descriptors — hardcoded, config-URL-derived, never from error text', () => {
   function everyFix(d: PgAccessDiagnosis): void {
     if (!d.fix) return;
-    if (d.fix.kind === 'run_command') expect(d.fix.argv[0]).toBe('gbrain');
+    if (d.fix.kind === 'run_command') expect(d.fix.argv[0]).toBe('tenxbrain');
   }
 
-  it('run_command argv[0] is always gbrain', () => {
+  it('run_command argv[0] is always tenxbrain', () => {
     for (const s of REASON_SAMPLES) {
       everyFix(classifyPgAccessError(s.message));
       if (s.code) everyFix(classifyPgAccessError(s.code));
@@ -212,7 +212,7 @@ describe('fix descriptors — hardcoded, config-URL-derived, never from error te
   });
 
   it('conn_refused on a NON-supabase url carries no rewrite fix', () => {
-    const local = 'postgresql://me:pw@localhost:5434/gbrain'; /* allow-pg-url-literal */
+    const local = 'postgresql://me:pw@localhost:5434/tenxbrain'; /* allow-pg-url-literal */
     const d = classifyPgAccessError(errWithCode('ECONNREFUSED'), { url: local });
     expect(d.fix).toBeUndefined();
   });
@@ -253,30 +253,30 @@ describe('supabase enrichment', () => {
 describe('diagnoseDbConfig — the errorless config plane', () => {
   it('returns null when a source exists (config plane is fine)', () => {
     expect(diagnoseDbConfig({ source: 'config-file', envShadowed: false })).toBeNull();
-    expect(diagnoseDbConfig({ source: 'env:GBRAIN_DATABASE_URL', envShadowed: false })).toBeNull();
+    expect(diagnoseDbConfig({ source: 'env:TENX_DATABASE_URL', envShadowed: false })).toBeNull();
   });
 
   it('no_url when nothing is configured', () => {
     const d = diagnoseDbConfig({ source: null, envShadowed: false });
     expect(d?.reason).toBe('no_url');
-    expect(d?.fix).toEqual({ kind: 'run_command', argv: ['gbrain', 'init', '--prefer-postgres'] });
+    expect(d?.fix).toEqual({ kind: 'run_command', argv: ['tenxbrain', 'init', '--prefer-postgres'] });
   });
 
   it('env_shadowed when the #427 guard excluded a bare DATABASE_URL', () => {
     const d = diagnoseDbConfig({ source: null, envShadowed: true, brainId: 'host' });
     expect(d?.reason).toBe('env_shadowed');
-    expect(d?.remediation).toContain('GBRAIN_DATABASE_URL');
+    expect(d?.remediation).toContain('TENX_DATABASE_URL');
   });
 });
 
 describe('marker contract (skill↔binary lockstep, the UPGRADE_AVAILABLE pattern)', () => {
   it('pins the literal prefix', () => {
-    expect(DB_ACCESS_MARKER_PREFIX).toBe('GBRAIN_DB_ACCESS');
+    expect(DB_ACCESS_MARKER_PREFIX).toBe('TENX_DB_ACCESS');
   });
 
   it('formats as PREFIX <reason> with an optional non-host brain suffix', () => {
     const d = classifyPgAccessError(errWithCode('ECONNREFUSED'));
-    expect(formatDbAccessMarker(d)).toBe('GBRAIN_DB_ACCESS conn_refused');
+    expect(formatDbAccessMarker(d)).toBe('TENX_DB_ACCESS conn_refused');
   });
 
   it('the marker literal appears in skills/db-repair frontmatter description AND triggers', async () => {

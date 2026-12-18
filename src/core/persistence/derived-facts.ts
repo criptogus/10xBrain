@@ -40,7 +40,7 @@ export async function insertGatedFacts(tx: BrainEngine, sourceId: string, slug: 
   for (const decision of decisions) if (decision.action !== 'insert') await applyGateDecision(tx, decision, { table: 'facts', sourceId }, async () => null, write_gate);
   const allowed = rows.filter((_, i) => decisions[i].action === 'insert');
   const flags = decisions.filter(decision => decision.action === 'insert');
-  const result = allowed.length ? await tx.insertFacts(allowed, { source_id: sourceId }) : { inserted: 0, ids: [] }; // gbrain-allow-direct-insert: conversation fact rows that passed the write gate
+  const result = allowed.length ? await tx.insertFacts(allowed, { source_id: sourceId }) : { inserted: 0, ids: [] }; // tenxbrain-allow-direct-insert: conversation fact rows that passed the write gate
   for (const [i, id] of result.ids.entries()) {
     await recordTaintEdges(tx, { table: 'facts', id, sourceId }, derivation.inputs);
     if (result.ids.length === allowed.length && await recordFlaggedRow(tx, flags[i], { table: 'facts', id, sourceId }) !== null) write_gate.flagged++;

@@ -49,7 +49,7 @@ describe('repo-less archive (pglite)', () => {
     const off = await runTranscriptArchive(engine, { mode: 'run', readers, now: new Date('2026-11-10T09:00:00Z') });
     expect(off.enabled).toBe(false);
     expect(off.written).toBe(0);
-    expect(off.fix?.argv).toEqual(['gbrain', 'transcripts', 'archive', 'on']);
+    expect(off.fix?.argv).toEqual(['tenxbrain', 'transcripts', 'archive', 'on']);
     expect((await engine.executeRaw('SELECT 1 FROM pages')).length).toBe(0);
     const preview = await runTranscriptArchive(engine, { mode: 'run', readers, dryRun: true, now: new Date('2026-11-10T09:00:00Z') });
     expect(preview.planned).toBe(1);

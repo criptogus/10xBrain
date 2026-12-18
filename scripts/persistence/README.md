@@ -5,12 +5,12 @@ Run the complete gate from a source install (`bun install --frozen-lockfile
 
 ```sh
 bun --no-env-file scripts/persistence/validate.ts --engine=pglite
-DATABASE_URL=postgres://test-user:test-password@localhost:5432/gbrain_test \
+DATABASE_URL=postgres://test-user:test-password@localhost:5432/10xbrain_test \
   bun --no-env-file scripts/persistence/validate.ts --engine=postgres
 ```
 
 Postgres requires a test-shaped database URL and permission to create and drop
-databases. Every phase gets a fresh, randomly named `gbrain_persistence_test_*`
+databases. Every phase gets a fresh, randomly named `10xbrain_persistence_test_*`
 database. Successful runs drop only those databases. Failed runs retain their
 synthetic scratch directories and databases for inspection. PGLite uses temporary disk
 datastores, reopened in separate processes. Child homes and writer lock paths
@@ -133,7 +133,7 @@ worktree, source or counter row whenever one transaction locks both (a write
 to `persistence_requests` or `persistence_effects` counts as the brain-row
 FOR SHARE read its protocol trigger takes).
 
-Postgres runs connect through `GBRAIN_PGBOUNCER_URL` when it is set, with
+Postgres runs connect through `TENX_PGBOUNCER_URL` when it is set, with
 prepared statements off. A Postgres run with a budget under 300 s (the
 pull-request run) skips what can wait out a dead owner's claim lease: the
 `effect:*` seams, `consumer:prepared`, the publication seams `prepared`,
@@ -163,17 +163,17 @@ replayed by `test/persistence-crash-robot.slow.test.ts`.
 For a local Postgres and PgBouncer replay:
 
 ```sh
-docker network create gbrain-robot
-docker run -d --name robot-pg --network gbrain-robot -p 127.0.0.1:5432:5432 \
-  -e POSTGRES_USER=gbrain_test -e POSTGRES_PASSWORD=gbrain_test -e POSTGRES_DB=gbrain_test \
+docker network create 10xbrain-robot
+docker run -d --name robot-pg --network 10xbrain-robot -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_USER=10xbrain_test -e POSTGRES_PASSWORD=10xbrain_test -e POSTGRES_DB=10xbrain_test \
   pgvector/pgvector:pg16
-docker run -d --name robot-pgbouncer --network gbrain-robot -p 127.0.0.1:55433:5432 \
-  -e DB_HOST=robot-pg -e DB_PORT=5432 -e DB_USER=gbrain_test -e DB_PASSWORD=gbrain_test \
+docker run -d --name robot-pgbouncer --network 10xbrain-robot -p 127.0.0.1:55433:5432 \
+  -e DB_HOST=robot-pg -e DB_PORT=5432 -e DB_USER=10xbrain_test -e DB_PASSWORD=10xbrain_test \
   -e POOL_MODE=transaction -e AUTH_TYPE=plain -e MAX_CLIENT_CONN=200 -e DEFAULT_POOL_SIZE=10 \
   -e IGNORE_STARTUP_PARAMETERS=extra_float_digits,statement_timeout,idle_in_transaction_session_timeout,search_path \
   edoburu/pgbouncer:latest
-PGPASSWORD=gbrain_test DATABASE_URL=postgres://gbrain_test@127.0.0.1:5432/gbrain_test \
-  GBRAIN_PGBOUNCER_URL=postgres://gbrain_test@127.0.0.1:55433/gbrain_test \
+PGPASSWORD=10xbrain_test DATABASE_URL=postgres://10xbrain_test@127.0.0.1:5432/10xbrain_test \
+  TENX_PGBOUNCER_URL=postgres://10xbrain_test@127.0.0.1:55433/10xbrain_test \
   bun --no-env-file scripts/persistence/validate.ts --engine=postgres --replay=<manifest>
 ```
 
@@ -183,7 +183,7 @@ PGPASSWORD=gbrain_test DATABASE_URL=postgres://gbrain_test@127.0.0.1:5432/gbrain
 requests, a delayed Git effect, withdrawals, superseded takes, page versions,
 chronicle ledger rows, local writers, an OAuth client and token, and an
 access token with unified grant columns. The engine must be initialized and
-not yet activated, under an isolated `GBRAIN_HOME`.
+not yet activated, under an isolated `TENX_HOME`.
 
 `would-have-caught.ts` measures the gate against past fixes: for each fix
 frozen in `would-have-caught.json` it reverse-applies the fix's `src/` hunks
@@ -232,7 +232,7 @@ Known permanent transaction failures stay failed after conditional filesystem
 recovery, allowing the next request for that root to proceed.
 
 The same workflow executes `scripts/persistence/matrix.ts`, requiring both
-`DATABASE_URL` (direct test connection) and `GBRAIN_PGBOUNCER_URL` (a real
+`DATABASE_URL` (direct test connection) and `TENX_PGBOUNCER_URL` (a real
 transaction-mode pooler with wildcard database routing).
 Both supplied database names must pass the test-safety guard. Administrative
 CREATE/DROP statements use the direct server's `postgres` maintenance database,
@@ -250,7 +250,7 @@ retained coordination paths across root replacement and source-incarnation
 fencing. The default matrix manifest is
 `.context/persistence-runtime-matrix.json`; missing mandatory URLs fail the
 standalone gate. The ordinary E2E entry skips outside a configured pooler
-lane and refuses to skip when `GBRAIN_CI_REQUIRE_PGBOUNCER=1`.
+lane and refuses to skip when `TENX_CI_REQUIRE_PGBOUNCER=1`.
 
 The heavy process worker allows 90 minutes; its CI job allows 110 minutes.
 This accommodates disk-PGLite durability on slower VM storage without
@@ -328,9 +328,9 @@ independently read the newly remembered private fact and provenance
 `test/reconcile-crash-*.slow.test.ts` and `test/e2e/reconcile-crash*.test.ts` kill real
 processes at all eight publication boundaries with activation off/on. PostgreSQL
 uses one file per activation state to stay within the unchanged per-file cap. Optional
-`GBRAIN_TEST_RECONCILE_CRASH_MANIFEST_DIR` retains executed-case evidence.
+`TENX_TEST_RECONCILE_CRASH_MANIFEST_DIR` retains executed-case evidence.
 `test/e2e/reconcile-pgbouncer.test.ts` requires the transaction-mode pooler when
-`GBRAIN_CI_REQUIRE_PGBOUNCER=1` and proves repair followed by a new private memory
+`TENX_CI_REQUIRE_PGBOUNCER=1` and proves repair followed by a new private memory
 write. The durable-persistence workflow runs these contracts on every supported
 Bun version and uploads the crash manifests; local CI runs the slow and E2E lanes.
 
@@ -362,7 +362,7 @@ The glibc Linux, macOS and Windows matrix also runs
 `backup-portability-native.serial.test.ts` in separate Bun processes. These
 exercise real Git publication, historical source origins and backup restoration
 with fresh-process reopen. macOS and Windows set
-`GBRAIN_TEST_REQUIRE_CASE_INSENSITIVE=1`; a case-sensitive fixture must fail
+`TENX_TEST_REQUIRE_CASE_INSENSITIVE=1`; a case-sensitive fixture must fail
 rather than silently skip the publication regression. Inspect executed test
 counts before claiming native coverage; a configured lane alone is not evidence.
 
@@ -495,7 +495,7 @@ all remain fenced.
 with legacy and source-bound OAuth credentials against an isolated PostgreSQL
 database. It covers pending page/fact writes, lost acknowledgments, owner
 interruption, exact canonical readback, 44 pages over three clients, and current
-receipt authorization. Set `GBRAIN_TEST_OLD_BINARY` to a retained compatible
+receipt authorization. Set `TENX_TEST_OLD_BINARY` to a retained compatible
 executable to additionally exercise old/new owner handoffs in both directions
 for queued, actually claimed and recovery-bearing rows. Interrupted owners are
 reaped and native exclusion is verified before their successors start; only the
@@ -551,8 +551,8 @@ flag affects only the latency threshold, never validity requirements.
 
 `test/sync-convergence.serial.test.ts` (#6650, the #6712 L0 gate) is a
 real-process profile of this gate. It uses the same fault seam
-(`src/core/persistence/fault-points.ts`, preloaded into real `gbrain serve` and
-`gbrain sync` processes by `test/fixtures/convergence-fault-kill.ts`, since
+(`src/core/persistence/fault-points.ts`, preloaded into real `10xbrain serve` and
+`10xbrain sync` processes by `test/fixtures/convergence-fault-kill.ts`, since
 production never installs a hook). The preload acts once, at the nth hit of
 one point, through a registry of actions: `kill` (SIGKILL), `stall` (until the
 harness releases it), `edit` (an uncommitted worktree edit) and `throw` (an
@@ -562,26 +562,26 @@ reached through an in-test TCP proxy that adds the configured round-trip
 latency to the pooled and the direct URL.
 
 The chaos modes, each named in failures and selectable with
-`GBRAIN_TEST_CONVERGENCE_MODES`:
+`TENX_TEST_CONVERGENCE_MODES`:
 
 | Mode | What happens | Expected end state | On master |
 | --- | --- | --- | --- |
-| (a) client kills, (b) serve kills | A kill loop of `GBRAIN_TEST_CONVERGENCE_KILLS` change rounds, each ending in one `kill -9` at a point of the curated list (`publication:before_commit`, `publication:after_commit`, `consumer:preparing`, `lane:applied`, `sync:before_group_admission`, `sync:mid_checkpoint`, `sync:held_settled`, `sync:passed_over`, `sync:batch_entries`, `sync:tail_started`), cycling a `--no-delegate` client, a serve running a delegated catch-up, and a serve with its delegating client; a `sync:passed_over` round syncs with `--no-bulk`, so its primed edit is admitted before any re-freeze can read it (#8838) | strict convergence | runs |
-| (c) concurrent writers | During the kill loop: `gbrain put` rewrites of 5% of the notes, `remember` facts on an entity page, `gbrain extract timeline --source db` (a managed maintenance job) | strict convergence; every acknowledged write in the ledger | runs |
+| (a) client kills, (b) serve kills | A kill loop of `TENX_TEST_CONVERGENCE_KILLS` change rounds, each ending in one `kill -9` at a point of the curated list (`publication:before_commit`, `publication:after_commit`, `consumer:preparing`, `lane:applied`, `sync:before_group_admission`, `sync:mid_checkpoint`, `sync:held_settled`, `sync:passed_over`, `sync:batch_entries`, `sync:tail_started`), cycling a `--no-delegate` client, a serve running a delegated catch-up, and a serve with its delegating client; a `sync:passed_over` round syncs with `--no-bulk`, so its primed edit is admitted before any re-freeze can read it (#8838) | strict convergence | runs |
+| (c) concurrent writers | During the kill loop: `10xbrain put` rewrites of 5% of the notes, `remember` facts on an entity page, `10xbrain extract timeline --source db` (a managed maintenance job) | strict convergence; every acknowledged write in the ledger | runs |
 | (c-db) DB-only competitor | With `sync.write_through=false`, a DB-only `put` lands while the run is stalled on that page's frozen entry, and another on a page whose file did not change | the raced page is held `concurrent_write` (needs a person), its file keeps the committed bytes and its page the DB write; both pages are left out of disk == DB | runs |
-| (d) out-of-band Git | While a run is stalled mid-manifest: `git mv` and `git rm` of 1% of the files, committed, and deletion of 1% uncommitted | moves and removals converge strictly; each uncommitted deletion is listed by `gbrain pages ghosts` with the `gbrain repair ghost-pages` exit and left out of disk == DB | runs |
+| (d) out-of-band Git | While a run is stalled mid-manifest: `git mv` and `git rm` of 1% of the files, committed, and deletion of 1% uncommitted | moves and removals converge strictly; each uncommitted deletion is listed by `10xbrain pages ghosts` with the `10xbrain repair ghost-pages` exit and left out of disk == DB | runs |
 | (e) mid-run edit | The `sync:after_freeze` hook writes an uncommitted edit to a seeded entry after it was frozen | the run's receipt and `sync status` name `worktree_dirty`; after the editor commits, strict convergence | runs (turned on by PR 1 of #6712) |
-| (f) pooler drop | Every pooled connection drops at the proxy after 20 committed pages of a bulk run (`GBRAIN_TEST_CONVERGENCE_PGBOUNCER_CONTAINER=<name>` restarts that container instead) | no new hold; the drain resumes within the owner-kill stall bound; strict convergence | runs (turned on by PR 2 of #6712: a pass whose connection died releases its unpublished claims once the database answers, instead of holding them under the publication lease) |
+| (f) pooler drop | Every pooled connection drops at the proxy after 20 committed pages of a bulk run (`TENX_TEST_CONVERGENCE_PGBOUNCER_CONTAINER=<name>` restarts that container instead) | no new hold; the drain resumes within the owner-kill stall bound; strict convergence | runs (turned on by PR 2 of #6712: a pass whose connection died releases its unpublished claims once the database answers, instead of holding them under the publication lease) |
 | (g) two drainers | `sync --all --no-delegate` beside a serve draining a delegated sync of the same source | strict convergence | runs |
 | (lease) drain-lease takeover | A `--no-delegate` leader stalls right after it takes the source's drain lease (`sync:lease_acquired`), two `--no-delegate` followers queue behind it, and the leader is SIGKILLed | a follower reports following, one takes over inside the lease TTL (2 min) and finishes `synced`, no follower ends `blocked`; strict convergence | runs (#6712 PR 1) |
 | (knock-on) | One page's publication throws P0001 once inside a bulk group, then a trigger refuses one page with P0001 for a whole run | no other page of the run is cancelled; strict convergence once the trigger is gone | runs (turned on by PR 1 of #6712) |
 | (systemic) | A trigger on `pages` raises an unregistered P0001 (one scenario) or 55000 (another) on every page write for one run, then is dropped | the refused run does not report success and its receipt names the SQLSTATE; strict convergence once the trigger is gone | runs (turned on by PR 1 of #6712) |
 
-A skipped mode stays written; naming it in `GBRAIN_TEST_CONVERGENCE_MODES` runs it
+A skipped mode stays written; naming it in `TENX_TEST_CONVERGENCE_MODES` runs it
 anyway, which is how the PR that fixes it turns it on.
 
 In CI the gate runs as three parallel `persistence-validation.yml` cells, each
-naming its modes in `GBRAIN_TEST_CONVERGENCE_MODES`: `a,b,c`, then
+naming its modes in `TENX_TEST_CONVERGENCE_MODES`: `a,b,c`, then
 `lease,systemic,e,c-db`, then `knock-on,f,g,d`. Run as one job it took about
 16 minutes, the longest Linux job in Test; the slowest cell's test step now takes about 6.
 Each cell uploads its own evidence artifact, and
@@ -589,7 +589,7 @@ Each cell uploads its own evidence artifact, and
 two.
 
 After the chaos every scenario gets a fresh serve (what a supervisor restarts)
-and at most two plain `gbrain sync --no-pull` runs, with no operator step; only
+and at most two plain `10xbrain sync --no-pull` runs, with no operator step; only
 exit 0 with outcome `synced` counts, and a synced run that HEAD
 has moved past since (a queued write's Git commit landing during or after it, the
 commits named in the log) is followed by the second. Then the oracle, each check its own test
@@ -611,7 +611,7 @@ bookkeeping:
   the final state must show a write that no later acknowledged write causally
   supersedes (none started after it was acknowledged); a remembered fact must
   survive unless a page write on its entity may have been ordered after it.
-- **The status oracle.** `gbrain sync status --source <id> --json` must carry
+- **The status oracle.** `10xbrain sync status --source <id> --json` must carry
   every field the operator loop reads (`checkpoint_blockers` and `cursors`
   arrays, `checkpoint_blockers` empty, `terminal_failures` `ok` with no active
   blocker, `needs_human`, `holds` exactly the end state's, `last_error` and
@@ -623,30 +623,30 @@ bookkeeping:
   the oracle fails when any required field is missing.
 
 Every random choice (victims, fault points and their nth hit, writer targets)
-comes from `GBRAIN_TEST_CONVERGENCE_SEED`, and every failure prints the seed,
+comes from `TENX_TEST_CONVERGENCE_SEED`, and every failure prints the seed,
 the scenario's modes, the fault plan, which faults fired, and a one-line repro
 command. `[convergence <scenario>]` lines print elapsed times and the longest
 stall each sync printed.
 
-It skips unless `GBRAIN_TEST_CONVERGENCE=1`. Run it against the E2E Postgres
+It skips unless `TENX_TEST_CONVERGENCE=1`. Run it against the E2E Postgres
 plus a PgBouncer in front of it:
 
 ```bash
 docker network create gbtest
-docker run -d --name gbrain-test-pg --network gbtest -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=gbrain_test -p 127.0.0.1:5434:5432 pgvector/pgvector:pg16
-docker run -d --name gbrain-test-pgbouncer --network gbtest -e DB_HOST=gbrain-test-pg \
+docker run -d --name 10xbrain-test-pg --network gbtest -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=10xbrain_test -p 127.0.0.1:5434:5432 pgvector/pgvector:pg16
+docker run -d --name 10xbrain-test-pgbouncer --network gbtest -e DB_HOST=10xbrain-test-pg \
   -e DB_USER=postgres -e DB_PASSWORD=postgres -e POOL_MODE=transaction -e AUTH_TYPE=plain \
   -e IGNORE_STARTUP_PARAMETERS=extra_float_digits,statement_timeout,idle_in_transaction_session_timeout,search_path \
   -p 127.0.0.1:6543:5432 edoburu/pgbouncer:latest
-export GBRAIN_PGBOUNCER_URL=postgresql://postgres:postgres@localhost:6543/gbrain_test
-export GBRAIN_PGBOUNCER_DIRECT_URL=postgresql://postgres:postgres@localhost:5434/gbrain_test
-GBRAIN_TEST_CONVERGENCE_LATENCY_MS=10 bun run test:convergence     # the PR cell
-GBRAIN_TEST_CONVERGENCE_MODES=e bun run test:convergence            # one mode, skipped or not
-docker rm -f gbrain-test-pgbouncer gbrain-test-pg && docker network rm gbtest
+export TENX_PGBOUNCER_URL=postgresql://postgres:postgres@localhost:6543/10xbrain_test
+export TENX_PGBOUNCER_DIRECT_URL=postgresql://postgres:postgres@localhost:5434/10xbrain_test
+TENX_TEST_CONVERGENCE_LATENCY_MS=10 bun run test:convergence     # the PR cell
+TENX_TEST_CONVERGENCE_MODES=e bun run test:convergence            # one mode, skipped or not
+docker rm -f 10xbrain-test-pgbouncer 10xbrain-test-pg && docker network rm gbtest
 ```
 
-Knobs (`GBRAIN_TEST_CONVERGENCE_*`): `SEED` (default 6650), `MODES` (default:
+Knobs (`TENX_TEST_CONVERGENCE_*`): `SEED` (default 6650), `MODES` (default:
 every mode not skipped), `NOTES` (default 200; the large page is always there),
 `KILLS` (default 6), `LATENCY_MS` (default 50; 0 for a fast local loop),
 `SYNC_TIMEOUT_MS` (per child process, default 900000), `SCENARIO_TIMEOUT_MS`
@@ -682,7 +682,7 @@ serve, the fault seam, the acknowledged-write ledger and the oracle) under the
 workload a busy personal agent puts on one managed checkout. Its counts and
 cadences come from a profile: the committed generic one,
 `test/fixtures/busy-agent-profile.json`, unless
-`GBRAIN_TEST_BUSY_AGENT_PROFILE` names another (a profile derived from a real
+`TENX_TEST_BUSY_AGENT_PROFILE` names another (a profile derived from a real
 deployment stays private). A profile holds exactly the test's `PROFILE_SHAPE`
 keys, each a positive integer, plus an optional `description`; it never holds
 content.
@@ -690,22 +690,22 @@ content.
 | Mode | What happens | Expected end state |
 | --- | --- | --- |
 | (h) refresh ticks | With `persistence.refresh_barrier` on, scheduled `sources refresh` ticks pull upstream commits while foreground `put`s land inside the fence, some on notes the tick changes, and an agent writes across every tick | every tick's refresh completes and releases its fence; every write that reached the refreshing checkout is answered pending with a receipt naming the refresh, never refused, and commits after it, or ends `revision_conflict` with nothing applied when the refresh changed its file |
-| (i) foreign writers | Plain-git committers and an uncommitted-file writer beside gbrain | `doctor` `foreign_writers` names every commit gbrain did not make and none it made, and the aged uncommitted files |
+| (i) foreign writers | Plain-git committers and an uncommitted-file writer beside 10xbrain | `doctor` `foreign_writers` names every commit 10xbrain did not make and none it made, and the aged uncommitted files |
 | (j) legacy rows | Rows with no import record in every content-evidence direction | `sources git-gap` classifies each by its direction evidence; `both_moved` and `no_evidence` rows end held `file_drift` |
 | (k) strict conversion | `sources canonical --to git` over several adopt groups, stalled after the first (`conversion:group_committed`) while another clone pushes, door writes land and a refresh runs | the conversion ends `converted`, strict, with nothing left to plan; every door write and refresh is accepted or refused with a registered code; the other agent's commit reaches HEAD |
 | (l) segmented staging | A segmented write whose staging expires or is aborted at `segmented:manifest_staged` | the write refuses `body_staging_expired`, the page keeps its body, a resend commits and the sweep leaves no live staging |
 | (m) lost update | A file-writing cron (`git commit-push --base`) and an MCP `edit_page` writer race on one page | `edit_page` refuses `revision_conflict`, `commit-push --base` refuses `commit_base_moved`, and no acknowledged write is silently reverted |
 
 Every scenario then gets the convergence gate's oracle (above). It skips
-unless `GBRAIN_TEST_BUSY_AGENT=1`; with the Postgres and PgBouncer of the
+unless `TENX_TEST_BUSY_AGENT=1`; with the Postgres and PgBouncer of the
 gate above:
 
 ```bash
-GBRAIN_TEST_BUSY_AGENT_LATENCY_MS=0 bun run test:busy-agent      # every mode, fast local loop
-GBRAIN_TEST_BUSY_AGENT_MODES=k bun run test:busy-agent           # one mode
+TENX_TEST_BUSY_AGENT_LATENCY_MS=0 bun run test:busy-agent      # every mode, fast local loop
+TENX_TEST_BUSY_AGENT_MODES=k bun run test:busy-agent           # one mode
 ```
 
-Knobs (`GBRAIN_TEST_BUSY_AGENT_*`): `SEED` (default 8800), `MODES`,
+Knobs (`TENX_TEST_BUSY_AGENT_*`): `SEED` (default 8800), `MODES`,
 `PROFILE`, `LATENCY_MS` (default 50), `SYNC_TIMEOUT_MS` (default 900000),
 `SCENARIO_TIMEOUT_MS` (default 3600000) and `LOG_DIR`.
 
@@ -717,7 +717,7 @@ exact sha.
 
 ## Engine graduation tests
 
-Graduation (`gbrain migrate --to postgres`) is tested against two fixtures.
+Graduation (`10xbrain migrate --to postgres`) is tested against two fixtures.
 `test/fixtures/graduation/legacy-brain.ts` builds a small brain by hand-written
 SQL on a fresh schema, and its expected outcomes live in `expected.json`
 beside it (`test/graduation-legacy-fixture.test.ts` proves the build matches
@@ -725,8 +725,8 @@ and that the target checker discriminates).
 `scripts/persistence/graduation-fixture.ts` wraps `buildHistoryFixture` for
 the 1k and 10k history brains, builds keylessly in a child process, and
 caches each build as a tarball keyed by the fixture sources, schema version,
-seed and size (`GBRAIN_GRADUATION_FIXTURE_CACHE`, default
-`~/.cache/gbrain-graduation-fixtures`). A restore re-homes paths and owner
+seed and size (`TENX_GRADUATION_FIXTURE_CACHE`, default
+`~/.cache/10xbrain-graduation-fixtures`). A restore re-homes paths and owner
 stamps and marks sources synced, so the source doctor stays green.
 
 The E2E suites drive the real CLI in child processes, each split into files
@@ -737,13 +737,13 @@ tablespace, which needs Docker; password rotation; DDL route mismatch),
 `graduation-clients` (older releases) and `graduation-clients-serve`
 (respawned and resident serve, stale CLI and MCP configs), and
 `graduation-cli` (agent flow, `--force`), `graduation-cli-topologies`
-(PgBouncer through `GBRAIN_PGBOUNCER_URL`, a NOSUPERUSER role),
+(PgBouncer through `TENX_PGBOUNCER_URL`, a NOSUPERUSER role),
 `graduation-cli-history` (the 1k round trip) and
 `graduation-cli-zero-mutation-N` (zero-mutation `--plan`/`--status`, each
 file probing a share of the custody boundaries). Kill and pause points come
 from `graduationBoundary()` hooks that only
 `test/helpers/graduation-hooks-preload.ts` registers. Older release binaries
-are built once per tag under `GBRAIN_OLDER_RELEASE_DIR`. A crash case takes
+are built once per tag under `TENX_OLDER_RELEASE_DIR`. A crash case takes
 about 16 seconds; `scripts/run-e2e.sh` gives every graduation file four times
 its per-file cap.
 `scripts/persistence/graduation-ttv.ts` records the commands and wall time

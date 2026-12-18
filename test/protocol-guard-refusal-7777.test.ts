@@ -32,8 +32,8 @@ let closePostgres: (() => Promise<void>) | undefined;
 const sourceId = 'source-a';
 const hostId = randomUUID();
 const ROLLBACK = 'protocol-probe-rollback';
-const NO_PROTOCOL = "SELECT set_config('gbrain.persistence_protocol','',true)";
-const QUIESCED = "SELECT set_config('gbrain.persistence_protocol','2',true),set_config('gbrain.writer_quiesced','true',true)";
+const NO_PROTOCOL = "SELECT set_config('tenxbrain.persistence_protocol','',true)";
+const QUIESCED = "SELECT set_config('tenxbrain.persistence_protocol','2',true),set_config('tenxbrain.writer_quiesced','true',true)";
 
 beforeAll(async () => {
   if (backends.includes('pglite')) {
@@ -99,7 +99,7 @@ for (const backend of backends) describe(`${backend}: protocol guard refusals du
       const row = await claimed(db, slug);
       const done = await publishMutation(db, row, { observedRevision: null, apply: async tx => {
         await tx.putPage(slug, input('must roll back'), { sourceId });
-        // An older gbrain declares no protocol: the request guard calls gbrain_require_persistence_protocol, which raises.
+        // An older tenxbrain declares no protocol: the request guard calls tenxbrain_require_persistence_protocol, which raises.
         await tx.executeRaw(NO_PROTOCOL);
         await tx.executeRaw('UPDATE persistence_requests SET updated_at=now() WHERE id=$1::uuid', [row.id]);
         return { status: 'created' };
@@ -107,11 +107,11 @@ for (const backend of backends) describe(`${backend}: protocol guard refusals du
 
       expect(done.state).toBe('failed');
       expect(done.error_code).toBe('writer_upgrade_required');
-      expect(done.error_message).toBe('The persistence protocol guard (gbrain_require_persistence_protocol) refused this write: this mutation requires persistence protocol 2. Nothing was committed.');
-      expect(done.error_detail).toMatchObject({ origin: 'database_guard', sqlstate: '42501', raiser: 'gbrain_require_persistence_protocol', stage: 'publication' });
+      expect(done.error_message).toBe('The persistence protocol guard (tenxbrain_require_persistence_protocol) refused this write: this mutation requires persistence protocol 2. Nothing was committed.');
+      expect(done.error_detail).toMatchObject({ origin: 'database_guard', sqlstate: '42501', raiser: 'tenxbrain_require_persistence_protocol', stage: 'publication' });
       expect(await db.readPageSnapshot(slug, { sourceId })).toBeNull();
       expect((receiptFor(done) as Record<string, unknown>).write_error_detail)
-        .toEqual({ origin: 'database_guard', sqlstate: '42501', raiser: 'gbrain_require_persistence_protocol', stage: 'publication' });
+        .toEqual({ origin: 'database_guard', sqlstate: '42501', raiser: 'tenxbrain_require_persistence_protocol', stage: 'publication' });
 
       const refused = refusedResponse(done);
       expect(refused).toMatchObject({ code: 'writer_upgrade_required', detail: 'database_guard', docs: 'docs/guides/write-refusals.md#protocol-guard' });
@@ -140,7 +140,7 @@ for (const backend of backends) describe(`${backend}: protocol guard refusals du
 
       expect(done.state).toBe('failed');
       expect(done.error_code).toBe('writer_coordinator_required');
-      expect(done.error_detail).toMatchObject({ origin: 'database_guard', sqlstate: '42501', raiser: 'gbrain_guard_request_protocol',
+      expect(done.error_detail).toMatchObject({ origin: 'database_guard', sqlstate: '42501', raiser: 'tenxbrain_guard_request_protocol',
         branch: 'unreadable_state', relationship: 'unreadable_state', stage: 'publication' });
       expect(await db.readPageSnapshot(slug, { sourceId })).toBeNull();
       expect(await db.executeRaw('SELECT count(*)::int AS n FROM persistence_brain')).toEqual([{ n: 1 }]);
@@ -167,15 +167,15 @@ for (const backend of backends) describe(`${backend}: protocol guard refusals du
     const on = (sql: string): Statement => [sql, [request!.id]];
     const cases: Array<{ statements: Statement[]; code: string; raiser: string; unreadable?: boolean }> = [
       { statements: [NO_PROTOCOL, on("UPDATE persistence_requests SET target_kind='skill_bundle' WHERE id=$1::uuid")],
-        code: 'writer_upgrade_required', raiser: 'gbrain_require_persistence_protocol' },
+        code: 'writer_upgrade_required', raiser: 'tenxbrain_require_persistence_protocol' },
       { statements: [QUIESCED, on("UPDATE persistence_requests SET target_kind='skill_bundle' WHERE id=$1::uuid")],
-        code: 'unsupported_mutation_protocol', raiser: 'gbrain_guard_request_protocol' },
+        code: 'unsupported_mutation_protocol', raiser: 'tenxbrain_guard_request_protocol' },
       { statements: ['DELETE FROM persistence_brain WHERE singleton=1', on('UPDATE persistence_requests SET updated_at=now() WHERE id=$1::uuid')],
-        code: 'writer_coordinator_required', raiser: 'gbrain_guard_request_protocol', unreadable: true },
+        code: 'writer_coordinator_required', raiser: 'tenxbrain_guard_request_protocol', unreadable: true },
       { statements: ['DELETE FROM persistence_brain WHERE singleton=1', on("INSERT INTO persistence_effects(request_id,kind,data) VALUES($1::uuid,'embedding','{}'::jsonb)")],
-        code: 'writer_coordinator_required', raiser: 'gbrain_guard_effect_protocol', unreadable: true },
+        code: 'writer_coordinator_required', raiser: 'tenxbrain_guard_effect_protocol', unreadable: true },
       { statements: [QUIESCED, 'UPDATE persistence_brain SET writer_protocol_floor=2 WHERE singleton=1'],
-        code: 'writer_not_quiesced', raiser: 'gbrain_guard_protocol_activation' },
+        code: 'writer_not_quiesced', raiser: 'tenxbrain_guard_protocol_activation' },
     ];
     try {
       for (const probe of cases) {
@@ -188,7 +188,7 @@ for (const backend of backends) describe(`${backend}: protocol guard refusals du
       }
       await singleton(db, false, 2);
       const lowered = await refusal(db, ['UPDATE persistence_brain SET writer_protocol_floor=1 WHERE singleton=1']);
-      expect(databaseRefusal(lowered)).toMatchObject({ code: 'writer_upgrade_required', detail: { raiser: 'gbrain_guard_protocol_activation' } });
+      expect(databaseRefusal(lowered)).toMatchObject({ code: 'writer_upgrade_required', detail: { raiser: 'tenxbrain_guard_protocol_activation' } });
     } finally {
       await singleton(db, false, 1);
       await db.executeRaw('DELETE FROM persistence_requests WHERE id=$1::uuid', [request!.id]);
@@ -207,8 +207,8 @@ const frame = (fn: string) => `PL/pgSQL function ${fn}() line 3 at RAISE`;
 
 describe('protocol guard classification is closed (#7777)', () => {
   test('every 42501 diagnostic a protocol guard raises is typed by its own code', () => {
-    expect(new Set(DIAGNOSTICS.map(([raiser]) => raiser))).toEqual(new Set(['gbrain_guard_request_protocol', 'gbrain_guard_effect_protocol',
-      'gbrain_guard_protocol_activation', 'gbrain_require_persistence_protocol', 'gbrain_guard_skill_publication']));
+    expect(new Set(DIAGNOSTICS.map(([raiser]) => raiser))).toEqual(new Set(['tenxbrain_guard_request_protocol', 'tenxbrain_guard_effect_protocol',
+      'tenxbrain_guard_protocol_activation', 'tenxbrain_require_persistence_protocol', 'tenxbrain_guard_skill_publication']));
     expect(DIAGNOSTICS.length).toBe(15);
     for (const [raiser, message] of DIAGNOSTICS) {
       const failure = databaseRefusal(raised(message, frame(raiser)));
@@ -224,12 +224,12 @@ describe('protocol guard classification is closed (#7777)', () => {
       raised('permission denied for table pages', ''),
       raised(unreadable, ''),
       raised(unreadable, frame('operator_hook')),
-      raised(unreadable, `${frame('operator_hook')}\nSQL statement "SELECT operator_hook()"\n${frame('gbrain_guard_request_protocol')}`),
-      raised(unreadable, frame('gbrain_require_persistence_protocol')),
-      raised(`${unreadable} for alice-example`, frame('gbrain_guard_request_protocol')),
-      raised('writer_upgrade_required: acme-example', frame('gbrain_guard_request_protocol')),
+      raised(unreadable, `${frame('operator_hook')}\nSQL statement "SELECT operator_hook()"\n${frame('tenxbrain_guard_request_protocol')}`),
+      raised(unreadable, frame('tenxbrain_require_persistence_protocol')),
+      raised(`${unreadable} for alice-example`, frame('tenxbrain_guard_request_protocol')),
+      raised('writer_upgrade_required: acme-example', frame('tenxbrain_guard_request_protocol')),
       raised(unreadable, frame('constructor')),
     ]) expect(databaseRefusal(error)).toBeNull();
-    expect(databaseRefusal(raised(unreadable, frame('gbrain_guard_request_protocol'), '23505'))).toBeNull();
+    expect(databaseRefusal(raised(unreadable, frame('tenxbrain_guard_request_protocol'), '23505'))).toBeNull();
   });
 });

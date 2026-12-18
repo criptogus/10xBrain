@@ -2,7 +2,7 @@
  * Owner socket codec: the domain values and errors a served BrainEngine method hands back must cross the socket as
  * the owner produced them (src/core/rust-engine/owner-ipc/codec.ts). Pure codec round trips, no owner process.
  *
- * Authoring gate (docs/TESTING.md): these protect what a second gbrain process on a Rust brain sees. A page stored in
+ * Authoring gate (docs/TESTING.md): these protect what a second tenxbrain process on a Rust brain sees. A page stored in
  * segments must reach it as metadata whose body fields still refuse (a list holding one must not fail whole), and a
  * typed error must keep its class so the `instanceof` recovery of the callers still fires. A regression is an encoder
  * that reads a guarded body getter, or a class missing from the decoder's table; the in-process engine tests do not
@@ -17,7 +17,7 @@ import {
 import { PageSourceMissingError } from '../src/core/page-state/guards.ts';
 import { RetryAbortError } from '../src/core/retry.ts';
 import { EmbeddingColumnNotRegisteredError } from '../src/core/search/embedding-column.ts';
-import { GBrainError } from '../src/core/types.ts';
+import { TenxBrainError } from '../src/core/types.ts';
 import {
   DerivedLinkEndpointChangedError, DerivedLinkRepairRequiredError, DerivedLinkSettingsChangedError,
 } from '../src/core/derived-links.ts';
@@ -101,7 +101,7 @@ describe('the domain errors a served method throws keep their class across the o
     ['PageSourceMissingError', new PageSourceMissingError('gone'), PageSourceMissingError, { sourceId: 'gone' }],
     ['EmbeddingColumnNotRegisteredError', new EmbeddingColumnNotRegisteredError('embedding_x', ['embedding']), EmbeddingColumnNotRegisteredError,
       { code: 'embedding_column_not_registered', columnName: 'embedding_x', validColumns: ['embedding'] }],
-    ['GBrainError', new GBrainError('Bad thing', 'it broke', 'fix it', 'https://example.test/doc'), GBrainError,
+    ['TenxBrainError', new TenxBrainError('Bad thing', 'it broke', 'fix it', 'https://example.test/doc'), TenxBrainError,
       { problem: 'Bad thing', cause_description: 'it broke', fix: 'fix it', docs_url: 'https://example.test/doc' }],
     ['RetryAbortError', new RetryAbortError(), RetryAbortError, { tag: 'RETRY_ABORTED' }],
   ];

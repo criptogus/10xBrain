@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { PAGE_MAX_BYTES } from './page-size-policy.ts';
 import { FILE_NAME_MAX_BYTES, RESERVED_DEVICE_NAME, truncateUtf8 } from './portable-slug.ts';
 
-export const EXPORT_MARKER = '.gbrain-export-status';
+export const EXPORT_MARKER = '.tenxbrain-export-status';
 export const EXPORT_PAYLOAD_LIMIT = 32 * 1024 * 1024;
 export const EXPORT_STAGE_LIMIT = 8 * 1024 * 1024 * 1024;
 export const EXPORT_SNAPSHOT_MS = 10 * 60 * 1000;
@@ -55,7 +55,7 @@ export interface ExportPagePath {
 
 /**
  * Where export writes a page: `<slug>.md` when every part is a portable file
- * name. A part an older gbrain admitted that is not (GBRA-130 B-5) is escaped
+ * name. A part an older tenxbrain admitted that is not (GBRA-130 B-5) is escaped
  * so the importer still derives the stored slug from the path (import-file.ts
  * accepts a stamped slug whose slugified form is the path's): a `:` or any
  * other character no file name may hold becomes `~`, and a reserved device
@@ -94,7 +94,7 @@ export class ExportPathCollision extends Error {
 }
 
 export class ExportStage {
-  readonly directory = mkdtempSync(join(tmpdir(), 'gbrain-export-'));
+  readonly directory = mkdtempSync(join(tmpdir(), 'tenxbrain-export-'));
   readonly db = new Database(join(this.directory, 'manifest.sqlite'));
   bytes = 0;
   /** Bytes of streamed stage files, bounded by the staging filesystem's free space rather than the SQLite stage. */

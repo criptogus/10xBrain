@@ -28,7 +28,7 @@ import { recreateRoot } from './helpers/recreate-root.ts';
 
 const backends = testBackends();
 for (const kind of backends) describe(`relocated canonical root (${kind})`, () => {
-  const directory = mkdtempSync(join(tmpdir(), 'gbrain-relocated-root-'));
+  const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-relocated-root-'));
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -41,7 +41,7 @@ for (const kind of backends) describe(`relocated canonical root (${kind})`, () =
     const source = `relocated-${randomUUID().slice(0, 8)}`;
     writeFileSync(join(root, 'note.md'), 'Canonical example');
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [source, root]);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined }, async () => {
       await runPersistenceAdministration(engine, 'writer_claim', { source_id: source, path: root, ...await reviewedWriterIntent(engine, 'writer_claim') });
       await run({ root, home, source, binding: (await getWorktreeBinding(engine, source))! });
     });

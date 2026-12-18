@@ -21,9 +21,9 @@ import { withEnv } from './helpers/with-env.ts';
 describe('persistence counter drift and compaction health', () => {
   let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
   let scratch: string;
-  beforeAll(async () => { scratch = mkdtempSync(join(tmpdir(), 'gbrain-doctor-compaction-')); factory = await freshBrainFactory('pglite'); }, 120_000);
+  beforeAll(async () => { scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-compaction-')); factory = await freshBrainFactory('pglite'); }, 120_000);
   afterAll(async () => { await factory?.dispose(); rmSync(scratch, { recursive: true, force: true }); });
-  const run = (fn: (engine: BrainEngine) => Promise<void>) => () => withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined },
+  const run = (fn: (engine: BrainEngine) => Promise<void>) => () => withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined },
     async () => fn(await factory.fresh()));
 
   test('both are categorized and ok on a fresh brain', run(async engine => {
@@ -77,7 +77,7 @@ describe('persistence counter drift and compaction health', () => {
     await engine.executeRaw(`INSERT INTO persistence_consumers(host_id,pid,nonce,kind,mode,started_at,renewed_at,host_json_path,persistence_home,version)
       VALUES($1::uuid,1,'n','serve','full',now()-interval '30 hours',now(),'/tmp/example-host.json','/tmp/example-home','0.0.0')`, [host]);
     const overdue = await checkPersistenceCompaction(engine);
-    expect(overdue).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'repair', 'receipt-compaction', '--json'] } });
+    expect(overdue).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'repair', 'receipt-compaction', '--json'] } });
     const record = await runCompactionPass(engine, { hostId: host });
     expect(record).toMatchObject({ compacted: 1, host_id: host });
     expect(record.freed_bytes).toBeGreaterThan(0);

@@ -2,9 +2,9 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the statements that `gbrain doctor` checks ran through `executeRaw`. PGLite and Postgres run the same SQL as
+These are the statements that `10xbrain doctor` checks ran through `executeRaw`. PGLite and Postgres run the same SQL as
 before (`src/core/engine-sql/doctor-reads.ts`; the text is pinned by `test/doctor-reads-sql.test.ts`). The store answers
-from the records each statement read (`crates/gbrain-store/src/cli_reads/doctor.rs`) and has no keys of its own. The
+from the records each statement read (`crates/10xbrain-store/src/cli_reads/doctor.rs`) and has no keys of its own. The
 TypeScript side is `src/core/rust-engine/store-members/repair-page-reads.ts` (`countPageChildOrphans`) and
 `src/core/rust-engine/store-members/config.ts` (`listSchemaPackSourceOverrides`) and
 `src/core/rust-engine/store-members/doctor-tallies.ts` (the three calibration counts).
@@ -38,7 +38,7 @@ whose page id has no `I` key:
 
 A NULL `links.origin_page_id` or `files.page_id` is not an orphan, as in the SQL: the store keeps no index entry for one.
 Page deletes cascade in the store as the foreign keys do in Postgres, so a nonzero count means a torn write, the case
-doctor's `child_table_orphans` check exists to find. `crates/gbrain-store/tests/cli_reads_doctor.rs` removes a page's
+doctor's `child_table_orphans` check exists to find. `crates/10xbrain-store/tests/cli_reads_doctor.rs` removes a page's
 `I` key to make one.
 
 `listSchemaPackSourceOverrides(sourceIds)` is the schema_pack_source_drift read. With `sourceIds` it reads the keys

@@ -1,11 +1,11 @@
 #!/bin/bash
-# smoke-test.sh — GBrain post-restart smoke tests + auto-fix
+# smoke-test.sh — TenxBrain post-restart smoke tests + auto-fix
 #
-# Ships with gbrain. Tests gbrain core services + OpenClaw plugin health.
-# Users extend via ~/.gbrain/smoke-tests.d/*.sh (user-defined tests).
+# Ships with tenxbrain. Tests tenxbrain core services + OpenClaw plugin health.
+# Users extend via ~/.tenxbrain/smoke-tests.d/*.sh (user-defined tests).
 #
 # Usage:
-#   gbrain smoke-test          # run all tests
+#   tenxbrain smoke-test          # run all tests
 #   bash scripts/smoke-test.sh # direct invocation
 #
 # Each test: check → if broken, attempt fix → re-check → report.
@@ -15,8 +15,8 @@ set -a
 [ -f /data/.env ] && . /data/.env 2>/dev/null || true
 set +a
 
-LOG="${GBRAIN_SMOKE_LOG:-/tmp/gbrain-smoke-test.log}"
-WORKER_PID_FILE="${GBRAIN_SMOKE_WORKER_PID_FILE:-/tmp/gbrain-worker.pid}"
+LOG="${TENX_SMOKE_LOG:-/tmp/tenxbrain-smoke-test.log}"
+WORKER_PID_FILE="${TENX_SMOKE_WORKER_PID_FILE:-/tmp/tenxbrain-worker.pid}"
 FAILURES=0
 FIXES=0
 TOTAL=0
@@ -62,32 +62,32 @@ fail()    { TOTAL=$((TOTAL + 1)); FAILURES=$((FAILURES + 1)); echo "❌ $1"; ech
 fixed()   { FIXES=$((FIXES + 1)); echo "🔧 Fixed: $1"; echo "$(timestamp) FIXED: $1" >> "$LOG"; }
 skip()    { SKIPPED=$((SKIPPED + 1)); echo "⏭️  $1"; echo "$(timestamp) SKIP: $1" >> "$LOG"; }
 
-echo "$(timestamp) === GBrain Smoke Tests ===" >> "$LOG"
-echo "🧪 Running gbrain smoke tests..."
+echo "$(timestamp) === TenxBrain Smoke Tests ===" >> "$LOG"
+echo "🧪 Running tenxbrain smoke tests..."
 echo ""
 
 # ── Resolve paths ───────────────────────────────────────────
-# Find gbrain — could be global install, workspace dep, or /data/gbrain
-GBRAIN_DIR=""
+# Find tenxbrain — could be global install, workspace dep, or /data/tenxbrain
+TENX_DIR=""
 for candidate in \
-  "${GBRAIN_DIR_OVERRIDE:-}" \
-  "/data/gbrain" \
+  "${TENX_DIR_OVERRIDE:-}" \
+  "/data/tenxbrain" \
   "$(dirname "$0")/.." \
-  "${OPENCLAW_WORKSPACE:-/data/.openclaw/workspace}/node_modules/gbrain" \
-  "./node_modules/gbrain"; do
-  [ -n "$candidate" ] && [ -f "$candidate/src/cli.ts" ] && GBRAIN_DIR="$candidate" && break
+  "${OPENCLAW_WORKSPACE:-/data/.openclaw/workspace}/node_modules/tenxbrain" \
+  "./node_modules/tenxbrain"; do
+  [ -n "$candidate" ] && [ -f "$candidate/src/cli.ts" ] && TENX_DIR="$candidate" && break
 done
 
 # Find bun
 BUN_PATH=""
-for bp in "${GBRAIN_BUN_PATH:-}" "/root/.bun/bin/bun" "/data/.bun/bin/bun" "$(which bun 2>/dev/null)"; do
+for bp in "${TENX_BUN_PATH:-}" "/root/.bun/bin/bun" "/data/.bun/bin/bun" "$(which bun 2>/dev/null)"; do
   [ -n "$bp" ] && [ -x "$bp" ] && BUN_PATH="$bp" && break
 done
 
 # Resolve database URL
-DB_URL="${GBRAIN_DATABASE_URL:-${DATABASE_URL:-}}"
+DB_URL="${TENX_DATABASE_URL:-${DATABASE_URL:-}}"
 # Fallback: grep from .env (handles files with parse-breaking lines)
-[ -z "$DB_URL" ] && DB_URL=$(grep '^GBRAIN_DATABASE_URL=' /data/.env 2>/dev/null | head -1 | cut -d= -f2-)
+[ -z "$DB_URL" ] && DB_URL=$(grep '^TENX_DATABASE_URL=' /data/.env 2>/dev/null | head -1 | cut -d= -f2-)
 [ -z "$DB_URL" ] && DB_URL=$(grep '^DATABASE_URL=' /data/.env 2>/dev/null | head -1 | cut -d= -f2-)
 
 # ── 1. Bun runtime ─────────────────────────────────────────
@@ -107,74 +107,74 @@ else
   fi
 fi
 
-# ── 2. GBrain CLI loads ────────────────────────────────────
-if [ -n "$GBRAIN_DIR" ] && [ -n "$BUN_PATH" ]; then
-  if with_deadline 15 "$BUN_PATH" run "$GBRAIN_DIR/src/cli.ts" --help >/dev/null 2>&1; then
-    pass "GBrain CLI ($GBRAIN_DIR)"
+# ── 2. TenxBrain CLI loads ────────────────────────────────────
+if [ -n "$TENX_DIR" ] && [ -n "$BUN_PATH" ]; then
+  if with_deadline 15 "$BUN_PATH" run "$TENX_DIR/src/cli.ts" --help >/dev/null 2>&1; then
+    pass "TenxBrain CLI ($TENX_DIR)"
   else
     # Auto-fix: reinstall deps
-    cd "$GBRAIN_DIR" && "$BUN_PATH" install --frozen-lockfile 2>/dev/null
-    if with_deadline 15 "$BUN_PATH" run "$GBRAIN_DIR/src/cli.ts" --help >/dev/null 2>&1; then
-      fixed "GBrain deps reinstalled"
-      pass "GBrain CLI (after dep fix)"
+    cd "$TENX_DIR" && "$BUN_PATH" install --frozen-lockfile 2>/dev/null
+    if with_deadline 15 "$BUN_PATH" run "$TENX_DIR/src/cli.ts" --help >/dev/null 2>&1; then
+      fixed "TenxBrain deps reinstalled"
+      pass "TenxBrain CLI (after dep fix)"
     else
-      fail "GBrain CLI — won't start"
+      fail "TenxBrain CLI — won't start"
     fi
   fi
 else
-  [ -z "$GBRAIN_DIR" ] && fail "GBrain CLI — not found"
-  [ -z "$BUN_PATH" ] && skip "GBrain CLI — bun not available"
+  [ -z "$TENX_DIR" ] && fail "TenxBrain CLI — not found"
+  [ -z "$BUN_PATH" ] && skip "TenxBrain CLI — bun not available"
 fi
 
-# ── 3. GBrain database ────────────────────────────────────
+# ── 3. TenxBrain database ────────────────────────────────────
 # db-availability loop: the old check grepped human doctor output for
 # "Health Check", which a FAILED connection also prints — it could not fail
 # on a broken DB and had no fix arm. Now: engine identity first (engine-free,
 # works with the DB down), then branch on doctor --json's connection check,
-# with `gbrain db-repair --yes` as the auto-fix arm.
-if [ -n "$GBRAIN_DIR" ] && [ -n "$BUN_PATH" ]; then
-  ENGINE_JSON=$(DATABASE_URL="$DB_URL" GBRAIN_DATABASE_URL="$DB_URL" with_deadline 15 "$BUN_PATH" run "$GBRAIN_DIR/src/cli.ts" engine status --json 2>/dev/null)
+# with `tenxbrain db-repair --yes` as the auto-fix arm.
+if [ -n "$TENX_DIR" ] && [ -n "$BUN_PATH" ]; then
+  ENGINE_JSON=$(DATABASE_URL="$DB_URL" TENX_DATABASE_URL="$DB_URL" with_deadline 15 "$BUN_PATH" run "$TENX_DIR/src/cli.ts" engine status --json 2>/dev/null)
   # #4182: BSD grep (macOS) has no -P; keep this shipped smoke test POSIX-portable.
   ENGINE_KIND=$(printf '%s\n' "$ENGINE_JSON" | sed -n 's/.*"effective_engine": *"\([a-z]*\)".*/\1/p' | head -1)
   ENGINE_SRC=$(printf '%s\n' "$ENGINE_JSON" | sed -n 's/.*"db_url_source": *"\([^"]*\)".*/\1/p' | head -1)
   [ -n "$ENGINE_KIND" ] && echo "  engine: $ENGINE_KIND (${ENGINE_SRC:-no url})"
   # #5063: a URL from the config file (engine status db_url_source) is as valid as one from the environment.
   if [ -z "$DB_URL" ] && [ "$ENGINE_KIND" != "pglite" ] && [ -z "$ENGINE_SRC" ]; then
-    fail "GBrain database — no DATABASE_URL, GBRAIN_DATABASE_URL or configured database URL (and the engine is not pglite)"
+    fail "TenxBrain database — no DATABASE_URL, TENX_DATABASE_URL or configured database URL (and the engine is not pglite)"
   else
-    run_doctor_json() { DATABASE_URL="$DB_URL" GBRAIN_DATABASE_URL="$DB_URL" with_deadline 30 "$BUN_PATH" run "$GBRAIN_DIR/src/cli.ts" doctor --json 2>/dev/null; }
+    run_doctor_json() { DATABASE_URL="$DB_URL" TENX_DATABASE_URL="$DB_URL" with_deadline 30 "$BUN_PATH" run "$TENX_DIR/src/cli.ts" doctor --json 2>/dev/null; }
     DOCTOR_JSON=$(run_doctor_json)
     CONN_STATUS=$(printf '%s\n' "$DOCTOR_JSON" | sed -n 's/.*"name": *"connection", *"status": *"\([a-z]*\)".*/\1/p' | head -1)
     if [ "$CONN_STATUS" = "ok" ]; then
       SCORE=$(printf '%s\n' "$DOCTOR_JSON" | sed -n 's/.*"health_score": *\([0-9]*\).*/\1/p' | head -1)
-      pass "GBrain database (connection ok, health score: ${SCORE:-?}/100)"
+      pass "TenxBrain database (connection ok, health score: ${SCORE:-?}/100)"
     else
       # Auto-fix: engine-free access repair, then re-test (never fix without
       # confirming broken — the doctor run above IS the confirmation).
       # 240s: the docker conn_refused arm's readiness poll alone can run
       # ~165s worst-case; a 60s cap would SIGTERM the repair mid-poll and
       # report failure while the container it just started is still warming.
-      DATABASE_URL="$DB_URL" GBRAIN_DATABASE_URL="$DB_URL" with_deadline 240 "$BUN_PATH" run "$GBRAIN_DIR/src/cli.ts" db-repair --yes >> "$LOG" 2>&1
+      DATABASE_URL="$DB_URL" TENX_DATABASE_URL="$DB_URL" with_deadline 240 "$BUN_PATH" run "$TENX_DIR/src/cli.ts" db-repair --yes >> "$LOG" 2>&1
       DOCTOR_JSON=$(run_doctor_json)
       CONN_STATUS=$(printf '%s\n' "$DOCTOR_JSON" | sed -n 's/.*"name": *"connection", *"status": *"\([a-z]*\)".*/\1/p' | head -1)
       if [ "$CONN_STATUS" = "ok" ]; then
-        fixed "GBrain database access repaired (gbrain db-repair --yes)"
-        pass "GBrain database (connection ok after repair)"
+        fixed "TenxBrain database access repaired (tenxbrain db-repair --yes)"
+        pass "TenxBrain database (connection ok after repair)"
       else
-        fail "GBrain database — connection ${CONN_STATUS:-unknown} (run: gbrain db-repair for the recipe)"
+        fail "TenxBrain database — connection ${CONN_STATUS:-unknown} (run: tenxbrain db-repair for the recipe)"
       fi
     fi
   fi
 else
-  skip "GBrain database — gbrain not found"
+  skip "TenxBrain database — tenxbrain not found"
 fi
 
-# ── 4. GBrain worker process ──────────────────────────────
-if [ -n "$GBRAIN_DIR" ] && [ -n "$BUN_PATH" ] && [ -n "$DB_URL" ]; then
+# ── 4. TenxBrain worker process ──────────────────────────────
+if [ -n "$TENX_DIR" ] && [ -n "$BUN_PATH" ] && [ -n "$DB_URL" ]; then
   SUPERVISOR_RUNNING=0
   LEGACY_WORKER_RUNNING=0
-  if DATABASE_URL="$DB_URL" GBRAIN_DATABASE_URL="$DB_URL" \
-      with_deadline 15 "$BUN_PATH" run "$GBRAIN_DIR/src/cli.ts" jobs supervisor status --json >/dev/null 2>&1; then
+  if DATABASE_URL="$DB_URL" TENX_DATABASE_URL="$DB_URL" \
+      with_deadline 15 "$BUN_PATH" run "$TENX_DIR/src/cli.ts" jobs supervisor status --json >/dev/null 2>&1; then
     SUPERVISOR_RUNNING=1
   fi
   if [ -f "$WORKER_PID_FILE" ] && kill -0 "$(cat "$WORKER_PID_FILE")" 2>/dev/null; then
@@ -182,16 +182,16 @@ if [ -n "$GBRAIN_DIR" ] && [ -n "$BUN_PATH" ] && [ -n "$DB_URL" ]; then
   fi
 
   if [ "$SUPERVISOR_RUNNING" -eq 1 ] && [ "$LEGACY_WORKER_RUNNING" -eq 1 ]; then
-    fail "GBrain worker — duplicate supervisor + legacy worker PID $(cat "$WORKER_PID_FILE"); stop the legacy worker after verifying ownership"
+    fail "TenxBrain worker — duplicate supervisor + legacy worker PID $(cat "$WORKER_PID_FILE"); stop the legacy worker after verifying ownership"
   elif [ "$SUPERVISOR_RUNNING" -eq 1 ]; then
-    pass "GBrain worker (supervisor-managed)"
+    pass "TenxBrain worker (supervisor-managed)"
   elif [ "$LEGACY_WORKER_RUNNING" -eq 1 ]; then
-    pass "GBrain worker (PID: $(cat "$WORKER_PID_FILE"))"
+    pass "TenxBrain worker (PID: $(cat "$WORKER_PID_FILE"))"
   else
-    fail "GBrain worker — no live supervisor or legacy worker; start explicitly with: gbrain jobs supervisor start --detach"
+    fail "TenxBrain worker — no live supervisor or legacy worker; start explicitly with: tenxbrain jobs supervisor start --detach"
   fi
 else
-  skip "GBrain worker — prerequisites missing"
+  skip "TenxBrain worker — prerequisites missing"
 fi
 
 # ── 5. OpenClaw plugin health (if OpenClaw is installed) ──
@@ -229,7 +229,7 @@ fi
 EMBED_STATUS=$(printf '%s\n' "${DOCTOR_JSON:-}" | sed -n 's/.*"name": *"embedding_provider", *"status": *"\([a-z]*\)".*/\1/p' | head -1)
 EMBED_KEY="${OPENAI_API_KEY:-${VOYAGE_API_KEY:-}}"
 if [ "$EMBED_STATUS" = "fail" ]; then
-  fail "Embedding provider — doctor embedding_provider failed (run: gbrain doctor --only embedding_provider)"
+  fail "Embedding provider — doctor embedding_provider failed (run: tenxbrain doctor --only embedding_provider)"
 elif [ -n "$EMBED_STATUS" ]; then
   pass "Embedding provider (doctor embedding_provider: $EMBED_STATUS)"
 elif [ -n "$EMBED_KEY" ]; then
@@ -239,7 +239,7 @@ else
 fi
 
 # ── 8. Brain repo (if configured) ────────────────────────
-BRAIN_PATH="${GBRAIN_BRAIN_PATH:-/data/brain}"
+BRAIN_PATH="${TENX_BRAIN_PATH:-/data/brain}"
 if [ -d "$BRAIN_PATH/.git" ]; then
   PAGE_COUNT=$(find "$BRAIN_PATH" -name "*.md" -not -path "*/.git/*" 2>/dev/null | wc -l)
   pass "Brain repo ($PAGE_COUNT pages at $BRAIN_PATH)"
@@ -249,8 +249,8 @@ else
   skip "Brain repo — $BRAIN_PATH not found"
 fi
 
-# ── User-defined tests (~/.gbrain/smoke-tests.d/*.sh) ────
-USER_TESTS_DIR="${HOME}/.gbrain/smoke-tests.d"
+# ── User-defined tests (~/.tenxbrain/smoke-tests.d/*.sh) ────
+USER_TESTS_DIR="${HOME}/.tenxbrain/smoke-tests.d"
 if [ -d "$USER_TESTS_DIR" ]; then
   for test_script in "$USER_TESTS_DIR"/*.sh; do
     [ -f "$test_script" ] || continue

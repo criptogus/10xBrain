@@ -46,7 +46,7 @@ beforeEach(async () => {
 afterEach(async () => { await disposePersistenceConsumer(engine); rmSync(fixture, { recursive: true, force: true }); });
 
 function test(name: string, run: () => Promise<void>, timeout = 30_000) {
-  bunTest(name, () => withEnv({ GBRAIN_HOME: join(fixture, 'home') }, async () => {
+  bunTest(name, () => withEnv({ TENX_HOME: join(fixture, 'home') }, async () => {
     remoteRegistration = await registerLocalWriter(engine, 'stdio', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: ['notes'] });
     cliRegistration = await registerLocalWriter(engine, 'cli');
     try { await run(); } finally { await disposePersistenceConsumer(engine); }
@@ -267,7 +267,7 @@ describe('edit_page timeline semantics', () => {
     const lines = view.split('\n');
     const bullet = lines.findIndex(line => line.includes('Example milestone'));
     expect(bullet).toBeGreaterThan(0);
-    expect(lines[bullet - 1]).toContain('gbrain:materialized');
+    expect(lines[bullet - 1]).toContain('tenxbrain:materialized');
     const versionsBefore = await versions('notes/t');
     const removed = await edit('notes/t', [{ old_text: `${lines[bullet - 1]}\n${lines[bullet]}`, new_text: '' }]);
     expect({ isError: removed.isError, text: removed.text }).toMatchObject({ isError: false });

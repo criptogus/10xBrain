@@ -157,7 +157,7 @@ async function publishSegmented(e: BrainEngine, slug: string, segments: Array<{ 
 /** Facts inserted in a transaction whose write trust settings declare the operator tier. */
 async function insertFacts(e: BrainEngine, rows: Array<{ fact: string; entity: string | null; page: string | null; visibility?: 'world' | 'private' }>, sourceId = 'default') {
   await e.transaction(async (tx) => {
-    await tx.applyTransactionSettings(['gbrain.write_trust_tier', 'gbrain.write_trust_promotion', 'gbrain.write_origin'],
+    await tx.applyTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.write_trust_promotion', 'tenxbrain.write_origin'],
       ['operator_curated', 'operator_curated', JSON.stringify({ channel: 'operator_curated' })]);
     await tx.insertFacts(rows.map((r, i) => ({
       fact: r.fact, entity_slug: r.entity, source_markdown_slug: r.page, row_num: i + 1, kind: 'fact',

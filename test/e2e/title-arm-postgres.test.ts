@@ -67,7 +67,7 @@ describe('remote title arm plan (postgres)', () => {
   test('the title-only predicate returns the pages the weight-A labeled query returned', async () => {
     const statement = buildSearchTitlesStatement('acme', REMOTE, POSTGRES_DIALECT);
     expect(statement.sql).toContain("ts_filter(p.search_vector, '{a}') @@ websearch_to_tsquery(");
-    const labeled = statement.sql.replace(/ts_filter\(p\.search_vector, '\{a\}'\) @@ (websearch_to_tsquery\('\w+', gbrain_fts_input\(\$1\)\))/,
+    const labeled = statement.sql.replace(/ts_filter\(p\.search_vector, '\{a\}'\) @@ (websearch_to_tsquery\('\w+', tenxbrain_fts_input\(\$1\)\))/,
       (_m, tsq: string) => `p.search_vector @@ regexp_replace(${tsq}::text, '(''(?:[^'']|'''')*'')(?::(\\*))?', '\\1:\\2A', 'g')::tsquery`);
     expect(labeled).not.toBe(statement.sql);
     for (const query of ['acme', 'acme -secret', '"weekly sync"', 'globex or acme', 'secret', 'globex -weekly', 'acme notes']) {

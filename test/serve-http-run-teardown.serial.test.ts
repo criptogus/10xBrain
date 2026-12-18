@@ -17,7 +17,7 @@
  * Value: protects=runServeHttp runs the server inside a local engine scope (the process gateway), not unscoped; fails_when=withLocalScope is removed from runServeHttp;
  *   why_new=the teardown test never inspected the scope the server runs in; seam=none; no_claim=gateway selection (scope presence only)
  *
- * Serial: mutates GBRAIN_HOME, emits SIGINT on the process and reads the
+ * Serial: mutates TENX_HOME, emits SIGINT on the process and reads the
  * process-global cleanup registry.
  */
 
@@ -35,22 +35,22 @@ import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
 let home: string;
-const priorHome = process.env.GBRAIN_HOME;
+const priorHome = process.env.TENX_HOME;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-serve-http-teardown-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-http-teardown-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(join(home, 'brain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain') }));
-  process.env.GBRAIN_HOME = home;
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain') }));
+  process.env.TENX_HOME = home;
 });
 
 afterAll(async () => {
-  if (priorHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = priorHome;
+  if (priorHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = priorHome;
   await engine.disconnect();
   rmSync(home, { recursive: true, force: true });
 });
@@ -108,12 +108,12 @@ test('runServeHttp runs the server in a local engine scope', async () => {
   }
 }, 30_000);
 
-test('#12057: runServeHttp skips startFactsDrainScheduler when GBRAIN_SWEEP=0', async () => {
+test('#12057: runServeHttp skips startFactsDrainScheduler when TENX_SWEEP=0', async () => {
   const errorSpy = spyOn(console, 'error').mockImplementation(() => {});
   const drainSpy = spyOn(factsDrainScheduler, 'startFactsDrainScheduler');
   try {
     const baseline = _registeredCleanupCountForTests();
-    await withEnv({ GBRAIN_SWEEP: '0' }, async () => {
+    await withEnv({ TENX_SWEEP: '0' }, async () => {
       const done = runServeHttp(engine, { port: 0, tokenTtl: 3600, enableDcr: false });
       for (let i = 0; i < 200 && _registeredCleanupCountForTests() < baseline + 4; i++) await Bun.sleep(25);
       expect(_registeredCleanupCountForTests()).toBe(baseline + 4);

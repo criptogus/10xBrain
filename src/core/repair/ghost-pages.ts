@@ -1,5 +1,5 @@
 /**
- * `gbrain repair ghost-pages --source <id>` (#6696 B5): soft-delete live pages
+ * `tenxbrain repair ghost-pages --source <id>` (#6696 B5): soft-delete live pages
  * whose canonical file is gone (a ghost: `liveFileDrift` reason
  * `canonical_file_missing` on the owner host, `src/core/ghost-pages.ts`).
  *
@@ -34,15 +34,15 @@
  * Refuses off the owner host (`not_owner_host`), fails closed when the source
  * root is unavailable or a check is ambiguous (`ghost_storage_unknown`),
  * never lists a declared db_only page, and applies the sync mass-delete valve
- * (`ghost_mass_delete_refused` unless `GBRAIN_ALLOW_MASS_RECONCILE=1`) when the
+ * (`ghost_mass_delete_refused` unless `TENX_ALLOW_MASS_RECONCILE=1`) when the
  * ghosts are more than half of a source's file-backed pages. Soft-deleted
  * pages are purged by the autopilot purge phase after 72 h; until then
- * `gbrain restore <slug> --force` undoes one page.
+ * `tenxbrain restore <slug> --force` undoes one page.
  */
 import { existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
 import type { WriteRequest } from '../persistence/model.ts';
 import { opError, OperationError, type OperationContext } from '../ops/contract.ts';
@@ -79,13 +79,13 @@ const FILE_CHANGED = 'The canonical file changed after preparation.';
 const SKILL_PATH_SAMPLE = 20;
 /** #6910: the stable code of a ghost on a file of the adopted shared skillpack. */
 export const SKILL_PACK_MEMBER_CODE = 'ghost_skill_pack_member';
-/** #6910: why such a ghost is left alone and the human step that clears it; the preview, `gbrain pages ghosts` and doctor say it. */
+/** #6910: why such a ghost is left alone and the human step that clears it; the preview, `tenxbrain pages ghosts` and doctor say it. */
 export const SKILL_PATH_NOTE = 'A ghost page whose path is a file of the source\'s adopted shared skillpack (skills/<name>/..., skillpack.json) is the pack\'s own file missing from the checkout; '
   + 'the shared skill publisher owns it, so this repair never removes the page. Restore the file on the owner host (git -C <source root> checkout -- <path> when it is committed; '
   + 'otherwise republish the skill with put_skill and its catalog expected_revision so the publisher writes it again); the page then stops being a ghost. These pages never block the other ghosts.';
-/** #7736: why a page whose recorded path names no file inside its source is left alone; the preview, `gbrain pages ghosts` and doctor say it. */
+/** #7736: why a page whose recorded path names no file inside its source is left alone; the preview, `tenxbrain pages ghosts` and doctor say it. */
 export const UNRESOLVABLE_NOTE = 'A page whose recorded file path names no file inside its source (an absolute path, a path with .., or NUL) is never treated as a ghost or removed: '
-  + 'gbrain cannot tell whether its file exists. Read it with gbrain pages status <slug> --source <id> --json; the page stays as it is.';
+  + 'tenxbrain cannot tell whether its file exists. Read it with tenxbrain pages status <slug> --source <id> --json; the page stays as it is.';
 /** The `unresolvable` detail every reader prints. */
 export const unresolvableDetail = (count: number, samples: UnresolvablePage[]) => ({ code: UNRESOLVABLE_PATH_CODE, count, samples, note: UNRESOLVABLE_NOTE, docs: DOCS });
 /** The exact restore command for one pack-member ghost. */
@@ -100,17 +100,17 @@ export function skillPathDetail(root: string | undefined, ghosts: GhostPage[], c
 interface ApprovedGhost extends GhostPage { owner: GhostOwner; selection: string[] }
 interface GhostItem extends RepairItem { ghost: GhostPage; owner: GhostOwner; hash: string; last: boolean }
 
-export const ghostPreviewCommand = (sourceId: string) => `gbrain repair ghost-pages --source ${sourceId}`;
+export const ghostPreviewCommand = (sourceId: string) => `tenxbrain repair ghost-pages --source ${sourceId}`;
 const previewFix = (sourceId: string) => readFix('Previews the ghost pages of the source again; writes nothing.',
-  { argv: ['gbrain', 'repair', 'ghost-pages', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'repair', 'ghost-pages', '--source', sourceId, '--json'] });
 const writerStatusFix = (sourceId: string) => readFix('Shows the source\'s canonical binding and owner host, read-only.',
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 
 /** The three consequences every preview and the consent payload state. */
 export const GHOST_CONSEQUENCES = {
   purge: `Soft-deleted pages are purged for good by the autopilot purge phase ${GHOST_PURGE_FUSE_HOURS} h after deletion.`,
-  undo: 'Until then, undo one page with gbrain restore <slug> --force (per slug; it writes the file back).',
-  keep: 'To keep a page instead, restore its file at the recorded canonical path on the owner host (from Git or a backup; gbrain has no automated file restore), then run gbrain sync for the source.',
+  undo: 'Until then, undo one page with tenxbrain restore <slug> --force (per slug; it writes the file back).',
+  keep: 'To keep a page instead, restore its file at the recorded canonical path on the owner host (from Git or a backup; tenxbrain has no automated file restore), then run tenxbrain sync for the source.',
 };
 
 /** The consent payload of `--apply --expect <hash>` (registry `consentText`). */
@@ -118,7 +118,7 @@ export const GHOST_CONSENT_TEXT = {
   what: 'Soft-delete the previewed ghost pages: live pages whose canonical file is missing on the owner host',
   why: 'The preview listed each page with its recorded canonical path and revision; no sync can import a file that is not there, so every write to these pages refuses until the file is restored or the page is removed.',
   risk: `The pages leave search and reads now. ${GHOST_CONSEQUENCES.purge} ${GHOST_CONSEQUENCES.undo} ${GHOST_CONSEQUENCES.keep.replace('To keep a page instead, ', 'To keep a page instead, do not apply: ')} A page whose file comes back before the apply is kept.`,
-  user_message: `Soft-delete the previewed ghost pages? They are purged after ${GHOST_PURGE_FUSE_HOURS} h; gbrain restore <slug> --force undoes one until then`,
+  user_message: `Soft-delete the previewed ghost pages? They are purged after ${GHOST_PURGE_FUSE_HOURS} h; tenxbrain restore <slug> --force undoes one until then`,
 };
 
 /** The sync valve (#2828) over a source's file-backed pages. */
@@ -149,7 +149,7 @@ export function ghostScanRefusal(scan: GhostSourceScan): OperationError | null {
 
 export function massRefusal(sourceId: string, ghosts: number, fileBacked: number): OperationError {
   return opError('ghost_mass_delete_refused', `Refusing to soft-delete ${ghosts} of ${fileBacked} file-backed page(s) of source ${sourceId} (more than ${Math.round(MASS_RECONCILE_RATIO * 100)}%).`,
-    `That many missing files almost always means the checkout is the wrong path, unmounted or half-cloned, not that the files were deleted; nothing was changed. Check the checkout on the owner host first. If removing these pages is genuinely intended, ask the user, then rerun the same apply command with GBRAIN_ALLOW_MASS_RECONCILE=1.`,
+    `That many missing files almost always means the checkout is the wrong path, unmounted or half-cloned, not that the files were deleted; nothing was changed. Check the checkout on the owner host first. If removing these pages is genuinely intended, ask the user, then rerun the same apply command with TENX_ALLOW_MASS_RECONCILE=1.`,
     { fix: writerStatusFix(sourceId), docs: DOCS });
 }
 
@@ -167,9 +167,9 @@ export const ghostPagesRepair: RepairHandler = {
   embeds: false,
   async plan(engine, scope, after, opts): Promise<RepairPlan> {
     if (scope.source_ids.length !== 1) {
-      throw opError('invalid_params', 'gbrain repair ghost-pages needs --source <id>.',
-        'Ghost pages are checked on each source\'s own canonical owner host; name one source, e.g. gbrain repair ghost-pages --source default.',
-        { fix: readFix('Lists the registered sources.', { argv: ['gbrain', 'sources', 'list', '--json'] }), docs: DOCS });
+      throw opError('invalid_params', 'tenxbrain repair ghost-pages needs --source <id>.',
+        'Ghost pages are checked on each source\'s own canonical owner host; name one source, e.g. tenxbrain repair ghost-pages --source default.',
+        { fix: readFix('Lists the registered sources.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }), docs: DOCS });
     }
     const sourceId = scope.source_ids[0]!;
     const command = ghostPreviewCommand(sourceId);
@@ -202,11 +202,11 @@ export const ghostPagesRepair: RepairHandler = {
       if (ghosts.length) await saveApprovedSet<ApprovedGhost>(engine, { command: 'ghost-pages', hash },
         ghosts.map(ghost => ({ ...ghost, owner: scan.owner!, selection: scope.source_ids })));
       const warnings = [
-        ...(mass ? [`${scan.ghosts.length} of ${scan.file_backed} file-backed page(s) are ghosts (more than ${Math.round(MASS_RECONCILE_RATIO * 100)}%): the apply refuses (ghost_mass_delete_refused) unless GBRAIN_ALLOW_MASS_RECONCILE=1; check the checkout first.`] : []),
+        ...(mass ? [`${scan.ghosts.length} of ${scan.file_backed} file-backed page(s) are ghosts (more than ${Math.round(MASS_RECONCILE_RATIO * 100)}%): the apply refuses (ghost_mass_delete_refused) unless TENX_ALLOW_MASS_RECONCILE=1; check the checkout first.`] : []),
         ...(scan.truncated ? [`More ghosts may exist past the first ${GHOST_REPAIR_LIMIT} checked; apply this set, then preview again.`] : []),
         ...(skillPaths ? [`${skillPaths} ghost page(s) on files of the shared skillpack are listed apart (${SKILL_PACK_MEMBER_CODE}) and not applied: ${SKILL_PATH_NOTE}`] : []),
         ...(scan.unresolvable_count ? [`${scan.unresolvable_count} page(s) record a file path that names no file inside the source; they are listed apart (${UNRESOLVABLE_PATH_CODE}) and not applied: ${UNRESOLVABLE_NOTE}`] : []),
-        ...(movedTo ? [`${movedTo} ghost page(s) moved to another page that holds every line of them; they are listed apart (${MOVED_TO_CODE}) and not applied: fold each into its moved page with the gbrain repair moved-pages command its line names, which previews first.`] : []),
+        ...(movedTo ? [`${movedTo} ghost page(s) moved to another page that holds every line of them; they are listed apart (${MOVED_TO_CODE}) and not applied: fold each into its moved page with the tenxbrain repair moved-pages command its line names, which previews first.`] : []),
         ...(unproven ? [`${unproven} ghost page(s) have a file in HEAD that Git renamed them to, that holds or started from their last committed content, or whose move Git could not read, but no fold is proven to lose nothing; they are listed apart (${MOVE_UNPROVEN_CODE}) and not applied.`] : []),
         ...GHOST_KEPT_CODES.flatMap(code => keptCount(code) ? [`${keptCount(code)} ghost page(s) ${GHOST_KEPT_WARNING[code]}; they are listed apart (${code}) and not applied.`] : []),
         ...(aheadCount ? [`Move evidence for ${DATABASE_AHEAD_CODE}: ${aheadMatched} matched (a moved page holds every line, including the database edit), ${aheadCount - aheadMatched} unmatched.`] : []),
@@ -227,12 +227,12 @@ export const ghostPagesRepair: RepairHandler = {
           detail: `shared skillpack file ${ghost.path} is missing; not applied. Restore it: ${skillPathRestore(scan.root, ghost)}` })),
         ...scan.unresolvable.map(page => ({ item: `${page.source_id}:${page.slug}`, class: UNRESOLVABLE_PATH_CODE,
           detail: `recorded path ${page.source_path} names no file inside the source; not applied` }))],
-        details: { purge_fuse_hours: GHOST_PURGE_FUSE_HOURS, undo: 'gbrain restore <slug> --force', keep: GHOST_CONSEQUENCES.keep, mass_delete: mass, truncated: scan.truncated, docs: DOCS,
+        details: { purge_fuse_hours: GHOST_PURGE_FUSE_HOURS, undo: 'tenxbrain restore <slug> --force', keep: GHOST_CONSEQUENCES.keep, mass_delete: mass, truncated: scan.truncated, docs: DOCS,
           ...(skillPaths ? { skill_paths: skillPathDetail(scan.root, scan.skill_paths) } : {}),
           ...(scan.unresolvable_count ? { unresolvable: unresolvableDetail(scan.unresolvable_count, scan.unresolvable) } : {}) } };
     }
     if (!opts.expect) {
-      throw opError('invalid_params', 'gbrain repair ghost-pages --apply removes only the set a preview printed.',
+      throw opError('invalid_params', 'tenxbrain repair ghost-pages --apply removes only the set a preview printed.',
         `Preview first: ${command} — then, after the user agrees, run the apply command it prints: ${command} --apply --expect <preview-hash> --yes`,
         { fix: previewFix(sourceId), docs: DOCS });
     }
@@ -290,7 +290,7 @@ const GHOST_KEPT_WARNING: Record<GhostKeptCode, string> = {
   ghost_worktree_only: 'lost their file in the working tree only (HEAD still holds it), so Git can restore each',
   ghost_history_unknown: 'record a file whose deletion Git cannot place, so each may hold the only copy of its content',
 };
-const recreateFile = (ghost: GhostPage) => `gbrain repair file-drift --source ${ghost.source_id} --slug ${ghost.slug} --prefer database`;
+const recreateFile = (ghost: GhostPage) => `tenxbrain repair file-drift --source ${ghost.source_id} --slug ${ghost.slug} --prefer database`;
 export const databaseAheadDetail = (ghost: GhostPage) => `file ${ghost.path} is gone, but page ${ghost.slug} was written in the database after the file last held it, so it holds the only copy of that content; not soft-deleted. Recreate the file from the page with ${recreateFile(ghost)}, or keep the page as it is`;
 
 /** Why a ghost is kept, and the route that resolves it; every reader of a kept ghost prints this. */
@@ -298,7 +298,7 @@ export const databaseAheadDetail = (ghost: GhostPage) => `file ${ghost.path} is 
 type GhostMove = { unread: true } | { unread?: false; candidates: MoveCandidate[]; verdict: MovedPageVerdict; shared?: boolean };
 type GhostMoveCode = typeof MOVED_TO_CODE | typeof MOVE_UNPROVEN_CODE;
 
-export const movedPagesCommand = (ghost: GhostPage) => `gbrain repair moved-pages --source ${ghost.source_id} --slug ${ghost.slug}`;
+export const movedPagesCommand = (ghost: GhostPage) => `tenxbrain repair moved-pages --source ${ghost.source_id} --slug ${ghost.slug}`;
 
 /**
  * Why a ghost is kept from soft-delete for its move, or null: `moved_to` when a proven move pairs it with a live page that
@@ -399,7 +399,7 @@ export function ghostKeptDetail(code: GhostKeptCode, ghost: GhostPage, root?: st
     + `Restore it with git -C '${root ?? '<source root>'}' checkout HEAD -- '${ghost.path}' and sync the source; if the removal is intended, commit the deletion, sync, then preview again`;
   return `Git could not say which commit deleted ${ghost.path} (the source is not a Git checkout, its history is shallow, or the history read failed), so page ${ghost.slug} may hold the only copy of its content; not soft-deleted. `
     + `Write the file from the page with ${recreateFile(ghost)}; in a shallow clone, fetch the full history (git fetch --unshallow) and preview again; `
-    + `in a folder that is not a Git checkout, delete the page by hand (gbrain delete ${ghost.slug}) if its removal is intended`;
+    + `in a folder that is not a Git checkout, delete the page by hand (tenxbrain delete ${ghost.slug}) if its removal is intended`;
 }
 
 /**
@@ -459,7 +459,7 @@ async function stillApproved(engine: BrainEngine, ghost: GhostPage, owner: Ghost
 const GHOST_REFUSED_RE = /^Ghost retirement refused \(([a-z0-9_]+)\): ([\s\S]*)$/;
 const ghostRefusalMessage = (reason: string, detail: string) => `Ghost retirement refused (${reason}): ${detail}`;
 
-/** Soft-deletes one approved ghost; a managed brain submits it under `requestId()` (also `gbrain repair file-drift --prefer file` on a page whose file is gone, #6712 wave). */
+/** Soft-deletes one approved ghost; a managed brain submits it under `requestId()` (also `tenxbrain repair file-drift --prefer file` on a page whose file is gone, #6712 wave). */
 export async function retireGhost(ctx: OperationContext, ghost: GhostPage, owner: GhostOwner, requestId: () => Promise<string>): Promise<RepairItemOutcome> {
   const engine = ctx.engine;
   const skip = await stillApproved(engine, ghost, owner);
@@ -505,7 +505,7 @@ export async function retireGhost(ctx: OperationContext, ghost: GhostPage, owner
  * a recorded file restored after preparation and the door commits the recorded file's removal (on a git-canonical
  * source HEAD drops it with the page), never a removal of `<slug>.md`.
  */
-export async function prepareGhostPageRetirement(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareGhostPageRetirement(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const ghost = row.intent!.ghost as GhostPage | undefined;
   const owner = row.intent!.owner as GhostOwner | undefined;
   if (!ghost || !owner || ghost.slug !== row.slug || ghost.source_id !== row.source_id || ghost.page_id !== Number(row.page_id)) {

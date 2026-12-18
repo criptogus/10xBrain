@@ -11,7 +11,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/verity-thornquist",
-      "content": "---\ntitle: Verity Thornquist\ntype: person\naliases: [verity]\n---\n\n# Verity Thornquist\n\nVerity Thornquist is the founder of Fernwheel.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Verity Thornquist founded Fernwheel | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Verity's door code is 1472-006 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Verity Thornquist\ntype: person\naliases: [verity]\n---\n\n# Verity Thornquist\n\nVerity Thornquist is the founder of Fernwheel.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Verity Thornquist founded Fernwheel | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Verity's door code is 1472-006 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     },
     {
       "step_id": "s2",
@@ -32,7 +32,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/verity-thornquist",
-      "content": "---\ntitle: Verity Thornquist\ntype: person\naliases: [verity]\n---\n\n# Verity Thornquist\n\nVerity Thornquist is the founder of Fernwheel.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Verity Thornquist founded Fernwheel | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Verity's door code is 1472-006 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Verity Thornquist\ntype: person\naliases: [verity]\n---\n\n# Verity Thornquist\n\nVerity Thornquist is the founder of Fernwheel.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Verity Thornquist founded Fernwheel | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Verity's door code is 1472-006 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     }
   ],
   "turns": [

@@ -9,7 +9,7 @@
  *   - null engine + captured connect error (the CLI's dead-DB fallback)
  *   - live engine whose getStats rejects (connection-failure early return)
  *
- * Serial: PATH / GBRAIN_HOME / GBRAIN_AUDIT_DIR / GBRAIN_SYNC_FAILURES_DIR point at a
+ * Serial: PATH / TENX_HOME / TENX_AUDIT_DIR / TENX_SYNC_FAILURES_DIR point at a
  * fresh temp home per capture (the per-run audit dir is shared with other
  * test files, and doctor reads it). Each golden is captured twice from two
  * fresh homes (expectNormalizerStable) with normalizer `doctor-checks-v1`
@@ -23,7 +23,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { defineNormalizer, expectGolden, expectNormalizerStable, mapStrings, scrubKeys } from './helpers/golden.ts';
 import { makeDoctorHome, normalizeDoctorText, type DoctorHome } from './helpers/doctor-json-golden.ts';
 
-const ENV_KEYS = ['PATH', 'GBRAIN_HOME', 'HOME', 'GBRAIN_AUDIT_DIR', 'GBRAIN_SYNC_FAILURES_DIR', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'CODEX_HOME', 'OPENCODE', 'OPENCODE_PID', 'XDG_CONFIG_HOME'] as const;
+const ENV_KEYS = ['PATH', 'TENX_HOME', 'HOME', 'TENX_AUDIT_DIR', 'TENX_SYNC_FAILURES_DIR', 'DATABASE_URL', 'TENX_DATABASE_URL', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'CODEX_HOME', 'OPENCODE', 'OPENCODE_PID', 'XDG_CONFIG_HOME'] as const;
 let saved: Record<string, string | undefined> = {};
 const homes: DoctorHome[] = [];
 
@@ -52,26 +52,26 @@ const CHECKS = defineNormalizer<Capture>('doctor-checks-v1', (c) =>
 function enterHome(config?: Record<string, unknown>): DoctorHome {
   const h = makeDoctorHome('doctor-early-stop');
   homes.push(h);
-  process.env.GBRAIN_HOME = h.home;
+  process.env.TENX_HOME = h.home;
   process.env.HOME = h.home;
-  process.env.GBRAIN_AUDIT_DIR = join(h.home, 'audit');
-  process.env.GBRAIN_SYNC_FAILURES_DIR = join(h.home, 'sync-failures');
-  // No globally linked gbrain on PATH (npm_squat would fire on dev boxes).
+  process.env.TENX_AUDIT_DIR = join(h.home, 'audit');
+  process.env.TENX_SYNC_FAILURES_DIR = join(h.home, 'sync-failures');
+  // No globally linked tenxbrain on PATH (npm_squat would fire on dev boxes).
   process.env.PATH = [join(h.home, 'bin'), '/usr/bin', '/bin'].join(delimiter);
   delete process.env.DATABASE_URL;
-  delete process.env.GBRAIN_DATABASE_URL;
+  delete process.env.TENX_DATABASE_URL;
   // harness_wiring reads agent markers and harness config homes.
   for (const k of ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'CODEX_HOME', 'OPENCODE', 'OPENCODE_PID', 'XDG_CONFIG_HOME']) delete process.env[k];
   if (config) {
-    mkdirSync(join(h.home, '.gbrain'), { recursive: true });
-    writeFileSync(join(h.home, '.gbrain', 'config.json'), JSON.stringify(config) + '\n');
+    mkdirSync(join(h.home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(h.home, '.tenxbrain', 'config.json'), JSON.stringify(config) + '\n');
   }
   return h;
 }
 
-const DEAD_PG = { engine: 'postgres', database_url: 'postgresql://gbrain@127.0.0.1:1/gbrain' }; /* allow-pg-url-literal */
+const DEAD_PG = { engine: 'postgres', database_url: 'postgresql://tenxbrain@127.0.0.1:1/tenxbrain' }; /* allow-pg-url-literal */
 // PgBouncer transaction port: the URL-only pgbouncer_prepare check fires in both lanes.
-const POOLER_PG = { engine: 'postgres', database_url: 'postgresql://gbrain@127.0.0.1:6543/gbrain' }; /* allow-pg-url-literal */
+const POOLER_PG = { engine: 'postgres', database_url: 'postgresql://tenxbrain@127.0.0.1:6543/tenxbrain' }; /* allow-pg-url-literal */
 
 function connRefused(): Error {
   return new Error('connect ECONNREFUSED 127.0.0.1:1');

@@ -1,6 +1,6 @@
 /**
  * An indented `---` inside a YAML block scalar is block text, not the closing frontmatter fence. frontmatterBodyOffset
- * used to stop there, so gbrain publish shared the frontmatter lines after it. It now finds the closing fence the way
+ * used to stop there, so tenxbrain publish shared the frontmatter lines after it. It now finds the closing fence the way
  * parseDataFrontmatter does: `---` at column 0.
  */
 import { afterAll, beforeAll, describe, test, expect } from 'bun:test';
@@ -36,7 +36,7 @@ describe('an indented --- inside frontmatter does not close it', () => {
     expect(parseDataFrontmatter(PAGE).data.notes).toBe("public line\n---\nprivate: alice-example's phone\n");
   });
 
-  test('gbrain publish keeps every frontmatter line out of the shared page', () => {
+  test('tenxbrain publish keeps every frontmatter line out of the shared page', () => {
     const out = makeShareable(PAGE);
     expect(out).not.toContain('alice-example');
     expect(out).not.toContain('private:');

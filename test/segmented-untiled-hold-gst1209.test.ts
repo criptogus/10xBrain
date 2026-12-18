@@ -2,9 +2,9 @@
  * GST-1209 follow-up: a managed-sync hold on a page whose stored segment rows do not cover its body.
  *
  * 1. Protects: the freeze hold naming `page_body_rows_unreadable` (the page doctor `segmented_tiling` lists) reads
- *    needs_human with safe_actions repair and a fix that previews `gbrain repair segmented-tiling --source <id> --slug <slug>`,
- *    never a `sources retry-held` that cannot succeed; `gbrain sync unblock` refuses it by name with that fix; and
- *    `gbrain sync status --json` finds it among many holds without paging: `--slug` and `--code` (the hold code or the
+ *    needs_human with safe_actions repair and a fix that previews `tenxbrain repair segmented-tiling --source <id> --slug <slug>`,
+ *    never a `sources retry-held` that cannot succeed; `tenxbrain sync unblock` refuses it by name with that fix; and
+ *    `tenxbrain sync status --json` finds it among many holds without paging: `--slug` and `--code` (the hold code or the
  *    page-body fault code) filter the listing, each hold names its `fault_code`, and `holds_summary.by_fault_code` counts them.
  * 2. Fails when: the hold reads retry / no person, its fix names retry-held, unblock reports it as "not something unblock
  *    performs", a filter is ignored or its cursor replays against the unfiltered list, or the fault code is missing.
@@ -29,10 +29,10 @@ import { validateCommandFlags } from '../src/cli/main.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-untiled-hold-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-untiled-hold-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const SLUG = 'people/person-example';
 const FILE = `${SLUG}.md`;
@@ -46,7 +46,7 @@ afterAll(async () => {
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
 });
 
-const failure = (code: string) => ({ code, origin: 'freeze', error_class: code, errno: null, request_id: null, attempts: 1, gbrain_version: 'x' });
+const failure = (code: string) => ({ code, origin: 'freeze', error_class: code, errno: null, request_id: null, attempts: 1, tenxbrain_version: 'x' });
 const freezeHold = (code: string) => ({ source_id: 'source-a', path: FILE, slug: SLUG, code: 'page_write_failed', held_at: new Date().toISOString(),
   meta: { attempts: 1, write_failure: failure(code) } }) as never;
 
@@ -58,21 +58,21 @@ test('doctor runs segmented_tiling as its own entry, so a default run reports it
 
 test('a freeze hold on a page whose segment rows do not cover its body points to the segmented-tiling repair', () => {
   expect(holdVerdict(freezeHold('page_body_rows_unreadable'), undefined)).toMatchObject({ class: 'page', safe_actions: ['repair'], needs_human: true,
-    human_reason: expect.stringContaining('gbrain repair segmented-tiling') });
+    human_reason: expect.stringContaining('tenxbrain repair segmented-tiling') });
   const fix = gitHoldFix(freezeHold('page_body_rows_unreadable'));
-  expect(fix.argv).toEqual(['gbrain', 'repair', 'segmented-tiling', '--source', 'source-a', '--slug', SLUG]);
-  expect(fix.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'segmented_tiling', '--json']);
+  expect(fix.argv).toEqual(['tenxbrain', 'repair', 'segmented-tiling', '--source', 'source-a', '--slug', SLUG]);
+  expect(fix.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'segmented_tiling', '--json']);
   expect(fix.then).toBeUndefined();
   expect(fix.why).toContain('writes nothing');
-  expect(gitHoldFix(freezeHold('page_body_segmented')).argv).toEqual(['gbrain', 'sources', 'retry-held', 'source-a']);
-  expect(gitHoldFix(freezeHold('storage_error')).argv).toEqual(['gbrain', 'sources', 'retry-held', 'source-a']);
+  expect(gitHoldFix(freezeHold('page_body_segmented')).argv).toEqual(['tenxbrain', 'sources', 'retry-held', 'source-a']);
+  expect(gitHoldFix(freezeHold('storage_error')).argv).toEqual(['tenxbrain', 'sources', 'retry-held', 'source-a']);
 });
 
 test('a receipt hold whose write failed page_body_rows_unreadable gets the same repair fix as its verdict', () => {
   const receiptHold = { source_id: 'source-a', path: FILE, slug: SLUG, code: 'page_write_failed', held_at: new Date().toISOString(),
     meta: { attempts: 3, write_failure: { ...failure('page_body_rows_unreadable'), origin: 'page_write', request_id: 'req-example', attempts: 3 } } } as never;
   expect(holdVerdict(receiptHold, undefined)).toMatchObject({ safe_actions: ['repair'], needs_human: true });
-  expect(gitHoldFix(receiptHold).argv).toEqual(['gbrain', 'repair', 'segmented-tiling', '--source', 'source-a', '--slug', SLUG]);
+  expect(gitHoldFix(receiptHold).argv).toEqual(['tenxbrain', 'repair', 'segmented-tiling', '--source', 'source-a', '--slug', SLUG]);
 });
 
 test('the CLI flag gate accepts sync status --code and --slug', () => {
@@ -119,7 +119,7 @@ test('sync status finds the hold among many without paging; unblock refuses it w
     const status = await readSyncStatus(engine, s.id, { detail: false });
     const untiled = status.holds.find(h => h.path === FILE)!;
     expect(untiled).toMatchObject({ code: 'page_write_failed', fault_code: 'page_body_rows_unreadable', needs_human: true, safe_actions: ['repair'] });
-    expect(untiled.fix.argv).toEqual(['gbrain', 'repair', 'segmented-tiling', '--source', s.id, '--slug', SLUG]);
+    expect(untiled.fix.argv).toEqual(['tenxbrain', 'repair', 'segmented-tiling', '--source', s.id, '--slug', SLUG]);
     expect(status.holds.find(h => h.path === 'aa/storage-example.md')).toMatchObject({ fault_code: 'storage_error' });
     expect(status.holds.find(h => h.path === 'aa/note-0000.md')!.fault_code).toBeUndefined();
 
@@ -148,7 +148,7 @@ test('sync status finds the hold among many without paging; unblock refuses it w
 
     const unblock = await unblockSync(engine, s.id, { apply: false });
     const refused = unblock.refused.find(r => r.path === FILE)!;
-    expect(refused).toMatchObject({ needs_human: true, reason: expect.stringContaining('gbrain repair segmented-tiling') });
-    expect(refused.fix.argv).toEqual(['gbrain', 'repair', 'segmented-tiling', '--source', s.id, '--slug', SLUG]);
+    expect(refused).toMatchObject({ needs_human: true, reason: expect.stringContaining('tenxbrain repair segmented-tiling') });
+    expect(refused.fix.argv).toEqual(['tenxbrain', 'repair', 'segmented-tiling', '--source', s.id, '--slug', SLUG]);
   }
 }), 300_000);

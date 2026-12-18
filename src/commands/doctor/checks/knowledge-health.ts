@@ -24,7 +24,7 @@ async function runEvalCapture(ctx: DoctorContext): Promise<Check[]> {
 
   // 11a-bis. Eval-capture health (v0.25.0). Capture is a fire-and-forget
   // side-effect that logs failures to a persistent table so this check
-  // can see drops cross-process (the MCP server captures; `gbrain doctor`
+  // can see drops cross-process (the MCP server captures; `tenxbrain doctor`
   // runs in a separate process). Counts failures in the last 24h and
   // warns when non-zero. Pre-v31 brains: the table doesn't exist yet;
   // swallow the error and report skipped.
@@ -49,9 +49,9 @@ async function runEvalCapture(ctx: DoctorContext): Promise<Check[]> {
         message: `${failures.length} capture failure(s) in the last 24h (${breakdown}). ` +
           'Captured queries feed retrieval evals; if the user does not use them, capture can be turned off.',
         fix: {
-          argv: ['gbrain', 'config', 'set', 'eval.capture', 'false'], consent: [], actor: 'user', requires_exclusive: false,
-          why: 'Query capture only feeds retrieval evals (gbrain eval export/replay). Turning it off stops these failures; it is the user\'s preference, so ask first.',
-          user_message: 'gbrain failed to record some queries for its retrieval evals. If you don\'t run gbrain evals, I can turn query capture off. Should I?',
+          argv: ['tenxbrain', 'config', 'set', 'eval.capture', 'false'], consent: [], actor: 'user', requires_exclusive: false,
+          why: 'Query capture only feeds retrieval evals (tenxbrain eval export/replay). Turning it off stops these failures; it is the user\'s preference, so ask first.',
+          user_message: 'tenxbrain failed to record some queries for its retrieval evals. If you don\'t run tenxbrain evals, I can turn query capture off. Should I?',
           verify: doctorVerify('eval_capture'),
         },
       });
@@ -103,7 +103,7 @@ async function runContradictions(ctx: DoctorContext): Promise<Check[]> {
       checks.push({
         name: 'contradictions',
         status: 'ok',
-        message: 'No probe runs in the last 7 days. Run `gbrain eval suspected-contradictions --query "..." --top-k 5` to populate.',
+        message: 'No probe runs in the last 7 days. Run `tenxbrain eval suspected-contradictions --query "..." --top-k 5` to populate.',
       });
     } else {
       const latest = recent[0];
@@ -144,7 +144,7 @@ async function runContradictions(ctx: DoctorContext): Promise<Check[]> {
           lines.push(`    → ${f.cmd}`);
         }
         if (highFindings.length > 3) {
-          lines.push(`  …and ${highFindings.length - 3} more — see \`gbrain eval suspected-contradictions review\``);
+          lines.push(`  …and ${highFindings.length - 3} more — see \`tenxbrain eval suspected-contradictions review\``);
         }
         checks.push({
           name: 'contradictions',
@@ -259,7 +259,7 @@ async function runFactsExtraction(ctx: DoctorContext): Promise<Check[]> {
             status: 'warn',
             message:
               `Automatic fact extraction is misconfigured: resolved model ${unavailableModel} has no usable ` +
-              `provider key. Fix: set the provider's API key, or \`gbrain config set facts.extraction_model <provider:model>\`.`,
+              `provider key. Fix: set the provider's API key, or \`tenxbrain config set facts.extraction_model <provider:model>\`.`,
           });
         } else {
           checks.push({
@@ -309,11 +309,11 @@ async function runFactsExtraction(ctx: DoctorContext): Promise<Check[]> {
               ((dead.total || dead.truncated) ? '.' : '; 0 jobs still dead. No facts-absorb job is unresolved, so these are past attempts: nothing needs retrying, and the warning clears as they age out.')
             : `Facts:absorb activity in last 24h (under threshold ${threshold}): ${summary}.`,
           notes,
-          contended ? `Writer contention persists (${contended}). Check the canonical writer with \`gbrain sources writer status --source ${contention[0].source_id} --json\`.` : '',
+          contended ? `Writer contention persists (${contended}). Check the canonical writer with \`tenxbrain sources writer status --source ${contention[0].source_id} --json\`.` : '',
         ].filter(Boolean).join(' '),
         ...(contention.length ? {
           details: { persistent_writer_contention: contention.map(c => ({ source_id: c.source_id, deferred: c.n, oldest: new Date(c.oldest).toISOString() })) },
-          fix: agentFix(['gbrain', 'sources', 'writer', 'status', '--source', contention[0].source_id, '--json'],
+          fix: agentFix(['tenxbrain', 'sources', 'writer', 'status', '--source', contention[0].source_id, '--json'],
             `Read-only: names source ${contention[0].source_id}'s canonical owner, the write holding it and every write waiting behind it, so the contention can be traced to its holder.`,
             'facts_extraction_health'),
         } : {}),
@@ -337,13 +337,13 @@ async function runFactsExtraction(ctx: DoctorContext): Promise<Check[]> {
       } else if (dead.truncated && !check.fix) {
         check.fix = remote
           ? agentFix(
-              ['gbrain', 'doctor', '--only', 'facts_extraction_health', '--json'],
+              ['tenxbrain', 'doctor', '--only', 'facts_extraction_health', '--json'],
               'Read-only: run on the brain host to inspect dead facts-absorb jobs beyond the scan cap.',
               'facts_extraction_health',
               { actor: 'user' },
             )
           : agentFix(
-              ['gbrain', 'jobs', 'list', '--status', 'dead', '--name', 'facts-absorb', '--json'],
+              ['tenxbrain', 'jobs', 'list', '--status', 'dead', '--name', 'facts-absorb', '--json'],
               'Read-only: lists dead facts-absorb jobs beyond the doctor scan cap so older unresolved failures can be inspected.',
               'facts_extraction_health',
             );
@@ -365,12 +365,12 @@ async function runFactsExtraction(ctx: DoctorContext): Promise<Check[]> {
         not_retryable: retry.not_retryable.map(({ slug: _slug, ...rest }) => rest),
       } : retry;
       check.message = `${check.message} Dead facts-absorb retry set: ${retry.pending} pending (the next maintenance pass re-submits them once extraction is servable), ` +
-        `${retry.exhausted.length} exhausted after ${retry.max_resubmits} re-submit(s), ${retry.not_retryable.length} not retryable (a deterministic failure; fix its cause, then gbrain jobs retry <id>). ` +
+        `${retry.exhausted.length} exhausted after ${retry.max_resubmits} re-submit(s), ${retry.not_retryable.length} not retryable (a deterministic failure; fix its cause, then tenxbrain jobs retry <id>). ` +
         `See ${factsRetryDeadCommand('--list')}${!remote && retry.exhausted[0] ? `; re-enable one with ${factsRetryDeadCommand('--reset', retry.exhausted[0].key)}` : ''}.`;
       check.details = { ...(check.details ?? {}), facts_absorb_retry: retryDetails };
       if (retry.exhausted.length) {
         check.status = 'warn';
-        check.fix ??= agentFix(['gbrain', 'facts', 'retry-dead', '--list', '--json'],
+        check.fix ??= agentFix(['tenxbrain', 'facts', 'retry-dead', '--list', '--json'],
           'Read-only: lists the dead facts-absorb jobs the maintenance pass stopped re-submitting, each with its reset command.', 'facts_extraction_health');
       }
     }
@@ -388,7 +388,7 @@ async function runFactsExtraction(ctx: DoctorContext): Promise<Check[]> {
       checks.push({
         name: 'facts_extraction_health',
         status: 'ok',
-        message: 'Skipped (ingest_log.source_id unavailable — run `gbrain apply-migrations --yes`).',
+        message: 'Skipped (ingest_log.source_id unavailable — run `tenxbrain apply-migrations --yes`).',
       });
     } else if (code === '42501') {
       checks.push({
@@ -462,7 +462,7 @@ function formatDeadFactsAbsorbSentence(dead: DeadFactsAbsorbSummary, remote: boo
       const reasons = [...new Set((j.destinations ?? []).map(d => d.reason ?? d.error_code).filter((r): r is string => !!r))];
       return `job ${j.id} in source ${j.source_id}${reasons.length ? ` (${reasons.join(', ')})` : ''}`;
     }).join(', ');
-    return `${dead.total} job${dead.total === 1 ? '' : 's'} still dead (${list}): run \`gbrain doctor --only facts_extraction_health --json\` on the brain host to inspect destination targets and refusal details.`;
+    return `${dead.total} job${dead.total === 1 ? '' : 's'} still dead (${list}): run \`tenxbrain doctor --only facts_extraction_health --json\` on the brain host to inspect destination targets and refusal details.`;
   }
   const list = dead.jobs.map(j => {
     const dests = j.destinations?.length
@@ -470,7 +470,7 @@ function formatDeadFactsAbsorbSentence(dead: DeadFactsAbsorbSummary, remote: boo
       : '';
     return `job ${j.id} for ${j.slug ?? 'an unknown page'}${dests}`;
   }).join(', ');
-  return `${dead.total} job${dead.total === 1 ? '' : 's'} still dead (${list}): fix the cause in its error (\`gbrain jobs get <id>\`), then ${dead.jobs.map(j => `\`gbrain jobs retry ${j.id}\``).join(', ')}.`;
+  return `${dead.total} job${dead.total === 1 ? '' : 's'} still dead (${list}): fix the cause in its error (\`tenxbrain jobs get <id>\`), then ${dead.jobs.map(j => `\`tenxbrain jobs retry ${j.id}\``).join(', ')}.`;
 }
 
 function serializeDeadJobs(jobs: DeadFactsAbsorbJob[], remote: boolean) {
@@ -486,7 +486,7 @@ function serializeDeadJobs(jobs: DeadFactsAbsorbJob[], remote: boolean) {
 function buildDeadFactsAbsorbFix(newestDead: DeadFactsAbsorbJob, remote: boolean) {
   if (remote) {
     return agentFix(
-      ['gbrain', 'doctor', '--only', 'facts_extraction_health', '--json'],
+      ['tenxbrain', 'doctor', '--only', 'facts_extraction_health', '--json'],
       'Read-only: run on the brain host to inspect destination targets, refusal details, and retry commands for dead facts-absorb jobs.',
       'facts_extraction_health',
       { actor: 'user' },
@@ -495,8 +495,8 @@ function buildDeadFactsAbsorbFix(newestDead: DeadFactsAbsorbJob, remote: boolean
   const targetNote = newestDead.destinations?.length
     ? ` (destination ${newestDead.destinations.map(d => `${d.target_slug}: ${d.reason ?? d.error_code ?? 'refused'}`).join(', ')})`
     : '';
-  return agentFix(['gbrain', 'jobs', 'retry', String(newestDead.id)],
-    `Re-queues dead facts-absorb job ${newestDead.id}, which extracts ${newestDead.slug ?? 'its page'} again with a paid model call${targetNote}. Fix the cause in the job's error first (gbrain jobs get ${newestDead.id}).`,
+  return agentFix(['tenxbrain', 'jobs', 'retry', String(newestDead.id)],
+    `Re-queues dead facts-absorb job ${newestDead.id}, which extracts ${newestDead.slug ?? 'its page'} again with a paid model call${targetNote}. Fix the cause in the job's error first (tenxbrain jobs get ${newestDead.id}).`,
     'facts_extraction_health', { consent: ['paid'], mcp: { tool: 'retry_job', arguments: { id: newestDead.id } },
       user_message: `Facts extraction for ${newestDead.slug ?? 'a page'} failed${targetNote} and its job is dead. Retrying job ${newestDead.id} makes one paid model call. Should I retry it?` });
 }
@@ -708,11 +708,11 @@ async function conversationPipelineNote(engine: ReturnType<typeof connectedEngin
   return {
     message: `${pages} conversation page(s) are not read by the page-write facts backstop (conversation_pipeline); ` +
       `their facts come from the conversation facts backfill, which is off. Enabling it makes paid model calls, capped at ${caps}: ` +
-      `gbrain config set ${CONVERSATION_PIPELINE_ENABLE_KEY} true.`,
+      `tenxbrain config set ${CONVERSATION_PIPELINE_ENABLE_KEY} true.`,
     details: { reason: 'conversation_pipeline', pages, enable_key: CONVERSATION_PIPELINE_ENABLE_KEY,
       caps: { max_cost_usd: cfg.maxCostUsd, max_total_cost_usd: cfg.maxTotalCostUsd,
         max_walltime_min: cfg.maxWalltimeMin, max_total_walltime_min: cfg.maxTotalWalltimeMin } },
-    fix: agentFix(['gbrain', 'config', 'set', CONVERSATION_PIPELINE_ENABLE_KEY, 'true'],
+    fix: agentFix(['tenxbrain', 'config', 'set', CONVERSATION_PIPELINE_ENABLE_KEY, 'true'],
       `Turns on the conversation facts backfill, which extracts facts from imported conversation pages with paid model calls capped at ${caps}; the spend is the user's call.`,
       'facts_extraction_health', { ask_user: true, consent: ['paid'] }),
   };
@@ -742,7 +742,7 @@ async function runEffectiveDate(ctx: DoctorContext): Promise<Check[]> {
   // historical (#5742), so only an inferred pre-1990 date is an anomaly. The "fell back despite parseable date"
   // arm can't be a pure SQL COUNT(*) — JSONB `?` only proves a key exists,
   // not that its value parses — so it fetches the candidate rows and
-  // re-runs computeEffectiveDate() in JS (same function `gbrain
+  // re-runs computeEffectiveDate() in JS (same function `tenxbrain
   // reindex-frontmatter` uses) to confirm a real date was missed.
   progress.heartbeat('effective_date_health');
   try {
@@ -768,7 +768,7 @@ async function runEffectiveDate(ctx: DoctorContext): Promise<Check[]> {
     // present — an empty string, null, or unparseable value still passes
     // it, so a naive COUNT(*) on that predicate over-reports "fell back
     // despite a parseable date". Fetch the candidate rows instead and run
-    // them through the SAME parse/range rules `gbrain reindex-frontmatter`
+    // them through the SAME parse/range rules `tenxbrain reindex-frontmatter`
     // uses (computeEffectiveDate) to confirm the frontmatter value itself
     // is parseable. This is a ONE-DIRECTIONAL guarantee, not equivalence:
     // every row counted here is a row reindex-frontmatter's dry run would
@@ -829,7 +829,7 @@ async function runEffectiveDate(ctx: DoctorContext): Promise<Check[]> {
       checks.push({
         name: 'effective_date_health',
         status: 'warn',
-        message: `${parts.join('; ')} (sample of last 1000 pages). Run \`gbrain reindex-frontmatter\` to recompute.`,
+        message: `${parts.join('; ')} (sample of last 1000 pages). Run \`tenxbrain reindex-frontmatter\` to recompute.`,
       });
     } else {
       checks.push({
@@ -841,7 +841,7 @@ async function runEffectiveDate(ctx: DoctorContext): Promise<Check[]> {
   } catch (err) {
     if (isMissingSchemaObject(err, 'column', ['effective_date', 'effective_date_source'])) {
       // column doesn't exist — pre-v0.29.1 brain
-      checks.push({ name: 'effective_date_health', status: 'ok', message: 'Skipped (effective_date column unavailable — run gbrain apply-migrations)' });
+      checks.push({ name: 'effective_date_health', status: 'ok', message: 'Skipped (effective_date column unavailable — run tenxbrain apply-migrations)' });
     } else {
       checks.push(checkError('effective_date_health', 'read pages', err));
     }
@@ -882,7 +882,7 @@ async function runSalience(ctx: DoctorContext): Promise<Check[]> {
       checks.push({
         name: 'salience_health',
         status: 'warn',
-        message: `${zeroWithTakes} pages with active takes have emotional_weight=0. Run \`gbrain dream --phase recompute_emotional_weight\` to populate. Brain has ${nonzero} pages with non-zero emotional_weight.`,
+        message: `${zeroWithTakes} pages with active takes have emotional_weight=0. Run \`tenxbrain dream --phase recompute_emotional_weight\` to populate. Brain has ${nonzero} pages with non-zero emotional_weight.`,
       });
     } else if (nonzero === 0) {
       checks.push({

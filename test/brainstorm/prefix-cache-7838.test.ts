@@ -2,7 +2,7 @@
  * #7838: brainstorm's slug-prefix cache stays out of the `config` table.
  *
  * Every command reads the whole config table (loadConfigSnapshot), so a cached
- * prefix list there travelled with every `gbrain` call on a large brain. The
+ * prefix list there travelled with every `tenxbrain` call on a large brain. The
  * cache now lives in the process, keyed by the whole source scope (a federated
  * `sourceIds` call no longer shares the unscoped entry), and the next run
  * removes the row an older version wrote.

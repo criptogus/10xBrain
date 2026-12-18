@@ -7,7 +7,7 @@ import { createMcpAdminHttp, McpAdminError, redactAdminValue } from '../src/comm
 const owner = 'synthetic-owner-credential-'.repeat(2);
 const session = 'b'.repeat(64);
 const base = 'https://brain.example.com';
-const login = () => Response.json({ status: 'authenticated' }, { headers: { 'Set-Cookie': `gbrain_admin=${session}; HttpOnly; Path=/admin; SameSite=Strict` } });
+const login = () => Response.json({ status: 'authenticated' }, { headers: { 'Set-Cookie': `tenxbrain_admin=${session}; HttpOnly; Path=/admin; SameSite=Strict` } });
 
 test('owner HTTP helper reuses one cookie session and never follows credential redirects', async () => {
   const requests: Array<{ url: string; init: RequestInit }> = [];
@@ -21,12 +21,12 @@ test('owner HTTP helper reuses one cookie session and never follows credential r
   expect(requests).toHaveLength(3);
   expect(JSON.parse(String(requests[0].init.body))).toEqual({ token: owner });
   for (const request of requests) expect(request.init.redirect).toBe('error');
-  expect(new Headers(requests[1].init.headers).get('cookie')).toBe(`gbrain_admin=${session}`);
+  expect(new Headers(requests[1].init.headers).get('cookie')).toBe(`tenxbrain_admin=${session}`);
   expect(new Headers(requests[1].init.headers).has('authorization')).toBe(false);
 });
 
 test('explicit private credential file takes precedence and failures never fall back', async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'gbrain-owner-http-'));
+  const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-http-'));
   try {
     const path = join(directory, 'owner-token');
     writeFileSync(path, owner, { mode: 0o600 });
@@ -58,7 +58,7 @@ test('lost mutation response is unknown and never retried; read failures stay re
     mutations++;
     throw new Error(`socket closed with ${owner}`);
   }) as unknown as typeof fetch });
-  const inspection = 'gbrain mcp admin client fixture --url https://brain.example.com';
+  const inspection = 'tenxbrain mcp admin client fixture --url https://brain.example.com';
   try {
     await client.request('/admin/api/clients/fixture/lifecycle', { method: 'POST', body: {}, mutation: true, nextAction: inspection });
     throw new Error('mutation unexpectedly succeeded');
@@ -97,7 +97,7 @@ test('unreadable gateway failures preserve mutation uncertainty and never retry'
 
 test('structured errors redact owner credentials and client secrets while retaining HTTP status', async () => {
   const client = createMcpAdminHttp({ url: base, bootstrapToken: owner, fetchImpl: (async (url: RequestInfo | URL) => String(url).endsWith('/admin/login')
-    ? login() : Response.json({ error: 'grant_conflict', message: `stale ${owner} gbrain_cs_fixturesecret` }, { status: 409 })) as unknown as typeof fetch });
+    ? login() : Response.json({ error: 'grant_conflict', message: `stale ${owner} tenxbrain_cs_fixturesecret` }, { status: 409 })) as unknown as typeof fetch });
   try { await client.request('/admin/api/grants', { method: 'POST', mutation: true }); }
   catch (error) {
     expect(error).toMatchObject({ code: 'grant_conflict', httpStatus: 409 });
@@ -154,7 +154,7 @@ test('older login-link endpoint cannot silently discard the pending OAuth approv
 test('expired consent retains the server restart remedy and redacts its credentials', async () => {
   const client = createMcpAdminHttp({ url: base, bootstrapToken: owner, fetchImpl: (async () => Response.json({
     error: 'authorization_unavailable', message: 'This OAuth request expired, completed, or the server restarted.',
-    next_action: `Restart authorization in the native client, then request an owner login link with the new pending-request ID. ${owner} gbrain_cs_fixturesecret`,
+    next_action: `Restart authorization in the native client, then request an owner login link with the new pending-request ID. ${owner} tenxbrain_cs_fixturesecret`,
   }, { status: 410 })) as unknown as typeof fetch });
   await expect(client.loginLink('a'.repeat(64))).rejects.toMatchObject({
     code: 'authorization_unavailable', httpStatus: 410,
@@ -165,7 +165,7 @@ test('expired consent retains the server restart remedy and redacts its credenti
 test('unknown mutations retain the caller inspection command over a server retry remedy', async () => {
   const client = createMcpAdminHttp({ url: base, bootstrapToken: owner, fetchImpl: (async (url: RequestInfo | URL) => String(url).endsWith('/admin/login')
     ? login() : Response.json({ error: 'administration_unavailable', outcome: 'unknown', next_action: 'Repeat the mutation' }, { status: 503 })) as unknown as typeof fetch });
-  const nextAction = `gbrain mcp admin client fixture --url ${base}`;
+  const nextAction = `tenxbrain mcp admin client fixture --url ${base}`;
   await expect(client.request('/admin/api/clients/fixture/lifecycle', { method: 'POST', mutation: true, nextAction }))
     .rejects.toMatchObject({ outcome: 'unknown', nextAction });
 });

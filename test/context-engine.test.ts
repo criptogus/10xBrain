@@ -1,5 +1,5 @@
 /**
- * Tests for the gbrain-context OpenClaw context engine.
+ * Tests for the tenxbrain-context OpenClaw context engine.
  *
  * Validates:
  * - Engine creation with correct info
@@ -13,7 +13,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import { createGBrainContextEngine, ENGINE_ID, ENGINE_NAME, __resetSdkLoadStateForTests } from '../src/core/context-engine.ts';
+import { createTenxBrainContextEngine, ENGINE_ID, ENGINE_NAME, __resetSdkLoadStateForTests } from '../src/core/context-engine.ts';
 
 interface WorkspaceOpts {
   heartbeat?: Record<string, unknown>;
@@ -23,7 +23,7 @@ interface WorkspaceOpts {
 }
 
 function makeWorkspace(opts: WorkspaceOpts = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-ce-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ce-test-'));
   mkdirSync(join(dir, 'memory'), { recursive: true });
   mkdirSync(join(dir, 'ops'), { recursive: true });
   writeFileSync(join(dir, 'memory', 'heartbeat-state.json'), JSON.stringify(opts.heartbeat ?? {}));
@@ -37,7 +37,7 @@ function makeWorkspace(opts: WorkspaceOpts = {}) {
   return dir;
 }
 
-describe('gbrain-context engine', () => {
+describe('tenxbrain-context engine', () => {
   let tmpDir: string;
 
   afterEach(() => {
@@ -46,11 +46,11 @@ describe('gbrain-context engine', () => {
 
   it('has correct engine info', () => {
     tmpDir = makeWorkspace();
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     expect(engine.info.id).toBe(ENGINE_ID);
     expect(engine.info.name).toBe(ENGINE_NAME);
     expect(engine.info.ownsCompaction).toBe(true);
-    const legacy = createGBrainContextEngine({ workspaceDir: tmpDir, contextFolding: false });
+    const legacy = createTenxBrainContextEngine({ workspaceDir: tmpDir, contextFolding: false });
     expect(legacy.info.ownsCompaction).toBe(false);
   });
 
@@ -69,7 +69,7 @@ describe('gbrain-context engine', () => {
         },
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -87,7 +87,7 @@ describe('gbrain-context engine', () => {
 
   it('does not guess a city or timezone when no location is configured', async () => {
     tmpDir = makeWorkspace();
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -117,7 +117,7 @@ describe('gbrain-context engine', () => {
         },
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'international-user',
@@ -133,7 +133,7 @@ describe('gbrain-context engine', () => {
 
   it('passes messages through unchanged', async () => {
     tmpDir = makeWorkspace({ heartbeat: { userAwake: true } });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const messages = [
       { role: 'user' as const, content: 'hello' },
@@ -150,7 +150,7 @@ describe('gbrain-context engine', () => {
 
   it('ingest is a no-op that returns ingested: true', async () => {
     tmpDir = makeWorkspace();
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.ingest({
       sessionId: 'test-session',
@@ -167,7 +167,7 @@ describe('gbrain-context engine', () => {
         currentLocation: { city: 'San Francisco', timezone: 'US/Pacific' },
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -185,7 +185,7 @@ describe('gbrain-context engine', () => {
         currentLocation: { city: 'Tokyo', timezone: 'Asia/Tokyo' },
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -198,9 +198,9 @@ describe('gbrain-context engine', () => {
   });
 
   it('handles missing workspace files gracefully', async () => {
-    tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-ce-test-'));
+    tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-ce-test-'));
     // No memory directory at all
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -215,7 +215,7 @@ describe('gbrain-context engine', () => {
 
   it('estimates tokens from message content', async () => {
     tmpDir = makeWorkspace({ heartbeat: { userAwake: true } });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const messages = [
       { role: 'user' as const, content: 'a'.repeat(400) },
@@ -249,7 +249,7 @@ describe('gbrain-context engine', () => {
         ],
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -278,7 +278,7 @@ describe('gbrain-context engine', () => {
         ],
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -308,7 +308,7 @@ describe('gbrain-context engine', () => {
         ],
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -331,7 +331,7 @@ describe('gbrain-context engine', () => {
         events: [],
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -346,7 +346,7 @@ describe('gbrain-context engine', () => {
       heartbeat: { userAwake: true },
       tasks: `# Current Tasks\n\n## Today\n\n- [ ] **DM @charlie-example re: agent-fork PR** — needs merge\n- [ ] **Post open source manifesto** — from a-team\n- [x] ~~Reply to bob-example~~ — DONE\n\n## Next up\n- [ ] Something later`,
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -367,7 +367,7 @@ describe('gbrain-context engine', () => {
       heartbeat: { userAwake: true },
       tasks: `# Tasks\n\n## P0 — Urgent\n- [ ] **Escalate outage**\n\n## P1 — Today\n- [ ] Call Alice about launch plan\n- [ ] **Review Bob contract** — due Friday\n- [x] Completed item\n\n## P2 — This Week\n- [ ] Should not surface`,
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -393,7 +393,7 @@ describe('gbrain-context engine', () => {
       },
       tasks: '# Current Tasks\n\n## Today\n\nAll done!',
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -419,7 +419,7 @@ describe('gbrain-context engine', () => {
         ],
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -448,7 +448,7 @@ describe('gbrain-context engine', () => {
         ],
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -494,7 +494,7 @@ describe('gbrain-context engine', () => {
         ],
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -518,7 +518,7 @@ describe('gbrain-context engine', () => {
       heartbeat: { userAwake: true },
       tasks: taskMd,
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -544,7 +544,7 @@ describe('gbrain-context engine', () => {
       heartbeat: { userAwake: true },
       tasks: oversized,
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'oversized',
@@ -565,20 +565,20 @@ describe('gbrain-context engine', () => {
     // (or returns a different shape) gets caught immediately.
     __resetSdkLoadStateForTests();
     tmpDir = makeWorkspace();
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.compact({
       sessionId: 'fallback-test',
       sessionFile: '/tmp/never-read',
     });
     // Cathedral 5: the delegate fallback shape is unchanged; the additive
-    // `result.gbrain_checkpoint` bag rides alongside (fail-open — the
+    // `result.tenxbrain_checkpoint` bag rides alongside (fail-open — the
     // unreadable sessionFile maps to a typed skip, never an error).
     expect(result.ok).toBe(true);
     expect(result.compacted).toBe(false);
     expect(result.reason).toBe('no-runtime');
-    const bag = (result.result ?? {}) as { gbrain_checkpoint?: { status: string } };
-    expect(bag.gbrain_checkpoint?.status).toBe('skipped');
+    const bag = (result.result ?? {}) as { tenxbrain_checkpoint?: { status: string } };
+    expect(bag.tenxbrain_checkpoint?.status).toBe('skipped');
   });
 
   it('L0-B: SDK load is lazy — engine creation does NOT trigger module-load constraint', async () => {
@@ -592,7 +592,7 @@ describe('gbrain-context engine', () => {
     tmpDir = makeWorkspace();
 
     // Engine factory must NOT trigger SDK load.
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     expect(engine.info.id).toBe(ENGINE_ID);
     expect(engine.info.ownsCompaction).toBe(true);
 
@@ -618,7 +618,7 @@ describe('gbrain-context engine', () => {
         currentLocation: { city: 'San Francisco', timezone: 'US/Pacific' },
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'test-session',
@@ -638,7 +638,7 @@ describe('gbrain-context engine', () => {
         currentLocation: { city: 'Basel', timezone: 'Europe/Zurich' },
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'legacy-heartbeat',
@@ -655,7 +655,7 @@ describe('gbrain-context engine', () => {
   // otherwise take down the whole context pipeline.
   it('does not throw on a content-less message; counts it as 0 tokens (#2880)', async () => {
     tmpDir = makeWorkspace();
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'no-content',
@@ -672,7 +672,7 @@ describe('gbrain-context engine', () => {
 
   it('does not throw when messages is undefined (#2880)', async () => {
     tmpDir = makeWorkspace();
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
 
     const result = await engine.assemble({
       sessionId: 'no-messages',
@@ -698,7 +698,7 @@ describe('invalid configured timezone degrades instead of throwing (RangeError g
         currentLocation: { city: 'Somewhere', timezone: 'Amrica/New_York', source: 'user-confirmed' },
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     const result = await engine.assemble({ sessionId: 'tz-invalid', messages: [] });
     const block = result.systemPromptAddition!;
     expect(block).toContain('Timezone:');
@@ -716,7 +716,7 @@ describe('invalid configured timezone degrades instead of throwing (RangeError g
         homeLocation: { city: 'San Francisco', timezone: 'Not/AZone' },
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     const result = await engine.assemble({ sessionId: 'home-tz-invalid', messages: [] });
     const block = result.systemPromptAddition!;
     expect(block).toContain('America/Toronto');
@@ -730,7 +730,7 @@ describe('invalid configured timezone degrades instead of throwing (RangeError g
         homeLocation: { city: 'San Francisco', timezone: 'Pacific/Nowhere' },
       },
     });
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     const result = await engine.assemble({ sessionId: 'home-only-invalid', messages: [] });
     const block = result.systemPromptAddition!;
     expect(block).toContain('home:tz-invalid');

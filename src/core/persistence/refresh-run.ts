@@ -1,5 +1,5 @@
 /**
- * GST-3107: one `gbrain sources refresh` run's phase times, how long it held the worktree's refresh lock, and the
+ * GST-3107: one `tenxbrain sources refresh` run's phase times, how long it held the worktree's refresh lock, and the
  * stale-link backlog shares its member syncs left. Inside a run, a member sync's tail derives links only for the pages it
  * imported (`runSyncTail` with `deferBacklog`), so the refresh lock is not held while the backlog drains; the run spends
  * each share after every refresh lock is released, one refresh's drain per source of a brain at a time.
@@ -61,7 +61,7 @@ export async function withRefreshRun<T extends object>(engine: BrainEngine, opts
 /**
  * Spends the run's backlog shares (after every refresh lock is released) and returns the result fields the run reports.
  * A source whose drain lock another process of the same brain holds is skipped and named (the lock is keyed by brain id
- * and source id, since every brain has a `default` source and brains can share one GBRAIN_HOME); a failure is reported on the share's entry and
+ * and source id, since every brain has a `default` source and brains can share one TENX_HOME); a failure is reported on the share's entry and
  * never fails the refresh, whose imports already completed. The drains share the latest member tail's deadline, so they
  * end when the in-lock tails would have. `beforeDrain` is the test seam `hooks.backlog`.
  */

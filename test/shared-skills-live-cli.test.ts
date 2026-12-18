@@ -8,14 +8,14 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { runCli } from './helpers/cli-spawn.ts';
 
 test('local skill commands use the resident PGLite owner without lending CLI authority to stdio', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-shared-live-cli-'));
-  const env = { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: home, GBRAIN_HOME: home,
-    GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_UPDATE_CHECK: '0', GBRAIN_SWEEP: '0', NODE_ENV: 'test' };
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-live-cli-'));
+  const env = { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: home, TENX_HOME: home,
+    TENX_SKIP_STARTUP_HOOKS: '1', TENX_UPDATE_CHECK: '0', TENX_SWEEP: '0', NODE_ENV: 'test' };
   const client = new Client({ name: 'shared-live-cli-fixture', version: '1' }, { capabilities: {} });
   const transport = new StdioClientTransport({ command: process.execPath,
     args: ['--no-env-file', join(import.meta.dir, '../src/cli.ts'), 'serve'], cwd: home, env, stderr: 'pipe' });
   const cli = async (args: string[]) => {
-    const result = await runCli(args, { home, cwd: home, env: { ...env, GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: undefined }, timeoutMs: 60_000 });
+    const result = await runCli(args, { home, cwd: home, env: { ...env, TENX_SOURCE: undefined, TENX_BRAIN_ID: undefined }, timeoutMs: 60_000 });
     expect({ exit: result.exitCode, failure: result.exitCode ? result.stdout + result.stderr : '' }).toEqual({ exit: 0, failure: '' });
     return result.stdout;
   };

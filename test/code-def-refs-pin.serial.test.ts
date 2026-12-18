@@ -7,7 +7,7 @@
  * resolution, and process.cwd() is process-global.
  *
  * Asserts the CLI surface the library-level tests cannot reach:
- *   - a .gbrain-source pin resolves on a multi-source brain (no exit 2)
+ *   - a .tenxbrain-source pin resolves on a multi-source brain (no exit 2)
  *   - no pin + no flag + multi-source still errors (exit 2)
  *   - explicit --source overrides the pin
  *   - the JSON envelope carries source_id + scope; --all-sources → null/'all'
@@ -63,8 +63,8 @@ async function addSource(id: string, localPath: string | null): Promise<void> {
 }
 
 function pinnedDir(sourceId: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-defrefs-pin-'));
-  writeFileSync(join(dir, '.gbrain-source'), `${sourceId}\n`);
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-defrefs-pin-'));
+  writeFileSync(join(dir, '.tenxbrain-source'), `${sourceId}\n`);
   return dir;
 }
 
@@ -108,7 +108,7 @@ describe('code-def / code-refs — CLI source resolution (#4747)', () => {
       const dir = pinnedDir('repo-a');
       process.chdir(dir);
       try {
-        const { logs, exitCode } = await withEnv({ GBRAIN_SOURCE: undefined }, () =>
+        const { logs, exitCode } = await withEnv({ TENX_SOURCE: undefined }, () =>
           capture(() => run(engine, ['someSym', '--json'])));
         expect(exitCode).toBeNull();
         const env = envelope(logs);
@@ -122,10 +122,10 @@ describe('code-def / code-refs — CLI source resolution (#4747)', () => {
     test(`${name}: no pin + no flag + multi-source → exit 2`, async () => {
       await addSource('repo-a', '/fake/a');
       await addSource('repo-b', '/fake/b');
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-defrefs-nopin-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-defrefs-nopin-'));
       process.chdir(dir);
       try {
-        const { errs, exitCode } = await withEnv({ GBRAIN_SOURCE: undefined }, () =>
+        const { errs, exitCode } = await withEnv({ TENX_SOURCE: undefined }, () =>
           capture(() => run(engine, ['someSym', '--no-json'])));
         expect(exitCode).toBe(2);
         expect(errs.join('\n')).toContain('--source');
@@ -140,7 +140,7 @@ describe('code-def / code-refs — CLI source resolution (#4747)', () => {
       const dir = pinnedDir('repo-a');
       process.chdir(dir);
       try {
-        const { logs, exitCode } = await withEnv({ GBRAIN_SOURCE: undefined }, () =>
+        const { logs, exitCode } = await withEnv({ TENX_SOURCE: undefined }, () =>
           capture(() => run(engine, ['someSym', '--source', 'repo-b', '--json'])));
         expect(exitCode).toBeNull();
         expect(envelope(logs).source_id).toBe('repo-b');
@@ -158,7 +158,7 @@ describe('code-def / code-refs — CLI source resolution (#4747)', () => {
       const dir = pinnedDir('repo-a');
       process.chdir(dir);
       try {
-        const { logs, exitCode } = await withEnv({ GBRAIN_SOURCE: undefined }, () =>
+        const { logs, exitCode } = await withEnv({ TENX_SOURCE: undefined }, () =>
           capture(() => run(engine, ['someSym', '--source=repo-b', '--json'])));
         expect(exitCode).toBeNull();
         expect(envelope(logs).source_id).toBe('repo-b');
@@ -217,7 +217,7 @@ describe('code-def / code-refs — CLI source resolution (#4747)', () => {
       const dir = pinnedDir('repo-a');
       process.chdir(dir);
       try {
-        const { logs } = await withEnv({ GBRAIN_SOURCE: undefined }, () =>
+        const { logs } = await withEnv({ TENX_SOURCE: undefined }, () =>
           capture(() => run(engine, ['nothingMatchesThis', '--no-json'])));
         const out = logs.join('\n');
         expect(out).toContain("repo-a");
@@ -242,7 +242,7 @@ describe('code-def / code-refs — CLI source resolution (#4747)', () => {
       const dir = pinnedDir('vault');
       process.chdir(dir);
       try {
-        const { logs, errs, exitCode } = await withEnv({ GBRAIN_SOURCE: undefined }, () =>
+        const { logs, errs, exitCode } = await withEnv({ TENX_SOURCE: undefined }, () =>
           capture(() => run(engine, ['widenTarget', '--json'])));
         expect(exitCode).toBeNull();
         const env = envelope(logs);

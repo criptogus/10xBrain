@@ -35,7 +35,7 @@ let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   __setMaintenanceWriteWaitForTests(5_000);
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-source-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-source-db-'));
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
@@ -64,14 +64,14 @@ interface Fixture { engine: BrainEngine; cycle: { id: string; root: string }; ot
 
 async function fixture(managed: boolean, run: (f: Fixture) => Promise<void>, solo = false) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-synth-source-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-source-'));
     const corpus = join(dir, 'corpus');
     const tag = randomUUID().slice(0, 8);
     const cycle = { id: solo ? 'default' : `source-a-${tag}`, root: join(dir, 'brain-a') };
     const other = { id: `source-b-${tag}`, root: join(dir, 'brain-b') };
     mkdirSync(corpus);
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-synth-source', GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-synth-source', TENX_SOURCE: undefined }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         const sources = solo ? [cycle] : [cycle, other];
         for (const s of sources) {
@@ -148,7 +148,7 @@ for (const managed of [false, true]) describe(`${managed ? 'managed' : 'unmanage
         source_id: cycle.id,
         corpus_source_other: { [other.id]: 2 },
         held: { corpus_legacy_unstamped: 1, corpus_source_unresolved: 1 },
-        fix: [`gbrain dream --source ${other.id} --phase synthesize`, 'gbrain sweep --assign-corpus <source>'],
+        fix: [`tenxbrain dream --source ${other.id} --phase synthesize`, 'tenxbrain sweep --assign-corpus <source>'],
       });
       expect(first.summary).toContain(`2 corpus file(s) belong to other sources (${other.id}: 2)`);
       expect(existsSync(join(other.root, 'wiki'))).toBe(false);
@@ -223,7 +223,7 @@ describe('assign-corpus listing includes sessions the sweep already extracted (#
   const extracted = (dir: string, name: string) => { writeTranscript(join(dir, name), 'the office move'); writeFileSync(join(dir, name + '.ingested'), '{}\n'); };
 
   test('only a held extracted session is listed: not a stamped or frozen one, not a sole-source legacy file, not a file outside the corpus', () => {
-    const corpus = mkdtempSync(join(tmpdir(), 'gbrain-assign-corpus-'));
+    const corpus = mkdtempSync(join(tmpdir(), 'tenxbrain-assign-corpus-'));
     try {
       const spool = ensureCorpusSpoolDir(corpus);
       extracted(spool, sessionCorpusFileName('sess-held', CORPUS_UNRESOLVED_STAMP));

@@ -1,4 +1,4 @@
-import type { GBrainConfig } from './config.ts';
+import type { TenxBrainConfig } from './config.ts';
 import { loadConfigFileOnly } from './config.ts';
 import { buildGatewayConfig } from './ai/build-gateway-config.ts';
 import type { EmbeddingDiagnosis } from './ai/gateway.ts';
@@ -27,7 +27,7 @@ export interface RunInitEmbedCheckOpts {
   /** --skip-embed-check flag. */
   skipFlag?: boolean;
   // ── test seams ──
-  loadFileConfig?: () => GBrainConfig | null;
+  loadFileConfig?: () => TenxBrainConfig | null;
   /** default: console.error (stderr). */
   warn?: (msg: string) => void;
   /** skip the network probe (config-only); tests for the diagnose path. */
@@ -75,7 +75,7 @@ function formatInitEmbedWarning(d: Exclude<EmbeddingDiagnosis, { ok: true }>): s
   const lines: string[] = ['', '  Heads up: embedding is configured but not ready.'];
   switch (d.reason) {
     case 'missing_env':
-      lines.push(`  Model "${d.model}" needs ${d.missingEnvVars.join(', ')} — not set in your shell or ~/.gbrain/config.json.`);
+      lines.push(`  Model "${d.model}" needs ${d.missingEnvVars.join(', ')} — not set in your shell or ~/.tenxbrain/config.json.`);
       lines.push('  Set it before first sync:');
       lines.push(`    export ${d.missingEnvVars[0]}=...`);
       break;
@@ -88,7 +88,7 @@ function formatInitEmbedWarning(d: Exclude<EmbeddingDiagnosis, { ok: true }>): s
       break;
     case 'user_provided_dims_unset':
       lines.push(`  Provider "${d.provider}" ships no default embedding dimension — set one explicitly.`);
-      lines.push(`    re-run: gbrain init --embedding-dimensions <N>   (e.g. 1024 for bge-large)`);
+      lines.push(`    re-run: tenxbrain init --embedding-dimensions <N>   (e.g. 1024 for bge-large)`);
       break;
     case 'no_model_configured':
       lines.push('  No embedding model is configured.');
@@ -97,11 +97,11 @@ function formatInitEmbedWarning(d: Exclude<EmbeddingDiagnosis, { ok: true }>): s
       lines.push('  Embedding gateway is not configured (startup-order bug — please file an issue).');
       break;
   }
-  lines.push('  Without it, `gbrain sync` imports pages but embeds 0 (search + code graph stay empty).');
+  lines.push('  Without it, `tenxbrain sync` imports pages but embeds 0 (search + code graph stay empty).');
   lines.push('  Fixes:');
-  lines.push('    • Set the key above, then run `gbrain sync`.');
+  lines.push('    • Set the key above, then run `tenxbrain sync`.');
   lines.push('    • Or defer embedding entirely: re-run init with --no-embedding.');
-  lines.push('    • Or skip this check: --skip-embed-check (or GBRAIN_INIT_SKIP_EMBED_CHECK=1).');
+  lines.push('    • Or skip this check: --skip-embed-check (or TENX_INIT_SKIP_EMBED_CHECK=1).');
   return lines.join('\n');
 }
 
@@ -111,7 +111,7 @@ function formatLiveProbeWarning(p: { reason: string; message: string }, model: s
     `  Heads up: an embedding key is set but a test embed failed (${p.reason}).`,
     `  Model: ${model}`,
     `  Error: ${p.message}`,
-    '  `gbrain sync` may fail to embed. Verify the key/endpoint, or re-run init',
+    '  `tenxbrain sync` may fail to embed. Verify the key/endpoint, or re-run init',
     '  with --skip-embed-check to bypass this probe.',
   ].join('\n');
 }
@@ -127,7 +127,7 @@ export async function runInitEmbedCheck(opts: RunInitEmbedCheckOpts): Promise<In
 
   if (opts.noEmbedding) return { ok: true, skipped: 'no_embedding' };
   if (opts.skipFlag) return { ok: true, skipped: 'flag' };
-  if (process.env.GBRAIN_INIT_SKIP_EMBED_CHECK === '1') return { ok: true, skipped: 'env' };
+  if (process.env.TENX_INIT_SKIP_EMBED_CHECK === '1') return { ok: true, skipped: 'env' };
   // No model resolved means resolveAIOptions already fail-loud'd (or deferred);
   // nothing to validate here.
   if (!opts.resolvedModel) return { ok: true, skipped: 'no_model' };
@@ -135,8 +135,8 @@ export async function runInitEmbedCheck(opts: RunInitEmbedCheckOpts): Promise<In
   // Build the effective gateway config the SAME way runtime does so the check
   // sees the same keys AND provider base URLs (D1A + D7A).
   const loadFile = opts.loadFileConfig ?? loadConfigFileOnly;
-  const fileCfg = loadFile() ?? ({} as GBrainConfig);
-  const effective: GBrainConfig = {
+  const fileCfg = loadFile() ?? ({} as TenxBrainConfig);
+  const effective: TenxBrainConfig = {
     ...fileCfg,
     embedding_model: opts.resolvedModel,
     embedding_dimensions: opts.resolvedDim,

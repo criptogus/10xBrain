@@ -1,5 +1,5 @@
 /**
- * Northbound Session Control tool registry & execution engine for GBrain Agent
+ * Northbound Session Control tool registry & execution engine for TenxBrain Agent
  * Relay v2 (Section 4.2 — 10 MCP tools, strict RBAC & bound_session_id isolation,
  * taint enforcement, pubsub + PRAGMA data_version wake, outbound sanitization).
  *

@@ -1,5 +1,5 @@
 /**
- * skill-resolver-setup.ts — `gbrain setup <claude-code|codex|hermes>
+ * skill-resolver-setup.ts — `tenxbrain setup <claude-code|codex|hermes>
  * --skill-loading resolve` (and its undo, `--skill-loading off|spring` and `setup --remove`).
  *
  * On: build the harness's user-level catalog (<harness>-user, from
@@ -95,12 +95,12 @@ function incomplete(scanned: string[] | null, why: string, sideEffects: string):
 }
 
 /** Turn the lane on for one harness (or preview it). */
-export async function syncSkillResolverSetup(opts: { harness: ResolverHarness; gbrainBin: string; gbrainHome?: string; home: string; dryRun: boolean; paths?: ResolverHookPaths }): Promise<ResolverSetupResult> {
+export async function syncSkillResolverSetup(opts: { harness: ResolverHarness; tenxbrainBin: string; tenxbrainHome?: string; home: string; dryRun: boolean; paths?: ResolverHookPaths }): Promise<ResolverSetupResult> {
   const { harness, home, dryRun } = opts;
   const out: ResolverSetupResult = { harness, mode: 'on', steps: [] };
   const cfg = readResolverConfig(home);
   if (cfg.state === 'unreadable') return { ...out, error: { code: 'skill_resolver_config_unreadable', scanned: [], message: `${cfg.path} cannot be read (${cfg.why}), so setup did not touch it or anything else for the skill resolver.` } };
-  if (!opts.gbrainBin.startsWith('/')) return { ...out, error: incomplete(null, 'no absolute gbrain binary was found for the hook (harnesses inherit no PATH); pass --gbrain-bin', 'Nothing was written.') };
+  if (!opts.tenxbrainBin.startsWith('/')) return { ...out, error: incomplete(null, 'no absolute tenxbrain binary was found for the hook (harnesses inherit no PATH); pass --tenxbrain-bin', 'Nothing was written.') };
   const catalog = userCatalog(harness);
   let wanted: string[];
   try { wanted = [...new Set([...harnessSkillDirs(harness), ...configuredSkillDirs(cfg.state === 'ok' ? resolverSection(cfg.doc) : {}, harness)])]; } catch (e) { return { ...out, error: incomplete(null, (e as Error).message.replace(/\.$/, ''), 'Nothing was written.') }; }
@@ -146,7 +146,7 @@ export async function syncSkillResolverSetup(opts: { harness: ResolverHarness; g
 
   const keys = setResolverHarness(cfg, harness, true, dryRun);
   out.steps.push({ step: 'config', action: keys.changed ? 'write' : 'keep', detail: `skills.resolver.enabled = true, skills.resolver.harnesses includes ${harness} in ${cfg.path}` });
-  const hook = syncSkillResolverHook({ harness, gbrainBin: opts.gbrainBin, gbrainHome: opts.gbrainHome, paths: opts.paths, dryRun });
+  const hook = syncSkillResolverHook({ harness, tenxbrainBin: opts.tenxbrainBin, tenxbrainHome: opts.tenxbrainHome, paths: opts.paths, dryRun });
   if (hook.action === 'refuse') return { ...out, error: incomplete(dirs, hook.detail, 'The catalog and the config keys were written; re-run after fixing that.') };
   out.steps.push({ step: 'hook', action: hook.action === 'keep' ? 'keep' : 'write', detail: hook.detail });
   if (harness === 'hermes') {
@@ -164,7 +164,7 @@ export async function syncSkillResolverSetup(opts: { harness: ResolverHarness; g
   const read = readResolverConfig(home);
   const router = routerSettings(read.state === 'ok' ? resolverSection(read.doc) : {});
   const offer = harness !== 'hermes' && !router.on ? routerModel(router, home, process.env) : null;
-  const router_offer = offer?.key ? `model picker: off. A small model can read your skill list and pick the skill each message needs, which finds the right skill far more often than word matching. Turn it on with: gbrain config set skills.resolver.router true (each message and your skills' names and descriptions then go to ${offer.model}; about $0.0001 to $0.001 a message, capped at ${router.maxUsdPerDay.toFixed(2)} USD a day).` : undefined;
+  const router_offer = offer?.key ? `model picker: off. A small model can read your skill list and pick the skill each message needs, which finds the right skill far more often than word matching. Turn it on with: tenxbrain config set skills.resolver.router true (each message and your skills' names and descriptions then go to ${offer.model}; about $0.0001 to $0.001 a message, capped at ${router.maxUsdPerDay.toFixed(2)} USD a day).` : undefined;
   const vectorModel = after.map((s) => readReceipt(home, s.catalog)?.vectors).find((v) => v && 'model' in v);
   const vectors_note = vectorModel && 'model' in vectorModel ? `skill vectors: on (${vectorModel.model}). Each message is also sent to ${vectorModel.model.split(':')[0]} to be embedded, the provider this brain already embeds its pages with, and your skills' text was sent once to build the index. A brain with no embedding model keeps word matching only.` : undefined;
   return { ...out, sample, ...(router_offer ? { router_offer } : {}), ...(vectors_note ? { vectors_note } : {}), status: { catalog: built[0]!, skills: n, fresh: allFresh, line: `skill resolver: on; ${n} skills; ${allFresh ? 'fresh' : 'stale'}` } };

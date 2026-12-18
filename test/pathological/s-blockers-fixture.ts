@@ -144,12 +144,12 @@ export async function observe(r: ProbeRepo, healthySlug: string, opts: { skipFai
   return obs;
 }
 
-/** The engine arm (one engine per mode and backend) with a temp GBRAIN_HOME and ledger dir. */
+/** The engine arm (one engine per mode and backend) with a temp TENX_HOME and ledger dir. */
 export async function withProbeEngine(databaseUrl: string | undefined, run: (engine: BrainEngine, home: string) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-s-blockers-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-s-blockers-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_AUDIT_DIR: join(home, 'audit'), GBRAIN_SYNC_AUTOSKIP_AFTER: '3', GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1',
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_AUDIT_DIR: join(home, 'audit'), TENX_SYNC_AUTOSKIP_AFTER: '3', TENX_GIT_ALLOW_FILE_TRANSPORT: '1',
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try { await run(engine, home); } finally { await disposePersistenceConsumer(engine); await close(); }
     });
@@ -160,6 +160,6 @@ export async function withProbeEngine(databaseUrl: string | undefined, run: (eng
 }
 
 export function record(row: Record<string, unknown>): void {
-  const out = process.env.GBRAIN_TEST_S_PROBE_OUT;
+  const out = process.env.TENX_TEST_S_PROBE_OUT;
   if (out) appendFileSync(out, JSON.stringify(row) + '\n');
 }

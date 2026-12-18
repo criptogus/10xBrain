@@ -22,8 +22,8 @@ export interface HarnessConfig {
 }
 /** Synthetic host switching is confined to the runner's fresh child home. */
 export function selectFixtureHost(hostId: string): void {
-  const home = process.env.GBRAIN_PERSISTENCE_FIXTURE_HOME;
-  assert(home && home === process.env.GBRAIN_HOME, 'Fixture host identity requires the isolated runner home');
+  const home = process.env.TENX_PERSISTENCE_FIXTURE_HOME;
+  assert(home && home === process.env.TENX_HOME, 'Fixture host identity requires the isolated runner home');
   const relativeHome = relative(resolve(home), persistenceHome());
   assert(relativeHome && !relativeHome.startsWith('..') && !relativeHome.startsWith('/'), 'Fixture identity must remain inside its scratch home');
   mkdirSync(persistenceHome(), { recursive: true, mode: 0o700 });

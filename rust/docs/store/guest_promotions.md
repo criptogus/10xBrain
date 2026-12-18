@@ -5,7 +5,7 @@ Part of the store contract in [rust/README.md](../README.md) ("The brain store")
 These were statements `promote_guest_note` (`src/core/guests/promote.ts`), a remote delete of a guest note
 (`src/core/guests/admission.ts` `refuseRemoteGuestDelete`) and the guest stamp (`src/core/guests/stamp-readable.ts`
 `readableGuestRefs`) ran through `executeRaw`. The TypeScript statements are in `src/core/engine-sql/guest-notes.ts`; the
-store module is `rust/crates/gbrain-store/src/guest_promotions.rs`.
+store module is `rust/crates/10xbrain-store/src/guest_promotions.rs`.
 
 Keys: `keys::GUEST_PROMOTION` (`~p`, a two-byte family tag), then the guest page id (8 big-endian bytes), the target
 source, `0x00` and the target slug, holds the row as JSON `{id, promoted_by_kind, promoted_by_id, promoted_at_us,

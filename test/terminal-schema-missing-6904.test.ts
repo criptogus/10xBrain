@@ -5,7 +5,7 @@
  * Protects: on a real PGLite brain whose `sources.purge_epoch` column is missing (the column the issue hit), a put_page
  * fails with `storage_error` whose detail records `reason: schema_missing`, the SQLSTATE and the missing column; the
  * write-request diagnosis is `schema_missing` / `storage` with the fix for the schema state now (at head: ask the user,
- * doctor's missing-tables check; behind: `gbrain apply-migrations --yes`); `gbrain sources writer failures` groups it under
+ * doctor's missing-tables check; behind: `tenxbrain apply-migrations --yes`); `tenxbrain sources writer failures` groups it under
  * the same category; and a receipt an older build recorded as an owner exception with errno 42703 reads the same way.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -34,7 +34,7 @@ let dir: string;
 let ctx: OperationContext;
 let requestId: string;
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: join(dir, 'home') }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: join(dir, 'home') }, fn);
 const page = (title: string) => `---\ntype: note\ntitle: ${title}\n---\n\n${title} body.\n`;
 async function diagnosis(): Promise<Record<string, any>> {
   const { operations } = await import('../src/core/operations.ts');
@@ -44,7 +44,7 @@ async function diagnosis(): Promise<Record<string, any>> {
 
 describe('#6904 a missing relation or column at publication is schema_missing', () => {
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-schema-missing-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-missing-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     execFileSync('git', ['init', '-q'], { cwd: root });
     const pglite = new PGLiteEngine();
@@ -91,8 +91,8 @@ describe('#6904 a missing relation or column at publication is schema_missing', 
     expect(d).toMatchObject({ category: 'schema_missing', public_category: 'storage', class: 'systemic', safe_actions: ['repair'], needs_human: true });
     expect(d.human_reason).toContain('s.purge_epoch');
     expect(d.human_reason).toContain('schema_missing_tables');
-    expect(d.human_reason).toContain('gbrain repair missing-tables');
-    expect(d.fix).toMatchObject({ argv: ['gbrain', 'doctor', '--json'], next: 'ask_user' });
+    expect(d.human_reason).toContain('tenxbrain repair missing-tables');
+    expect(d.fix).toMatchObject({ argv: ['tenxbrain', 'doctor', '--json'], next: 'ask_user' });
   }), 60_000);
 
   test('behind, the diagnosis fix is apply-migrations as the schema owner, then resubmit', () => inHome(async () => {
@@ -100,8 +100,8 @@ describe('#6904 a missing relation or column at publication is schema_missing', 
     try {
       const d = await diagnosis();
       expect(d).toMatchObject({ category: 'schema_missing', public_category: 'storage', safe_actions: ['migrate'], needs_human: false });
-      expect(d.fix).toMatchObject({ argv: ['gbrain', 'apply-migrations', '--yes'], next: 'run', verify: { argv: ['gbrain', 'doctor', '--json'] } });
-      expect(d.fix.why).toContain('owns the gbrain tables');
+      expect(d.fix).toMatchObject({ argv: ['tenxbrain', 'apply-migrations', '--yes'], next: 'run', verify: { argv: ['tenxbrain', 'doctor', '--json'] } });
+      expect(d.fix.why).toContain('owns the tenxbrain tables');
     } finally { await engine.setConfig('version', String(LATEST_SCHEMA_VERSION)); }
   }), 60_000);
 
@@ -122,10 +122,10 @@ describe('#6904 a missing relation or column at publication is schema_missing', 
     const legacy = classifyTerminal({ source_id: SOURCE, slug: 'notes/after', operation: 'put_page', state: 'failed', error_code: 'storage_error',
       error_detail: { origin: 'owner_exception', error_class: 'PostgresError', errno: '42703' }, recovery: null, blocked_reason: null, compacted: false, schema_behind: true })!;
     expect(legacy).toMatchObject({ category: 'schema_missing', public_category: 'storage', safe_actions: ['migrate'], defect: false });
-    expect(legacy.action.argv).toEqual(['gbrain', 'apply-migrations', '--yes']);
+    expect(legacy.action.argv).toEqual(['tenxbrain', 'apply-migrations', '--yes']);
     const unknown = classifyTerminal({ source_id: SOURCE, slug: 'notes/after', operation: 'put_page', state: 'failed', error_code: 'storage_error',
       error_detail: { origin: 'database', sqlstate: '42703', reason: 'schema_missing' }, recovery: null, blocked_reason: null, compacted: false })!;
     expect(unknown).toMatchObject({ category: 'schema_missing', safe_actions: ['none'], defect: false });
-    expect(unknown.action.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(unknown.action.argv).toEqual(['tenxbrain', 'doctor', '--json']);
   });
 });

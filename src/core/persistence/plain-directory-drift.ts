@@ -28,9 +28,9 @@ export async function assertPlainDirectoryFileInStep(engine: Exec, sourceId: str
   if (!row || row.in_step) return;
   const slug = snapshot.page.slug;
   throw opError('file_drift', `Sync kept page ${slug}: it was changed in the database after its file was last imported, and ${inputPath} differs from it.`,
-    `Nothing was imported for this file and the rest of source ${sourceId} synced. Ask the user which version wins: to keep the database edit, update the file to match the page (gbrain get ${slug} --source-id ${sourceId}) and sync again; to keep the file, import it explicitly with gbrain import ${inputPath} --source ${sourceId}.`,
+    `Nothing was imported for this file and the rest of source ${sourceId} synced. Ask the user which version wins: to keep the database edit, update the file to match the page (tenxbrain get ${slug} --source-id ${sourceId}) and sync again; to keep the file, import it explicitly with tenxbrain import ${inputPath} --source ${sourceId}.`,
     { reason: 'plain_directory', why: 'A plain directory has no Git history, so sync cannot prove the file is newer than the database edit; importing it would overwrite that edit.',
-      fix: { argv: ['gbrain', 'import', inputPath, '--source', sourceId], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'import', inputPath, '--source', sourceId], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
         user_message: `Page ${slug} was edited in the database, and its file ${inputPath} still holds a different version. Should I keep the database edit (I will update the file) or import the file over it?`,
         why: 'Imports the file as it is now over the database edit; run it only after the user picks the file.' } });
 }

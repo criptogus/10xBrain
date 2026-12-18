@@ -1,9 +1,9 @@
 /**
- * A source whose root a content-setup receipt claims (an owned `--content-root` outside gbrain's own content
+ * A source whose root a content-setup receipt claims (an owned `--content-root` outside tenxbrain's own content
  * directory) on a brain whose persistence is off: the writer-owned exemption needs persistence on, and #9471's
- * content-directory exemption covers only roots inside gbrain's own content directory, so sync_freshness still fails
+ * content-directory exemption covers only roots inside tenxbrain's own content directory, so sync_freshness still fails
  * it (the graduation verify step relies on that fail). Sync refuses the source with `sync_not_applicable`, so the
- * advice names the import that refusal names instead of a `gbrain sync` that cannot run, and that import is accepted.
+ * advice names the import that refusal names instead of a `tenxbrain sync` that cannot run, and that import is accepted.
  */
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -31,10 +31,10 @@ beforeAll(async () => {
 afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
-  home = mkdtempSync(join(tmpdir(), 'gbrain-receipt-root-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-receipt-root-'));
 });
 
-test('a receipt-claimed root on a persistence-off brain still fails, names the import, and that import runs', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a receipt-claimed root on a persistence-off brain still fails, names the import, and that import runs', () => withEnv({ TENX_HOME: home }, async () => {
   const sourceId = 'notes-example', root = join(home, 'content-root-example');
   mkdirSync(root);
   await engine.setConfig('embedding_disabled', 'true');
@@ -53,9 +53,9 @@ test('a receipt-claimed root on a persistence-off brain still fails, names the i
     const check = await checkSyncFreshness(engine, { localOnly, sourceIds: [sourceId] });
     expect(check.status).toBe('fail');
     expect(check.message).toContain(`'${sourceId}': no successful sync recorded`);
-    expect(check.message).not.toContain('gbrain sync');
-    expect(check.message).toContain(`gbrain import <dir> --no-embed --source ${sourceId}`);
-    expect(check.fix?.argv).toEqual(['gbrain', 'import', '<dir>', '--no-embed', '--source', sourceId]);
+    expect(check.message).not.toContain('tenxbrain sync');
+    expect(check.message).toContain(`tenxbrain import <dir> --no-embed --source ${sourceId}`);
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'import', '<dir>', '--no-embed', '--source', sourceId]);
   }
 
   const check = await checkSyncFreshness(engine, { localOnly: true, sourceIds: [sourceId] });

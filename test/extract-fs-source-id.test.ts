@@ -1,7 +1,7 @@
 /**
  * #1747 — fs-walk extract on a non-default source.
  *
- * `gbrain import --source-id wiki` puts pages under source 'wiki', but the
+ * `tenxbrain import --source-id wiki` puts pages under source 'wiki', but the
  * fs-walk extractors (extractLinksFromDir / extractTimelineFromDir /
  * extractForSlugs) built batch rows with no source_id. addLinksBatch /
  * addTimelineEntriesBatch map missing → literal 'default', and their
@@ -37,7 +37,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-extract-fs-src-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-extract-fs-src-'));
   mkdirSync(join(brainDir, 'people'), { recursive: true });
   // alice links to bob and carries a timeline bullet; bob links back.
   writeFileSync(

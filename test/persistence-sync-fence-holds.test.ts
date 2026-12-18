@@ -1,6 +1,6 @@
 /**
  * #6188: a malformed facts or takes fence never blocks a managed sync; the
- * file is held, and every surface routes it to `gbrain repair fences` (that
+ * file is held, and every surface routes it to `tenxbrain repair fences` (that
  * file's preview for one hold, the source's for a source). A fence the screen refuses is held at freeze; a fence refused
  * only while being prepared against the stored page (a stored-row collision)
  * is held in the same invocation from its failed receipt; a cursor an older
@@ -41,17 +41,17 @@ import { listFenceCandidates, runFenceCensus } from '../src/core/fence-repair/ce
 import { FENCE_TREND_OP } from '../src/core/fence-repair/census-store.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-fence-holds-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fence-holds-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message = 'content') => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
 
 // Unique strings that must never leave the file: a claim, a holder and a kind.
 const CLAIM = 'Sentinelclaimzq7 ships quarterly', HOLDER = 'Sentinelholderzq7 Example', KIND = 'sentinelkindzq7';
 const SECRETS = [CLAIM, HOLDER, KIND, 'Sentinelclaimzq7', 'Sentinelholderzq7'];
-const T = '<!--- gbrain:takes:begin -->', TE = '<!--- gbrain:takes:end -->';
+const T = '<!--- tenxbrain:takes:begin -->', TE = '<!--- tenxbrain:takes:end -->';
 const TH = '| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|';
 const take = (n: number, claim = 'Synthetic take', who = 'brain', kind = 'take') => `| ${n} | ${claim} | ${kind} | ${who} | 0.7 | 2026-01 | chat |`;
 const takesPage = (title: string, ...rows: string[]) => `---\ntitle: ${title}\n---\nA synthetic page.\n\n${T}\n${TH}\n${rows.join('\n')}\n${TE}\n`;
@@ -74,7 +74,7 @@ async function source(engine: BrainEngine, files: Record<string, string>, config
   mkdirSync(root, { recursive: true }); git(root, 'init', '-q');
   // The Git target effect commits (durability on: the managed post-commit hook) with the checkout's own identity.
   git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
-  if (durable) { writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755); }
+  if (durable) { writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755); }
   for (const [path, content] of Object.entries(files)) write(path, content);
   commit(root, 'fixture');
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -115,30 +115,30 @@ test('a malformed fence among clean files: the sync finishes, holds that file wi
     fence: { reason: 'holder_unresolved', fence: 'takes', section: 'body', rows: [1], columns: ['who'] }, docs: 'docs/guides/write-refusals.md#fence-holder_unresolved' });
   // #6188 PR4 (D6, Codex DX #6): the hold's fix is that file's fence repair preview, the source's is the source preview. Never frontmatter advice.
   // No maintenance run is active in this brain, so the fix is the preview, then the apply (E35), and the hold records the file line (D16).
-  const preview = ['gbrain', 'repair', 'fences', '--source', s.id, '--only', 'people/malformed.md'];
+  const preview = ['tenxbrain', 'repair', 'fences', '--source', s.id, '--only', 'people/malformed.md'];
   expect(result.held![0]!.fix.argv).toEqual(preview);
   expect(result.held![0]!.fix.then?.argv).toEqual([...preview, '--apply']);
   expect(result.held![0]).toMatchObject({ line: 9, fence: { tier: 'resolver', auto_retry: false, next_attempt_after: null, classes: ['holder_unresolved'] } });
-  expect(result.holds_fix!.argv).toEqual(['gbrain', 'repair', 'content', '--source', s.id]); // #6377: the source-level step is the content lane
+  expect(result.holds_fix!.argv).toEqual(['tenxbrain', 'repair', 'content', '--source', s.id]); // #6377: the source-level step is the content lane
   for (const text of [JSON.stringify(result.held), result.holds_fix!.why]) expect(text).not.toContain('repair frontmatter');
   const text = printed(result);
   expect(text).toContain('Held people/malformed.md: invalid_fence (holder_unresolved) in the takes fence (body), row 1, column who, at line 9');
-  expect(text).toContain(`gbrain repair fences --source ${s.id} --only people/malformed.md`);
+  expect(text).toContain(`tenxbrain repair fences --source ${s.id} --only people/malformed.md`);
   const status = (await readGitHoldStatuses(engine, [s.id])).get(s.id)!;
   const lines = gitHoldStatusLines(s.id, status).join('\n');
   expect(lines).toContain('people/malformed.md: invalid_fence (holder_unresolved) in the takes fence (body)');
   // Privacy sentinel: no claim, holder or kind text in holds, results, printed output or status.
   const rows = await engine.executeRaw<{ completed_keys: unknown }>("SELECT completed_keys FROM op_checkpoints WHERE op LIKE 'sync-hold%' AND fingerprint LIKE $1", [`${s.id}:%`]);
   for (const blob of [JSON.stringify(rows), JSON.stringify(result), text, lines, JSON.stringify(status)]) expectNoSecrets(blob);
-  expect(lines).toContain(`gbrain repair fences --source ${s.id} --only people/malformed.md`);
+  expect(lines).toContain(`tenxbrain repair fences --source ${s.id} --only people/malformed.md`);
   // Doctor routes a fence-only source to the content lane's preview (#6377), never to frontmatter repair.
   const doctor = await gitHeldFilesCheck(engine, [s.id]);
-  expect(doctor).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'repair', 'content', '--source', s.id] }, details: { fences: 1, auto_repair: { active: false } } });
-  expect(doctor.message).toContain(`gbrain repair content --source ${s.id}`);
+  expect(doctor).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'repair', 'content', '--source', s.id] }, details: { fences: 1, auto_repair: { active: false } } });
+  expect(doctor.message).toContain(`tenxbrain repair content --source ${s.id}`);
   expect(doctor.message).not.toContain('repair frontmatter');
   // retry-held names the content lane's preview for what still refuses.
   const retry = (await retryHeld(engine, s.id, { dryRun: false })).next_action;
-  expect(retry).toContain(`gbrain repair content --source ${s.id}`);
+  expect(retry).toContain(`tenxbrain repair content --source ${s.id}`);
   expect(retry).not.toContain('repair frontmatter');
 
   s.write('people/malformed.md', takesPage('Malformed', take(1, 'Synthetic take', 'world'))); commit(s.root, 'fix the holder');
@@ -169,8 +169,8 @@ test('forced probe: a fence that passes the screen but collides with a stored ta
   expect(result.held![0]).toMatchObject({ path: 'people/probe.md', code: 'invalid_fence', reason: 'prepare_time', stale: true,
     fence: { reason: 'stored_row_collision', fence: 'takes', section: 'body', rows: [2] }, docs: 'docs/guides/write-refusals.md#fence-prepare_time' });
   // A stored-row collision is a manual edit: that file's preview names it, then the sync imports the corrected file.
-  expect(result.held![0]!.fix.argv).toEqual(['gbrain', 'repair', 'fences', '--source', s.id, '--only', 'people/probe.md']);
-  expect(result.held![0]!.fix.then?.argv).toEqual(['gbrain', 'sync', '--source', s.id, '--no-pull']);
+  expect(result.held![0]!.fix.argv).toEqual(['tenxbrain', 'repair', 'fences', '--source', s.id, '--only', 'people/probe.md']);
+  expect(result.held![0]!.fix.then?.argv).toEqual(['tenxbrain', 'sync', '--source', s.id, '--no-pull']);
   expect((await engine.readPageSnapshot('people/probe', { sourceId: s.id }))!.revision).toBe(before);
   expect(await engine.executeRaw('SELECT row_num,claim FROM takes k JOIN pages p ON p.id=k.page_id WHERE p.source_id=$1 AND p.slug=$2 ORDER BY row_num', [s.id, 'people/probe']))
     .toEqual([{ row_num: 1, claim: 'Synthetic take' }, { row_num: 2, claim: 'Database-only take' }]);
@@ -195,15 +195,15 @@ test('sync.holds=fail blocks with the typed refusal; the next sync after the upg
   await engine.executeRaw('UPDATE persistence_requests SET error_message=$2,error_detail=NULL WHERE request_id=$1::uuid',
     [failed!.request_id, 'A canonical facts or takes fence cannot be parsed losslessly.']);
   const fenceNote = (await fenceHoldsBannerNote(engine)) ?? '';
-  for (const part of [`gbrain sync --source ${s.id} --no-pull`, 'recovers each with no command', 'malformed fence(s) are known so far',
-    'nothing repairs them by itself until a maintenance run is active', 'Preview (read-only, no model call): gbrain repair fences',
-    'gbrain config set fences.repair.enabled false']) expect(fenceNote).toContain(part);
+  for (const part of [`tenxbrain sync --source ${s.id} --no-pull`, 'recovers each with no command', 'malformed fence(s) are known so far',
+    'nothing repairs them by itself until a maintenance run is active', 'Preview (read-only, no model call): tenxbrain repair fences',
+    'tenxbrain config set fences.repair.enabled false']) expect(fenceNote).toContain(part);
   expect(fenceNote).not.toMatch(/--apply|repairable after the user agrees/);
   expectNoSecrets(fenceNote);
   // The whole banner: the fence_holds note, the fence_integrity finding (no maintenance run is active here) and no applying command.
   const banner = (await postUpgradeRecoveryBanner(engine, 'host')).join('\n');
   expect(banner).toContain('[AGENT]   fence_holds: ');
-  expect(banner).toMatch(/\[AGENT\] {3}fence_integrity: \d+ \(not repaired automatically \(no maintenance run is active\); preview with: gbrain repair fences\)/);
+  expect(banner).toMatch(/\[AGENT\] {3}fence_integrity: \d+ \(not repaired automatically \(no maintenance run is active\); preview with: tenxbrain repair fences\)/);
   expect(banner).not.toMatch(/--apply|--yes/);
   expectNoSecrets(banner);
   // The remote doctor's host-action line names no path and no claim.
@@ -310,7 +310,7 @@ test('a bulk group whose middle member fails on a stored-row collision is held a
 
 // ── #6188 PR2: Tier 1 normalizes a fixable fence inline; the managed sync commits the rewritten file ──
 
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const FIXCLAIM = 'Sentinelfixzq8 partners with an example vendor';
 const fixable = (title = 'Fixable') => `---\ntitle: ${title}\n---\nA synthetic page.\n\n${FB}\n${FH}\n| 1 | ${FIXCLAIM} | partnership | 1.0 | private | medium | 2026-01-01 |  | chat |  |\n${FBE}\n\n`
@@ -341,14 +341,14 @@ test('a manifest with one fixable fence, one unfixable fence and clean files: th
   expect(parseTakesFence(onDisk).takes[0]!.holder).toBe('brain');
   expect(committedBytes(s.root, 'people/fixable.md')).toBe(onDisk.trim());
   expect(git(s.root, 'status', '--porcelain', '--', 'people')).toBe('');
-  expect(git(s.root, 'log', '-1', '--format=%s')).toBe('gbrain: persist canonical memory update');
+  expect(git(s.root, 'log', '-1', '--format=%s')).toBe('tenxbrain: persist canonical memory update');
   // Printed output names the normalization and the writer advice; never a claim, holder or kind value.
   const text = printed(result);
   expect(text).toContain('Normalized fences in 1 file(s) (kind_map x1, holder_alias x1).');
   for (const blob of [JSON.stringify(result), text]) { expectNoSecrets(blob); expect(blob).not.toContain('Sentinelfixzq8'); expect(blob).not.toContain('partnership'); }
   const receipts = await engine.executeRaw<{ outcome: unknown }>("SELECT outcome FROM persistence_requests WHERE source_id=$1 AND state='committed'", [s.id]);
   for (const blob of [JSON.stringify(receipts)]) { expect(blob).not.toContain('Sentinelfixzq8'); expect(blob).not.toContain('partnership'); }
-  // Fixed point: the next sync reads gbrain's own commit as a no-op and normalizes nothing; the one after is up to date.
+  // Fixed point: the next sync reads tenxbrain's own commit as a no-op and normalizes nothing; the one after is up to date.
   const again = await s.sync();
   expect(again).toMatchObject({ added: 0, modified: 0 });
   expect(again.fences_normalized).toBeUndefined();
@@ -368,9 +368,9 @@ test('forced probe: the Git effect commits the normalized file before it records
   let result: SyncResult;
   try { result = await s.sync(); } finally { done.resolve(); installFaultHook(undefined); }
   expect(result).toMatchObject({ status: 'first_sync', added: 2 });
-  expect(git(s.root, 'log', '-1', '--format=%s')).toBe('gbrain: persist canonical memory update');
+  expect(git(s.root, 'log', '-1', '--format=%s')).toBe('tenxbrain: persist canonical memory update');
   expect(await s.lastCommit()).toBe(head);
-  // As without the race: the next sync reads gbrain's own commit as a no-op; the one after is up to date.
+  // As without the race: the next sync reads tenxbrain's own commit as a no-op; the one after is up to date.
   const again = await s.sync();
   expect(again).toMatchObject({ added: 0, modified: 0 });
   expect(again.fences_normalized).toBeUndefined();

@@ -44,8 +44,8 @@ const stubEngine = (cfg: Record<string, string> = {}) => ({
 const TEST_KEY = 'test-key';
 
 const CLEAN_ENV = {
-  GBRAIN_HOME: '/nonexistent-gbrain-home-for-standing-questions-particle-tests',
-  GBRAIN_MODEL: undefined,
+  TENX_HOME: '/nonexistent-tenxbrain-home-for-standing-questions-particle-tests',
+  TENX_MODEL: undefined,
   ANTHROPIC_API_KEY: undefined,
   OPENAI_API_KEY: undefined,
   GEMINI_API_KEY: undefined,
@@ -133,12 +133,12 @@ describe('standing-questions mode:full particle-1 default (unit)', () => {
       )).toEqual({ model: 'openai:gpt-6.2-sol', source: 'models_default' });
     });
 
-    // GBRAIN_MODEL env override
+    // TENX_MODEL env override
     await withEnv({
       ...CLEAN_ENV,
       ANTHROPIC_API_KEY: TEST_KEY,
       PARTICLE_API_KEY: TEST_KEY,
-      GBRAIN_MODEL: 'anthropic:claude-opus-5-5',
+      TENX_MODEL: 'anthropic:claude-opus-5-5',
     }, async () => {
       expect(await resolveQuestionModelWithSource(stubEngine(), { model: null }, { mode: 'full' }))
         .toEqual({ model: 'anthropic:claude-opus-5-5', source: 'env' });
@@ -169,17 +169,17 @@ describe('standing-questions mode:full particle-1 default (unit)', () => {
       expect(r.model.startsWith('openai:')).toBe(true);
     });
 
-    // Google-only with servable chat_model pin in ~/.gbrain/config.json
+    // Google-only with servable chat_model pin in ~/.tenxbrain/config.json
     const googleHome = mkdtempSync(join(tmpdir(), 'pq-google-only-'));
     try {
-      mkdirSync(join(googleHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(googleHome, '.gbrain', 'config.json'), JSON.stringify({
+      mkdirSync(join(googleHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(googleHome, '.tenxbrain', 'config.json'), JSON.stringify({
         engine: 'pglite',
         chat_model: 'google:gemini-4-neon',
       }));
       await withEnv({
         ...CLEAN_ENV,
-        GBRAIN_HOME: googleHome,
+        TENX_HOME: googleHome,
         GEMINI_API_KEY: TEST_KEY,
       }, async () => {
         const r = await resolveQuestionModelWithSource(stubEngine(), { model: null }, { mode: 'full' });
@@ -232,7 +232,7 @@ describe('standing-questions mode:full particle-1 default (unit)', () => {
     }
   });
 
-  test('gbrain-evals#768 retrieval defaults stay intact: rerank-3-lite ON, subquery_fusion and expansion opt-in OFF', () => {
+  test('tenxbrain-evals#768 retrieval defaults stay intact: rerank-3-lite ON, subquery_fusion and expansion opt-in OFF', () => {
     expect(DEFAULT_RERANKER_MODEL).toBe('voyage:rerank-3-lite');
     expect(DEFAULT_SUBQUERY_FUSION).toBe('legacy_sum');
     expect(MODE_BUNDLES.balanced.reranker_enabled).toBe(true);
@@ -273,7 +273,7 @@ describe('standing-questions mode:full particle-1 default (integration)', () => 
 
   const integrationEnv = (extra: Record<string, string | undefined> = {}) => ({
     ...CLEAN_ENV,
-    GBRAIN_HOME: testHome,
+    TENX_HOME: testHome,
     ...extra,
   });
 
@@ -468,7 +468,7 @@ describe('standing-questions mode:full particle-1 default (integration)', () => 
     });
   });
 
-  test('gbrain models reports particle:particle-1 measured default when PARTICLE_API_KEY is set and deep tier when absent', async () => {
+  test('tenxbrain models reports particle:particle-1 measured default when PARTICLE_API_KEY is set and deep tier when absent', async () => {
     await withEnv(integrationEnv({
       ANTHROPIC_API_KEY: TEST_KEY,
       PARTICLE_API_KEY: TEST_KEY,
@@ -494,13 +494,13 @@ describe('standing-questions mode:full particle-1 default (integration)', () => 
   });
 
   test('configured local file-plane chat_model pin (Ollama) is not overridden by PARTICLE_API_KEY on full refresh', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-ollama-pin-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-ollama-pin-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', chat_model: 'ollama:llama3' }));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', chat_model: 'ollama:llama3' }));
       await withEnv({
         ...CLEAN_ENV,
-        GBRAIN_HOME: home,
+        TENX_HOME: home,
         PARTICLE_API_KEY: TEST_KEY,
       }, async () => {
         const res = await resolveQuestionModelWithSource(stubEngine(), { model: null }, { mode: 'full' });

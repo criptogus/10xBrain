@@ -27,7 +27,7 @@ import { GRANT_PROFILES, grantFromTokenRow } from '../src/core/grants/model.ts';
 import { resolveGrantProfile } from '../src/core/grants/profiles.ts';
 import { AGENT_WRITE_OPERATIONS } from '../src/core/trust/channel.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { generateToken, hashToken } from '../src/core/utils.ts';
 import { parseApiKeyMintRequest } from '../src/commands/serve-http-api-keys.ts';
@@ -68,7 +68,7 @@ describe('memory_confirm scope (CEO-6)', () => {
     for (const grants of [['authorization_code'], ['client_credentials']]) {
       const violation = dcrScopeViolation(['read', 'memory_confirm'], grants);
       expect(violation).toContain('memory_confirm');
-      expect(violation).toContain('gbrain auth create');
+      expect(violation).toContain('tenxbrain auth create');
     }
   });
 
@@ -120,7 +120,7 @@ describe('memory_confirm scope (CEO-6)', () => {
   });
 });
 
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
 describe('per-token min_trust floor (CEO-18)', () => {
   test('auth create parses --min-trust and refuses a non-tier', () => {
@@ -142,7 +142,7 @@ describe('per-token min_trust floor (CEO-18)', () => {
   test('an OAuth client floor reaches AuthInfo.minTrust', async () => {
     const clientId = `client-${randomUUID().slice(0, 8)}`;
     await engine.executeRaw(`INSERT INTO oauth_clients(client_id,client_secret_hash,client_name,scope,source_id) VALUES($1,'fixture-hash','floor-client','read','default')`, [clientId]);
-    const token = generateToken('gbrain_at_');
+    const token = generateToken('tenxbrain_at_');
     await engine.executeRaw(`INSERT INTO oauth_tokens(token_hash,token_type,client_id,scopes,expires_at) VALUES($1,'access',$2,'{read}'::text[],$3)`,
       [hashToken(token), clientId, Math.floor(Date.now() / 1000) + 3600]);
     expect((await provider().verifyAccessToken(token) as unknown as AuthInfo).minTrust).toBeUndefined();
@@ -160,14 +160,14 @@ describe('per-token min_trust floor (CEO-18)', () => {
   });
 });
 
-const target: ConfirmationTarget = { ref: 'f42', summary: 'Raise fact f42 to confirmed by you', command: ['gbrain', 'trust', 'confirm', 'f42'] };
+const target: ConfirmationTarget = { ref: 'f42', summary: 'Raise fact f42 to confirmed by you', command: ['tenxbrain', 'trust', 'confirm', 'f42'] };
 const local = { remote: false } as OperationContext;
 function tty(answer: string | null) {
   const input = new PassThrough();
   const output = new PassThrough();
   let prompt = '';
   output.on('data', chunk => { prompt += String(chunk); });
-  __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { GBRAIN_INTERACTIVE: '1' } }, input, output, timeoutMs: 2000 });
+  __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { TENX_INTERACTIVE: '1' } }, input, output, timeoutMs: 2000 });
   if (answer === null) input.end(); else input.write(`${answer}\n`);
   return { prompt: () => prompt };
 }
@@ -202,7 +202,7 @@ describe('typed-token owner confirmation (CEO-9, CEO-14, ENG-15, DX-3)', () => {
       expect(err.code).toBe('confirmation_required');
       const rendered = renderAction(err.fix!, { transport: 'cli', isCallable: () => false, preapproved: () => true });
       expect(rendered.next).toBe('tell_user_to_run');
-      expect(rendered.argv).toEqual(['gbrain', 'trust', 'confirm', 'f42']);
+      expect(rendered.argv).toEqual(['tenxbrain', 'trust', 'confirm', 'f42']);
       expect(rendered.argv).not.toContain('--yes');
     }
   });
@@ -223,8 +223,8 @@ describe('typed-token owner confirmation (CEO-9, CEO-14, ENG-15, DX-3)', () => {
   });
 
   test('a tier-raising fix refuses to carry --yes', () => {
-    expect(() => tierRaiseFix(['gbrain', 'trust', 'confirm', 'f1', '--yes'], 'why')).toThrow(/--yes/);
-    expect(() => tierRaiseFix(['gbrain', 'trust', 'confirm', 'f1', '-y'], 'why')).toThrow(/--yes/);
-    expect(tierRaiseFix(['gbrain', 'trust', 'confirm', 'f1'], 'why')).toMatchObject({ actor: 'user', consent: [] });
+    expect(() => tierRaiseFix(['tenxbrain', 'trust', 'confirm', 'f1', '--yes'], 'why')).toThrow(/--yes/);
+    expect(() => tierRaiseFix(['tenxbrain', 'trust', 'confirm', 'f1', '-y'], 'why')).toThrow(/--yes/);
+    expect(tierRaiseFix(['tenxbrain', 'trust', 'confirm', 'f1'], 'why')).toMatchObject({ actor: 'user', consent: [] });
   });
 });

@@ -1,12 +1,12 @@
 /**
- * #9398: `harness_wiring` warned "Codex is installed but has no gbrain MCP
- * registration" when the only gbrain server was the project-scoped table in the
- * bootstrap workspace's `.codex/config.toml` (the config `gbrain bootstrap hooks
+ * #9398: `harness_wiring` warned "Codex is installed but has no tenxbrain MCP
+ * registration" when the only tenxbrain server was the project-scoped table in the
+ * bootstrap workspace's `.codex/config.toml` (the config `tenxbrain bootstrap hooks
  * --adopt --harness codex` records), and pointed at a user-scope duplicate.
  * The check reads that project config after the user-scope one, the way the
  * Claude Code lane reads the workspace `.mcp.json` (#7422).
  *
- * Hermetic temp HOME, GBRAIN_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR and
+ * Hermetic temp HOME, TENX_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR and
  * XDG_CONFIG_HOME; no serve is spawned (registration read only, smoke off).
  */
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -23,30 +23,30 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 function box(registrations: Array<{ host: string; scope: string; detail?: string }> = []) {
   const root = mkdtempSync(join(tmpdir(), 'gb-hw-9398-'));
   roots.push(root);
-  const home = join(root, 'home'), ws = join(root, 'workspace'), codexHome = join(root, 'codex'), gbrainHome = join(root, 'gbrain-home');
-  for (const dir of [home, join(ws, '.codex'), codexHome, join(gbrainHome, '.gbrain', 'bootstrap')]) mkdirSync(dir, { recursive: true });
+  const home = join(root, 'home'), ws = join(root, 'workspace'), codexHome = join(root, 'codex'), tenxbrainHome = join(root, 'tenxbrain-home');
+  for (const dir of [home, join(ws, '.codex'), codexHome, join(tenxbrainHome, '.tenxbrain', 'bootstrap')]) mkdirSync(dir, { recursive: true });
   writeFileSync(join(codexHome, 'config.toml'), 'model = "example"\n');
-  writeFileSync(join(gbrainHome, '.gbrain', 'bootstrap', 'receipt.json'), JSON.stringify({
+  writeFileSync(join(tenxbrainHome, '.tenxbrain', 'bootstrap', 'receipt.json'), JSON.stringify({
     receipt_version: 1, workspace_dir: ws, source_id: 'source-a', agent_name: 'agent', created_at: new Date().toISOString(),
     created_by: 'test', brain_created_by_bootstrap: false, created_paths: [], registrations,
   }));
   const env = {
-    HOME: home, GBRAIN_HOME: gbrainHome, CODEX_HOME: codexHome, CLAUDE_CONFIG_DIR: join(root, 'claude'), XDG_CONFIG_HOME: join(root, 'xdg'),
-    DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+    HOME: home, TENX_HOME: tenxbrainHome, CODEX_HOME: codexHome, CLAUDE_CONFIG_DIR: join(root, 'claude'), XDG_CONFIG_HOME: join(root, 'xdg'),
+    DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
     CODEX_SANDBOX: 'seatbelt', CODEX_CI: undefined, CLAUDECODE: undefined, CLAUDE_CODE_ENTRYPOINT: undefined, OPENCODE: undefined, OPENCODE_PID: undefined,
   };
   return { ws, codexHome, check: () => withEnv(env, () => harnessWiringCheck({ smoke: false })) };
 }
 
-const PROJECT_TABLE = '[mcp_servers.gbrain]\ncommand = "/opt/example/bin/gbrain"\nargs = ["serve"]\n';
+const PROJECT_TABLE = '[mcp_servers.tenxbrain]\ncommand = "/opt/example/bin/tenxbrain"\nargs = ["serve"]\n';
 
 describe('#9398 harness_wiring reads the workspace Codex project config', () => {
-  test('a gbrain table only in the workspace .codex/config.toml counts as registered', async () => {
+  test('a tenxbrain table only in the workspace .codex/config.toml counts as registered', async () => {
     const b = box();
     writeFileSync(join(b.ws, '.codex', 'config.toml'), PROJECT_TABLE);
     const c = await b.check();
-    expect(c.message).not.toContain('has no gbrain MCP registration');
-    expect(c.message).toContain('Codex → /opt/example/bin/gbrain serve');
+    expect(c.message).not.toContain('has no tenxbrain MCP registration');
+    expect(c.message).toContain('Codex → /opt/example/bin/tenxbrain serve');
   });
 
   test('a recorded project-scope Codex registration resolves to the workspace config, not the user config', async () => {
@@ -55,7 +55,7 @@ describe('#9398 harness_wiring reads the workspace Codex project config', () => 
     const c = await b.check();
     expect(c.status).toBe('ok');
     expect(c.details).toMatchObject({ reason: 'registration_recorded', harnesses: ['codex'] });
-    expect(c.message).not.toContain('has no gbrain MCP registration');
+    expect(c.message).not.toContain('has no tenxbrain MCP registration');
   });
 
   test('negative control: only an unrelated server in the project config still warns', async () => {
@@ -63,6 +63,6 @@ describe('#9398 harness_wiring reads the workspace Codex project config', () => 
     writeFileSync(join(b.ws, '.codex', 'config.toml'), '[mcp_servers.other]\ncommand = "/opt/example/bin/other"\n');
     const c = await b.check();
     expect(c.status).toBe('warn');
-    expect(c.message).toContain('has no gbrain MCP registration');
+    expect(c.message).toContain('has no tenxbrain MCP registration');
   });
 });

@@ -11,7 +11,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
@@ -23,7 +23,7 @@ import { importSegmented } from '../helpers/segmented-privacy-fixture.ts';
 
 const op = (name: string) => operations.find(o => o.name === name)!;
 let engine: BrainEngine;
-const ctx = (remote: boolean): OperationContext => ({ engine, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote,
+const ctx = (remote: boolean): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote,
   sourceId: 'default', emitResponseMeta: () => {}, transport: remote ? 'http' : 'cli', ...(remote ? { auth: { token: 'fixture', clientId: 'versions-client',
     principal: { kind: 'oauth_client', id: 'versions-client' }, scopes: ['read'], sourceId: 'default', allowedSources: ['default'] } } : {}) } as unknown as OperationContext);
 const call = async (name: string, params: Record<string, unknown>, remote = true) => await op(name).handler(ctx(remote), params) as any;
@@ -37,7 +37,7 @@ function filler(bytes: number, tag: string): string {
   }
   return parts.join('');
 }
-const takes = `<!--- gbrain:takes:begin -->\n${'Hidden take about pricing strategy. '.repeat(8000)}\n<!--- gbrain:takes:end -->\n`;
+const takes = `<!--- tenxbrain:takes:begin -->\n${'Hidden take about pricing strategy. '.repeat(8000)}\n<!--- tenxbrain:takes:end -->\n`;
 const content = (body: string) => `---\ntitle: Versions probe\ntype: note\n---\n\n${body}`;
 const storage = async (slug: string) => (await engine.executeRaw<{ body_storage: string }>(
   "SELECT body_storage FROM pages WHERE source_id='default' AND slug=$1", [slug]))[0]!.body_storage;

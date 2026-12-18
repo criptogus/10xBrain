@@ -1,9 +1,9 @@
 /**
- * `gbrain init --prefer-postgres` — the Postgres-first install ladder
+ * `tenxbrain init --prefer-postgres` — the Postgres-first install ladder
  * (db-availability loop 5a). Spawned against the real cli.ts entrypoint (the
  * house pattern for CLI-surface tests, see engine-status.test.ts) with
- * GBRAIN_HOME pointed at a fresh temp dir per test, so nothing touches the
- * operator's real ~/.gbrain. `--no-embedding` keeps the runs deterministic
+ * TENX_HOME pointed at a fresh temp dir per test, so nothing touches the
+ * operator's real ~/.tenxbrain. `--no-embedding` keeps the runs deterministic
  * and key-free (no provider env detection, no embed check, no network).
  *
  * Pins:
@@ -25,7 +25,7 @@ const REPO = join(import.meta.dir, '..');
 let home: string;
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-prefer-pg-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-prefer-pg-'));
 });
 
 afterEach(() => {
@@ -44,12 +44,12 @@ function run(args: string[], envOverrides: Record<string, string> = {}): RunResu
     encoding: 'utf8',
     env: {
       ...process.env,
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       // Empty string = unset for every truthiness/length check in config.ts
       // and every rung-entry predicate in the ladder.
       DATABASE_URL: '',
-      GBRAIN_DATABASE_URL: '',
-      GBRAIN_BRAIN_ID: '',
+      TENX_DATABASE_URL: '',
+      TENX_BRAIN_ID: '',
       SUPABASE_ACCESS_TOKEN: '',
       SUPABASE_PROJECT_REF: '',
       SUPABASE_DB_PASSWORD: '',
@@ -62,7 +62,7 @@ function run(args: string[], envOverrides: Record<string, string> = {}): RunResu
       ANTHROPIC_API_KEY: '',
       OPENAI_API_KEY: '',
       VOYAGE_API_KEY: '',
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', // no detached check-update child
+      TENX_SKIP_STARTUP_HOOKS: '1', // no detached check-update child
       ...envOverrides,
     },
     timeout: 170_000,
@@ -71,13 +71,13 @@ function run(args: string[], envOverrides: Record<string, string> = {}): RunResu
 }
 
 function writeConfig(cfg: Record<string, unknown>): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(cfg));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
 }
 
-describe('gbrain init --prefer-postgres', () => {
+describe('tenxbrain init --prefer-postgres', () => {
   test('existing-config refusal: exit 1, points at engine status + db-repair, config untouched', () => {
-    const url = 'postgresql://u:p@db.example.com:5432/gbrain';
+    const url = 'postgresql://u:p@db.example.com:5432/tenxbrain';
     writeConfig({ engine: 'postgres', database_url: url });
     const { status, stderr, stdout } = run(['init', '--prefer-postgres', '--no-embedding']);
     expect(status).toBe(1);
@@ -95,7 +95,7 @@ describe('gbrain init --prefer-postgres', () => {
     expect(status).toBe(0);
 
     // Every reachable-but-unusable rung prints its one-line skip note.
-    expect(stderr).toContain('rung 1 (env URL): no GBRAIN_DATABASE_URL/DATABASE_URL');
+    expect(stderr).toContain('rung 1 (env URL): no TENX_DATABASE_URL/DATABASE_URL');
     expect(stderr).toContain('rung 2 (supabase): no SUPABASE_ACCESS_TOKEN');
     expect(stderr).toContain('rung 3 (local postgres): no PG* env vars and no --local-postgres');
     expect(stderr).toContain('rung 4 (docker): not opted in (--allow-docker)');
@@ -108,7 +108,7 @@ describe('gbrain init --prefer-postgres', () => {
     expect(envelope).toEqual({ status: 'ok', engine: 'pglite', ladder_rung: 'pglite', url_source: null });
 
     // The floor really initialized: config + PGLite data dir exist in the temp home.
-    expect(existsSync(join(home, '.gbrain', 'config.json'))).toBe(true);
-    expect(existsSync(join(home, '.gbrain', 'brain.pglite'))).toBe(true);
+    expect(existsSync(join(home, '.tenxbrain', 'config.json'))).toBe(true);
+    expect(existsSync(join(home, '.tenxbrain', 'brain.pglite'))).toBe(true);
   }, 180_000);
 });

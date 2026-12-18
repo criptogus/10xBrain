@@ -39,9 +39,9 @@ for (const flavor of ['pglite', ...(databaseUrl ? ['postgres'] : [])] as const) 
 
   /** Claims the source (managed, so the claim records a manifest) at a symlink-free checkout, then drops a symlink into it. */
   async function fixture(source: string, run: (home: string, checkout: string) => Promise<void>, opts: { classicClaim?: boolean } = {}) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-retire-symlink-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-retire-symlink-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         if (flavor === 'pglite') await resetPgliteState(engine as PGLiteEngine);
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await registerLocalWriter(engine, 'cli');
@@ -103,7 +103,7 @@ for (const flavor of ['pglite', ...(databaseUrl ? ['postgres'] : [])] as const) 
       .toMatchObject({ dry_run: true, operation: 'archive', manifest_required: true });
     const error = await runManagedSourceLifecycle(engine, { operation: 'archive', sourceId: 'classic-profile' }).catch((e: Error) => e) as Error & Record<string, string>;
     expect(error).toMatchObject({ code: 'writer_manifest_unsafe' });
-    rmSync(join(process.env.GBRAIN_HOME!, 'profile', 'linked.md'));
+    rmSync(join(process.env.TENX_HOME!, 'profile', 'linked.md'));
     await runManagedSourceLifecycle(engine, { operation: 'archive', sourceId: 'classic-profile' });
     expect(typeof (await recorded('classic-profile')).digest).toBe('string');
   }, { classicClaim: true }), 60_000);

@@ -1,5 +1,5 @@
 /**
- * GST-2462: a privacy label gbrain does not recognize (`access: personal`, a confidentiality value naming a health
+ * GST-2462: a privacy label tenxbrain does not recognize (`access: personal`, a confidentiality value naming a health
  * record, free text starting "PRIVATE") is ignored with no word: the page reads like an unlabelled page to remote
  * callers and is not kept out of git by the label. Each write path (put_page, import, sync) now says so with one
  * `privacy_label_ignored` notice, and the doctor check counts such pages by value. Nothing reads differently.
@@ -25,7 +25,7 @@ import { commitFile, withRefreshFixture } from './helpers/worktree-refresh-fixtu
 import { settleManagedGitEffects } from './helpers/managed-brain.ts';
 
 const CODE = 'privacy_label_ignored';
-const NOTICE_HEAD = `[gbrain notice ${CODE} kind=safety]`;
+const NOTICE_HEAD = `[tenxbrain notice ${CODE} kind=safety]`;
 const GIT_SENTENCE = "pushed to the brain's git remote";
 const git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const page = (slug: string, fm: string) => `---\ntype: note\ntitle: ${slug}\n${fm}\n---\n# ${slug}\n\nPlanning notes for ${slug}, kept short.\n`;
@@ -170,7 +170,7 @@ for (const kind of testBackends()) {
       expect(values).toContainEqual({ key: 'confidentiality', value: 'health record (invented)', pages: 1, plainly_private: true });
       expect(values.some(v => v.value === 'private' || v.value === 'secret')).toBe(false);
       expect(check.details?.pages).toBe(4);
-      expect((check.fix as { argv: string[] }).argv).toEqual(['gbrain', 'list', '--where', 'access=personal', '--json']);
+      expect((check.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'list', '--where', 'access=personal', '--json']);
 
       await engine.executeRaw("INSERT INTO sources (id, name, config) VALUES ('src-info', 'src-info', '{}')");
       await quiet(() => dispatchToolCall(engine, 'put_page', { slug: 'notes/team-plan', content: page('notes/team-plan', 'access: team-only') }, { remote: false, sourceId: 'src-info', transport: 'stdio' } as never));

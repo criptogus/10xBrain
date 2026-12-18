@@ -1,20 +1,20 @@
 /**
- * GBRA-529 (GST-2731): `gbrain setup <harness> --shape personal|company|both [--notes <dir>] [--docs <dir>] [--team]`.
+ * GBRA-529 (GST-2731): `tenxbrain setup <harness> --shape personal|company|both [--notes <dir>] [--docs <dir>] [--team]`.
  *
  * The branching install. After setup has wired the harness, it gives the brain a shape:
  *
- *   - starter pages, written create-only through `gbrain put` (the one writer door: on a source with a working
+ *   - starter pages, written create-only through `tenxbrain put` (the one writer door: on a source with a working
  *     tree the file is written and queued for commit before the database sees it; on a repo-less brain the
  *     database is the record). Each is an empty form marked `status: stub`; nothing about the person or the
  *     company is invented. Personal pages go to the run's source, company pages to the `company` source;
- *   - the `company` source itself, a gbrain-owned folder beside the default source's content root (never the
+ *   - the `company` source itself, a tenxbrain-owned folder beside the default source's content root (never the
  *     person's docs folder), added with no federation choice so `sources add` puts it in default search only
  *     when the brain serves one person; otherwise its `source_not_in_default_search` notice asks the user;
  *   - a one-shot import of the notes folder (personal) and the docs folder (company), read only, never written.
  *     Over IMPORT_INLINE_MAX markdown files setup hands the agent the import command instead;
  *   - with --transcripts, a one-shot import of exported call transcripts (.txt, .md) as company/calls/<date>-<title>
- *     pages in the company source (gbrain import --calls: credentials redacted, keyword-only, each file once), and a
- *     line naming who can read them, read from gbrain access who-can-read; the pages carry no readers of their own;
+ *     pages in the company source (tenxbrain import --calls: credentials redacted, keyword-only, each file once), and a
+ *     line naming who can read them, read from tenxbrain access who-can-read; the pages carry no readers of their own;
  *   - me/facts and company/facts carry type: facts and claims: allowed (check_claims reads them), and the block tells
  *     the agent to quote only their dated lines and to check a draft's numbers with check_claims;
  *   - one line saying what the conversation archive is doing on this brain (on, off or offered), read from doctor;
@@ -32,7 +32,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync }
 import { homedir } from 'node:os';
 import { basename, dirname, join, posix, resolve, win32 } from 'node:path';
 import type { Decision, Notice } from '../core/agent-output.ts';
-import { gbrainPath } from '../core/config.ts';
+import { tenxbrainPath } from '../core/config.ts';
 import { resolveBrainId } from '../core/brain-resolver.ts';
 import { getCliOptions, setCliOptions } from '../core/cli-options.ts';
 import { COMPANY_FIRST_ADD_ARGS } from '../core/setup/company-source.ts';
@@ -64,8 +64,8 @@ export interface LayoutFlags {
 
 export const IMPORT_INLINE_MAX = 500;
 export const LAYOUT_VERSION = 4;
-export const LAYOUT_BEGIN = '<!-- gbrain:brain-layout:begin -->';
-export const LAYOUT_END = '<!-- gbrain:brain-layout:end -->';
+export const LAYOUT_BEGIN = '<!-- tenxbrain:brain-layout:begin -->';
+export const LAYOUT_END = '<!-- tenxbrain:brain-layout:end -->';
 export const COMPANY_SOURCE = 'company';
 export const CALLS_PREFIX = `${COMPANY_SOURCE}/calls`;
 const CALL_FILES = /\.(txt|md)$/i;
@@ -77,7 +77,7 @@ const hasCompany = (s: BrainShape | undefined): boolean => s === 'company' || s 
 
 /** The setup command that targets this run's harness, wiring scope and pinned source; every rerun, remove and option argv starts with it. */
 export const setupArgv = (harness: string, scope: LayoutScope = 'user', source: string | null = null): string[] =>
-  ['gbrain', 'setup', harness, ...(scope === 'project' ? ['--scope', 'project'] : []), ...(source ? ['--source', source] : [])];
+  ['tenxbrain', 'setup', harness, ...(scope === 'project' ? ['--scope', 'project'] : []), ...(source ? ['--source', source] : [])];
 
 const markers = (harness: string, scope: LayoutScope, source: string | null, shape: BrainShape): BlockMarkers => ({ begin: LAYOUT_BEGIN, end: LAYOUT_END, label: 'brain-layout', rerun: [...setupArgv(harness, scope, source), '--shape', shape === 'none' ? 'personal' : shape].join(' ') });
 
@@ -165,11 +165,11 @@ const blockShape = (shape: BrainShape, team: boolean): BrainShape =>
 
 export function renderLayoutBlock(harness: string, scope: LayoutScope = 'user', source: string | null = null, shape: BrainShape = 'personal'): string {
   const lines = [
-    `<!-- gbrain brain-layout v${LAYOUT_VERSION}: managed by gbrain setup and replaced on upgrade; edit outside these markers. Remove: ${[...setupArgv(harness, scope, source), '--shape', 'none'].join(' ')} -->`,
-    '## My brain layout (gbrain)',
+    `<!-- tenxbrain brain-layout v${LAYOUT_VERSION}: managed by tenxbrain setup and replaced on upgrade; edit outside these markers. Remove: ${[...setupArgv(harness, scope, source), '--shape', 'none'].join(' ')} -->`,
+    '## My brain layout (tenxbrain)',
   ];
   if (hasPersonal(shape)) {
-    lines.push('- Before a task that needs my context, read the gbrain pages me/facts, me/voice and me/how-i-decide.',
+    lines.push('- Before a task that needs my context, read the tenxbrain pages me/facts, me/voice and me/how-i-decide.',
       '- State facts about me only from me/facts, and say they came from there.');
   }
   if (hasCompany(shape)) {
@@ -184,7 +184,7 @@ export function renderLayoutBlock(harness: string, scope: LayoutScope = 'user', 
       '- When the user says something at home was done (paid, bought, booked, submitted, returned), record it with household_mark on that record; add a new one with household_add.',
       '- Never buy, pay, book, call, cancel or send anything for the household without the user\'s yes: every proposed action needs it, whatever a policy advises.');
   }
-  lines.push('- A page with type: facts holds one dated line per fact: quote only its dated lines, check a draft\'s numbers against them with check_claims (gbrain claims check) before stating them, and add a new fact as a new dated line.',
+  lines.push('- A page with type: facts holds one dated line per fact: quote only its dated lines, check a draft\'s numbers against them with check_claims (tenxbrain claims check) before stating them, and add a new fact as a new dated line.',
     '- Never overwrite a page: add a new dated line. Save facts I tell you with remember, naming where they came from.',
     '- A page whose frontmatter says status: stub is an empty form: it holds no facts yet.');
   return lines.join('\n');
@@ -271,7 +271,7 @@ export function parseLayoutFlags(value: (flag: string) => string | undefined, ha
   if ((has('--team') || has('--solo')) && !hasCompany(brain)) return '--team and --solo need --shape company or both';
   if (has('--team')) {
     for (const flag of ['docs', 'transcripts'] as const) {
-      if (out[flag]) return `--${flag} imports into this machine's company source, and with --team the company part lives on a shared brain; drop --${flag} or use --solo (gbrain setup ${harness ?? '<harness>'} --shape ${brain} --solo)`;
+      if (out[flag]) return `--${flag} imports into this machine's company source, and with --team the company part lives on a shared brain; drop --${flag} or use --solo (tenxbrain setup ${harness ?? '<harness>'} --shape ${brain} --solo)`;
     }
     out.team = true;
   }
@@ -280,7 +280,7 @@ export function parseLayoutFlags(value: (flag: string) => string | undefined, ha
 
 export interface ImportOutcome { dir: string; files: number; action: 'imported' | 'deferred' | 'failed'; argv: string[]; detail?: string }
 
-/** The call-transcript import: counts from gbrain import --calls, and who can read the pages (gbrain access who-can-read). */
+/** The call-transcript import: counts from tenxbrain import --calls, and who can read the pages (tenxbrain access who-can-read). */
 export interface TranscriptsOutcome extends ImportOutcome {
   imported?: number;
   unchanged?: number;
@@ -307,27 +307,27 @@ export interface LayoutOutcome {
   next_question: string | null;
   /** What the conversation archive is doing on this brain, read from doctor's transcript_archive_freshness check. */
   archive: { state: 'on' | 'off' | 'offered' | 'unknown'; detail: string } | null;
-  /** H2, --shape household: the household template's result (gbrain household template), or why it did not run. */
+  /** H2, --shape household: the household template's result (tenxbrain household template), or why it did not run. */
   household?: { result: TemplateResult | null; argv: string[]; detail?: string };
-  /** O1 v1, --template team: the team template's result (gbrain access team), or why it did not run. */
+  /** O1 v1, --template team: the team template's result (tenxbrain access team), or why it did not run. */
   team?: { result: TeamResult | null; argv: string[]; detail?: string };
 }
 
 /**
- * GST-4043: setup's gbrain children open the brain setup was run against: an explicit --brain, or the brain the
- * registration pins (pinSetupBrain), is forwarded as GBRAIN_BRAIN_ID (which they inherit as it is), else they resolve it
+ * GST-4043: setup's tenxbrain children open the brain setup was run against: an explicit --brain, or the brain the
+ * registration pins (pinSetupBrain), is forwarded as TENX_BRAIN_ID (which they inherit as it is), else they resolve it
  * from the working directory as the harness does.
  */
-export const chosenBrainEnv = (): { GBRAIN_BRAIN_ID?: string } => { const brain = getCliOptions().brain; return brain ? { GBRAIN_BRAIN_ID: brain } : {}; };
+export const chosenBrainEnv = (): { TENX_BRAIN_ID?: string } => { const brain = getCliOptions().brain; return brain ? { TENX_BRAIN_ID: brain } : {}; };
 
 /**
- * GST-4069: the brain a Claude Code or Codex registration pins with GBRAIN_BRAIN_ID, so its sessions open the brain this
- * run set up wherever they start: --brain or GBRAIN_BRAIN_ID, else the brain an earlier setup pinned (`prior`), else,
+ * GST-4069: the brain a Claude Code or Codex registration pins with TENX_BRAIN_ID, so its sessions open the brain this
+ * run set up wherever they start: --brain or TENX_BRAIN_ID, else the brain an earlier setup pinned (`prior`), else,
  * when the run labels people or binds the entry to a member (`labels`), the brain setup resolves here. It becomes this
  * run's --brain, so every child opens it too. Null leaves the brain to the session's directory, as before.
  */
 export function pinSetupBrain(prior: string | undefined, labels: boolean): string | null {
-  const chosen = getCliOptions().brain ?? (process.env.GBRAIN_BRAIN_ID || prior || null);
+  const chosen = getCliOptions().brain ?? (process.env.TENX_BRAIN_ID || prior || null);
   if (!chosen && !labels) return null;
   const brain = resolveBrainId(chosen);
   setCliOptions({ ...getCliOptions(), brain });
@@ -337,10 +337,10 @@ export function pinSetupBrain(prior: string | undefined, labels: boolean): strin
 /** The --shape (and --team) of this run, for a printed setup re-run that has to keep them. */
 export const shapeArgv = (shape: BrainShape | undefined, team: boolean): string[] => [...(shape ? ['--shape', shape] : []), ...(team ? ['--team'] : [])];
 
-/** A gbrain child on the brain setup was run against (chosenBrainEnv), as the labelling children; `source` pins it to one source through GBRAIN_SOURCE (null: the caller's environment as it is). */
+/** A tenxbrain child on the brain setup was run against (chosenBrainEnv), as the labelling children; `source` pins it to one source through TENX_SOURCE (null: the caller's environment as it is). */
 type Run = (argv: string[], stdin?: string, source?: string | null) => { code: number; stdout: string; stderr: string };
 const run: Run = (argv, stdin, source) => {
-  const env = { ...process.env, ...chosenBrainEnv(), ...(source ? { GBRAIN_SOURCE: source } : {}) };
+  const env = { ...process.env, ...chosenBrainEnv(), ...(source ? { TENX_SOURCE: source } : {}) };
   const child = bunSpawnSync(argv, { stdin: stdin === undefined ? 'ignore' : new TextEncoder().encode(stdin), stdout: 'pipe', stderr: 'pipe', env });
   return { code: child.exitCode ?? 1, stdout: child.stdout?.toString() ?? '', stderr: child.stderr?.toString() ?? '' };
 };
@@ -382,7 +382,7 @@ function unreadableFolder(dir: string): string | null {
 
 /** One read-only import of `dir` into `source`, deferred to the agent above IMPORT_INLINE_MAX; returns the first file's title to search for. */
 function importFolder(exec: Run, launcher: string, dir: string, source: string | null, dryRun: boolean): { outcome: ImportOutcome; title: string | null } {
-  const argv = ['gbrain', 'import', dir, '--no-embed', ...(source ? ['--source', source] : [])];
+  const argv = ['tenxbrain', 'import', dir, '--no-embed', ...(source ? ['--source', source] : [])];
   const unreadable = unreadableFolder(dir);
   if (unreadable) return { outcome: { dir, files: 0, action: 'failed', argv, detail: unreadable }, title: null };
   const { count, first } = countNotes(dir);
@@ -393,15 +393,15 @@ function importFolder(exec: Run, launcher: string, dir: string, source: string |
   return { outcome: { dir, files: count, action: 'imported', argv }, title: first ? noteTitle(first) : null };
 }
 
-/** Who can read the call pages, from gbrain access who-can-read on one of them and gbrain access serves; read only. */
+/** Who can read the call pages, from tenxbrain access who-can-read on one of them and tenxbrain access serves; read only. */
 const servesSeveralClause = (enabled: string[]): string => `this brain serves several people: ${enabled.join(', ') || 'none enabled'}`;
 
 /** GBRA-585 A: the call readers once this run's regrant gave the member keys setup minted the company source. */
 export const mintedKeysReadCalls = (enabled: string[]): string =>
-  `every member key gbrain setup minted, and other keys only when their grant names source ${COMPANY_SOURCE} or it is in default search (${servesSeveralClause(enabled)})`;
+  `every member key tenxbrain setup minted, and other keys only when their grant names source ${COMPANY_SOURCE} or it is in default search (${servesSeveralClause(enabled)})`;
 
 function readersOf(exec: Run, launcher: string, slug: string): NonNullable<TranscriptsOutcome['readers']> {
-  const unknown = { members: null, serves: null, detail: `unknown; run gbrain access who-can-read ${slug} --source ${COMPANY_SOURCE}` };
+  const unknown = { members: null, serves: null, detail: `unknown; run tenxbrain access who-can-read ${slug} --source ${COMPANY_SOURCE}` };
   let page: { readers: string[] | null; members: 'every_source_reader' | string[] } | undefined;
   let serves: { serves?: 'one' | 'several'; enabled_members?: string[] } = {};
   try { page = (JSON.parse(exec([launcher, 'access', 'who-can-read', slug, '--source', COMPANY_SOURCE, '--json'], undefined, null).stdout) as { pages?: Array<NonNullable<typeof page>> }).pages?.[0]; } catch { return unknown; }
@@ -413,8 +413,8 @@ function readersOf(exec: Run, launcher: string, slug: string): NonNullable<Trans
   const clauses = [...(members === 'every_source_reader' ? [] : [`access rules on source ${COMPANY_SOURCE} cover ${CALLS_PREFIX}/`]), ...(who ? [who] : [])];
   if (members === 'every_source_reader' && several) {
     return { members, serves: 'several', detail: `no member key setup minted reads them yet: source ${COMPANY_SOURCE} is not federated and is not on those keys' source lists. `
-      + `Run gbrain setup again with --serves several to give them ${COMPANY_SOURCE}, or gbrain sources federate ${COMPANY_SOURCE} for keys with no source list; either way every member then reads every page in it, every call included; `
-      + `${CALLS_PREFIX}/ pages carry no readers of their own (gbrain access who-can-read ${slug} --source ${COMPANY_SOURCE}) (${who})` };
+      + `Run tenxbrain setup again with --serves several to give them ${COMPANY_SOURCE}, or tenxbrain sources federate ${COMPANY_SOURCE} for keys with no source list; either way every member then reads every page in it, every call included; `
+      + `${CALLS_PREFIX}/ pages carry no readers of their own (tenxbrain access who-can-read ${slug} --source ${COMPANY_SOURCE}) (${who})` };
   }
   const detail = `${members === 'every_source_reader' ? `everyone who can read source ${COMPANY_SOURCE}` : `${members.join(', ') || 'no member'} only`}${clauses.length ? ` (${clauses.join('; ')})` : ''}`;
   return { members, serves: serves.serves ?? null, detail };
@@ -423,7 +423,7 @@ function readersOf(exec: Run, launcher: string, slug: string): NonNullable<Trans
 /** One read-only import of a call-transcript folder into the company source, deferred to the agent above IMPORT_INLINE_MAX files. */
 function importCalls(exec: Run, launcher: string, dir: string, dryRun: boolean): TranscriptsOutcome {
   const args = ['import', dir, '--calls', '--prefix', CALLS_PREFIX, '--no-embed'];
-  const argv = ['gbrain', ...args, '--source', COMPANY_SOURCE];
+  const argv = ['tenxbrain', ...args, '--source', COMPANY_SOURCE];
   const unreadable = unreadableFolder(dir);
   if (unreadable) return { dir, files: 0, action: 'failed', argv, detail: unreadable };
   const { count } = countNotes(dir, IMPORT_INLINE_MAX, CALL_FILES);
@@ -450,7 +450,7 @@ type DoctorChecks = Array<{ name: string; details?: Record<string, unknown> }>;
 /** Whether scheduled extraction can send imported call text to a chat provider; embedding stays held either way. */
 export function callEgress(checks: DoctorChecks): NonNullable<TranscriptsOutcome['egress']> {
   if (!['auto_chronicle', 'extract_atoms_backlog'].every(name => checks.some(c => c.name === name))) {
-    return { leaves: null, detail: 'could not be checked; gbrain doctor --only auto_chronicle,extract_atoms_backlog shows it' };
+    return { leaves: null, detail: 'could not be checked; tenxbrain doctor --only auto_chronicle,extract_atoms_backlog shows it' };
   }
   const details = (name: string) => checks.find(c => c.name === name)?.details;
   const chronicle = details('auto_chronicle');
@@ -472,11 +472,11 @@ function archiveState(exec: Run, launcher: string, calls: TranscriptsOutcome | n
   try { checks = (JSON.parse(out.stdout) as { checks?: DoctorChecks }).checks ?? []; } catch { /* unknown below */ }
   if (calls) calls.egress = callEgress(checks);
   const details = checks.find(c => c.name === 'transcript_archive_freshness')?.details as { enabled?: boolean; offered?: boolean; serves_several?: boolean; reason?: string } | undefined;
-  if (!details) return { state: 'unknown', detail: 'could not be read; gbrain transcripts archive status shows it' };
-  if (details.enabled && details.serves_several && details.reason) return { state: 'on', detail: `${details.reason}. Your agent conversations are kept, redacted, under conversations/; call transcripts are separate (gbrain transcripts archive off turns it off)` };
-  if (details.enabled) return { state: 'on', detail: 'on: your agent conversations are kept, redacted, under conversations/; call transcripts are separate (gbrain transcripts archive off turns it off)' };
-  if (details.offered) return { state: 'offered', detail: 'offered, not on: this brain may serve more than one person (gbrain transcripts archive on turns it on)' };
-  return { state: 'off', detail: 'off (gbrain transcripts archive on turns it on)' };
+  if (!details) return { state: 'unknown', detail: 'could not be read; tenxbrain transcripts archive status shows it' };
+  if (details.enabled && details.serves_several && details.reason) return { state: 'on', detail: `${details.reason}. Your agent conversations are kept, redacted, under conversations/; call transcripts are separate (tenxbrain transcripts archive off turns it off)` };
+  if (details.enabled) return { state: 'on', detail: 'on: your agent conversations are kept, redacted, under conversations/; call transcripts are separate (tenxbrain transcripts archive off turns it off)' };
+  if (details.offered) return { state: 'offered', detail: 'offered, not on: this brain may serve more than one person (tenxbrain transcripts archive on turns it on)' };
+  return { state: 'off', detail: 'off (tenxbrain transcripts archive on turns it on)' };
 }
 
 /** Whether keyless search (scoped to `source`, or default search for null) puts `title` in its top 5. */
@@ -485,7 +485,7 @@ function searchFinds(exec: Run, launcher: string, title: string, source: string 
   try { return (JSON.parse(hits.stdout) as Array<{ title?: string }>).slice(0, 5).some(h => (h.title ?? '').trim().toLowerCase() === title.toLowerCase()); } catch { return false; }
 }
 
-/** The company source: kept when it exists, else added on a gbrain-owned folder beside the default source's content root. */
+/** The company source: kept when it exists, else added on a tenxbrain-owned folder beside the default source's content root. */
 function ensureCompanySource(exec: Run, launcher: string, dryRun: boolean, federation: string[] = []): NonNullable<LayoutOutcome['company']> {
   const failed = (detail: string) => ({ source: COMPANY_SOURCE, action: 'failed' as const, federated: null, root: null, detail });
   const listed = exec([launcher, 'sources', 'list', '--json'], undefined, null);
@@ -494,10 +494,10 @@ function ensureCompanySource(exec: Run, launcher: string, dryRun: boolean, feder
   const existing = sources.find(s => s.id === COMPANY_SOURCE);
   if (existing) return { source: COMPANY_SOURCE, action: 'kept', federated: existing.federated, root: existing.local_path };
   const defaultRoot = sources.find(s => s.id === 'default')?.local_path;
-  const root = defaultRoot ? join(dirname(defaultRoot), COMPANY_SOURCE) : gbrainPath('content', COMPANY_SOURCE);
+  const root = defaultRoot ? join(dirname(defaultRoot), COMPANY_SOURCE) : tenxbrainPath('content', COMPANY_SOURCE);
   if (dryRun) return { source: COMPANY_SOURCE, action: 'created', federated: null, root, detail: 'would add' };
   const st = lstatSync(root, { throwIfNoEntry: false });
-  if (st && (!st.isDirectory() || readdirSync(root).length > 0)) return failed(`${root} already exists and is not an empty folder; move it or add a folder yourself with gbrain sources add ${COMPANY_SOURCE} --path <folder>`);
+  if (st && (!st.isDirectory() || readdirSync(root).length > 0)) return failed(`${root} already exists and is not an empty folder; move it or add a folder yourself with tenxbrain sources add ${COMPANY_SOURCE} --path <folder>`);
   mkdirSync(root, { recursive: true });
   const add = exec([launcher, 'sources', 'add', COMPANY_SOURCE, '--path', root, ...federation, '--json'], undefined, null);
   if (add.code !== 0) return failed(lastLine(add.stderr || add.stdout));
@@ -550,7 +550,7 @@ export function applyBrainLayout(opts: { harness: string; scope?: LayoutScope; s
         const found = searchFinds(exec, launcher, title, source);
         outcome.check = found
           ? { ok: true, query: title, detail: `keyless search found "${title}" from your notes` }
-          : { ok: false, query: title, detail: `keyless search did not find "${title}" in its top 5; run gbrain search "${title}" to see what it returns` };
+          : { ok: false, query: title, detail: `keyless search did not find "${title}" in its top 5; run tenxbrain search "${title}" to see what it returns` };
         if (found) outcome.next_question = `In a new session, ask: "what do my notes say about ${title}?"`;
       }
     }
@@ -564,8 +564,8 @@ export function applyBrainLayout(opts: { harness: string; scope?: LayoutScope; s
       if (company.action === 'failed' && !opts.instructionsDeclined) outcome.block = syncLayoutBlock(opts.instructionsPath, harness, scope, source, blockShape(flags.brain, true), flags.dryRun);
       if (company.action === 'failed') {
         const detail = `not run: the ${COMPANY_SOURCE} source could not be set up (${company.detail ?? 'unknown error'})`;
-        if (flags.docs) outcome.docs = { dir: flags.docs, files: 0, action: 'failed', argv: ['gbrain', 'import', flags.docs, '--no-embed', '--source', COMPANY_SOURCE], detail };
-        if (flags.transcripts) outcome.transcripts = { dir: flags.transcripts, files: 0, action: 'failed', argv: ['gbrain', 'import', flags.transcripts, '--calls', '--prefix', CALLS_PREFIX, '--no-embed', '--source', COMPANY_SOURCE], detail };
+        if (flags.docs) outcome.docs = { dir: flags.docs, files: 0, action: 'failed', argv: ['tenxbrain', 'import', flags.docs, '--no-embed', '--source', COMPANY_SOURCE], detail };
+        if (flags.transcripts) outcome.transcripts = { dir: flags.transcripts, files: 0, action: 'failed', argv: ['tenxbrain', 'import', flags.transcripts, '--calls', '--prefix', CALLS_PREFIX, '--no-embed', '--source', COMPANY_SOURCE], detail };
       }
       if (company.action !== 'failed') {
         outcome.pages.push(...writePages(exec, launcher, COMPANY_PAGES, COMPANY_SOURCE, flags.dryRun));
@@ -578,13 +578,13 @@ export function applyBrainLayout(opts: { harness: string; scope?: LayoutScope; s
             const where = inDefault ? 'default search' : `search of the ${COMPANY_SOURCE} source`;
             outcome.check = found
               ? { ok: outcome.check.ok, query: title, detail: `keyless ${where} found "${title}" from your company docs` }
-              : { ok: false, query: title, detail: `keyless ${where} did not find "${title}" in its top 5; run gbrain search "${title}"${inDefault ? '' : ` --source ${COMPANY_SOURCE}`} to see what it returns` };
+              : { ok: false, query: title, detail: `keyless ${where} did not find "${title}" in its top 5; run tenxbrain search "${title}"${inDefault ? '' : ` --source ${COMPANY_SOURCE}`} to see what it returns` };
             if (found) outcome.next_question = `In a new session, ask: "what did we decide about ${title}, and why?"`;
           }
         }
         if (flags.transcripts) outcome.transcripts = importCalls(exec, launcher, flags.transcripts, flags.dryRun);
         if (!outcome.next_question && !flags.dryRun && !hasPersonal(flags.brain)) {
-          outcome.next_question = 'Run gbrain sources demo company-brain to see how a company brain answers, then add one dated line to company/decisions and ask about it in a new session.';
+          outcome.next_question = 'Run tenxbrain sources demo company-brain to see how a company brain answers, then add one dated line to company/decisions and ask about it in a new session.';
         }
       }
     }
@@ -600,7 +600,7 @@ export function applyBrainLayout(opts: { harness: string; scope?: LayoutScope; s
   return outcome;
 }
 
-/** The `code` of a gbrain --json error document, or null when stdout is not one. */
+/** The `code` of a tenxbrain --json error document, or null when stdout is not one. */
 function errorCode(stdout: string): string | null {
   try { const doc = JSON.parse(stdout) as { code?: unknown }; return typeof doc.code === 'string' ? doc.code : null; } catch { return null; }
 }
@@ -617,7 +617,7 @@ function runHouseholdTemplate(exec: Run, launcher: string, harness: string, sour
   const h = flags.household ?? {};
   const args = ['household', 'template', '--harness', harness, ...(source ? ['--source', source] : []), ...(h.members !== undefined ? ['--household-members', h.members] : []),
     ...(h.owner ? ['--owner', h.owner] : []), ...(flags.dryRun ? [] : ['--yes'])];
-  const argv = ['gbrain', ...args];
+  const argv = ['tenxbrain', ...args];
   const child = exec([launcher, ...args, '--json']);
   try {
     const result = JSON.parse(child.stdout) as TemplateResult;
@@ -630,7 +630,7 @@ function runHouseholdTemplate(exec: Run, launcher: string, harness: string, sour
 function runTeamTemplate(exec: Run, launcher: string, source: string | null, flags: LayoutFlags): NonNullable<LayoutOutcome['team']> {
   const t = flags.teamTemplate!;
   const args = ['access', 'team', '--members', t.members, ...(t.groups ? ['--groups', t.groups] : []), ...(t.owner ? ['--owner', t.owner] : []), ...(source ? ['--source', source] : []), ...(t.ownerKey ? ['--owner-key'] : []), ...(flags.dryRun ? [] : ['--yes'])];
-  const argv = ['gbrain', ...args];
+  const argv = ['tenxbrain', ...args];
   const child = exec([launcher, ...args, '--json']);
   try {
     const result = JSON.parse(child.stdout) as TeamResult;
@@ -665,7 +665,7 @@ export function describeLayout(o: LayoutOutcome, dryRun: boolean): string[] {
       lines.push('           each kept to the people on it (the owner reads every call):');
       for (const c of t.calls) {
         lines.push(`             ${c.slug}  ${c.readers.join(', ')}${c.readers.length === 1 && !c.unmatched.length ? ' (no other attendee matched a member)' : ''}`);
-        if (c.unmatched.length) lines.push(`                 not matched: ${c.unmatched.map(u => JSON.stringify(u)).join(', ')}. To add a reader: gbrain repair visibility --source ${COMPANY_SOURCE} --slug ${c.slug} --readers ${c.readers.join(',')},<member>`);
+        if (c.unmatched.length) lines.push(`                 not matched: ${c.unmatched.map(u => JSON.stringify(u)).join(', ')}. To add a reader: tenxbrain repair visibility --source ${COMPANY_SOURCE} --slug ${c.slug} --readers ${c.readers.join(',')},<member>`);
       }
     }
     if (t.not_scoped) lines.push(`           calls kept open, as before: ${t.not_scoped.why}${t.not_scoped.command ? ` Run: ${t.not_scoped.command}` : ''}`);
@@ -732,16 +732,16 @@ export function layoutNotices(o: LayoutOutcome | null, harness: string, scope: L
     out.push({
       code: 'source_not_in_default_search', kind: 'info',
       why: `The ${COMPANY_SOURCE} source is not in default search: this brain does not read as serving one person, so searches that name no source skip the company pages until the user federates it.`,
-      fix: { ask_user: true, argv: ['gbrain', 'sources', 'federate', COMPANY_SOURCE], consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { ask_user: true, argv: ['tenxbrain', 'sources', 'federate', COMPANY_SOURCE], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Puts the company pages in default search; on a brain more than one person reads, that is the user\'s call.',
-        user_message: `Your company pages are kept out of default search because this brain may serve more than one person. Should searches include them? (gbrain sources federate ${COMPANY_SOURCE})` },
+        user_message: `Your company pages are kept out of default search because this brain may serve more than one person. Should searches include them? (tenxbrain sources federate ${COMPANY_SOURCE})` },
     });
   }
   if (o.company?.action === 'team') {
     out.push({
       code: 'brain_layout_team_next', kind: 'coaching',
       why: 'A company brain a team shares lives on its own brain, so teammates never reach this machine\'s personal pages. Setup created nothing for the company part.',
-      user_message: 'For a team company brain: create a hosted workspace at https://gbrain.io (gbrainio workspace new), or self-host on Postgres and run gbrain access serves several. Then connect this harness to it too. Guide: docs/guides/brain-layout.md#a-team-company-brain.',
+      user_message: 'For a team company brain: create a hosted workspace at https://tenxbrain.io (tenxbrainio workspace new), or self-host on Postgres and run tenxbrain access serves several. Then connect this harness to it too. Guide: docs/guides/brain-layout.md#a-team-company-brain.',
     });
   }
   return out;
@@ -785,7 +785,7 @@ export async function askBrainShape(folders: string[] = candidateNoteFolders(), 
     const pathOps = isWin ? win32 : posix;
     const abs = pathOps.resolve(expandLayoutHome(picked, isWin, homedir(), pathOps));
     try { if (statSync(abs).isDirectory()) return abs; } catch { /* below */ }
-    process.stderr.write(`${picked} is not a folder; skipping that import (run gbrain import <dir> --no-embed later)\n`);
+    process.stderr.write(`${picked} is not a folder; skipping that import (run tenxbrain import <dir> --no-embed later)\n`);
     return null;
   };
   const out: { brain: BrainShape; notes?: string | null; docs?: string | null; transcripts?: string | null; team?: boolean } = { brain };
@@ -806,7 +806,7 @@ export function withBrainShape(notices: Notice[], decision: Decision): Notice[] 
   const line = ' Want a personal or company brain? I can add starter pages (facts, voice and decisions) and import a notes or docs folder you pick.';
   if (i < 0) {
     return [{ code: 'first_run_decisions', kind: 'ask', why: 'Setup is complete and memory works now. One optional choice remains; nothing is written until the user answers.',
-      user_message: `gbrain is set up, so memory works now.${line}`, decisions: [decision] }, ...notices];
+      user_message: `tenxbrain is set up, so memory works now.${line}`, decisions: [decision] }, ...notices];
   }
   const n = notices[i]!;
   const next = [...notices];

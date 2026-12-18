@@ -2,7 +2,7 @@
 /**
  * Skill health guard: drift and size.
  *
- * Drift: every `gbrain ...` invocation a skill shows (shell fences and inline
+ * Drift: every `tenxbrain ...` invocation a skill shows (shell fences and inline
  * code) must pass the dispatcher's own subcommand and unknown-flag checks, and
  * every operation-shaped frontmatter `tools:` entry must be a real operation
  * (src/core/skill-drift.ts against src/cli/skill-surface.ts). A PR that renames
@@ -18,7 +18,7 @@
  * and must stay under its ceiling; every description stays under 1024 bytes. Ceilings only go down without a
  * reviewer-visible edit (CONTRIBUTING.md, "Changing a skill").
  *
- * GBRAIN_GUARD_ROOT points the scan at a fixture tree (guard self-test).
+ * TENX_GUARD_ROOT points the scan at a fixture tree (guard self-test).
  * `--sizes <file>...` prints `Skill-size:` lines (HEAD vs working tree) for a
  * commit message and checks nothing.
  * Exit 0 clean, 1 on any violation.
@@ -30,7 +30,7 @@ import { analyzeSkillDrift, descriptionBytes } from '../src/core/skill-drift.ts'
 import { cliSurface } from '../src/cli/skill-surface.ts';
 import { DESCRIPTION_CAP, NEW_SKILL_CAP, parseSkillBudgets } from '../src/core/skill-health.ts';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ? resolve(process.env.GBRAIN_GUARD_ROOT) : resolve(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ? resolve(process.env.TENX_GUARD_ROOT) : resolve(import.meta.dir, '..');
 const SKILLS = join(ROOT, 'skills');
 const BASELINE = join(ROOT, 'scripts', 'skill-drift-baseline.txt');
 const UNDECLARED = join(ROOT, 'scripts', 'skill-drift-undeclared-subcommands.txt');
@@ -116,7 +116,7 @@ for (const file of skillFiles) {
 }
 for (const skill of rows.keys()) if (!present.has(skill)) failures.push(`SKILL_BUDGET_ROW_STALE skills/skill-budgets.tsv '${skill}' names no skill\n    fix: delete the row`);
 
-const coverage = `${invocations} gbrain invocations in ${files.length} files; flags checked for all; ${unverified} name a subcommand of ${undeclared.size} command(s) that declare none, so only their flags were checked (scripts/skill-drift-undeclared-subcommands.txt)`;
+const coverage = `${invocations} tenxbrain invocations in ${files.length} files; flags checked for all; ${unverified} name a subcommand of ${undeclared.size} command(s) that declare none, so only their flags were checked (scripts/skill-drift-undeclared-subcommands.txt)`;
 if (failures.length) {
   console.error(`FAIL: ${failures.length} skill health violation(s) (${coverage}):`);
   for (const f of failures) console.error(`  ${f}`);

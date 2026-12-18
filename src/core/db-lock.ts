@@ -1,9 +1,9 @@
 /**
  * Generic DB-backed lock primitive.
  *
- * Reuses the gbrain_cycle_locks table (id PK + holder_pid + ttl_expires_at)
- * with a parameterized lock id. Both `gbrain-cycle` (the broad cycle lock)
- * and `gbrain-sync` (performSync's writer lock) live here.
+ * Reuses the tenxbrain_cycle_locks table (id PK + holder_pid + ttl_expires_at)
+ * with a parameterized lock id. Both `tenxbrain-cycle` (the broad cycle lock)
+ * and `tenxbrain-sync` (performSync's writer lock) live here.
  *
  * Why not pg_advisory_xact_lock: it is session-scoped, and PgBouncer
  * transaction pooling drops session state between calls. This row-based
@@ -14,9 +14,9 @@
  * the cycle lock is broader (covers every phase). performSync's write-window
  * is narrower. If performSync reused the cycle lock and the cycle handler
  * called performSync, the inner acquire would deadlock against itself. Two
- * lock ids let callers nest cleanly: cycle holds gbrain-cycle for its run;
+ * lock ids let callers nest cleanly: cycle holds tenxbrain-cycle for its run;
  * performSync (called from anywhere — cycle, jobs handler, CLI) takes
- * gbrain-sync just for the write window.
+ * tenxbrain-sync just for the write window.
  *
  * v0.22.13 — added in PR #490 to fix CODEX-2 (no cross-process lock for
  * direct sync paths). The cycle path was already protected.
@@ -104,12 +104,12 @@ export const HOLDER_TAKEOVER_GRACE_MS = 60_000;
  * live lock). A genuinely dead holder stops refreshing, ages past the grace,
  * and becomes stealable again (TTL stays the ultimate backstop). Derived from
  * the TTL so it scales with the refresh cadence; override with
- * GBRAIN_LOCK_STEAL_GRACE_SECONDS.
+ * TENX_LOCK_STEAL_GRACE_SECONDS.
  */
 export const DEFAULT_STEAL_GRACE_SECONDS = 600;
 
 export function resolveStealGraceSeconds(ttlMinutes: number): number {
-  const raw = process.env.GBRAIN_LOCK_STEAL_GRACE_SECONDS;
+  const raw = process.env.TENX_LOCK_STEAL_GRACE_SECONDS;
   if (raw) {
     const n = Number(raw);
     if (Number.isInteger(n) && n > 0) return n;
@@ -122,7 +122,7 @@ export function resolveStealGraceSeconds(ttlMinutes: number): number {
 /**
  * Liveness classification of a lock holder, from the perspective of the
  * current host. Shared by `isHolderDeadLocally` (auto-takeover in
- * `tryAcquireDbLock`) and `gbrain sync --break-lock`'s safe path so the two
+ * `tryAcquireDbLock`) and `tenxbrain sync --break-lock`'s safe path so the two
  * never drift.
  *
  *   - `cross_host`     — holder is on a different host; `process.kill` is
@@ -187,7 +187,7 @@ export function isHolderDeadLocally(
 
 /**
  * issue #2227: is a lock-row holder live enough to count as "running" for an
- * observability surface (`gbrain jobs supervisor status`, `gbrain doctor`)?
+ * observability surface (`tenxbrain jobs supervisor status`, `tenxbrain doctor`)?
  *
  * PID-reuse-safe by design (`pid-liveness-alone-pid-reuse`): keys on the lock's
  * own freshness, NEVER `process.kill`. A live holder refreshes its TTL on a
@@ -237,7 +237,7 @@ export function isLockHolderLive(snap: LockSnapshot, ttlMinutes: number = DEFAUL
  * DELETE (release, break-lock) does. Returns the row when the fence holds, none when the lease is gone.
  */
 export function fenceLockRow(tx: Pick<BrainEngine, 'executeRaw'>, lockId: string, token: string): Promise<unknown[]> {
-  return tx.executeRaw('SELECT 1 FROM gbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at > now() FOR KEY SHARE', [lockId, token]);
+  return tx.executeRaw('SELECT 1 FROM tenxbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at > now() FOR KEY SHARE', [lockId, token]);
 }
 
 export const DEFAULT_LOCK_RELEASE_RETRY_BUDGET_MS = 15_000;
@@ -396,7 +396,7 @@ export async function tryAcquireDbLock(
   const acquireOnce = async (): Promise<DbLockHandle | null> => {
     const acquisitionToken = randomUUID();
     // v0.41.13.0 (D-V3-4 / migration v98): last_refreshed_at is written on INSERT AND on takeover (= acquired_at
-    // initially; every refresh() tick bumps both ttl_expires_at AND last_refreshed_at). `gbrain sync --break-lock
+    // initially; every refresh() tick bumps both ttl_expires_at AND last_refreshed_at). `tenxbrain sync --break-lock
     // --max-age <s>` uses last_refreshed_at (not acquired_at) to identify wedged-but-alive holders without stealing
     // healthy long-running holders that are actively refreshing.
     const held = await engine.acquireCycleLock(lockId, { holderPid: pid, holderHost: host, acquisitionToken, ttlMinutes, stealGraceSeconds });
@@ -555,9 +555,9 @@ export async function waitForDbLockTakeover(
  * exists for `lockId`. Used by:
  *   - performSync's lock-busy error path to surface holder PID + hostname
  *     + age in the user-facing "Another sync is in progress" message.
- *   - gbrain doctor's `stale_locks` check (queries all rows where
+ *   - tenxbrain doctor's `stale_locks` check (queries all rows where
  *     ttl_expires_at < NOW()).
- *   - gbrain sync --break-lock to verify holder state before clearing.
+ *   - tenxbrain sync --break-lock to verify holder state before clearing.
  *
  * Pure read; no side effects, no lock acquire.
  */
@@ -588,7 +588,7 @@ export interface LockSnapshot {
 }
 
 /**
- * Raw row shape returned by every `gbrain_cycle_locks` SELECT. Lives here so
+ * Raw row shape returned by every `tenxbrain_cycle_locks` SELECT. Lives here so
  * `selectLockRows` (the single canonical reader) and its mapper share one type.
  */
 interface RawLockRow {
@@ -643,7 +643,7 @@ interface SelectLockRowsOpts {
 }
 
 /**
- * The single canonical reader for `gbrain_cycle_locks`. The SELECT is the engine's typed `readCycleLocks`
+ * The single canonical reader for `tenxbrain_cycle_locks`. The SELECT is the engine's typed `readCycleLocks`
  * (engine-sql/cycle-locks.ts), so `inspectLock`, `listStaleLocks`, and the reaper don't each re-roll it (previously
  * triplicated); this maps the rows. Returns fully-mapped `LockSnapshot[]`; callers filter in JS (the table holds 0-2
  * rows in practice, so a no-WHERE full read is cheap and keeps the SQL trivial).
@@ -672,7 +672,7 @@ export async function inspectLocks(engine: BrainEngine, lockIds: readonly string
 }
 
 /**
- * v0.41.6.0 D3: list every lock whose TTL has expired. Used by gbrain
+ * v0.41.6.0 D3: list every lock whose TTL has expired. Used by tenxbrain
  * doctor's `stale_locks` check. The query reuses the same canonical
  * staleness signal (ttl_expires_at < NOW()) that tryAcquireDbLock's
  * UPDATE-on-conflict already trusts — no parallel heuristic.
@@ -685,8 +685,8 @@ export async function listStaleLocks(engine: BrainEngine): Promise<LockSnapshot[
  * Every lock whose holder still looks live (TTL unexpired / holder judged
  * alive by `isLockHolderLive`). This is the "is anything writing right now?"
  * probe: cycle runs, sync imports, and embed backfills all hold rows in
- * `gbrain_cycle_locks` while they work, so an empty result means the write
- * planes this table guards are drained. Used by `gbrain migrate`'s quiesce
+ * `tenxbrain_cycle_locks` while they work, so an empty result means the write
+ * planes this table guards are drained. Used by `tenxbrain migrate`'s quiesce
  * to wait for in-flight work instead of sleeping a blind fixed grace.
  */
 export async function listLiveLocks(
@@ -698,7 +698,7 @@ export async function listLiveLocks(
 }
 
 /**
- * v0.41.6.0 D3: atomic verify-and-delete for `gbrain sync --break-lock`.
+ * v0.41.6.0 D3: atomic verify-and-delete for `tenxbrain sync --break-lock`.
  *
  * Runs one DELETE matching the observed (id, holder_pid, acquisition_token).
  * RETURNING shape:
@@ -721,10 +721,10 @@ export async function deleteLockRow(
 
 /**
  * v0.41.13.0 (D-V3-4 + D-V4-mech-4 + D-V4-mech-5) — atomic age-gated
- * verify-and-delete for `gbrain sync --break-lock --max-age <seconds>`.
+ * verify-and-delete for `tenxbrain sync --break-lock --max-age <seconds>`.
  *
  * Runs:
- *   DELETE FROM gbrain_cycle_locks
+ *   DELETE FROM tenxbrain_cycle_locks
  *    WHERE id = $1
  *      AND holder_pid = $2
  *      AND last_refreshed_at < NOW() - $3 * INTERVAL '1 second'
@@ -782,11 +782,11 @@ export async function deleteLockRowExact(
  * (or cycle) that crashed (OOM, recycle, SIGKILL) strands its lock row until
  * something contends for it — a low-traffic source could look "syncing" for
  * hours. `tryAcquireDbLock` only reclaims on contention; this is the background
- * sweep. Intended to run at cycle start (and under `gbrain doctor --fix` for
+ * sweep. Intended to run at cycle start (and under `tenxbrain doctor --fix` for
  * no-autopilot brains).
  *
- * Scoped to the `gbrain-sync:*` and `gbrain-cycle`/`gbrain-cycle:*` namespaces
- * ONLY. `gbrain_cycle_locks` is shared by enrich, the minion supervisor,
+ * Scoped to the `tenxbrain-sync:*` and `tenxbrain-cycle`/`tenxbrain-cycle:*` namespaces
+ * ONLY. `tenxbrain_cycle_locks` is shared by enrich, the minion supervisor,
  * reindex, schema-pack, and elections (`tryWithDbElection`) — a blanket sweep
  * would change their TTL-failover timing. Those keep their existing
  * on-contention + TTL behavior.
@@ -803,9 +803,9 @@ export async function deleteLockRowExact(
  */
 function isReapableNamespace(lockId: string): boolean {
   return (
-    lockId === 'gbrain-cycle' ||
-    lockId.startsWith('gbrain-cycle:') ||
-    lockId.startsWith('gbrain-sync:')
+    lockId === 'tenxbrain-cycle' ||
+    lockId.startsWith('tenxbrain-cycle:') ||
+    lockId.startsWith('tenxbrain-sync:')
   );
 }
 
@@ -833,18 +833,18 @@ export async function reapDeadHolderLocks(
 /**
  * v0.40 (Federated Sync v2): per-source sync lock helper.
  *
- * Before v0.40: SYNC_LOCK_ID was a bare 'gbrain-sync' constant, taken by
+ * Before v0.40: SYNC_LOCK_ID was a bare 'tenxbrain-sync' constant, taken by
  * performSync's writer window. That meant only ONE sync could run at a time
  * across the whole brain — even when two sources are completely independent
  * (different git repos, different last_commit, different DB row anchors).
  *
  * v0.40 namespaces the lock key by sourceId so cross-source sync runs in
- * parallel. The cycle's broader `gbrain-cycle` lock still serializes inside
+ * parallel. The cycle's broader `tenxbrain-cycle` lock still serializes inside
  * a single cycle invocation. Two-source layered semantics:
  *
- *   cycle              acquires `gbrain-cycle`
- *     → performSync(A) acquires `gbrain-sync:A`
- *     → performSync(B) acquires `gbrain-sync:B`  (in a different process, fine)
+ *   cycle              acquires `tenxbrain-cycle`
+ *     → performSync(A) acquires `tenxbrain-sync:A`
+ *     → performSync(B) acquires `tenxbrain-sync:B`  (in a different process, fine)
  *
  * Audit: `SYNC_LOCK_ID` (back-compat alias) resolves to `syncLockId('default')`.
  * Every consumer in src/ MUST namespace by source. Tracked consumers:
@@ -852,7 +852,7 @@ export async function reapDeadHolderLocks(
  *   - src/core/cycle/phantom-redirect.ts (per-source, D16)
  */
 export function syncLockId(sourceId: string): string {
-  return `gbrain-sync:${sourceId}`;
+  return `tenxbrain-sync:${sourceId}`;
 }
 
 /**
@@ -864,8 +864,8 @@ export const SYNC_LOCK_ID = syncLockId('default');
 /**
  * #1950: is `sourceId` actively holding a live (non-TTL-expired) sync lock?
  *
- * Centralizes the live-sync signal that `gbrain doctor` already computes inline
- * so `gbrain sources status` (and future surfaces) read the SAME truth instead
+ * Centralizes the live-sync signal that `tenxbrain doctor` already computes inline
+ * so `tenxbrain sources status` (and future surfaces) read the SAME truth instead
  * of each re-deriving it. Returns the holder when a live lock is held, else
  * null (idle, or a stale/expired lock that's structurally available for the
  * next acquire). Inspect failures swallow to null — a status surface should
@@ -876,7 +876,7 @@ export const SYNC_LOCK_ID = syncLockId('default');
  * `last_refreshed_at` on its own timer regardless of import progress. So callers
  * report "running", NOT "healthy"; a wedged-but-alive holder still reads as
  * running here. Forward-progress stall detection lives in the sync drain loop
- * (#1950 stall-abort); stale-lock triage lives in `gbrain doctor`.
+ * (#1950 stall-abort); stale-lock triage lives in `tenxbrain doctor`.
  */
 export async function liveSyncStatus(
   engine: BrainEngine,
@@ -907,7 +907,7 @@ export async function liveSyncStatus(
  * lock-holding backend is still responsive — if heartbeat hangs past
  * HEARTBEAT_TIMEOUT_MS, abort the operation and release the lock.
  *
- * Lock-id naming convention: `<scope>:<dbname>` (e.g. `gbrain-migrate:postgres`)
+ * Lock-id naming convention: `<scope>:<dbname>` (e.g. `tenxbrain-migrate:postgres`)
  * for multi-tenant safety per cherry D4. Caller composes the dbname.
  *
  * Failure paths:
@@ -1047,7 +1047,7 @@ export async function withRefreshingLock<T>(
  * re-elects.
  *
  * The codex pass-3 #8 + #9 audit confirmed this should reuse the
- * existing `gbrain_cycle_locks` table (which `tryAcquireDbLock` already
+ * existing `tenxbrain_cycle_locks` table (which `tryAcquireDbLock` already
  * wraps for both engines) rather than build a parallel new primitive.
  *
  * Semantics:
@@ -1081,7 +1081,7 @@ export async function tryWithDbElection<T>(
 
 /**
  * Compose a multi-tenant-safe lock id (cherry D4). Suffixes the lock id
- * with the database name so two gbrain installs sharing a Postgres cluster
+ * with the database name so two tenxbrain installs sharing a Postgres cluster
  * (different databases on the same Supabase project) don't contend.
  *
  * Async: queries `current_database()` on the engine. PGLite returns a

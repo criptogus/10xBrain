@@ -1,10 +1,10 @@
 /**
  * GBRA-217: a human reason on a page write. One canonical form for every source of a reason (a caller's
- * `reason` parameter, a Git `gbrain-reason:` trailer), admitted before the write request is journaled.
+ * `reason` parameter, a Git `tenxbrain-reason:` trailer), admitted before the write request is journaled.
  *
  * Where it lands: the snapshot a write archives carries it (`page_versions.change_reason`, read back as
  * `replaced_because`), and a write whose file reaches Git carries it in the commit as a path-mapped
- * trailer `gbrain-reason: <path>: <text>`. A private page never puts its reason in a commit message, and
+ * trailer `tenxbrain-reason: <path>: <text>`. A private page never puts its reason in a commit message, and
  * a repo-less brain keeps it in the database alone (`reason_recorded.git: 'no_repository'`).
  */
 import { relative, sep } from 'node:path';
@@ -19,7 +19,7 @@ import type { Notice } from '../agent-output.ts';
 
 export const CHANGE_REASON_MAX = 500;
 export const CHANGE_REASON_OPERATIONS: readonly string[] = ['put_page', 'edit_page', 'revert_version'];
-export const REASON_TRAILER_KEY = 'gbrain-reason';
+export const REASON_TRAILER_KEY = 'tenxbrain-reason';
 const DOCS = 'docs/guides/page-history.md#reasons';
 
 /** Tabs and line breaks become spaces, other control characters go, runs of spaces collapse; empty means absent. */
@@ -148,5 +148,5 @@ export async function settledReasonRecorded(engine: SqlEngine, row: Pick<WriteRe
     "SELECT outcome FROM persistence_effects WHERE request_id = $1::uuid AND kind = 'git' AND state = 'committed'", [row.id]);
   if (git?.outcome?.git !== 'superseded') return null;
   return { recorded: { ...recorded, git: 'superseded' }, notice: { code: 'reason_not_committed', kind: 'degraded',
-    why: 'This write\'s reason is kept in gbrain\'s page history (get_versions replaced_because), but not in a Git commit: a newer write to the same file committed first, carrying only its own reason. Nothing needs fixing; do not retry the write.' } };
+    why: 'This write\'s reason is kept in tenxbrain\'s page history (get_versions replaced_because), but not in a Git commit: a newer write to the same file committed first, carrying only its own reason. Nothing needs fixing; do not retry the write.' } };
 }

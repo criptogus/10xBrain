@@ -4,7 +4,7 @@
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: openWakeWatch, hasWakeTermsAcceptance, recordWakeTermsAcceptance, forgetWakeMember and
  *    forgetWakeCredential answer the same on every engine arm (PGLite always; Postgres with DATABASE_URL; the Rust arm
- *    with GBRAIN_TEST_RUST_ARM=1).
+ *    with TENX_TEST_RUST_ARM=1).
  *  - Regression: an engine that answers one of these differently keeps two rows for one Wakeshift subscription, asks a
  *    principal to accept terms it accepted, leaves a removed principal's watch open, keeps its acceptance, or queues a
  *    forget of a user a bound member still watches under.
@@ -33,7 +33,7 @@ const EXTENDED_EXPIRES_AT_OFFSET = new Date(FIXTURE_NOW_MS + 60 * 86_400_000).to
 
 type Watch = { kind: WakePrincipalKind; id: string; member: string | null; user: number; sub: string; target?: string; expires?: string };
 const open = (engine: BrainEngine, w: Watch) => engine.openWakeWatch({
-  event: 'gbrain.job.finished', target: w.target ?? 'job-1', targetRef: null, principalKind: w.kind, principalId: w.id, memberId: w.member,
+  event: 'tenxbrain.job.finished', target: w.target ?? 'job-1', targetRef: null, principalKind: w.kind, principalId: w.id, memberId: w.member,
   wakeUser: USER(w.user), wsSubscriptionId: w.sub, expiresAt: w.expires ?? DEFAULT_EXPIRES_AT,
 });
 

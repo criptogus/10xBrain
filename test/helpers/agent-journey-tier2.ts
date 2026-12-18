@@ -1,6 +1,6 @@
 /**
  * Shared fixtures for the Lane H1b (Tier 2) agent-journey files: a seeded
- * keyless PGLite brain, the `--json` document contract, and a `gbrain` on PATH
+ * keyless PGLite brain, the `--json` document contract, and a `tenxbrain` on PATH
  * for running plan and fix commands as an agent pastes them.
  */
 import { expect } from 'bun:test';
@@ -21,7 +21,7 @@ export function writeNotes(dir: string, n: number, prefix = 'tier2-note'): strin
 
 async function withBrain<T>(home: string, fn: (engine: PGLiteEngine) => Promise<T>): Promise<T> {
   const engine = new PGLiteEngine();
-  await engine.connect({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+  await engine.connect({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
   try { return await fn(engine); } finally { await engine.disconnect(); }
 }
 
@@ -42,12 +42,12 @@ export function expectJsonContract(r: GbResult, label: string): Record<string, a
   return doc;
 }
 
-/** A directory with a `gbrain` that runs this checkout, so plan/fix command strings run as pasted. */
-export function gbrainShim(root: string): string {
+/** A directory with a `tenxbrain` that runs this checkout, so plan/fix command strings run as pasted. */
+export function tenxbrainShim(root: string): string {
   const bin = join(root, 'bin');
   mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nexec bun --no-env-file run ${JSON.stringify(join(REPO, 'src', 'cli.ts'))} "$@"\n`);
-  chmodSync(join(bin, 'gbrain'), 0o755);
+  writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nexec bun --no-env-file run ${JSON.stringify(join(REPO, 'src', 'cli.ts'))} "$@"\n`);
+  chmodSync(join(bin, 'tenxbrain'), 0o755);
   return bin;
 }
 

@@ -53,7 +53,7 @@ import { withEnv } from '../helpers/with-env.ts';
         await engine.executeRaw(`CREATE POLICY query_contract_allow ON ${table} FOR SELECT TO query_contract_reader USING (true)`);
       }
       await engine.executeRaw(`CREATE POLICY query_contract_source ON pages AS RESTRICTIVE FOR SELECT TO query_contract_reader USING (source_id = 'query-order')`);
-      await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+      await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
         await engine.transaction(async tx => {
           await tx.executeRaw('SET LOCAL ROLE query_contract_reader');
           await tx.executeRaw(`SELECT set_config('app.scopes', 'original-scope', true)`);

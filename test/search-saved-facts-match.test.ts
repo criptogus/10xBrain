@@ -35,14 +35,14 @@ let engine: PGLiteEngine;
 const ids: Record<string, number> = {};
 
 async function remember(fact: string, validFrom: string): Promise<number> {
-  const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'remember', { fact, provenance: 'fixture', valid_from: validFrom }, { ...WRITER, writeWaitMs: 30_000 }));
+  const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'remember', { fact, provenance: 'fixture', valid_from: validFrom }, { ...WRITER, writeWaitMs: 30_000 }));
   expect(res.isError).toBeFalsy();
   const [row] = await engine.executeRaw<{ id: number }>('SELECT id FROM facts WHERE fact = $1', [fact]);
   return Number(row.id);
 }
 
 async function search(query: string): Promise<{ facts: Fact[]; text: string }> {
-  const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query }, REMOTE));
+  const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query }, REMOTE));
   const retrieval = (res._meta?.retrieval ?? {}) as { saved_facts?: Fact[] };
   return { facts: (retrieval.saved_facts ?? []).map(f => ({ ...f, id: Number(f.id) })), text: res.content.map(c => c.text).join('\n') };
 }

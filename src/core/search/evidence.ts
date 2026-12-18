@@ -105,7 +105,7 @@ export function classifyEvidence(r: SearchResult, opts: EvidenceOpts = {}): Evid
   // a solid blended score lied to the agent about WHY it matched. Rows
   // without the flag (incl. legacy cached rows) honestly degrade to
   // weak_semantic — create_safety 'unknown', the safe look-closer direction.
-  // gbrain-evals A4-2: an OR-relaxed lexical row (keyword_relaxed, the
+  // tenxbrain-evals A4-2: an OR-relaxed lexical row (keyword_relaxed, the
   // zero-strict-recall fallback) matched some query terms, not the query, so
   // it is not lexically verified.
   const base = typeof r.base_score === 'number' ? r.base_score : r.score;

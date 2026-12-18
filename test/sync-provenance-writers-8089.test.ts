@@ -22,7 +22,7 @@ import { waivedProvenance, type NoopWaiver, type WaiverCursor, type WaiverEntry 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 const checkout = (bytes: string) => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-8089-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-8089-'));
   roots.push(root);
   mkdirSync(join(root, 'notes'), { recursive: true });
   writeFileSync(join(root, 'notes/a.md'), bytes);
@@ -37,7 +37,7 @@ const PARSER = { parser_version: 'v-example', markdown_chunker: 1, schema_pack: 
 describe('#8089 waivedProvenance', () => {
   const waiver = (root: string, content: string, rawHash: string, recordedHash: string) => waivedProvenance({ root } as WaiverCursor,
     { requestId: 'request-a', slug: 'notes/a', pageId: 7, intent: { kind: 'managed_sync_import', path: 'notes/a.md', sourcePath: 'notes/a.md', content, rawHash, target: TARGET } as unknown as SyncIntent } satisfies WaiverEntry,
-    { kind: 'import', kernel: [], provenance: { source_id: 'default', incarnation: 'incarnation-a', origin: 'notes/a.md', raw_sha256: recordedHash, working: false, gbrain_version: 'v-example', parser: PARSER } } as NoopWaiver,
+    { kind: 'import', kernel: [], provenance: { source_id: 'default', incarnation: 'incarnation-a', origin: 'notes/a.md', raw_sha256: recordedHash, working: false, tenxbrain_version: 'v-example', parser: PARSER } } as NoopWaiver,
     'revision-a');
   const disk = (result: ReturnType<typeof waivedProvenance>) => result ? result.disk_sha256 : result;
 

@@ -7,7 +7,7 @@
  *    bound to (not personal) holds pages, yet no enabled member's live token or OAuth client reads it, through federation
  *    or a source grant (credentialReadSources, as dispatch resolves an unqualified read), nor config mcp.stdio_member.
  *  - access_disabled_member_credentials: live tokens and OAuth clients bound to a disabled, removed or missing member;
- *    their reads are refused (access_member_disabled), yet gbrain auth list still shows them active.
+ *    their reads are refused (access_member_disabled), yet tenxbrain auth list still shows them active.
  * Pages no enabled member reads are access_pages_read_by_nobody's (access-pages-read-by-nobody.ts).
  */
 import type { Check } from '../../doctor.ts';
@@ -62,15 +62,15 @@ async function sharedSourceUnread(engine: BrainEngine, remote: boolean): Promise
   }
   if (remote) {
     return { status: 'warn', details: { count: unread.length },
-      message: `${unread.length} shared source(s) hold pages that no enabled member's live key reads. Ask the brain host's operator to run gbrain doctor --only ${name}.` };
+      message: `${unread.length} shared source(s) hold pages that no enabled member's live key reads. Ask the brain host's operator to run tenxbrain doctor --only ${name}.` };
   }
   const shown = unread.slice(0, SHOWN).join(', ') + (unread.length > SHOWN ? `, and ${unread.length - SHOWN} more` : '');
   return { status: 'warn', details: { sources: unread, member_keys: grants.length },
     message: `${unread.length} shared source(s) hold pages that no enabled member's live key reads, through federation or a source grant: ${shown}. `
-      + 'Members get nothing from them until someone decides who should read them. Ask the user: federating a source (gbrain sources federate <id>) lets every key '
-      + 'with no source grant read it; a source grant (gbrain auth rescope --token <name> --sources <ids>) keeps it to the keys named; a source that belongs to '
-      + 'one person can be bound to them (gbrain access member source add <member> <id>), and this check then leaves it out. Nothing was changed.',
-    fix: agentFix(['gbrain', 'sources', 'list', '--json'],
+      + 'Members get nothing from them until someone decides who should read them. Ask the user: federating a source (tenxbrain sources federate <id>) lets every key '
+      + 'with no source grant read it; a source grant (tenxbrain auth rescope --token <name> --sources <ids>) keeps it to the keys named; a source that belongs to '
+      + 'one person can be bound to them (tenxbrain access member source add <member> <id>), and this check then leaves it out. Nothing was changed.',
+    fix: agentFix(['tenxbrain', 'sources', 'list', '--json'],
       'Read-only: lists each source and whether it is federated, so the user can say who should read the ones named here. Change nothing until they decide.', name,
       { ask_user: true, docs: DOCS }) };
 }
@@ -93,16 +93,16 @@ async function disabledMemberCredentials(engine: BrainEngine, remote: boolean): 
   if (!total) return { status: 'ok', details: { count: 0 }, message: 'No live token or OAuth client is bound to a disabled or removed member.' };
   if (remote) {
     return { status: 'warn', details: { count: total },
-      message: `${total} live credential(s) are bound to a disabled or removed member. Ask the brain host's operator to run gbrain doctor --only ${name}.` };
+      message: `${total} live credential(s) are bound to a disabled or removed member. Ask the brain host's operator to run tenxbrain doctor --only ${name}.` };
   }
   const credentials = rows.map(({ total: _total, ...r }) => r);
   const first = credentials[0]!;
   return { status: 'warn', details: { count: total, truncated: total > rows.length, credentials },
-    message: `${total} live credential(s) are bound to a disabled or removed member, so every read they make is refused (access_member_disabled), yet gbrain auth list still shows them active: `
+    message: `${total} live credential(s) are bound to a disabled or removed member, so every read they make is refused (access_member_disabled), yet tenxbrain auth list still shows them active: `
       + `${credentials.slice(0, SHOWN).map(c => `${c.kind} ${c.name} (${c.member}, ${c.state})`).join(', ')}. `
-      + 'Ask the user: when the person has left, revoke each (gbrain auth revoke <name>, or gbrain auth revoke-client <id> for a client); '
-      + 'when they are back, gbrain access member enable <member>. Nothing was changed.',
-    fix: agentFix(['gbrain', 'access', 'check', first.kind === 'client' ? '--client' : '--token', first.kind === 'client' ? first.id : first.name],
+      + 'Ask the user: when the person has left, revoke each (tenxbrain auth revoke <name>, or tenxbrain auth revoke-client <id> for a client); '
+      + 'when they are back, tenxbrain access member enable <member>. Nothing was changed.',
+    fix: agentFix(['tenxbrain', 'access', 'check', first.kind === 'client' ? '--client' : '--token', first.kind === 'client' ? first.id : first.name],
       'Read-only: shows what this credential is bound to and that its reads are refused, so the user can decide whether to revoke it.', name,
       { ask_user: true, docs: DOCS }) };
 }

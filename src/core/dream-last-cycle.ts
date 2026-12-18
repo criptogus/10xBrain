@@ -1,5 +1,5 @@
 /**
- * The record a completed full `gbrain dream` cycle leaves in the brain's config, which `gbrain status` shows as the
+ * The record a completed full `tenxbrain dream` cycle leaves in the brain's config, which `tenxbrain status` shows as the
  * last full cycle beside autopilot's `autopilot-cycle` jobs. A repo-less brain has no other record of a dream run.
  */
 import type { BrainEngine } from './engine.ts';

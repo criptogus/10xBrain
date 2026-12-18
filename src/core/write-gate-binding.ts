@@ -7,7 +7,7 @@
  *    (`page_candidates`) applies to every candidate as well, so its content stays out of answers until the owner decides; it also
  *    applies to a page its slug leads to through the same source's rename record.
  *  - `carryHoldsToPage`: the identity carry. When a page's rows move to another page id (a sync rename that fell back to
- *    add semantics, `gbrain repair rename-identity`), the holds move too, never dropping a hold that differs.
+ *    add semantics, `tenxbrain repair rename-identity`), the holds move too, never dropping a hold that differs.
  *
  * The page-insert half (a hold waiting for its slug binds when a page is first created there) is
  * engine-sql/hold-binding.ts; the writer is write-gate-store.ts.
@@ -122,7 +122,7 @@ export async function dropPurgedCandidates(engine: Pick<BrainEngine, 'executeRaw
  * Holds that name the same content (same source, fingerprint and detector version) on both pages: identical ones (same
  * payload, tier, reasons and status) merge into the earlier hold, adding their sightings and dropping the merged hold's
  * receipt; one that differs in anything stays a separate row, marked with the surviving page as its only candidate (held
- * for it, listed by `gbrain doctor`), never dropped. Candidate lists that named the old page now name the new one.
+ * for it, listed by `tenxbrain doctor`), never dropped. Candidate lists that named the old page now name the new one.
  */
 export async function carryHoldsToPage(tx: Pick<BrainEngine, 'executeRaw'>, fromPageId: number, toPageId: number): Promise<void> {
   if (fromPageId === toPageId) return;

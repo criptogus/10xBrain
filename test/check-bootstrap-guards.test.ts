@@ -4,7 +4,7 @@
  * release-mechanics workflow pins (latest-stable advance, publish-template
  * gating) and the verify-dispatcher wiring.
  *
- * Both guards accept GBRAIN_BOOTSTRAP_GUARD_ROOT so every failure mode is
+ * Both guards accept TENX_BOOTSTRAP_GUARD_ROOT so every failure mode is
  * exercised against throwaway fixture trees (the no-tracked-symlinks-guard
  * precedent) — the real repo is only asserted green.
  */
@@ -28,13 +28,13 @@ function runGuard(script: string, fixtureRoot: string): { status: number | null;
   const r = spawnSync('bash', [script], {
     cwd: ROOT,
     encoding: 'utf-8',
-    env: { ...process.env, GBRAIN_BOOTSTRAP_GUARD_ROOT: fixtureRoot },
+    env: { ...process.env, TENX_BOOTSTRAP_GUARD_ROOT: fixtureRoot },
   });
   return { status: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 
 function makeFixture(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-bootstrap-guard-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bootstrap-guard-'));
   for (const [rel, content] of Object.entries(files)) {
     const p = join(dir, rel);
     mkdirSync(dirname(p), { recursive: true });
@@ -98,11 +98,11 @@ describe('check-bootstrap-tag.sh', () => {
       {
         VERSION: '1.2.3.4\n',
         'README.md':
-          'Fetch https://raw.githubusercontent.com/garrytan/gbrain/stable/BOOTSTRAP_FOR_AGENTS.md\n' +
-          'Install: `bun install -g github:garrytan/gbrain#stable`\n',
+          'Fetch https://raw.githubusercontent.com/garrytan/tenxbrain/stable/BOOTSTRAP_FOR_AGENTS.md\n' +
+          'Install: `bun install -g github:garrytan/tenxbrain#stable`\n',
         'BOOTSTRAP_FOR_AGENTS.md':
-          '<!-- gbrain-runbook-stamp: 1.2.3.4 -->\n# Runbook\n' +
-          'Fetched from https://raw.githubusercontent.com/garrytan/gbrain/stable/BOOTSTRAP_FOR_AGENTS.md\n',
+          '<!-- tenxbrain-runbook-stamp: 1.2.3.4 -->\n# Runbook\n' +
+          'Fetched from https://raw.githubusercontent.com/garrytan/tenxbrain/stable/BOOTSTRAP_FOR_AGENTS.md\n',
       },
       (dir) => {
         const r = runGuard(TAG_GUARD, dir);
@@ -117,7 +117,7 @@ describe('check-bootstrap-tag.sh', () => {
       {
         VERSION: '1.2.3.4\n',
         'README.md':
-          'Fetch https://raw.githubusercontent.com/garrytan/gbrain/v0.42.0.0/BOOTSTRAP_FOR_AGENTS.md\n',
+          'Fetch https://raw.githubusercontent.com/garrytan/tenxbrain/v0.42.0.0/BOOTSTRAP_FOR_AGENTS.md\n',
       },
       (dir) => {
         const r = runGuard(TAG_GUARD, dir);
@@ -132,8 +132,8 @@ describe('check-bootstrap-tag.sh', () => {
       {
         VERSION: '1.2.3.4\n',
         'README.md':
-          'Fetch https://raw.githubusercontent.com/garrytan/gbrain/latest-stable/BOOTSTRAP_FOR_AGENTS.md\n' +
-          'Install: `bun install -g github:garrytan/gbrain#latest-stable`\n',
+          'Fetch https://raw.githubusercontent.com/garrytan/tenxbrain/latest-stable/BOOTSTRAP_FOR_AGENTS.md\n' +
+          'Install: `bun install -g github:garrytan/tenxbrain#latest-stable`\n',
       },
       (dir) => {
         const r = runGuard(TAG_GUARD, dir);
@@ -148,7 +148,7 @@ describe('check-bootstrap-tag.sh', () => {
     withFixture(
       {
         VERSION: '1.2.3.4\n',
-        'README.md': 'Install: `bun install -g github:garrytan/gbrain#master`\n',
+        'README.md': 'Install: `bun install -g github:garrytan/tenxbrain#master`\n',
       },
       (dir) => {
         const r = runGuard(TAG_GUARD, dir);
@@ -163,7 +163,7 @@ describe('check-bootstrap-tag.sh', () => {
       {
         VERSION: '1.2.3.4\n',
         'README.md':
-          'OpenClaw path: https://raw.githubusercontent.com/garrytan/gbrain/master/INSTALL_FOR_AGENTS.md\n',
+          'OpenClaw path: https://raw.githubusercontent.com/garrytan/tenxbrain/master/INSTALL_FOR_AGENTS.md\n',
       },
       (dir) => {
         expect(runGuard(TAG_GUARD, dir).status).toBe(0);
@@ -175,7 +175,7 @@ describe('check-bootstrap-tag.sh', () => {
     withFixture(
       {
         VERSION: '1.2.3.4\n',
-        'BOOTSTRAP_FOR_AGENTS.md': '<!-- gbrain-runbook-stamp: 9.9.9.9 -->\n# Runbook\n',
+        'BOOTSTRAP_FOR_AGENTS.md': '<!-- tenxbrain-runbook-stamp: 9.9.9.9 -->\n# Runbook\n',
       },
       (dir) => {
         const r = runGuard(TAG_GUARD, dir);
@@ -281,7 +281,7 @@ describe('check-bootstrap-templates.sh', () => {
         'templates/bootstrap/questions.json': BANK_JSON,
         'templates/bootstrap/SOUL.md.template': '# {{AGENT_NAME}}\n',
         'BOOTSTRAP_FOR_AGENTS.md':
-          `<!-- gbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}Phase: preflight\nPhase: not_a_phase\n`,
+          `<!-- tenxbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}Phase: preflight\nPhase: not_a_phase\n`,
         'src/core/bootstrap/status.ts': "export const PHASES = ['preflight', 'interview'] as const;\n",
       },
       (dir) => {
@@ -298,7 +298,7 @@ describe('check-bootstrap-templates.sh', () => {
       {
         'templates/bootstrap/questions.json': BANK_JSON,
         'templates/bootstrap/SOUL.md.template': '# {{AGENT_NAME}}\n',
-        'BOOTSTRAP_FOR_AGENTS.md': `<!-- gbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}`,
+        'BOOTSTRAP_FOR_AGENTS.md': `<!-- tenxbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}`,
       },
       (dir) => {
         const r = runGuard(TPL_GUARD, dir);
@@ -314,7 +314,7 @@ describe('check-bootstrap-templates.sh', () => {
         'templates/bootstrap/questions.json': BANK_JSON,
         'templates/bootstrap/SOUL.md.template': '# {{AGENT_NAME}}\n',
         'BOOTSTRAP_FOR_AGENTS.md':
-          '<!-- gbrain-runbook-stamp: 1.2.3.4 -->\nClaude Code and opencode\nNO trust prompt\n(counter-signal deleted)\n',
+          '<!-- tenxbrain-runbook-stamp: 1.2.3.4 -->\nClaude Code and opencode\nNO trust prompt\n(counter-signal deleted)\n',
       },
       (dir) => {
         const r = runGuard(TPL_GUARD, dir);
@@ -330,7 +330,7 @@ describe('check-bootstrap-templates.sh', () => {
         'templates/bootstrap/questions.json': BANK_JSON,
         'templates/bootstrap/SOUL.md.template': '# {{AGENT_NAME}}\n',
         'BOOTSTRAP_FOR_AGENTS.md':
-          '<!-- gbrain-runbook-stamp: 1.2.3.4 -->\nDo NOT offer an MCP scope choice\nNO trust prompt\n',
+          '<!-- tenxbrain-runbook-stamp: 1.2.3.4 -->\nDo NOT offer an MCP scope choice\nNO trust prompt\n',
       },
       (dir) => {
         const r = runGuard(TPL_GUARD, dir);
@@ -346,7 +346,7 @@ describe('check-bootstrap-templates.sh', () => {
         'templates/bootstrap/questions.json': BANK_JSON,
         'templates/bootstrap/SOUL.md.template': '# {{AGENT_NAME}}\n',
         'BOOTSTRAP_FOR_AGENTS.md':
-          '<!-- gbrain-runbook-stamp: 1.2.3.4 -->\nClaude Code and opencode\nDo NOT offer an MCP scope choice\n',
+          '<!-- tenxbrain-runbook-stamp: 1.2.3.4 -->\nClaude Code and opencode\nDo NOT offer an MCP scope choice\n',
       },
       (dir) => {
         const r = runGuard(TPL_GUARD, dir);
@@ -361,7 +361,7 @@ describe('check-bootstrap-templates.sh', () => {
       {
         'templates/bootstrap/questions.json': '{"version":1,"maxQuestions":12,"interviewKeys":[],"consentKeys":[]}',
         'templates/bootstrap/SOUL.md.template': '# plain\n',
-        'BOOTSTRAP_FOR_AGENTS.md': `<!-- gbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}`,
+        'BOOTSTRAP_FOR_AGENTS.md': `<!-- tenxbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}`,
       },
       (dir) => {
         const r = runGuard(TPL_GUARD, dir);
@@ -386,7 +386,7 @@ describe('check-bootstrap-templates.sh', () => {
       {
         'templates/bootstrap/questions.json': bankNoEntry,
         'templates/bootstrap/SOUL.md.template': '# {{AGENT_NAME}}\n',
-        'BOOTSTRAP_FOR_AGENTS.md': `<!-- gbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}`,
+        'BOOTSTRAP_FOR_AGENTS.md': `<!-- tenxbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}`,
       },
       (dir) => {
         const r = runGuard(TPL_GUARD, dir);
@@ -417,7 +417,7 @@ describe('check-bootstrap-templates.sh', () => {
       {
         'templates/bootstrap/questions.json': bankWirePhase,
         'templates/bootstrap/SOUL.md.template': '# {{AGENT_NAME}}\n',
-        'BOOTSTRAP_FOR_AGENTS.md': `<!-- gbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}`,
+        'BOOTSTRAP_FOR_AGENTS.md': `<!-- tenxbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}`,
       },
       (dir) => {
         const r = runGuard(TPL_GUARD, dir);
@@ -443,7 +443,7 @@ describe('check-bootstrap-templates.sh', () => {
       {
         'templates/bootstrap/questions.json': bankNoPrefix,
         'templates/bootstrap/SOUL.md.template': '# {{AGENT_NAME}}\n',
-        'BOOTSTRAP_FOR_AGENTS.md': `<!-- gbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}`,
+        'BOOTSTRAP_FOR_AGENTS.md': `<!-- tenxbrain-runbook-stamp: 1.2.3.4 -->\n${RUNBOOK_PINS}`,
       },
       (dir) => {
         const r = runGuard(TPL_GUARD, dir);
@@ -501,9 +501,9 @@ describe('verify + workflow wiring', () => {
     const expected = /^EXPECTED_SURFACE=(\S+)$/m.exec(inner)?.[1];
     expect(expected).toBe(registrationProfile('codex').surface);
     expect(inner).toContain('grep -Fq "serve --surface $EXPECTED_SURFACE" "$GB_CODEX_STATE"');
-    const [argv] = registerCodexMcp({ gbrainBin: '/opt/gbrain/bin/gbrain', sourceId: 'workspace' });
+    const [argv] = registerCodexMcp({ tenxbrainBin: '/opt/tenxbrain/bin/tenxbrain', sourceId: 'workspace' });
     expect(argv!.join(' ')).toContain(`serve --surface ${expected}`);
-    expect(argv!.slice(-4)).toEqual(stdioServeArgv('/opt/gbrain/bin/gbrain', registrationProfile('codex').surface));
+    expect(argv!.slice(-4)).toEqual(stdioServeArgv('/opt/tenxbrain/bin/tenxbrain', registrationProfile('codex').surface));
   });
 });
 
@@ -515,7 +515,7 @@ function runGrokPinGuard(fixtureRoot: string): { status: number | null; out: str
   const r = spawnSync('bash', [GROK_PIN_GUARD], {
     cwd: ROOT,
     encoding: 'utf-8',
-    env: { ...process.env, GBRAIN_GROK_PIN_GUARD_ROOT: fixtureRoot },
+    env: { ...process.env, TENX_GROK_PIN_GUARD_ROOT: fixtureRoot },
   });
   return { status: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
@@ -710,7 +710,7 @@ function runOpencodePinGuard(fixtureRoot: string): { status: number | null; out:
   const r = spawnSync('bash', [OPENCODE_PIN_GUARD], {
     cwd: ROOT,
     encoding: 'utf-8',
-    env: { ...process.env, GBRAIN_OPENCODE_PIN_GUARD_ROOT: fixtureRoot },
+    env: { ...process.env, TENX_OPENCODE_PIN_GUARD_ROOT: fixtureRoot },
   });
   return { status: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
@@ -734,7 +734,7 @@ function opencodeDoorWorkflow(envLines: string[]): string {
     '    steps: []',
     '  opencode-door-canary:',
     '    env:',
-    '      GBRAIN_REAL_OPENCODE_E2E: "1"', // deliberately UNPINNED — must not satisfy the check
+    '      TENX_REAL_OPENCODE_E2E: "1"', // deliberately UNPINNED — must not satisfy the check
     '    steps: []',
     '',
   ].join('\n');
@@ -883,7 +883,7 @@ function runPinPrivacyGuard(fixtureRoot: string): { status: number | null; out: 
   const r = spawnSync('bash', [PIN_PRIVACY_GUARD], {
     cwd: ROOT,
     encoding: 'utf-8',
-    env: { ...process.env, GBRAIN_PIN_PRIVACY_GUARD_ROOT: fixtureRoot },
+    env: { ...process.env, TENX_PIN_PRIVACY_GUARD_ROOT: fixtureRoot },
   });
   return { status: r.status, out: `${r.stdout}\n${r.stderr}` };
 }

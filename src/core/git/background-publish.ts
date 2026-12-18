@@ -2,7 +2,7 @@
  * GST-2988 PR 2: the background retry of a publish that ran past its budget. When a managed worktree's Git effect
  * publishes and the keep-checkout child stops with publish_secret_rebuild_unbounded (redacting a long unpushed range)
  * or with a scan timeout (publish_scan_unreadable, timed_out), the owner starts the same publish once more in a
- * detached child with BACKGROUND_BUDGET_FACTOR times the budget (gbrain git commit-push --scan-timeout, one bound on
+ * detached child with BACKGROUND_BUDGET_FACTOR times the budget (tenxbrain git commit-push --scan-timeout, one bound on
  * the whole publish: its scans, the redaction and the scans after it, so the child holds the publish lock no longer) and moves on: the root's Git effects retry as a dependency wait while it runs, and
  * effects of other roots are not held. The child's JSON result is kept beside the commit ledger; the next attempt
  * reads it. A run that ends over budget again, or racing new commits (publish_secret_rebuild_race), is final: the
@@ -30,7 +30,7 @@ export type BackgroundPublish =
 function paths(root: string): { dir: string; state: string } | null {
   const loc = ledgerLocation(root);
   if (!loc) return null;
-  const dir = join(loc.common, 'gbrain');
+  const dir = join(loc.common, 'tenxbrain');
   return { dir, state: join(dir, 'background-publish.json') };
 }
 
@@ -72,7 +72,7 @@ export function startBackgroundPublish(root: string, head: string, remoteTip: st
   try {
     const child = spawn(cli.cmd, [...cli.argsPrefix, 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets',
       '--scan-timeout', String(Math.round(BACKGROUND_BUDGET_MS / 1000)), '--path', root, '--json'],
-    { detached: true, stdio: ['ignore', fd, 'ignore'], env: { ...process.env, GBRAIN_PUBLISH_LOCK_WAIT_SECONDS: '600', GBRAIN_PUSH_LOCK_WAIT_SECONDS: '600' } });
+    { detached: true, stdio: ['ignore', fd, 'ignore'], env: { ...process.env, TENX_PUBLISH_LOCK_WAIT_SECONDS: '600', TENX_PUSH_LOCK_WAIT_SECONDS: '600' } });
     child.unref();
     const state: State = { pid: child.pid ?? 0, head, remote_tip: remoteTip, budget_ms: BACKGROUND_BUDGET_MS, started_at: new Date().toISOString(), out };
     const tmp = `${p.state}.${process.pid}.tmp`;

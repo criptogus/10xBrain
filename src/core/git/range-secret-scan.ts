@@ -1,9 +1,9 @@
 /**
- * Secret scan over the commits an automatic publish pushes. A commit gbrain did not write (a script's plain
+ * Secret scan over the commits an automatic publish pushes. A commit tenxbrain did not write (a script's plain
  * `git commit`) never passed the write path's scan, so the publish scans, under its publish lock and for the exact
  * commit it pushes, what each commit in `base..head` adds: its message, the lines it adds file by file (a value a later
  * commit removed is still in the pushed history), and for a merge commit the lines it adds that no parent has
- * (a conflict resolution). The workspace allowlist (`.gbrain-scan-allow` at the scanned root, below the repository's top
+ * (a conflict resolution). The workspace allowlist (`.tenxbrain-scan-allow` at the scanned root, below the repository's top
  * level for a managed root in a subfolder: path globs relative to that root, and fingerprints) applies.
  * Findings carry the path, line, rule, fingerprint and commit, never the matched value.
  *
@@ -13,13 +13,13 @@
  * read in chunks, so memory stays bounded. Binary detection is git's own (a NUL in a blob's first 8000 bytes), with
  * attributes read from the empty tree: a file git still calls binary is checked by its own bytes when its old side was
  * not empty or attributes could still apply, and a text file is then scanned whole. Added text over the scan cap is
- * reported as unscanned, and a commit that changes a file deciding what the scan sees (the loaded `.gbrain-scan-allow` or the top-level one, a
+ * reported as unscanned, and a commit that changes a file deciding what the scan sees (the loaded `.tenxbrain-scan-allow` or the top-level one, a
  * `.gitattributes`) as a gate change, so callers refuse. Output the parser does not recognise, a git failure or a run
  * past the time budget sets `unreadable` instead of returning a partial result. The time budget is checked between git
  * calls and while the diff is parsed, so a caller with a short budget (the owner's event loop) is never held much past it.
- * Commits gbrain's commit ledger records as page writes (`PAGE_WRITERS`) are not scanned: page bodies are stored raw by
+ * Commits tenxbrain's commit ledger records as page writes (`PAGE_WRITERS`) are not scanned: page bodies are stored raw by
  * design (docs/guides/write-refusals.md#what-stays-raw-by-design) and their Git backups have always been pushed, so the
- * gate covers what gbrain did not write; `gbrain git commit-push` commits, which carry a script's files, are scanned.
+ * gate covers what tenxbrain did not write; `tenxbrain git commit-push` commits, which carry a script's files, are scanned.
  */
 import { closeSync, existsSync, fstatSync, mkdtempSync, openSync, readFileSync, readSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,11 +42,11 @@ export interface RangeScan {
   timed_out?: true;
   /** Hits a `path:<glob> pattern:<rule>` entry allowed, each with that entry (never the value). */
   allowed?: Array<{ path: string; commit: string; line: number; pattern: string; entry: string }>;
-  /** `.gbrain-scan-allow` entries that allow nothing, or other than they seem to (scanAllowProblems). */
+  /** `.tenxbrain-scan-allow` entries that allow nothing, or other than they seem to (scanAllowProblems). */
   allowlist_problems?: AllowlistProblem[];
 }
 
-/** Malformed rule entries and unknown rule names in a loaded `.gbrain-scan-allow`. */
+/** Malformed rule entries and unknown rule names in a loaded `.tenxbrain-scan-allow`. */
 export function scanAllowProblems(allowlist: string[]): AllowlistProblem[] {
   return allowlistProblems(allowlist, [...NAMED_SECRET_RULES, 'high_entropy_assignment', 'labeled_credential'].sort());
 }
@@ -68,8 +68,8 @@ const DIFF = ['diff-tree', '--stdin', '-r', '-p', '--root', '--cc', '--no-rename
 /**
  * Ledger writers whose commits hold only page writes: a Git effect's commit, a strict source's door commit and a hosted
  * repository's commits. A Git effect's or a door's record counts only when `verified` (VERIFIED_WRITERS: each committed
- * blob is the bytes the writer wrote, with no clean filter in between; records from releases before that check carry none). A record that adopted a file edited outside gbrain
- * (`adopted`) carries bytes gbrain did not write, so it is scanned, and so is a page-write commit older than the retained
+ * blob is the bytes the writer wrote, with no clean filter in between; records from releases before that check carry none). A record that adopted a file edited outside tenxbrain
+ * (`adopted`) carries bytes tenxbrain did not write, so it is scanned, and so is a page-write commit older than the retained
  * ledger or made before it existed.
  */
 const PAGE_WRITERS: ReadonlySet<string> = new Set(['effect', 'door', 'hosted_repo']);
@@ -155,7 +155,7 @@ function attributesNeutral(root: string, deadline: number): boolean {
 /**
  * An empty `base` scans `head` and its whole history (a first push that creates the remote branch). `progress` receives a
  * line at once for a whole-history scan, and every 10 s while any scan runs. `opts.allowlist` replaces the checkout's
- * `.gbrain-scan-allow` (a redacting publish passes the remote's, GST-2988 D10). Each commit is scanned on its own, whatever
+ * `.tenxbrain-scan-allow` (a redacting publish passes the remote's, GST-2988 D10). Each commit is scanned on its own, whatever
  * the base: `opts.skip` leaves out commits a caller already scanned clean, and `opts.listed` collects the commits this scan covers.
  */
 export function scanRange(root: string, base: string, head: string, timeoutMs = DEFAULT_SCAN_TIMEOUT_MS, progress?: (line: string) => void,
@@ -183,7 +183,7 @@ export function scanRange(root: string, base: string, head: string, timeoutMs = 
       : found;
     for (const f of kept) scan.findings.push({ path, commit, line: lineAt(f.line), pattern: f.pattern, fingerprint: f.fingerprint });
   };
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-range-scan-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-range-scan-'));
   try {
     prefix = must(run(root, ['rev-parse', '--show-prefix'], deadline), 'rev-parse').toString().replace(/\n$/, '');
     allowFile = `${prefix}${SCAN_ALLOW_FILENAME}`;
@@ -351,8 +351,8 @@ export function scanRange(root: string, base: string, head: string, timeoutMs = 
 
 /**
  * Writers that commit only blobs they scanned, staged, with the workspace allowlist the range scan also applies
- * (`gbrain sources push`, `gbrain bootstrap repo`): the allowlist edit such a commit carries is the user's answer to that
- * scan, so it is not refused as a gate change. Its content is still scanned. `gbrain sources push` also streams staged
+ * (`tenxbrain sources push`, `tenxbrain bootstrap repo`): the allowlist edit such a commit carries is the user's answer to that
+ * scan, so it is not refused as a gate change. Its content is still scanned. `tenxbrain sources push` also streams staged
  * files past the range scan's cap (up to its own 512 MiB ceiling), so a file in its commit the range scan calls too large
  * was scanned; bootstrap's file scan skips files over the cap, so its large files stay refused.
  */
@@ -360,7 +360,7 @@ const STAGED_SCAN_WRITERS: ReadonlySet<string> = new Set(['workspace_push', 'boo
 const STREAMED_SCAN_WRITERS: ReadonlySet<string> = new Set(['workspace_push']);
 
 /**
- * The refusal for a push by `gbrain sources push` or `gbrain bootstrap repo` of `base..target` (an empty `base` covers
+ * The refusal for a push by `tenxbrain sources push` or `tenxbrain bootstrap repo` of `base..target` (an empty `base` covers
  * the whole history): the same scan and refusals as an automatic publish, except for what those writers' own commits
  * already passed (see STAGED_SCAN_WRITERS).
  */
@@ -414,7 +414,7 @@ export function rangeSecretRefusal(root: string, base: string, target: string, s
     ...scan.gate_changes.map(g => `${g.path} (changes what the scan sees, ${g.commit.slice(0, 7)})`)];
   return opError('publish_secret_found',
     `${named.length} item(s) in the local commits ${range} look like secrets or could not be scanned: ${named.slice(0, 10).join(', ')}${named.length > 10 ? ', ...' : ''}. Nothing was pushed.`,
-    `Remove the value from those commits (rewriting unpushed local commits is the user's call), or add a false positive's fingerprint to .gbrain-scan-allow (or, for a rule that misfires on a whole kind of file, a path:<glob> pattern:<rule> line), then retry. Never publish them with a command that skips this scan.${scan.allowlist_problems?.length ? ` Check these .gbrain-scan-allow lines: ${scan.allowlist_problems.map(p => `${p.entry} (${p.problem})`).join('; ')}.` : ''}${base ? '' : ' The remote has no such branch, so this covered the branch\'s whole history, which may include commits published elsewhere before: review it, and push the branch yourself once it is safe.'}${scan.gate_changes.length ? ` A commit that changes .gbrain-scan-allow or a .gitattributes is never published automatically, because it changes what the scan sees: review it and push it yourself (git -C ${root} push), then retry.` : ''}`,
+    `Remove the value from those commits (rewriting unpushed local commits is the user's call), or add a false positive's fingerprint to .tenxbrain-scan-allow (or, for a rule that misfires on a whole kind of file, a path:<glob> pattern:<rule> line), then retry. Never publish them with a command that skips this scan.${scan.allowlist_problems?.length ? ` Check these .tenxbrain-scan-allow lines: ${scan.allowlist_problems.map(p => `${p.entry} (${p.problem})`).join('; ')}.` : ''}${base ? '' : ' The remote has no such branch, so this covered the branch\'s whole history, which may include commits published elsewhere before: review it, and push the branch yourself once it is safe.'}${scan.gate_changes.length ? ` A commit that changes .tenxbrain-scan-allow or a .gitattributes is never published automatically, because it changes what the scan sees: review it and push it yourself (git -C ${root} push), then retry.` : ''}`,
     { detail: JSON.stringify(scan.allowed && scan.allowed.length > 10 ? { ...scan, allowed: scan.allowed.slice(0, 10), allowed_total: scan.allowed.length } : scan),
       fix: { ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
         argv: ['git', '-C', root, 'log', '--stat', base ? `${base}..${target}` : target],

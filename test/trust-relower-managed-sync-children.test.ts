@@ -1,5 +1,5 @@
 /**
- * #11217: `gbrain trust claim-sources --relower` must also lower child rows
+ * #11217: `tenxbrain trust claim-sources --relower` must also lower child rows
  * (`facts`, `takes`, `timeline_entries`) whose `write_origin.channel` is
  * `managed_sync_import` when they sit above their lowered parent page (or a
  * derived page lowered during propagation), while preserving owner decisions,
@@ -122,7 +122,7 @@ for (const kind of testBackends()) {
       // Doctor surfaces the stranded managed_sync_import child rows too.
       const doctorBefore = ((await trustSourcesUnclaimedEntry.run({ engine } as never)) as Check[])[0]!;
       expect(doctorBefore.status).toBe('warn');
-      expect(doctorBefore.message).toContain('gbrain trust claim-sources --relower');
+      expect(doctorBefore.message).toContain('tenxbrain trust claim-sources --relower');
 
       const preview = await relowerClaimedRows(engine, { dryRun: true, sources: ['own'] });
       expect(preview.rows).toBe(3);

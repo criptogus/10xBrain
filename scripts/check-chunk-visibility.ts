@@ -29,7 +29,7 @@
  *   3. a duplicate or malformed row, or a marker with an empty reason   -> FAIL
  *
  * `--prune` rewrites the baseline with the current (lower) counts; nothing ever
- * raises a row. Seam: GBRAIN_GUARD_ROOT (fixture tree root; baseline read from
+ * raises a row. Seam: TENX_GUARD_ROOT (fixture tree root; baseline read from
  * <root>/scripts/chunk-visibility-baseline.tsv).
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -39,7 +39,7 @@ import ts from 'typescript';
 /** `ts.getTokenAtPosition` is exported at runtime but absent from typescript's public declarations. */
 const tsInternal = ts as typeof ts & { getTokenAtPosition(sourceFile: ts.SourceFile, position: number): ts.Node };
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const BASELINE_REL = 'scripts/chunk-visibility-baseline.tsv';
 const ANCHOR = 'scripts/check-chunk-visibility.ts (header)';
 const MARKER = 'chunk-visibility-ok';

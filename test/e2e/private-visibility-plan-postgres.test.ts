@@ -18,7 +18,7 @@
  *   3. the emitted form's cost per page is below it;
  *   4. it stays below it once the concepts carry provenance links and the
  *      atoms' origins rename history, with links and slug_rename_history
- *      analyzed (the concept-input probe, gbrain_concept_inputs_private,
+ *      analyzed (the concept-input probe, tenxbrain_concept_inputs_private,
  *      reads both).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -44,10 +44,10 @@ async function planCost(sql: string): Promise<number> {
   return row['QUERY PLAN'][0].Plan['Total Cost'];
 }
 
-/** The rule a remote request on a v311 brain emits: the concept-input test as gbrain_concept_inputs_private (GST-2687). */
+/** The rule a remote request on a v311 brain emits: the concept-input test as tenxbrain_concept_inputs_private (GST-2687). */
 function remoteFragment(): string {
   const fragment = withCallerAccess({ remotePolicy: { privacyRelaxed: false, restricted: true, schemaVersion: v311.version } }, () => privatePagesFilterFragment('p'));
-  expect(fragment).toContain('gbrain_concept_inputs_private(');
+  expect(fragment).toContain('tenxbrain_concept_inputs_private(');
   return fragment;
 }
 
@@ -60,9 +60,9 @@ async function costPerPage(): Promise<{ before: number; after: number; local: nu
   const [{ jit_above_cost }] = await getEngine().executeRaw<{ jit_above_cost: string }>(`SELECT current_setting('jit_above_cost') AS jit_above_cost`);
   const fragment = remoteFragment();
   const localFragment = withEngineScope(getEngine(), () => privatePagesFilterFragment('p'));
-  expect(localFragment).toContain('gbrain_concept_inputs_private(');
+  expect(localFragment).toContain('tenxbrain_concept_inputs_private(');
   const inlineFragment = privatePagesFilterFragment('p');
-  expect(inlineFragment).not.toContain('gbrain_concept_inputs_private(');
+  expect(inlineFragment).not.toContain('tenxbrain_concept_inputs_private(');
   const scan = (predicate: string) => planCost(`SELECT count(*) FROM pages p WHERE ${predicate}`);
   const base = await scan('true');
   const perPage = async (predicate: string) => ((await scan(predicate)) - base) / PAGES;

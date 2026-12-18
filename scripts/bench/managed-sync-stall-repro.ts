@@ -15,8 +15,8 @@
  * Topology: pgvector Postgres in Docker, a transaction-mode PgBouncer in front
  * of it (startup parameters such as statement_timeout ignored, as Supavisor
  * does), toxiproxy in front of the pooler with `--rtt` ms of round trip, and
- * every gbrain process pointed at the proxy with GBRAIN_POOL_SIZE=--pool-size.
- * `--cli-repo` names the gbrain checkout under test (default: this one), so the
+ * every tenxbrain process pointed at the proxy with TENX_POOL_SIZE=--pool-size.
+ * `--cli-repo` names the tenxbrain checkout under test (default: this one), so the
  * same fixture runs on a release commit and on a branch head; that checkout's
  * engine initializes the schema.
  *
@@ -39,16 +39,16 @@
  * The backlog also carries `--backlog-marker-pages` repeated-marker pages, to
  * see whether the managed screen holds a sync member before admission.
  *
- * Drive: `timeout 3600 gbrain sync --source bench --no-pull --no-embed` in a
+ * Drive: `timeout 3600 tenxbrain sync --source bench --no-pull --no-embed` in a
  * non-TTY (stdout/stderr piped), re-run up to `--passes` times until synced,
- * while a second process runs `gbrain dream --phase extract_facts --source bench`
+ * while a second process runs `tenxbrain dream --phase extract_facts --source bench`
  * every `--adoption-interval` seconds so adoption writes land mid-sync. Every
  * `--sample-seconds` the sampler records, through the pooler: the running
  * requests (request_id, operation, kind, claim_phase, blocked_reason),
  * pg_stat_activity (pid, state, wait event, xact/query age, query head), the
- * queue state counts and `gbrain sources writer status --probe --json`; and from
+ * queue state counts and `tenxbrain sources writer status --probe --json`; and from
  * the admin connection: lock waits with their blockers. `SHOW statement_timeout`
- * is read once through the pooler. Every gbrain process writes GBRAIN_SQL_TRACE,
+ * is read once through the pooler. Every tenxbrain process writes TENX_SQL_TRACE,
  * so the sync process's last completed round trips are known at any moment.
  *
  * A stall is `--stall-minutes` without a new committed sync request while a
@@ -128,19 +128,19 @@ const SYNC_PREPARATION_MS = Number(flag('sync-preparation-ms', '0'));
 /** Phase 4.1: `--chaos-repeat N` holds the lock N times (default once), `--chaos-gap <seconds>` apart, so the second hold lands on a run that already recovered once. */
 const CHAOS_REPEAT = Number(flag('chaos-repeat', '1'));
 const CHAOS_GAP_MS = Number(flag('chaos-gap', '300')) * 1000;
-/** Phase 4.1: `--fence-repair-at <minutes>` (0 = off) runs `gbrain dream --phase fence_repair` once, that many minutes into pass 1, and records its verification block (`fence-repair.json`). */
+/** Phase 4.1: `--fence-repair-at <minutes>` (0 = off) runs `tenxbrain dream --phase fence_repair` once, that many minutes into pass 1, and records its verification block (`fence-repair.json`). */
 const FENCE_REPAIR_AT_MS = Number(flag('fence-repair-at', '0')) * 60_000;
-/** Phase 4.1: `--retry-held-after` runs `gbrain sources retry-held` plus the sync it prints once the passes end, and records what the held files did (`retry-held.json`). */
+/** Phase 4.1: `--retry-held-after` runs `tenxbrain sources retry-held` plus the sync it prints once the passes end, and records what the held files did (`retry-held.json`). */
 const RETRY_HELD_AFTER = process.argv.includes('--retry-held-after');
 /**
  * #6317 (GBRA-61 Phase 0): `--scenario two-consumer` builds the reporter's two-process shape instead of the pass loop.
- * A seeding drain (`gbrain sync`, bulk lanes `--lanes`) runs `--seed-seconds` and is killed with `--seed-kill` (the
- * reporter's watchdog kill), leaving its lane groups queued; then `gbrain serve --http` and a fresh `gbrain sync` start
+ * A seeding drain (`tenxbrain sync`, bulk lanes `--lanes`) runs `--seed-seconds` and is killed with `--seed-kill` (the
+ * reporter's watchdog kill), leaving its lane groups queued; then `tenxbrain serve --http` and a fresh `tenxbrain sync` start
  * `--gap-seconds` apart in `--order` (serve-first: serve boots, claims the FIFO head, the CLI arrives later, as in the
  * reporter's timeline; cli-first: the reverse). `--cli-restart-seconds N` kills the CLI with SIGTERM every N s and
  * restarts it 10 s later (the reporter's passes were restarted after each watchdog kill). A wedge is a `preparing`
  * claim older than `--wedge-minutes` while nothing in pg_stat_activity is older than 10 s; on detection the sampler
- * writes `wedge-<n>.json`, sends `--stall-signal` to every gbrain process it started and records each dump.
+ * writes `wedge-<n>.json`, sends `--stall-signal` to every tenxbrain process it started and records each dump.
  * `--seed-settle-seconds` lets the seed's claims lapse before the first consumer boots. `--serve-port` is the serve's HTTP port; `--wedge-hold-minutes` keeps a wedge alive that long before the scenario
  * ends (0 = until --max-minutes).
  */
@@ -156,7 +156,7 @@ const CLI_RESTART_S = Number(flag('cli-restart-seconds', '0'));
 const SERVE_PORT = Number(flag('serve-port', '53131'));
 const WEDGE_MS = Number(flag('wedge-minutes', '5')) * 60_000;
 const WEDGE_HOLD_MS = Number(flag('wedge-hold-minutes', '0')) * 60_000;
-/** `--direct-pool`: every scenario process also gets GBRAIN_DIRECT_DATABASE_URL (the database without the pooler), so the engine runs its dual pool (claims, followers, renewals and DDL on a 3-connection direct pool) as a Supabase deployment does. */
+/** `--direct-pool`: every scenario process also gets TENX_DIRECT_DATABASE_URL (the database without the pooler), so the engine runs its dual pool (claims, followers, renewals and DDL on a 3-connection direct pool) as a Supabase deployment does. */
 const DIRECT_POOL = process.argv.includes('--direct-pool');
 /** `--hang-after N` (debug instrument applied): the N-th managed_sync_import preparation of the scenario's `--hang-role` process (serve | cli-sync; default any) parks forever, the reporter's wedge on demand. */
 const HANG_AFTER = Number(flag('hang-after', '0'));
@@ -188,9 +188,9 @@ const log = (msg: string) => { const line = `[stall-repro ${new Date().toISOStri
 /** Child environment: hermetic home, no ambient database URL or provider keys, the pool size under test, unprepared behind the pooler. */
 function childEnv(home: string, extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = { ...process.env };
-  for (const key of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^GBRAIN_DATABASE_URL$|^OPENAI_BASE_URL$/.test(key)) delete env[key];
-  return { ...env, GBRAIN_HOME: home, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SKILLS_DIR: join(home, 'skills'), NO_COLOR: '1',
-    GBRAIN_POOL_SIZE: POOL_SIZE, ...(POOLER === 'pgbouncer' ? { GBRAIN_PREPARE: 'false' } : {}), ...extra };
+  for (const key of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^TENX_DATABASE_URL$|^OPENAI_BASE_URL$/.test(key)) delete env[key];
+  return { ...env, TENX_HOME: home, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_SKILLS_DIR: join(home, 'skills'), NO_COLOR: '1',
+    TENX_POOL_SIZE: POOL_SIZE, ...(POOLER === 'pgbouncer' ? { TENX_PREPARE: 'false' } : {}), ...extra };
 }
 
 interface CliRun { killed: boolean; code: number; stdout: string; stderr: string; wallMs: number; json: Record<string, unknown> | null }
@@ -208,15 +208,15 @@ async function runCli(home: string, args: string[], env: Record<string, string |
 }
 async function mustCli(home: string, args: string[], env: Record<string, string | undefined> = {}): Promise<CliRun> {
   const r = await runCli(home, args, env);
-  if (r.code !== 0) throw new Error(`gbrain ${args.join(' ')} exited ${r.code}\nstdout: ${r.stdout.slice(-1500)}\nstderr: ${r.stderr.slice(-1500)}`);
+  if (r.code !== 0) throw new Error(`tenxbrain ${args.join(' ')} exited ${r.code}\nstdout: ${r.stdout.slice(-1500)}\nstderr: ${r.stderr.slice(-1500)}`);
   return r;
 }
 
 function writeConfig(home: string, url: string): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(join(home, 'skills'), { recursive: true });
   if (!existsSync(join(home, 'skills', 'RESOLVER.md'))) writeFileSync(join(home, 'skills', 'RESOLVER.md'), '# Bench fixture skills\n');
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url, self_upgrade: { mode: 'off' }, embedding_disabled: true }, null, 2) + '\n');
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url, self_upgrade: { mode: 'off' }, embedding_disabled: true }, null, 2) + '\n');
 }
 
 /** Schema initialization and the worker side of the fixture run inside the checkout under test. */
@@ -316,10 +316,10 @@ async function admin<T>(url: string, fn: (sql: ReturnType<typeof postgres>) => P
 }
 
 async function setup(): Promise<{ row: Row; legacy: LegacyRow[] }> {
-  const db = `gbrain_stall_${randomBytes(3).toString('hex')}`;
+  const db = `tenxbrain_stall_${randomBytes(3).toString('hex')}`;
   await admin(harness.adminUrl, sql => sql.unsafe(`CREATE DATABASE ${db}`));
   const directUrl = harness.directUrl(db);
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-stall-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-stall-'));
   writeConfig(home, directUrl);
   const started = performance.now();
   const init = Bun.spawnSync([process.execPath, import.meta.path, '--worker', 'init-schema'], { cwd: CLI_REPO, stdout: 'pipe', stderr: 'pipe',
@@ -334,7 +334,7 @@ async function setup(): Promise<{ row: Row; legacy: LegacyRow[] }> {
   writeFileSync(join(root, 'README.md'), '# Bench source\n');
   commitAll(root, 'history');
   await mustCli(home, ['sources', 'add', SOURCE, '--path', root, '--no-federated']);
-  const classic = await mustCli(home, [...SYNC_ARGS, '--json'], { GBRAIN_SQL_TRACE_LABEL: 'setup' });
+  const classic = await mustCli(home, [...SYNC_ARGS, '--json'], { TENX_SQL_TRACE_LABEL: 'setup' });
   log(`classic history sync: ${HISTORY} pages in ${round1(classic.wallMs / 1000)} s`);
 
   const legacy = planLegacyRows();
@@ -410,7 +410,7 @@ async function sampleOnce(row: Row, deep: boolean): Promise<Record<string, unkno
   }
   // A writer status probe reads pages, so in a lock run it would wait out the held lock and stall the sampler.
   if (deep && CHAOS_KIND !== 'lock') {
-    const status = await runCli(row.home, ['sources', 'writer', 'status', '--probe', '--json'], { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'writer-status' }, 120_000);
+    const status = await runCli(row.home, ['sources', 'writer', 'status', '--probe', '--json'], { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'writer-status' }, 120_000);
     sample.writer_status = status.json ?? { exit: status.code, stdout: status.stdout.slice(-2000), stderr: status.stderr.slice(-2000) };
   }
   return sample;
@@ -519,7 +519,7 @@ function summarizeActivity(activity: unknown): unknown {
   return (activity as Array<Record<string, unknown>>).map(a => `${a.pid} ${a.application_name} ${a.state} ${a.wait_event_type ?? '-'}/${a.wait_event ?? '-'} xact=${a.xact_age_ms}ms q=${a.query_age_ms}ms blocked_by=${JSON.stringify(a.blocked_by)} :: ${String(a.query).slice(0, 120)}`);
 }
 
-/** `gbrain dream --phase extract_facts` on a cadence: the fact-adoption writes that land mid-sync (and the Phase 0.5 refusals). */
+/** `tenxbrain dream --phase extract_facts` on a cadence: the fact-adoption writes that land mid-sync (and the Phase 0.5 refusals). */
 async function adoptionLoop(row: Row, legacy: LegacyRow[], stop: () => boolean): Promise<void> {
   if (ADOPTION_INTERVAL_MS <= 0) return;
   const pool = dripPages(legacy);
@@ -532,13 +532,13 @@ async function adoptionLoop(row: Row, legacy: LegacyRow[], stop: () => boolean):
       const facts = slugs.map((_, k) => controls[k % controls.length]!.make(100_000 + i * 1000 + k));
       // The managed writer guard allowlists the source for this transaction only; the seeded rows stand in for the inline writer's DB-only fallback.
       dripped = await admin(row.directUrl, sql => sql.begin(async tx => {
-        await tx.unsafe(`SELECT set_config('gbrain.write_sources', $1, true)`, [JSON.stringify([SOURCE])]);
+        await tx.unsafe(`SELECT set_config('tenxbrain.write_sources', $1, true)`, [JSON.stringify([SOURCE])]);
         const inserted = await tx.unsafe(`INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, notability, valid_from, source, confidence)
           SELECT $1, slug, fact, 'fact', 'private', 'medium', '2026-02-05T13:45:12Z', 'mcp:remember', 0.9 FROM unnest($2::text[], $3::text[]) AS t(slug, fact) RETURNING id`, [SOURCE, slugs, facts]);
         return inserted.length;
       })).catch(error => { log(`drip failed: ${error instanceof Error ? error.message : String(error)}`); return 0; });
     }
-    const r = await runCli(row.home, ['dream', '--phase', 'extract_facts', '--source', SOURCE, '--json'], { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'dream' }, 20 * 60_000);
+    const r = await runCli(row.home, ['dream', '--phase', 'extract_facts', '--source', SOURCE, '--json'], { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'dream' }, 20 * 60_000);
     const phases = (r.json?.phases as Array<Record<string, unknown>> | undefined) ?? (r.json?.phase_results as Array<Record<string, unknown>> | undefined) ?? [];
     const xf = phases.find(p => p.phase === 'extract_facts') ?? null;
     const details = (xf?.details ?? {}) as Record<string, unknown>;
@@ -561,7 +561,7 @@ async function chaos(stop: () => boolean): Promise<void> {
   while (!stop() && !(state.pass && state.pass.pass === 1 && Date.now() - state.pass.startedAt >= CHAOS_AT_MS)) await Bun.sleep(1000);
   if (stop()) return;
   if (CHAOS_KIND === 'partition') {
-    // #6317: the client->pooler half of every gbrain connection is dropped (iptables, never closed): statements already sent park
+    // #6317: the client->pooler half of every tenxbrain connection is dropped (iptables, never closed): statements already sent park
     // in JS while their backend waits in ClientRead for the rest of the exchange; new connections time out. The reporter's
     // Supavisor wedge, deterministically and for every connection at once; lifted after --chaos-for.
     const rule = ['OUTPUT', '-p', 'tcp', '--dport', flag('proxy-port', '55433'), '-j', 'DROP'];
@@ -621,8 +621,8 @@ async function fenceRepairOnce(row: Row, stop: () => boolean): Promise<void> {
   while (!stop() && !(state.pass && state.pass.pass === 1 && Date.now() - state.pass.startedAt >= FENCE_REPAIR_AT_MS)) await Bun.sleep(1000);
   if (stop()) return;
   const t = Date.now();
-  log('fence_repair: running gbrain dream --phase fence_repair during pass 1');
-  const r = await runCli(row.home, ['dream', '--phase', 'fence_repair', '--source', SOURCE, '--json'], { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'fence-repair' }, 20 * 60_000);
+  log('fence_repair: running tenxbrain dream --phase fence_repair during pass 1');
+  const r = await runCli(row.home, ['dream', '--phase', 'fence_repair', '--source', SOURCE, '--json'], { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'fence-repair' }, 20 * 60_000);
   const phases = (r.json?.phases as Array<Record<string, unknown>> | undefined) ?? (r.json?.phase_results as Array<Record<string, unknown>> | undefined) ?? [];
   const phase = phases.find(p => p.phase === 'fence_repair') ?? null;
   const record = { t, at: new Date(t).toISOString(), pass: state.pass?.pass ?? null, committed_at_start: state.committed, code: r.code, wall_ms: round1(r.wallMs), phase,
@@ -665,8 +665,8 @@ async function holdSummary(row: Row): Promise<Record<string, unknown>> {
 
 /** After each pass: `sources status --json`, `writer status --json` and the hold records, so holds and stalled receipts are known per pass. */
 async function postPass(row: Row, pass: number): Promise<Record<string, unknown>> {
-  const status = await runCli(row.home, ['sources', 'status', SOURCE, '--json'], { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'sources-status' }, 120_000);
-  const writer = await runCli(row.home, ['sources', 'writer', 'status', '--json'], { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'writer-status' }, 120_000);
+  const status = await runCli(row.home, ['sources', 'status', SOURCE, '--json'], { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'sources-status' }, 120_000);
+  const writer = await runCli(row.home, ['sources', 'writer', 'status', '--json'], { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'writer-status' }, 120_000);
   const holds = await holdSummary(row).catch(e => ({ error: String(e) }));
   const stalled = await admin(row.directUrl, sql => sql.unsafe(`${BENCH_SQL} SELECT request_id, operation, intent->>'kind' AS kind, slug, state, error_code, blocked_reason, preparation_attempts,
       left(error_message, 300) AS error_message, completed_at FROM persistence_requests WHERE error_code='preparation_stalled' OR blocked_reason IN ('preparation_deadline','preparation_stalled') ORDER BY sequence`)).catch(e => [{ error: String(e) }]);
@@ -710,14 +710,14 @@ async function legacyOutcome(row: Row, legacy: LegacyRow[]): Promise<Record<stri
   return out;
 }
 
-/** Phase 4.1: `gbrain sources retry-held` and the sync it prints, with the holds before and after. */
+/** Phase 4.1: `tenxbrain sources retry-held` and the sync it prints, with the holds before and after. */
 async function retryHeldAfter(row: Row): Promise<Record<string, unknown>> {
   const before = await holdSummary(row).catch(e => ({ error: String(e) }));
-  const retry = await runCli(row.home, ['sources', 'retry-held', SOURCE, '--json'], { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'retry-held' }, 120_000);
+  const retry = await runCli(row.home, ['sources', 'retry-held', SOURCE, '--json'], { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'retry-held' }, 120_000);
   const fix = (retry.json?.fix as { argv?: string[] } | undefined)?.argv ?? null;
-  const argv = fix && fix[0] === 'gbrain' ? fix.slice(1) : null;
+  const argv = fix && fix[0] === 'tenxbrain' ? fix.slice(1) : null;
   log(`retry-held: exit=${retry.code} scheduled=${retry.json?.scheduled ?? '?'} fix=${argv ? argv.join(' ') : '(none)'}`);
-  const sync = argv ? await runCli(row.home, argv, { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'retry-sync' }, 60 * 60_000) : null;
+  const sync = argv ? await runCli(row.home, argv, { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'retry-sync' }, 60 * 60_000) : null;
   if (sync) log(`retry-held sync: exit=${sync.code} in ${round1(sync.wallMs / 1000)} s; tail: ${(sync.stdout + sync.stderr).slice(-300).replace(/\n/g, ' | ')}`);
   const after = await holdSummary(row).catch(e => ({ error: String(e) }));
   const record = { at: new Date().toISOString(), holds_before: before, retry: retry.json ?? { exit: retry.code, stdout: retry.stdout.slice(-3000), stderr: retry.stderr.slice(-2000) }, sync_argv: argv,
@@ -735,15 +735,15 @@ async function syncPass(row: Row, pass: number): Promise<SyncPass> {
   const out = Bun.file(join(OUT, `pass-${pass}.stdout`)).writer();
   const err = Bun.file(join(OUT, `pass-${pass}.stderr`)).writer();
   const child = Bun.spawn(['timeout', '3600', process.execPath, ...(INSPECT ? [`--inspect=127.0.0.1:${INSPECT_PORT}`] : []), CLI, ...SYNC_ARGS], { cwd: row.home, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
-    env: childEnv(row.home, { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'cli-sync', GBRAIN_SYNC_LANES: LANES, ...(DIRECT_POOL ? { GBRAIN_DIRECT_DATABASE_URL: row.directUrl } : {}) }) });
-  // `timeout` is the parent; the gbrain process is its child. Find it for the kill and trace attribution.
+    env: childEnv(row.home, { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'cli-sync', TENX_SYNC_LANES: LANES, ...(DIRECT_POOL ? { TENX_DIRECT_DATABASE_URL: row.directUrl } : {}) }) });
+  // `timeout` is the parent; the tenxbrain process is its child. Find it for the kill and trace attribution.
   await Bun.sleep(1500);
-  let gbrainPid = child.pid;
-  try { const kids = execFileSync('pgrep', ['-P', String(child.pid)], { encoding: 'utf8' }).trim().split('\n').filter(Boolean); if (kids[0]) gbrainPid = Number(kids[0]); } catch { /* keep the timeout pid */ }
-  const record: SyncPass = { pass, pid: gbrainPid, startedAt: Date.now(), committedAtStart: await committedCount(row), ...(INSPECT ? { inspect: `127.0.0.1:${INSPECT_PORT}` } : {}) };
+  let tenxbrainPid = child.pid;
+  try { const kids = execFileSync('pgrep', ['-P', String(child.pid)], { encoding: 'utf8' }).trim().split('\n').filter(Boolean); if (kids[0]) tenxbrainPid = Number(kids[0]); } catch { /* keep the timeout pid */ }
+  const record: SyncPass = { pass, pid: tenxbrainPid, startedAt: Date.now(), committedAtStart: await committedCount(row), ...(INSPECT ? { inspect: `127.0.0.1:${INSPECT_PORT}` } : {}) };
   state.pass = record;
   state.committedChangedAt = Date.now();
-  log(`pass ${pass} started: timeout pid ${child.pid}, gbrain pid ${gbrainPid}`);
+  log(`pass ${pass} started: timeout pid ${child.pid}, tenxbrain pid ${tenxbrainPid}`);
   const pump = async (stream: ReadableStream<Uint8Array>, sink: { write(chunk: Uint8Array): unknown; flush(): unknown; end(): unknown }) => {
     for await (const chunk of stream) { sink.write(chunk); await sink.flush(); }
     await sink.end();
@@ -783,7 +783,7 @@ function wedgeSignature(sample: Record<string, unknown>): { preparing_age_ms: nu
   return { preparing_age_ms: preparingAge, preparing, oldest_active_query_ms: oldestActive, idle_in_tx_ms: idleInTx, running: running.length };
 }
 
-/** Sends `signal` to every live gbrain process the scenario started and collects the `[stall-debug]` line each wrote. */
+/** Sends `signal` to every live tenxbrain process the scenario started and collects the `[stall-debug]` line each wrote. */
 async function dumpAll(signal: string): Promise<Array<Record<string, unknown>>> {
   const procs = liveProcs();
   for (const p of procs) { try { process.kill(p.pid, signal as NodeJS.Signals); } catch { /* gone */ } }
@@ -828,12 +828,12 @@ function sh(cmd: string, ...args: string[]): string {
   try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10_000 }).trim(); } catch (error) { return `(${cmd} failed: ${error instanceof Error ? error.message.split('\n')[0] : String(error)})`; }
 }
 
-/** One gbrain process of the scenario, output to `<label>.stdout` / `<label>.stderr`; the gbrain pid is the child itself (no `timeout` wrapper). */
+/** One tenxbrain process of the scenario, output to `<label>.stdout` / `<label>.stderr`; the tenxbrain pid is the child itself (no `timeout` wrapper). */
 function spawnProc(row: Row, label: string, kind: Proc['kind'], args: string[], env: Record<string, string | undefined> = {}): Proc {
   const out = Bun.file(join(OUT, `${label}.stdout`)).writer();
   const err = Bun.file(join(OUT, `${label}.stderr`)).writer();
   const child = Bun.spawn([process.execPath, ...(INSPECT && kind !== 'seed' ? [`--inspect=127.0.0.1:${INSPECT_PORT + state.procs.length}`] : []), CLI, ...args], { cwd: row.home, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
-    env: childEnv(row.home, { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: label, GBRAIN_SYNC_LANES: LANES, ...(DIRECT_POOL ? { GBRAIN_DIRECT_DATABASE_URL: row.directUrl } : {}),
+    env: childEnv(row.home, { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: label, TENX_SYNC_LANES: LANES, ...(DIRECT_POOL ? { TENX_DIRECT_DATABASE_URL: row.directUrl } : {}),
       ...(HANG_AFTER > 0 && kind !== 'seed' ? { STALL_DEBUG_HANG_KIND: 'managed_sync_import', STALL_DEBUG_HANG_AFTER: String(HANG_AFTER), ...(HANG_ROLE ? { STALL_DEBUG_HANG_ROLE: HANG_ROLE } : {}) } : {}), ...env }) });
   const pump = async (stream: ReadableStream<Uint8Array>, sink: { write(chunk: Uint8Array): unknown; flush(): unknown; end(): unknown }) => {
     for await (const chunk of stream) { sink.write(chunk); await sink.flush(); }
@@ -879,7 +879,7 @@ async function twoConsumerScenario(row: Row): Promise<void> {
   if (stop()) return;
   // 2. the two consumers, --gap-seconds apart.
   const startServe = () => spawnProc(row, `serve-${state.procs.filter(p => p.kind === 'serve').length + 1}`, 'serve', ['serve', '--http', '--port', String(SERVE_PORT), '--bind', '127.0.0.1'],
-    { GBRAIN_ADMIN_BOOTSTRAP_TOKEN: 'bench-admin-token-0123456789abcdefghijklmnopqrstuvwxyz' });
+    { TENX_ADMIN_BOOTSTRAP_TOKEN: 'bench-admin-token-0123456789abcdefghijklmnopqrstuvwxyz' });
   let passNo = 0;
   const startCli = async () => { passNo++; const p = spawnProc(row, `cli-sync-${passNo}`, 'cli', syncArgs); state.pass = { pass: passNo, pid: p.pid, startedAt: p.startedAt, committedAtStart: await committedCount(row) }; state.committedChangedAt = Date.now(); return p; };
   let serve: Proc | null = null, cli: Proc | null = null;
@@ -923,7 +923,7 @@ log(`cli: ${CLI_REPO} (${CLI_VERSION}, ${gitDescribe(CLI_REPO)}); files=${FILES}
 harness = await startHarness({ pgPort: Number(flag('pg-port', '55432')), proxyPort: Number(flag('proxy-port', '55433')), apiPort: Number(flag('api-port', '58474')),
   keep: KEEP, poolerPort: POOLER === 'pgbouncer' ? Number(flag('pooler-port', '55434')) : undefined });
 const report: Record<string, unknown> = {
-  schema: 'gbrain.bench.managed-sync-stall-repro/v1', label: LABEL, cli_repo: CLI_REPO, cli_version: CLI_VERSION, cli_commit: gitDescribe(CLI_REPO), harness_commit: gitDescribe(REPO),
+  schema: 'tenxbrain.bench.managed-sync-stall-repro/v1', label: LABEL, cli_repo: CLI_REPO, cli_version: CLI_VERSION, cli_commit: gitDescribe(CLI_REPO), harness_commit: gitDescribe(REPO),
   started_at: new Date().toISOString(),
   params: { files: FILES, history: HISTORY, legacy_facts: LEGACY_FACTS, marker_pages: MARKER_PAGES, backlog_marker_pages: BACKLOG_MARKER_PAGES, rtt_ms: RTT, pool_size: Number(POOL_SIZE), pooler: POOLER,
     doomed_pages: DOOMED_PAGES, drip_rows: DRIP_ROWS, max_minutes: MAX_MS / 60_000, passes: PASSES, sample_seconds: SAMPLE_MS / 1000, adoption_interval_s: ADOPTION_INTERVAL_MS / 1000, stall_minutes: STALL_MS / 60_000, stall_kill_minutes: STALL_KILL_MS / 60_000, seed: SEED },
@@ -942,7 +942,7 @@ try {
     doomed_pages: new Set(built.legacy.filter(r => r.doomedPage).map(r => r.slug)).size, adoptable_pages: new Set(built.legacy.filter(r => !r.doomedPage && !r.markerPage).map(r => r.slug)).size,
     drip_pool_pages: dripPages(built.legacy).length, drip_rows_per_run: DRIP_ROWS,
     marker_history_pages: [...markerHistory], marker_backlog_pages: [...markerBacklog] };
-  // The same startup parameters gbrain sends (db.ts resolveSessionTimeouts), through the pooler and directly: does the pooler keep them?
+  // The same startup parameters tenxbrain sends (db.ts resolveSessionTimeouts), through the pooler and directly: does the pooler keep them?
   const showTimeouts = async (sql: ReturnType<typeof postgres>) => ({
     statement_timeout: (await sql.unsafe('SHOW statement_timeout'))[0]!.statement_timeout, idle_in_transaction_session_timeout: (await sql.unsafe('SHOW idle_in_transaction_session_timeout'))[0]!.idle_in_transaction_session_timeout,
     lock_timeout: (await sql.unsafe('SHOW lock_timeout'))[0]!.lock_timeout });
@@ -975,7 +975,7 @@ try {
   stopped = true;
   await background;
   if (RETRY_HELD_AFTER) report.retry_held = await retryHeldAfter(row).catch(e => ({ error: String(e) }));
-  const doctorFences = await runCli(row.home, ['doctor', '--only', 'fence_integrity', '--json'], { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'doctor' }, 10 * 60_000);
+  const doctorFences = await runCli(row.home, ['doctor', '--only', 'fence_integrity', '--json'], { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'doctor' }, 10 * 60_000);
   writeFileSync(join(OUT, 'doctor-fence-integrity.json'), (doctorFences.json ? JSON.stringify(doctorFences.json, null, 2) : JSON.stringify({ exit: doctorFences.code, stdout: doctorFences.stdout, stderr: doctorFences.stderr }, null, 2)) + '\n');
   report.legacy_outcome = await legacyOutcome(row, built.legacy).catch(e => ({ error: String(e) }));
   report.fence_repair = existsSync(join(OUT, 'fence-repair.json')) ? JSON.parse(readFileSync(join(OUT, 'fence-repair.json'), 'utf8')) : null;

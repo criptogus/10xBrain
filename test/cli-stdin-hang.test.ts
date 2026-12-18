@@ -45,7 +45,7 @@ async function runCliWithStdin(
 ): Promise<CliRun> {
   const proc = Bun.spawn(['bun', 'run', CLI, ...args], {
     cwd: REPO,
-    env: { ...process.env, GBRAIN_STDIN_TIMEOUT_MS: '500' },
+    env: { ...process.env, TENX_STDIN_TIMEOUT_MS: '500' },
     stdin: typeof stdin === 'object' && 'file' in stdin ? Bun.file(stdin.file) : 'pipe',
     stdout: 'pipe',
     stderr: 'pipe',
@@ -81,7 +81,7 @@ describe('#3513 — stdin-capable op with a non-TTY, never-written stdin', () =>
     const run = await runCliWithStdin(['put', 'stdin-hang-test-slug'], 'hold-open', 20_000);
     expect(run.exited).toBe(true); // pre-#3513 this is false: the read never returns
     expect(run.exitCode).toBe(2);
-    expect(run.stderr).toContain('Usage: gbrain put');
+    expect(run.stderr).toContain('Usage: tenxbrain put');
   }, 30_000);
 
   test('a genuine pipe with data is still consumed (no hang, no crash)', async () => {
@@ -90,7 +90,7 @@ describe('#3513 — stdin-capable op with a non-TTY, never-written stdin', () =>
     const run = await runCliWithStdin(['put'], { data: '# hello\n' }, 20_000);
     expect(run.exited).toBe(true);
     expect(run.exitCode).toBe(2);
-    expect(run.stderr).toContain('Usage: gbrain put');
+    expect(run.stderr).toContain('Usage: tenxbrain put');
   }, 30_000);
 
   test('empty-but-real input (`< /dev/null`) does not hang', async () => {
@@ -123,7 +123,7 @@ describe('#3513 — applyStdinParam content preservation (subprocess driver)', (
   ): Promise<{ exited: boolean; params: Record<string, unknown> | null }> {
     const proc = Bun.spawn(['bun', '-e', DRIVER], {
       cwd: REPO,
-      env: { ...process.env, GBRAIN_STDIN_TIMEOUT_MS: '500' },
+      env: { ...process.env, TENX_STDIN_TIMEOUT_MS: '500' },
       stdin: typeof stdin === 'object' && 'file' in stdin ? Bun.file(stdin.file) : 'pipe',
       stdout: 'pipe',
       stderr: 'pipe',

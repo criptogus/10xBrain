@@ -20,7 +20,7 @@ import { importFromContent } from '../../src/core/import-file.ts';
 import { buildBrainTools } from '../../src/core/minions/tools/brain-allowlist.ts';
 import { guardDelegatedTools } from '../../src/core/minions/delegated-tools.ts';
 import { LINK_CANDIDATES_HEADER } from '../../src/core/cycle/link-manifest.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { registerLocalWriter } from '../../src/core/persistence/identity.ts';
 import { acquireWorktree, claimWorktree } from '../../src/core/persistence/ownership.ts';
 import { getWriteRequest } from '../../src/core/persistence/journal.ts';
@@ -32,7 +32,7 @@ let engine: PGLiteEngine;
 let auditDir: string;
 beforeAll(async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-  auditDir = mkdtempSync(join(tmpdir(), 'gbrain-delegated-execution-'));
+  auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-delegated-execution-'));
 });
 beforeEach(async () => { await resetPgliteState(engine); await engine.setConfig('version', String(LATEST_VERSION)); });
 afterEach(() => { __setChatTransportForTests(null); });
@@ -71,11 +71,11 @@ const tool = (execute: ToolDef['execute']): ToolDef => ({ name: 'brain_put_page'
   input_schema: { type: 'object', properties: {} }, idempotent: true, execute });
 const readTool: ToolDef = { ...tool(async () => ({})), name: 'brain_get_page' };
 function runHandler(handler: ReturnType<typeof makeSubagentHandler>, ctx: MinionJobContext) {
-  return withEnv({ GBRAIN_AUDIT_DIR: auditDir }, () => handler(ctx));
+  return withEnv({ TENX_AUDIT_DIR: auditDir }, () => handler(ctx));
 }
 
 function productionTools(ctx: MinionJobContext) {
-  const config = { engine: 'pglite' } as GBrainConfig;
+  const config = { engine: 'pglite' } as TenxBrainConfig;
   return guardDelegatedTools(engine, config, snapshotFromJob(ctx.data), ctx.id,
     buildBrainTools({ engine, config, subagentId: ctx.id }), false, true);
 }
@@ -110,7 +110,7 @@ describe('remote-owned production tool visibility', () => {
     const ctx = await ownedJob();
     // A real stdio registration must never become the owner of a delegated write.
     await registerLocalWriter(engine, 'stdio');
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-delegated-owner-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-delegated-owner-'));
     await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [root]);
     const binding = await claimWorktree(engine, 'default', root);
     let held = await acquireWorktree(binding);
@@ -215,7 +215,7 @@ describe('remote-owned production tool visibility', () => {
       expect(await engine.getTimeline(`wiki/agents/ref-${target}`, { sourceId: 'default' })).toHaveLength(0);
     }
     expect(await engine.executeRaw('SELECT * FROM links')).toHaveLength(0);
-    const local = buildBrainTools({ engine, config: { engine: 'pglite' } as GBrainConfig, subagentId: ctx.id,
+    const local = buildBrainTools({ engine, config: { engine: 'pglite' } as TenxBrainConfig, subagentId: ctx.id,
       sourceId: 'default', allowedSlugPrefixes: ['wiki/agents/*'], deferEmbeds: true }).find(t => t.name === 'brain_put_page')!;
     const value = await local.execute({ slug: 'wiki/agents/local', content: 'See [[wiki/agents/public]].' }, { engine, jobId: ctx.id, remote: true }) as any;
     expect(value.auto_links.created).toBe(1);

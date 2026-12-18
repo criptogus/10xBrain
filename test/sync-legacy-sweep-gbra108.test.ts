@@ -63,7 +63,7 @@ const INVARIANT = [/^\s*SELECT [\w, ]+ FROM config\b/, /SELECT config FROM sourc
 const passRow = async (engine: BrainEngine) => (await engine.executeRaw<{ value: any }>('SELECT completed_keys->0 AS value FROM op_checkpoints WHERE op=$1', [MANAGED_SYNC_PASS_OP]))[0]?.value ?? null;
 const recorded = async (engine: BrainEngine) => (await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM op_checkpoints WHERE op=$1', [SYNC_IMPORT_PROVENANCE_OP]))[0]!.n;
 
-/** Turns the synced pages into pages an older gbrain imported: the same rows with no import record, and no pass row. */
+/** Turns the synced pages into pages an older tenxbrain imported: the same rows with no import record, and no pass row. */
 async function legacyPages(engine: BrainEngine): Promise<void> {
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   try {
@@ -112,10 +112,10 @@ for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? process.env.DATABASE_URL : undefined;
   describe(`GBRA-108: the legacy sweep after activation (${backend})`, () => {
     test('the sweep costs a bounded number of statements per legacy page, and no pass-invariant read runs per page', async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-legacy-sweep-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-legacy-sweep-'));
       const trace = join(home, 'trace.jsonl');
       try {
-        await withEnv({ GBRAIN_SQL_TRACE: databaseUrl ? trace : undefined, GBRAIN_SQL_TRACE_LABEL: databaseUrl ? 'legacy-sweep' : undefined }, async () => {
+        await withEnv({ TENX_SQL_TRACE: databaseUrl ? trace : undefined, TENX_SQL_TRACE_LABEL: databaseUrl ? 'legacy-sweep' : undefined }, async () => {
           const small = await sweep(12, databaseUrl, trace), large = await sweep(48, databaseUrl, trace);
           for (const [run, n] of [[small, 12], [large, 48]] as const) {
             expect(run.counts).toMatchObject({ legacy_swept: n, legacy_recorded: n });

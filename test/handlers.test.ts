@@ -100,7 +100,7 @@ describe('autopilot-cycle handler — partial failure does NOT throw', () => {
     const { execSync } = await import('child_process');
     const { tmpdir } = await import('os');
     const { join } = await import('path');
-    const dir = fs.mkdtempSync(join(tmpdir(), 'gbrain-autopilot-cycle-'));
+    const dir = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-cycle-'));
     try {
       execSync('git init', { cwd: dir, stdio: 'pipe' });
       execSync('git config user.email test@example.com', { cwd: dir, stdio: 'pipe' });
@@ -190,7 +190,7 @@ describe('autopilot-cycle handler — phase passthrough', () => {
     const { execSync } = await import('child_process');
     const { tmpdir } = await import('os');
     const { join } = await import('path');
-    const dir = fs.mkdtempSync(join(tmpdir(), 'gbrain-phase-pass-'));
+    const dir = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-phase-pass-'));
     try {
       execSync('git init', { cwd: dir, stdio: 'pipe' });
       execSync('git config user.email test@example.com', { cwd: dir, stdio: 'pipe' });
@@ -226,7 +226,7 @@ describe('autopilot-cycle handler — phase passthrough', () => {
     const { execSync } = await import('child_process');
     const { tmpdir } = await import('os');
     const { join } = await import('path');
-    const dir = fs.mkdtempSync(join(tmpdir(), 'gbrain-phase-invalid-'));
+    const dir = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-phase-invalid-'));
     try {
       execSync('git init', { cwd: dir, stdio: 'pipe' });
       execSync('git config user.email test@example.com', { cwd: dir, stdio: 'pipe' });
@@ -290,7 +290,7 @@ describe('backlinks handler — empty payload checks, never rewrites pages', () 
   // empty payload. Those must report gaps without writing generated
   // "Referenced in" bullets into tracked brain pages; 'fix' is opt-in.
   function makeBrainWithGap(): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-backlinks-handler-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-backlinks-handler-'));
     mkdirSync(join(dir, 'people'));
     mkdirSync(join(dir, 'companies'));
     writeFileSync(join(dir, 'people/alice-example.md'), '# Alice\n\nWorks at [Acme](../companies/acme-example.md).\n');

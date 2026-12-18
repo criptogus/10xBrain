@@ -1,5 +1,5 @@
 /**
- * gbrain backfill — first-class bulk operations (v0.30.1 Fix 3).
+ * tenxbrain backfill — first-class bulk operations (v0.30.1 Fix 3).
  *
  * Generalizes the keyset+checkpoint pattern from backfill-effective-date.ts
  * so future backfills (embedding_voyage in v0.30.2, etc.) reuse one tested
@@ -8,11 +8,11 @@
  * the emotional_weight predicate via a new recomputed_at column.
  *
  * Usage:
- *   gbrain backfill <kind> [--batch-size N] [--concurrency N] [--resume]
+ *   tenxbrain backfill <kind> [--batch-size N] [--concurrency N] [--resume]
  *                          [--dry-run] [--keep-index] [--max-errors N]
- *   gbrain backfill list
+ *   tenxbrain backfill list
  *
- * X5: --concurrency clamps to GBRAIN_DIRECT_POOL_SIZE - 1 with a warning,
+ * X5: --concurrency clamps to TENX_DIRECT_POOL_SIZE - 1 with a warning,
  * always reserving 1 connection for HNSW + heartbeat + doctor probes.
  */
 
@@ -73,11 +73,11 @@ function parseArgs(args: string[]): BackfillArgs {
 }
 
 function printHelp(): void {
-  console.log(`gbrain backfill — first-class bulk operations.
+  console.log(`tenxbrain backfill — first-class bulk operations.
 
 Usage:
-  gbrain backfill <kind> [flags]      Run a registered backfill.
-  gbrain backfill list                 Show registered backfills + checkpoints.
+  tenxbrain backfill <kind> [flags]      Run a registered backfill.
+  tenxbrain backfill list                 Show registered backfills + checkpoints.
 
 Backfills (v0.30.1):
   effective_date     Compute effective_date for pages imported pre-v0.29.1.
@@ -87,7 +87,7 @@ Backfills (v0.30.1):
 
 Flags:
   --batch-size N     Initial batch size before adaptive halving (default 1000).
-  --concurrency N    Parallel batches; clamped to GBRAIN_DIRECT_POOL_SIZE - 1
+  --concurrency N    Parallel batches; clamped to TENX_DIRECT_POOL_SIZE - 1
                      (default 3 - 1 = 2). Always reserves 1 conn for HNSW +
                      heartbeat + doctor probes.
   --resume           Pick up from last checkpoint (auto-detected; default on).
@@ -108,7 +108,7 @@ function clampConcurrency(requested: number | undefined): { effective: number; w
   if (requested > ceiling) {
     return {
       effective: ceiling,
-      warning: `[backfill] --concurrency ${requested} clamped to ${ceiling} (pool size ${poolSize}, reserved 1 for HNSW/heartbeat). Bump GBRAIN_DIRECT_POOL_SIZE if you need more concurrency.`,
+      warning: `[backfill] --concurrency ${requested} clamped to ${ceiling} (pool size ${poolSize}, reserved 1 for HNSW/heartbeat). Bump TENX_DIRECT_POOL_SIZE if you need more concurrency.`,
     };
   }
   return { effective: requested };
@@ -118,7 +118,7 @@ function clampConcurrency(requested: number | undefined): { effective: number; w
  * #1963 (same class as reindex-frontmatter): takes the ALREADY-CONNECTED
  * engine from cli.ts's dispatch. Building a second engine here deadlocked on
  * the PGLite data-dir lock (cli.ts's `connectEngine()` already holds it in
- * this same process) — every `gbrain backfill <kind>` on PGLite timed out
+ * this same process) — every `tenxbrain backfill <kind>` on PGLite timed out
  * after 30s. Engine lifecycle belongs to cli.ts's connect + teardown.
  */
 export async function runBackfillCommand(engine: BrainEngine, args: string[]): Promise<void> {
@@ -137,13 +137,13 @@ export async function runBackfillCommand(engine: BrainEngine, args: string[]): P
   }
 
   if (!cli.kind) {
-    console.error('Usage: gbrain backfill <kind> [flags]   |   gbrain backfill list');
+    console.error('Usage: tenxbrain backfill <kind> [flags]   |   tenxbrain backfill list');
     process.exit(2);
   }
 
   const reg = getBackfill(cli.kind);
   if (!reg) {
-    console.error(`No backfill registered with name "${cli.kind}". Run \`gbrain backfill list\`.`);
+    console.error(`No backfill registered with name "${cli.kind}". Run \`tenxbrain backfill list\`.`);
     process.exit(2);
   }
   if (reg.v030_1_status === 'declared-only') {

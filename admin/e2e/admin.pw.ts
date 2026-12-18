@@ -48,7 +48,7 @@ for (const kind of ['machine', 'public-pkce', 'confidential-pkce'] as const) {
     expect(safeResponses.length).toBeGreaterThan(0);
     for (const response of safeResponses) {
       expect(JSON.stringify(response)).not.toContain('client_secret_hash');
-      expect(JSON.stringify(response)).not.toMatch(/gbrain_(?:cs|at|rt)_/);
+      expect(JSON.stringify(response)).not.toMatch(/tenxbrain_(?:cs|at|rt)_/);
     }
     await registered.getByRole('button', { name: 'Close Client registered', exact: true }).click();
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
@@ -317,9 +317,9 @@ test('a lost lifecycle response requires inspection before another action', asyn
 test('the owner login page leads with the owner\'s own command, keeps a waiting request, and never shows a login link', async ({ page, brain }) => {
   const request = 'a'.repeat(64);
   await page.goto(`${brain.url}/admin/?oauth_request=${request}`);
-  await expect(page.getByRole('heading', { name: 'GBrain owner login', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'TenxBrain owner login', exact: true })).toBeVisible();
   const command = page.getByLabel('Owner login command', { exact: true });
-  await expect(command).toHaveValue(`gbrain mcp admin login-link --url '${brain.url}/mcp' --oauth-request ${request} --admin-token-file ~/.gbrain/serve/admin-token`);
+  await expect(command).toHaveValue(`tenxbrain mcp admin login-link --url '${brain.url}/mcp' --oauth-request ${request} --admin-token-file ~/.tenxbrain/serve/admin-token`);
   await expect(page.getByRole('status').filter({ hasText: 'waiting for your approval' })).toBeVisible();
   await expect(page.getByLabel('Prompt for the host administrator', { exact: true })).toBeHidden();
   await page.getByText('Someone else runs the brain host', { exact: true }).click();

@@ -1,5 +1,5 @@
 /**
- * #2114 — `gbrain import <dir>` (and the sync layer's legacy anchor path)
+ * #2114 — `tenxbrain import <dir>` (and the sync layer's legacy anchor path)
  * must not silently repoint the global brain repo.
  *
  * Pre-fix, the sync-checkpoint block at the end of `runImport` wrote
@@ -16,9 +16,9 @@
  * configured brain repo — the global key when set, else the default source
  * row's local_path when set. Only a truly fresh brain bootstraps.
  *
- * Hermetic: PGLite in-memory; `GBRAIN_HOME` overridden via `withEnv` so
- * runImport's checkpoint file NEVER touches the real `~/.gbrain` (the
- * pattern documented in test/import-resume.test.ts); `GBRAIN_SOURCE`
+ * Hermetic: PGLite in-memory; `TENX_HOME` overridden via `withEnv` so
+ * runImport's checkpoint file NEVER touches the real `~/.tenxbrain` (the
+ * pattern documented in test/import-resume.test.ts); `TENX_SOURCE`
  * cleared so a dev-shell source override can't reroute resolution; git
  * fixtures run with global/system config disabled so user hooks and
  * templates can't fire.
@@ -35,13 +35,13 @@ import { writeSyncAnchor } from '../src/commands/sync.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-let workspace: string; // GBRAIN_HOME target — keeps the import checkpoint out of ~/.gbrain
+let workspace: string; // TENX_HOME target — keeps the import checkpoint out of ~/.tenxbrain
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  workspace = mkdtempSync(join(tmpdir(), 'gbrain-2114-home-'));
+  workspace = mkdtempSync(join(tmpdir(), 'tenxbrain-2114-home-'));
 });
 
 afterAll(async () => {
@@ -49,10 +49,10 @@ afterAll(async () => {
   rmSync(workspace, { recursive: true, force: true });
 });
 
-/** runImport with the hermetic env: isolated GBRAIN_HOME, no source override. */
+/** runImport with the hermetic env: isolated TENX_HOME, no source override. */
 async function run(args: string[]): Promise<Awaited<ReturnType<typeof runImport>>> {
   let result!: Awaited<ReturnType<typeof runImport>>;
-  await withEnv({ GBRAIN_HOME: workspace, GBRAIN_SOURCE: undefined }, async () => {
+  await withEnv({ TENX_HOME: workspace, TENX_SOURCE: undefined }, async () => {
     result = await runImport(engine, args);
   });
   return result;
@@ -148,8 +148,8 @@ describe('import sync-bookmark guard (#2114)', () => {
     }
     await (engine as any).db.exec(`DELETE FROM sources WHERE id <> 'default'`);
     await (engine as any).db.exec(`UPDATE sources SET local_path = NULL WHERE id = 'default'`);
-    repoA = makeGitRepo('gbrain-2114-a-');
-    repoB = makeGitRepo('gbrain-2114-b-');
+    repoA = makeGitRepo('tenxbrain-2114-a-');
+    repoB = makeGitRepo('tenxbrain-2114-b-');
     cleanups.push(repoA, repoB);
   });
 
@@ -189,7 +189,7 @@ describe('import sync-bookmark guard (#2114)', () => {
 
     // The refusal is loud, and names the intentional-repoint command.
     expect(notices).toContain('NOT repointing');
-    expect(notices).toContain('gbrain config set sync.repo_path');
+    expect(notices).toContain('tenxbrain config set sync.repo_path');
   });
 
   test('re-importing the SAME repo still advances the bookmark', async () => {
@@ -209,7 +209,7 @@ describe('import sync-bookmark guard (#2114)', () => {
   test('non-canonical CONFIGURED spelling still counts as the same repo (realpath compare)', async () => {
     // The import target is canonicalized by resolveImportTargetDir before the
     // guard runs, but the CONFIGURED value can be any spelling the user gave
-    // `gbrain config set sync.repo_path` (macOS: /var/... vs /private/var/...,
+    // `tenxbrain config set sync.repo_path` (macOS: /var/... vs /private/var/...,
     // or a symlink). The guard must canonicalize BOTH sides — a plain
     // string/resolve() compare would false-refuse the user's own brain repo.
     const altA = repoA.startsWith('/private/') ? repoA.slice('/private'.length) : repoA;

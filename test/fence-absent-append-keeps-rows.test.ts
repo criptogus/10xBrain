@@ -1,6 +1,6 @@
 /**
  * A page rewrite that drops its `## Facts` or takes section keeps the section's rows live under a `fence_absent`
- * hold until the user decides. gbrain's own appends (remember, takes_add) used to build a brand-new section holding only
+ * hold until the user decides. tenxbrain's own appends (remember, takes_add) used to build a brand-new section holding only
  * the new row, so the next ordinary write (a tag, a timeline entry, an append, a get/put round trip) read that section as
  * the user's answer and expired the remembered facts or deleted the takes it no longer listed. The append now renders
  * the held rows back into the section it creates. A row the user withdrew (forget, takes_remove, an explicit empty
@@ -83,7 +83,7 @@ for (const backend of testBackends()) {
   for (const storage of STORAGES) {
     const opts = { databaseUrl, ...(storage === 'git' ? { setup: gitSetup } : {}) };
 
-    describe(`a section re-created by gbrain's own append keeps the rows a fenceless rewrite left held (${backend}, ${storage})`, () => {
+    describe(`a section re-created by tenxbrain's own append keeps the rows a fenceless rewrite left held (${backend}, ${storage})`, () => {
       for (const [name, followUp] of FOLLOW_UPS) {
         test(`fact: remember, fenceless put, remember, then ${name}: the first fact stays live`, () => managedBrain(async ({ engine, ctx, root }) => {
           const slug = 'people/alice-example';
@@ -139,9 +139,9 @@ for (const backend of testBackends()) {
         await remember(ctx, slug, FACT_A);
         await put(ctx, slug, PERSON('Alice v2, rewritten by an agent without the facts section.\n'));
         await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => tx.putPage('alice', { type: 'person', title: 'alice', timeline: '', frontmatter: {},
-          compiled_truth: '# alice\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n\n'
+          compiled_truth: '# alice\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n\n'
             + '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n'
-            + `| 1 | ${FACT_B} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |\n<!--- gbrain:facts:end -->` }, { sourceId: 'default' }), TEST_WRITE_ATTRIBUTION));
+            + `| 1 | ${FACT_B} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |\n<!--- tenxbrain:facts:end -->` }, { sourceId: 'default' }), TEST_WRITE_ATTRIBUTION));
         const phantom = (await engine.readPageSnapshot('alice', { sourceId: 'default' }))!;
         writeFileSync(join(root, 'alice.md'), serializePageToMarkdown(phantom.page, phantom.tags));
         expect(await redirectManagedPhantom(engine, phantom.page, slug, 'default')).toEqual({ outcome: 'redirected', canonical: slug });
@@ -228,10 +228,10 @@ for (const backend of testBackends()) {
       await remember(ctx, slug, FACT_A);
       await put(ctx, slug, PERSON('Alice v2, rewritten without the facts section.\n'));
       expect(await held(engine, slug)).toEqual([{ kind: 'fact_fence' }]);
-      const malformed = `# Alice Example\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n`
+      const malformed = `# Alice Example\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n`
         + `| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n`
         + `|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n`
-        + `| 1 | ${FACT_A} | signal | 1.0 | world | medium | 2026-01-01 |  | chat |  |\n<!--- gbrain:facts:end -->\n`;
+        + `| 1 | ${FACT_A} | signal | 1.0 | world | medium | 2026-01-01 |  | chat |  |\n<!--- tenxbrain:facts:end -->\n`;
       await plantMalformedBody(engine, root, slug, malformed);
       await remember(ctx, slug, FACT_B);
       expect(await fenceFacts(engine, slug)).toEqual([FACT_A, FACT_B].sort());
@@ -260,7 +260,7 @@ for (const backend of testBackends()) {
       await op(ctx, 'takes_add', { slug, claim: TAKE_B, kind: 'bet', holder: 'world' });
       await put(ctx, slug, COMPANY('Acme v2, rewritten without the takes section.\n'));
       expect(await held(engine, slug)).toEqual([{ kind: 'take_fence' }]);
-      const partialUnclosed = `# Acme Example\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n`
+      const partialUnclosed = `# Acme Example\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n`
         + `| # | claim | kind | who | weight | since | source |\n`
         + `|---|-------|------|-----|--------|-------|--------|\n`
         + `| 1 | ${TAKE_A} | bet | world | 0.5 | 2026-01-01 | manual |\n`;

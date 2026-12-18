@@ -28,7 +28,7 @@ const DATABASE_URL = process.env.DATABASE_URL ?? '';
 
 async function scratchDatabase() {
   assertSafeE2eDatabaseUrl(DATABASE_URL);
-  const name = `gbrain_test_initlock_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_initlock_${randomUUID().replaceAll('-', '')}`;
   const admin = postgres(DATABASE_URL, { max: 1, prepare: false, onnotice: () => {} });
   await admin.unsafe(`CREATE DATABASE ${name}`);
   const url = new URL(DATABASE_URL);
@@ -93,7 +93,7 @@ describe.skipIf(!hasDatabase())('PostgresEngine.initSchema advisory lock 42 (E2E
     const db = await scratchDatabase();
     const engine = new PostgresEngine();
     try {
-      await withEnv({ GBRAIN_POOL_SIZE: undefined }, async () => {
+      await withEnv({ TENX_POOL_SIZE: undefined }, async () => {
         await engine.connect({ database_url: db.url });
         await bounded('cold initSchema', 90_000, engine.initSchema());
         expect(await leakedAcrossInits(engine, db, 5)).toBe(0);
@@ -104,7 +104,7 @@ describe.skipIf(!hasDatabase())('PostgresEngine.initSchema advisory lock 42 (E2E
     }
   }, 240_000);
 
-  test('(b) GBRAIN_POOL_SIZE=1: a cold-start initSchema on a current brain completes on one backend and releases the lock', async () => {
+  test('(b) TENX_POOL_SIZE=1: a cold-start initSchema on a current brain completes on one backend and releases the lock', async () => {
     const db = await scratchDatabase();
     const setup = new PostgresEngine();
     const engine = new PostgresEngine();
@@ -112,7 +112,7 @@ describe.skipIf(!hasDatabase())('PostgresEngine.initSchema advisory lock 42 (E2E
       await setup.connect({ database_url: db.url, poolSize: 4 });
       await bounded('cold initSchema', 90_000, setup.initSchema());
       await setup.disconnect();
-      await withEnv({ GBRAIN_POOL_SIZE: '1' }, async () => {
+      await withEnv({ TENX_POOL_SIZE: '1' }, async () => {
         await engine.connect({ database_url: db.url });
         expect(engine.sql.options.max).toBe(1);
         await bounded('initSchema at pool size 1', 60_000, engine.initSchema());
@@ -153,7 +153,7 @@ describe.skipIf(!hasDatabase())('PostgresEngine.initSchema advisory lock 42 (E2E
       await engine.connect({ database_url: db.url, poolSize: 2 });
       await bounded('cold initSchema at pool size 2', 90_000, engine.initSchema());
       await db.observer`SELECT pg_advisory_lock(42)`;
-      await withEnv({ GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, async () => {
+      await withEnv({ TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, async () => {
         await expect(bounded('contended initSchema', 30_000, engine.initSchema())).rejects.toThrow(/timed out after/);
       });
       await db.observer`SELECT pg_advisory_unlock(42)`;

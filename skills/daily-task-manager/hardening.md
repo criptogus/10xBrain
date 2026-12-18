@@ -1,6 +1,6 @@
 # daily-task-manager — Hardening notes (#11257)
 
-Full eval-loop hardened operational workflow for `skills/daily-task-manager/SKILL.md` (referenced via `hardening_docs` in frontmatter and auto-inlined by inlining GBrain skill loaders — `gbrain bundled-skill`, MCP v1 `get_skill`, brain-resident `locate`, and `getLegacySharedSkill` — so the calibrated `v0.60.781.0` 4,096-byte BM25F routing prefix stays byte-identical).
+Full eval-loop hardened operational workflow for `skills/daily-task-manager/SKILL.md` (referenced via `hardening_docs` in frontmatter and auto-inlined by inlining 10xBrain skill loaders — `10xbrain bundled-skill`, MCP v1 `get_skill`, brain-resident `locate`, and `getLegacySharedSkill` — so the calibrated `v0.60.781.0` 4,096-byte BM25F routing prefix stays byte-identical).
 
 ## Authoritative Override of SKILL.md Summary (Read-Only Load vs Authorized Initialization)
 
@@ -13,7 +13,7 @@ Because `skills/daily-task-manager/SKILL.md` is byte-locked inside `[0, 4096)` f
 Deterministic lifecycle manager for the owner's canonical task page
 (`ops/tasks`). Supports adding, completing, deferring, reprioritizing,
 removing (never deleting — moves to `## Completed` with a dropped note), and
-viewing tasks while preserving full compatibility with GBrain's
+viewing tasks while preserving full compatibility with 10xBrain's
 `resolveTodayTasks` (`## P1 — Today`) and `task-hygiene/scripts/audit.mjs`.
 
 Out of scope: cross-checking the whole task list against mail/meetings for
@@ -40,12 +40,12 @@ stale items (`task-hygiene`) or full morning calendar + email prep
 
 Use ONLY the declared tools. `get_page("ops/tasks")` to read,
 `put_page("ops/tasks", …)` to write, `add_timeline_entry` for the audit trail,
-`search` for cross-referencing. Do not shell out to `gbrain` CLI verbs from
+`search` for cross-referencing. Do not shell out to `10xbrain` CLI verbs from
 this skill; the tools are the interface. (When the user runs this manually
-outside an agent, the CLI equivalents are `gbrain get ops/tasks` /
-`gbrain put ops/tasks --expected-revision <rev> --request-id <uuid> --source-id <source> < tasks.md`
-and `gbrain timeline-add ops/tasks <YYYY-MM-DD> "<summary>"` (on the
-connection's bound write source — `GBRAIN_SOURCE` / `.gbrain-source` /
+outside an agent, the CLI equivalents are `10xbrain get ops/tasks` /
+`10xbrain put ops/tasks --expected-revision <rev> --request-id <uuid> --source-id <source> < tasks.md`
+and `10xbrain timeline-add ops/tasks <YYYY-MM-DD> "<summary>"` (on the
+connection's bound write source — `TENX_SOURCE` / `.tenxbrain-source` /
 checkout cwd, falling back to `default`; `timeline-add` does not accept
 `--source-id`) — equivalents only, not the skill's interface. Put it back to
 the exact source the `get` read it from: always pass `--source-id <that source>`
@@ -58,9 +58,9 @@ write source differs.)
   **never** hard-code `content_origin: "user_said"` on a whole-page rewrite
   that carries migrated lines, older tasks, or tasks extracted from email/meetings.
 - **Multi-source timeline note:** neither MCP `add_timeline_entry` nor CLI
-  `gbrain timeline-add` accepts `source_id` / `--source-id`, and both target
+  `10xbrain timeline-add` accepts `source_id` / `--source-id`, and both target
   the connection's bound write source (`ctx.sourceId ?? 'default'`; locally
-  `GBRAIN_SOURCE` / `.gbrain-source` / checkout cwd), not literally
+  `TENX_SOURCE` / `.tenxbrain-source` / checkout cwd), not literally
   `"default"`. Call `add_timeline_entry` only when the saved `ops/tasks`
   page's `source_id` is confirmed to equal that bound write source (pass
   `put_page`'s returned `expected_revision` on full/local surfaces when
@@ -125,7 +125,7 @@ write source differs.)
    Reached ONLY for a validated mutating action (never on `review` / `list`,
    `not_found`, `ambiguous`, or invalid `add`). On first-run initialization
    (canonical `ops/tasks` absent for a validated `add`) or when fact extraction
-   may run on a write (`gbrain config set facts.extraction_enabled false`
+   may run on a write (`10xbrain config set facts.extraction_enabled false`
    disables it globally) and the owner has not already consented in this
    session, disclose the write + initialization (noting if legacy `ops/tasks.md`
    tasks will be carried over while leaving `ops/tasks.md` in place, always
@@ -233,7 +233,7 @@ Returns contract above.
 ## When it fails
 
 Follow the [agent operator protocol](../conventions/agent-operator-protocol.md)
-for any gbrain error `code`, exit code, `[AGENT]` block, or notice block.
+for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block.
 Specific to this skill:
 
 - **`revision_conflict` or `revision_required`:** re-read complete `ops/tasks`,
@@ -248,7 +248,7 @@ Specific to this skill:
 
 ## Anti-Patterns
 
-- Never rename `## P1 — Today` (breaks GBrain `resolveTodayTasks`) or change
+- Never rename `## P1 — Today` (breaks 10xBrain `resolveTodayTasks`) or change
   `<!-- id: t-YYYYMMDD-NN -->` / `(completed: YYYY-MM-DD)` grammar (breaks
   `task-hygiene/scripts/audit.mjs`).
 - Never write a whole-page `put_page` from an outlined or windowed `get_page`.

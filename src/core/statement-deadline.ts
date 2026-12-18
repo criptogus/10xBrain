@@ -70,7 +70,7 @@ export class StatementDeadlineError extends Error {
   }
 }
 
-export const RAW_ENGINE: unique symbol = Symbol.for('gbrain.engine.raw');
+export const RAW_ENGINE: unique symbol = Symbol.for('tenxbrain.engine.raw');
 
 const wrappers = new WeakMap<object, object>();
 /** wrapper -> the engine it wraps (looked up here, never through a property of the engine, which a stub may answer). */

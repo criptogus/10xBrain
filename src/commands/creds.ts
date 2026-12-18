@@ -1,19 +1,19 @@
 /**
- * gbrain creds — the generic credential-vault surface.
+ * tenxbrain creds — the generic credential-vault surface.
  *
  * Provider-agnostic: stores/inspects/lists/removes vault entries and produces
  * encrypted transfer bundles for hosted-upgrade moves. Provider-SPECIFIC
- * connect flows live in their own commands (gbrain google connect); this
+ * connect flows live in their own commands (tenxbrain google connect); this
  * command never prints a secret.
  *
- *   gbrain creds list [--provider p] [--json]
- *   gbrain creds set <provider> [--account <acct>] [--kind api_key|bearer]
+ *   tenxbrain creds list [--provider p] [--json]
+ *   tenxbrain creds set <provider> [--account <acct>] [--kind api_key|bearer]
  *     [--scopes <csv>] [--label <text>] [--offline-capable] [--mutating]
  *     [--replace] (--from-env <VAR> | --stdin) [--json]
- *   gbrain creds status [--provider <p> | --ids <csv>] [--json]
- *   gbrain creds remove <id> [--json]
- *   gbrain creds export --out <file> [--ids a,b] [--passphrase-env VAR]
- *   gbrain creds import <file> [--passphrase-env VAR] [--json]
+ *   tenxbrain creds status [--provider <p> | --ids <csv>] [--json]
+ *   tenxbrain creds remove <id> [--json]
+ *   tenxbrain creds export --out <file> [--ids a,b] [--passphrase-env VAR]
+ *   tenxbrain creds import <file> [--passphrase-env VAR] [--json]
  *
  * Export custody rules (approved D3-A): per-credential confirmation lives in
  * the calling flow; a byo Google entry whose consent screen is not known to
@@ -25,7 +25,7 @@ import { randomBytes } from 'node:crypto';
 import { chmodSync, closeSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { gbrainPath } from '../core/config.ts';
+import { tenxbrainPath } from '../core/config.ts';
 import { setCliExitVerdict } from '../core/cli-force-exit.ts';
 import { CredentialError, isCredentialError } from '../core/creds/errors.ts';
 import { exportBundle, importBundle, type EncryptedBundle } from '../core/creds/export.ts';
@@ -85,7 +85,7 @@ function resolveRuntime(deps?: CredsRuntimeDeps): ResolvedCredsRuntime {
       deps?.readStdin ??
       ((example) => readStdinPayload(example, { credential: true, maxBytes: 64 * 1024 })),
     now: deps?.now ?? (() => new Date()),
-    logDir: deps?.logDir ?? gbrainPath('creds', 'logs'),
+    logDir: deps?.logDir ?? tenxbrainPath('creds', 'logs'),
     stdout: deps?.stdout ?? ((chunk) => { process.stdout.write(chunk); }),
     stderr: deps?.stderr ?? ((chunk) => { process.stderr.write(chunk); }),
   };
@@ -373,10 +373,10 @@ function parseSetArgs(args: string[]): ParsedSetArgs {
   };
 }
 
-const SET_HELP = `gbrain creds set — store an API key or bearer token in the credential vault
+const SET_HELP = `tenxbrain creds set — store an API key or bearer token in the credential vault
 
 Usage:
-  gbrain creds set <provider> [--account <acct>] [--kind api_key|bearer]
+  tenxbrain creds set <provider> [--account <acct>] [--kind api_key|bearer]
     [--scopes <csv>] [--label <text>] [--offline-capable] [--mutating]
     [--replace] (--from-env <VAR> | --stdin) [--json]
 
@@ -410,7 +410,7 @@ async function runSet(args: string[], rt: ResolvedCredsRuntime): Promise<number>
       if (rt.stdinIsTTY) {
         throw new CredentialError('creds_stdin_tty', '');
       }
-      const payload = await rt.readStdin(`printf '%s' "$VAR" | gbrain creds set ${parsed.provider} --stdin`);
+      const payload = await rt.readStdin(`printf '%s' "$VAR" | tenxbrain creds set ${parsed.provider} --stdin`);
       if (!payload.ok) {
         throw new CredentialError('creds_input_invalid', ` (${payload.message})`);
       }
@@ -498,10 +498,10 @@ async function runSet(args: string[], rt: ResolvedCredsRuntime): Promise<number>
 
 // ── status ───────────────────────────────────────────────────────────────────
 
-const STATUS_HELP = `gbrain creds status — secret-free authoritative readiness snapshot
+const STATUS_HELP = `tenxbrain creds status — secret-free authoritative readiness snapshot
 
 Usage:
-  gbrain creds status [--provider <p> | --ids <csv>] [--json]`;
+  tenxbrain creds status [--provider <p> | --ids <csv>] [--json]`;
 
 interface ParsedStatusArgs {
   help: boolean;
@@ -665,7 +665,7 @@ async function runList(args: string[], rt: ResolvedCredsRuntime): Promise<number
     return 0;
   }
   if (metas.length === 0) {
-    rt.stdout('Credential vault is empty. Connect a provider first (e.g. `gbrain google connect` or `gbrain creds set`).\n');
+    rt.stdout('Credential vault is empty. Connect a provider first (e.g. `tenxbrain google connect` or `tenxbrain creds set`).\n');
     return 0;
   }
   for (const m of metas) {
@@ -682,7 +682,7 @@ async function runRemove(args: string[]): Promise<void> {
   const json = args.includes('--json');
   const id = args.find((a) => !a.startsWith('--'));
   if (!id) {
-    console.error('Usage: gbrain creds remove <id>   (ids from `gbrain creds list`)');
+    console.error('Usage: tenxbrain creds remove <id>   (ids from `tenxbrain creds list`)');
     process.exit(2);
   }
   const vault = openVault();
@@ -700,7 +700,7 @@ async function runExport(args: string[]): Promise<void> {
   const outIdx = args.indexOf('--out');
   const out = outIdx !== -1 ? args[outIdx + 1] : undefined;
   if (!out) {
-    console.error('Usage: gbrain creds export --out <file> [--ids a,b] [--passphrase-env VAR]');
+    console.error('Usage: tenxbrain creds export --out <file> [--ids a,b] [--passphrase-env VAR]');
     process.exit(2);
   }
   const idsIdx = args.indexOf('--ids');
@@ -776,14 +776,14 @@ async function runExport(args: string[]): Promise<void> {
         out,
         credentials: entries.map((e) => e.id),
         clients: clients.map((c) => c.provider),
-        next_action: { command: `gbrain creds import ${out}` },
+        next_action: { command: `tenxbrain creds import ${out}` },
       }, null, 2) + '\n',
     );
     return;
   }
   process.stdout.write(
     `Exported ${entries.length} credential(s) + ${clients.length} client record(s) to ${out} (encrypted).\n` +
-      `Import on the target with: gbrain creds import ${out}\n`,
+      `Import on the target with: tenxbrain creds import ${out}\n`,
   );
 }
 
@@ -804,7 +804,7 @@ async function runImport(args: string[]): Promise<void> {
     break;
   }
   if (!file) {
-    console.error('Usage: gbrain creds import <bundle-file> [--passphrase-env VAR] [--json]');
+    console.error('Usage: tenxbrain creds import <bundle-file> [--passphrase-env VAR] [--json]');
     process.exit(2);
   }
   const fail = (message: string): never => {
@@ -913,7 +913,7 @@ async function runImport(args: string[]): Promise<void> {
   }
 }
 
-const HELP = `gbrain creds — the credential vault (provider-agnostic)
+const HELP = `tenxbrain creds — the credential vault (provider-agnostic)
 
   list     [--provider p] [--json]        redacted inventory
   set      <provider> [--account <acct>] [--kind api_key|bearer] [--scopes <csv>]
@@ -927,8 +927,8 @@ const HELP = `gbrain creds — the credential vault (provider-agnostic)
                                           encrypted transfer bundle (hosted upgrade)
   import   <file> [--passphrase-env VAR]  inverse of export
 
-Secrets live in ~/.gbrain/credentials.json (0600). Provider connect flows:
-  gbrain google connect`;
+Secrets live in ~/.tenxbrain/credentials.json (0600). Provider connect flows:
+  tenxbrain google connect`;
 
 const SUBCOMMAND_FLAGS: Record<string, { booleans: readonly string[]; valued: readonly string[] }> = {
   list: { booleans: ['--json', '--help', '-h'], valued: ['--provider'] },

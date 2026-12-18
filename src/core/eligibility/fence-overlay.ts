@@ -117,7 +117,7 @@ export interface FenceOverlaySplit {
 
 /** Pure: apply an overlay to one body. Unchanged text when the overlay is empty or the body has no facts fence. */
 export function splitFenceOverlay(text: string, overlay: FenceChunkOverlay | null | undefined): FenceOverlaySplit {
-  if (fenceOverlayIsEmpty(overlay) || !text.includes('gbrain:facts:begin')) return { main: text, lowTier: [] };
+  if (fenceOverlayIsEmpty(overlay) || !text.includes('tenxbrain:facts:begin')) return { main: text, lowTier: [] };
   const { omit, demote } = overlay!;
   const main = dropFactFenceRowsByNumber(text, row => !omit.has(row.rowNum) && !demote.has(row.rowNum));
   return { main, lowTier: renderFenceLowTier(fenceLowTierRows(text, overlay)) };
@@ -131,7 +131,7 @@ export interface FenceLowTierRow { tier: TrustTier; unconfirmed: boolean; row: P
  * segmented body are its segments' rows concatenated, and `renderFenceLowTier` over them equals the whole-body split.
  */
 export function fenceLowTierRows(text: string, overlay: FenceChunkOverlay | null | undefined): FenceLowTierRow[] {
-  if (fenceOverlayIsEmpty(overlay) || !text.includes('gbrain:facts:begin')) return [];
+  if (fenceOverlayIsEmpty(overlay) || !text.includes('tenxbrain:facts:begin')) return [];
   const { omit, demote } = overlay!;
   const flagged = overlay!.unconfirmed ?? new Set<number>();
   const rows: FenceLowTierRow[] = [];
@@ -161,7 +161,7 @@ export function renderFenceLowTier(rows: readonly FenceLowTierRow[]): FenceOverl
 
 /** World fence rows of a body, every complete block. */
 export function worldFenceRows(text: string | null | undefined): ParsedFact[] {
-  if (!text || !text.includes('gbrain:facts:begin')) return [];
+  if (!text || !text.includes('tenxbrain:facts:begin')) return [];
   return withdrawalFenceBlocks(text).flatMap(block => block.parsed.warnings.length ? [] : block.parsed.facts.filter(row => row.visibility === 'world'));
 }
 
@@ -240,7 +240,7 @@ const OVERLAY_SQL = (held: boolean, hideHeld = false) => `WITH incoming AS MATER
     (SELECT ${activationSuppressedSql('facts', 'f')} FROM facts f WHERE f.source_id=$1 AND f.source_markdown_slug=$2 AND f.row_num=incoming.row_num
       ORDER BY f.id DESC LIMIT 1) AS row_flagged,
     EXISTS (SELECT 1 FROM fact_purges fp WHERE fp.source_id=$1 AND fp.visibility=incoming.visibility
-      AND fp.fact_hash=gbrain_fact_fingerprint(incoming.claim) AND (fp.subject='*' OR fp.subject=$2)) AS purged,
+      AND fp.fact_hash=tenxbrain_fact_fingerprint(incoming.claim) AND (fp.subject='*' OR fp.subject=$2)) AS purged,
     ${held ? `EXISTS (SELECT 1 FROM write_gate_holds h WHERE h.kind='fact' AND h.source_id=$1
       AND h.status='held' AND h.fingerprint=incoming.fp AND ${holdAppliesToPageSql('h', '(SELECT p.id FROM pages p WHERE p.source_id=$1 AND p.slug=$2)', '$2')})` : 'false'} AS held,
     ${hideHeld ? heldRowSql('$1', '$2', 'incoming.row_num', 'incoming.claim') : 'false'} AS narrower
@@ -309,7 +309,7 @@ const BODY_EXCERPT_LINK_SOURCES: readonly string[] = MANAGED_LINK_SOURCES.filter
 export const LINK_CONTEXT_PAGE_BOUND = 200;
 
 /** Text holding a facts or takes fence marker, whole or near-miss: every fence row follows its opening marker. */
-const holdsFenceMarker = (text: string): boolean => text.includes('gbrain:facts') || text.includes('gbrain:takes');
+const holdsFenceMarker = (text: string): boolean => text.includes('tenxbrain:facts') || text.includes('tenxbrain:takes');
 
 /** A returned edge's stored identity: its two pages and its type. */
 export interface StoredEdgeRef { from: { sourceId: string; slug: string }; to: { sourceId: string; slug: string }; linkType: string }

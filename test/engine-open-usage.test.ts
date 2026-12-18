@@ -50,7 +50,7 @@ describe('embedded chat usage', () => {
 
   test('after reconnect() a file-backed engine\'s chat usage still lands in its own database', async () => {
     stubChat();
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-embedded-usage-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-embedded-usage-'));
     const engine = await openEngine(settingsFor({ path: join(dir, 'brain-a.pglite') }));
     try {
       await engine.initSchema();

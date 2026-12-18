@@ -25,22 +25,22 @@ test('only the original JSON result survives a mirrored grant notice', () => {
     code: 'grant_blocked_operations', kind: 'info', contract_version: 1, why: 'Fixture scope',
     fix: { command: 'example only', next: 'tell_user_to_run' },
   };
-  const block = { type: 'text', text: '[gbrain notice grant_blocked_operations kind=info]\nwhy: Fixture scope\nfix: example only\nnext: tell_user_to_run' };
-  const reply = { content: [data, block], _meta: { gbrain_notices: [notice] } };
+  const block = { type: 'text', text: '[tenxbrain notice grant_blocked_operations kind=info]\nwhy: Fixture scope\nfix: example only\nnext: tell_user_to_run' };
+  const reply = { content: [data, block], _meta: { tenxbrain_notices: [notice] } };
   expect(dataBlock({ content: [data] })).toEqual({ schema_version: 2, skills: [] });
   expect(dataBlock(reply)).toEqual({ schema_version: 2, skills: [] });
   for (const invalid of [
     { content: [data, block] },
     { ...reply, content: [data] },
     { ...reply, content: [data, { ...block, text: block.text + '!' }] },
-    { ...reply, _meta: { gbrain_notices: [{ ...notice, why: 'Different' }] } },
+    { ...reply, _meta: { tenxbrain_notices: [{ ...notice, why: 'Different' }] } },
     { ...reply, content: [data, data, block] },
     { ...reply, structuredContent: { skills: ['other'] } },
     { ...reply, _meta: { ...reply._meta, degraded: true } },
     { ...reply, isError: true },
     ...[{ code: 'something_else', kind: 'info' }, { code: notice.code, kind: 'degraded' }].map(change => ({
       content: [data, { ...block, text: block.text.replace('grant_blocked_operations kind=info', `${change.code} kind=${change.kind}`) }],
-      _meta: { gbrain_notices: [{ ...notice, ...change }] },
+      _meta: { tenxbrain_notices: [{ ...notice, ...change }] },
     })),
   ]) expect(() => dataBlock(invalid)).toThrow();
 });

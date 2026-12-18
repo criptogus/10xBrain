@@ -20,7 +20,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function repo(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-stress-plan-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-stress-plan-'));
   dirs.push(root);
   const git = (...args: string[]) => { const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout.trim(); };
   git('init', '-q', '-b', 'master');
@@ -47,12 +47,12 @@ describe('execution profiles', () => {
   test('slow-file specifics mirror the workflow values a pull request uses', () => {
     const wf = load(readFileSync(join(REPO, '.github/workflows/test.yml'), 'utf8')) as { jobs: Record<string, { steps: Array<{ run?: string; env?: Record<string, string> }> }> };
     const exportStep = wf.jobs['slow-entity-resolve-perf']!.steps.find(s => s.run?.includes('test/export-scale.slow.test.ts'))!;
-    const pages = runInNewContext(exportStep.env!.GBRAIN_TEST_EXPORT_SCALE_PAGES!.replace(/^\$\{\{\s*|\s*\}\}$/g, ''), { github: { event_name: 'pull_request' } });
-    expect(profileFor('test/export-scale.slow.test.ts', { armed: true, postgres: false }).vars).toEqual({ GBRAIN_TEST_EXPORT_SCALE_PAGES: pages });
+    const pages = runInNewContext(exportStep.env!.TENX_TEST_EXPORT_SCALE_PAGES!.replace(/^\$\{\{\s*|\s*\}\}$/g, ''), { github: { event_name: 'pull_request' } });
+    expect(profileFor('test/export-scale.slow.test.ts', { armed: true, postgres: false }).vars).toEqual({ TENX_TEST_EXPORT_SCALE_PAGES: pages });
     expect(exportStep.run).toContain('--timeout=900000');
     expect(SPECIAL_FILES['test/export-scale.slow.test.ts']!.timeoutMs).toBe(900_000);
     const oldBinary = wf.jobs['shared-skills-compatibility']!.steps.find(s => s.run?.includes('test/persistence-skill-old-binary.slow.test.ts'))!;
-    expect(Object.keys(oldBinary.env!)).toContain('GBRAIN_TEST_OLD_BINARY');
+    expect(Object.keys(oldBinary.env!)).toContain('TENX_TEST_OLD_BINARY');
     expect(oldBinary.run).toContain('--timeout 180000');
     expect(profileFor('test/persistence-skill-old-binary.slow.test.ts', { armed: false, postgres: false })).toMatchObject({ prereq: 'old-binary', timeoutMs: 180_000 });
   });
@@ -69,7 +69,7 @@ describe('reproduce lines and inputs', () => {
   test('a reproduce line is the local command with every replay value and no credential', () => {
     expect(reproduceLine({ file: 'test/a.test.ts', iterations: 10, firstIteration: 7, seed: 123, postgres: true })).toBe('bun run test:stress test/a.test.ts --iterations 10 --first-iteration 7 --seed 123 --postgres');
     expect(reproduceLine({ file: 'test/a.test.ts', iterations: 3, firstIteration: 1, seed: 5, postgres: false, randomize: true })).toBe('bun run test:stress test/a.test.ts --iterations 3 --seed 5 --randomize');
-    expect(redact('DATABASE_URL=postgres://gbrain_test:hunter2@127.0.0.1:5432/gbrain_test bun test')).toBe('DATABASE_URL=postgres://gbrain_test:***@127.0.0.1:5432/gbrain_test bun test');
+    expect(redact('DATABASE_URL=postgres://tenxbrain_test:hunter2@127.0.0.1:5432/tenxbrain_test bun test')).toBe('DATABASE_URL=postgres://tenxbrain_test:***@127.0.0.1:5432/tenxbrain_test bun test');
     expect(redact('PGPASSWORD=hunter2 GH_TOKEN=abc')).toBe('PGPASSWORD=*** GH_TOKEN=***');
     expect(defaultSeed('a'.repeat(40), 'test/a.test.ts')).toBe(defaultSeed('a'.repeat(40), 'test/a.test.ts'));
     expect(defaultSeed('a'.repeat(40), 'test/a.test.ts')).not.toBe(defaultSeed('b'.repeat(40), 'test/a.test.ts'));
@@ -196,9 +196,9 @@ describe('shards', () => {
   });
 
   test('loadWeights falls back cleanly on a cold or corrupt cache and reads stress iteration weights from .context/shard-weights', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stress-weights-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stress-weights-'));
     dirs.push(dir);
-    await withEnv({ GBRAIN_SHARD_WEIGHTS_DIR: undefined }, () => {
+    await withEnv({ TENX_SHARD_WEIGHTS_DIR: undefined }, () => {
       const cold = loadWeights(dir);
       expect(cold.stress?.size ?? 0).toBe(0);
       expect(iterationEstimateMs('test/a.serial.test.ts', 'serial', cold)).toBe(30_000);

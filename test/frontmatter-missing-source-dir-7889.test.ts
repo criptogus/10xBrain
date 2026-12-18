@@ -15,7 +15,7 @@ import type { Check } from '../src/commands/doctor.ts';
 let engine: PGLiteEngine;
 let root: string;
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-7889-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-7889-'));
   mkdirSync(join(root, 'empty'));
   engine = new PGLiteEngine();
   await engine.connect({});
@@ -50,9 +50,9 @@ test('a registered source whose directory is missing is unverified in the audit 
     expect(check.status).toBe('warn');
     expect(check.message).toContain(absent);
     expect(check.message).toContain('missing');
-    expect(check.message).toContain('gbrain sources set-path');
+    expect(check.message).toContain('tenxbrain sources set-path');
     expect(check.message).not.toContain('timeout');
-    expect(check.message).not.toContain('GBRAIN_DOCTOR_FM_TIMEOUT_MS');
+    expect(check.message).not.toContain('TENX_DOCTOR_FM_TIMEOUT_MS');
     expect(check.fix_unavailable_reason).toBe('operator_judgement');
   }
   expect(checks.find(c => c.name === 'frontmatter_integrity')!.details).toMatchObject({ missing_sources: ['source-ghost'], partial: false, exact: false });

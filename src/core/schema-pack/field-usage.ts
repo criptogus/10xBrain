@@ -27,7 +27,7 @@ export interface TypeFieldUsage {
   relation_types: FieldShare[];
 }
 
-// Identity and write-provenance keys gbrain stamps itself are not schema fields.
+// Identity and write-provenance keys tenxbrain stamps itself are not schema fields.
 const IGNORED_KEYS = new Set(['title', 'type', 'slug', 'ingested_at', 'ingested_via', 'source_kind', 'source_uri']);
 
 function shares(counts: Map<string, number>, sampled: number): FieldShare[] {

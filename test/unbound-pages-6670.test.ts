@@ -15,7 +15,7 @@ import { slugDerivedOrigin } from '../src/core/persistence/unbound-pages.ts';
 const dirs: string[] = [];
 afterAll(() => { for (const dir of dirs) rmSync(dir, { recursive: true, force: true }); });
 function root(files: string[]): string {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-6670-'))); dirs.push(dir);
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-6670-'))); dirs.push(dir);
   for (const file of files) { mkdirSync(join(dir, file, '..'), { recursive: true }); writeFileSync(join(dir, file), '# Heartbeat\n'); }
   return dir;
 }

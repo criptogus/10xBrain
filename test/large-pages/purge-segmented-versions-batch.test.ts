@@ -36,16 +36,16 @@ import { TEST_WRITE_ATTRIBUTION } from '../helpers/write-attribution.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 const CLAIM = 'Locker combination is 2291';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-versions-batch-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-versions-batch-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
-const FENCE = `<!--- gbrain:facts:begin -->
+const FENCE = `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${CLAIM} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
 | 2 | Likes green tea | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 function filler(bytes: number): string {
   const parts: string[] = [];
   for (let i = 0, n = 0; n < bytes; i++) {
@@ -64,7 +64,7 @@ const run = (engine: BrainEngine, params: Record<string, unknown>) => purge.hand
 const coordinated = <T>(engine: BrainEngine, fn: (tx: BrainEngine) => Promise<T>) =>
   engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => fn(tx), TEST_WRITE_ATTRIBUTION));
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
   for (const engine of engines) {
@@ -83,7 +83,7 @@ async function versionGeneration(engine: BrainEngine, pageId: number): Promise<n
 }
 
 describe('purge_fact over more than one batch of segmented versions', () => {
-  test('a retained generation whose version sorts after the first 5,000 candidates is rebuilt without the claim', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a retained generation whose version sorts after the first 5,000 candidates is rebuilt without the claim', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await importFromContent(engine, 'notes/batch-a', page('Batch A', 'First tail.'), { noEmbed: true, sourceId: 'default' });
       await importFromContent(engine, 'notes/batch-a', page('Batch A', 'Second tail.'), { noEmbed: true, sourceId: 'default' });

@@ -33,7 +33,7 @@ import { assertBrainRowEmbeddingEnabled } from '../core/embedding-dim-check.ts';
 import { writeCliError } from '../cli/cli-error.ts';
 import { countRestampOnlyChunks, hasSignatureDrift, invalidateStaleSignatureEmbeddingsGuarded } from '../core/embedding-invalidation.ts';
 import { contentDriftSweepLine, runContentDriftSweep, type ContentDriftSweepStatus } from '../core/content-drift-sweep.ts';
-import { loadConfig, type GBrainConfig } from '../core/config.ts';
+import { loadConfig, type TenxBrainConfig } from '../core/config.ts';
 import { slog, serr } from '../core/console-prefix.ts';
 import { embedBudgetStopVerdict, noteEmbedBudgetStop } from '../core/embed-budget-stop.ts';
 import { embedCostCap, embedCostStopVerdict, isCostCapAbort, noteEmbedCostStop } from '../core/embed-cost-cap.ts';
@@ -98,7 +98,7 @@ export type { EmbedBatchWithBackoffOpts, ParseRetryDelayOpts } from '../core/emb
 /** #3037: cap failure samples so a corpus-wide outage doesn't bloat --json. */
 const FAILURE_SAMPLE_CAP = 10;
 const DEFAULT_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS = 30_000;
-const EMBED_UNAVAILABLE_MESSAGE = 'Page or source is unavailable or changed; no embeddings were installed. An archived source requires deliberate gbrain sources restore <id>; inspect the page and source before retrying.';
+const EMBED_UNAVAILABLE_MESSAGE = 'Page or source is unavailable or changed; no embeddings were installed. An archived source requires deliberate tenxbrain sources restore <id>; inspect the page and source before retrying.';
 
 /**
  * #3037: record embed failures on the run result. `chunkCount` is the number
@@ -119,7 +119,7 @@ function recordFailure(result: EmbedResult, chunkCount: number, slug: string, e:
  * identical request — a page that fails deterministically (e.g. always
  * outlives a local server's timeout) is retried forever, and against a
  * serial embedding server (ollama `-np 1`) the abandoned work compounds
- * into congestion collapse. After GBRAIN_EMBED_QUARANTINE_AFTER consecutive
+ * into congestion collapse. After TENX_EMBED_QUARANTINE_AFTER consecutive
  * zero-progress attempts (default 3) a page is skipped for the rest of this
  * process; an attempt that embeds ANY chunk resets its counter (#3037
  * partial progress shrinks the stale set, so the next pass sends a smaller
@@ -137,7 +137,7 @@ export function _resetEmbedQuarantineForTest(): void {
 }
 
 function embedQuarantineThreshold(): number {
-  const raw = parseInt(process.env.GBRAIN_EMBED_QUARANTINE_AFTER || '3', 10);
+  const raw = parseInt(process.env.TENX_EMBED_QUARANTINE_AFTER || '3', 10);
   return Number.isFinite(raw) && raw > 0 ? raw : 3;
 }
 
@@ -176,7 +176,7 @@ export interface EmbedOpts {
    * Optional progress callback. Called after each page. CLI wrappers
    * supply a reporter.tick()-backed implementation; Minion handlers
    * supply a job.updateProgress()-backed one so per-job progress lives
-   * in the DB where `gbrain jobs get` can read it.
+   * in the DB where `tenxbrain jobs get` can read it.
    */
   onProgress?: (done: number, total: number, embedded: number) => void;
   /**
@@ -197,7 +197,7 @@ export interface EmbedOpts {
   priority?: 'recent';
   /**
    * v0.41.18.0 (A13): catch-up mode removes the wall-clock cap and loops
-   * until countStaleChunks() returns 0. Used by `gbrain embed --stale
+   * until countStaleChunks() returns 0. Used by `tenxbrain embed --stale
    * --catch-up` and by the embed-catch-up Minion handler that the onboard
    * remediation submits on big stale backlogs.
    */
@@ -206,7 +206,7 @@ export interface EmbedOpts {
    * #1737: cooperative-abort signal from the Minions worker (wall-clock
    * timeout, lock loss, SIGTERM). When it fires, the embed loops break
    * cleanly with partial progress preserved so the autopilot cycle's
-   * finally can release `gbrain_cycle_locks` instead of running for the
+   * finally can release `tenxbrain_cycle_locks` instead of running for the
    * full 10-15 min embed phase after the job was already killed. Composed
    * with the internal wall-clock budget timer via `anySignal`.
    */
@@ -225,7 +225,7 @@ export interface EmbedOpts {
   /**
    * When the pace overrides were SERIALIZED from a background-job payload (not
    * typed at an interactive CLI), resolve them at the config tier so
-   * `GBRAIN_PACE_*` on the worker still overrides at execution (Codex P2). Set
+   * `TENX_PACE_*` on the worker still overrides at execution (Codex P2). Set
    * by the `embed` job handler; unset for interactive CLI runs.
    */
   paceFromBackground?: boolean;
@@ -252,8 +252,8 @@ export interface EmbedOpts {
    * (never invalidated) so a routine upgrade doesn't surprise-re-embed a
    * whole corpus — but after a provider/model swap the grandfather clause
    * silently leaves them in the OLD embedding space, mixing two vector
-   * spaces in one index. `gbrain migrate embeddings` and
-   * `gbrain embed --stale --include-null-signature` set this.
+   * spaces in one index. `tenxbrain migrate embeddings` and
+   * `tenxbrain embed --stale --include-null-signature` set this.
    */
   includeNullSignature?: boolean;
   /**
@@ -269,7 +269,7 @@ export interface EmbedOpts {
   assertOwned?: (tx?: BrainEngine) => Promise<void>;
   /**
    * #5885: a `stale` drain also embeds stale takes (missing, claim-drifted or
-   * other-model vectors). Unset follows `takes.auto_embed` / GBRAIN_EMBED_TAKES
+   * other-model vectors). Unset follows `takes.auto_embed` / TENX_EMBED_TAKES
    * (default on); the embedding-model migration drain passes true.
    */
   takes?: boolean;
@@ -364,7 +364,7 @@ export interface EmbedResult {
   };
   /**
    * #4599: set when the progress-keyed stall watchdog aborted the drain (no
-   * successful embed progress for GBRAIN_EMBED_STALL_ABORT_SECONDS). The
+   * successful embed progress for TENX_EMBED_STALL_ABORT_SECONDS). The
    * watchdog already released the single-flight locks and flushed the
    * summary; partial progress is banked and the run is resumable. Error
    * RESULT, not a throw (X6): the CLI wrapper maps it to a non-zero exit;
@@ -445,7 +445,7 @@ async function preflightDimMismatch(engine: BrainEngine, dryRun: boolean): Promi
     requestedDims: resolvedDims,
     requestedModel: resolvedModel,
     source: 'embed',
-    engineKind: sqlEngineKind(engine.kind, 'gbrain embed'),
+    engineKind: sqlEngineKind(engine.kind, 'tenxbrain embed'),
     databasePath,
   });
   throw new EmbeddingDimMismatchError(recipe);
@@ -582,11 +582,11 @@ export async function runEmbedCore(engine: BrainEngine, opts: EmbedOpts): Promis
       }
     };
     // Test seam: default 5 min; tests shrink it to exercise the loss path.
-    const heartbeatMs = Number(process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_MS) > 0
-      ? Number(process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_MS)
+    const heartbeatMs = Number(process.env.TENX_EMBED_LOCK_HEARTBEAT_MS) > 0
+      ? Number(process.env.TENX_EMBED_LOCK_HEARTBEAT_MS)
       : 5 * 60 * 1000;
-    const heartbeatTimeoutMs = Number(process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS) > 0
-      ? Number(process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS)
+    const heartbeatTimeoutMs = Number(process.env.TENX_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS) > 0
+      ? Number(process.env.TENX_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS)
       : DEFAULT_EMBED_LOCK_HEARTBEAT_TIMEOUT_MS;
     if (activeLocks.length > 0 && !opts.dryRun) {
       let consecutiveErrors = 0;
@@ -655,7 +655,7 @@ export async function runEmbedCore(engine: BrainEngine, opts: EmbedOpts): Promis
         // Codex P2: an interactive CLI flag (--pace) is the most immediate
         // intent and sits at the per-call tier (beats env). But a flag
         // SERIALIZED into a background job payload must sit at the CONFIG tier
-        // so GBRAIN_PACE_* on the worker can still override it at execution
+        // so TENX_PACE_* on the worker can still override it at execution
         // (incident escape hatch). paceFromBackground distinguishes the two.
         const fromBg = !!opts.paceFromBackground;
         const knobs = resolvePaceMode({
@@ -802,7 +802,7 @@ export async function runEmbedCore(engine: BrainEngine, opts: EmbedOpts): Promis
     serr(
       `  [embed] no successful embed progress for ${stallSeconds}s — aborting (stall watchdog, refs #4599); ${apiNote}. ` +
         `Partial progress is banked (embedded=${result.embedded}); single-flight locks released; re-run to resume. ` +
-        'Tune via GBRAIN_EMBED_STALL_ABORT_SECONDS (0 disables).',
+        'Tune via TENX_EMBED_STALL_ABORT_SECONDS (0 disables).',
     );
     lockAbort.abort();
     // Deadline timer is REFERENCED on purpose: after stop()/stopHeartbeat it
@@ -869,7 +869,7 @@ export function parsePaceArgs(
 /**
  * Keyless brains: does this invocation qualify for the stale-mode CLEAN
  * refusal (zero-failure result → exit 0)? The documented always-current chain
- * for external agent schedulers is `gbrain sync ... && gbrain embed --stale`
+ * for external agent schedulers is `tenxbrain sync ... && tenxbrain embed --stale`
  * (docs/guides/live-sync.md, INSTALL_FOR_AGENTS.md Step 7) — a hard exit 1
  * here broke that chain on every brain installed keyless (init's no-embedding
  * mode), which docs/operations/headless-install.md calls a first-class
@@ -895,7 +895,7 @@ function slugsAfter(args: readonly string[], at: number): string[] {
   return args.slice(at + 1, end < 0 ? undefined : end);
 }
 
-export async function runEmbed(engine: BrainEngine, args: string[], selectedConfig: GBrainConfig | null = null,
+export async function runEmbed(engine: BrainEngine, args: string[], selectedConfig: TenxBrainConfig | null = null,
   /** The CLI's consent outcome (src/cli/commands/embed.ts); its cap meters the run (fix wave 13 P1.18). */
   consent: { authorization: Authorization | null; plan?: EmbedBackfillPlan } | null = null): Promise<EmbedResult | EmbedFactsResult | StaleImageSweepResult | undefined> {
   if (args.includes('--facts')) {
@@ -910,9 +910,9 @@ export async function runEmbed(engine: BrainEngine, args: string[], selectedConf
   // result surface — do not invent one here).
   const keylessConfig = loadConfig();
   if (isKeylessStaleRefusal(args, keylessConfig?.embedding_disabled)) {
-    const enable = (await import('../core/readiness.ts')).embeddingEnablement(keylessConfig!).argv ?? ['gbrain', 'init', '--force', '--embedding-model', '<provider:model>'];
+    const enable = (await import('../core/readiness.ts')).embeddingEnablement(keylessConfig!).argv ?? ['tenxbrain', 'init', '--force', '--embedding-model', '<provider:model>'];
     process.stderr.write('[embed] Embeddings are disabled on this brain (keyless install), so there are no vectors to compute. Keyword search covers every chunked page; '
-      + 'pages an older version skipped for size become keyword-searchable with gbrain reindex --oversized (free). '
+      + 'pages an older version skipped for size become keyword-searchable with tenxbrain reindex --oversized (free). '
       + `Turn on semantic search (pages and facts are kept): ${(await import('../core/agent-output.ts')).shellQuote(enable)}\n`);
     return {
       embedded: 0, skipped: 0, would_embed: 0, total_chunks: 0,
@@ -964,7 +964,7 @@ export async function runEmbed(engine: BrainEngine, args: string[], selectedConf
       },
       source: 'cli',
       // Fix wave 13 P1.18: the approval travels on the row; the worker meters the job under its cap.
-      ...(authorization ? { spendAuthorization: jobSpendAuthorization(authorization, { command: 'embed', of: 1, argv: ['gbrain', 'embed', ...args.filter(a => a !== '--yes')] }) } : {}),
+      ...(authorization ? { spendAuthorization: jobSpendAuthorization(authorization, { command: 'embed', of: 1, argv: ['tenxbrain', 'embed', ...args.filter(a => a !== '--yes')] }) } : {}),
     });
     if (backgrounded) return;
     // PGLite runs inline: meter it like any foreground run.
@@ -1000,7 +1000,7 @@ export async function runEmbed(engine: BrainEngine, args: string[], selectedConf
   } else {
     const slug = (await import('./embed-slug-args.ts')).embedSlugTarget(args);
     if (!slug) {
-      serr('Usage: gbrain embed [<slug>|--all|--stale|--slugs s1 s2 ...|--held] [--dry-run] [--batch-size N] [--priority recent] [--catch-up] [--include-null-signature] [--yes | --max-usd N] | --stale --images (gbrain embed --help: paid runs need the user\'s approval)');
+      serr('Usage: tenxbrain embed [<slug>|--all|--stale|--slugs s1 s2 ...|--held] [--dry-run] [--batch-size N] [--priority recent] [--catch-up] [--include-null-signature] [--yes | --max-usd N] | --stale --images (tenxbrain embed --help: paid runs need the user\'s approval)');
       process.exit(1);
     }
     opts = { slug, dryRun, sourceId, batchSize, priority, catchUp };
@@ -1337,7 +1337,7 @@ async function embedAll(
   // chunks that already have embeddings.
   // ─────────────────────────────────────────────────────────────
   if (staleOnly) {
-    // D7: thread sourceId so `gbrain embed --stale --source X` actually scopes.
+    // D7: thread sourceId so `tenxbrain embed --stale --source X` actually scopes.
     // v0.41.18.0 (A13): thread batchSize/priority/catchUp into the stale path.
     // #1737: thread the external abort signal so the cycle embed phase bails.
     return await embedAllStale(engine, sourceId, dryRun, result, onProgress, staleOpts, signature, signal);
@@ -1350,7 +1350,7 @@ async function embedAll(
   // v0.31.12: when sourceId is set, scope listPages to that source.
   // v0.41 (D8 + Codex r2 #11): apply embed-skip filter via the shared
   // helper so the `--all` path honors `frontmatter.embed_skip` the same
-  // way the `--stale` path does. Without this filter, `gbrain embed --all`
+  // way the `--stale` path does. Without this filter, `tenxbrain embed --all`
   // (common after model swaps) re-embeds every soft-blocked page,
   // defeating the soft-block. Filtering JS-side here mirrors the SQL-side
   // filter that listStaleChunks/countStaleChunks apply on --stale.
@@ -1369,7 +1369,7 @@ async function embedAll(
   // Default 20: keeps us well under OpenAI's embedding RPM limit
   // (3000+/min for tier 1 = 50+/sec, 20 parallel is safely below) and
   // avoids overwhelming postgres connection pools. Users can tune via
-  // GBRAIN_EMBED_CONCURRENCY env var based on their tier/infra.
+  // TENX_EMBED_CONCURRENCY env var based on their tier/infra.
   // Paced runs lower this to the resolved cap (the real lever vs pooler-slot
   // starvation); unpaced keeps the env/default 20. Codex P2: only ever LOWER —
   // never raise above an operator's existing env cap.
@@ -1553,7 +1553,7 @@ async function embedAll(
  * `timeline`), so a large batch of large pages is a real memory/latency
  * concern the metadata-only `listStaleChunks` rows never had (review
  * catch). It still respects the caller's pacer (no-op when pacing is off)
- * and a soft wall-clock cap (`GBRAIN_EMBED_TIME_BUDGET_MS`) so a
+ * and a soft wall-clock cap (`TENX_EMBED_TIME_BUDGET_MS`) so a
  * pathologically large damaged brain can't run this sweep unbounded — it
  * heals what it can and reports the rest for the next `embed --stale` run
  * (the SQL predicate is idempotent; nothing here requires finishing in one
@@ -1578,7 +1578,7 @@ async function healChunklessPages(
   const BATCH_SIZE = 50;
   const BUDGET_MS: number | null = catchUp
     ? null
-    : parseInt(process.env.GBRAIN_EMBED_TIME_BUDGET_MS || `${30 * 60 * 1000}`, 10);
+    : parseInt(process.env.TENX_EMBED_TIME_BUDGET_MS || `${30 * 60 * 1000}`, 10);
   const activePacer = pacer ?? createNoopPacer();
   let afterPageId: number | undefined;
   let pagesHealed = 0;
@@ -1706,12 +1706,12 @@ async function embedAllStale(
   // Shared wall-clock anchor (review catch): the healing sweep below and the
   // main stale loop's own budget timer (further down) both measure against
   // this SAME start time, so a run's total wall-clock spend stays capped at
-  // ONE `GBRAIN_EMBED_TIME_BUDGET_MS` window instead of summing two
+  // ONE `TENX_EMBED_TIME_BUDGET_MS` window instead of summing two
   // independent 30-minute budgets.
   const overallStartedAt = Date.now();
   const BUDGET_MS: number | null = staleOpts?.catchUp
     ? null
-    : parseInt(process.env.GBRAIN_EMBED_TIME_BUDGET_MS || `${30 * 60 * 1000}`, 10);
+    : parseInt(process.env.TENX_EMBED_TIME_BUDGET_MS || `${30 * 60 * 1000}`, 10);
 
   // D7: thread sourceId so source-scoped runs only count + visit
   // that source's NULL embeddings.
@@ -1726,7 +1726,7 @@ async function embedAllStale(
     if (blocked <= reportedArchived) return;
     result.failures += blocked - reportedArchived;
     reportedArchived = blocked;
-    result.failure_samples.push(`${blocked} archived page(s) have blocked embedding work; active pages can progress, but this run is incomplete. Use gbrain sources restore <id> deliberately before retrying archived work.`);
+    result.failure_samples.push(`${blocked} archived page(s) have blocked embedding work; active pages can progress, but this run is incomplete. Use tenxbrain sources restore <id> deliberately before retrying archived work.`);
   };
   await reportArchived();
   const readinessOptions = { sourceId, existingChunksOnly: true, activeSourcesOnly: true, stale: { signature, includeNullSignature: includeNullSig }, signal: externalSignal,
@@ -1842,7 +1842,7 @@ async function embedAllStale(
               `  [embed] WARNING: ${leftBehind} embedded chunk(s) sit on pages with no recorded ` +
               `embedding signature and were NOT invalidated — they remain in the previous model's ` +
               `embedding space. Re-run with --include-null-signature (or use ` +
-              `\`gbrain migrate embeddings\`) to re-embed them.`,
+              `\`tenxbrain migrate embeddings\`) to re-embed them.`,
             );
           }
         }
@@ -2225,7 +2225,7 @@ async function embedAllStale(
     if (unavailablePages.size > 0) {
       const slugs = [...unavailablePages.values()];
       const more = slugs.length > 5 ? ` and ${slugs.length - 5} more` : '';
-      result.failure_samples.push(`${slugs.length} page(s) not embedded: the page changed, was deleted or lost its projection during this run, so no embeddings were installed (${slugs.slice(0, 5).join(', ')}${more}). Their stale chunks are kept; rerun gbrain embed --stale, and inspect any page that keeps failing with gbrain get <slug>.`);
+      result.failure_samples.push(`${slugs.length} page(s) not embedded: the page changed, was deleted or lost its projection during this run, so no embeddings were installed (${slugs.slice(0, 5).join(', ')}${more}). Their stale chunks are kept; rerun tenxbrain embed --stale, and inspect any page that keeps failing with tenxbrain get <slug>.`);
     }
   }
 

@@ -1,5 +1,5 @@
 /**
- * #4508 — `gbrain think "<q>" --source <id>` used to leak the flag into the
+ * #4508 — `tenxbrain think "<q>" --source <id>` used to leak the flag into the
  * question.
  *
  * runThinkCli's flag-strip list lacked `--source` (and `--calibration-holder`),
@@ -37,7 +37,7 @@ mock.module('../src/core/think/index.ts', () => ({
   },
   persistSynthesis: async (_engine: unknown, _result: unknown, opts: Record<string, unknown> = {}) => {
     captured.persist.push(opts);
-    if (writers.savePending) throw new OperationError('write_pending', 'The synthesis page has not committed: request save-request-example.', 'Poll gbrain write-request save-request-example.');
+    if (writers.savePending) throw new OperationError('write_pending', 'The synthesis page has not committed: request save-request-example.', 'Poll tenxbrain write-request save-request-example.');
     return { slug: 'synthesis/stub', evidenceInserted: 0, warnings: [] };
   },
   stripGapsSection: (s: string) => s,
@@ -156,7 +156,7 @@ describe('#4508 think --source CLI surface', () => {
 
   // #4652: without --source, think used to hand runThink no scope at all, so
   // the gather spanned every source (including `--no-federated` ones) while
-  // `gbrain search` on the same brain honored the resolved default + its
+  // `tenxbrain search` on the same brain honored the resolved default + its
   // federated set. The CLI now resolves the same scope search does.
   test('omitting --source resolves the default source and its federated set (#4652)', async () => {
     const r = await runCli(['plain', 'question']);
@@ -186,7 +186,7 @@ describe('#4508 think --source CLI surface', () => {
 
   // Wave review: the catch used to swallow EVERY ambient resolver error into
   // an unscoped gather — only the structural pre-init failure may do that.
-  test('an ambient SourceTargetError (stale GBRAIN_SOURCE / dotfile) is exit 1, never an unscoped gather', async () => {
+  test('an ambient SourceTargetError (stale TENX_SOURCE / dotfile) is exit 1, never an unscoped gather', async () => {
     ambient.mode = 'target_error';
     try {
       const r = await runCli(['plain', 'question']);

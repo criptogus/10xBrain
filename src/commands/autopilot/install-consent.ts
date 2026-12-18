@@ -1,5 +1,5 @@
 /**
- * `gbrain autopilot --install` consent (agent-first operator wave E9).
+ * `tenxbrain autopilot --install` consent (agent-first operator wave E9).
  *
  * Installing the autopilot daemon is a `persistent_install`: a background job
  * that outlives the session and, when provider keys are configured, runs paid
@@ -12,7 +12,7 @@
  */
 import { join } from 'node:path';
 import type { BrainEngine } from '../../core/engine.ts';
-import { gbrainPath, loadConfigFileOnly } from '../../core/config.ts';
+import { tenxbrainPath, loadConfigFileOnly } from '../../core/config.ts';
 import { isConsentRefusal, printConsentRefusal, requireConsent } from '../../core/consent.ts';
 import { setCliExitVerdict } from '../../core/cli-force-exit.ts';
 import type { AutopilotJob } from '../../core/autopilot-paths.ts';
@@ -34,11 +34,11 @@ const TARGET_LABEL: Record<InstallTarget, string> = {
 
 /** Every file or table entry the install would write, for the dry run and the consent text. */
 export function installWrites(plan: AutopilotInstallPlan): string[] {
-  const wrapper = join(gbrainPath(), 'autopilot-run.sh');
+  const wrapper = join(tenxbrainPath(), 'autopilot-run.sh');
   const job = plan.target === 'macos' ? plistPath(plan.job.launchdLabel)
     : plan.target === 'linux-systemd' ? systemdUnitPath(plan.job.systemdUnit)
       : plan.target === 'ephemeral-container' ? plan.job.startScriptPath
-        : 'your crontab (one gbrain autopilot line)';
+        : 'your crontab (one tenxbrain autopilot line)';
   return [wrapper, job];
 }
 
@@ -51,13 +51,13 @@ function providerKeysPresent(): boolean {
 /** `--dry-run`: the plan, nothing written. */
 export function renderInstallDryRun(plan: AutopilotInstallPlan): string {
   return [
-    `gbrain autopilot --install --dry-run: nothing was written.`,
+    `tenxbrain autopilot --install --dry-run: nothing was written.`,
     `  target: ${plan.target} — ${TARGET_LABEL[plan.target]}`,
     `  repo:   ${plan.repoPath}`,
     `  would write:`,
     ...installWrites(plan).map((w) => `    ${w}`),
     `  ${providerKeysPresent() ? 'Provider keys are configured, so LLM and embedding phases will spend provider credits within the configured budgets.' : 'No provider keys are configured, so only free maintenance phases will run.'}`,
-    `  Install: gbrain autopilot --install --yes (after the user agrees). Remove later: gbrain autopilot --uninstall`,
+    `  Install: tenxbrain autopilot --install --yes (after the user agrees). Remove later: tenxbrain autopilot --uninstall`,
   ].join('\n');
 }
 
@@ -73,15 +73,15 @@ export async function autopilotInstallConsent(engine: BrainEngine, args: string[
       command: 'autopilot',
       effects: ['persistent_install'],
       actor: 'agent',
-      what: 'Install the gbrain autopilot background service',
+      what: 'Install the tenxbrain autopilot background service',
       why: `Installs a ${TARGET_LABEL[plan.target]} that keeps the brain at ${plan.repoPath} synced, extracted and consolidated in the background. Writes: ${installWrites(plan).join(', ')}.`
         + (paid ? ' Provider keys are configured, so its LLM and embedding phases spend provider credits within the configured budgets.' : ''),
-      risk: 'A background job keeps running after this session and starts again at login/boot until `gbrain autopilot --uninstall` removes it.',
-      user_message: `I'd like to install gbrain's background maintenance (autopilot) so your brain stays synced and indexed without you running anything.`
+      risk: 'A background job keeps running after this session and starts again at login/boot until `tenxbrain autopilot --uninstall` removes it.',
+      user_message: `I'd like to install tenxbrain's background maintenance (autopilot) so your brain stays synced and indexed without you running anything.`
         + (paid ? ' It will use your configured AI provider keys, which costs a little within your budget settings.' : '')
-        + ' You can remove it any time with `gbrain autopilot --uninstall`. OK?',
-      argv: ['gbrain', 'autopilot', ...passthrough, '--yes'],
-      preview_argv: ['gbrain', 'autopilot', ...passthrough, '--dry-run'],
+        + ' You can remove it any time with `tenxbrain autopilot --uninstall`. OK?',
+      argv: ['tenxbrain', 'autopilot', ...passthrough, '--yes'],
+      preview_argv: ['tenxbrain', 'autopilot', ...passthrough, '--dry-run'],
       args,
     }, { getConfig: (k) => engine.getConfig(k) });
     return true;

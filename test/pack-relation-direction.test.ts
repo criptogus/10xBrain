@@ -35,7 +35,7 @@ async function extract(packName: string | null, slug: string, type: string, body
   return { ...result, edges: edges(result.candidates, slug) };
 }
 
-for (const packName of [null, 'gbrain-base', 'company-brain', 'gbrain-base-v2']) {
+for (const packName of [null, 'tenxbrain-base', 'company-brain', 'tenxbrain-base-v2']) {
   const label = packName ?? 'no pack';
   describe(`frontmatter relation direction (${label})`, () => {
     test('meeting attendees are stored person -> meeting', async () => {
@@ -49,7 +49,7 @@ for (const packName of [null, 'gbrain-base', 'company-brain', 'gbrain-base-v2'])
   });
 }
 
-for (const packName of [null, 'gbrain-base']) {
+for (const packName of [null, 'tenxbrain-base']) {
   describe(`incoming frontmatter mappings keep their direction (${packName ?? 'no pack'})`, () => {
     test('company investors, key_people and partner point at the company', async () => {
       const r = await extract(packName, 'companies/gamma-example', 'company', 'Gamma Example builds tools.', {
@@ -77,7 +77,7 @@ test('a pack mapping with no declared incoming counterpart stays outgoing (compa
   expect(r.edges).toEqual(['customers/acme-example -> people/alice-example (owned_by)']);
 });
 
-for (const packName of [null, 'gbrain-base', 'company-brain', 'gbrain-base-v2']) {
+for (const packName of [null, 'tenxbrain-base', 'company-brain', 'tenxbrain-base-v2']) {
   describe(`meeting body attendance (${packName ?? 'no pack'})`, () => {
     test('an explicit attendee list is canonical person -> meeting attendance', async () => {
       const r = await extract(packName, 'meetings/board-example', 'meeting',

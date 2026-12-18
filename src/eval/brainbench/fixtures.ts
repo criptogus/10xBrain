@@ -4,7 +4,7 @@
  * Strictness is the seal: a fixture turn carrying a `gold` key (or any unknown
  * key) is a hard validation error, because the fixture file is the
  * adapter-visible surface — gold lives in the sealed gold dir only
- * (decision 22, gbrain-evals sealed-gold discipline).
+ * (decision 22, tenxbrain-evals sealed-gold discipline).
  *
  * fixtures_hash covers BOTH fixture and gold files (sorted relative path +
  * content), so a gold-only edit invalidates baseline comparisons exactly like

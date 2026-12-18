@@ -35,8 +35,8 @@ const repairCtx = (engine: BrainEngine) => ({ engine, config: { engine: engine.k
 
 for (const kind of testBackends()) describe(`inexact Git rename identity (#6729, ${kind})`, () => {
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-6729-'));
-  const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6729-'));
+  const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }
@@ -128,9 +128,9 @@ for (const kind of testBackends()) describe(`inexact Git rename identity (#6729,
       // there; the pairs still hold their old pages, with no time window, until a disposition.
       // The doctor fix there is the pair's remedy (a classic carry).
       const { new_slug: carryOnto } = finding!.details.samples[0]!;
-      const carryPreview = ['gbrain', 'repair', 'rename-identity', '--source', s.id, '--slug', carryOnto];
+      const carryPreview = ['tenxbrain', 'repair', 'rename-identity', '--source', s.id, '--slug', carryOnto];
       expect(structuredClone(finding!.fix)).toMatchObject({ argv: [...carryPreview, '--apply', '--expect', finding!.fix!.plan_hash, '--yes'], preview_argv: carryPreview, consent: ['destructive'], ask_user: true });
-      expect(finding!.fix!.why).not.toContain('gbrain restore');
+      expect(finding!.fix!.why).not.toContain('tenxbrain restore');
       expect(finding!.details.restore_unavailable_sources).toContain(s.id);
       await age(); await purgeStaleCheckpoints(engine);
       expect((await purgeDeletedPagesCoordinated(engine, 0)).slugs.filter(slug => slug.endsWith('-x-com'))).toEqual([]);
@@ -143,13 +143,13 @@ for (const kind of testBackends()) describe(`inexact Git rename identity (#6729,
     const restored = { 'people/a-x-com': { id: a.id, fact: 'A works on payments', alias: 'ali' }, 'people/b-x-com': { id: b.id, fact: 'B works on search', alias: 'bea' } }[slug!]!;
     const other = slug === 'people/a-x-com' ? { slug: 'people/b-x-com', id: b.id } : { slug: 'people/a-x-com', id: a.id };
     expect(slug).toMatch(/^people\/[ab]-x-com$/);
-    const preview = ['gbrain', 'repair', 'rename-identity', '--source', s.id, '--slug', newSlug];
+    const preview = ['tenxbrain', 'repair', 'rename-identity', '--source', s.id, '--slug', newSlug];
     expect(structuredClone(finding!.fix)).toMatchObject({ argv: [...preview, '--apply', '--expect', finding!.fix!.plan_hash, '--yes'], preview_argv: preview, consent: ['destructive'], actor: 'agent', ask_user: true,
-      user_message: expect.stringContaining(slug), verify: { argv: ['gbrain', 'doctor', '--only', 'rename_identity_downgrades', '--json'] } });
-    expect(finding!.fix!.why).toContain(`gbrain restore ${slug} --source-id ${s.id} --force`);
+      user_message: expect.stringContaining(slug), verify: { argv: ['tenxbrain', 'doctor', '--only', 'rename_identity_downgrades', '--json'] } });
+    expect(finding!.fix!.why).toContain(`tenxbrain restore ${slug} --source-id ${s.id} --force`);
     const { deriveNext } = await import('../src/core/agent-output.ts');
     expect(deriveNext(finding!.fix as never, { transport: 'cli', isCallable: () => false, preapproved: () => true })).toBe('ask_user');
-    // Run the alternative (gbrain restore <slug> --source-id <id> --force) through its operation, then the verify.
+    // Run the alternative (tenxbrain restore <slug> --source-id <id> --force) through its operation, then the verify.
     const { operationsByName } = await import('../src/core/operations.ts');
     await operationsByName.restore_page!.handler({ ...repairCtx(engine), sourceId } as never, { slug, source_id: sourceId, force: true });
     expect((await pageRow(s.id, slug!))).toMatchObject({ id: restored.id, deleted_at: null });

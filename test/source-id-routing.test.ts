@@ -3,7 +3,7 @@
  *
  * Locks in the behavior that `sync --source X` writes pages to source X,
  * not the silent `'default'` fallback. The original bug surfaced as
- * `gbrain sources list` reporting 0 pages for a named source while
+ * `tenxbrain sources list` reporting 0 pages for a named source while
  * `pages.source_id` was littered with `'default'` rows.
  *
  * Tested against PGLite (in-memory) so the suite runs without a Postgres
@@ -225,7 +225,7 @@ describe('unscoped-check/scoped-write regressions (writer + slug-registry + impo
       noEmbed: true,
     });
 
-    const page = await engine.getPage('people/frank'); // gbrain-allow-unscoped-getpage: pinning the deterministic default-first tiebreak itself
+    const page = await engine.getPage('people/frank'); // tenxbrain-allow-unscoped-getpage: pinning the deterministic default-first tiebreak itself
     expect(page?.title).toBe('Default Frank');
 
     // And when only non-default sources hold the slug, the tiebreak is stable alpha.
@@ -233,7 +233,7 @@ describe('unscoped-check/scoped-write regressions (writer + slug-registry + impo
     await importFromContent(engine, 'people/frank', '---\ntype: person\ntitle: Work Frank\n---\nz', {
       noEmbed: true, sourceId: 'work',
     });
-    const page2 = await engine.getPage('people/frank'); // gbrain-allow-unscoped-getpage: pinning the deterministic alpha tiebreak itself
+    const page2 = await engine.getPage('people/frank'); // tenxbrain-allow-unscoped-getpage: pinning the deterministic alpha tiebreak itself
     expect(page2?.title).toBe('Archive Frank');
   });
 });

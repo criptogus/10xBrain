@@ -8,7 +8,7 @@ import { claudeJson, createSetupFixture, entries, readJson, settings, setup } fr
 const { box, cleanup } = createSetupFixture();
 afterAll(cleanup);
 
-describe('gbrain setup: consent and refusals', () => {
+describe('tenxbrain setup: consent and refusals', () => {
   test('provider keys present + capture declined + an existing opt-out: no capture hooks, no provider traffic, keyless brain', async () => {
     const seen: string[] = [];
     const recorder: Server = createServer((sock) => {
@@ -26,13 +26,13 @@ describe('gbrain setup: consent and refusals', () => {
       const r = await setup(fresh, ['claude-code', '--no-capture', '--json'], providerEnv);
       expect(r.exitCode).toBe(0);
       expect(r.doc.consent.capture).toMatchObject({ value: 'declined', source: 'flag' });
-      expect(readJson(join(fresh.gbrainHome, '.gbrain', 'config.json')).embedding_disabled).toBe(true);
+      expect(readJson(join(fresh.tenxbrainHome, '.tenxbrain', 'config.json')).embedding_disabled).toBe(true);
       expect(entries(fresh, 'Stop')).toEqual([]);
       expect(entries(fresh, 'SessionEnd')).toEqual([]);
 
       const optedOut = box();
       expect((await runCli(['init', '--pglite', '--no-embedding'], { home: optedOut.home })).exitCode).toBe(0);
-      const cfgPath = join(optedOut.gbrainHome, '.gbrain', 'config.json');
+      const cfgPath = join(optedOut.tenxbrainHome, '.tenxbrain', 'config.json');
       writeFileSync(cfgPath, JSON.stringify({ ...readJson(cfgPath), memory: { auto_writeback: 'off' } }));
       const o = await setup(optedOut, ['claude-code', '--capture', '--json'], providerEnv);
       expect(o.exitCode).toBe(0);
@@ -53,7 +53,7 @@ describe('gbrain setup: consent and refusals', () => {
     const off = await setup(b, ['claude-code', '--no-hooks', '--json']);
     expect(off.exitCode).toBe(0);
     expect(readJson(settings(b)).hooks ?? {}).toEqual({});
-    expect(readJson(claudeJson(b)).mcpServers.gbrain).toBeDefined();
+    expect(readJson(claudeJson(b)).mcpServers.tenxbrain).toBeDefined();
   });
 
   for (const [harness, guide] of [['openclaw', 'docs/mcp/OPENCLAW.md'], ['hermes', 'docs/mcp/HERMES.md']] as const) {

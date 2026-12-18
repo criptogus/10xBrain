@@ -5,7 +5,7 @@
  * simulated by writing the row once per five-minute tick and stamping `updated_at` back to that tick.
  *
  * Unhealthy (blocked, a not-converged streak, a settle-mismatch streak): the backlog lists it, movement is `not_moving`,
- * doctor `managed_sync_not_moving` and `git_held_files` warn, `gbrain sources writer movement` exits 1, the blocked
+ * doctor `managed_sync_not_moving` and `git_held_files` warn, `tenxbrain sources writer movement` exits 1, the blocked
  * reader lists it, doctor `managed_sync_blocked` fails past the hour and get_brain_health's `sync_blocked` band counts it.
  * Healthy (converged at HEAD, ended `synced`): nothing pending anywhere; a commit past the converged target is pending
  * again. Also: the lease holder's progress is the pass row's write, `set-strategy` refuses during a drain lease or an
@@ -38,7 +38,7 @@ import { compactReceipt, compactWriteReceiptsDetailed } from '../src/core/persis
 import { loadRepairBusySet, repairBusy } from '../src/core/persistence/repair-busy.ts';
 import { runSources } from '../src/commands/sources.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-pass-readers-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pass-readers-'));
 let engine: BrainEngine;
 const MIN = 60_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -96,7 +96,7 @@ async function stuckForAnHour(f: Fixture & { head: string }, ending: 'blocked' |
       mismatch: ending === 'settle_mismatch' ? { 'notes/flaky.md': { level: 'abc', streak: Math.min(tick, 2) } } : {} }, ago((65 - tick * 5) * MIN));
   }
 }
-/** The same hour, from a gbrain that writes no `stuck_since`: one row, untouched for the hour. */
+/** The same hour, from a tenxbrain that writes no `stuck_since`: one row, untouched for the hour. */
 const stuckRowOnly = (f: Fixture & { head: string }) => writePass(f, { outcome: 'resumable', stop_reason: 'not_converged', not_converged_streak: 12, remaining: 3, target: f.head, ended_at: ago(61 * MIN) }, ago(61 * MIN));
 const converged = (f: Fixture & { head: string }) => writePass(f, { outcome: 'synced', converged: f.head, target: f.head });
 const forget = (f: Fixture) => engine.executeRaw('DELETE FROM op_checkpoints WHERE op=$1 AND fingerprint=$2', [MANAGED_SYNC_PASS_OP, `${f.id}:${f.incarnation}`]);
@@ -164,7 +164,7 @@ const UNHEALTHY: Array<[string, (f: Fixture, ending: string) => Promise<void>]> 
 describe('probe 36: a pass that keeps stopping reads unhealthy on every reader', () => {
   for (const ending of ['blocked', 'not_converged', 'settle_mismatch'] as const) {
     for (const [reader, assertUnhealthy] of UNHEALTHY) {
-      test(`${ending} on every tick for an hour: ${reader}`, () => withEnv({ GBRAIN_HOME: home }, async () => {
+      test(`${ending} on every tick for an hour: ${reader}`, () => withEnv({ TENX_HOME: home }, async () => {
         const f = await managedSource();
         try {
           await stuckForAnHour(f, ending);
@@ -174,7 +174,7 @@ describe('probe 36: a pass that keeps stopping reads unhealthy on every reader',
     }
   }
 
-  test('a not-converged row nobody touched for an hour (no stuck_since) also reads unhealthy and past the hour', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a not-converged row nobody touched for an hour (no stuck_since) also reads unhealthy and past the hour', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     try {
       await stuckRowOnly(f);
@@ -185,7 +185,7 @@ describe('probe 36: a pass that keeps stopping reads unhealthy on every reader',
     } finally { await forget(f); }
   }), 60_000);
 
-  test('converged at HEAD and ended synced reads healthy everywhere', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('converged at HEAD and ended synced reads healthy everywhere', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     try {
       await converged(f);
@@ -200,7 +200,7 @@ describe('probe 36: a pass that keeps stopping reads unhealthy on every reader',
     } finally { await forget(f); }
   }), 60_000);
 
-  test('a commit past the converged target makes the source pending again, not stuck', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a commit past the converged target makes the source pending again, not stuck', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     try {
       await converged(f);
@@ -214,7 +214,7 @@ describe('probe 36: a pass that keeps stopping reads unhealthy on every reader',
 });
 
 describe('the other cursor readers', () => {
-  test("the drain holder's progress is the pass row's newest write", () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test("the drain holder's progress is the pass row's newest write", () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     const lock = await tryAcquireDbLock(engine, syncLockId(f.id));
     try {
@@ -226,7 +226,7 @@ describe('the other cursor readers', () => {
     } finally { await lock?.release(); await forget(f); }
   }), 60_000);
 
-  test('set-strategy refuses during a drain lease and during an open episode, and allows it after', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('set-strategy refuses during a drain lease and during an open episode, and allows it after', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     const cli = async (args: string[]) => {
       const err: string[] = [];
@@ -252,7 +252,7 @@ describe('the other cursor readers', () => {
       const episode = await cli(['set-strategy', f.id, 'code']);
       expect(episode.exit).toBe(1);
       expect(episode.err).toContain('sync_run_unfinished');
-      expect(episode.err).toContain(`gbrain sync --source ${f.id} --no-pull`);
+      expect(episode.err).toContain(`tenxbrain sync --source ${f.id} --no-pull`);
       expect(await strategy()).toBeNull();
       await converged(f);
       expect((await cli(['set-strategy', f.id, 'code'])).exit).toBeNull();
@@ -260,7 +260,7 @@ describe('the other cursor readers', () => {
     } finally { await forget(f); }
   }), 60_000);
 
-  test("an open pass's admitted checkpoint lists what blocks it", () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test("an open pass's admitted checkpoint lists what blocks it", () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     try {
       const pass = await writePass(f, { outcome: 'open', remaining: 0, target: f.head });
@@ -273,7 +273,7 @@ describe('the other cursor readers', () => {
     } finally { await forget(f); }
   }), 60_000);
 
-  test("compaction keeps an open pass's receipts and the newest pass receipt of the worktree", () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test("compaction keeps an open pass's receipts and the newest pass receipt of the worktree", () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     try {
       const pass = await writePass(f, { outcome: 'open', remaining: 2, target: f.head });
@@ -291,7 +291,7 @@ describe('the other cursor readers', () => {
     } finally { await forget(f); }
   }), 60_000);
 
-  test('probe 53 (busy side): an open pass with no open request makes no repair candidate busy', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('probe 53 (busy side): an open pass with no open request makes no repair candidate busy', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     try {
       await writePass(f, { outcome: 'open', remaining: 3, target: f.head });

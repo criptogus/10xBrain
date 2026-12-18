@@ -101,7 +101,7 @@ with-vs-without hint behavior, abstention and low-confidence fallback,
 literal-words-win conflict handling, forwarded/stale voice notes, synthetic
 varying-delivery vs constant-control mixed-cue abstention, direct and spoofed
 prompt-injection resistance, and prohibitions against inferring consent or
-persisting durable emotion/tone labels into GBrain memory.
+persisting durable emotion/tone labels into 10xBrain memory.
 
 For these cases, provide the rendered managed block from
 `src/core/setup/voice-hint-block.ts` alongside `docs/guides/voice-hint.md`.

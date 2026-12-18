@@ -1,20 +1,20 @@
 /**
  * Tests for the top-level CLI dispatch guard introduced in multi-topology v1.
  *
- * When `~/.gbrain/config.json` has `remote_mcp` set, 9 commands are refused
+ * When `~/.tenxbrain/config.json` has `remote_mcp` set, 9 commands are refused
  * with a canonical error pointing at the remote host:
  *   sync, embed, extract, migrate, apply-migrations, repair-jsonb, orphans,
  *   integrity, serve.
  *
  * Doctor is NOT in the refused set — it routes to runRemoteDoctor instead.
  *
- * Strategy: seed `~/.gbrain/config.json` with remote_mcp set in a tempdir
- * home, then spawn `gbrain <cmd>` via test/helpers/cli-spawn.ts (async
+ * Strategy: seed `~/.tenxbrain/config.json` with remote_mcp set in a tempdir
+ * home, then spawn `tenxbrain <cmd>` via test/helpers/cli-spawn.ts (async
  * Bun.spawn — NOT execFileSync — so the test event loop stays responsive;
- * DATABASE_URL / GBRAIN_DATABASE_URL always stripped, HOME + GBRAIN_HOME
+ * DATABASE_URL / TENX_DATABASE_URL always stripped, HOME + TENX_HOME
  * pinned to the temp home) and assert (a) exit code 1, (b) stderr contains
  * the canonical error message, (c) the local engine was never reached.
- * GBRAIN_REMOTE_CLIENT_SECRET is stripped per-call — the helper doesn't do
+ * TENX_REMOTE_CLIENT_SECRET is stripped per-call — the helper doesn't do
  * it and an ambient secret would alter thin-client auth routing.
  *
  * The refusedCommands spawns run ONCE through runCliBatch (width 2 — the
@@ -39,14 +39,14 @@ import { runCli, runCliBatch, type CliResult } from './helpers/cli-spawn.ts';
 
 // The original hand-rolled spawner stripped this alongside the database
 // URLs; cli-spawn.ts strips only the URLs, so keep stripping it here.
-const HERMETIC_ENV = { GBRAIN_REMOTE_CLIENT_SECRET: undefined } as const;
+const HERMETIC_ENV = { TENX_REMOTE_CLIENT_SECRET: undefined } as const;
 
 let tmp: string;
 
-function configPath(home: string): string { return join(home, '.gbrain', 'config.json'); }
+function configPath(home: string): string { return join(home, '.tenxbrain', 'config.json'); }
 
 function seedThinClientConfig(home: string, extra: Record<string, unknown> = {}) {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   writeFileSync(configPath(home), JSON.stringify({
     engine: 'postgres',
     remote_mcp: {
@@ -60,7 +60,7 @@ function seedThinClientConfig(home: string, extra: Record<string, unknown> = {})
 }
 
 function seedLocalPGLiteConfig(home: string) {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   writeFileSync(configPath(home), JSON.stringify({
     engine: 'pglite',
     database_path: join(home, 'brain.pglite'),
@@ -76,7 +76,7 @@ async function run(args: string[]): Promise<CliResult> {
 // don't mint homes they never use.
 function useFreshHome(): void {
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'gbrain-cli-dispatch-'));
+    tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-dispatch-'));
   });
   afterEach(() => {
     try { rmSync(tmp, { recursive: true, force: true }); } catch { /* best-effort */ }
@@ -121,7 +121,7 @@ describe('thin-client dispatch guard refuses DB-bound commands', () => {
   const refused = new Map<string, CliResult>();
 
   beforeAll(async () => {
-    batchHome = mkdtempSync(join(tmpdir(), 'gbrain-cli-dispatch-refuse-'));
+    batchHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-dispatch-refuse-'));
     seedThinClientConfig(batchHome);
     const results = await runCliBatch(refusedCommands, { home: batchHome, env: HERMETIC_ENV });
     refusedCommands.forEach((argv, i) => refused.set(argv.join(' '), results[i]));
@@ -133,18 +133,18 @@ describe('thin-client dispatch guard refuses DB-bound commands', () => {
 
   function cached(argv: string[]): CliResult {
     const r = refused.get(argv.join(' '));
-    if (!r) throw new Error(`not in refusedCommands batch: gbrain ${argv.join(' ')}`);
+    if (!r) throw new Error(`not in refusedCommands batch: tenxbrain ${argv.join(' ')}`);
     return r;
   }
 
   for (const args of refusedCommands) {
-    test(`refuses \`gbrain ${args.join(' ')}\` with pinpoint hint`, () => {
+    test(`refuses \`tenxbrain ${args.join(' ')}\` with pinpoint hint`, () => {
       const r = cached(args);
       expect(r.exitCode).toBe(1);
       // v0.31.1 (Issue #734): refusal carries an actionable hint via
       // THIN_CLIENT_REFUSE_HINTS instead of a generic "run on the remote
-      // host" message. Hint format: "`gbrain <cmd>` is not routable. <hint>"
-      expect(r.stderr).toContain(`gbrain ${args[0]}`);
+      // host" message. Hint format: "`tenxbrain <cmd>` is not routable. <hint>"
+      expect(r.stderr).toContain(`tenxbrain ${args[0]}`);
       expect(r.stderr).toContain('thin-client of https://brain-host.example/mcp');
       expect(r.stderr).toContain('not routable');
     });
@@ -157,23 +157,23 @@ describe('thin-client dispatch guard does NOT refuse safe commands', () => {
   // Commands that are still useful in thin-client mode (init, auth, version,
   // help) MUST NOT be refused. We assert the canonical thin-client error
   // does NOT appear.
-  test('`gbrain --brain <id> serve` refuses instead of bridging to the configured remote', async () => {
+  test('`tenxbrain --brain <id> serve` refuses instead of bridging to the configured remote', async () => {
     seedThinClientConfig(tmp);
     const r = await run(['--brain', 'other-brain', 'serve']);
     expect(r.exitCode).toBe(2);
     expect(r.stderr).toContain('--brain is not supported on a thin-client install');
-    expect(r.stderr).not.toContain('[gbrain-bridge] relaying');
+    expect(r.stderr).not.toContain('[tenxbrain-bridge] relaying');
   });
 
-  test('`gbrain --version` works on thin-client install', async () => {
+  test('`tenxbrain --version` works on thin-client install', async () => {
     seedThinClientConfig(tmp);
     const r = await run(['--version']);
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toContain('gbrain');
+    expect(r.stdout).toContain('tenxbrain');
     expect(r.stderr).not.toContain('thin client');
   });
 
-  test('`gbrain --help` works on thin-client install', async () => {
+  test('`tenxbrain --help` works on thin-client install', async () => {
     seedThinClientConfig(tmp);
     const r = await run(['--help']);
     expect(r.exitCode).toBe(0);
@@ -184,7 +184,7 @@ describe('thin-client dispatch guard does NOT refuse safe commands', () => {
 describe('thin-client doctor routes to runRemoteDoctor', () => {
   useFreshHome();
 
-  test('`gbrain doctor` runs remote checks (not DB-bound checks) when remote_mcp is set', async () => {
+  test('`tenxbrain doctor` runs remote checks (not DB-bound checks) when remote_mcp is set', async () => {
     seedThinClientConfig(tmp);
     const r = await run(['doctor', '--json']);
     // Doctor will likely fail because brain-host.example isn't reachable —
@@ -201,7 +201,7 @@ describe('regression — local config still passes through normally', () => {
   useFreshHome();
 
   test('local PGLite config does NOT trigger thin-client guard for `sync`', async () => {
-    // Seed a local PGLite config (no remote_mcp). `gbrain sync` shouldn't
+    // Seed a local PGLite config (no remote_mcp). `tenxbrain sync` shouldn't
     // refuse with the thin-client error. It may error for other reasons
     // (no brain repo configured, etc.) — what matters is the canonical
     // thin-client message MUST NOT appear.
@@ -222,44 +222,44 @@ describe('regression — local config still passes through normally', () => {
 describe('thin-client scratch-DB guard — jobs partial dispatch + config refusal', () => {
   useFreshHome();
 
-  test('`gbrain config set x y` is refused with pinpoint hint', async () => {
+  test('`tenxbrain config set x y` is refused with pinpoint hint', async () => {
     seedThinClientConfig(tmp);
     const r = await run(['config', 'set', 'search.reranker.enabled', 'false']);
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toContain('gbrain config');
+    expect(r.stderr).toContain('tenxbrain config');
     expect(r.stderr).toContain('not routable');
     expect(r.stderr).toContain('thin-client of https://brain-host.example/mcp');
   });
 
   // #5254: the unbound-write policy decides whether Postgres pages may skip
   // their canonical files; only the brain host may change it (no MCP op writes config).
-  test('`gbrain config set persistence.unbound_write` is refused on a thin client', async () => {
+  test('`tenxbrain config set persistence.unbound_write` is refused on a thin client', async () => {
     seedThinClientConfig(tmp);
     const r = await run(['config', 'set', 'persistence.unbound_write', 'database_only']);
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain('not routable');
   });
 
-  test('`gbrain jobs work` is refused with pinpoint hint (host-queue-bound)', async () => {
+  test('`tenxbrain jobs work` is refused with pinpoint hint (host-queue-bound)', async () => {
     seedThinClientConfig(tmp);
     const r = await run(['jobs', 'work']);
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toContain('gbrain jobs');
+    expect(r.stderr).toContain('tenxbrain jobs');
     expect(r.stderr).toContain('not routable');
     expect(r.stderr).toContain('thin-client of https://brain-host.example/mcp');
   });
 
-  test('`gbrain jobs get` never fabricates a scratch local engine', async () => {
+  test('`tenxbrain jobs get` never fabricates a scratch local engine', async () => {
     // The regression this pins: on a thin-client install with a PGLite
     // engine key, `jobs get` connected a LOCAL engine before its remote
     // routing branch ran — creating an empty scratch PGLite store in the
-    // thin-client GBRAIN_HOME and replaying the entire migration chain
+    // thin-client TENX_HOME and replaying the entire migration chain
     // ("Schema version 1 → N") on every invocation. The remote call to
     // brain-host.example will fail (unreachable) — irrelevant here. What
     // matters: no local store is created and no migration replay runs.
     seedThinClientConfig(tmp, { engine: 'pglite' });
     const r = await run(['jobs', 'get', '999']);
-    expect(existsSync(join(tmp, '.gbrain', 'brain.pglite'))).toBe(false);
+    expect(existsSync(join(tmp, '.tenxbrain', 'brain.pglite'))).toBe(false);
     expect(r.stdout + r.stderr).not.toContain('Schema version');
     expect(r.stdout + r.stderr).not.toContain('migration(s) pending');
     // A scratch store is a FRESH install, so a re-regression would print the
@@ -267,28 +267,28 @@ describe('thin-client scratch-DB guard — jobs partial dispatch + config refusa
     expect(r.stdout + r.stderr).not.toContain('Setting up brain schema');
   });
 
-  test('`gbrain jobs list` never fabricates a scratch local engine', async () => {
+  test('`tenxbrain jobs list` never fabricates a scratch local engine', async () => {
     seedThinClientConfig(tmp, { engine: 'pglite' });
     const r = await run(['jobs', 'list']);
     // Partial dispatch owns `jobs`: list/get route over MCP, never refused.
     expect(r.stderr).not.toContain('not routable');
-    expect(existsSync(join(tmp, '.gbrain', 'brain.pglite'))).toBe(false);
+    expect(existsSync(join(tmp, '.tenxbrain', 'brain.pglite'))).toBe(false);
     expect(r.stdout + r.stderr).not.toContain('Schema version');
     expect(r.stdout + r.stderr).not.toContain('Setting up brain schema');
   });
 
-  test('`gbrain think` never fabricates a scratch local engine', async () => {
+  test('`tenxbrain think` never fabricates a scratch local engine', async () => {
     // Same class as jobs get: pglite-keyed thin client must not open a
     // scratch store / replay migrations before the remote think call.
     seedThinClientConfig(tmp, { engine: 'pglite' });
     const r = await run(['think', 'What do we know?']);
-    expect(existsSync(join(tmp, '.gbrain', 'brain.pglite'))).toBe(false);
+    expect(existsSync(join(tmp, '.tenxbrain', 'brain.pglite'))).toBe(false);
     expect(r.stdout + r.stderr).not.toContain('Schema version');
     expect(r.stdout + r.stderr).not.toContain('Setting up brain schema');
     expect(r.stdout + r.stderr).not.toContain('database_url is missing');
   });
 
-  test('`gbrain think` on postgres-keyed thin client never demands database_url', async () => {
+  test('`tenxbrain think` on postgres-keyed thin client never demands database_url', async () => {
     // Topology 2 as shipped: engine postgres, remote_mcp set, no database_url.
     // Today's connectEngine() throws `database_url is missing` before
     // runThinkCli's isThinClient branch. Remote call to brain-host.example

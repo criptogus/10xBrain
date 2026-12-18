@@ -14,7 +14,7 @@
  *    the resident's queue route does not chunk it a second time). A create
  *    within the bound that dies inside its publication leaves nothing behind.
  *    A larger create whose post-commit build died is named by doctor and
- *    built by `gbrain projections drain` once the dead build's claim lapses
+ *    built by `tenxbrain projections drain` once the dead build's claim lapses
  *    (exactly one build; a live claim is left alone), and the receipt's
  *    `searchable_fix` names that drain as its fallback.
  * 2. Fails when: a small create publishes unsealed (its reply would depend on
@@ -53,7 +53,7 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { withEnv } from '../helpers/with-env.ts';
 import { testBackends } from '../helpers/test-backends.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-searchable-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-searchable-'));
 const page = (bytes: number, needle: string) => `---\ntitle: Group chat\ntype: note\n---\n\n${conversationBody(bytes, { seed: 7, needles: [{ at: 0.995, word: needle }] })}\n`;
 
 for (const kind of testBackends()) {
@@ -71,16 +71,16 @@ for (const kind of testBackends()) {
       }
     }, 120_000);
     afterAll(async () => {
-      await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await close?.(); });
+      await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await close?.(); });
     });
     beforeEach(async () => {
-      await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+      await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
       await engine.executeRaw('DELETE FROM pages');
       await engine.setConfig('pages.segmented_storage', 'on');
     });
     afterEach(() => installFaultHook(undefined));
 
-    const call = (name: string, params: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home }, async () => {
+    const call = (name: string, params: Record<string, unknown>) => withEnv({ TENX_HOME: home }, async () => {
       const registration = await registerLocalWriter(engine, 'cli');
       const response = await withVerifiedLocalRegistration(engine, registration, () => dispatchToolCall(engine, name, params,
         { remote: false, config: { engine: engine.kind }, sourceId: 'default', logger: { info() {}, warn() {}, error() {} } } as never));
@@ -155,7 +155,7 @@ for (const kind of testBackends()) {
       const reset = () => { for (const k of Object.keys(projectionDrainWork) as Array<keyof typeof projectionDrainWork>) projectionDrainWork[k] = 0; segmentChunkWork.chunks = 0; };
 
       const doctor = await checkProjectionReadiness(engine);
-      expect(doctor.message).toContain('`gbrain projections drain` builds them as well');
+      expect(doctor.message).toContain('`tenxbrain projections drain` builds them as well');
       expect((doctor.details as { segmented_pending?: number }).segmented_pending).toBe(1);
 
       // A build another process holds (its claim is live) is left to it.
@@ -206,9 +206,9 @@ for (const kind of testBackends()) {
       expect(await found(needle, slug)).toBe(false);
       expect(receipt.searchable_retry_after_ms).toBeGreaterThanOrEqual(1_000);
       const fix = receipt.searchable_fix as { argv: string[]; next: string; mcp?: unknown };
-      expect(fix.argv).toEqual(['gbrain', 'write-request', '--', requestId]);
+      expect(fix.argv).toEqual(['tenxbrain', 'write-request', '--', requestId]);
       expect(fix.next).toBe('run');
-      expect((fix as { then?: { argv: string[] } }).then?.argv).toEqual(['gbrain', 'projections', 'drain']);
+      expect((fix as { then?: { argv: string[] } }).then?.argv).toEqual(['tenxbrain', 'projections', 'drain']);
 
       release();
       for (let i = 0; receipt.searchable === 'pending' && i < 600; i++) {

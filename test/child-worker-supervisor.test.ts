@@ -83,7 +83,7 @@ function makeConstantExitHarness(code: number): Harness {
 }
 
 function makeHarness(name: string, body: string): Harness {
-  const root = join(tmpdir(), `gbrain-cws-test-${name}-${process.pid}-${Date.now()}`);
+  const root = join(tmpdir(), `tenxbrain-cws-test-${name}-${process.pid}-${Date.now()}`);
   mkdirSync(root, { recursive: true });
   // `.mjs` so both bun and node parse it as ESM regardless of any ambient
   // package.json `type` field (the temp dir has none).
@@ -880,7 +880,7 @@ describe('ChildWorkerSupervisor', () => {
       return {
         cliPath: join(
           tmpdir(),
-          `gbrain-cws-missing-${name}-${process.pid}-${Date.now()}`,
+          `tenxbrain-cws-missing-${name}-${process.pid}-${Date.now()}`,
           'definitely-not-a-binary',
         ),
         args: [],
@@ -955,25 +955,25 @@ describe('ChildWorkerSupervisor', () => {
     }, TEST_TIMEOUT_MS);
   });
 
-  // autopilot.ts builds its spawn env as {...process.env, GBRAIN_SUPERVISED:
+  // autopilot.ts builds its spawn env as {...process.env, TENX_SUPERVISED:
   // undefined} because worker-startup recovery (jobs.ts 'work') is gated on
-  // GBRAIN_SUPERVISED !== '1' and is autopilot's ONLY private-queue recovery
+  // TENX_SUPERVISED !== '1' and is autopilot's ONLY private-queue recovery
   // lane — an inherited =1 would silently disable it. This proves the strip
   // actually reaches the child at spawn (an undefined value must be OMITTED
   // from the child env, never stringified to "undefined").
-  describe('GBRAIN_SUPERVISED env strip (autopilot spawn-env shape)', () => {
-    it('a spawn env of {...process.env, GBRAIN_SUPERVISED: undefined} leaves the child without the variable', async () => {
+  describe('TENX_SUPERVISED env strip (autopilot spawn-env shape)', () => {
+    it('a spawn env of {...process.env, TENX_SUPERVISED: undefined} leaves the child without the variable', async () => {
       // withEnv (not raw assignment) keeps this file in the parallel lane.
-      await withEnv({ GBRAIN_SUPERVISED: '1' }, async () => {
-        expect(process.env.GBRAIN_SUPERVISED).toBe('1'); // parent really has it
-        // Child exits 0 iff GBRAIN_SUPERVISED is unset/empty in ITS env.
+      await withEnv({ TENX_SUPERVISED: '1' }, async () => {
+        expect(process.env.TENX_SUPERVISED).toBe('1'); // parent really has it
+        // Child exits 0 iff TENX_SUPERVISED is unset/empty in ITS env.
         const h: Harness = process.platform === 'win32'
           ? {
               cliPath: process.env.COMSPEC ?? 'cmd.exe',
-              args: ['/c', 'if defined GBRAIN_SUPERVISED (exit 1) else (exit 0)'],
+              args: ['/c', 'if defined TENX_SUPERVISED (exit 1) else (exit 0)'],
               cleanup: () => {},
             }
-          : { cliPath: '/bin/sh', args: ['-c', 'test -z "$GBRAIN_SUPERVISED"'], cleanup: () => {} };
+          : { cliPath: '/bin/sh', args: ['-c', 'test -z "$TENX_SUPERVISED"'], cleanup: () => {} };
 
         const runOnce = async (env: NodeJS.ProcessEnv): Promise<number | null> => {
           const events: ChildSupervisorEvent[] = [];
@@ -1003,7 +1003,7 @@ describe('ChildWorkerSupervisor', () => {
 
         // The exact env expression autopilot.ts constructs: stripped → unset.
         const strippedExit = await runOnce(
-          { ...process.env, GBRAIN_SUPERVISED: undefined } as Record<string, string | undefined>,
+          { ...process.env, TENX_SUPERVISED: undefined } as Record<string, string | undefined>,
         );
         expect(strippedExit).toBe(0);
 

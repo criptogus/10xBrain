@@ -6,12 +6,12 @@
  * `submit_job` wiring:
  *   - workerless queue → worker_alive: false + warning
  *   - autopilot pause marker → paused: true + "paused for migration" warning
- *   - depth over GBRAIN_QUEUE_WAITING_THRESHOLD → warning
+ *   - depth over TENX_QUEUE_WAITING_THRESHOLD → warning
  *   - probe throws / hangs → {probe_failed: true}, and a throwing probe NEVER
  *     errors a successful submission (fail-open contract)
  *
  * All filesystem probes (pause marker, worker registry) run under a scratch
- * GBRAIN_HOME so a dev machine's real ~/.gbrain state can't flake assertions.
+ * TENX_HOME so a dev machine's real ~/.tenxbrain state can't flake assertions.
  * PGLite only; the probe's SQL is engine-neutral executeRaw (the wedge-signal
  * query is already parity-pinned by test/supervisor-wedge.test.ts).
  */
@@ -61,23 +61,23 @@ async function seedJob(opts: {
 describe('probeQueueState — dead/degraded lane signals', () => {
   it('workerless queue: worker_alive false + a start-a-worker warning', async () => {
     await seedJob({ createdAtSql: "now() - interval '2 hours'" });
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const state = await probeQueueState(engine, 'default', ['embed']);
       expect(state.probe_failed).toBeUndefined();
       expect(state.depth).toBe(1);
       expect(state.worker_alive).toBe(false);
       expect(state.oldest_waiting_age_seconds).toBeGreaterThanOrEqual(7000);
       expect(state.warning).toContain("no live worker detected for queue 'default'");
-      expect(state.warning).toContain('gbrain jobs work --queue default');
+      expect(state.warning).toContain('tenxbrain jobs work --queue default');
     });
   });
 
   it('unreadable worker registry: worker_alive omitted (unknown) and the warning names the errno, never "no live worker"', async () => {
     await seedJob({ createdAtSql: "now() - interval '2 hours'" });
     const home = emptyHome();
-    mkdirSync(`${home}/.gbrain`, { recursive: true });
-    writeFileSync(`${home}/.gbrain/workers`, 'not a directory');
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    mkdirSync(`${home}/.tenxbrain`, { recursive: true });
+    writeFileSync(`${home}/.tenxbrain/workers`, 'not a directory');
+    await withEnv({ TENX_HOME: home }, async () => {
       const state = await probeQueueState(engine, 'default', ['embed']);
       expect(state.probe_failed).toBeUndefined();
       expect('worker_alive' in state).toBe(false);
@@ -89,7 +89,7 @@ describe('probeQueueState — dead/degraded lane signals', () => {
 
   it('a live-lock active job counts as worker evidence (worker_alive true, no worker warning)', async () => {
     await seedJob({ status: 'active', lockUntilSql: "now() + interval '5 minutes'" });
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const state = await probeQueueState(engine, 'default', ['embed']);
       expect(state.worker_alive).toBe(true);
       expect(state.warning).toBeUndefined();
@@ -97,13 +97,13 @@ describe('probeQueueState — dead/degraded lane signals', () => {
   });
 
   it('pause marker: paused true + the migration warning (amendment 25)', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
-      // Seed the marker the way `gbrain migrate` does (see
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
+      // Seed the marker the way `tenxbrain migrate` does (see
       // test/autopilot-pause-marker.test.ts) — path resolves under the
-      // scratch GBRAIN_HOME at call time.
+      // scratch TENX_HOME at call time.
       const marker = autopilotPausedMarkerPath();
       mkdirSync(dirname(marker), { recursive: true });
-      writeFileSync(marker, `paused by gbrain migrate (pid ${process.pid})\n`);
+      writeFileSync(marker, `paused by tenxbrain migrate (pid ${process.pid})\n`);
 
       const state = await probeQueueState(engine, 'default', ['embed']);
       expect(state.paused).toBe(true);
@@ -111,17 +111,17 @@ describe('probeQueueState — dead/degraded lane signals', () => {
     });
   });
 
-  it('depth over GBRAIN_QUEUE_WAITING_THRESHOLD → depth warning (doctor knob reused)', async () => {
+  it('depth over TENX_QUEUE_WAITING_THRESHOLD → depth warning (doctor knob reused)', async () => {
     for (let i = 0; i < 4; i++) await seedJob({});
-    await withEnv({ GBRAIN_HOME: emptyHome(), GBRAIN_QUEUE_WAITING_THRESHOLD: '2' }, async () => {
+    await withEnv({ TENX_HOME: emptyHome(), TENX_QUEUE_WAITING_THRESHOLD: '2' }, async () => {
       const state = await probeQueueState(engine, 'default', ['embed']);
       expect(state.depth).toBe(4);
-      expect(state.warning).toContain('waiting depth 4 exceeds GBRAIN_QUEUE_WAITING_THRESHOLD (2)');
+      expect(state.warning).toContain('waiting depth 4 exceeds TENX_QUEUE_WAITING_THRESHOLD (2)');
     });
   });
 
   it('empty queue: depth 0, oldest age null', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const state = await probeQueueState(engine, 'default', ['embed']);
       expect(state.depth).toBe(0);
       expect(state.oldest_waiting_age_seconds).toBeNull();
@@ -165,7 +165,7 @@ describe('submit_job wiring — probe never blocks a successful enqueue', () => 
   }
 
   it('attaches queue_state to a successful submission (workerless PGLite → warning)', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const result = (await submit_job.handler(makeCtx(engine), { name: 'embed' })) as any;
       expect(result.id).toBeGreaterThan(0);
       expect(result.queue_state).toBeDefined();
@@ -189,7 +189,7 @@ describe('submit_job wiring — probe never blocks a successful enqueue', () => 
         return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v;
       },
     });
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const result = (await submit_job.handler(makeCtx(throwOnWedge), { name: 'embed' })) as any;
       expect(result.id).toBeGreaterThan(0);
       expect(result.status).toBe('waiting');
@@ -204,10 +204,10 @@ describe('submit_job wiring — probe never blocks a successful enqueue', () => 
   });
 
   it('pause marker surfaces through submit_job (paused + warning, enqueue unblocked)', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const marker = autopilotPausedMarkerPath();
       mkdirSync(dirname(marker), { recursive: true });
-      writeFileSync(marker, `paused by gbrain migrate (pid ${process.pid})\n`);
+      writeFileSync(marker, `paused by tenxbrain migrate (pid ${process.pid})\n`);
 
       const result = (await submit_job.handler(makeCtx(engine), { name: 'embed' })) as any;
       expect(result.id).toBeGreaterThan(0);

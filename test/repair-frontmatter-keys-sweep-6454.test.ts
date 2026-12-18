@@ -1,6 +1,6 @@
 /**
  * #6454 [R16]: the consented, source-scoped, preview-bound
- * `gbrain repair frontmatter-keys` sweep and its doctor check
+ * `tenxbrain repair frontmatter-keys` sweep and its doctor check
  * `stale_frontmatter_keys`. The sweep is hygiene (the compare-side fix makes
  * the stored keys inert); it runs as a coordinated maintenance write under
  * the pages' key locks because the managed writer guard refuses a bare
@@ -28,7 +28,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-sweep-6454-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-6454-db-'));
 const logger = { info() {}, warn() {}, error() {} };
 let closePostgres: (() => Promise<void>) | undefined;
 
@@ -58,7 +58,7 @@ test('the sweep previews, applies under the coordinator per source, advances one
 const STALE = { type: 'person', title: 'Stored Title', tags: ['stale'] };
 
 async function sweepCase(engine: BrainEngine): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-sweep-6454-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-6454-'));
   const roots = { a: join(dir, 'a'), b: join(dir, 'b') }; mkdirSync(roots.a); mkdirSync(roots.b);
   const sources = { a: `sweep-a-${randomUUID().slice(0, 8)}`, b: `sweep-b-${randomUUID().slice(0, 8)}` };
   const slugs = ['people/one-example', 'people/two-example', 'people/three-example'];
@@ -66,7 +66,7 @@ async function sweepCase(engine: BrainEngine): Promise<void> {
     'SELECT frontmatter FROM pages WHERE source_id=$1 AND slug=$2', [sourceId, slug]))[0].frontmatter;
   const revisionOf = async (sourceId: string, slug: string) => (await engine.readPageSnapshot(slug, { sourceId }))!.revision;
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
       for (const key of ['a', 'b'] as const) await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sources[key], roots[key]]);
       await engine.setConfig('sync.write_through', 'true');
       for (const key of ['a', 'b'] as const) await claimWorktree(engine, sources[key], roots[key]);
@@ -92,7 +92,7 @@ async function sweepCase(engine: BrainEngine): Promise<void> {
       const warn = await staleFrontmatterKeysCheck(engine, [sources.a, sources.b]);
       expect(warn.status).toBe('warn');
       expect(warn.details).toMatchObject({ count: 4, sources: [{ source_id: sources.a, n: 2 }, { source_id: sources.b, n: 2 }], repair: 'frontmatter-keys' });
-      expect(warn.message).toContain(`gbrain repair frontmatter-keys --source ${sources.a}`);
+      expect(warn.message).toContain(`tenxbrain repair frontmatter-keys --source ${sources.a}`);
       expect(warn.message).toContain('knowledge_revision');
 
       // Preview: writes nothing, reports the rows and the revision advance, prints the hash.
@@ -106,7 +106,7 @@ async function sweepCase(engine: BrainEngine): Promise<void> {
       expect(preview.listing).toEqual([{ item: expect.stringMatching(new RegExp(`^${sources.a}:pages#\\d+-\\d+$`)), class: 'strip', detail: expect.stringContaining('2 page(s)') }]);
       expect(preview.details).toMatchObject({ total: 2, by_key: { type: 2, title: 2, tags: 2 } });
       expect(preview.cost).toMatchObject({ lifetime_ids: 0, receipt_bytes: 0, embedding_pages: 0 });
-      expect(preview.apply_command).toBe(`gbrain repair frontmatter-keys --source ${sources.a} --apply --expect ${preview.preview_hash}`);
+      expect(preview.apply_command).toBe(`tenxbrain repair frontmatter-keys --source ${sources.a} --apply --expect ${preview.preview_hash}`);
       for (const slug of slugs) expect(await revisionOf(sources.a, slug)).toBe(revisionsBefore[slug]!);
       expect(await frontmatterOf(sources.a, slugs[0])).toMatchObject(STALE);
 

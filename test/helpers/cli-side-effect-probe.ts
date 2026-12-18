@@ -2,14 +2,14 @@
  * Child-side side-effect probe for the help gate (#6114). Preloaded into the
  * CLI under test (`bun --preload <this> src/cli.ts ...`): every `fetch` and
  * every subprocess spawn (node:child_process goes through Bun.spawn) is
- * appended to GBRAIN_TEST_SIDE_EFFECT_LOG and blocked, so a help invocation
+ * appended to TENX_TEST_SIDE_EFFECT_LOG and blocked, so a help invocation
  * that would call a provider or start a process is recorded instead of
  * leaving the machine. The preflight's sanitizing re-exec (marked with
- * GBRAIN_CWD_ENV_QUARANTINED) is the one spawn allowed through.
+ * TENX_CWD_ENV_QUARANTINED) is the one spawn allowed through.
  */
 import { appendFileSync } from 'node:fs';
 
-const log = process.env.GBRAIN_TEST_SIDE_EFFECT_LOG;
+const log = process.env.TENX_TEST_SIDE_EFFECT_LOG;
 
 function record(kind: string, detail: string): void {
   if (log) appendFileSync(log, `${JSON.stringify({ kind, detail: detail.slice(0, 300) })}\n`);
@@ -23,7 +23,7 @@ function argvOf(first: unknown): string {
 
 function isPreflightReexec(args: unknown[]): boolean {
   const opts = (Array.isArray(args[0]) ? args[1] : args[0]) as { env?: Record<string, string | undefined> } | undefined;
-  return Boolean(opts?.env?.GBRAIN_CWD_ENV_QUARANTINED);
+  return Boolean(opts?.env?.TENX_CWD_ENV_QUARANTINED);
 }
 
 if (log) {

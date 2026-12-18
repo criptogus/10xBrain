@@ -1,6 +1,6 @@
 /**
  * GBRA-283 B3a: in a process that holds engines opened from settings, an AI call decides by scope presence alone. In an
- * embedded engine's scope it uses that engine's providers; in a local scope (withLocalScope, entered by the CLI, gbrain
+ * embedded engine's scope it uses that engine's providers; in a local scope (withLocalScope, entered by the CLI, tenxbrain
  * serve and the jobs worker, or a non-embedded engine's scope) it uses the process gateway; with no scope at all it
  * refuses engine_scope_required, whatever process gateway the host configured. Every provider is a transport stub.
  */
@@ -137,11 +137,11 @@ describe('a mixed process: a local CLI engine and two embedded engines', () => {
   }, 120_000);
 
   test('configureGatewayIfUninitialized is a no-op unscoped while an embedded engine is open, and configures in a local scope', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-scope-required-'));
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite'), openai_api_key: CANARY }));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-scope-required-'));
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite'), openai_api_key: CANARY }));
     __unconfigureGatewayForTests();
-    await withEnv({ ...canaryEnv, GBRAIN_HOME: home }, async () => {
+    await withEnv({ ...canaryEnv, TENX_HOME: home }, async () => {
       const engine = await openEngine(settingsFor(key('a')));
       try {
         configureGatewayIfUninitialized();

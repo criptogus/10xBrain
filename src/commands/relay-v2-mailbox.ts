@@ -1,8 +1,8 @@
 /**
- * Standalone CLI command group: `gbrain relay mailbox <route|purge|keygen>`.
+ * Standalone CLI command group: `tenxbrain relay mailbox <route|purge|keygen>`.
  *
  * Strictly pre-connect and engine-free: operates ONLY on the isolated
- * mode-0600 RelayV2Store (`<GBRAIN_HOME>/relay/relay-v2.sqlite`). Never imports
+ * mode-0600 RelayV2Store (`<TENX_HOME>/relay/relay-v2.sqlite`). Never imports
  * src/relay/ or BrainEngine.
  */
 import { setCliExitVerdict, writeStdoutFinal } from '../core/cli-force-exit.ts';
@@ -73,7 +73,7 @@ async function emitOutput(jsonMode: boolean, doc: unknown, human: string): Promi
 async function printMailboxHelp(): Promise<void> {
   await writeStdoutFinal(
     [
-      'Usage: gbrain relay mailbox <subcommand> [options]',
+      'Usage: tenxbrain relay mailbox <subcommand> [options]',
       '',
       'Manage Agent Relay v2 peer mailbox routes, X25519 keys, and retention purges in relay-v2.sqlite.',
       '',
@@ -116,7 +116,7 @@ async function runMailboxRoute(args: string[]): Promise<void> {
       const fromPrincipal = readFlagValue(rest, '--from');
       const toPrincipal = readFlagValue(rest, '--to');
       if (!fromPrincipal || !toPrincipal) {
-        throw new Error('gbrain relay mailbox route create requires --from <principal> and --to <principal>');
+        throw new Error('tenxbrain relay mailbox route create requires --from <principal> and --to <principal>');
       }
       const bidirectional = hasFlag(rest, '--bidirectional');
       const requireE2ee = hasFlag(rest, '--require-e2ee');
@@ -170,7 +170,7 @@ async function runMailboxRoute(args: string[]): Promise<void> {
       const bidirectional = hasFlag(rest, '--bidirectional');
 
       if (!routeId && (!fromPrincipal || !toPrincipal)) {
-        throw new Error('gbrain relay mailbox route revoke requires <route_id> | --route-id <id> | (--from <p> --to <p>)');
+        throw new Error('tenxbrain relay mailbox route revoke requires <route_id> | --route-id <id> | (--from <p> --to <p>)');
       }
       const res = revokeMailboxRoute(store, {
         ...(routeId ? { route_id: routeId } : { from_principal_id: fromPrincipal, to_principal_id: toPrincipal, bidirectional }),
@@ -187,7 +187,7 @@ async function runMailboxRoute(args: string[]): Promise<void> {
       return;
     }
 
-    throw new Error(`Unknown relay mailbox route subcommand '${action}'. Run 'gbrain relay mailbox --help'.`);
+    throw new Error(`Unknown relay mailbox route subcommand '${action}'. Run 'tenxbrain relay mailbox --help'.`);
   } finally {
     store.close();
   }
@@ -271,5 +271,5 @@ export async function runRelayV2Mailbox(args: string[]): Promise<void> {
     return;
   }
 
-  throw new Error(`Unknown relay mailbox subcommand '${sub}'. Run 'gbrain relay mailbox --help'.`);
+  throw new Error(`Unknown relay mailbox subcommand '${sub}'. Run 'tenxbrain relay mailbox --help'.`);
 }

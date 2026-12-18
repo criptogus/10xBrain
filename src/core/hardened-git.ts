@@ -1,5 +1,5 @@
 /**
- * Git invocation for directories gbrain does not trust (a user-chosen checkout,
+ * Git invocation for directories tenxbrain does not trust (a user-chosen checkout,
  * a candidate clone): the repository's own configuration must not run code or
  * reach the network. Every call scrubs `GIT_*` from the environment, ignores
  * system and global config, and disables fsmonitor, hooks, the untracked
@@ -134,7 +134,7 @@ export function operatorConfigCoreSymlinks(repoDir = '/'): boolean | null {
   const globalRes = parse('--global');
   const rawNoSystem = (gitChildEnv() as Record<string, string | undefined>).GIT_CONFIG_NOSYSTEM;
   const noSystem = rawNoSystem !== undefined && (() => {
-    const p = spawnSync('git', ['-c', `gbrain.v=${rawNoSystem}`, 'config', '--no-includes', '--bool', '--get', 'gbrain.v'], {
+    const p = spawnSync('git', ['-c', `tenxbrain.v=${rawNoSystem}`, 'config', '--no-includes', '--bool', '--get', 'tenxbrain.v'], {
       ...operatorConfigOptions(), env: { ...gitChildEnv(), LC_ALL: 'C', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' }, stdio: ['ignore', 'pipe', 'ignore'],
     });
     return p.status === 0 && p.stdout.toString('utf8').trim() === 'true';
@@ -163,15 +163,15 @@ export function hardenedGitEnvironment(operatorSafeDirectories: string[] = opera
 export type HardenedGitResult = { ok: true; stdout: Buffer } | { ok: false; reason: 'exit' | 'timeout' | 'too_large' | 'unavailable'; status?: number; stderr?: string };
 
 /**
- * GBRA-217: the one `git log` gbrain runs in an untrusted checkout, the reason-trailer read (`reason-trailers.ts`). A
+ * GBRA-217: the one `git log` tenxbrain runs in an untrusted checkout, the reason-trailer read (`reason-trailers.ts`). A
  * name-only listing of the first-parent line with no renames compares tree entries only, so no filter, textconv or
  * external diff runs; signatures are not verified (no gpg). Every option is required, so no other `log` passes.
  */
 export const REASON_LOG_OPTIONS: readonly string[] = ['-z', '--first-parent', '--diff-merges=first-parent', '--root', '--name-only', '--no-renames', '--no-relative',
-  '--no-ext-diff', '--no-textconv', '--no-show-signature', '--format=%x00%H%x00%(trailers:key=gbrain-reason,valueonly,unfold)'];
+  '--no-ext-diff', '--no-textconv', '--no-show-signature', '--format=%x00%H%x00%(trailers:key=tenxbrain-reason,valueonly,unfold)'];
 
 /**
- * The second `git log` gbrain runs in an untrusted checkout, the direction-evidence history read (persistence/git-gap.ts
+ * The second `git log` tenxbrain runs in an untrusted checkout, the direction-evidence history read (persistence/git-gap.ts
  * `readPathHistory`): a raw listing (modes and full blob ids, no patch) of every commit, merges against their first
  * parent, in topological order (a descendant always before its ancestors, whatever the commit clocks say), with no renames,
  * so only tree entries are compared and no filter, textconv or external diff runs. Every option is required. With

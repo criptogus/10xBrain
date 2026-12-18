@@ -85,7 +85,7 @@ for (const kind of testBackends()) {
     }, 60_000);
 
     test('escape hatches relax nothing under --as, and readers never relax visibility: private', async () => {
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         expect(await seen('bob-example')).toEqual(['open']);
         expect(await seen('alice-example')).toEqual(['alice', 'open']);
       });

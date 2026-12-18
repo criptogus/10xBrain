@@ -41,7 +41,7 @@ afterAll(async () => { await engine.disconnect(); });
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  root = mkdtempSync(join(tmpdir(), 'gbrain-dream-since-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-since-'));
   brainDir = join(root, 'brain');
   corpusDir = join(root, 'corpus');
   mkdirSync(brainDir);

@@ -1,8 +1,8 @@
 /**
- * GST-3216 PR 5 (A1): the owner card `gbrain setup` writes beside the brain-first block (src/core/setup/owner-card.ts).
+ * GST-3216 PR 5 (A1): the owner card `tenxbrain setup` writes beside the brain-first block (src/core/setup/owner-card.ts).
  * Pins: user-scope files only, never a project file; skipped on a hosted/remote (thin-client) or several-person brain;
  * no phone numbers; removed by --no-instructions, --no-owner-card (remembered; --owner-card opts back in) and --remove;
- * setup prints one owner line naming the file; `gbrain identity --card` prints the card from the brain.
+ * setup prints one owner line naming the file; `tenxbrain identity --card` prints the card from the brain.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ import type { OwnerIdentity } from '../src/core/identity/owner.ts';
 const CLI = resolve(import.meta.dir, '..', 'src', 'cli.ts');
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-owner-card-')); roots.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-card-')); roots.push(d); return d; };
 const read = (p: string) => readFileSync(p, 'utf8');
 const cards = (text: string) => text.split('\n').filter((l) => l === OWNER_CARD_BEGIN).length;
 
@@ -63,7 +63,7 @@ describe('ownerCardFrom and renderOwnerCard', () => {
     const body = renderOwnerCard('codex', CARD);
     expect(body).toContain('## Who the owner is');
     expect(body).toContain('- Email: alice@example.com');
-    expect(body).toContain('gbrain setup codex --instructions-only --no-owner-card');
+    expect(body).toContain('tenxbrain setup codex --instructions-only --no-owner-card');
   });
 
   test('drops phone numbers written in any decimal digits (fullwidth included)', () => {
@@ -104,12 +104,12 @@ describe('ownerCardStep', () => {
       ({ harness: 'claude-code', path, role: 'instructions', decision: { value, source: 'default' }, action, state_before: 'absent', detail: '' } as unknown as BrainFirstOutcome);
     return { home, path, target, outcome };
   };
-  const access = { kind: 'mcp', server: 'gbrain' } as const;
+  const access = { kind: 'mcp', server: 'tenxbrain' } as const;
   const reader = (card: OwnerCard | null = CARD) => () => ({ card });
 
   test('writes the card into a user-scope file after the block, once, and prints one line naming the file', async () => {
     const f = fixture();
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       const o = ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
       expect(o.owner_card).toMatchObject({ action: 'write', path: f.path });
       const text = read(f.path);
@@ -130,7 +130,7 @@ describe('ownerCardStep', () => {
     const f = fixture(true);
     const before = read(f.path);
     let reads = 0;
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       const o = ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, () => { reads++; return { card: CARD }; });
       expect(o.owner_card).toBeUndefined();
     });
@@ -141,11 +141,11 @@ describe('ownerCardStep', () => {
   test('skips a thin-client (hosted or remote) brain and a brain that serves several people', async () => {
     const f = fixture();
     const before = read(f.path);
-    mkdirSync(join(f.home, '.gbrain'), { recursive: true });
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
-      const several = ownerCardStep(f.outcome(), f.target, { kind: 'mcp', server: 'gbrain', serves: 'several' }, { dryRun: false }, reader());
+    mkdirSync(join(f.home, '.tenxbrain'), { recursive: true });
+    await withEnv({ TENX_HOME: f.home }, async () => {
+      const several = ownerCardStep(f.outcome(), f.target, { kind: 'mcp', server: 'tenxbrain', serves: 'several' }, { dryRun: false }, reader());
       expect(several.owner_card).toMatchObject({ action: 'skip' });
-      writeFileSync(join(f.home, '.gbrain', 'config.json'), JSON.stringify({ remote_mcp: { mcp_url: 'https://brain.example.test/mcp' } }));
+      writeFileSync(join(f.home, '.tenxbrain', 'config.json'), JSON.stringify({ remote_mcp: { mcp_url: 'https://brain.example.test/mcp' } }));
       const thin = ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
       expect(thin.owner_card).toMatchObject({ action: 'skip' });
       expect(describeOwnerCardOutcome(thin.owner_card!, false)).toBeNull();
@@ -155,13 +155,13 @@ describe('ownerCardStep', () => {
 
   test('--no-owner-card removes the card and is remembered; --owner-card opts back in; a declined block takes the card with it', async () => {
     const f = fixture();
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
       expect(cards(read(f.path))).toBe(1);
       const off = ownerCardStep(f.outcome('accepted', 'keep'), f.target, access, { dryRun: false, ownerCard: false }, reader());
       expect(off.owner_card?.action).toBe('remove');
       expect(read(f.path)).toBe(`# Mine\n\n${block}`);
-      expect(JSON.parse(read(join(f.home, '.gbrain', 'owner-card.json'))).entries).toEqual([expect.objectContaining({ harness: 'claude-code', path: f.path, status: 'declined' })]);
+      expect(JSON.parse(read(join(f.home, '.tenxbrain', 'owner-card.json'))).entries).toEqual([expect.objectContaining({ harness: 'claude-code', path: f.path, status: 'declined' })]);
       const later = ownerCardStep(f.outcome('accepted', 'keep'), f.target, access, { dryRun: false }, reader());
       expect(later.owner_card?.action).toBe('skip');
       expect(cards(read(f.path))).toBe(0);
@@ -176,7 +176,7 @@ describe('ownerCardStep', () => {
 
   test('a brain that turns out to serve several people (read from the brain) removes a card written earlier', async () => {
     const f = fixture();
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
       expect(cards(read(f.path))).toBe(1);
       const o = ownerCardStep(f.outcome('accepted', 'keep'), f.target, access, { dryRun: false }, () => ({ card: null, several: true }));
@@ -187,18 +187,18 @@ describe('ownerCardStep', () => {
 
   test('an explicit --no-owner-card removes the card and is recorded even when the block itself was left as it was', async () => {
     const f = fixture();
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
       const o = ownerCardStep(f.outcome('accepted', 'preserve'), f.target, access, { dryRun: false, ownerCard: false }, reader());
       expect(o.owner_card?.action).toBe('remove');
       expect(cards(read(f.path))).toBe(0);
-      expect(JSON.parse(read(join(f.home, '.gbrain', 'owner-card.json'))).entries).toHaveLength(1);
+      expect(JSON.parse(read(join(f.home, '.tenxbrain', 'owner-card.json'))).entries).toHaveLength(1);
     });
   });
 
   test('a preserved brain-first block on a brain that now serves several people still loses the card', async () => {
     const f = fixture();
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
       const o = ownerCardStep(f.outcome('accepted', 'preserve'), f.target, access, { dryRun: false }, () => ({ card: null, several: true }));
       expect(o.owner_card?.action).toBe('remove');
@@ -209,7 +209,7 @@ describe('ownerCardStep', () => {
   test('a dry run of a fresh install previews the card write', async () => {
     const f = fixture();
     rmSync(f.path);
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       const o = ownerCardStep(f.outcome(), f.target, access, { dryRun: true }, reader());
       expect(o.owner_card?.action).toBe('write');
       expect(describeOwnerCardOutcome(o.owner_card!, true)).toContain('would write');
@@ -226,7 +226,7 @@ describe('ownerCardStep', () => {
     rmSync(f.path);
     symlinkSync(real, f.path);
     expect(gitRepoOf(f.path)).toBe(repo);
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       const o = ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
       expect(o.owner_card?.action).toBe('skip');
       expect(describeOwnerCardOutcome(o.owner_card!, false)).toContain('git repository');
@@ -243,12 +243,12 @@ describe('ownerCardStep', () => {
       const proj = join(f.home, 'proj');
       mkdirSync(proj);
       const url = { type: 'http', url: 'https://brain.example.test/mcp' };
-      if (where === 'local') writeFileSync(join(f.home, '.claude.json'), JSON.stringify({ projects: { [realpathSync(proj)]: { mcpServers: { gbrain: url } } } }));
-      else writeFileSync(join(proj, '.mcp.json'), JSON.stringify({ mcpServers: { gbrain: url } }));
+      if (where === 'local') writeFileSync(join(f.home, '.claude.json'), JSON.stringify({ projects: { [realpathSync(proj)]: { mcpServers: { tenxbrain: url } } } }));
+      else writeFileSync(join(proj, '.mcp.json'), JSON.stringify({ mcpServers: { tenxbrain: url } }));
       const cwd = process.cwd();
       process.chdir(proj);
       try {
-        await withEnv({ GBRAIN_HOME: f.home, HOME: f.home, CLAUDE_CONFIG_DIR: undefined }, async () => {
+        await withEnv({ TENX_HOME: f.home, HOME: f.home, CLAUDE_CONFIG_DIR: undefined }, async () => {
           ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
           expect(cards(read(f.path))).toBe(0);
         });
@@ -261,11 +261,11 @@ describe('ownerCardStep', () => {
     const proj = join(f.home, 'proj');
     mkdirSync(proj);
     writeFileSync(join(proj, '.mcp.json'), '{ not json');
-    writeFileSync(join(f.home, '.claude.json'), JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }));
+    writeFileSync(join(f.home, '.claude.json'), JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }));
     const cwd = process.cwd();
     process.chdir(proj);
     try {
-      await withEnv({ GBRAIN_HOME: f.home, HOME: f.home, CLAUDE_CONFIG_DIR: undefined }, async () => {
+      await withEnv({ TENX_HOME: f.home, HOME: f.home, CLAUDE_CONFIG_DIR: undefined }, async () => {
         ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
         expect(cards(read(f.path))).toBe(0);
       });
@@ -279,7 +279,7 @@ describe('ownerCardStep', () => {
 
   test('a work tree named by GIT_WORK_TREE (a bare dotfiles repo) counts as a repository; a damaged card there is reported, not called absent', async () => {
     const f = fixture();
-    await withEnv({ GBRAIN_HOME: f.home, GIT_WORK_TREE: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home, GIT_WORK_TREE: f.home }, async () => {
       expect(gitRepoOf(f.path)).toBe(realpathSync(f.home));
       writeFileSync(f.path, read(f.path) + OWNER_CARD_BEGIN + '\nhalf a card\n');
       const o = ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
@@ -290,8 +290,8 @@ describe('ownerCardStep', () => {
   test('a Claude Code entry that points at a hosted (HTTP) server gets no card from the local brain', async () => {
     const f = fixture();
     let reads = 0;
-    writeFileSync(join(f.home, '.claude.json'), JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }));
-    await withEnv({ GBRAIN_HOME: f.home, HOME: f.home, CLAUDE_CONFIG_DIR: undefined }, async () => {
+    writeFileSync(join(f.home, '.claude.json'), JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }));
+    await withEnv({ TENX_HOME: f.home, HOME: f.home, CLAUDE_CONFIG_DIR: undefined }, async () => {
       const o = ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, () => { reads++; return { card: CARD }; });
       expect(cards(read(f.path))).toBe(0);
       expect(o.owner_card?.action).toBe('skip');
@@ -301,7 +301,7 @@ describe('ownerCardStep', () => {
 
   test('a failed owner read says so: the card was not written, or one already there was not refreshed', async () => {
     const f = fixture();
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       const first = ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, () => ({ error: 'timed out' }));
       expect(describeOwnerCardOutcome(first.owner_card!, false)).toContain('owner card not written: timed out');
       ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
@@ -312,20 +312,20 @@ describe('ownerCardStep', () => {
 
   test('a thin-client brain removes a card written earlier; --no-instructions with --no-owner-card records the opt-out', async () => {
     const f = fixture();
-    mkdirSync(join(f.home, '.gbrain'), { recursive: true });
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    mkdirSync(join(f.home, '.tenxbrain'), { recursive: true });
+    await withEnv({ TENX_HOME: f.home }, async () => {
       ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
-      writeFileSync(join(f.home, '.gbrain', 'config.json'), JSON.stringify({ remote_mcp: { mcp_url: 'https://brain.example.test/mcp' } }));
+      writeFileSync(join(f.home, '.tenxbrain', 'config.json'), JSON.stringify({ remote_mcp: { mcp_url: 'https://brain.example.test/mcp' } }));
       expect(ownerCardStep(f.outcome('accepted', 'keep'), f.target, access, { dryRun: false }, reader()).owner_card?.action).toBe('remove');
       expect(cards(read(f.path))).toBe(0);
       ownerCardStep(f.outcome('declined', 'remove'), f.target, access, { dryRun: false, ownerCard: false }, reader());
-      expect(JSON.parse(read(join(f.home, '.gbrain', 'owner-card.json'))).entries).toHaveLength(1);
+      expect(JSON.parse(read(join(f.home, '.tenxbrain', 'owner-card.json'))).entries).toHaveLength(1);
     });
   });
 
   test('removing the card never deletes the file, even when nothing else is left in it', async () => {
     const f = fixture();
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       writeFileSync(f.path, '');
       ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader());
       expect(cards(read(f.path))).toBe(1);
@@ -338,7 +338,7 @@ describe('ownerCardStep', () => {
   test('a brain with no owner yet, or an unreadable one, writes nothing; dry-run writes nothing', async () => {
     const f = fixture();
     const before = read(f.path);
-    await withEnv({ GBRAIN_HOME: f.home }, async () => {
+    await withEnv({ TENX_HOME: f.home }, async () => {
       expect(ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, reader(null)).owner_card?.action).toBe('skip');
       expect(ownerCardStep(f.outcome(), f.target, access, { dryRun: false }, () => ({ error: 'no brain' })).owner_card?.action).toBe('skip');
       expect(ownerCardStep(f.outcome(), f.target, access, { dryRun: true }, reader()).owner_card?.action).toBe('write');
@@ -349,8 +349,8 @@ describe('ownerCardStep', () => {
 
 describe('readOwnerCard', () => {
   test('reads the owner from the brain setup pinned (--brain or a prior receipt), not the default one', () => {
-    const bin = join(tmp(), 'gbrain');
-    writeFileSync(bin, '#!/bin/sh\necho "{\\"card\\":{\\"name\\":\\"$GBRAIN_BRAIN_ID\\",\\"aliases\\":[],\\"emails\\":[],\\"slug\\":\\"x\\"},\\"serves\\":\\"one\\"}"\n');
+    const bin = join(tmp(), 'tenxbrain');
+    writeFileSync(bin, '#!/bin/sh\necho "{\\"card\\":{\\"name\\":\\"$TENX_BRAIN_ID\\",\\"aliases\\":[],\\"emails\\":[],\\"slug\\":\\"x\\"},\\"serves\\":\\"one\\"}"\n');
     chmodSync(bin, 0o755);
     setCliOptions({ ...getCliOptions(), brain: 'work-example' });
     try {
@@ -359,20 +359,20 @@ describe('readOwnerCard', () => {
   });
 });
 
-describe('gbrain setup and gbrain identity --card', () => {
+describe('tenxbrain setup and tenxbrain identity --card', () => {
   const box = () => {
     const root = tmp();
     const home = join(root, 'home');
     const project = join(root, 'project');
     mkdirSync(home, { recursive: true });
     mkdirSync(project, { recursive: true });
-    const bin = join(root, 'gbrain');
+    const bin = join(root, 'tenxbrain');
     writeFileSync(bin, `#!/bin/sh\nif [ "$1" = identity ] && [ "$2" = --card ]; then echo '${JSON.stringify({ card: CARD, serves: 'one' })}'; exit 0; fi\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
     chmodSync(bin, 0o755);
-    const env = { HOME: home, GBRAIN_HOME: home, CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
-      GBRAIN_AGENT_INSTRUCTIONS: undefined, GBRAIN_SURFACE: undefined, GBRAIN_SOURCE: undefined, GBRAIN_HOOKS: undefined };
+    const env = { HOME: home, TENX_HOME: home, CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
+      TENX_AGENT_INSTRUCTIONS: undefined, TENX_SURFACE: undefined, TENX_SOURCE: undefined, TENX_HOOKS: undefined };
     const run = async (args: string[]) => {
-      const r = await runCli(['setup', 'claude-code', '--instructions-only', '--gbrain-bin', bin, ...args], { env, cwd: project });
+      const r = await runCli(['setup', 'claude-code', '--instructions-only', '--tenxbrain-bin', bin, ...args], { env, cwd: project });
       let doc: any = null;
       try { doc = JSON.parse(r.stdout); } catch { doc = null; }
       return { ...r, doc };
@@ -419,7 +419,7 @@ describe('gbrain setup and gbrain identity --card', () => {
     expect(existsSync(b.file) ? cards(read(b.file)) : 0).toBe(0);
   }, 90_000);
 
-  describe('gbrain identity --card', () => {
+  describe('tenxbrain identity --card', () => {
     let pg: PGLiteEngine;
     beforeAll(async () => {
       pg = new PGLiteEngine();
@@ -459,15 +459,15 @@ describe('gbrain setup and gbrain identity --card', () => {
   });
 });
 
-describe('gbrain identity --card while a running serve holds the PGLite brain', () => {
+describe('tenxbrain identity --card while a running serve holds the PGLite brain', () => {
   test('the serve answers over its local socket instead of the command failing with pglite_busy', async () => {
     const home = tmp();
-    const env = { HOME: home, GBRAIN_HOME: home, GBRAIN_BRAIN_ID: undefined, GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined };
+    const env = { HOME: home, TENX_HOME: home, TENX_BRAIN_ID: undefined, TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined };
     const init = await runCli(['init', '--pglite', '--no-embedding'], { env, cwd: home });
     expect(init.exitCode).toBe(0);
-    const dbPath = JSON.parse(read(join(home, '.gbrain', 'config.json'))).database_path as string;
-    const spawnEnv: Record<string, string | undefined> = { ...process.env, HOME: home, GBRAIN_HOME: home };
-    for (const k of ['GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'DATABASE_URL', 'GBRAIN_DATABASE_URL']) delete spawnEnv[k];
+    const dbPath = JSON.parse(read(join(home, '.tenxbrain', 'config.json'))).database_path as string;
+    const spawnEnv: Record<string, string | undefined> = { ...process.env, HOME: home, TENX_HOME: home };
+    for (const k of ['TENX_BRAIN_ID', 'TENX_SOURCE', 'DATABASE_URL', 'TENX_DATABASE_URL']) delete spawnEnv[k];
     const serve = Bun.spawn([process.execPath, '--no-env-file', CLI, 'serve'], { env: spawnEnv, cwd: home, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
     try {
       const until = Date.now() + 60_000;

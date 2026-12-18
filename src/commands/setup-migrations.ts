@@ -1,15 +1,15 @@
 /**
  * Setup's fresh-brain policy for the setup migrations a new brain starts with
- * (#6606 follow-up, Cat 41 run 4; GST-4182 A5b). `gbrain init` runs it on the
+ * (#6606 follow-up, Cat 41 run 4; GST-4182 A5b). `tenxbrain init` runs it on the
  * brain it just created (init-first-value.ts), so a new brain no longer lists
- * setup migrations as pending; `gbrain setup` runs it again after its init
+ * setup migrations as pending; `tenxbrain setup` runs it again after its init
  * child, which finds nothing to do unless that init left them pending (a
  * launcher from before A5b, or an init whose run failed). Each run is the
  * finishing command (FINISH_SETUP_ARGV in fresh-install.ts), non-interactive,
  * as a child process (its stdout stays out of the caller's output and JSON
  * document, and the PGLite lock is released when it exits), without
  * installing any service. It works offline: the migrations are local ledger,
- * schema and file work under GBRAIN_HOME plus a local `gbrain jobs smoke`
+ * schema and file work under TENX_HOME plus a local `tenxbrain jobs smoke`
  * child. The one exception is v0.11.0's host phase, which appends a marker to
  * an existing ~/.claude/AGENTS.md or ~/.openclaw/AGENTS.md and rewrites
  * existing OpenClaw cron manifests: files neither command owns, so when any
@@ -31,12 +31,12 @@ export interface SetupMigrationsOutcome { pending: string[]; applied: string[]; 
 /**
  * The child and its own children run on the brain the saved config names. The
  * database URLs, source and brain pins and a worker's child-CLI override are set
- * empty, not removed: an empty value reads as unset, and GBRAIN_HOME's .env
+ * empty, not removed: an empty value reads as unset, and TENX_HOME's .env
  * (the env-file loader fills only unset names) cannot put one back.
  */
 function runApply(cli: readonly string[], version?: string): { applied: string[]; failed: string | null } {
-  const env: Record<string, string | undefined> = { ...process.env, GBRAIN_NO_AUTOPILOT_INSTALL: '1',
-    DATABASE_URL: '', GBRAIN_DATABASE_URL: '', GBRAIN_SOURCE: '', GBRAIN_BRAIN_ID: '', GBRAIN_JOB_CHILD_CLI: '' };
+  const env: Record<string, string | undefined> = { ...process.env, TENX_NO_AUTOPILOT_INSTALL: '1',
+    DATABASE_URL: '', TENX_DATABASE_URL: '', TENX_SOURCE: '', TENX_BRAIN_ID: '', TENX_JOB_CHILD_CLI: '' };
   const child = bunSpawnSync(setupMigrationsArgv(cli, version), { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', timeout: CHILD_TIMEOUT_MS, env });
   let doc: { results?: Array<{ version: string; status: string }>; code?: string; error?: { code?: string } } = {};
   try { doc = JSON.parse(child.stdout?.toString() ?? ''); } catch { /* reported below */ }
@@ -47,7 +47,7 @@ function runApply(cli: readonly string[], version?: string): { applied: string[]
   return { applied, failed: code };
 }
 
-/** Run the pending setup migrations through `cli` (the gbrain command and its leading arguments) with this policy; null when none is pending. */
+/** Run the pending setup migrations through `cli` (the tenxbrain command and its leading arguments) with this policy; null when none is pending. */
 export function applyFreshSetupMigrations(cli: readonly string[]): SetupMigrationsOutcome | null {
   const pending = migrationLedgerSummary(VERSION).pending_fresh_install;
   if (pending.length === 0) return null;

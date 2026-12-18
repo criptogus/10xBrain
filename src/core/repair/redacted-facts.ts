@@ -1,5 +1,5 @@
 /**
- * `gbrain repair redacted-facts` (#7125): restore the words the prompt
+ * `tenxbrain repair redacted-facts` (#7125): restore the words the prompt
  * sanitizer deleted from stored facts.
  *
  * Before the fix, fact extraction applied the prompt-injection patterns
@@ -44,7 +44,7 @@
  * row gets its text rewritten
  * by one database-only maintenance request on a managed brain (one
  * transaction on an unmanaged brain); its vector is then stale by its text
- * hash and `gbrain embed` re-embeds it. Page history keeps the damaged
+ * hash and `tenxbrain embed` re-embeds it. Page history keeps the damaged
  * revisions. Nothing runs on upgrade.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -217,7 +217,7 @@ const DETAILS: Record<string, string> = {
 };
 
 function previewCommand(scope: RepairScope, all: string[]): string {
-  return `gbrain repair redacted-facts${scope.source_ids.length === 1 && all.length > 1 ? ` --source ${scope.source_ids[0]}` : ''}`;
+  return `tenxbrain repair redacted-facts${scope.source_ids.length === 1 && all.length > 1 ? ` --source ${scope.source_ids[0]}` : ''}`;
 }
 
 async function activeSources(engine: BrainEngine): Promise<string[]> {
@@ -259,7 +259,7 @@ export const redactedFactsRepair: RepairHandler = {
         residuals: { evidenced: count('evidenced'), ambiguous: count('ambiguous'), unproven: count('unproven'), segmented: count('segmented') } };
     }
     if (!opts.expect) {
-      throw new OperationError('invalid_params', 'gbrain repair redacted-facts --apply restores only the set a preview printed.',
+      throw new OperationError('invalid_params', 'tenxbrain repair redacted-facts --apply restores only the set a preview printed.',
         `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash>`,
         'docs/guides/repair.md#redacted-facts');
     }
@@ -342,7 +342,7 @@ export async function prepareRedactedFactsRestore(engine: BrainEngine, row: Writ
   if (!valid) {
     throw opError('invalid_params', 'The redacted facts restore intent does not name its facts.',
       `Request ${row.request_id} in source ${row.source_id} does not name the facts to restore, so nothing changed. Preview the repair again and apply the new preview after the user approves.`,
-      { fix: readFix('Previews the redacted-facts repair without changing anything.', { argv: ['gbrain', 'repair', 'redacted-facts', '--source', row.source_id, '--json'] }) });
+      { fix: readFix('Previews the redacted-facts repair without changing anything.', { argv: ['tenxbrain', 'repair', 'redacted-facts', '--source', row.source_id, '--json'] }) });
   }
   const snapshot = await engine.readPageSnapshot(row.slug, { sourceId: row.source_id });
   await authorizeWrite(engine, row.authority, 'submit_job', row.slug);

@@ -87,7 +87,7 @@ const ROWS: readonly Row[] = [
   ['dream_verdicts', 'out_of_scope', 'probed_reported', 'file_path content_hash reasons content_type segments entities model', 'segments entities reasons'],
   ['drift_decisions', 'out_of_scope', 'probed_reported', 'reasoning applied_by', 'reasoning'],
   ['engine_writer_coverage_gaps', 'out_of_scope', 'no_memory_text', 'code'],
-  ['engine_writer_observations', 'out_of_scope', 'no_memory_text', 'host_id application_name process_kind gbrain_version'],
+  ['engine_writer_observations', 'out_of_scope', 'no_memory_text', 'host_id application_name process_kind tenxbrain_version'],
   ['engine_writer_sessions', 'out_of_scope', 'no_memory_text', 'application_name client_addr'],
   ['entity_identities', 'out_of_scope', 'no_memory_text', 'entity_id source_id established_by'],
   ['entity_identity_reviews', 'out_of_scope', 'no_memory_text', 'decision_id verdict members group_id entity_id canonical_source_id canonical_slug decided_by origin home_source_id git_blob evidence git_export'],
@@ -104,7 +104,7 @@ const ROWS: readonly Row[] = [
   ['fact_withdrawals', 'out_of_scope', 'text_free_ledger', 'source_id visibility subject fact_hash'],
   ['facts', 'swept', 'fact', 'source_id entity_slug fact kind visibility notability context source source_session embedding source_markdown_slug claim_metric claim_unit claim_period event_type dimension value value_hash dim_status embedding_model embedded_text_hash write_principal_kind write_principal_id last_write_principal_kind last_write_principal_id attributed_to trust_tier write_origin source_window'],
   ['files', 'swept', 'page_files', 'source_id page_slug filename storage_path mime_type content_hash metadata'],
-  ['gbrain_cycle_locks', 'out_of_scope', 'no_memory_text', 'id holder_host'],
+  ['tenxbrain_cycle_locks', 'out_of_scope', 'no_memory_text', 'id holder_host'],
   ['guest_marks', 'out_of_scope', 'no_memory_text', 'source_id slug_at_write audience_member group_slug sender_label writer_kind writer_id request_id'],
   ['guest_promotions', 'out_of_scope', 'no_memory_text', 'target_source_id target_slug promoted_by_kind promoted_by_id request_id'],
   ['guest_sources', 'out_of_scope', 'no_memory_text', 'source_id writers trust_ceiling'],
@@ -249,9 +249,9 @@ export const DERIVED_ARTIFACTS_ENTRY: InventoryEntry = {
 /** Stores outside the database. `swept` ones purge checks and cleans; `out_of_reach` ones it can only name. */
 export interface OnDiskStore { store: string; status: 'swept' | 'out_of_reach'; detail: string }
 export const ON_DISK_STORES: readonly OnDiskStore[] = [
-  { store: 'canonical_markdown', status: 'swept', detail: 'The page file is rewritten without the row by the post-commit mirror effect (managed sources) and committed as "gbrain: purge fact <hash8>".' },
+  { store: 'canonical_markdown', status: 'swept', detail: 'The page file is rewritten without the row by the post-commit mirror effect (managed sources) and committed as "tenxbrain: purge fact <hash8>".' },
   { store: 'fence_tmp_evidence', status: 'swept', detail: 'A quarantined <page file>.tmp left by a failed fence write is deleted when it carries the claim.' },
-  { store: 'facts_write_failures_log', status: 'out_of_reach', detail: '~/.gbrain/facts.write_failures.jsonl keeps fence-write warnings; purge reports whether it mentions the claim and never rewrites it.' },
+  { store: 'facts_write_failures_log', status: 'out_of_reach', detail: '~/.tenxbrain/facts.write_failures.jsonl keeps fence-write warnings; purge reports whether it mentions the claim and never rewrites it.' },
   { store: 'exports', status: 'out_of_reach', detail: 'Markdown exports and compiled context files written before the purge keep their copy.' },
 ];
 

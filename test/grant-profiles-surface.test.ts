@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { withEnv } from './helpers/with-env.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { catalogProvenance, grantCatalog, readClientCatalogProvenance, readClientGrant, rescopeClientGrant, resolveGrantProfile } from '../src/core/grants/service.ts';
 import { repairLegacyClientGrants } from '../src/core/grants/migration.ts';
@@ -23,19 +23,19 @@ import { effectiveSurfaceForClient, isMcpSurface } from '../src/mcp/surface.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
 
 let engine: PGLiteEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 let home: string;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-profile-surface-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-surface-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 }, 60_000);
 afterAll(async () => { await engine?.disconnect(); rmSync(home, { recursive: true, force: true }); }, 15_000);
 
-/** Provisioning retains a private credential delivery under GBRAIN_HOME; keep it in a temp home. */
-const provision = (input: Parameters<typeof provisionHarnessGrant>[1]) => withEnv({ GBRAIN_HOME: home }, () => provisionHarnessGrant(engine, input, 'test'));
+/** Provisioning retains a private credential delivery under TENX_HOME; keep it in a temp home. */
+const provision = (input: Parameters<typeof provisionHarnessGrant>[1]) => withEnv({ TENX_HOME: home }, () => provisionHarnessGrant(engine, input, 'test'));
 
 /** A verified token's AuthInfo with the effective surface serve --http computes (ceiling full, no DCR default). */
 async function verifiedAuth(clientId: string, secret: string): Promise<AuthInfo> {

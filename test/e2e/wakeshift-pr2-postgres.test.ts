@@ -26,19 +26,19 @@ const KEY = encodeWakeshiftKey(Buffer.alloc(32, 23));
 let fake: FakeWakeshift;
 let home: string;
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, WAKESHIFT_API_KEY: undefined }, async () => {
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, WAKESHIFT_API_KEY: undefined }, async () => {
   resetWakeshiftEnvKeyForTests();
   return fn();
 });
 const writeConfig = (wakeshift: Record<string, unknown>) =>
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', wakeshift: { enabled: true, url: fake.url, ...wakeshift } }), { mode: 0o600 });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', wakeshift: { enabled: true, url: fake.url, ...wakeshift } }), { mode: 0o600 });
 
 beforeAll(async () => {
   if (!hasDatabase()) return;
   await setupDB();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-wakeshift-pr2-pg-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-wakeshift-pr2-pg-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
   fake = startFakeWakeshift(KEY);
   await inHome(() => registerLocalWriter(getEngine(), 'stdio', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: null }));
 }, 120_000);

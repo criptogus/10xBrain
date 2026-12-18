@@ -10,9 +10,9 @@
  * to `--output` (or its own default path). The adapter MUST pass
  * `--output summaryPath` so the file lands where the caller expects.
  *
- * Per codex round-2 #12: in-process invocation avoids the gbrain-version-
+ * Per codex round-2 #12: in-process invocation avoids the tenxbrain-version-
  * drift bug class. The adapter calls the CLI functions directly (not via
- * subprocess), so the workspace gbrain runs — not whatever's installed.
+ * subprocess), so the workspace tenxbrain runs — not whatever's installed.
  */
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -100,7 +100,7 @@ export async function runLongMemEvalForProbe(args: LongMemEvalProbeArgs): Promis
  * reader's whole notes-plus-reasoning text becomes the hypothesis, so the
  * probe uses the original terse reader. The shared reader prompts stay as-is.
  */
-export const PROBE_READER_PROMPT_VERSION = 'gbrain-lme-reader-v5-probe-direct';
+export const PROBE_READER_PROMPT_VERSION = 'tenxbrain-lme-reader-v5-probe-direct';
 
 /**
  * Nightly quality probe reader prompt: preserves the frozen LongMemEval direct

@@ -215,7 +215,7 @@ export async function hasNonOwnerAccessHolder(exec: LegacyUnscopedRead, ownerMem
 }
 
 /**
- * One `access_tokens` row as `gbrain auth list` reads it. The statement is `SELECT *` so every schema generation reads
+ * One `access_tokens` row as `tenxbrain auth list` reads it. The statement is `SELECT *` so every schema generation reads
  * (`private_pages`, `private_facts` and `member_id` arrive with their migrations; absent reads as none), so further
  * columns may be present.
  */
@@ -253,7 +253,7 @@ export async function attachSourcePath(exec: SqlExecutor, sourceId: string, loca
 
 /** Expires every awaiting memory proposal past its expiry with `reason`; returns how many. */
 export async function expireMemoryProposals(exec: SqlExecutor, reason: string): Promise<number> {
-  const rows = await exec.executeRaw(`UPDATE memory_proposals SET state='expired', reason=$1, decided_by='gbrain:expiry', decided_at=now(), updated_at=now()
+  const rows = await exec.executeRaw(`UPDATE memory_proposals SET state='expired', reason=$1, decided_by='tenxbrain:expiry', decided_at=now(), updated_at=now()
       WHERE state='awaiting_owner' AND expires_at<=now() RETURNING 1`, [reason]);
   return rows.length;
 }

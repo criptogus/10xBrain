@@ -1,12 +1,12 @@
 /**
- * `gbrain sources git-reconcile`: one idempotent call brings every source checkout level with its upstream.
+ * `tenxbrain sources git-reconcile`: one idempotent call brings every source checkout level with its upstream.
  * Protects: a stranded local commit is published (merged in memory, the old remote tip kept as an ancestor, never a
  * force-push); a checkout behind fast-forwards; one level is a no-op that pushes nothing; a same-file conflict, a
  * secret in the local commits and a rewritten upstream each refuse with nothing pushed; eight concurrent callers
  * while another clone pushes mid-run all succeed and lose no commit, and a ninth call reports in_sync; a managed
  * worktree is reconciled through refresh (Git durability on publishes, off needs the user); a brain whose sources
  * have no Git checkout reports no_repo.
- * Seams: GBRAIN_JOB_CHILD_CLI for refresh's publish child; otherwise real repositories, a bare remote, a pushing
+ * Seams: TENX_JOB_CHILD_CLI for refresh's publish child; otherwise real repositories, a bare remote, a pushing
  * clone, child processes for the concurrent callers, and PGLite (Postgres too where configured) for the managed case.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -26,16 +26,16 @@ import { withEnv, envForFile } from './helpers/with-env.ts';
 import { page, withRefreshFixture } from './helpers/worktree-refresh-fixture.ts';
 
 /** GST-2988: these tests pin the publish refusal, which secrets.on_push refuse keeps. */
-envForFile({ GBRAIN_SECRETS_ON_PUSH: 'refuse' });
+envForFile({ TENX_SECRETS_ON_PUSH: 'refuse' });
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-reconcile-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-')));
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
   '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const backends = testBackends();
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const childCli = join(dir, 'bin', 'gbrain');
+const childCli = join(dir, 'bin', 'tenxbrain');
 
 beforeAll(async () => {
   mkdirSync(join(dir, 'bin'));
@@ -71,7 +71,7 @@ const onRemoteSha = (root: string, sha: string) => { try { git(root, 'fetch', '-
 const tip = (r: Repo) => git(r.remote, 'rev-parse', 'refs/heads/main');
 const onRemote = (r: Repo, sha: string) => { try { git(r.remote, 'merge-base', '--is-ancestor', sha, 'refs/heads/main'); return true; } catch { return false; } };
 const refusal = async (p: Promise<unknown>) => p.then(() => { throw new Error('expected a refusal'); }, e => e as { code: string; message: string });
-const childEnv = { ...identity, GBRAIN_JOB_CHILD_CLI: childCli };
+const childEnv = { ...identity, TENX_JOB_CHILD_CLI: childCli };
 const reconcile = (root: string) => withEnv(childEnv, () => reconcileCheckout(root));
 const reconcileAll = (engine: BrainEngine, ids?: string[]) => withEnv(childEnv, () => reconcileSources(engine, ids ? { sourceIds: ids } : {}));
 
@@ -152,7 +152,7 @@ fi;; esac
 exec '${childCli}' "$@"
 `);
   chmodSync(racer, 0o755);
-  const error = await refusal(withEnv({ ...identity, GBRAIN_JOB_CHILD_CLI: racer }, () => reconcileCheckout(w.root)));
+  const error = await refusal(withEnv({ ...identity, TENX_JOB_CHILD_CLI: racer }, () => reconcileCheckout(w.root)));
   expect(error.code).toBe('upstream_rewritten');
   expect(error.message).toContain(purged);
   expect(onRemote(w, purged)).toBe(false);
@@ -186,7 +186,7 @@ test('eight concurrent callers while another clone pushes mid-run: all succeed, 
 
 test('managed worktree: Git durability on publishes through refresh and a repeat is in_sync; durability off needs the user', () => (async () => {
   for (const engine of engines) {
-    await withEnv({ GBRAIN_JOB_CHILD_CLI: childCli }, () => withRefreshFixture(engine, async f => {
+    await withEnv({ TENX_JOB_CHILD_CLI: childCli }, () => withRefreshFixture(engine, async f => {
       f.push('alpha/two.md', page('Alpha two', 'Upstream side.'));
       git(f.root, 'config', 'user.name', 'Example'); git(f.root, 'config', 'user.email', 'example@example.invalid');
       const local = commit(f.root, 'beta/local.md', page('Local', 'A local commit nobody pushed.'));
@@ -263,7 +263,7 @@ test('with automatic publishing turned off, local commits stay unpublished while
   } finally { await resetPlain(); }
 }, 120_000);
 
-test('a checkout gbrain did not clone for the source is never published by default; a sync-disabled or missing source is skipped', async () => {
+test('a checkout tenxbrain did not clone for the source is never published by default; a sync-disabled or missing source is skipped', async () => {
   const engine = plain;
   try {
     const r = repo('foreign');
@@ -307,14 +307,14 @@ test('a checkout that fails with a plain error is reported for that checkout and
 test('a commit-push child stopped before it finished (git_command_stopped) is a retryable failure, not a question for the user', async () => {
   const engine = plain;
   const r = repo('child-stopped');
-  const stoppedCli = join(dir, 'bin', 'gbrain-stopped');
+  const stoppedCli = join(dir, 'bin', 'tenxbrain-stopped');
   const envelope = { code: 'git_command_stopped', message: 'git ls-files in the checkout did not finish: it ran past its 60 s limit and was stopped.', suggestion: 'Rerun the same command once.', reason: 'timeout' };
   writeFileSync(stoppedCli, `#!/bin/sh\necho '${JSON.stringify(envelope)}'\nexit 1\n`);
   chmodSync(stoppedCli, 0o755);
   try {
     await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::jsonb)', ['child-stopped', r.root, JSON.stringify({ remote_url: r.remote, managed_clone: true })]);
     commit(r.root, 'notes/local.md', 'local\n');
-    const results = await withEnv({ ...identity, GBRAIN_JOB_CHILD_CLI: stoppedCli }, () => reconcileSources(engine, { sourceIds: ['child-stopped'] }));
+    const results = await withEnv({ ...identity, TENX_JOB_CHILD_CLI: stoppedCli }, () => reconcileSources(engine, { sourceIds: ['child-stopped'] }));
     expect(results).toMatchObject([{ status: 'failed', error: { code: 'git_command_stopped' } }]);
   } finally { await resetPlain(); }
 }, 120_000);
@@ -328,19 +328,19 @@ test('a commit-push child stopped by its output limit or a git crash goes to the
   try {
     for (const { id, stop } of stops) {
       const r = repo(id);
-      const stoppedCli = join(dir, 'bin', `gbrain-${id}`);
+      const stoppedCli = join(dir, 'bin', `tenxbrain-${id}`);
       const envelope = { code: 'git_command_stopped', message: 'git ls-files in the checkout did not finish.', suggestion: 'Rerun the same command once.', detail: JSON.stringify(stop) };
       writeFileSync(stoppedCli, `#!/bin/sh\necho '${JSON.stringify(envelope)}'\nexit 1\n`);
       chmodSync(stoppedCli, 0o755);
       await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::jsonb)', [id, r.root, JSON.stringify({ remote_url: r.remote, managed_clone: true })]);
       commit(r.root, 'notes/local.md', 'local\n');
-      const results = await withEnv({ ...identity, GBRAIN_JOB_CHILD_CLI: stoppedCli }, () => reconcileSources(engine, { sourceIds: [id] }));
+      const results = await withEnv({ ...identity, TENX_JOB_CHILD_CLI: stoppedCli }, () => reconcileSources(engine, { sourceIds: [id] }));
       expect(results).toMatchObject([{ status: 'needs_user', error: { code: 'git_command_stopped' } }]);
     }
   } finally { await resetPlain(); }
 }, 120_000);
 
-test('a checkout with a recorded remote that gbrain did not clone keeps its local commits by default', async () => {
+test('a checkout with a recorded remote that tenxbrain did not clone keeps its local commits by default', async () => {
   const engine = plain;
   const r = repo('recorded-remote');
   try {

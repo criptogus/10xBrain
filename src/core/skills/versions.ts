@@ -1,8 +1,8 @@
 /**
- * The local undo ring for live skills: every version gbrain puts live (and
+ * The local undo ring for live skills: every version tenxbrain puts live (and
  * the live copy it replaces or is asked to keep) is stored by content under
- * GBRAIN_HOME/.gbrain/skill-versions/<name>/ (0700), outside every folder a
- * harness loads, so gbrain skills undo works with or without gskills or git.
+ * TENX_HOME/.tenxbrain/skill-versions/<name>/ (0700), outside every folder a
+ * harness loads, so tenxbrain skills undo works with or without gskills or git.
  * index.jsonl lists the versions oldest first; blobs/<sha256> holds each file
  * once. Bounded per skill folder: the newest VERSIONS_KEEP distinct versions,
  * and none older than VERSIONS_MAX_AGE_DAYS except the newest two. A version's
@@ -28,7 +28,7 @@ export interface VersionEntry { at: string; event: VersionEvent; dir: string; in
 
 export const versionsRoot = (env: NodeJS.ProcessEnv) => join(resolverHome(env), 'skill-versions');
 const ringDir = (name: string, env: NodeJS.ProcessEnv) => {
-  if (!NAME_RE.test(name)) throw new SkillCheckError('skill_version_not_found', '"' + name + '" is not a skill name (lowercase letters, digits and dashes).', 'Pass the skill\'s folder name, for example gbrain skills versions weekly-report.');
+  if (!NAME_RE.test(name)) throw new SkillCheckError('skill_version_not_found', '"' + name + '" is not a skill name (lowercase letters, digits and dashes).', 'Pass the skill\'s folder name, for example tenxbrain skills versions weekly-report.');
   return join(versionsRoot(env), name);
 };
 
@@ -82,10 +82,10 @@ export function undoTarget(entries: readonly VersionEntry[], live: string | null
   return stack.at(-1)?.inventory_sha256 !== live ? stack.at(-1) : stack.at(-2);
 }
 
-/** Hold the skill's write lock while one gbrain checks the live copy, replaces it and records the write; a second writer waits, then refuses with a retryable code. */
+/** Hold the skill's write lock while one tenxbrain checks the live copy, replaces it and records the write; a second writer waits, then refuses with a retryable code. */
 export function lockSkill(name: string, env: NodeJS.ProcessEnv): { release(): void } {
   const lock = acquireNativeLockSync(join(ringDir(name, env), '.place.lock'), { timeoutMs: 2000 });
-  if (!lock) throw new SkillCheckError('skill_busy', 'Another gbrain is changing ' + name + ' right now.', 'Run the command again in a few seconds.');
+  if (!lock) throw new SkillCheckError('skill_busy', 'Another tenxbrain is changing ' + name + ' right now.', 'Run the command again in a few seconds.');
   return lock;
 }
 
@@ -93,10 +93,10 @@ export function lockSkill(name: string, env: NodeJS.ProcessEnv): { release(): vo
 export function snapshotSkill(name: string, liveDir: string, event: VersionEvent, env: NodeJS.ProcessEnv, extra: { restored_from?: string; now?: Date } = {}): VersionEntry {
   const ring = ringDir(name, env);
   const inv = skillInventory(liveDir, { live: true });
-  if (inv.lint.some(l => l.level === 'error' && l.code !== 'skill_file_unscannable')) throw new SkillCheckError('skill_activate_conflict', liveDir + ' holds a symlink or more files than a skill may, so gbrain cannot keep a copy of it.', 'Fix what gbrain skills check ' + liveDir + ' --json lists under lint, then run the command again.');
+  if (inv.lint.some(l => l.level === 'error' && l.code !== 'skill_file_unscannable')) throw new SkillCheckError('skill_activate_conflict', liveDir + ' holds a symlink or more files than a skill may, so tenxbrain cannot keep a copy of it.', 'Fix what tenxbrain skills check ' + liveDir + ' --json lists under lint, then run the command again.');
   mkdirSync(join(ring, 'blobs'), { recursive: true, mode: 0o700 });
   const lock = acquireNativeLockSync(join(ring, '.lock'), { timeoutMs: 5000 });
-  if (!lock) throw new SkillCheckError('skill_busy', 'Another gbrain is writing the undo history of ' + name + '.', 'Run the command again in a few seconds.');
+  if (!lock) throw new SkillCheckError('skill_busy', 'Another tenxbrain is writing the undo history of ' + name + '.', 'Run the command again in a few seconds.');
   try {
     const files = withModes(liveDir, inv.files.filter(f => !isOptimizerPath(f.path)));
     for (const f of files) {
@@ -126,7 +126,7 @@ export function versionFiles(name: string, entry: VersionEntry, env: NodeJS.Proc
   return entry.files.map(f => {
     const blob = join(ring, 'blobs', f.sha256);
     const data = existsSync(blob) ? readFileSync(blob) : null;
-    if (!data || createHash('sha256').update(data).digest('hex') !== f.sha256) throw new SkillCheckError('skill_version_not_found', 'The stored copy of ' + f.path + ' in version ' + entry.inventory_sha256.slice(0, 12) + ' of ' + name + ' is missing or damaged.', 'Pick another version from gbrain skills versions ' + name + '.');
+    if (!data || createHash('sha256').update(data).digest('hex') !== f.sha256) throw new SkillCheckError('skill_version_not_found', 'The stored copy of ' + f.path + ' in version ' + entry.inventory_sha256.slice(0, 12) + ' of ' + name + ' is missing or damaged.', 'Pick another version from tenxbrain skills versions ' + name + '.');
     return { path: f.path, data, mode: f.mode & 0o777 };
   });
 }

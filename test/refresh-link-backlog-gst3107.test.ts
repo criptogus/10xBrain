@@ -1,12 +1,12 @@
 /**
- * GST-3107: a managed `gbrain sources refresh` derives links only for the pages it imported while it holds the worktree's
+ * GST-3107: a managed `tenxbrain sources refresh` derives links only for the pages it imported while it holds the worktree's
  * refresh lock, and drains the source's stale-link backlog after releasing it, with the same page cap and budget.
  *
  * Protects: a few-file refresh holds the lock for its own work only, so other refreshers of the worktree do not collide on
  * `refresh_in_progress` while a stale-link backlog drains; an uncontended run still drains as much backlog as before; two
  * backlog drains of one source never overlap (the second refresh skips its share and says so); a drain that fails leaves
  * the completed refresh completed; the result carries `phase_ms` and `lock_held_ms`. GST-3202: the drain lock is per brain
- * and source, so another brain under the same GBRAIN_HOME with a source of the same id drains its own backlog.
+ * and source, so another brain under the same TENX_HOME with a source of the same id drains its own backlog.
  * Regression it catches: the sync tail deriving up to 1,000 backlog pages while the refresh lock is held (GST-3107: minutes
  * per tick on a large brain), or a split that drops the backlog drain on deployments where nothing else runs it.
  * Seams: `hooks.boundary('synced')` reads the backlog while the lock is held, `hooks.backlog` runs the second refresh during
@@ -35,7 +35,7 @@ const BACKLOG_PAGES = 40;
 beforeAll(async () => {
   other = new PGLiteEngine();
   await other.connect({}); await other.initSchema();
-  // A schema snapshot (GBRAIN_PGLITE_SNAPSHOT) copies one brain id into every engine; a second brain has its own.
+  // A schema snapshot (TENX_PGLITE_SNAPSHOT) copies one brain id into every engine; a second brain has its own.
   await other.executeRaw('UPDATE persistence_brain SET brain_id=gen_random_uuid()');
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
@@ -117,7 +117,7 @@ test('a backlog drain that fails leaves the completed refresh completed and name
   expect(await stale(f)).toBe(BACKLOG_PAGES + 1 - 3);
 }), 240_000);
 
-test('GST-3202: another brain under the same GBRAIN_HOME drains its own source of the same id during this brain\'s drain', () => each(async f => {
+test('GST-3202: another brain under the same TENX_HOME drains its own source of the same id during this brain\'s drain', () => each(async f => {
   await withBacklog(f);
   pushThree(f, 1);
   let otherBrain: RefreshRunReport | null = null, sameBrain: RefreshRunReport | null = null;

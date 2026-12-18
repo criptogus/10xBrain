@@ -4,15 +4,15 @@
 
 ```bash
 # Run your first shell job:
-GBRAIN_ALLOW_SHELL_JOBS=1 gbrain jobs submit shell \
+TENX_ALLOW_SHELL_JOBS=1 10xbrain jobs submit shell \
   --params '{"cmd":"echo hello","cwd":"/tmp"}' --follow
 # → exit_code: 0, stdout_tail: "hello\n", duration_ms: 43
 ```
 
 That's it. Your cron scripts now have a home with retry, backoff, DLQ, and
-`gbrain jobs list` visibility, without each one booting a full LLM session.
+`10xbrain jobs list` visibility, without each one booting a full LLM session.
 
-**PGLite users:** `gbrain jobs work` does not run on PGLite (exclusive file
+**PGLite users:** `10xbrain jobs work` does not run on PGLite (exclusive file
 lock). Every crontab invocation must use `--follow` for inline execution.
 Postgres users can run a persistent worker; see recipes below.
 
@@ -41,11 +41,11 @@ pass:
    own guard too, so an in-process handler can't programmatically bypass this.
 2. **Worker opt-in.** The shell handler is ALWAYS registered on the worker, but
    it is guarded: unless the worker was started with
-   `gbrain jobs work --allow-shell-jobs` (equivalently, `GBRAIN_ALLOW_SHELL_JOBS=1`
+   `10xbrain jobs work --allow-shell-jobs` (equivalently, `TENX_ALLOW_SHELL_JOBS=1`
    exported in the worker's environment), a claimed shell job throws
    `UnrecoverableError` and goes straight to `dead` (no retries). Default: off.
    Your agent opts in per-host. A `.env` file in the worker's working directory
-   cannot set the variable — gbrain ignores it there. (Always-registered guarded
+   cannot set the variable — 10xbrain ignores it there. (Always-registered guarded
    mode — not "unregistered", so unflagged workers fail shell jobs loudly
    instead of leaving them `waiting` forever.)
 
@@ -54,15 +54,15 @@ env: `PATH, HOME, USER, LANG, TZ, NODE_ENV`. Your secrets like `OPENAI_API_KEY`
 and `DATABASE_URL` are NOT passed to the child. You opt-in additional keys per
 job via `env: { ... }` (non-secret values only — see "Secrets" below) or via
 `inherit: ["database_url"]` (recommended for secrets — names only in the row,
-values resolved at child-spawn from `gbrain config set`). This stops accidental
+values resolved at child-spawn from `10xbrain config set`). This stops accidental
 `$OPENAI_API_KEY` interpolation in a user-authored script. It does **not**
 sandbox filesystem reads: a shell script can `cat ~/.env` or any file the
 worker process can read. The operator picks a safe `cwd`. That is the trust
 boundary.
 
 **Audit trail, not forensic insurance.** Every submission writes a JSONL line
-to `~/.gbrain/audit/shell-jobs-YYYY-Www.jsonl` (ISO-week rotation; override
-with `GBRAIN_AUDIT_DIR`). Failures log to stderr and don't block submission, so
+to `~/.tenxbrain/audit/shell-jobs-YYYY-Www.jsonl` (ISO-week rotation; override
+with `TENX_AUDIT_DIR`). Failures log to stderr and don't block submission, so
 a disk-full adversary could silently disable the trail. Good for "what did
 this cron submit last Tuesday", not for security-critical forensics.
 
@@ -79,7 +79,7 @@ secrets in `env:` instead.
 On one terminal, start a persistent worker:
 
 ```bash
-gbrain jobs work --allow-shell-jobs        # or: GBRAIN_ALLOW_SHELL_JOBS=1 gbrain jobs work
+10xbrain jobs work --allow-shell-jobs        # or: TENX_ALLOW_SHELL_JOBS=1 10xbrain jobs work
 ```
 
 Rewrite crontab to submit shell jobs (no `--follow`):
@@ -89,7 +89,7 @@ Rewrite crontab to submit shell jobs (no `--follow`):
 #   OpenClaw cron: x-garrytan-unified
 # After (Minions worker):
 3 13,16,19,22,1,4,7,10 * * * \
-  gbrain jobs submit shell \
+  10xbrain jobs submit shell \
     --params '{"cmd":"node scripts/x-garrytan-daily.mjs","cwd":"/data/.openclaw/workspace"}' \
     --max-attempts 3 --timeout-ms 300000
 ```
@@ -106,7 +106,7 @@ uses `--follow` to run inline:
 ```cron
 # Each cron tick spawns a short-lived worker that runs the job inline.
 3 13,16,19,22,1,4,7,10 * * * \
-  GBRAIN_ALLOW_SHELL_JOBS=1 gbrain jobs submit shell \
+  TENX_ALLOW_SHELL_JOBS=1 10xbrain jobs submit shell \
     --params '{"cmd":"node scripts/x-garrytan-daily.mjs","cwd":"/data/.openclaw/workspace"}' \
     --follow --timeout-ms 300000
 ```
@@ -117,26 +117,26 @@ crontab's spawning limits. Postgres + persistent worker scales better.
 
 <a id="secrets"></a>
 
-### Calling `gbrain` itself from a shell job — use `inherit:` for DATABASE_URL
+### Calling `10xbrain` itself from a shell job — use `inherit:` for DATABASE_URL
 
-A common pattern is submitting shell jobs that run `gbrain` CLI commands:
+A common pattern is submitting shell jobs that run `10xbrain` CLI commands:
 
 ```bash
-gbrain jobs submit shell --params '{
-  "cmd": "gbrain sync --skip-failed && gbrain embed --stale",
-  "cwd": "/data/gbrain",
+10xbrain jobs submit shell --params '{
+  "cmd": "10xbrain sync --skip-failed && 10xbrain embed --stale",
+  "cwd": "/data/10xbrain",
   "inherit": ["database_url"]
 }'
 ```
 
 `inherit: ["database_url"]` tells the worker to look up `database_url` from its
 own `loadConfig()` (file + env merged) and inject the value into the child's
-env as `GBRAIN_DATABASE_URL`. The job row in `minion_jobs.data` stores
+env as `TENX_DATABASE_URL`. The job row in `minion_jobs.data` stores
 `inherit: ["database_url"]` — **names only, never values**. The shell-audit
 JSONL records the same. Pre-enqueue validation rejects the submission if the
 worker can't resolve the requested key, with a paste-ready
-`gbrain config set database_url <value>` hint (that command is file-plane
-routed — it writes `~/.gbrain/config.json`, exactly where the worker's
+`10xbrain config set database_url <value>` hint (that command is file-plane
+routed — it writes `~/.tenxbrain/config.json`, exactly where the worker's
 `loadConfig()` looks, and works even when the DB is unreachable).
 
 **Why not just write the URL into `env:` directly?** You *can*:
@@ -144,9 +144,9 @@ routed — it writes `~/.gbrain/config.json`, exactly where the worker's
 ```jsonc
 // ❌ Works, but plants the secret in the job row. Prefer inherit:.
 {
-  "cmd": "gbrain stats",
-  "cwd": "/data/gbrain",
-  "env": { "GBRAIN_DATABASE_URL": "postgresql://..." }
+  "cmd": "10xbrain stats",
+  "cwd": "/data/10xbrain",
+  "env": { "TENX_DATABASE_URL": "postgresql://..." }
 }
 ```
 
@@ -161,7 +161,7 @@ row; values resolve at child-spawn from the worker's config.
 config-key name and the worker resolves the value from `loadConfig()` at
 child-spawn time:
 
-- `inherit: ["database_url"]` → child env `GBRAIN_DATABASE_URL`
+- `inherit: ["database_url"]` → child env `TENX_DATABASE_URL`
 - `inherit: ["anthropic_api_key"]` → child env `ANTHROPIC_API_KEY`
 - `inherit: ["openai_api_key"]` → child env `OPENAI_API_KEY`
 - `inherit: ["openrouter_api_key"]` → child env `OPENROUTER_API_KEY`
@@ -171,7 +171,7 @@ child-spawn time:
   `MY_CUSTOM_FIELD`)
 
 The env-key name is derived by uppercasing the config-key name. The one
-override is `database_url` → `GBRAIN_DATABASE_URL` (plain `DATABASE_URL` is
+override is `database_url` → `TENX_DATABASE_URL` (plain `DATABASE_URL` is
 ambiguous in most Postgres-app contexts).
 
 Pre-enqueue validation fail-fasts if the worker can't resolve a requested
@@ -182,8 +182,8 @@ your call.
 **Output-side leakage (read this).** The `inherit:` allowlist prevents
 secrets from landing in the JOB ROW INPUT fields (`data.cmd`, `data.argv`,
 `data.env`). By default it does NOT scrub the OUTPUT fields — if your
-script prints the secret to stdout or stderr (`echo "$GBRAIN_DATABASE_URL"`,
-`psql "$GBRAIN_DATABASE_URL"` echoing the URL on error), the value lands
+script prints the secret to stdout or stderr (`echo "$TENX_DATABASE_URL"`,
+`psql "$TENX_DATABASE_URL"` echoing the URL on error), the value lands
 plaintext in `result.stdout_tail` / `result.stderr_tail` / `error_text`,
 and from there into the brain DB row.
 
@@ -191,16 +191,16 @@ and from there into the brain DB row.
 (or pass `--redact-secrets` on the CLI):
 
 ```bash
-gbrain jobs submit shell --params '{
-  "cmd": "gbrain sync --skip-failed",
-  "cwd": "/data/gbrain",
+10xbrain jobs submit shell --params '{
+  "cmd": "10xbrain sync --skip-failed",
+  "cwd": "/data/10xbrain",
   "inherit": ["database_url"],
   "redact_secrets": true
 }'
 
 # Or, equivalently:
-gbrain jobs submit shell \
-  --params '{"cmd":"gbrain sync --skip-failed","cwd":"/data/gbrain","inherit":["database_url"]}' \
+10xbrain jobs submit shell \
+  --params '{"cmd":"10xbrain sync --skip-failed","cwd":"/data/10xbrain","inherit":["database_url"]}' \
   --redact-secrets
 ```
 
@@ -225,7 +225,7 @@ exfiltration.
 - **Wrap noisy CLI tools to suppress URLs on error.** `psql --quiet`,
   `pg_dump --quiet`, or pipe through
   `2>&1 | sed 's|postgresql://[^@]*@|postgresql://REDACTED@|g'`.
-- **Inspect with `gbrain jobs get <id>` after a failure** to verify what
+- **Inspect with `10xbrain jobs get <id>` after a failure** to verify what
   actually persisted.
 
 ### Submitting with `argv` (no shell interpolation)
@@ -234,7 +234,7 @@ For programmatic callers assembling commands from JSON, use `argv` instead of
 `cmd`. No shell, no injection surface:
 
 ```bash
-gbrain jobs submit shell \
+10xbrain jobs submit shell \
   --params '{"argv":["node","scripts/fetch.mjs","--date","2026-04-19"],"cwd":"/data"}' \
   --follow
 ```
@@ -245,22 +245,22 @@ gbrain jobs submit shell \
 
 ```bash
 # List dead shell jobs
-gbrain jobs list --status dead
+10xbrain jobs list --status dead
 
 # Inspect one
-gbrain jobs get 42
+10xbrain jobs get 42
 # → error_text, stacktrace, result.stdout_tail, result.stderr_tail
 
 # Submission audit log (operator trail, not forensic)
-cat ~/.gbrain/audit/shell-jobs-*.jsonl | jq '.'
+cat ~/.tenxbrain/audit/shell-jobs-*.jsonl | jq '.'
 
 # First-time failure mode: submitted without env flag on the worker.
 # The handler is always registered but guarded: an unflagged worker that claims
 # a shell job dead-letters it immediately (UnrecoverableError, no retries).
-gbrain jobs list --status dead --json | jq '.[] | select(.name == "shell")'
-# → error_text: "shell handler disabled on this worker (start it with --allow-shell-jobs or GBRAIN_ALLOW_SHELL_JOBS=1 ...)"
+10xbrain jobs list --status dead --json | jq '.[] | select(.name == "shell")'
+# → error_text: "shell handler disabled on this worker (start it with --allow-shell-jobs or TENX_ALLOW_SHELL_JOBS=1 ...)"
 # `waiting` pileups mean NO worker is running at all (flagged or not) — check
-# `gbrain jobs supervisor status` in that case.
+# `10xbrain jobs supervisor status` in that case.
 ```
 
 ---
@@ -292,9 +292,9 @@ gbrain jobs list --status dead --json | jq '.[] | select(.name == "shell")'
 | `shell: inherit must be an array of config-key names` | `inherit` wasn't an array. | Pass `"inherit": ["database_url", ...]`. |
 | `shell: inherit entries must be non-empty strings` | An element of `inherit` was empty, non-string, or null. | Use snake_case config-key names like `database_url`, `anthropic_api_key`. |
 | `shell: inherit name "<X>" must match [a-z][a-z0-9_]*` | Name failed snake_case regex (uppercase, leading digit/underscore, special char). | Use the config-key name verbatim — `database_url`, not `DATABASE_URL`. |
-| `shell: inherit requested "<X>" but worker has no <X> configured` | Worker can't resolve the requested name from `loadConfig()`. | Run `gbrain config set <X> <value>` on the worker host, OR check the config file at `~/.gbrain/config.json`. |
+| `shell: inherit requested "<X>" but worker has no <X> configured` | Worker can't resolve the requested name from `loadConfig()`. | Run `10xbrain config set <X> <value>` on the worker host, OR check the config file at `~/.tenxbrain/config.json`. |
 | `shell: redact_secrets must be a boolean if set` | Caller passed a non-boolean for `redact_secrets`. | Pass `true` or `false` (or omit). The CLI `--redact-secrets` flag sets it automatically. |
 | `permission_denied` with an unsupported remote job message | An MCP client tried to submit a shell job. Shell submission requires local authority. | Submit from the local CLI or an authorized application handler. |
 | `protected job name 'shell' requires CLI or operation-local submitter` | An application called `MinionQueue.add('shell', ...)` without the protected-job opt-in. | An authorized local submitter supplies `{ allowProtectedSubmit: true }` as the fourth argument. The local CLI handles this; remote `submit_job` cannot grant it. |
-| `aborted: timeout` / `aborted: cancel` / `aborted: shutdown` / `aborted: lock-lost` | The worker's abort signal fired mid-execution. Child got SIGTERM, 5s grace, then SIGKILL. | Expected: timeout / user cancel / deploy restart / stall. Inspect `gbrain jobs get` to see which. |
-| `exit N: <stderr_tail_500>` | Script exited non-zero. | Read `stderr_tail` in `gbrain jobs get`. |
+| `aborted: timeout` / `aborted: cancel` / `aborted: shutdown` / `aborted: lock-lost` | The worker's abort signal fired mid-execution. Child got SIGTERM, 5s grace, then SIGKILL. | Expected: timeout / user cancel / deploy restart / stall. Inspect `10xbrain jobs get` to see which. |
+| `exit N: <stderr_tail_500>` | Script exited non-zero. | Read `stderr_tail` in `10xbrain jobs get`. |

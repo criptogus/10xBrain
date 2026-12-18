@@ -6,7 +6,7 @@
  * degrades to "no tail" — the handshake never waits on or fails over it.
  */
 import type { BrainEngine } from '../core/engine.ts';
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import type { AuthInfo, OperationMeta } from '../core/ops/contract.ts';
 import { opAllowedForBoundClient } from '../core/ops/context.ts';
 import { isCallable, publishGatesFromDisabled } from '../core/ops/callable.ts';
@@ -21,7 +21,7 @@ const TAIL_PRIORITY = ['embeddings', 'chat_llm', 'migrations', 'worker', 'facts_
 
 /** Config plane + probed tier (≤ 250 ms), ordered by TAIL_PRIORITY; [] on any failure. */
 export async function instructionReadiness(
-  engine: BrainEngine, config: GBrainConfig | null | undefined, transport: 'stdio' | 'http', cache?: ReadinessCache,
+  engine: BrainEngine, config: TenxBrainConfig | null | undefined, transport: 'stdio' | 'http', cache?: ReadinessCache,
 ): Promise<ReadinessEntry[]> {
   if (!config) return [];
   try {
@@ -36,7 +36,7 @@ export async function instructionReadiness(
 
 /** HTTP (OAuth and legacy bearer): the same filters tools/list applies, publish gates read on initialize. */
 export async function httpInstructionTools(
-  engine: BrainEngine, config: GBrainConfig | null | undefined,
+  engine: BrainEngine, config: TenxBrainConfig | null | undefined,
   opts: { ops: readonly OperationMeta[]; surface: 'verbs' | 'core' | 'starter' | 'full'; surfaceCeiling?: 'verbs' | 'core' | 'starter' | 'full'; auth: AuthInfo; allowedOps?: ReadonlySet<string>; cache?: ReadinessCache; advertise?: 'verbs' | 'core' | 'starter' | 'full' | null },
 ): Promise<InstructionTools> {
   const gateDisabled = await disabledOpsForPublishGates(engine, config ?? undefined).catch(() => new Set(opts.ops.map(o => o.name)));
@@ -52,11 +52,11 @@ export async function httpInstructionTools(
 }
 
 /**
- * F2: `gbrain://capabilities` on stdio — every readiness entry (config plane +
+ * F2: `tenxbrain://capabilities` on stdio — every readiness entry (config plane +
  * probed tier, 60 s cache) and the real worker status from the worker probe
  * (it replaces the old constant `unknown`).
  */
-export async function stdioCapabilityReadiness(engine: BrainEngine, config: GBrainConfig | null | undefined): Promise<{
+export async function stdioCapabilityReadiness(engine: BrainEngine, config: TenxBrainConfig | null | undefined): Promise<{
   readiness: ReadinessEntry[]; worker: { status: string; reason?: string; why?: string };
 }> {
   if (!config) return { readiness: [], worker: { status: 'unknown', reason: 'not_configured' } };

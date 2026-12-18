@@ -29,9 +29,9 @@ let engine: PGLiteEngine;
 const page = (body: string) => `---\ntitle: Example\ntype: note\n---\n\n${body}\n`;
 
 async function cli(args: string[], stdin?: string, env: Record<string, string> = {}) {
-  const childEnv: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_NO_BANNER: '1',
-    GBRAIN_BACKUP_CHECK: '0', GBRAIN_WRITE_WAIT_MS: undefined, GBRAIN_ACCEPT_PENDING: undefined, ...env };
-  for (const name of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE']) delete childEnv[name];
+  const childEnv: Record<string, string | undefined> = { ...process.env, TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_NO_BANNER: '1',
+    TENX_BACKUP_CHECK: '0', TENX_WRITE_WAIT_MS: undefined, TENX_ACCEPT_PENDING: undefined, ...env };
+  for (const name of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE']) delete childEnv[name];
   const child = Bun.spawn([process.execPath, CLI, ...args], { cwd: dir, env: childEnv,
     stdin: stdin === undefined ? 'ignore' : new Blob([stdin]), stdout: 'pipe', stderr: 'pipe' });
   const watchdog = setTimeout(() => child.kill('SIGKILL'), 60_000);
@@ -52,9 +52,9 @@ async function holdWorktree() {
 beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), 'gb-pending-owner-'));
   config = { engine: 'pglite', database_path: join(dir, 'db') };
-  mkdirSync(join(dir, '.gbrain'), { recursive: true });
+  mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
   mkdirSync(join(dir, 'brain'), { recursive: true });
-  writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
+  writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
   engine = new PGLiteEngine();
 });
 afterAll(async () => {
@@ -65,7 +65,7 @@ afterAll(async () => {
 
 describe('paused writers and the CLI exit contract', () => {
   test('resident owner: pending exits 10 with its receipt, opt-in exits 0, the same request_id commits after release', async () => {
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       await engine.connect(config); await engine.initSchema();
       await engine.setConfig('sync.repo_path', join(dir, 'brain'));
       const provider = await createPersistenceIpcProvider(engine, config);
@@ -80,7 +80,7 @@ describe('paused writers and the CLI exit contract', () => {
           expect({ code: pending.code, stderr: pending.stderr }).toMatchObject({ code: PENDING_WRITE_EXIT_CODE });
           expect(JSON.parse(pending.stdout).write_request).toMatchObject({ request_id: id });
           // #6255: the poll command is the envelope's receipt fix, pinned to the brain it ran against.
-          expect(pending.stderr).toContain(`Poll: gbrain write-request --brain host -- ${id}`);
+          expect(pending.stderr).toContain(`Poll: tenxbrain write-request --brain host -- ${id}`);
           expect(JSON.parse(pending.stdout).poll_command).toBe(JSON.parse(pending.stdout).fix.argv.join(' '));
           const accepted = await cli(['call', 'put_page', JSON.stringify({ slug: 'notes/paused', content: page('Paused body.'), request_id: id }),
             '--wait', '0', '--accept-pending']);
@@ -100,7 +100,7 @@ describe('paused writers and the CLI exit contract', () => {
   }, 180_000);
 
   test('#8621 resident owner: a partly failed remember batch exits 1 and keeps every item receipt', async () => {
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const provider = await createPersistenceIpcProvider(engine, config);
       const binding = await startPersistenceIpcServer(persistenceSocketPathForConfig(config)!, provider);
       try {
@@ -124,7 +124,7 @@ describe('paused writers and the CLI exit contract', () => {
   }, 180_000);
 
   test('#8621 resident owner: a refresh-fence refusal keeps its code, retryable flag and wait fix across the owner hop', async () => {
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const provider = await createPersistenceIpcProvider(engine, config);
       const binding = await startPersistenceIpcServer(persistenceSocketPathForConfig(config)!, provider);
       const op = operations.find(o => o.name === 'put_page')! as { handler: unknown };
@@ -134,7 +134,7 @@ describe('paused writers and the CLI exit contract', () => {
       op.handler = async () => {
         const error = catalogueError('worktree_refreshing', 'Source default\'s checkout is being fast-forwarded by a refresh (syncing); this write was not journaled.',
           'Retry the same request_id after retry_after_ms: 1000.');
-        throw Object.assign(error, { detail: 'retry_after_ms=1000', retryable: true, fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json'],
+        throw Object.assign(error, { detail: 'retry_after_ms=1000', retryable: true, fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json'],
           consent: [], actor: 'provider', requires_exclusive: false, why: 'A refresh holds this checkout\'s writes; repeat the same call after about 1 s.' } });
       };
       try {
@@ -142,7 +142,7 @@ describe('paused writers and the CLI exit contract', () => {
         expect(put.code).toBe(1);
         const env = JSON.parse(put.stdout);
         expect(env).toMatchObject({ code: 'worktree_refreshing', retryable: true, detail: 'retry_after_ms=1000' });
-        expect(env.fix).toMatchObject({ next: 'wait', argv: ['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json', '--brain', 'host'] });
+        expect(env.fix).toMatchObject({ next: 'wait', argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json', '--brain', 'host'] });
         // remember keeps its frozen `error: unavailable`; the canonical code rides beside it.
         remember.handler = async () => { throw Object.assign(new OperationError('unavailable', 'The checkout is refreshing; this fact was not recorded.'),
           { canonical: 'worktree_refreshing', detail: 'retry_after_ms=1000', retryable: true, protocolVersion: 1 }); };
@@ -159,7 +159,7 @@ describe('paused writers and the CLI exit contract', () => {
   }, 180_000);
 
   test('direct path: the CLI that opens the brain itself waits its --wait, then exits 10 or 0', async () => {
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host' }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host' }, async () => {
       const lock = await holdWorktree();
       await engine.disconnect();
       const id = randomUUID();
@@ -170,7 +170,7 @@ describe('paused writers and the CLI exit contract', () => {
         expect(Date.now() - started).toBeGreaterThanOrEqual(2_000);
         expect(JSON.parse(pending.stdout).write_request.request_id).toBe(id);
         const accepted = await cli(['put', 'notes/direct', '--request-id', id, '--wait', '0', '--json'], page('Direct body.'),
-          { GBRAIN_ACCEPT_PENDING: '1' });
+          { TENX_ACCEPT_PENDING: '1' });
         expect({ code: accepted.code, stderr: accepted.stderr }).toMatchObject({ code: 0 });
       } finally { await lock.release(); }
       const committed = await cli(['put', 'notes/direct', '--request-id', id, '--json'], page('Direct body.'));

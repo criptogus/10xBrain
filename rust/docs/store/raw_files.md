@@ -63,7 +63,7 @@ Differences from PGLite:
 
 ## Files commands and file operations (`src/core/engine-sql/files-ops.ts`)
 
-Twenty-one members for the statements `gbrain files` (`src/commands/files.ts`) and the file operations (`src/core/ops/files.ts`)
+Twenty-one members for the statements `10xbrain files` (`src/commands/files.ts`) and the file operations (`src/core/ops/files.ts`)
 ran as raw SQL. Rust serves all twenty-one: `sourceIdExists` and `readSourceLocalPathForVerify` from `files-sources.ts`, and
 the other nineteen from `store-members/files-ops.ts`, through `src/raw_files/ops.rs` and the napi family `files_ops.rs`.
 Each reads the typed arguments; the store never sees the statement.

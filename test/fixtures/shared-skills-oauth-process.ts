@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { registerLocalWriter, verifyLocalWriter } from '../../src/core/persistence/identity.ts';
 import { disposePersistenceConsumer } from '../../src/core/persistence/service.ts';
@@ -41,13 +41,13 @@ export async function sharedSkillsOAuthProcessCase(databaseUrl: string, editorPr
     await f.seed(); await f.seed('hidden', skillFiles('OAuth hidden-source canary', 'OAuth hidden asset'));
     const [database] = await f.engine.executeRaw<{ name: string }>('SELECT current_database() AS name');
     const isolatedUrl = new URL(databaseUrl); isolatedUrl.pathname = `/${database.name}`;
-    const home = join(f.dir, 'home'); mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: isolatedUrl.toString(),
+    const home = join(f.dir, 'home'); mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: isolatedUrl.toString(),
       embedding_disabled: true, mcp: { surface: 'full' } }), { mode: 0o600 });
-    const env = keylessBrainEnv(process.env, home, { DATABASE_URL: isolatedUrl.toString(), GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_SOURCE: 'default', GBRAIN_ENGINE: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_REMOTE_CLIENT_SECRET: undefined });
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(f.engine) });
+    const env = keylessBrainEnv(process.env, home, { DATABASE_URL: isolatedUrl.toString(), TENX_DATABASE_URL: undefined,
+      TENX_SOURCE: 'default', TENX_ENGINE: undefined, TENX_MCP_FORCE_SURFACE: undefined,
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_REMOTE_CLIENT_SECRET: undefined });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(f.engine) });
     const reader = await provider.registerClientManual('fixture-oauth-reader', ['client_credentials'], 'read skills_member_self', [], 'default', ['default', 'hidden'],
       'client_secret_post', { allowedOperations: [...READ_OPERATIONS, ...MEMBER_OPERATIONS] });
     const editor = await provider.registerClientManual('fixture-oauth-editor', ['client_credentials'], 'read write skill_editor skills_member_self', [], 'default', ['default'],
@@ -151,7 +151,7 @@ export async function sharedSkillsOAuthProcessCase(databaseUrl: string, editorPr
     transport.stderr?.on('data', chunk => { stdioError = (stdioError + String(chunk)).slice(-4000); });
     try {
       await stdio.connect(transport, { signal: AbortSignal.timeout(30_000) });
-      expect(stdio.getServerVersion()?.name).toBe('gbrain');
+      expect(stdio.getServerVersion()?.name).toBe('tenxbrain');
       const reread = await call<SharedSkillDetail>(stdio, 'get_skill', { schema_version: 2, name: 'alpha' });
       expect(reread.source_id).toBe('default');
       expect(reread.revision).toBe(current!.revision); expect(reread.body).toBe(current!.body);

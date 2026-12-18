@@ -170,7 +170,7 @@ describe('GBRA-161 PR 2 fence generations', () => {
       await managedSource(databaseUrl, async ({ engine, sourceId, put }) => {
         await put(SLUG, PERSON('Alice Example', FACTS(2)));
         await put(fenceless, PERSON('Fenceless Example', 'No facts section on this page.\n'));
-        await engine.insertFacts( // gbrain-allow-direct-insert: a fence-positioned row no generation recorded (legacy shape)
+        await engine.insertFacts( // tenxbrain-allow-direct-insert: a fence-positioned row no generation recorded (legacy shape)
           [{ fact: 'Legacy positioned claim', kind: 'fact', source: 'chat', row_num: 1, source_markdown_slug: fenceless, visibility: 'world' }], { source_id: sourceId });
         for (const slug of [SLUG, fenceless]) await engine.softDeletePage(slug, { sourceId });
       }, async ({ engine, sourceId }) => {

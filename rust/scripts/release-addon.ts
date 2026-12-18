@@ -5,17 +5,17 @@
  *
  *   bun rust/scripts/release-addon.ts stage --target <name> --out <dir>
  *       Loads the addon `bun run rust:build` made on this machine, checks it reports <name> and the engine_abi this
- *       gbrain loads, copies it to <dir>/gbrain-engine-rust-<name>.node and writes <that>.meta.json (target, asset,
+ *       tenxbrain loads, copies it to <dir>/tenxbrain-engine-rust-<name>.node and writes <that>.meta.json (target, asset,
  *       engine_abi, engine_build, sha256, bytes).
  *
  *   bun rust/scripts/release-addon.ts package --meta-dir <dir> --version <version> --out <dir> [--previous <dir>]
  *       Merges every *.meta.json under --meta-dir (searched recursively, as download-artifact lays them out) into
- *       <out>/gbrain-engine-rust.sha256.json and copies each addon next to it under its asset name. When --previous
+ *       <out>/tenxbrain-engine-rust.sha256.json and copies each addon next to it under its asset name. When --previous
  *       holds the manifest and addons of the previous release with the same engine_build and engine_abi, and every
  *       previous addon matches its manifest, those bytes are published again instead of the new build, so an
  *       installed addon (and the shadow evidence that names its SHA-256) stays valid across a release that leaves
  *       rust/ unchanged. The workflow checks the previous files' build attestations before it passes them here.
- *       Refuses when the targets disagree on engine_abi or engine_build, when the engine_abi is one this gbrain does not
+ *       Refuses when the targets disagree on engine_abi or engine_build, when the engine_abi is one this tenxbrain does not
  *       load, or when a target a release must carry is missing.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -51,12 +51,12 @@ export function buildManifest(metas: AddonMeta[], version: string): RustAddonMan
     targets[m.target] = { asset: m.asset, sha256: m.sha256, bytes: m.bytes };
   }
   if (first.engine_abi !== RUST_ENGINE_ABI) {
-    throw new Error(`the addons report engine_abi ${first.engine_abi}; this gbrain loads engine_abi ${RUST_ENGINE_ABI} (src/core/rust-engine/addon-manifest.ts)`);
+    throw new Error(`the addons report engine_abi ${first.engine_abi}; this tenxbrain loads engine_abi ${RUST_ENGINE_ABI} (src/core/rust-engine/addon-manifest.ts)`);
   }
   for (const target of RELEASE_ADDON_TARGETS) {
     if (!targets[target]) throw new Error(`no addon for ${target}; a release must carry ${RELEASE_ADDON_TARGETS.join(' and ')}`);
   }
-  const manifest: RustAddonManifest = { gbrain_version: version, engine_abi: first.engine_abi, engine_build: first.engine_build, targets };
+  const manifest: RustAddonManifest = { tenxbrain_version: version, engine_abi: first.engine_abi, engine_build: first.engine_build, targets };
   if (!parseRustAddonManifest(JSON.stringify(manifest))) throw new Error('the manifest does not pass parseRustAddonManifest');
   return manifest;
 }
@@ -105,12 +105,12 @@ function stage(args: string[]): void {
   const target = arg(args, '--target')!;
   const out = resolve(arg(args, '--out')!);
   const rustDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  const built = join(rustDir, 'target', 'addon', `gbrain_engine.${target}.node`);
+  const built = join(rustDir, 'target', 'addon', `tenxbrain_engine.${target}.node`);
   const module = { exports: {} as Record<string, unknown> };
   process.dlopen(module as unknown as NodeJS.Module, built);
   const addon = module.exports;
   if (addon.target !== target) throw new Error(`${built} reports target ${String(addon.target)}, not ${target}`);
-  if (addon.engineAbi !== RUST_ENGINE_ABI) throw new Error(`${built} reports engine_abi ${String(addon.engineAbi)}; this gbrain loads ${RUST_ENGINE_ABI}`);
+  if (addon.engineAbi !== RUST_ENGINE_ABI) throw new Error(`${built} reports engine_abi ${String(addon.engineAbi)}; this tenxbrain loads ${RUST_ENGINE_ABI}`);
   if (typeof addon.engineBuild !== 'string') throw new Error(`${built} does not report engineBuild`);
   mkdirSync(out, { recursive: true });
   const asset = rustAddonAssetName(target);
@@ -137,7 +137,7 @@ export function packageRelease(metaDir: string, version: string, out: string, pr
     if (bytes.length !== want.bytes || sha256(bytes) !== want.sha256) throw new Error(`${from} does not match its metadata`);
     copyFileSync(from, join(out, asset));
   }
-  const manifest: RustAddonManifest = previous ? { ...previous, gbrain_version: version } : built;
+  const manifest: RustAddonManifest = previous ? { ...previous, tenxbrain_version: version } : built;
   writeFileSync(join(out, RUST_ADDON_MANIFEST_ASSET), `${JSON.stringify(manifest, null, 2)}\n`);
   return { manifest, carried: !!previous };
 }

@@ -24,7 +24,7 @@
  * release commit must also hold no unfolded changelog.d fragment and a fresh behavior-change table, and a missing or
  * unparsable .gstack/ship-policy.json is refused rather than read as "not direct".
  *
- * Base ref: $GBRAIN_RELEASE_BASE_REF, default origin/master. When it is
+ * Base ref: $TENX_RELEASE_BASE_REF, default origin/master. When it is
  * unavailable the check fails under CI=true and skips locally.
  * Exit: 0 ok or skipped, 1 refused, 2 usage. Docs: docs/RELEASING.md#release-restamp
  */
@@ -109,7 +109,7 @@ export function main(argv: string[], opts: { cwd?: string; env?: Record<string, 
   if (argv.includes('--stamped')) return refuse(`a tree being stamped or released (VERSION ${version})`);
   if (env.GITHUB_REF === 'refs/heads/master') return refuse(`master (VERSION ${version})`);
 
-  const ref = env.GBRAIN_RELEASE_BASE_REF || 'origin/master';
+  const ref = env.TENX_RELEASE_BASE_REF || 'origin/master';
   const baseCommit = git('rev-parse', '--verify', '-q', `${ref}^{commit}`);
   if (!baseCommit.ok) {
     const msg = `check-behavior-since: base ref ${ref} is not available (git fetch origin master)`;
@@ -121,7 +121,7 @@ export function main(argv: string[], opts: { cwd?: string; env?: Record<string, 
       return 1;
     }
     log(`skip: ${msg}`);
-    log(`GBRAIN_CHECK_SKIPPED: base ref ${ref} unavailable`);
+    log(`TENX_CHECK_SKIPPED: base ref ${ref} unavailable`);
     return 0;
   }
   if (git('rev-parse', 'HEAD').out === baseCommit.out) return refuse(`the base ref ${ref} itself (VERSION ${version})`);

@@ -4,26 +4,26 @@ Start with [AGENTS.md](AGENTS.md) for the canonical agent contract (install, mem
 
 ## North Star & Two Axes
 
-GBrain aims to be the **next Postgres for memory** — judged whole-system across BrainBench (retrieval, LongMemEval, calibration), never by isolated algorithm bake-offs.
+10xBrain aims to be the **next Postgres for memory** — judged whole-system across BrainBench (retrieval, LongMemEval, calibration), never by isolated algorithm bake-offs.
 
 Every query routes on two orthogonal axes (6-tier resolution; [brains-and-sources.md](docs/architecture/brains-and-sources.md), [brain-routing.md](skills/conventions/brain-routing.md)):
-- **Brain** — which database (`host` default; mounted brains via `--brain`, `GBRAIN_BRAIN_ID`, `.gbrain-mount`).
-- **Source** — which repo inside a database (slugs scope per source; `--source`, `GBRAIN_SOURCE`, `.gbrain-source`).
+- **Brain** — which database (`host` default; mounted brains via `--brain`, `TENX_BRAIN_ID`, `.tenxbrain-mount`).
+- **Source** — which repo inside a database (slugs scope per source; `--source`, `TENX_SOURCE`, `.tenxbrain-source`).
 
 ## Architecture and cross-cutting invariants
 
 Per-file detail loads on demand from [KEY_FILES.md](docs/architecture/KEY_FILES.md). These invariants apply across every change:
 
-- **Contract-first.** `src/core/operations.ts` is the single source for CLI and MCP (including `volunteer_context` and the seven frozen `MEMORY_VERBS` `recall`/`remember`/`entity`/`synthesize`/`forget`/`context_pack`/`delta`, `protocol_version: 1`, servable via `gbrain serve --surface verbs`). Every op declares `scope: 'read'|'write'|'admin'` and optional `localOnly`, enforced before HTTP dispatch.
+- **Contract-first.** `src/core/operations.ts` is the single source for CLI and MCP (including `volunteer_context` and the seven frozen `MEMORY_VERBS` `recall`/`remember`/`entity`/`synthesize`/`forget`/`context_pack`/`delta`, `protocol_version: 1`, servable via `10xbrain serve --surface verbs`). Every op declares `scope: 'read'|'write'|'admin'` and optional `localOnly`, enforced before HTTP dispatch.
 - **Trust is fail-closed.** `OperationContext.remote` is required on the type; only strict `ctx.remote === false` (`src/cli.ts`) is trusted local. Never default it falsy.
-- **Source isolation.** Route every read-side op through `sourceScopeOpts(ctx)` (`ctx.auth.allowedSources` > `ctx.sourceId` > unscoped). Existence check + write pairs must scope reads to the write's source (`getPage(slug, { sourceId: x ?? 'default' })`; guarded by `scripts/check-getpage-scoped-write.mjs`, opt-out `gbrain-allow-unscoped-getpage`).
+- **Source isolation.** Route every read-side op through `sourceScopeOpts(ctx)` (`ctx.auth.allowedSources` > `ctx.sourceId` > unscoped). Existence check + write pairs must scope reads to the write's source (`getPage(slug, { sourceId: x ?? 'default' })`; guarded by `scripts/check-getpage-scoped-write.mjs`, opt-out `10xbrain-allow-unscoped-getpage`).
 - **JSONB trap: never `JSON.stringify` into a `::jsonb` cast.** postgres.js double-encodes it (both template `${JSON.stringify(x)}::jsonb` and positional `$N::jsonb`); PGLite hides it. Pass raw objects to `engine.executeRaw` / `executeRawJsonb` / `sql.json()`, or cast `$N::text::jsonb`. Guarded by `scripts/check-jsonb-pattern.sh`, `scripts/check-jsonb-params.mjs`, and Postgres E2E ([ENGINES.md](docs/ENGINES.md)).
 - **Engine parity & static imports.** Migrated storage domains keep shared SQL once in `src/core/engine-sql/<domain>.ts` (`check:engine-sql-ratchet`; dialect-only lines take `// engine-sql-ok: <reason>`); forward-referenced columns/indexes go in `src/core/engine-sql/bootstrap.ts`. Avoid runtime dynamic `import()`/`require()` in engine-live paths unless marked `engine-dynamic-import-ok` (`scripts/check-engine-dynamic-import.sh`).
 - **Schema & migrations.** One file per migration in `src/core/schema-migrations/` (`bun run new:migration <name>`; regenerate `registry.generated.ts`). Edit DDL only in `src/schema.sql` + TS fragments and run `bun run build:schema`. `CREATE INDEX CONCURRENTLY` needs `transaction: false` and plain `CREATE INDEX` on PGLite via `sqlFor.pglite`.
 - **Multi-source keys.** Slug uniqueness is `(source_id, slug)`; call `validateSourceId` before any `source_id` path join.
 - **One canonical chat-pricing table.** Paid-cloud chat prices live once in `src/core/model-pricing.ts` (`CANONICAL_PRICING`; pinned by `test/model-pricing.test.ts`). Embeddings price separately in `src/core/embedding-pricing.ts`.
 - **Size ratchets & peeled façades.** `scripts/module-size-limits.tsv` (`check:module-size`) and `scripts/function-size-baseline.tsv` (`check:function-size`, <=300 lines/fn) ratchet file/function sizes. Peeled façades (`operations.ts`, engines, `migrate.ts`, `doctor.ts`, `sync.ts`, `serve-http.ts`, `cli.ts`, `jobs.ts`, `hybrid.ts`, `autopilot.ts`, `skillpack.ts`) keep their re-exports; new code goes into the module dirs ([CONTRIBUTING.md](CONTRIBUTING.md#where-does-my-change-go)).
-- **Progress, build, coverage, search & skills.** Bulk commands report progress to stderr via `src/core/progress.ts` ([progress-events.md](docs/progress-events.md)). Compile binary with `bun build --compile --no-compile-autoload-bunfig --outfile bin/gbrain src/cli.ts`. Coverage merges per-lane lcov via `scripts/merge-lcov.ts` (unique `--coverage-dir` per process). `gbrain query` never expands by default (`search.expansion true` opts in; [search-modes.md](docs/guides/search-modes.md)). Shared brain skills keep publication, following, and editing authorities separate ([shared-brain-skills.md](docs/guides/shared-brain-skills.md)).
+- **Progress, build, coverage, search & skills.** Bulk commands report progress to stderr via `src/core/progress.ts` ([progress-events.md](docs/progress-events.md)). Compile binary with `bun build --compile --no-compile-autoload-bunfig --outfile bin/tenxbrain src/cli.ts`. Coverage merges per-lane lcov via `scripts/merge-lcov.ts` (unique `--coverage-dir` per process). `10xbrain query` never expands by default (`search.expansion true` opts in; [search-modes.md](docs/guides/search-modes.md)). Shared brain skills keep publication, following, and editing authorities separate ([shared-brain-skills.md](docs/guides/shared-brain-skills.md)).
 
 ## Reference map (load on demand)
 
@@ -32,7 +32,7 @@ Per-file detail loads on demand from [KEY_FILES.md](docs/architecture/KEY_FILES.
 | Any `src/` file's current behavior & invariants | [KEY_FILES.md](docs/architecture/KEY_FILES.md) |
 | Adding a storage method, migration, check, command, route, or phase | [CONTRIBUTING.md](CONTRIBUTING.md#where-does-my-change-go) (pre-wave-1: [wave-1-porting.md](docs/architecture/wave-1-porting.md)) |
 | Search, ranking, hybrid, search modes | [RETRIEVAL.md](docs/architecture/RETRIEVAL.md), [search-modes.md](docs/guides/search-modes.md) |
-| Engines, Postgres adoption, `GBRAIN_DB_ACCESS`, backfill pacing | [ENGINES.md](docs/ENGINES.md), [engines-internals.md](docs/reference/engines-internals.md), [backfill-pacing.md](docs/operations/backfill-pacing.md) |
+| Engines, Postgres adoption, `TENX_DB_ACCESS`, backfill pacing | [ENGINES.md](docs/ENGINES.md), [engines-internals.md](docs/reference/engines-internals.md), [backfill-pacing.md](docs/operations/backfill-pacing.md) |
 | Spend controls, backup checks, thin-client, remote MCP | [spend-controls.md](docs/operations/spend-controls.md), [backup-check.md](docs/operations/backup-check.md), [thin-client.md](docs/architecture/thin-client.md), [remote-mcp.md](docs/guides/remote-mcp.md) |
 | Memory verbs, push context, ambient recall/writeback, Memorable | [MEMORY_VERBS_v1.md](docs/protocol/MEMORY_VERBS_v1.md), [push-context.md](docs/guides/push-context.md), [ambient-recall.md](docs/guides/ambient-recall.md), [ambient-writeback.md](docs/guides/ambient-writeback.md), [memorable-agents.md](docs/memorable-agents.md) |
 | Schemas, chat connectors, Google / open loops, bootstrap | [schema-packs.md](docs/architecture/schema-packs.md), [chat-connectors.md](docs/guides/chat-connectors.md), [google-connect.md](docs/guides/google-connect.md), [open-loops.md](docs/guides/open-loops.md), [bootstrap.md](docs/guides/bootstrap.md) |
@@ -65,10 +65,10 @@ Per-file detail loads on demand from [KEY_FILES.md](docs/architecture/KEY_FILES.
 | `TODOS.md` | Inline `vX.Y.Z.W` refs only when filing new follow-up entries. |
 | `openclaw.plugin.json` | `"version": "X.Y.Z.W"` (`test/openclaw-plugin-manifest.test.ts`). |
 | `.codex-plugin/plugin.json` + `.claude-plugin/plugin.json` | `"version": "X.Y.Z.W"` (`test/codex-plugin-manifest.test.ts`). |
-| `BOOTSTRAP_FOR_AGENTS.md` | `<!-- gbrain-runbook-stamp: X.Y.Z.W -->` (`scripts/check-bootstrap-tag.sh`). |
+| `BOOTSTRAP_FOR_AGENTS.md` | `<!-- 10xbrain-runbook-stamp: X.Y.Z.W -->` (`scripts/check-bootstrap-tag.sh`). |
 | `templates/bootstrap/template-repo/` | Regenerate via `bun run scripts/generate-template-repo.ts --out templates/bootstrap/template-repo` (`scripts/check-bootstrap-templates.sh`). |
 
-**Auto-derived (refresh with their generators):** `plugin/` + `plugin-variants/` (`scripts/check-plugin-tree.sh`), `plugins/gbrain-context-engine/` (`bun run build:openclaw-plugin`), `bun.lock` (`bun install`), and `llms.txt` / `llms-full.txt` (`bun run build:llms`).
+**Auto-derived (refresh with their generators):** `plugin/` + `plugin-variants/` (`scripts/check-plugin-tree.sh`), `plugins/10xbrain-context-engine/` (`bun run build:openclaw-plugin`), `bun.lock` (`bun install`), and `llms.txt` / `llms-full.txt` (`bun run build:llms`).
 
 ## Ship and safety IRON RULES
 

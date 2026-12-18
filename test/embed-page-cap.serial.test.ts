@@ -1,6 +1,6 @@
 /**
  * Large pages (Wave A, T3/T16): the CLI embed paths meter a large page under
- * `embed.max_usd_per_page`. `gbrain embed --all` and `--stale` send the
+ * `embed.max_usd_per_page`. `tenxbrain embed --all` and `--stale` send the
  * provider only the newest chunks that fit the page's remaining budget and
  * leave the page unstamped (partially embedded, keyword-searchable); a held
  * page sends nothing until `--slugs <slug> --max-usd N` approves it. The
@@ -39,13 +39,13 @@ const texts = Array.from({ length: 5 }, (_, i) => `chunk ${i} `.padEnd(CHUNK_CHA
 let engine: InstanceType<typeof PGLiteEngine>;
 
 beforeAll(async () => {
-  process.env.GBRAIN_EMBED_CONCURRENCY = '1';
+  process.env.TENX_EMBED_CONCURRENCY = '1';
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
 }, 30000);
 afterAll(async () => {
-  delete process.env.GBRAIN_EMBED_CONCURRENCY;
+  delete process.env.TENX_EMBED_CONCURRENCY;
   __setEmbedTransportForTests(null);
   await engine.disconnect();
 });

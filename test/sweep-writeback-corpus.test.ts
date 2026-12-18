@@ -53,7 +53,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await engine.executeRaw('DELETE FROM facts').catch(() => {});
   await engine.unsetConfig('memory.auto_writeback');
-  corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-sweep-wb-'));
+  corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-wb-'));
   tmpDirs.push(corpusDir);
   await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
 });
@@ -77,7 +77,7 @@ describe('runMaintenanceSweep — ambient-writeback turn files (OV2-11)', () => 
     const authNames = new Set(Array.from(RECIPES.values()).flatMap((recipe) => recipe.auth_env?.required ?? []));
     const overrides = Object.fromEntries(Array.from(authNames, (name) => [name, undefined]));
     try {
-      await withEnv({ ...overrides, GBRAIN_HOME: emptyHome() }, async () => {
+      await withEnv({ ...overrides, TENX_HOME: emptyHome() }, async () => {
         await engine.setConfig('memory.auto_writeback', 'salient');
         await engine.setConfig('facts.extraction_model', 'ollama:qwen2.5-coder:14b');
         configureGateway({ env: {} });
@@ -180,7 +180,7 @@ describe('runMaintenanceSweep — ambient-writeback turn files (OV2-11)', () => 
     expect(sidecar.skipped).toBe('writeback_off');
   });
 
-  test('source fidelity: a wb file banked under GBRAIN_SOURCE=wiki extracts into wiki even when the sweep runs as default (adversarial review)', async () => {
+  test('source fidelity: a wb file banked under TENX_SOURCE=wiki extracts into wiki even when the sweep runs as default (adversarial review)', async () => {
     await engine.setConfig('memory.auto_writeback', 'salient');
     await engine.executeRaw(`INSERT INTO sources (id, name) VALUES ('wiki', 'wiki') ON CONFLICT (id) DO NOTHING`);
     __setChatTransportForTests(async (): Promise<ChatResult> => ({

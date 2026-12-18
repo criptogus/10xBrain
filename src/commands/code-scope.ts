@@ -17,7 +17,7 @@ import { formatSoleNonDefaultNudge, isResolverUserError } from '../core/source-r
 import { codeChunksExist } from '../core/code-graph-readiness.ts';
 import { inertText } from '../core/agent-output.ts';
 
-// A bad/invalid `.gbrain-source` pin or GBRAIN_SOURCE value surfaces from
+// A bad/invalid `.tenxbrain-source` pin or TENX_SOURCE value surfaces from
 // `resolveSourceWithTier`'s `assertSourceExists` as a resolver user error;
 // the shared `isResolverUserError` (source-resolver.ts, next to the messages
 // it matches) turns it into the exit-2 `invalid_source_pin` envelope below
@@ -112,7 +112,7 @@ export interface CodeScope {
  * Resolve the source scope for a code-* CLI invocation.
  *
  * When neither `--source` nor `--all-sources` is set, routes through the full
- * source-resolution chain (`.gbrain-source` pin, env, local_path,
+ * source-resolution chain (`.tenxbrain-source` pin, env, local_path,
  * brain_default, sole_non_default); only a no-signal multi-source brain still
  * errors as `multiple_sources_ambiguous`.
  */
@@ -143,7 +143,7 @@ export async function resolveCliCodeScope(
         class: 'UsageError',
         code: 'missing_source_value',
         message: `${command}: --source expects a source id, got '${sourceId}'`,
-        hint: 'pass --source <id>, or drop it to use the .gbrain-source pin',
+        hint: 'pass --source <id>, or drop it to use the .tenxbrain-source pin',
       }).envelope, `${command}: --source expects a source id, got '${sourceId}'`);
     }
     if (!(await sourceExists(engine, sourceId))) {
@@ -151,7 +151,7 @@ export async function resolveCliCodeScope(
         class: 'UsageError',
         code: 'unknown_source',
         message: `Source "${sourceId}" not found or is archived.`,
-        hint: 'run `gbrain sources list` to see registered sources',
+        hint: 'run `tenxbrain sources list` to see registered sources',
       }).envelope, `Source "${sourceId}" not found or is archived.`);
     }
   }
@@ -180,7 +180,7 @@ export async function resolveCliCodeScope(
           class: 'UsageError',
           code: 'invalid_source_pin',
           message: (e as Error).message,
-          hint: `fix the .gbrain-source pin / GBRAIN_SOURCE value, or pass --source <id> / --all-sources to ${command}`,
+          hint: `fix the .tenxbrain-source pin / TENX_SOURCE value, or pass --source <id> / --all-sources to ${command}`,
         }).envelope, (e as Error).message);
       }
       throw e;

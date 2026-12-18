@@ -3,11 +3,11 @@
  *
  * Wraps the official @modelcontextprotocol/sdk Client + StreamableHTTPClientTransport
  * with OAuth `client_credentials` minting + token caching + 401 retry. Used by:
- *   - `gbrain remote ping`   — submits autopilot-cycle, polls get_job
- *   - `gbrain remote doctor` — calls run_doctor MCP op
+ *   - `tenxbrain remote ping`   — submits autopilot-cycle, polls get_job
+ *   - `tenxbrain remote doctor` — calls run_doctor MCP op
  *
  * Token caching strategy: an in-process Map in front of a 0600 file under the
- * gbrain home (remote-token-cache.ts), both keyed by a hash of the issuer, MCP
+ * tenxbrain home (remote-token-cache.ts), both keyed by a hash of the issuer, MCP
  * URL, client id and secret. Each CLI command is its own process, so the file
  * is what lets a per-prompt caller reuse one token instead of minting one per
  * command and spending the host's /token budget (#7360).
@@ -25,11 +25,11 @@ import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
 import type { StreamableHTTPError } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { anySignal } from './abort-check.ts';
-import type { GBrainConfig } from './config.ts';
+import type { TenxBrainConfig } from './config.ts';
 import { discoverOAuth, mintClientCredentialsToken } from './remote-mcp-probe.ts';
 import { clearTokenCacheFile, dropCachedToken, readCachedToken, tokenCacheKey, writeCachedToken, type CachedToken } from './remote-token-cache.ts';
 import { isTerminalWriteState, isWriteErrorCode, isWriteReceipt, isWriteRequestId, publicWriteReceipt, type WriteReceipt } from './persistence/types.ts';
-import { GBRAIN_CLIENT_HEADER, GBRAIN_THIN_CLIENT_NAME } from '../mcp/result-rows.ts';
+import { TENX_CLIENT_HEADER, TENX_THIN_CLIENT_NAME } from '../mcp/result-rows.ts';
 import { VERSION } from '../version.ts';
 import { RemoteMcpError, extractResponseMeta, type RemoteMcpErrorDetail } from './remote-mcp-error.ts';
 import { FRAME_RESERVE_BYTES } from './egress-budget.ts';
@@ -53,7 +53,7 @@ export function _clearMcpClientTokenCache(opts: { keepDisk?: boolean } = {}): vo
   if (!opts.keepDisk) clearTokenCacheFile();
 }
 
-function dropAccessToken(config: GBrainConfig): void {
+function dropAccessToken(config: TenxBrainConfig): void {
   const remote = requireRemoteMcp(config);
   const key = tokenCacheKey(remote, resolveSecret(remote));
   tokenCache.delete(key);
@@ -70,9 +70,9 @@ function rateLimitedMintDetail(retryAfterS: number | undefined): RemoteMcpErrorD
   return {
     code: 'rate_limited',
     why: `The brain host's OAuth /token mint budget is spent (HTTP 429); it clears by itself in ${wait}.`,
-    suggestion: `Wait ${wait}, then re-run the same command. If this repeats, the host operator can raise GBRAIN_OAUTH_TOKEN_RATE_LIMIT_MAX.`,
+    suggestion: `Wait ${wait}, then re-run the same command. If this repeats, the host operator can raise TENX_OAUTH_TOKEN_RATE_LIMIT_MAX.`,
     fix: {
-      argv: ['gbrain', 'remote', 'doctor', '--json'], consent: [], actor: 'provider',
+      argv: ['tenxbrain', 'remote', 'doctor', '--json'], consent: [], actor: 'provider',
       why: `Retry after ${wait}; remote doctor confirms the token mint works again.`, requires_exclusive: false,
     },
   };
@@ -175,7 +175,7 @@ export function toRemoteMcpError(e: unknown, mcpUrl: string, signal?: AbortSigna
  * @internal Exported for test access (test/mcp-client-hardening.test.ts).
  */
 export function extractToolErrorCode(message: string): string | undefined {
-  // Try to parse a JSON payload first — gbrain server-side tool errors
+  // Try to parse a JSON payload first — tenxbrain server-side tool errors
   // sometimes come through as `{"error":{"code":"...","message":"..."}}`.
   try {
     const parsed = JSON.parse(message);
@@ -232,22 +232,22 @@ function deferredPendingReceipt(res: unknown): WriteReceipt | null {
   } catch { return null; }
 }
 
-function requireRemoteMcp(config: GBrainConfig | null): NonNullable<GBrainConfig['remote_mcp']> {
+function requireRemoteMcp(config: TenxBrainConfig | null): NonNullable<TenxBrainConfig['remote_mcp']> {
   if (!config?.remote_mcp) {
     throw new RemoteMcpError(
       'config',
-      'No remote_mcp config. Run `gbrain init --mcp-only` first.',
+      'No remote_mcp config. Run `tenxbrain init --mcp-only` first.',
     );
   }
   return config.remote_mcp;
 }
 
-function resolveSecret(remote: NonNullable<GBrainConfig['remote_mcp']>): string {
-  const secret = process.env.GBRAIN_REMOTE_CLIENT_SECRET ?? remote.oauth_client_secret;
+function resolveSecret(remote: NonNullable<TenxBrainConfig['remote_mcp']>): string {
+  const secret = process.env.TENX_REMOTE_CLIENT_SECRET ?? remote.oauth_client_secret;
   if (!secret) {
     throw new RemoteMcpError(
       'config',
-      'No client_secret available. Set GBRAIN_REMOTE_CLIENT_SECRET or rerun `gbrain init --mcp-only`.',
+      'No client_secret available. Set TENX_REMOTE_CLIENT_SECRET or rerun `tenxbrain init --mcp-only`.',
     );
   }
   return secret;
@@ -257,7 +257,7 @@ function resolveSecret(remote: NonNullable<GBrainConfig['remote_mcp']>): string 
  * Mint or reuse a cached access_token for the given config. Throws
  * RemoteMcpError on discovery failure or auth rejection.
  */
-async function getAccessToken(config: GBrainConfig, force = false, signal?: AbortSignal): Promise<string> {
+async function getAccessToken(config: TenxBrainConfig, force = false, signal?: AbortSignal): Promise<string> {
   signal?.throwIfAborted();
   const remote = requireRemoteMcp(config);
   const secret = resolveSecret(remote);
@@ -319,7 +319,7 @@ async function buildClient(
   mcpUrl: string,
   accessToken: string,
   signal?: AbortSignal,
-  clientName: string = GBRAIN_THIN_CLIENT_NAME,
+  clientName: string = TENX_THIN_CLIENT_NAME,
   clientCapabilities?: readonly string[],
 ): Promise<Client> {
   const { Client, StreamableHTTPClientTransport } = await loadHttpClientSdk();
@@ -330,9 +330,9 @@ async function buildClient(
     requestInit: {
       headers: {
         'Authorization': `Bearer ${accessToken}`,
-        // Hosts serve full search/query rows to gbrain's own CLI (renderers,
+        // Hosts serve full search/query rows to tenxbrain's own CLI (renderers,
         // --explain). A row-shape hint only, never an authority claim.
-        [GBRAIN_CLIENT_HEADER]: clientHeader,
+        [TENX_CLIENT_HEADER]: clientHeader,
       },
     },
     fetch: (input, init) => fetch(input, {
@@ -430,7 +430,7 @@ export function buildAbortController(opts: CallRemoteToolOptions): { signal: Abo
  *   - network errors
  */
 export async function callRemoteTool(
-  config: GBrainConfig,
+  config: TenxBrainConfig,
   toolName: string,
   args: Record<string, unknown> = {},
   opts: CallRemoteToolOptions = {},
@@ -512,7 +512,7 @@ export async function callRemoteTool(
         if (mintErr instanceof RemoteMcpError && mintErr.reason === 'auth') {
           throw new RemoteMcpError(
             'auth_after_refresh',
-            `Auth failed after token refresh. Verify oauth_client_id and secret are still valid; the host operator may need to re-run \`gbrain auth register-client\`.`,
+            `Auth failed after token refresh. Verify oauth_client_id and secret are still valid; the host operator may need to re-run \`tenxbrain auth register-client\`.`,
             { mcp_url: remote.mcp_url, ...(mintErr.detail?.status ? { status: mintErr.detail.status } : {}) },
           );
         }
@@ -527,7 +527,7 @@ export async function callRemoteTool(
           submitted = false;
           dropAccessToken(config);
           throw authAfterRefresh(e2, remote.mcp_url,
-            `Auth failed after token refresh. Verify oauth_client_id and secret are still valid; the host operator may need to re-run \`gbrain auth register-client\`.`);
+            `Auth failed after token refresh. Verify oauth_client_id and secret are still valid; the host operator may need to re-run \`tenxbrain auth register-client\`.`);
         }
         throw e2;
       }
@@ -570,13 +570,13 @@ export interface RemoteClientOptions extends CallRemoteToolOptions { clientName?
  * a parameter only to a serve that advertises it. Same token handling as
  * `callRemoteTool`: a cached token, one refresh on an HTTP 401.
  */
-export async function listRemoteTools(config: GBrainConfig, opts: CallRemoteToolOptions = {}): Promise<RemoteToolListing[]> {
+export async function listRemoteTools(config: TenxBrainConfig, opts: CallRemoteToolOptions = {}): Promise<RemoteToolListing[]> {
   const { tools } = await listRemoteToolDefs(config, opts);
   return tools.map((t) => ({ name: t.name, params: Object.keys((t.inputSchema as { properties?: Record<string, unknown> } | undefined)?.properties ?? {}) }));
 }
 
 /** The full tool definitions behind `listRemoteTools` (the stdio bridge lists them as-is). */
-export async function listRemoteToolDefs(config: GBrainConfig, opts: RemoteClientOptions = {}): Promise<RemoteToolDefs> {
+export async function listRemoteToolDefs(config: TenxBrainConfig, opts: RemoteClientOptions = {}): Promise<RemoteToolDefs> {
   const remote = requireRemoteMcp(config);
   const { signal, cleanup } = buildAbortController(opts);
   const list = async (token: string): Promise<RemoteToolDefs> => {
@@ -629,7 +629,7 @@ export interface ForwardRemoteToolOptions extends RemoteClientOptions {
  * left, `not_sent` before).
  */
 export async function forwardRemoteToolCall(
-  config: GBrainConfig,
+  config: TenxBrainConfig,
   toolName: string,
   args: Record<string, unknown> = {},
   opts: ForwardRemoteToolOptions = {},
@@ -692,7 +692,7 @@ export async function forwardRemoteToolCall(
 /**
  * Extract the structured result from a successful tool-call response. The MCP
  * spec says tool results are returned as `content: Array<{type, text|...}>`.
- * gbrain ops set the JSON-encoded result as `text` of the first content item.
+ * tenxbrain ops set the JSON-encoded result as `text` of the first content item.
  * This helper parses + types it for the caller.
  */
 export function unpackToolResult<T = unknown>(res: unknown): T {
@@ -716,21 +716,21 @@ export function unpackToolResult<T = unknown>(res: unknown): T {
 }
 
 /**
- * Agent contract v1 notices on a SUCCESS result: `_meta.gbrain_notices`
+ * Agent contract v1 notices on a SUCCESS result: `_meta.tenxbrain_notices`
  * (rendered) when present, else the prefixed extra text blocks after
- * content[0] (`[gbrain notice <code> kind=<kind>]` first line), for hosts
+ * content[0] (`[tenxbrain notice <code> kind=<kind>]` first line), for hosts
  * that drop `_meta`. Old servers return none.
  */
 export function extractNotices(res: unknown): Array<Record<string, unknown>> {
-  const meta = extractResponseMeta(res)?.gbrain_notices;
+  const meta = extractResponseMeta(res)?.tenxbrain_notices;
   if (Array.isArray(meta)) return meta.filter(n => n && typeof n === 'object') as Array<Record<string, unknown>>;
   const content = (res as { content?: unknown[] } | undefined)?.content;
   const out: Array<Record<string, unknown>> = [];
   for (const block of Array.isArray(content) ? content.slice(1) : []) {
     const text = (block as { text?: unknown })?.text;
-    if (typeof text !== 'string' || !text.startsWith('[gbrain notice ')) continue;
+    if (typeof text !== 'string' || !text.startsWith('[tenxbrain notice ')) continue;
     const [head, ...rest] = text.split('\n');
-    const m = /^\[gbrain notice (\S+) kind=(\S+)\]$/.exec(head);
+    const m = /^\[tenxbrain notice (\S+) kind=(\S+)\]$/.exec(head);
     if (!m) continue;
     const notice: Record<string, unknown> = { code: m[1], kind: m[2] };
     for (const line of rest) {
@@ -784,8 +784,8 @@ export function cutUploadPart(text: string, frame: { upload_id: string; part: nu
   }
   if (lo === 0) {
     throw opError('payload_too_large', `An upload part frame of at most ${maxFrameBytes} bytes cannot carry even one character.`,
-      'The brain host advertised a part frame smaller than the request envelope, so nothing was uploaded. Report it with gbrain remote doctor; the host operator raises its request cap.',
-      { fix: { argv: ['gbrain', 'remote', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+      'The brain host advertised a part frame smaller than the request envelope, so nothing was uploaded. Report it with tenxbrain remote doctor; the host operator raises its request cap.',
+      { fix: { argv: ['tenxbrain', 'remote', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Shows the brain host and its connection limits, read-only.' } });
   }
   return lo;

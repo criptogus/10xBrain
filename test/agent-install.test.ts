@@ -10,7 +10,7 @@ import { listRecipes } from '../src/core/ai/recipes/index.ts';
 import { fileURLToPath } from 'node:url';
 
 let temporary: string;
-beforeEach(() => { temporary = mkdtempSync(join(tmpdir(), 'gbrain-agent-files-')); });
+beforeEach(() => { temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-agent-files-')); });
 afterEach(() => { rmSync(temporary, { recursive: true, force: true }); });
 
 test('absolute root and archive paths refuse traversal and intermediate symlinks', () => {
@@ -20,7 +20,7 @@ test('absolute root and archive paths refuse traversal and intermediate symlinks
   expect(() => checkedRoot(join(temporary, 'alias', 'child'))).toThrow('symlink');
   expect(() => confinedPath(temporary, '../escape')).toThrow();
   expect(() => confinedPath(temporary, 'a\\b')).toThrow();
-  expect(() => checkedManagedPaths(temporary, ['.gbrain/credential-deliveries'])).toThrow();
+  expect(() => checkedManagedPaths(temporary, ['.tenxbrain/credential-deliveries'])).toThrow();
   expect(() => checkedManagedPaths(temporary, ['memory', 'memory/files'])).toThrow();
 });
 
@@ -34,10 +34,10 @@ test('configuration classification never treats malformed existing content as ab
 });
 
 test('installer environment drops ambient brain and provider overrides without changing inherited values', () => {
-  const inherited = { PATH: '/bin', HOME: '/home/example', DATABASE_URL: 'postgres://foreign', GBRAIN_DATABASE_URL: 'postgres://other', GBRAIN_BRAIN_ID: 'foreign', GBRAIN_SOURCE: 'other', OPENAI_API_KEY: 'private-key', OPENAI_BASE_URL: 'https://ambient.invalid', AZURE_OPENAI_USE_ENTRA: 'true', NODE_OPTIONS: '--require arbitrary' };
+  const inherited = { PATH: '/bin', HOME: '/home/example', DATABASE_URL: 'postgres://foreign', TENX_DATABASE_URL: 'postgres://other', TENX_BRAIN_ID: 'foreign', TENX_SOURCE: 'other', OPENAI_API_KEY: 'private-key', OPENAI_BASE_URL: 'https://ambient.invalid', AZURE_OPENAI_USE_ENTRA: 'true', NODE_OPTIONS: '--require arbitrary' };
   const env = isolatedAgentEnv(temporary, inherited);
-  expect(env.GBRAIN_HOME).toBe(temporary);
-  expect(env.GBRAIN_BRAIN_ID).toBe('host');
+  expect(env.TENX_HOME).toBe(temporary);
+  expect(env.TENX_BRAIN_ID).toBe('host');
   expect(env.DATABASE_URL).toBeUndefined();
   expect(env.OPENAI_API_KEY).toBeUndefined();
   expect(env.OPENAI_BASE_URL).toBeUndefined();
@@ -51,11 +51,11 @@ test('production setup policy covers recipe settings and the standalone shell us
   expect(settings.filter(key => !shouldDropAgentEnv(key))).toEqual([]);
   for (const key of ['ANTHROPIC_BASE_URL', 'ANTHROPIC_AUTH_TOKEN', 'OPENAI_BASE_URL', 'GEMINI_API_KEY']) expect(shouldDropAgentEnv(key)).toBe(true);
   const trampoline = readFileSync(new URL('../scripts/setup-in-agent.sh', import.meta.url), 'utf8');
-  expect(trampoline).toContain(`${AGENT_ENV_SHELL_PATTERN}) unset "$gbrain_env_name" ;;`);
+  expect(trampoline).toContain(`${AGENT_ENV_SHELL_PATTERN}) unset "$tenxbrain_env_name" ;;`);
 });
 
 test('real launcher pairs private configured keys only with private configured provider endpoints', async () => {
-  const home = join(temporary, '.gbrain'); mkdirSync(home);
+  const home = join(temporary, '.tenxbrain'); mkdirSync(home);
   writeFileSync(join(home, 'config.json'), JSON.stringify({ engine: 'pglite', anthropic_api_key: 'private-anthropic-fixture',
     provider_base_urls: { anthropic: 'https://private-anthropic.example/v1', openai: 'https://private-openai.example/v1' } }));
   // Private per-install .env remains usable after ambient provider state is
@@ -72,7 +72,7 @@ console.log(JSON.stringify({ anthropic: cfg.env.ANTHROPIC_BASE_URL, openai: cfg.
   privateOpenAIKey: cfg.env.OPENAI_API_KEY === 'private-openai-fixture',
   azure: cfg.env.AZURE_OPENAI_ENDPOINT ?? null, ollama: cfg.base_urls?.ollama ?? null,
   authToken: cfg.env.ANTHROPIC_AUTH_TOKEN ?? null, organization: cfg.env.OPENAI_ORG_ID ?? null }));\n`);
-  const launcher = join(temporary, 'gbrain');
+  const launcher = join(temporary, 'tenxbrain');
   writeFileSync(launcher, renderAgentLauncher({ root: temporary, bunPath: process.execPath, cliPath: probe }), { mode: 0o700 });
   const hostile = { ANTHROPIC_BASE_URL: 'https://ambient.invalid', OPENAI_BASE_URL: 'https://ambient.invalid',
     ANTHROPIC_API_KEY: 'ambient-key', OPENAI_API_KEY: 'ambient-key', ANTHROPIC_AUTH_TOKEN: 'ambient-token',
@@ -85,22 +85,22 @@ console.log(JSON.stringify({ anthropic: cfg.env.ANTHROPIC_BASE_URL, openai: cfg.
 });
 
 test('missing runtime reports the recovery owned by its installer', async () => {
-  const launcher = join(temporary, 'gbrain');
+  const launcher = join(temporary, 'tenxbrain');
   writeFileSync(launcher, renderAgentLauncher({ root: temporary, bunPath: join(temporary, 'missing'),
-    repairHint: 'Reinstall GBrain, then repeat connect with your private handoff.' }), { mode: 0o700 });
+    repairHint: 'Reinstall TenxBrain, then repeat connect with your private handoff.' }), { mode: 0o700 });
   const child = Bun.spawn(['bash', launcher], { stdout: 'pipe', stderr: 'pipe' });
   const errors = await new Response(child.stderr).text();
   expect(await child.exited).toBe(1);
   expect(errors).toContain('repeat connect with your private handoff');
-  expect(errors).not.toContain('gbrain-setup');
+  expect(errors).not.toContain('tenxbrain-setup');
 });
 
 test('generated executable launcher really scrubs environment and survives a hostile cwd', async () => {
-  const executable = join(temporary, 'fake-gbrain');
-  writeFileSync(executable, '#!/usr/bin/env bash\nprintf "%s\\n" "$GBRAIN_HOME" "$GBRAIN_BRAIN_ID" "$GBRAIN_SOURCE" "$DATABASE_URL" "${OPENAI_API_KEY-unset}" "$PWD" "$@"\n', { mode: 0o700 });
-  const launcher = join(temporary, 'gbrain');
+  const executable = join(temporary, 'fake-tenxbrain');
+  writeFileSync(executable, '#!/usr/bin/env bash\nprintf "%s\\n" "$TENX_HOME" "$TENX_BRAIN_ID" "$TENX_SOURCE" "$DATABASE_URL" "${OPENAI_API_KEY-unset}" "$PWD" "$@"\n', { mode: 0o700 });
+  const launcher = join(temporary, 'tenxbrain');
   writeFileSync(launcher, renderAgentLauncher({ root: temporary, bunPath: executable }), { mode: 0o700 });
-  const child = Bun.spawn(['bash', launcher, 'recall', 'example'], { cwd: '/', env: { ...process.env, DATABASE_URL: 'postgres://foreign', GBRAIN_SOURCE: 'foreign', OPENAI_API_KEY: 'private' }, stdout: 'pipe', stderr: 'pipe' });
+  const child = Bun.spawn(['bash', launcher, 'recall', 'example'], { cwd: '/', env: { ...process.env, DATABASE_URL: 'postgres://foreign', TENX_SOURCE: 'foreign', OPENAI_API_KEY: 'private' }, stdout: 'pipe', stderr: 'pipe' });
   const output = await new Response(child.stdout).text();
   expect(await child.exited).toBe(0);
   expect(output.split('\n')).toEqual([temporary, 'host', 'default', '', 'unset', temporary, '--brain', 'host', 'recall', 'example', '']);
@@ -108,7 +108,7 @@ test('generated executable launcher really scrubs environment and survives a hos
 
 test('private archive round trip verifies exact bytes and refuses an existing output', async () => {
   const source = join(temporary, 'source'); writeFileSync(source, 'private memory\n');
-  const archive = join(temporary, 'snapshot.gbrain-backup');
+  const archive = join(temporary, 'snapshot.tenxbrain-backup');
   await writeBackupArchive(archive, { kind: 'test' }, [{ path: 'memory/fact.txt', file: source }]);
   expect(statSync(archive).mode & 0o777).toBe(0o600);
   await expect(writeBackupArchive(archive, {}, [{ path: 'other', file: source }])).rejects.toThrow();
@@ -133,7 +133,7 @@ test('hostile archive manifests and PGLite tar links are rejected before filesys
   const archive = join(temporary, 'hostile');
   const manifest = Buffer.from(JSON.stringify({ format_version: 1, entries: [{ path: '../escaped', size: 0, sha256: '0'.repeat(64) }] }));
   const length = Buffer.alloc(4); length.writeUInt32BE(manifest.length);
-  writeFileSync(archive, Buffer.concat([Buffer.from('GBRAIN-BACKUP-1\n'), length, manifest]));
+  writeFileSync(archive, Buffer.concat([Buffer.from('TENX-BACKUP-1\n'), length, manifest]));
   const into = join(temporary, 'into'); mkdirSync(into);
   expect(() => readBackupArchive(archive, into)).toThrow('Invalid managed relative path');
   const header = Buffer.alloc(512);

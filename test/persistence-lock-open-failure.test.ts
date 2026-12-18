@@ -6,7 +6,7 @@
  * the single-write group path (`publishSingleWrite` → `publishGroup`, the path PR #6310 missed) release the claim as
  * `queued` / `writer_lock_unavailable` with no page written, and an owner that can open the lock publishes the same request
  * later. Negative controls: an EISDIR on the brain path (the page's own file) still fails terminally with `storage_error`,
- * and an addon/close failure is not an open failure. `ownerExceptionFailure` reports the OS error, not the gbrain code.
+ * and an addon/close failure is not an open failure. `ownerExceptionFailure` reports the OS error, not the tenxbrain code.
  * Test idea from PR #6310 (@andreineacsu).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -40,7 +40,7 @@ const putPage = operations.find(o => o.name === 'put_page')!;
 const page = (body: string) => `---\ntitle: Example\ntype: note\n---\n\n${body}\n`;
 
 describe('native lock open failures are typed and carry the OS error', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-lock-open-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-lock-open-'));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   test('a directory at the lock path is EISDIR; a file where its directory belongs is EEXIST (mkdir); both are open failures', async () => {
     const asDir = join(dir, 'busy.lock'); mkdirSync(asDir);
@@ -65,12 +65,12 @@ describe('native lock open failures are typed and carry the OS error', () => {
     const stall = { request_id: 'req-1', state: 'queued', blocked_reason: 'writer_lock_unavailable', head_request_id: 'req-1', head_state: 'queued', claimable_here: false, owner_is_this_host: true };
     const result = await runDrain({ pass: async () => pending, pauseMs: 1, stallMs: 20, probe: { blockedHead: async () => null, fingerprint: async () => ({ key: 'same', stall, claim: null }) } });
     expect(result.drain).toMatchObject({ outcome: 'blocked', stop_reason: 'drain_stalled', stall: { blocked_reason: 'writer_lock_unavailable', cause: 'no_progress' } });
-    const next = drainNext(result, 'gbrain sync --source default --no-pull', 'default')!;
-    expect(next).toMatchObject({ command: 'gbrain sources writer status --source default --json', code: 'drain_stalled', safe_to_loop: false });
+    const next = drainNext(result, 'tenxbrain sync --source default --no-pull', 'default')!;
+    expect(next).toMatchObject({ command: 'tenxbrain sources writer status --source default --json', code: 'drain_stalled', safe_to_loop: false });
     expect(next.why).toContain('blocked_reason=writer_lock_unavailable');
     expect(next.why).toContain('names the OS error');
   });
-  test('ownerExceptionFailure reports the OS error, not the gbrain code', () => {
+  test('ownerExceptionFailure reports the OS error, not the tenxbrain code', () => {
     const error = new NativeLockUnavailableError('The OS could not acquire the writer lock', Object.assign(new Error('x'), { code: 'EACCES' }));
     expect(ownerExceptionFailure(error).detail).toMatchObject({ origin: 'owner_exception', errno: 'EACCES' });
   });
@@ -81,14 +81,14 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let root = '';
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-lock-open-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-lock-open-home-'));
     beforeAll(async () => {
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engine = lite; close = () => lite.disconnect(); }
     }, 120_000);
-    afterAll(async () => { await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine)); await close?.(); rmSync(home, { recursive: true, force: true }); });
+    afterAll(async () => { await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine)); await close?.(); rmSync(home, { recursive: true, force: true }); });
     beforeEach(async () => {
-      await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+      await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
       if (kind === 'pglite') await resetPgliteState(engine as PGLiteEngine);
       _resetWriteThroughCacheForTest();
       if (kind === 'postgres' && root) return;
@@ -98,7 +98,7 @@ for (const kind of testBackends()) {
         // Postgres binds no worktree on first write; claim it once for this file (a second claim would need a transfer).
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [root]);
-        await withEnv({ GBRAIN_HOME: home }, () => claimWorktree(engine, 'default', root));
+        await withEnv({ TENX_HOME: home }, () => claimWorktree(engine, 'default', root));
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       }
     });
@@ -120,7 +120,7 @@ for (const kind of testBackends()) {
     }
     const publish = kind === 'postgres' ? publishSingleWrite : publishMutation;
 
-    test('an unopenable lock leaves the write queued as writer_lock_unavailable; an owner that can lock publishes it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('an unopenable lock leaves the write queued as writer_lock_unavailable; an owner that can lock publishes it', async () => withEnv({ TENX_HOME: home }, async () => {
       const { row, binding, prepared } = await claimedPut('notes/locked-out');
       rmSync(binding.coordination_path!, { force: true }); mkdirSync(binding.coordination_path!);
       const released = await publish(engine, row, prepared);
@@ -135,7 +135,7 @@ for (const kind of testBackends()) {
       expect(await engine.getPage('notes/locked-out', { sourceId: 'default' })).not.toBeNull();
     }), 120_000);
 
-    test('the release keeps the OS error for the consumer log line (lockOpenOsError)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('the release keeps the OS error for the consumer log line (lockOpenOsError)', async () => withEnv({ TENX_HOME: home }, async () => {
       const { row, binding, prepared } = await claimedPut('notes/locked-out-errno');
       rmSync(binding.coordination_path!, { force: true }); mkdirSync(binding.coordination_path!);
       expect(await publish(engine, row, prepared)).toMatchObject({ state: 'queued', blocked_reason: 'writer_lock_unavailable' });
@@ -145,7 +145,7 @@ for (const kind of testBackends()) {
       expect((await publish(engine, again, await preparePageMutation(engine, again, context().config))).state).toBe('committed');
     }), 120_000);
 
-    test('an EISDIR on the page file itself (the brain path) still fails terminally', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('an EISDIR on the page file itself (the brain path) still fails terminally', async () => withEnv({ TENX_HOME: home }, async () => {
       const { row, prepared } = await claimedPut('notes/blocked-file');
       mkdirSync(join(root, 'notes', 'blocked-file.md'), { recursive: true });
       const failed = await publish(engine, row, prepared);

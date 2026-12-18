@@ -19,7 +19,7 @@ import { MARKS_TABLE, SnapshotRetry, type MarksQuery } from './marks-probe.ts';
 export const SEED_READS_DOC = 'rust/docs/store/seed.md#seed_reads_limited';
 export const SEED_READS_REQUIREMENT = 'the seed login must SELECT every row of each listed table';
 /** The last line of the refusal: what to do next. It never names a way to widen the login's reads. */
-export const SEED_READS_FIX = 'Ask the primary database operator for an authorized complete-read login for the listed tables; after that is supplied, retry once, using gbrain engine shadow seed --restart only to replace a partial shadow store. This does not modify the primary.';
+export const SEED_READS_FIX = 'Ask the primary database operator for an authorized complete-read login for the listed tables; after that is supplied, retry once, using tenxbrain engine shadow seed --restart only to replace a partial shadow store. This does not modify the primary.';
 /** How long the seed waits for the table locks before it gives up. */
 export const DEFAULT_SEED_LOCK_TIMEOUT_MS = 15_000;
 

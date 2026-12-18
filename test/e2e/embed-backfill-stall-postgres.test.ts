@@ -108,7 +108,7 @@ describeE2E('E2E: embed-backfill stall cap (#6803)', () => {
     const check = await embedBackfillStalledCheck(getEngine());
     expect(check.status).toBe('warn');
     expect(check.message).toContain('notes/blocked-a');
-    expect(check.fix).toMatchObject({ argv: ['gbrain', 'projections', 'drain'], preview_argv: ['gbrain', 'projections', 'drain', '--dry-run', '--json'] });
+    expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'projections', 'drain'], preview_argv: ['tenxbrain', 'projections', 'drain', '--dry-run', '--json'] });
 
     // A changed blocker re-arms the backfill.
     await blockPage('notes/blocked-b');

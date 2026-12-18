@@ -20,9 +20,9 @@
  *     [--max-usd 10] [--only id1,id2]
  * One throwaway PGLite brain per invocation (fresh ledger and attempt
  * memo). `models.fence_repair` is set to the model (left unset for
- * `default`, so gbrain's own resolution picks it: the first measured model
+ * `default`, so tenxbrain's own resolution picks it: the first measured model
  * with a provider key, refused when there is none), `pricing.overrides`
- * registers list prices gbrain's table lacks (as `gbrain pricing set`
+ * registers list prices tenxbrain's table lacks (as `tenxbrain pricing set`
  * would), and `fences.repair.max_usd_per_day` is set to --max-usd, which the
  * daily ledger enforces as a hard ceiling. The per-page cap stays at the
  * production default. Each fixture goes through `run-case.ts`. A
@@ -45,12 +45,12 @@ const args = process.argv.slice(2);
 const flag = (name: string) => { const i = args.indexOf(name); return i === -1 ? null : args[i + 1] ?? null; };
 
 /**
- * List prices (USD per 1M tokens) registered on the eval brain like `gbrain pricing set`, only for a model gbrain's own price table lacks.
+ * List prices (USD per 1M tokens) registered on the eval brain like `tenxbrain pricing set`, only for a model tenxbrain's own price table lacks.
  * Empty: every model this eval runs is in the table (round 1 registered `openai:gpt-6.1-sol` at $2/$10 before it joined the table).
  */
 export const REGISTERED_PRICES: Record<string, { input: number; output: number; source: string }> = {};
 
-export const CALL_TIMEOUT_MS = Number(process.env.GBRAIN_FENCE_REPAIR_CALL_TIMEOUT_MS) > 0 ? Number(process.env.GBRAIN_FENCE_REPAIR_CALL_TIMEOUT_MS) : 90_000;
+export const CALL_TIMEOUT_MS = Number(process.env.TENX_FENCE_REPAIR_CALL_TIMEOUT_MS) > 0 ? Number(process.env.TENX_FENCE_REPAIR_CALL_TIMEOUT_MS) : 90_000;
 
 /** `--fixtures <file>`: round 1's fixtures.jsonl by default, or heldout.jsonl; a bare name resolves next to this file. */
 export const FIXTURES_FILE = (() => { const f = flag('--fixtures') ?? 'fixtures.jsonl'; return f.includes('/') ? f : join(here, f); })();
@@ -188,7 +188,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 const promptDigest = createHash('sha256').update(buildTier3Prompt({ kind: 'facts', section: 'body', pageVisibility: 'private', layout: 'narrow', header: null, rows: [], issues: [] }).system).digest('hex');
 const commit = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: here }).stdout.toString().trim();
 const harnessSha = createHash('sha256').update(['run-case.ts', 'harness.ts', 'score.ts', 'oracle.ts'].map(f => readFileSync(join(here, f), 'utf8')).join('\u0000')).digest('hex');
-const meta = { model, model_arg: modelArg, run, started_at: new Date().toISOString(), gbrain_commit: commit, harness_sha256: harnessSha, bun: Bun.version, prompt_version: FENCE_REPAIR_PROMPT_VERSION,
+const meta = { model, model_arg: modelArg, run, started_at: new Date().toISOString(), tenxbrain_commit: commit, harness_sha256: harnessSha, bun: Bun.version, prompt_version: FENCE_REPAIR_PROMPT_VERSION,
   system_prompt_sha256: promptDigest, fixtures_file: FIXTURES_FILE.slice(FIXTURES_FILE.lastIndexOf('/') + 1), fixtures_sha256: createHash('sha256').update(readFileSync(FIXTURES_FILE)).digest('hex'),
   caps: { per_page_usd: caps.perPageUsd, per_day_usd: caps.perDayUsd }, registered_prices: registered, call_timeout_ms: CALL_TIMEOUT_MS };
 writeFileSync(`${outPath}.meta.json`, JSON.stringify(meta, null, 2) + '\n');

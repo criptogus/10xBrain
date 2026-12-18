@@ -25,7 +25,7 @@ import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -82,7 +82,7 @@ for (const kind of testBackends()) {
   describe(`derived pages stay private when their origin row goes (${kind}, repo-less)`, () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-origin-carry-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-origin-carry-'));
     let releaseHomeEnv: (() => void) | undefined;
     let homeEnvDone: Promise<void> | undefined;
     const cleanupHomeEnv = async () => {
@@ -95,21 +95,21 @@ for (const kind of testBackends()) {
       rmSync(home, { recursive: true, force: true });
     };
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const local = { remote: false, sourceId: SRC } as const;
 
     async function call(who: string, op: string, params: Record<string, unknown>): Promise<{ isError: boolean; text: string }> {
       const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
       const sourceId = auth.sourceId ?? 'default';
       const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, sourceId);
-      const out = await withEnv({ GBRAIN_HOME: home }, () => dispatchToolCall(engine, op, { ...params }, {
+      const out = await withEnv({ TENX_HOME: home }, () => dispatchToolCall(engine, op, { ...params }, {
         remote: true, transport: 'http', auth, sourceId, takesHoldersAllowList: auth.takesHoldersAllowList ?? ['world'],
         ...(localFederated ? { localFederatedSourceIds: localFederated } : {}),
       }));
       return { isError: out.isError === true, text: out.content.map(c => c.text).join('\n') };
     }
     const localCall = async (op: string, params: Record<string, unknown>) => {
-      const out = await withEnv({ GBRAIN_HOME: home }, () => dispatchToolCall(engine, op, params, local));
+      const out = await withEnv({ TENX_HOME: home }, () => dispatchToolCall(engine, op, params, local));
       return { isError: out.isError === true, text: out.content.map(c => c.text).join('\n') };
     };
 
@@ -189,7 +189,7 @@ for (const kind of testBackends()) {
 
     beforeAll(async () => {
       await new Promise<void>(entered => {
-        homeEnvDone = withEnv({ GBRAIN_HOME: home }, () => new Promise<void>(done => { releaseHomeEnv = done; entered(); }));
+        homeEnvDone = withEnv({ TENX_HOME: home }, () => new Promise<void>(done => { releaseHomeEnv = done; entered(); }));
       });
       try {
         if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -386,7 +386,7 @@ for (const kind of testBackends()) {
       const k = 'manual';
       await seed(k);
       const origin = slugOf(k, 'origin'), blocking = slugOf(k, 'digest');
-      const checkout = mkdtempSync(join(tmpdir(), 'gbrain-origin-carry-checkout-'));
+      const checkout = mkdtempSync(join(tmpdir(), 'tenxbrain-origin-carry-checkout-'));
       await engine.executeRaw('UPDATE sources SET local_path=$2 WHERE id=$1', [SRC, checkout]);
       await engine.executeRaw('UPDATE pages SET source_path=$3 WHERE source_id=$1 AND slug=$2', [SRC, blocking, blocking + '.md']);
       await engine.setConfig('sync.write_through', 'false');
@@ -442,14 +442,14 @@ for (const kind of testBackends()) {
       }
     }
 
-    /** `gbrain pages purge-deleted <args>` as the CLI runs it: its JSON output and exit verdict. */
+    /** `tenxbrain pages purge-deleted <args>` as the CLI runs it: its JSON output and exit verdict. */
     async function pagesCli(args: string[]): Promise<{ out: Record<string, any> | null; exit: number }> {
       _resetCliExitVerdictForTests();
       const prior = process.exitCode;
       const lines: string[] = [];
       const log = spyOn(console, 'log').mockImplementation((...parts: unknown[]) => { lines.push(parts.join(' ')); });
       const err = spyOn(console, 'error').mockImplementation(() => {});
-      try { await withEnv({ GBRAIN_CONSENT: undefined, GBRAIN_HOME: home }, () => runPages(engine, ['purge-deleted', ...args])); }
+      try { await withEnv({ TENX_CONSENT: undefined, TENX_HOME: home }, () => runPages(engine, ['purge-deleted', ...args])); }
       finally { log.mockRestore(); err.mockRestore(); }
       const exit = currentExitCode();
       _resetCliExitVerdictForTests();
@@ -519,11 +519,11 @@ for (const kind of testBackends()) {
       await expectCarriedHidden(k);
     }, 240_000);
 
-    test('a held owner purge names gbrain delete <slug> --purge in its receipt and in doctor; finished through it as a new request, it writes the purge tombstones', async () => {
+    test('a held owner purge names tenxbrain delete <slug> --purge in its receipt and in doctor; finished through it as a new request, it writes the purge tombstones', async () => {
       const k = 'finish';
       await seed(k);
       const origin = slugOf(k, 'origin');
-      const command = `gbrain delete ${origin} --purge --source-id ${SRC}`;
+      const command = `tenxbrain delete ${origin} --purge --source-id ${SRC}`;
       const tombstones = async () => (await engine.executeRaw<{ request_id: string }>(`SELECT r.request_id::text AS request_id FROM page_purges t
         JOIN persistence_requests r ON r.id = t.request_id WHERE t.source_id=$1 AND t.slug=$2`, [SRC, origin])).map(r => r.request_id);
       const first = randomUUID();
@@ -537,7 +537,7 @@ for (const kind of testBackends()) {
       const doctor = await checkDerivedOriginParked(engine);
       expect(doctor.message).toContain(command);
       expect((doctor.details as { origins: Array<{ slug: string; finish_argv?: string[] }> }).origins.find(o => o.slug === origin)?.finish_argv)
-        .toEqual(['gbrain', 'delete', origin, '--purge', '--source-id', SRC]);
+        .toEqual(['tenxbrain', 'delete', origin, '--purge', '--source-id', SRC]);
       expect(await tombstones()).toEqual([]);
       const second = randomUUID();
       const done = JSON.parse((await localCall('delete_page', { slug: origin, purge: true, request_id: second, expected_revision: await revision(origin) })).text);
@@ -660,7 +660,7 @@ for (const kind of testBackends()) {
       const receipt = JSON.parse(out.text);
       expect(receipt.status).not.toBe('purged');
       expect(receipt.purge_held?.code).toBe('derived_origin_parked');
-      expect(receipt.purge_held.message).toContain(`gbrain delete ${origin} --purge --source-id ${SRC}`);
+      expect(receipt.purge_held.message).toContain(`tenxbrain delete ${origin} --purge --source-id ${SRC}`);
       expect((await row(origin))?.deleted_at).not.toBeNull();
       await expectLateHidden(k, late);
       await backdate(origin);
@@ -769,7 +769,7 @@ for (const kind of testBackends()) {
       const origin = slugOf(k, 'origin');
       await parkByFailedLabel(origin);
       const ctx = { engine, config: { engine: engine.kind }, remote: false, sourceId: SRC, dryRun: false, logger: { info() {}, warn() {}, error() {} } } as never;
-      const receipt = await withEnv({ GBRAIN_HOME: home }, async () => submitPageMutation(ctx, { operation: 'delete_page',
+      const receipt = await withEnv({ TENX_HOME: home }, async () => submitPageMutation(ctx, { operation: 'delete_page',
         params: { slug: origin, source_id: SRC, purge: true, request_id: randomUUID(), expected_revision: await revision(origin) } }));
       expect(receipt.status).not.toBe('purged');
       expect((receipt.purge_held as { code?: string } | undefined)?.code).toBe('derived_origin_parked');
@@ -863,7 +863,7 @@ for (const kind of testBackends()) {
       const base = await baseline(k);
       const origin = slugOf(k, 'origin'), blocking = slugOf(k, 'digest');
       // A page with a file in its source's checkout that this host cannot write (sync.write_through off): the label door holds it.
-      const checkout = mkdtempSync(join(tmpdir(), 'gbrain-origin-carry-checkout-'));
+      const checkout = mkdtempSync(join(tmpdir(), 'tenxbrain-origin-carry-checkout-'));
       await engine.executeRaw('UPDATE sources SET local_path=$2 WHERE id=$1', [SRC, checkout]);
       await engine.executeRaw('UPDATE pages SET source_path=$3 WHERE source_id=$1 AND slug=$2', [SRC, blocking, `${blocking}.md`]);
       await engine.setConfig('sync.write_through', 'false');

@@ -1,17 +1,17 @@
 // #4655 — write-time pack vocabulary enforcement helpers.
 //
 // Best-effort loader + fail-loud membership checks shared by the write
-// surfaces (capture op, add_link op, `gbrain capture` CLI). Contract:
+// surfaces (capture op, add_link op, `tenxbrain capture` CLI). Contract:
 //   - Pack resolves → an EXPLICIT undeclared name (page type / link verb)
 //     is rejected with an error that names the pack AND its declared
 //     vocabulary, so agents can self-correct without a round-trip to
-//     `gbrain schema explain`.
+//     `tenxbrain schema explain`.
 //   - Pack cannot be resolved (missing, corrupt, trust-gated) → null →
 //     the write proceeds exactly as before. #4655 asks for enforcement
 //     where a vocabulary exists, not a new way for writes to fail.
 //   - The DEFAULT 'note' path is never checked through these helpers —
 //     callers only validate EXPLICIT names (flag / param / frontmatter),
-//     so bare `gbrain capture` keeps working even under a pack that does
+//     so bare `tenxbrain capture` keeps working even under a pack that does
 //     not declare 'note'.
 
 import type { BrainEngine } from '../engine.ts';

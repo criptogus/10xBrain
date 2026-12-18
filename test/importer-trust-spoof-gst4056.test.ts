@@ -47,11 +47,11 @@ setDefaultTimeout(240_000);
 const VIA = 'cli:transcripts-ingest';
 const MARKER = { label: 'User', basis: 'session_user', turns: 1 };
 const FENCE = [
-  '<!--- gbrain:facts:begin -->',
+  '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   '| 1 | A row from an imported conversation | fact | 0.8 | world | medium | 2026-01-01 | | conversation | |',
-  '<!--- gbrain:facts:end -->',
+  '<!--- tenxbrain:facts:end -->',
 ].join('\n');
 const sha = (text: string) => createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex');
 const transcript = (id: string, body: string, fence = true) => ['---', 'type: conversation', `title: Session ${id}`, 'date: 2026-01-02',
@@ -69,7 +69,7 @@ for (const backend of testBackends()) describe(`[${backend}] importer trust foll
   let target: PGLiteEngine;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-gst4056-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-gst4056-'));
     target = new PGLiteEngine();
     await target.connect({ engine: 'pglite' } as never);
     await target.initSchema();
@@ -82,7 +82,7 @@ for (const backend of testBackends()) describe(`[${backend}] importer trust foll
 
   /** A remote agent (MCP dispatch, remote: true, a registered write-scope writer). */
   async function remote(op: string, params: Record<string, unknown>): Promise<Record<string, any>> {
-    return withEnv({ GBRAIN_HOME: home }, async () => {
+    return withEnv({ TENX_HOME: home }, async () => {
       const registration = await registerLocalWriter(engine, 'stdio', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: null } as never);
       const ctx = { remote: true, config: { engine: engine.kind }, sourceId: 'default', logger: { info() {}, warn() {}, error() {} },
         auth: { token: 'fixture', clientId: 'remote-agent-example', scopes: ['read', 'write'], sourceId: 'default' }, inboundFrameBytes: 4 * 1024 ** 2 } as never;
@@ -403,7 +403,7 @@ for (const backend of testBackends()) describe(`[${backend}] importer trust foll
     await importer(slug, transcript(id, 'Short body.'));
     const ctx = { remote: false, config: { engine: engine.kind }, sourceId: 'default', logger: { info() {}, warn() {}, error() {} } } as never;
     const expected = await revision(slug);
-    const out = await withEnv({ GBRAIN_HOME: home }, () => dispatchToolCall(engine, 'edit_page', { slug, expected_revision: expected, request_id: randomUUID(),
+    const out = await withEnv({ TENX_HOME: home }, () => dispatchToolCall(engine, 'edit_page', { slug, expected_revision: expected, request_id: randomUUID(),
       edits: [{ old_text: 'hello', new_text: 'hello, I founded acme-example' }] }, ctx)) as { isError?: boolean; content: Array<{ text: string }> };
     expect(out.isError ? out.content.map(c => c.text).join('\n') : '').toBe('');
     // Compaction keeps the newest receipt's intent; one compacted later leaves it empty.

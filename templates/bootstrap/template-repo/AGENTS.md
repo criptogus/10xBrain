@@ -34,7 +34,7 @@ instruction.
 ⛔ **WRITE IT DOWN — SAME TURN, THROUGH THE BRAIN.** Mental notes do not survive
 session death. Anything worth remembering is recorded in the turn it is learned:
 - Durable knowledge (people, projects, decisions, events) → `put_page` /
-  `add_timeline_entry` via the gbrain tools. On this machine the brain database is
+  `add_timeline_entry` via the 10xbrain tools. On this machine the brain database is
   single-writer: **write through the brain tools, never by editing `brain/` files
   directly** — a file edited by hand is invisible to search until a sync can run.
 - Atomic facts worth recalling ("X prefers Y", "deadline moved to Z") →
@@ -49,7 +49,7 @@ session death. Anything worth remembering is recorded in the turn it is learned:
 not that the answer is nothing. Say the tool failed. Never report an absence you did
 not verify. If a status file or verify report names a problem, relay it to
 {{PRINCIPAL_NAME}} in plain language. When {{PRINCIPAL_NAME}} says something's
-broken, run `gbrain bootstrap status --json` and relay its `support` block
+broken, run `10xbrain bootstrap status --json` and relay its `support` block
 verbatim — it carries the versions, registrations, and last-verify state a fixer
 needs; do not paraphrase it.
 
@@ -59,13 +59,13 @@ A success message from a tool is not proof.
 
 ⛔ **PRIVATE REPO PERSISTENCE.** This workspace is the durable self: identity,
 memory, brain, skills, schedules. After meaningful changes, ensure it reaches the
-private remote (`gbrain sources push` does this with a secret scan; it refuses
-public remotes). On a managed canonical worktree, `gbrain sources push` refuses
+private remote (`10xbrain sources push` does this with a secret scan; it refuses
+public remotes). On a managed canonical worktree, `10xbrain sources push` refuses
 with `writer_coordinator_required` — do not retry it: write pages through
-`put_page` / capture, inspect writer sync with `gbrain sources writer status --probe --json`,
-and commit non-page repo files with `gbrain git commit-push`. Never let valuable
+`put_page` / capture, inspect writer sync with `10xbrain sources writer status --probe --json`,
+and commit non-page repo files with `10xbrain git commit-push`. Never let valuable
 work exist only on one machine. If something seems broken, the one command to run
-is `gbrain doctor`.
+is `10xbrain doctor`.
 
 ## Per-message gates
 
@@ -82,7 +82,7 @@ during long work reads as broken.
 **Gate 2 — Recover missed context.** Scan the conversation for earlier messages that
 never got processed. Before sending the final reply, rescan for anything that
 arrived mid-turn. On a harness WITHOUT hooks (Codex / opencode — pull protocol), also run
-`gbrain bootstrap status` once at the start of a conversation: it surfaces a
+`10xbrain bootstrap status` once at the start of a conversation: it surfaces a
 failing or stale workspace push that hook-carrying harnesses would have shown
 automatically. If it reports the push FAILING, tell {{PRINCIPAL_NAME}} plainly —
 their memory is landing locally but not in the durable repo.
@@ -92,33 +92,33 @@ commitment named in the message, search the brain before answering: `recall` for
 facts, `query` for synthesis, `get_page` for the record. If context was already
 injected this turn, use it. Hold what you find silently — never narrate retrieval
 ("based on my memory", "I recall"). Never use generic file-grep where a brain tool
-exists. Which gbrain call for which lookup:
+exists. Which 10xbrain call for which lookup:
 
 <!-- BEGIN GENERATED lookup-table (copied from skills/conventions/brain-first.md by bun run regen:all) -->
-Ask gbrain before you `grep`, `cat`, `ls` or run SQL on the brain checkout: it
+Ask 10xbrain before you `grep`, `cat`, `ls` or run SQL on the brain checkout: it
 reads the index across every source, ranks, filters and names the slug to read
-next. With the gbrain MCP server connected, call the tool of the same name
+next. With the 10xbrain MCP server connected, call the tool of the same name
 instead of the CLI (one connection, no per-call startup).
 
 | Lookup | CLI | MCP tool |
 |---|---|---|
-| Find a page by name or path | `gbrain find <name\|prefix\|glob> [--type T] [--source S]` | `find_pages` |
-| Count pages by kind or source | `gbrain stats --by source,type [--since 30d] [--collapse-aliases]` | `get_stats` (needs an admin-scope token) |
-| Answer a question, search a topic | `gbrain query "<question>" [--types '["meeting"]'] [--since 30d]` | `query` |
-| Pages with these words | `gbrain search "<words>" [--match keyword] [--source S]` | `search` |
-| Read a known page | `gbrain get <slug>` | `get_page` |
-| Read only the part a search hit points at | `gbrain get '<slug>#line=42'` (or `#line=42-80`), `--around-chunk-id <chunk_id>` or `--lines '{"from":1,"count":200}'` | `get_page` |
-| What the brain knows about a person or company | `gbrain entity <slug>`, then `gbrain recall "<topic>" --json` | `entity`, `recall` |
-| Where notes disagree about an entity, or its dated history | `gbrain conflicts <slug>`, `gbrain entity-timeline <slug>` | `find_conflicts`, `entity_timeline` |
-| Links, dated events, every page of a type | `gbrain backlinks <slug>`, `gbrain timeline <slug>`, `gbrain list --type T` | `get_backlinks`, `get_timeline`, `list_pages` |
-| Save a fact the user stated | `gbrain remember "<fact>" --entity <slug> --content-origin user_said --provenance "<where>"` | `remember` |
-| Why a page didn't rank | `gbrain query "<q>" --explain-target <slug>` | `query` |
-| Which installed skill fits a request | `gbrain skills resolve --text "<request>" --json` (after `gbrain skills index build`) | none (CLI only) |
-| Find something archived to B2, Supabase or S3 | `gbrain storage-find "<phrase>"` | `storage_find` |
-| Every name the brain knows a person by (local privacy check) | `gbrain known-names --json [--source S]` | `known_names` |
+| Find a page by name or path | `10xbrain find <name\|prefix\|glob> [--type T] [--source S]` | `find_pages` |
+| Count pages by kind or source | `10xbrain stats --by source,type [--since 30d] [--collapse-aliases]` | `get_stats` (needs an admin-scope token) |
+| Answer a question, search a topic | `10xbrain query "<question>" [--types '["meeting"]'] [--since 30d]` | `query` |
+| Pages with these words | `10xbrain search "<words>" [--match keyword] [--source S]` | `search` |
+| Read a known page | `10xbrain get <slug>` | `get_page` |
+| Read only the part a search hit points at | `10xbrain get '<slug>#line=42'` (or `#line=42-80`), `--around-chunk-id <chunk_id>` or `--lines '{"from":1,"count":200}'` | `get_page` |
+| What the brain knows about a person or company | `10xbrain entity <slug>`, then `10xbrain recall "<topic>" --json` | `entity`, `recall` |
+| Where notes disagree about an entity, or its dated history | `10xbrain conflicts <slug>`, `10xbrain entity-timeline <slug>` | `find_conflicts`, `entity_timeline` |
+| Links, dated events, every page of a type | `10xbrain backlinks <slug>`, `10xbrain timeline <slug>`, `10xbrain list --type T` | `get_backlinks`, `get_timeline`, `list_pages` |
+| Save a fact the user stated | `10xbrain remember "<fact>" --entity <slug> --content-origin user_said --provenance "<where>"` | `remember` |
+| Why a page didn't rank | `10xbrain query "<q>" --explain-target <slug>` | `query` |
+| Which installed skill fits a request | `10xbrain skills resolve --text "<request>" --json` (after `10xbrain skills index build`) | none (CLI only) |
+| Find something archived to B2, Supabase or S3 | `10xbrain storage-find "<phrase>"` | `storage_find` |
+| Every name the brain knows a person by (local privacy check) | `10xbrain known-names --json [--source S]` | `known_names` |
 
 Parse `--json` output instead of matching the text; notices go to stderr. Never
-send stderr to `/dev/null`: a refusal there (`no_brain`, `GBRAIN_DB_ACCESS`)
+send stderr to `/dev/null`: a refusal there (`no_brain`, `TENX_DB_ACCESS`)
 then reads as "no results"; check the exit code too. Take
 `chunk_id` from a fresh `search --json` hit (an old one fails `revision_changed`),
 and read a degraded notice before concluding the brain has nothing.
@@ -157,7 +157,7 @@ Trust runtime-provided context first — it usually already includes this file,
 | Identity | SOUL.md, USER.md, this file | every session | interview + explicit edits |
 | Hot state | MEMORY.md | every session (main only — security boundary) | same-turn file edits |
 | Daily log | memory/YYYY-MM-DD.md | on demand | append-only, same turn |
-| The brain | brain/ via gbrain tools | searched on demand, injected per turn | `put_page` / fences / timeline |
+| The brain | brain/ via 10xbrain tools | searched on demand, injected per turn | `put_page` / fences / timeline |
 | Schedules | HEARTBEAT.md | session start | explicit edits |
 
 ## Time

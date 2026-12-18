@@ -1,7 +1,7 @@
 /**
  * Consent for the paid markdown reindex (wave 12 W4.5).
  *
- * `gbrain reindex --markdown` re-chunks every page whose chunker version or
+ * `tenxbrain reindex --markdown` re-chunks every page whose chunker version or
  * contextual-retrieval state lags and re-embeds it, which bills the embedding
  * provider per token (and, under a contextual-retrieval mode that writes
  * per-chunk synopses, a chat model per chunk). It used to start without
@@ -66,7 +66,7 @@ export async function requireReindexConsent(engine: BrainEngine, opts: {
   type: string | null;
   target: number;
   interactive?: boolean;
-  /** The approved command without `--yes` (default `gbrain reindex <args>`), and its free preview. */
+  /** The approved command without `--yes` (default `tenxbrain reindex <args>`), and its free preview. */
   argv?: string[];
   preview_argv?: string[];
 }): Promise<{ auth: Authorization; plan: ReindexSpendPlan; pricingOverrides: PricingOverrides } | null> {
@@ -75,7 +75,7 @@ export async function requireReindexConsent(engine: BrainEngine, opts: {
   const plan = await estimateReindexSpend(engine, opts, pricingOverrides);
   const cost = plan.est_usd === null ? 'cost unknown in advance' : `about ${formatUsdAmount(plan.est_usd)}`;
   const quote = `${plan.pages} page(s) with ${plan.model ?? 'the configured provider'}, ${cost}, ${previewCap(opts.args, plan.est_usd)}`;
-  const base = ['gbrain', 'reindex', ...opts.args.filter((a) => a !== '--yes' && a !== '--json')];
+  const base = ['tenxbrain', 'reindex', ...opts.args.filter((a) => a !== '--yes' && a !== '--json')];
   const plain: string[] = [];
   for (let i = 0; i < opts.args.length; i++) {
     const a = opts.args[i]!;
@@ -92,7 +92,7 @@ export async function requireReindexConsent(engine: BrainEngine, opts: {
     risk: 'Spends money with the embedding provider (and the chat provider under per-chunk contextual retrieval). Search keeps working on the old chunks until the reindex runs.',
     user_message: `Rebuilding the search index re-embeds ${quote} and costs money. OK to run it?`,
     argv: opts.argv ?? base,
-    preview_argv: opts.preview_argv ?? ['gbrain', 'reindex', ...plain, '--dry-run'],
+    preview_argv: opts.preview_argv ?? ['tenxbrain', 'reindex', ...plain, '--dry-run'],
     est_usd: plan.est_usd,
     args: opts.args,
   }, { getConfig: (key) => engine.getConfig(key), ...(opts.interactive === false ? { interactive: false } : {}) });

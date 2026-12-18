@@ -1,5 +1,5 @@
 /**
- * #6278 R2: `gbrain repair fences --apply` during a live managed catch-up.
+ * #6278 R2: `tenxbrain repair fences --apply` during a live managed catch-up.
  *
  * Protects: a source whose sync is running is no longer skipped as a whole.
  * #6712 PR 4b: a non-company source syncs by the live pass, which keeps no
@@ -43,17 +43,17 @@ import { waitFor } from './helpers/wait-for.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-repair-catchup-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-catchup-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: 'sk-test-not-used',
-  GBRAIN_FENCE_REPAIR_SCAN_MS: '60000', GBRAIN_SYNC_BULK: '0' };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: 'sk-test-not-used',
+  TENX_FENCE_REPAIR_SCAN_MS: '60000', TENX_SYNC_BULK: '0' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message = 'content') => { git(root, 'add', '-A'); git(root, 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
 const quiet = { info() {}, warn() {}, error() {} };
 
 const CLAIM = 'Sentinelcatchup ships quarterly';
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const NARROW = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |';
 const SEP = '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|';
@@ -83,7 +83,7 @@ async function managed(engine: BrainEngine, files: Record<string, string>) {
   const write = (path: string, content: string) => { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), content); };
   for (const [path, content] of Object.entries(files)) write(path, content);
   commit(root, 'fixture');
-  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
+  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::text::jsonb)', [id, root, '{}']);
   await claimWorktree(engine, id, root);

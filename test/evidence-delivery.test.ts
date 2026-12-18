@@ -3,7 +3,7 @@
  * errors, snippet precedence and final-consumer wiring.
  *
  * Authoring gate: protects the delivered-evidence contract in
- * docs/evidence-delivery.md (the bytes gbrain-evals measures). Regressions it
+ * docs/evidence-delivery.md (the bytes tenxbrain-evals measures). Regressions it
  * catches: page text that differs from the body (lost paragraph breaks, duplicated overlap), budget overrun, spans that
  * point at the wrong text, a config flip overriding the subagent snippet cap,
  * mutated shared hit rows, recall/think consumers dropping the evidence, and
@@ -104,8 +104,8 @@ describe('page text and chunk location', () => {
   });
 
   test('page text is the whole body sanitized before slicing, timeline joined like the serializer', () => {
-    const facts = `<!--- gbrain:facts:begin -->\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | PUBLICROW | fact | 1.0 | world | high | | | | |\n| 2 | PRIVATEROW | fact | 1.0 | private | high | | | | |\n<!--- gbrain:facts:end -->`;
-    const out = pageEvidenceText({ compiled_truth: `intro\n\n${facts}\n\n<!--- gbrain:takes:begin -->\nTAKEROW\n<!--- gbrain:takes:end -->\nend`, timeline: '- 2026 TIMELINEROW' }, true);
+    const facts = `<!--- tenxbrain:facts:begin -->\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | PUBLICROW | fact | 1.0 | world | high | | | | |\n| 2 | PRIVATEROW | fact | 1.0 | private | high | | | | |\n<!--- tenxbrain:facts:end -->`;
+    const out = pageEvidenceText({ compiled_truth: `intro\n\n${facts}\n\n<!--- tenxbrain:takes:begin -->\nTAKEROW\n<!--- tenxbrain:takes:end -->\nend`, timeline: '- 2026 TIMELINEROW' }, true);
     expect(out.text).toContain('PUBLICROW');
     expect(out.text).not.toContain('PRIVATEROW');
     expect(out.text).not.toContain('TAKEROW');

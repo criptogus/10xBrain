@@ -4,8 +4,8 @@ import { OWNER_ONLY_LINEAGE_FN } from '../access/owner-only.ts';
 // Applied by src/core/migrate.ts on the next initSchema(); see docs/ENGINES.md
 // ("Canonical schema sources") for when schema.sql or a TS fragment also changes.
 //
-// Owner-only sources (access/owner-only.ts): gbrain_owner_only_lineage() answers whether the brain holds an owner-only
-// source at all (the guard, planned as one Result node instead of a scan of sources), and gbrain_owner_only_lineage(table, id) answers whether the row (a page or a
+// Owner-only sources (access/owner-only.ts): tenxbrain_owner_only_lineage() answers whether the brain holds an owner-only
+// source at all (the guard, planned as one Result node instead of a scan of sources), and tenxbrain_owner_only_lineage(table, id) answers whether the row (a page or a
 // fact) is held in an owner-only source, is a synthesized concept or question with an input page there, or reaches a
 // row there through its recorded derivation inputs (derivation_inputs, followed up to 8 hops). Every read policy that
 // hides owner-only rows calls it behind one uncorrelated test of whether the brain has an owner-only source at all, so

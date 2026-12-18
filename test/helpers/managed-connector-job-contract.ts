@@ -8,7 +8,7 @@
  * (so retries and dead letters are the queue's own), with fake chat and
  * embedding transports, and is checked by one shared detector:
  *
- *   - guard refusals: the installed `gbrain_require_managed_writer()` is
+ *   - guard refusals: the installed `tenxbrain_require_managed_writer()` is
  *     re-created with a non-transactional counter (`nextval`) in front of
  *     each of its RAISE statements, so a refusal that a caller swallows is
  *     still counted. The body is otherwise byte-identical (checked), and the
@@ -18,7 +18,7 @@
  *   - receipts: a test-only AFTER trigger on every guarded table records each
  *     committed canonical row change (the guard's physical-projection
  *     exemptions mirrored) with its transaction id and the coordinator
- *     capability (`gbrain.write_sources`) it ran under; a second trigger
+ *     capability (`tenxbrain.write_sources`) it ran under; a second trigger
  *     records each persistence request as it commits. Every change must run
  *     under the capability for its own source, stay on the case's source,
  *     and commit in the same transaction as a committed request (its
@@ -227,14 +227,14 @@ interface CaseState {
 
 /** Installs the managed brain and the detector. Call once per file. */
 export async function setupContractBrain(engine: BrainEngine): Promise<ContractBrain> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-connector-job-contract-'));
-  const env = { GBRAIN_HOME: home, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture', DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, ...FAKE_ENV };
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-connector-job-contract-'));
+  const env = { TENX_HOME: home, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture', DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, ...FAKE_ENV };
   return withEnv(env, async () => {
     const root = join(home, 'content'); mkdirSync(root);
     await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [root]);
     await claimWorktree(engine, 'default', root);
     await activateSharedSkillPersistence(engine, { confirmQuiesced: true });
-    const [fn] = await engine.executeRaw<{ src: string }>("SELECT prosrc AS src FROM pg_proc WHERE proname='gbrain_require_managed_writer'");
+    const [fn] = await engine.executeRaw<{ src: string }>("SELECT prosrc AS src FROM pg_proc WHERE proname='tenxbrain_require_managed_writer'");
     const original = fn.src;
     await installDetector(engine, original);
     await engine.setConfig('loops.extraction_enabled', 'true');
@@ -256,7 +256,7 @@ export async function teardownContractBrain(brain: ContractBrain | undefined): P
   __setChatTransportForTests(null); __setEmbedTransportForTests(null); resetGateway();
   try {
     await disposePersistenceConsumer(brain.engine);
-    await brain.engine.executeRaw(`CREATE OR REPLACE FUNCTION gbrain_require_managed_writer() RETURNS trigger LANGUAGE plpgsql AS $fn$${brain.original}$fn$`);
+    await brain.engine.executeRaw(`CREATE OR REPLACE FUNCTION tenxbrain_require_managed_writer() RETURNS trigger LANGUAGE plpgsql AS $fn$${brain.original}$fn$`);
   } finally { rmSync(brain.home, { recursive: true, force: true }); }
 }
 
@@ -264,25 +264,25 @@ const REFUSAL = "RAISE EXCEPTION USING ERRCODE='P0001'";
 function instrumentedGuard(original: string): string {
   const count = original.split(REFUSAL).length - 1;
   if (count < 3) throw new Error(`detector: expected the managed writer guard's RAISE statements, found ${count}`);
-  return original.replaceAll(REFUSAL, `PERFORM nextval(('gbrain_contract_refusal_' || TG_TABLE_NAME)::regclass); ${REFUSAL}`);
+  return original.replaceAll(REFUSAL, `PERFORM nextval(('tenxbrain_contract_refusal_' || TG_TABLE_NAME)::regclass); ${REFUSAL}`);
 }
 
 async function installDetector(engine: BrainEngine, original: string): Promise<void> {
-  for (const table of GUARDED_TABLES) await engine.executeRaw(`CREATE SEQUENCE IF NOT EXISTS gbrain_contract_refusal_${table}`);
-  await engine.executeRaw(`CREATE OR REPLACE FUNCTION gbrain_require_managed_writer() RETURNS trigger LANGUAGE plpgsql AS $fn$${instrumentedGuard(original)}$fn$`);
-  const [check] = await engine.executeRaw<{ src: string }>("SELECT prosrc AS src FROM pg_proc WHERE proname='gbrain_require_managed_writer'");
-  if (check.src.replace(/PERFORM nextval\(\('gbrain_contract_refusal_' \|\| TG_TABLE_NAME\)::regclass\); /g, '') !== original) {
+  for (const table of GUARDED_TABLES) await engine.executeRaw(`CREATE SEQUENCE IF NOT EXISTS tenxbrain_contract_refusal_${table}`);
+  await engine.executeRaw(`CREATE OR REPLACE FUNCTION tenxbrain_require_managed_writer() RETURNS trigger LANGUAGE plpgsql AS $fn$${instrumentedGuard(original)}$fn$`);
+  const [check] = await engine.executeRaw<{ src: string }>("SELECT prosrc AS src FROM pg_proc WHERE proname='tenxbrain_require_managed_writer'");
+  if (check.src.replace(/PERFORM nextval\(\('tenxbrain_contract_refusal_' \|\| TG_TABLE_NAME\)::regclass\); /g, '') !== original) {
     throw new Error('detector: the instrumented guard differs from the installed guard beyond its counters');
   }
-  await engine.executeRaw(`CREATE TABLE IF NOT EXISTS gbrain_contract_changes (
+  await engine.executeRaw(`CREATE TABLE IF NOT EXISTS tenxbrain_contract_changes (
     id bigserial PRIMARY KEY, tbl text NOT NULL, op text NOT NULL, source_id text, row_key text,
     capability text, topology text, brain_enabled boolean NOT NULL, freshness boolean NOT NULL, txid text NOT NULL)`);
-  await engine.executeRaw(`CREATE TABLE IF NOT EXISTS gbrain_contract_receipts (
+  await engine.executeRaw(`CREATE TABLE IF NOT EXISTS tenxbrain_contract_receipts (
     id bigserial PRIMARY KEY, request_id uuid NOT NULL, source_id text NOT NULL, slug text NOT NULL, kind text, txid text NOT NULL)`);
   // Mirrors the guard's exemptions so physical projection updates (embeddings,
   // retrieval telemetry, non-canonical page columns, source config) are not
   // counted as canonical changes.
-  await engine.executeRaw(`CREATE OR REPLACE FUNCTION gbrain_contract_audit() RETURNS trigger LANGUAGE plpgsql AS $fn$
+  await engine.executeRaw(`CREATE OR REPLACE FUNCTION tenxbrain_contract_audit() RETURNS trigger LANGUAGE plpgsql AS $fn$
 DECLARE row_data jsonb; old_data jsonb; src text; freshness boolean := false;
 BEGIN
   row_data := CASE WHEN TG_OP='DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
@@ -304,42 +304,42 @@ BEGIN
   END IF;
   -- Decision 10 (wave 9 follow-ups): on a managed brain a facts or takes
   -- change must commit inside the publication of an admitted request. The
-  -- harness refuses one that runs without gbrain.write_request (counted with
+  -- harness refuses one that runs without tenxbrain.write_request (counted with
   -- the guard's refusals); production enforcement is a TODO.
-  IF TG_TABLE_NAME IN ('facts','takes') AND COALESCE(current_setting('gbrain.write_request',true),'')=''
+  IF TG_TABLE_NAME IN ('facts','takes') AND COALESCE(current_setting('tenxbrain.write_request',true),'')=''
     AND EXISTS (SELECT 1 FROM persistence_brain WHERE singleton=1 AND enabled) THEN
-    PERFORM nextval(('gbrain_contract_refusal_' || TG_TABLE_NAME)::regclass);
+    PERFORM nextval(('tenxbrain_contract_refusal_' || TG_TABLE_NAME)::regclass);
     RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='receipt_required: a managed '||TG_TABLE_NAME||' change ran without a persistence request';
   END IF;
   IF TG_TABLE_NAME='sources' THEN src := row_data->>'id';
   ELSIF row_data ? 'source_id' THEN src := row_data->>'source_id';
   ELSE SELECT source_id INTO src FROM pages WHERE id=(row_data->>'page_id')::integer; END IF;
-  INSERT INTO gbrain_contract_changes(tbl,op,source_id,row_key,capability,topology,brain_enabled,freshness,txid)
+  INSERT INTO tenxbrain_contract_changes(tbl,op,source_id,row_key,capability,topology,brain_enabled,freshness,txid)
   VALUES (TG_TABLE_NAME, TG_OP, src, COALESCE(row_data->>'slug', row_data->>'id', row_data->>'page_id'),
-    NULLIF(current_setting('gbrain.write_sources',true),''), NULLIF(current_setting('gbrain.topology_change',true),''),
+    NULLIF(current_setting('tenxbrain.write_sources',true),''), NULLIF(current_setting('tenxbrain.topology_change',true),''),
     EXISTS (SELECT 1 FROM persistence_brain WHERE singleton=1 AND enabled), freshness, txid_current()::text);
   RETURN NULL;
 END $fn$`);
-  await engine.executeRaw(`CREATE OR REPLACE FUNCTION gbrain_contract_receipt() RETURNS trigger LANGUAGE plpgsql AS $fn$
+  await engine.executeRaw(`CREATE OR REPLACE FUNCTION tenxbrain_contract_receipt() RETURNS trigger LANGUAGE plpgsql AS $fn$
 BEGIN
   IF NEW.state='committed' AND (TG_OP='INSERT' OR OLD.state IS DISTINCT FROM 'committed') THEN
-    INSERT INTO gbrain_contract_receipts(request_id,source_id,slug,kind,txid) VALUES (NEW.id,NEW.source_id,NEW.slug,COALESCE(NEW.intent->>'kind',NEW.operation),txid_current()::text);
+    INSERT INTO tenxbrain_contract_receipts(request_id,source_id,slug,kind,txid) VALUES (NEW.id,NEW.source_id,NEW.slug,COALESCE(NEW.intent->>'kind',NEW.operation),txid_current()::text);
   END IF;
   RETURN NULL;
 END $fn$`);
   for (const table of GUARDED_TABLES) {
-    await engine.executeRaw(`DROP TRIGGER IF EXISTS gbrain_contract_audit ON ${table}`);
-    await engine.executeRaw(`CREATE TRIGGER gbrain_contract_audit AFTER INSERT OR UPDATE OR DELETE ON ${table} FOR EACH ROW EXECUTE FUNCTION gbrain_contract_audit()`);
-    await engine.executeRaw(`ALTER TABLE ${table} ENABLE ALWAYS TRIGGER gbrain_contract_audit`);
+    await engine.executeRaw(`DROP TRIGGER IF EXISTS tenxbrain_contract_audit ON ${table}`);
+    await engine.executeRaw(`CREATE TRIGGER tenxbrain_contract_audit AFTER INSERT OR UPDATE OR DELETE ON ${table} FOR EACH ROW EXECUTE FUNCTION tenxbrain_contract_audit()`);
+    await engine.executeRaw(`ALTER TABLE ${table} ENABLE ALWAYS TRIGGER tenxbrain_contract_audit`);
   }
-  await engine.executeRaw('DROP TRIGGER IF EXISTS gbrain_contract_receipt ON persistence_requests');
-  await engine.executeRaw('CREATE TRIGGER gbrain_contract_receipt AFTER INSERT OR UPDATE ON persistence_requests FOR EACH ROW EXECUTE FUNCTION gbrain_contract_receipt()');
+  await engine.executeRaw('DROP TRIGGER IF EXISTS tenxbrain_contract_receipt ON persistence_requests');
+  await engine.executeRaw('CREATE TRIGGER tenxbrain_contract_receipt AFTER INSERT OR UPDATE ON persistence_requests FOR EACH ROW EXECUTE FUNCTION tenxbrain_contract_receipt()');
 }
 
 async function refusalCounts(engine: BrainEngine): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   for (const table of GUARDED_TABLES) {
-    const [row] = await engine.executeRaw<{ n: string | number; called: boolean }>(`SELECT last_value AS n, is_called AS called FROM gbrain_contract_refusal_${table}`);
+    const [row] = await engine.executeRaw<{ n: string | number; called: boolean }>(`SELECT last_value AS n, is_called AS called FROM tenxbrain_contract_refusal_${table}`);
     out[table] = row.called ? Number(row.n) : 0;
   }
   return out;
@@ -356,7 +356,7 @@ const debug = (label: string, value: unknown) => { if (process.env.CONNECTOR_CON
 const STRUCTURAL = /writer_coordinator_required|owner_unavailable/;
 
 async function startDetector(engine: BrainEngine): Promise<Detector> {
-  return { refusals: await refusalCounts(engine), requests: 0, auditFrom: await maxId(engine, 'gbrain_contract_changes'),
+  return { refusals: await refusalCounts(engine), requests: 0, auditFrom: await maxId(engine, 'tenxbrain_contract_changes'),
     jobsFrom: await maxId(engine, 'minion_jobs'), output: [] };
 }
 
@@ -369,7 +369,7 @@ export async function detectorFindings(state: Pick<CaseState, 'brain' | 'detecto
   const refused = Object.entries(now).filter(([t, n]) => n > (d.refusals[t] ?? 0)).map(([t, n]) => `${t}=${n - (d.refusals[t] ?? 0)}`);
   if (refused.length) findings.push(`guard refusals: ${refused.join(' ')}`);
   const changes = await engine.executeRaw<{ tbl: string; op: string; source_id: string | null; row_key: string | null; capability: string | null; topology: string | null; brain_enabled: boolean; txid: string }>(
-    'SELECT tbl,op,source_id,row_key,capability,topology,brain_enabled,txid FROM gbrain_contract_changes WHERE id > $1 ORDER BY id', [d.auditFrom]);
+    'SELECT tbl,op,source_id,row_key,capability,topology,brain_enabled,txid FROM tenxbrain_contract_changes WHERE id > $1 ORDER BY id', [d.auditFrom]);
   const allowed = new Set(opts.allowedSources ?? (state.sourceId ? [state.sourceId] : []));
   for (const c of changes) {
     if (!c.brain_enabled) { findings.push(`unguarded change (brain disabled): ${c.tbl} ${c.op} ${c.source_id}/${c.row_key}`); continue; }
@@ -383,8 +383,8 @@ export async function detectorFindings(state: Pick<CaseState, 'brain' | 'detecto
   // allowed without a request is the connector lease's freshness stamp
   // (last_sync_at / newest_content_at / last_commit on its own source row).
   const unreceipted = await engine.executeRaw<{ tbl: string; op: string; source_id: string | null; row_key: string | null }>(
-    `SELECT c.tbl, c.op, c.source_id, c.row_key FROM gbrain_contract_changes c WHERE c.id > $1 AND c.brain_enabled AND NOT c.freshness
-      AND COALESCE(c.topology,'') <> 'on' AND NOT EXISTS (SELECT 1 FROM gbrain_contract_receipts r WHERE r.txid=c.txid) ORDER BY c.id`, [d.auditFrom]);
+    `SELECT c.tbl, c.op, c.source_id, c.row_key FROM tenxbrain_contract_changes c WHERE c.id > $1 AND c.brain_enabled AND NOT c.freshness
+      AND COALESCE(c.topology,'') <> 'on' AND NOT EXISTS (SELECT 1 FROM tenxbrain_contract_receipts r WHERE r.txid=c.txid) ORDER BY c.id`, [d.auditFrom]);
   for (const c of unreceipted) findings.push(`change without a coordinator publication receipt: ${c.tbl} ${c.op} ${c.source_id}/${c.row_key}`);
   const jobs = await engine.executeRaw<{ id: number; name: string; status: string; attempts_started: number; error_text: string | null }>(
     'SELECT id,name,status,attempts_started,error_text FROM minion_jobs WHERE id > $1 ORDER BY id', [d.jobsFrom]);
@@ -401,8 +401,8 @@ export async function detectorFindings(state: Pick<CaseState, 'brain' | 'detecto
 /** Committed canonical changes since the case started, with request attribution. */
 async function changesSince(state: CaseState) {
   return state.brain.engine.executeRaw<{ tbl: string; op: string; row_key: string | null; request_kind: string | null }>(
-    `SELECT c.tbl, c.op, c.row_key, (SELECT r.kind FROM gbrain_contract_receipts r WHERE r.txid=c.txid LIMIT 1) AS request_kind
-       FROM gbrain_contract_changes c WHERE c.id > $1 AND c.source_id = $2 ORDER BY c.id`, [state.detector.auditFrom, state.sourceId]);
+    `SELECT c.tbl, c.op, c.row_key, (SELECT r.kind FROM tenxbrain_contract_receipts r WHERE r.txid=c.txid LIMIT 1) AS request_kind
+       FROM tenxbrain_contract_changes c WHERE c.id > $1 AND c.source_id = $2 ORDER BY c.id`, [state.detector.auditFrom, state.sourceId]);
 }
 
 function capture<T>(sink: string[], fn: () => Promise<T>): Promise<T> {
@@ -728,7 +728,7 @@ const cases: Record<ContractCase, (state: CaseState) => Promise<void>> = {
     expect(facts.length).toBe(2);
     expect(facts.every(c => c.request_kind === CONVERSATION_FACTS_INTENT)).toBe(true);
     const [{ n }] = await state.brain.engine.executeRaw<{ n: number }>(
-      "SELECT count(DISTINCT c.txid)::int AS n FROM gbrain_contract_changes c WHERE c.id > $1 AND c.tbl='facts' AND c.source_id=$2", [state.detector.auditFrom, state.sourceId]);
+      "SELECT count(DISTINCT c.txid)::int AS n FROM tenxbrain_contract_changes c WHERE c.id > $1 AND c.tbl='facts' AND c.source_id=$2", [state.detector.auditFrom, state.sourceId]);
     expect(n).toBe(1);
   },
 
@@ -878,7 +878,7 @@ const cases: Record<ContractCase, (state: CaseState) => Promise<void>> = {
       // PGLite has no persistent worker surface: the queue refuses the job up
       // front and names the inline command, which this lane then runs.
       const refused = await runJobs(engine, [{ name: 'embed-backfill', data: { sourceId: state.sourceId } }]).then(() => null, (e: Error) => e.message);
-      expect(refused).toContain(`gbrain embed --stale --source ${state.sourceId}`);
+      expect(refused).toContain(`tenxbrain embed --stale --source ${state.sourceId}`);
       await runEmbed(engine, ['--stale', '--source', state.sourceId]);
     } else {
       requireCompleted(await runJobs(engine, [{ name: 'embed-backfill', data: { sourceId: state.sourceId } }]));
@@ -1032,7 +1032,7 @@ const cases: Record<ContractCase, (state: CaseState) => Promise<void>> = {
     expect(await requestCount(state)).toBe(requests);
   },
 
-  /** `gbrain repair take-supersession` database branch: the stored pointer is reprojected under a receipt. */
+  /** `tenxbrain repair take-supersession` database branch: the stored pointer is reprojected under a receipt. */
   async take_supersession_reproject(state) {
     const { engine } = state.brain;
     await putConversationPage(state, TAKES_SLUG, TAKES_PAGE);
@@ -1106,7 +1106,7 @@ async function runCase(brain: ContractBrain, id: ContractCase): Promise<void> {
 
 /** Runs one case and applies its expected-failure entry, if any. */
 export async function exerciseConnectorJobContract(brain: ContractBrain, id: ContractCase): Promise<void> {
-  await withEnv({ ...brain.env, GBRAIN_SCHEMA_PACK: ATOM_CASES.has(id) ? 'gbrain-base-v2' : undefined }, async () => {
+  await withEnv({ ...brain.env, TENX_SCHEMA_PACK: ATOM_CASES.has(id) ? 'tenxbrain-base-v2' : undefined }, async () => {
     const listed = EXPECTED_FAILURES[id];
     const expected = listed && (!listed.engines || (listed.engines as readonly string[]).includes(brain.engine.kind)) ? listed : undefined;
     const error = await runCase(brain, id).then(() => null, (e: unknown) => e instanceof Error ? e : new Error(String(e)));

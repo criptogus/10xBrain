@@ -35,7 +35,7 @@ import { withEnv } from './helpers/with-env.ts';
 const OWNER = 'aaaaaaaa-1111-4111-8111-111111111111', LOCAL = 'bbbbbbbb-2222-4222-8222-222222222222';
 const INCARNATION = 'cccccccc-3333-4333-8333-333333333333';
 const binding = (over: Partial<WorktreeBinding> = {}): WorktreeBinding => ({ worktree_id: randomUUID(), source_id: 'src', source_incarnation: INCARNATION, relative_path: '',
-  topology_generation: 1, owner_host_id: LOCAL, owner_epoch: 1, state: 'active', local_path: '/srv/brain', coordination_path: '/srv/brain/.gbrain-coordination', git_durability: null, ...over });
+  topology_generation: 1, owner_host_id: LOCAL, owner_epoch: 1, state: 'active', local_path: '/srv/brain', coordination_path: '/srv/brain/.tenxbrain-coordination', git_durability: null, ...over });
 const http: RenderContext = { transport: 'http', surface: 'full', isCallable: () => false, preapproved: () => false, principal: 'client-example' };
 
 describe('the matrix', () => {
@@ -58,8 +58,8 @@ describe('the matrix', () => {
     for (const reason of OWNER_UNAVAILABLE_REASONS) {
       expect(registry).toContain(reason);
       const row = ownerRefusal({ sourceId: 'src', reason, binding: binding({ owner_host_id: OWNER }), incarnation: INCARNATION, hostId: LOCAL, remote: true, work: 'maintenance' });
-      expect(row.fix.verify?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 'src', '--json']);
-      expect(row.fix.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 'src', '--json']);
+      expect(row.fix.verify?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 'src', '--json']);
+      expect(row.fix.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 'src', '--json']);
       expect(row.fix.consent).toEqual([]);
       expect(row.why).toContain('never claims or transfers ownership');
       if (reason !== 'binding_missing') {
@@ -82,7 +82,7 @@ describe('the matrix', () => {
   });
 
   test('host_mismatch prints both ids\' first 8 characters, and the observed host.json path to local callers only', async () => {
-    await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-owner-refusal-')) }, async () => {
+    await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-owner-refusal-')) }, async () => {
       const path = join(persistenceHome(), 'host.json');
       const local = ownerUnavailableError({ sourceId: 'src', reason: 'host_mismatch', binding: binding({ owner_host_id: OWNER }), incarnation: INCARNATION, hostId: LOCAL, remote: false, work: 'fence repair' });
       expect(local.message).toContain('aaaaaaaa'); expect(local.message).toContain('bbbbbbbb');
@@ -109,7 +109,7 @@ describe('maintenancePreflight', () => {
   const backends = testBackends();
   const engines: BrainEngine[] = [];
   let closePostgres: (() => Promise<void>) | undefined;
-  const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-owner-preflight-'));
+  const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-preflight-'));
 
   beforeAll(async () => {
     if (backends.includes('pglite')) { const engine = new PGLiteEngine(); await engine.connect({ database_path: join(dataDir, 'pglite') }); await engine.initSchema(); engines.push(engine); }
@@ -121,16 +121,16 @@ describe('maintenancePreflight', () => {
   });
 
   async function topology(engine: BrainEngine, sql: string, params: unknown[]) {
-    await engine.transaction(async tx => { await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)"); await tx.executeRaw(sql, params); });
+    await engine.transaction(async tx => { await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)"); await tx.executeRaw(sql, params); });
   }
 
   async function fixture(run: (engine: BrainEngine, sourceId: string, root: string) => Promise<void>) {
     for (const engine of engines) {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-preflight-src-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-preflight-src-'));
       const root = join(dir, 'brain'); mkdirSync(root);
       const sourceId = `owner-${randomUUID().slice(0, 8)}`;
       try {
-        await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+        await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
           await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
           await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
           await engine.setConfig('sync.write_through', 'true');
@@ -176,7 +176,7 @@ describe('maintenancePreflight', () => {
     seen.binding_missing = await refusal(engine, sourceId);
     for (const [reason, error] of Object.entries(seen)) {
       expect([reason, error.code, error.reason]).toEqual([reason, 'owner_unavailable', reason]);
-      expect(error.fix?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json']);
+      expect(error.fix?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json']);
       expect(error.why).toContain('never claims or transfers ownership');
       const remote = JSON.stringify(toAgentError(error, { transport: 'http', op: 'chronicle_day', render: http }));
       expect(remote).not.toContain(persistenceHome());

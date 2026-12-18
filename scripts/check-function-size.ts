@@ -36,11 +36,11 @@
  * keeping lines and justification. Anything that is not a verified identical
  * move is left for review.
  *
- * Seams: GBRAIN_GUARD_ROOT (fixture root; baseline read from
+ * Seams: TENX_GUARD_ROOT (fixture root; baseline read from
  * <root>/scripts/function-size-baseline.tsv, base baseline from
  * <root>/scripts/function-size-baseline.base.tsv if present),
- * GBRAIN_FUNCTION_SIZE_LIMIT, GBRAIN_FUNCTION_SIZE_SLACK,
- * GBRAIN_FUNCTION_SIZE_BASE_REF (git ref whose merge-base supplies the base
+ * TENX_FUNCTION_SIZE_LIMIT, TENX_FUNCTION_SIZE_SLACK,
+ * TENX_FUNCTION_SIZE_BASE_REF (git ref whose merge-base supplies the base
  * baseline; default origin/master).
  */
 import { spawnSync } from 'node:child_process';
@@ -48,12 +48,12 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { dirname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 
-const FIXTURE_ROOT = process.env.GBRAIN_GUARD_ROOT;
+const FIXTURE_ROOT = process.env.TENX_GUARD_ROOT;
 const ROOT = FIXTURE_ROOT ?? gitOut(['rev-parse', '--show-toplevel'], process.cwd())?.trim() ?? process.cwd();
 const BASELINE_REL = 'scripts/function-size-baseline.tsv';
 const BASELINE = join(ROOT, BASELINE_REL);
-const LIMIT = positiveInt(process.env.GBRAIN_FUNCTION_SIZE_LIMIT, 300);
-const SLACK = positiveInt(process.env.GBRAIN_FUNCTION_SIZE_SLACK, 50);
+const LIMIT = positiveInt(process.env.TENX_FUNCTION_SIZE_LIMIT, 300);
+const SLACK = positiveInt(process.env.TENX_FUNCTION_SIZE_SLACK, 50);
 const ANCHOR = 'docs/TESTING.md#function-size-ratchet';
 const ISSUE_ID = /(#\d+|TODOS\.md:\d+|\bTODO[-:]\s*\S+|\b[A-Z][A-Z0-9]+-\d+\b)/;
 const HEADER = 'path\tname\tlines\tjustification';
@@ -244,7 +244,7 @@ function baseBaselineText(): { text: string | null; source: string } {
     const p = join(ROOT, 'scripts/function-size-baseline.base.tsv');
     return existsSync(p) ? { text: readFileSync(p, 'utf8'), source: 'fixture base' } : { text: null, source: 'none' };
   }
-  const ref = process.env.GBRAIN_FUNCTION_SIZE_BASE_REF ?? 'origin/master';
+  const ref = process.env.TENX_FUNCTION_SIZE_BASE_REF ?? 'origin/master';
   const mergeBase = gitOut(['merge-base', 'HEAD', ref], ROOT)?.trim();
   const at = mergeBase ?? (gitOut(['rev-parse', '--verify', 'HEAD'], ROOT) ? 'HEAD' : null);
   if (!at) return { text: null, source: 'none (no git history)' };

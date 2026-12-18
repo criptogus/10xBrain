@@ -18,7 +18,7 @@ function withRun(
   check: (result: { status: number | null; stdout: string; stderr: string }) => void,
   regressionBody: string = defaultRegressionBody,
 ) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-discriminates-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-discriminates-'));
   try {
     const env = {
       HOME: dir,

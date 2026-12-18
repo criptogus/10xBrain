@@ -32,7 +32,7 @@ import { withEnv } from '../helpers/with-env.ts';
 const MiB = 1024 * 1024;
 const today = new Date().toISOString().slice(0, 10);
 const body = conversationBody(1_200_000, { seed: 61 });
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-real-size-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-real-size-'));
 afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
 async function quietExport(engine: BrainEngine, out: string): Promise<void> {
@@ -76,9 +76,9 @@ for (const kind of testBackends()) {
       else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); close = () => engine.disconnect(); }
       _resetSegmentedWriterGateForTests();
     }, 120_000);
-    afterAll(async () => withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await close(); }));
+    afterAll(async () => withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await close(); }));
 
-    test('a stored segmented page over the 32 MiB inline export limit still exports while the switch is off', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('a stored segmented page over the 32 MiB inline export limit still exports while the switch is off', async () => withEnv({ TENX_HOME: home }, async () => {
       await engine.setConfig('pages.segmented_storage', 'on');
       const content = conversationPage(40 * MiB, { seed: 61 });
       const file = join(home, `stored-${kind}.md`);
@@ -91,7 +91,7 @@ for (const kind of testBackends()) {
       expect(readFileSync(join(out, 'notes/stored.md'), 'utf8')).toContain(content.trimEnd().slice(-120));
     }), 900_000);
 
-    test('execution judges a segmented page over the single-string ceiling from its lead, without materializing it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('execution judges a segmented page over the single-string ceiling from its lead, without materializing it', async () => withEnv({ TENX_HOME: home }, async () => {
       await engine.setConfig('pages.segmented_storage', 'on');
       await engine.setConfig('chronicle.auto_settle_seconds', '0');
       await engine.setConfig('chronicle.activated_at', new Date(Date.now() - 60_000).toISOString());

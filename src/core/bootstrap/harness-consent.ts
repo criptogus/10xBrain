@@ -1,5 +1,5 @@
 /**
- * Consent for `gbrain bootstrap harness` (agent operator wave C6). The user
+ * Consent for `tenxbrain bootstrap harness` (agent operator wave C6). The user
  * decides: `--yes` is the approval; otherwise a TTY prompt (EOF/timeout =
  * decline) when a human can answer, and with no human at the terminal
  * nothing is written and the refusal (exit 3, consent payload) is printed.
@@ -21,7 +21,7 @@ export interface HarnessConsentInput {
 /** Resolves true when authorized; false after the refusal was printed. */
 export async function askHarnessConsent(input: HarnessConsentInput, d: { isTTY: boolean; prompt: (q: string) => Promise<string> }): Promise<boolean> {
   const { flags, url, harnesses, wireHooks, hookScope } = input;
-  const argv = ['gbrain', 'bootstrap', 'harness'];
+  const argv = ['tenxbrain', 'bootstrap', 'harness'];
   for (let i = 0; i < flags.raw.length; i++) {
     const a = flags.raw[i]!;
     if (a === '--yes') continue;
@@ -33,11 +33,11 @@ export async function askHarnessConsent(input: HarnessConsentInput, d: { isTTY: 
     command: 'bootstrap harness',
     effects: flags.token === undefined ? ['persistent_install', 'credentials'] : ['persistent_install'],
     actor: 'agent',
-    what: `Wire ${harnesses} to the gbrain serve at ${url}`,
+    what: `Wire ${harnesses} to the tenxbrain serve at ${url}`,
     why: 'Registers the brain\'s memory tools (and the session hooks) in the agent harness so new sessions recall from and save to this brain.',
     risk: `${flags.token === undefined ? `Mints a bearer token "${flags.tokenName}" with scopes ${scopes} and stores it in the harness config. ` : 'Stores the supplied token in the harness config (pass the same --token again). '}`
-      + `Changes the harness configuration persistently${wireHooks ? `, including session hooks (${hookScope})` : ''}. Undo: gbrain bootstrap harness --remove.`,
-    user_message: `Connect ${harnesses} to your brain at ${url}? It adds gbrain's memory tools${wireHooks ? ' and session hooks' : ''} to the harness configuration; gbrain bootstrap harness --remove undoes it.`,
+      + `Changes the harness configuration persistently${wireHooks ? `, including session hooks (${hookScope})` : ''}. Undo: tenxbrain bootstrap harness --remove.`,
+    user_message: `Connect ${harnesses} to your brain at ${url}? It adds tenxbrain's memory tools${wireHooks ? ' and session hooks' : ''} to the harness configuration; tenxbrain bootstrap harness --remove undoes it.`,
     argv,
     args: flags.yes ? ['--yes'] : [],
   }, {

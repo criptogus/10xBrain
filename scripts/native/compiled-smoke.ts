@@ -8,13 +8,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { nativeLockCapability } from '../../src/core/persistence/native-lock.ts';
 import { removeCompiledSmokeDirectory } from './compiled-smoke-cleanup.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-native-compiled-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-native-compiled-'));
 const arg = process.argv.indexOf('--binary');
 const binary = join(root, process.platform === 'win32' ? 'probe.exe' : 'probe');
 const { target } = await nativeLockCapability();
 const lockPath = join(root, 'writer.lock'), ready = join(root, 'ready');
 const children: Bun.Subprocess[] = [];
-const env = { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1', HOME: root, GBRAIN_HOME: root };
+const env = { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1', HOME: root, TENX_HOME: root };
 try {
   if (arg >= 0) {
     // This is a packaging assertion, not a substitute for a CLI operation

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 test('3,600-page CLI reindex commits, survives interruption, and resumes without partial projections', async () => {
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-reindex-regression-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-reindex-regression-'));
   const checkout = resolve(import.meta.dir, '..');
   const proc = Bun.spawn([
     process.execPath, '--no-env-file', join(checkout, 'scripts/bench-reindex-markdown.ts'), checkout, '3600', '1',

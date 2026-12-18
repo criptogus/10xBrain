@@ -194,7 +194,7 @@ async function loadSourceContext(engine: BrainEngine, sourceId: string): Promise
 
 function validateBackfillOpts(opts: BackfillAttendedOpts): { batchSize: number; after: number; limit: number | null } {
   if (opts.sourceId !== undefined && !isValidSourceId(opts.sourceId)) {
-    throw new OperationError('invalid_params', `Invalid source ID '${opts.sourceId}'.`, 'Pass a valid source ID from: gbrain sources list');
+    throw new OperationError('invalid_params', `Invalid source ID '${opts.sourceId}'.`, 'Pass a valid source ID from: tenxbrain sources list');
   }
   const batchSize = opts.batchSize ?? DEFAULT_BACKFILL_BATCH_SIZE;
   if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > MAX_BACKFILL_BATCH_SIZE) {

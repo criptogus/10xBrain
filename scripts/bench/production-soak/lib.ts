@@ -2,7 +2,7 @@
  * Shared helpers for the production-shaped scale soak (GBRA-174): the database
  * topology (Postgres, a session-mode PgBouncer capped like a session pooler, a
  * transaction-mode PgBouncer, and toxiproxy latency in front of both), the
- * gbrain CLI runner and the child environment. Every listener binds loopback.
+ * tenxbrain CLI runner and the child environment. Every listener binds loopback.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,7 +34,7 @@ export interface Topology {
   ports: Ports; lanes: LaneSizes;
   /** Direct (unproxied, unpooled) URL: the loader, the samplers and the probes use it. */
   direct(db: string): string;
-  /** Session lane through toxiproxy: what GBRAIN_DIRECT_DATABASE_URL points at, like the session pooler port. */
+  /** Session lane through toxiproxy: what TENX_DIRECT_DATABASE_URL points at, like the session pooler port. */
   session(db: string): string;
   /** Transaction lane through toxiproxy: the brain's database_url, like the transaction pooler port. */
   txn(db: string): string;
@@ -124,17 +124,17 @@ export async function startTopology(workDir: string, ports: Ports = DEFAULT_PORT
 /** Child environment: provider keys and database variables stripped, the bench home and the mock provider set. */
 export function childEnv(home: string, mockUrl: string, extra: Record<string, string | undefined> = {}): Record<string, string> {
   const env: Record<string, string | undefined> = { ...process.env };
-  for (const k of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^GBRAIN_DATABASE_URL$|^GBRAIN_DIRECT_DATABASE_URL$|^OPENAI_BASE_URL$|^GBRAIN_HOME$/.test(k)) delete env[k];
-  const out = { ...env, GBRAIN_HOME: home, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_NO_UPDATE_CHECK: '1', GBRAIN_TELEMETRY: '0', GBRAIN_SKILLS_DIR: join(home, 'skills'), NO_COLOR: '1',
+  for (const k of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^TENX_DATABASE_URL$|^TENX_DIRECT_DATABASE_URL$|^OPENAI_BASE_URL$|^TENX_HOME$/.test(k)) delete env[k];
+  const out = { ...env, TENX_HOME: home, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_NO_UPDATE_CHECK: '1', TENX_TELEMETRY: '0', TENX_SKILLS_DIR: join(home, 'skills'), NO_COLOR: '1',
     OPENAI_API_KEY: 'sk-soak-mock-not-a-key', OPENAI_BASE_URL: mockUrl + '/v1', VOYAGE_API_KEY: 'pa-soak-mock-not-a-key', ...extra };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as Record<string, string>;
 }
 
 export function writeConfig(home: string, databaseUrl: string, mockUrl: string): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(join(home, 'skills'), { recursive: true });
   if (!existsSync(join(home, 'skills', 'RESOLVER.md'))) writeFileSync(join(home, 'skills', 'RESOLVER.md'), '# Soak fixture skills\n');
-  const file = join(home, '.gbrain', 'config.json');
+  const file = join(home, '.tenxbrain', 'config.json');
   const prior = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
   writeFileSync(file, JSON.stringify({ ...prior, engine: 'postgres', database_url: databaseUrl, embedding_disabled: false, embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536,
     provider_base_urls: { voyage: mockUrl + '/v1' }, self_upgrade: { mode: 'off' } }, null, 2) + '\n');
@@ -147,7 +147,7 @@ export async function gb(cli: string, home: string, env: Record<string, string>,
   const [stdout, stderr, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
   let json: any = null;
   try { json = JSON.parse(stdout); } catch { const last = stdout.trim().split('\n').reverse().find(l => l.startsWith('{')); try { json = last ? JSON.parse(last) : null; } catch { json = null; } }
-  if (code !== 0 && !opts.allowFail) throw new Error('gbrain ' + args.join(' ') + ' exited ' + code + '\n' + stdout.slice(-1500) + '\n' + stderr.slice(-1500));
+  if (code !== 0 && !opts.allowFail) throw new Error('tenxbrain ' + args.join(' ') + ' exited ' + code + '\n' + stdout.slice(-1500) + '\n' + stderr.slice(-1500));
   return { code: code ?? -1, stdout, stderr, ms: now() - t, json };
 }
 

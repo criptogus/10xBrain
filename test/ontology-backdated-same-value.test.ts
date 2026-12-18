@@ -3,7 +3,7 @@
  * is an earlier stint, not a corroboration of the current one. It must stay
  * live so as-of reads see it, exactly like a backdated observation of a
  * different value; a same-or-later observation of the current value still
- * corroborates. (gbrain-evals N3 temporal-asof, bug 1.)
+ * corroborates. (tenxbrain-evals N3 temporal-asof, bug 1.)
  *
  * Synthetic data only.
  */

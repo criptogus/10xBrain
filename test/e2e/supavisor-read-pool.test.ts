@@ -2,12 +2,12 @@
  * #6543 (A3): through Supavisor's transaction mode, pipelined statements that
  * span transaction boundaries come back with another statement's rows or hang
  * (lane A: 13-22 wrong-row answers in 20 s on 8 workers over a pool of 3).
- * gbrain's engine read pool on a port-6543 URL is built with
+ * tenxbrain's engine read pool on a port-6543 URL is built with
  * `max_pipeline: 0`; this file drives that engine pool with concurrent
  * autocommit and transaction statements and requires every statement to read
  * its own rows with no connection errors.
  *
- * Runs only when GBRAIN_SUPAVISOR_URL names a Supavisor transaction-mode URL
+ * Runs only when TENX_SUPAVISOR_URL names a Supavisor transaction-mode URL
  * (port 6543) for a test database; scripts/run-e2e.sh passes it through.
  */
 import { describe, expect, test } from 'bun:test';
@@ -15,12 +15,12 @@ import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const supavisor = process.env.GBRAIN_SUPAVISOR_URL;
+const supavisor = process.env.TENX_SUPAVISOR_URL;
 
 describe.skipIf(!supavisor)('#6543 engine read pool through Supavisor transaction mode', () => {
   test('the read pool does not pipeline, and concurrent statements each read their own rows', async () => {
     assertSafeE2eDatabaseUrl(supavisor!);
-    await withEnv({ PGMAX_PIPELINE: undefined, GBRAIN_PREPARE: undefined, GBRAIN_DISABLE_DIRECT_POOL: '1' }, async () => {
+    await withEnv({ PGMAX_PIPELINE: undefined, TENX_PREPARE: undefined, TENX_DISABLE_DIRECT_POOL: '1' }, async () => {
       const engine = new PostgresEngine();
       await engine.connect({ engine: 'postgres', database_url: supavisor!, poolSize: 3 });
       try {

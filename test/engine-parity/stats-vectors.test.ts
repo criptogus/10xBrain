@@ -8,7 +8,7 @@
  *    `emotional_weight`, then on inbound links. Every engine arm returns the same result.
  *  - Regression: an engine that counts embeddings from a different set of chunks than PGLite (soft-deleted pages,
  *    `embed_skip`, chunks re-written without a vector), or that reads the weight as 0 so the salience order falls back to
- *    inbound links. `gbrain stats`, `doctor`'s embed coverage and `enrich --thin` read these.
+ *    inbound links. `tenxbrain stats`, `doctor`'s embed coverage and `enrich --thin` read these.
  *  - Why existing coverage misses it: config-ingest.test.ts embeds chunks only on live, eligible pages; stats.test.ts
  *    writes no vectors; code-eval-salience.test.ts never asks for the salience order.
  *  - Seam: none. Real engines, typed methods only.

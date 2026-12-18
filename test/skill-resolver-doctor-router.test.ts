@@ -30,7 +30,7 @@ describe('doctor and the model picker', () => {
     const c = check({ fallbacks: { daily_cap: 1 }, last: 'daily_cap', spent_usd: 0.45 });
     expect(c.status).toBe('warn');
     expect((c.details as any).code).toBe('skill_router_daily_cap');
-    expect(c.fix?.argv).toEqual(['gbrain', 'config', 'set', 'skills.resolver.router_max_usd_per_day', '1']);
+    expect(c.fix?.argv).toEqual(['tenxbrain', 'config', 'set', 'skills.resolver.router_max_usd_per_day', '1']);
   });
 
   test('today\'s spend at or over a positive daily cap warns even without a recorded daily_cap refusal (#11112)', () => {
@@ -38,7 +38,7 @@ describe('doctor and the model picker', () => {
     expect(over.status).toBe('warn');
     expect((over.details as any).code).toBe('skill_router_daily_cap');
     expect(over.message).toContain('1.1000 of 1.00 USD');
-    expect(over.fix?.argv).toEqual(['gbrain', 'config', 'set', 'skills.resolver.router_max_usd_per_day', '2']);
+    expect(over.fix?.argv).toEqual(['tenxbrain', 'config', 'set', 'skills.resolver.router_max_usd_per_day', '2']);
 
     const exact = check({ turns: 50, picker: 50, fallbacks: {}, last: null, spent_usd: 1.00, cap_usd: 1.00 });
     expect(exact.status).toBe('warn');

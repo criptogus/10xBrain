@@ -1,5 +1,5 @@
 /**
- * #8790 / #10138: `gbrain upgrade --channel alpha` must escape an upstream
+ * #8790 / #10138: `tenxbrain upgrade --channel alpha` must escape an upstream
  * `#stable` Bun global pin by reinstalling the newest published tag rather
  * than running `bun update` (which stays pinned on `#stable`), while leaving
  * `#latest-stable` (the moving alpha tag) on the standard `bun update` path (#6828).
@@ -24,7 +24,7 @@ async function runAlphaFromPin(opts: {
   extraArgs?: string[];
   reportedAfterAdd?: string;
 }): Promise<{ home: string; exitCode: number; stdout: string; stderr: string; bunLog: string }> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-8790-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-8790-'));
   const bin = join(home, 'bin');
   mkdirSync(bin);
   const verFile = join(home, 'installed-version');
@@ -40,7 +40,7 @@ fi
 exit 0
 `,
   );
-  writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\necho "gbrain $(cat '${verFile}')"\n`);
+  writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\necho "tenxbrain $(cat '${verFile}')"\n`);
   writeFileSync(
     join(bin, 'git'),
     `#!/bin/sh
@@ -54,14 +54,14 @@ exit 1
 `,
   );
   chmodSync(join(bin, 'bun'), 0o755);
-  chmodSync(join(bin, 'gbrain'), 0o755);
+  chmodSync(join(bin, 'tenxbrain'), 0o755);
   chmodSync(join(bin, 'git'), 0o755);
 
   const globalRoot = join(home, '.bun', 'install', 'global');
-  const pkgDir = join(globalRoot, 'node_modules', 'gbrain');
+  const pkgDir = join(globalRoot, 'node_modules', 'tenxbrain');
   mkdirSync(pkgDir, { recursive: true });
-  writeFileSync(join(globalRoot, 'package.json'), JSON.stringify({ dependencies: { gbrain: opts.spec } }));
-  writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ name: 'gbrain', repository: 'github:garrytan/gbrain' }));
+  writeFileSync(join(globalRoot, 'package.json'), JSON.stringify({ dependencies: { tenxbrain: opts.spec } }));
+  writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ name: 'tenxbrain', repository: 'github:garrytan/tenxbrain' }));
   const driver = join(pkgDir, 'driver.ts');
   const argsJson = JSON.stringify(['--channel', 'alpha', '--swap-only', '--no-bun-floor-check', ...(opts.extraArgs ?? [])]);
   writeFileSync(driver, `import { runUpgrade } from '${REPO}/src/commands/upgrade.ts';\nawait runUpgrade(${argsJson});\n`);
@@ -69,12 +69,12 @@ exit 1
   const env: Record<string, string | undefined> = {
     ...process.env,
     HOME: home,
-    GBRAIN_HOME: home,
-    GBRAIN_SWAP_RECEIPT: join(home, 'swap-receipt.json'),
+    TENX_HOME: home,
+    TENX_SWAP_RECEIPT: join(home, 'swap-receipt.json'),
     PATH: `${bin}:${process.env.PATH}`,
   };
   delete env.BUN_INSTALL;
-  delete env.GBRAIN_RELEASE_CHANNEL;
+  delete env.TENX_RELEASE_CHANNEL;
   const proc = Bun.spawn([process.execPath, 'run', driver], { cwd: REPO, env, stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
   const exitCode = await proc.exited;
@@ -82,26 +82,26 @@ exit 1
   return { home, exitCode, stdout, stderr, bunLog };
 }
 
-describe('#8790: gbrain upgrade --channel alpha escapes #stable pins without intercepting #latest-stable', () => {
-  test('replaces github:garrytan/gbrain#stable with the newest published alpha tag', async () => {
+describe('#8790: tenxbrain upgrade --channel alpha escapes #stable pins without intercepting #latest-stable', () => {
+  test('replaces github:garrytan/tenxbrain#stable with the newest published alpha tag', async () => {
     const r = await runAlphaFromPin({
-      spec: 'github:garrytan/gbrain#stable',
+      spec: 'github:garrytan/tenxbrain#stable',
       tagsOutput: `aaa\trefs/tags/v${VERSION}\nbbb\trefs/tags/v${NEWER}`,
       reportedAfterAdd: NEWER,
     });
     try {
       expect(r.exitCode).toBe(0);
-      expect(r.bunLog).toContain('remove -g gbrain');
-      expect(r.bunLog).toContain(`add -g --backend=copyfile github:garrytan/gbrain#v${NEWER}`);
-      expect(r.bunLog).not.toContain('update --backend=copyfile gbrain');
+      expect(r.bunLog).toContain('remove -g tenxbrain');
+      expect(r.bunLog).toContain(`add -g --backend=copyfile github:garrytan/tenxbrain#v${NEWER}`);
+      expect(r.bunLog).not.toContain('update --backend=copyfile tenxbrain');
     } finally {
       rmSync(r.home, { recursive: true, force: true });
     }
   }, 60_000);
 
-  test('does not reinstall github:garrytan/gbrain#stable when already on newest tag and records not_installed swap receipt', async () => {
+  test('does not reinstall github:garrytan/tenxbrain#stable when already on newest tag and records not_installed swap receipt', async () => {
     const r = await runAlphaFromPin({
-      spec: 'github:garrytan/gbrain#stable',
+      spec: 'github:garrytan/tenxbrain#stable',
       tagsOutput: `aaa\trefs/tags/v${VERSION}`,
     });
     try {
@@ -115,23 +115,23 @@ describe('#8790: gbrain upgrade --channel alpha escapes #stable pins without int
     }
   }, 60_000);
 
-  test('keeps github:garrytan/gbrain#latest-stable (moving alpha tag) on the standard bun update path', async () => {
+  test('keeps github:garrytan/tenxbrain#latest-stable (moving alpha tag) on the standard bun update path', async () => {
     const r = await runAlphaFromPin({
-      spec: 'github:garrytan/gbrain#latest-stable',
+      spec: 'github:garrytan/tenxbrain#latest-stable',
       tagsOutput: `aaa\trefs/tags/v${VERSION}`,
     });
     try {
       expect(r.exitCode).toBe(0);
-      expect(r.bunLog).toContain('update --backend=copyfile gbrain');
-      expect(r.bunLog).not.toContain('remove -g gbrain');
+      expect(r.bunLog).toContain('update --backend=copyfile tenxbrain');
+      expect(r.bunLog).not.toContain('remove -g tenxbrain');
     } finally {
       rmSync(r.home, { recursive: true, force: true });
     }
   }, 60_000);
 
-  test('fails cleanly before removing gbrain if git ls-remote fails on a channel pin', async () => {
+  test('fails cleanly before removing tenxbrain if git ls-remote fails on a channel pin', async () => {
     const r = await runAlphaFromPin({
-      spec: 'github:garrytan/gbrain#stable',
+      spec: 'github:garrytan/tenxbrain#stable',
       tagsOutput: '',
       gitExit: 128,
     });
@@ -144,7 +144,7 @@ describe('#8790: gbrain upgrade --channel alpha escapes #stable pins without int
   }, 60_000);
 
   test('readInstallTargetFloor on alpha resolves the latest alpha tag instead of #stable when pinned to #stable', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-8790-floor-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-8790-floor-'));
     const bin = join(home, 'bin');
     mkdirSync(bin);
     writeFileSync(
@@ -162,7 +162,7 @@ exit 1
     chmodSync(join(bin, 'git'), 0o755);
     const globalRoot = join(home, '.bun', 'install', 'global');
     mkdirSync(globalRoot, { recursive: true });
-    writeFileSync(join(globalRoot, 'package.json'), JSON.stringify({ dependencies: { gbrain: 'github:garrytan/gbrain#stable' } }));
+    writeFileSync(join(globalRoot, 'package.json'), JSON.stringify({ dependencies: { tenxbrain: 'github:garrytan/tenxbrain#stable' } }));
     const driver = join(home, 'floor-driver.ts');
     writeFileSync(
       driver,
@@ -176,7 +176,7 @@ const res = await readInstallTargetFloor('bun', 'alpha');
 console.log(JSON.stringify({ seen, res }));
 `,
     );
-    const env: Record<string, string | undefined> = { ...process.env, HOME: home, GBRAIN_HOME: home, PATH: `${bin}:${process.env.PATH}` };
+    const env: Record<string, string | undefined> = { ...process.env, HOME: home, TENX_HOME: home, PATH: `${bin}:${process.env.PATH}` };
     delete env.BUN_INSTALL;
     const proc = Bun.spawn([process.execPath, 'run', driver], { cwd: REPO, env, stdout: 'pipe', stderr: 'pipe' });
     const stdout = await new Response(proc.stdout).text();
@@ -194,13 +194,13 @@ console.log(JSON.stringify({ seen, res }));
 
   test('leaves non-upstream fork #stable specs on the normal bun update path', async () => {
     const r = await runAlphaFromPin({
-      spec: 'github:example-fork/gbrain#stable',
+      spec: 'github:example-fork/tenxbrain#stable',
       tagsOutput: `bbb\trefs/tags/v${NEWER}`,
     });
     try {
       expect(r.exitCode).toBe(0);
-      expect(r.bunLog).toContain('update --backend=copyfile gbrain');
-      expect(r.bunLog).not.toContain('remove -g gbrain');
+      expect(r.bunLog).toContain('update --backend=copyfile tenxbrain');
+      expect(r.bunLog).not.toContain('remove -g tenxbrain');
     } finally {
       rmSync(r.home, { recursive: true, force: true });
     }

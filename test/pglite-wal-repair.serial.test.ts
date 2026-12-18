@@ -108,12 +108,12 @@ describe('WAL auto-repair — real-brain regression (#223/#1670/#2575)', () => {
     }
   }, COLD_START_TIMEOUT);
 
-  test('kill-switch: GBRAIN_PGLITE_WAL_REPAIR=off → honest error, no backup, lock released', async () => {
+  test('kill-switch: TENX_PGLITE_WAL_REPAIR=off → honest error, no backup, lock released', async () => {
     const dir = await buildRealBrain();
     corruptAllSegments(dir, 'garbage');
     const backupsBefore = backupDirs(dir).length;
 
-    await withEnv({ GBRAIN_PGLITE_WAL_REPAIR: 'off' }, async () => {
+    await withEnv({ TENX_PGLITE_WAL_REPAIR: 'off' }, async () => {
       const engine = new PGLiteEngine();
       let message = '';
       try {
@@ -123,8 +123,8 @@ describe('WAL auto-repair — real-brain regression (#223/#1670/#2575)', () => {
         message = String((err as Error).message);
       }
       expect(message).toContain('PGLite failed to initialize');
-      expect(message).toContain('GBRAIN_PGLITE_WAL_REPAIR=off');
-      expect(message).toContain('gbrain pglite-repair');
+      expect(message).toContain('TENX_PGLITE_WAL_REPAIR=off');
+      expect(message).toContain('tenxbrain pglite-repair');
       expect(message).toContain('Original error:');
     });
     // No surgery happened…
@@ -157,7 +157,7 @@ describe('WAL auto-repair — real-brain regression (#223/#1670/#2575)', () => {
     }
     expect(message).toContain('PGLite failed to initialize');
     expect(message).toContain('Auto-repair skipped');
-    expect(message).toContain('gbrain pglite-repair');
+    expect(message).toContain('tenxbrain pglite-repair');
     expect(backupDirs(dir).length).toBe(0);
   }, COLD_START_TIMEOUT);
 

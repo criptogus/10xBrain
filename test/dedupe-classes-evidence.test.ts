@@ -1,5 +1,5 @@
 /**
- * Dedupe v2 evidence (GST-3609): `gbrain dedupe classes` and `gbrain dedupe sample` on a repo-less PGLite brain with
+ * Dedupe v2 evidence (GST-3609): `tenxbrain dedupe classes` and `tenxbrain dedupe sample` on a repo-less PGLite brain with
  * placeholder people. Every class (C1 to C7, M1, X1, X2 and the two-signal combinations), the contradictions (C6, Mx),
  * zero email and chat pages, Exa off by default, the privacy filter (a private, family or minor page never reaches the
  * HTTP client, asserted on a fake fetch), the cache, both caps and the dry run. Nothing is written but the Exa cache.
@@ -23,7 +23,7 @@ import { EXA_CACHE_PREFIX, EXA_SEARCH_URL, EXA_SPENT_KEY, EXA_SWITCH_KEY, exaQue
 let home: string;
 let engine: BrainEngine;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-dedupe-classes-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-dedupe-classes-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.executeRaw("INSERT INTO sources(id,name) VALUES('people-b','people-b') ON CONFLICT DO NOTHING");
@@ -35,7 +35,7 @@ const put = (slug: string, type: string, title: string, frontmatter: Record<stri
   engine.putPage(slug, { type, title, compiled_truth: body, timeline: '', frontmatter } as never, { sourceId } as never);
 const person = (slug: string, title: string, frontmatter: Record<string, unknown> = {}, sourceId = 'default') => put(slug, 'person', title, frontmatter, sourceId);
 const link = (from: string, to: string, toSourceId: string) =>
-  engine.addLink(from, to, 'fixture', 'mentions', 'manual', undefined, undefined, { fromSourceId: 'default', toSourceId }); // gbrain-allow-direct-insert: test fixture edges
+  engine.addLink(from, to, 'fixture', 'mentions', 'manual', undefined, undefined, { fromSourceId: 'default', toSourceId }); // tenxbrain-allow-direct-insert: test fixture edges
 const imessage = (chat: string, day: string, group: boolean, title: string, speakers: string[]) =>
   put(`imessage/${chat}/${day}`, 'imessage', `${title} ${day}`, { type: 'imessage', title: `${title} ${day}`, date: day, imessage_chat: chat, group, visibility: 'private' }, 'default',
     [`# ${title} ${day}`, '', ...speakers.map(s => `**${s}** (${day} 9:00 AM): hello`), '**Me** (' + day + ' 9:05 AM): hi'].join('\n'));
@@ -51,7 +51,7 @@ const byName = (pairs: ClassifiedPair[], title: string) => pairs.filter(p => p.m
 const one = (pairs: ClassifiedPair[], title: string) => { const found = byName(pairs, title); expect(found.length).toBe(1); return found[0]!; };
 const settings = (over: Partial<ExaSettings> = {}): ExaSettings => ({ enabled: true, hasKey: true, runCap: 2000, totalCapUsd: 25, spentUsd: 0, ...over });
 
-describe('gbrain dedupe classes: local evidence', () => {
+describe('tenxbrain dedupe classes: local evidence', () => {
   test('person pages only: every base class, no email or chat signal, nothing written', async () => {
     await person('people/alice-example', 'Alice Example', { email: 'alice@example.invalid' });
     await person('contacts/alice-example', 'Alice Example', { emails: ['Alice@Example.invalid'] }, 'people-b');
@@ -167,7 +167,7 @@ describe('gbrain dedupe classes: local evidence', () => {
   });
 });
 
-describe('gbrain dedupe classes --exa', () => {
+describe('tenxbrain dedupe classes --exa', () => {
   test('off by default: --exa refuses and sends nothing; --dry-run counts with no call', async () => {
     const fetchSpy = spyOn(globalThis, 'fetch');
     try {
@@ -257,7 +257,7 @@ describe('gbrain dedupe classes --exa', () => {
     } finally { fetchSpy.mockRestore(); }
   });
 
-  test('a family or minor tag added with gbrain tag (the tags table, not frontmatter) keeps the page out of search and its pair waiting', async () => {
+  test('a family or minor tag added with tenxbrain tag (the tags table, not frontmatter) keeps the page out of search and its pair waiting', async () => {
     await person('people/ada-example', 'Ada Example', { company: 'Acme Example' });
     await person('people/ada-example', 'Ada Example', { company: 'Beta Example' }, 'people-b');
     await person('people/ben-example', 'Ben Example', { company: 'Acme Example' });
@@ -441,7 +441,7 @@ describe('Exa clue fallbacks on a repo-less brain', () => {
     await put('notes/not-company', 'note', 'Unrelated Note', {});
     for (const [target, type, source] of [['companies/slug-not-title', 'works_at'], ['companies/private-target', 'works_at'],
       ['companies/untyped-target', 'mentions'], ['notes/not-company', 'works_at'], ['companies/owner-target', 'works_at', 'source-private']] as const) {
-      // gbrain-allow-direct-insert: test fixture edges
+      // tenxbrain-allow-direct-insert: test fixture edges
       await engine.addLink(page, target, 'Do not send this context', type, 'manual', undefined, undefined,
         { fromSourceId: 'people-b', toSourceId: source ?? 'default' });
     }
@@ -458,7 +458,7 @@ describe('Exa clue fallbacks on a repo-less brain', () => {
     const second = 'contacts/recheck-clue-example';
     await person('people/recheck-clue-example', 'Recheck Clue Example', { role: 'Accountant' });
     await person(second, 'Recheck Clue Example', {}, 'people-b');
-    // gbrain-allow-direct-insert: test fixture edges
+    // tenxbrain-allow-direct-insert: test fixture edges
     await engine.addLink(second, 'companies/slug-not-title', '', 'works_at', 'manual', undefined, undefined,
       { fromSourceId: 'people-b', toSourceId: 'default' });
     const recheck = (async (url: string, init: RequestInit) => {

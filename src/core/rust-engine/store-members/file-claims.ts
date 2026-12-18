@@ -1,6 +1,6 @@
 /**
  * The recorded-origin census reads of persistence/file-claims.ts `findLiveFileClaimants` (BrainEngine readSourceMaxPageId and
- * listFileClaimCandidates; SQL in engine-sql/file-claims.ts), served by gbrain-store `file_claims`. The store reads the page
+ * listFileClaimCandidates; SQL in engine-sql/file-claims.ts), served by tenxbrain-store `file_claims`. The store reads the page
  * records in id order and applies the same name predicates as the SQL text; the decision stays in the caller.
  */
 import type { FileClaimCandidateRow, FileClaimCandidatesRead } from '../../engine-sql/file-claims.ts';

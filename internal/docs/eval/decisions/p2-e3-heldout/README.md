@@ -1,11 +1,11 @@
 # Speaker attribution: held-out verdict (PASS)
 
-This is the sealed E3 run under preregistration amendment 2 (gbrain-evals `docs/benchmarks/2026-10-04-p2-ranking-extraction-preregistration.md`).
+This is the sealed E3 run under preregistration amendment 2 (10xbrain-evals `docs/benchmarks/2026-10-04-p2-ranking-extraction-preregistration.md`).
 The evaluation custodian ran it on build 6fa1a77b3, using 60 sealed synthetic user–assistant conversations across five
 case families: rejection, quotation, correction, repeated suggestion and acceptance.
 
 The candidate was `facts.attribution=true`. The baseline was the same build with the setting absent. Both arms ran
-gbrain's conversation-facts extractor through the decision kit's facts lane, with two extractions per arm, and a fixed
+10xbrain's conversation-facts extractor through the decision kit's facts lane, with two extractions per arm, and a fixed
 reader that answers from the saved facts of the top five sessions with 5 replicates.
 
 | Gate | Baseline → candidate | 95% CI | Result |

@@ -35,7 +35,7 @@ const keys = (n: number) => Array.from({ length: n }, (_, i) => [`k${i}`]);
 const rows = (rig: Rig, n = 1) => rig.finish(n);
 
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-rerun-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-rerun-'));
   engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite', database_path: dataDir } as never);
   await engine.initSchema();
@@ -97,7 +97,7 @@ describe('the barrier', () => {
   });
 
   test('a reconcile call that runs between the barrier and the Rust read moves the stamp, so the read does not run', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-barrier-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-barrier-'));
     writeSeedRecord(dir, SEED);
     const store = { replaceRelationRows: async () => ({}), replaceInterval: async () => ({ upserted: 0, deleted: 0, displaced: 0 }), seedPlan: async () => ({ relations: [] }) } as never;
     const child = new FollowChild({ dir, store: async () => store, owner: () => true, writeControl: () => {} });
@@ -117,7 +117,7 @@ describe('the barrier', () => {
   });
 
   test('sustained writes end in busy, a child that is gone ends the rerun, and an old epoch is refused: all inconclusive', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-busy-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-busy-'));
     const epoch = ensureEpoch(dir, { seed_id: 's', rust_addon_sha256: null, comparator_version: 2, adapter_version: 'a', capability_set_hash: null, readiness_policy_hash: 'p' });
     const samples = new SampleRegistry();
     const ask = { id: 1, kind: 'rerun', sid: samples.add({ op: 'listPages', args: [], at: Date.now() }, 10), epoch_id: epoch.epoch_id }; // pregate-literal: SHADOW_ADAPTER_VERSION=10 an unrelated 10 (a count or size), not the adapter version
@@ -132,7 +132,7 @@ describe('the barrier', () => {
   });
 
   test('an invalidation that cannot progress refuses at once, and the wait for a busy follower never starves the event loop', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-spin-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-spin-'));
     const epoch = ensureEpoch(dir, { seed_id: 's', rust_addon_sha256: null, comparator_version: 2, adapter_version: 'a', capability_set_hash: null, readiness_policy_hash: 'p' });
     const samples = new SampleRegistry();
     const ask = { id: 1, kind: 'rerun', sid: samples.add({ op: 'listPages', args: [], at: Date.now() }, 10), epoch_id: epoch.epoch_id }; // pregate-literal: SHADOW_ADAPTER_VERSION=10 an unrelated 10 (a count or size), not the adapter version
@@ -201,7 +201,7 @@ describe('a privacy-filtered read whose Rust answer keeps a row the privacy chec
 
 describe('rerun attempts', () => {
   test('two reruns of one sample keep their own result and position; an unknown attempt, or none, is never proven', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-attempts-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-attempts-'));
     const epoch = ensureEpoch(dir, { seed_id: 's', rust_addon_sha256: null, comparator_version: 3, adapter_version: 'a', capability_set_hash: null, readiness_policy_hash: 'p' });
     const samples = new SampleRegistry();
     const sid = samples.add({ op: 'listPages', args: [], at: Date.now() }, 10);
@@ -266,7 +266,7 @@ describe('the registry\'s memory cap holds for a rerun\'s answer', () => {
   });
 
   test('a rerun whose answer is over the cap ends as too_large and keeps nothing in memory', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-cap-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-cap-'));
     const epoch = ensureEpoch(dir, { seed_id: 's', rust_addon_sha256: null, comparator_version: 3, adapter_version: 'a', capability_set_hash: null, readiness_policy_hash: 'p' });
     const samples = new SampleRegistry(1024, 64);
     const sample = { op: 'listPages', args: [] as unknown[], at: Date.now() };
@@ -282,7 +282,7 @@ describe('the registry\'s memory cap holds for a rerun\'s answer', () => {
 
 describe('the wait for the follow lock has a deadline', () => {
   const hungApply = () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-lock-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-lock-'));
     writeSeedRecord(dir, SEED);
     const hang = gate();
     const store = { replaceRelationRows: async () => { await hang.wait; return {}; }, replaceInterval: async () => ({ upserted: 0, deleted: 0, displaced: 0 }), seedPlan: async () => ({ relations: [] }) } as never;

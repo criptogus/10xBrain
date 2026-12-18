@@ -4,7 +4,7 @@ import { homedir } from 'os';
 import type { EngineConfig, EmbeddingColumnConfig } from './types.ts';
 import { applyDbPlaneReadSideMerge, type DbPlaneEngineReader } from './config-db-merge.ts';
 import { loadConfigSnapshot } from './config-snapshot.ts';
-import { loadGbrainEnvFile } from './gbrain-env-file.ts';
+import { loadtenxbrainEnvFile } from './tenxbrain-env-file.ts';
 import { dotenvValuesForKey } from './env-trust.ts';
 import { REMOTE_PRIVATE_PAGES_KEY } from './search/private-visibility.ts';
 import { RUNTIME_READER_CONFIG_KEYS } from './config-runtime-keys.ts';
@@ -13,15 +13,15 @@ export { MERGED_CONFIG_BY_ENGINE } from './published-config.ts';
 
 /**
  * Where is the active DB URL coming from? Pure introspection, no connection
- * attempt. Used by `gbrain doctor --fast` so the user gets a precise message
- * instead of the misleading "No database configured" when GBRAIN_DATABASE_URL
+ * attempt. Used by `tenxbrain doctor --fast` so the user gets a precise message
+ * instead of the misleading "No database configured" when TENX_DATABASE_URL
  * (or DATABASE_URL) is actually set.
  *
  * Precedence matches loadConfig(): env vars win over config-file URL. Returns
  * null only when NO source provides a URL at all.
  */
 export type DbUrlSource =
-  | 'env:GBRAIN_DATABASE_URL'
+  | 'env:TENX_DATABASE_URL'
   | 'env:DATABASE_URL'
   | 'config-file'
   | 'config-file-path' // PGLite: config file present, no URL but database_path set
@@ -29,23 +29,23 @@ export type DbUrlSource =
 
 // Internal aliases retained for backwards compatibility with the existing call
 // sites below. They forward to the exported configDir()/configPath() so
-// GBRAIN_HOME is honored uniformly. Lazy: never call homedir() at module scope.
+// TENX_HOME is honored uniformly. Lazy: never call homedir() at module scope.
 function getConfigDir() { return configDir(); }
 function getConfigPath() { return configPath(); }
 
-export interface GBrainConfig {
+export interface TenxBrainConfig {
   engine: 'postgres' | 'pglite' | 'rust';
   /** File-plane hook-lane keys (read by engine-free hook/push children).
-   * `gbrain config set` routes these two dotted keys here, not to the DB. */
+   * `tenxbrain config set` routes these two dotted keys here, not to the DB. */
   push?: { allow_unverified_remote?: boolean };
   hooks?: { stop_push_debounce_min?: number | string };
   /** GST-2988: what a publish does with secrets in unpushed commits (file plane: engine-free publishers read it); default redact. */
   secrets?: { on_push?: 'redact' | 'refuse'; on_write?: 'off' | 'redact' | 'block' };
-  /** #7242 terminal hook (minions/terminal-hook.ts): file plane only, read by `gbrain jobs work`. */
+  /** #7242 terminal hook (minions/terminal-hook.ts): file plane only, read by `tenxbrain jobs work`. */
   minions?: { terminal_hook?: string[] | { argv: string[]; timeout_ms?: number } };
   /** GST-3849 Google token socket (core/google-socket/config.ts): file plane only, read engine-free by both start paths. */
   google?: { mint_socket?: boolean; broker_act?: boolean; broker_allow_root_gateway?: boolean; socket_peers?: number[]; broker_joint_probe?: number };
-  /** Ambient-writeback MIRROR of the DB-plane `memory.*` keys — `gbrain
+  /** Ambient-writeback MIRROR of the DB-plane `memory.*` keys — `tenxbrain
    * config set memory.*` dual-writes both planes so the engine-free Stop-hook
    * child and the stdio boot resolve see the same truth the serve does. The
    * DB plane stays authoritative (the serve-side harvest gate re-checks it).
@@ -53,7 +53,7 @@ export interface GBrainConfig {
   /** Declared brain audience MIRROR (WP8; DB plane authoritative like
    * `memory.*`): the engine-free bootstrap-harness lane gates its
    * ambient-writeback enable-nudge on it — a shared-declared brain is never
-   * nudged. Written by `gbrain config set brain.audience personal|shared`. */
+   * nudged. Written by `tenxbrain config set brain.audience personal|shared`. */
   brain?: { audience?: string };
   facts?: { agent_noise_scrubber?: string; extract_cron_jobs?: string };
   memory?: {
@@ -70,9 +70,9 @@ export interface GBrainConfig {
    * children). `integrations.memorable.enabled` gates the optional
    * session-end relay to a locally-installed `memorable` CLI — absent or
    * anything other than literal `true` means OFF (fail-closed). The boolean
-   * alone is NOT sufficient: the gate also requires the gbrain-authored
-   * consent stamp (`~/.gbrain/integrations/hooks/memorable-consent.json`,
-   * written only by `gbrain config set`'s disclosure flow — deliberately
+   * alone is NOT sufficient: the gate also requires the tenxbrain-authored
+   * consent stamp (`~/.tenxbrain/integrations/hooks/memorable-consent.json`,
+   * written only by `tenxbrain config set`'s disclosure flow — deliberately
    * outside this file, which the external CLI rewrites). See
    * memorableGateAllowed in core/context/hook-heartbeat.ts.
    */
@@ -90,7 +90,7 @@ export interface GBrainConfig {
   openai_api_key?: string;
   anthropic_api_key?: string;
   /**
-   * OpenRouter API key. File-plane slot so `gbrain config set
+   * OpenRouter API key. File-plane slot so `tenxbrain config set
    * openrouter_api_key X` (or config.json) reaches the openrouter recipe:
    * file plane → loadConfig env merge → buildGatewayConfig env dict → recipe
    * reads OPENROUTER_API_KEY.
@@ -148,8 +148,8 @@ export interface GBrainConfig {
   embedding_dimensions?: number;
   /**
    * v0.37 (D9): user opted into deferred-setup mode at init time via
-   * `gbrain init --no-embedding`. When true, embed callsites and `gbrain
-   * import` refuse with a `gbrain config set embedding_model <id>` hint
+   * `tenxbrain init --no-embedding`. When true, embed callsites and `tenxbrain
+   * import` refuse with a `tenxbrain config set embedding_model <id>` hint
    * rather than proceeding with a default that may not match a real key.
    * Mutually exclusive with `embedding_model` being set — init writes one
    * or the other, never both.
@@ -174,7 +174,7 @@ export interface GBrainConfig {
   /** Optional chat request providerOptions overrides keyed by recipe id or "recipe:modelId". */
   provider_chat_options?: Record<string, Record<string, unknown>>;
   /**
-   * MEMORY_VERBS v1 (Cathedral 1): default MCP tool surface for `gbrain serve`.
+   * MEMORY_VERBS v1 (Cathedral 1): default MCP tool surface for `tenxbrain serve`.
    * 'verbs' = exactly the 7 protocol verbs (the quickstart surface);
    * 'starter' (WP4) = the ~20-op daily-driver set (STARTER_OPS in
    * src/mcp/surface.ts); 'full' (default) = every operation. The `--surface`
@@ -184,8 +184,8 @@ export interface GBrainConfig {
    */
   mcp_surface?: 'verbs' | 'core' | 'starter' | 'full';
   /**
-   * MEMORY_VERBS v1 [D6C]: ISO timestamp stamped by `gbrain init` so
-   * `gbrain protocol stats` can derive real TTHW (install → first verb call).
+   * MEMORY_VERBS v1 [D6C]: ISO timestamp stamped by `tenxbrain init` so
+   * `tenxbrain protocol stats` can derive real TTHW (install → first verb call).
    */
   protocol_installed_at?: string;
   /**
@@ -197,8 +197,8 @@ export interface GBrainConfig {
   storage?: unknown;
   /**
    * v0.25.0 — session capture settings. Read via file-plane `loadConfig()`
-   * at process boot (NOT `gbrain config set` which writes the DB plane —
-   * those are different stores). Edit `~/.gbrain/config.json` directly.
+   * at process boot (NOT `tenxbrain config set` which writes the DB plane —
+   * those are different stores). Edit `~/.tenxbrain/config.json` directly.
    * All fields default to ON — capture and scrubbing both opt-out.
    */
   /**
@@ -231,7 +231,7 @@ export interface GBrainConfig {
      * v0.42.x (#1685 GAP D) — extract_atoms backlog auto-drain. Default ON so a
      * pack-gated silent backlog never piles up unseen; daily-spend-capped so the
      * Haiku spend stays bounded. Read via the DB plane (`engine.getConfig`) at
-     * each autopilot tick. Disable with `gbrain config set autopilot.auto_drain.enabled false`.
+     * each autopilot tick. Disable with `tenxbrain config set autopilot.auto_drain.enabled false`.
      */
     auto_drain?: {
       /** Master switch. Default true. */
@@ -247,11 +247,11 @@ export interface GBrainConfig {
      * v0.42 — extract frontmatter (`sources:`/`related:` etc.) link edges too, not
      * just body links, on every extraction path: the incremental cycle, sync's
      * inline extract, the GitHub/Google source inline extracts, the extract_stale
-     * minion, `gbrain maintain`, and a flagless stale extract sweep
+     * minion, `tenxbrain maintain`, and a flagless stale extract sweep
      * (src/core/extract-frontmatter.ts resolves it once for all of them).
      * Keeps externally-edited YAML edges fresh without a full rescan. Default
      * false (body links only). Read via the file/DB plane, file wins. Enable with
-     * `gbrain config set autopilot.incremental_extract_include_frontmatter <bool>`.
+     * `tenxbrain config set autopilot.incremental_extract_include_frontmatter <bool>`.
      */
     incremental_extract_include_frontmatter?: boolean;
   };
@@ -301,9 +301,9 @@ export interface GBrainConfig {
     /** Epoch ms of the last auto-channel check (24h throttle). */
     last_check_ts?: number;
     last_applied_version?: string;
-    /** #8776: a launcher outside gbrain's service starts autopilot again when it exits (`gbrain upgrade` hands it over). */
+    /** #8776: a launcher outside tenxbrain's service starts autopilot again when it exits (`tenxbrain upgrade` hands it over). */
     autopilot_launcher?: 'external';
-    /** #9483: a launcher outside gbrain's serve service starts serve again when it exits (`gbrain upgrade` stops serve and waits for it, or restarts the systemd unit serve runs in). */
+    /** #9483: a launcher outside tenxbrain's serve service starts serve again when it exits (`tenxbrain upgrade` stops serve and waits for it, or restarts the systemd unit serve runs in). */
     serve_launcher?: 'external';
     worker_launcher?: 'external';
   };
@@ -313,7 +313,7 @@ export interface GBrainConfig {
    *
    * Unlike `embedding_model` / `embedding_dimensions` (which size the
    * schema and must be set before initSchema), these flags only affect
-   * runtime behavior. They live in the DB plane primarily — `gbrain config
+   * runtime behavior. They live in the DB plane primarily — `tenxbrain config
    * set embedding_multimodal true` flips the gate without touching the file.
    * loadConfigWithEngine() merges DB config on top of file/env. Env vars
    * still win as the operator escape hatch.
@@ -332,9 +332,9 @@ export interface GBrainConfig {
    *
    * IMPORTANT: this is a FILE-PLANE / env gate only. The context engine reads
    * it via the synchronous `loadConfig()` during `assemble()`, which never
-   * touches the DB. So `gbrain config set retrieval_reflex false` (DB plane)
-   * does NOT disable the reflex — set it in `~/.gbrain/config.json` or via
-   * `GBRAIN_RETRIEVAL_REFLEX=false`.
+   * touches the DB. So `tenxbrain config set retrieval_reflex false` (DB plane)
+   * does NOT disable the reflex — set it in `~/.tenxbrain/config.json` or via
+   * `TENX_RETRIEVAL_REFLEX=false`.
    */
   retrieval_reflex?: boolean;
   /** Max pointers injected per turn (default 3). File-plane only. */
@@ -343,7 +343,7 @@ export interface GBrainConfig {
    * v0.43 (#2095) — how many recent turns the reflex extracts entities from
    * (default 4). 1 reproduces the legacy current-turn-only behavior (and the
    * legacy slug+title suppression). File-plane / env
-   * (GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS) only — same plane as the other
+   * (TENX_RETRIEVAL_REFLEX_WINDOW_TURNS) only — same plane as the other
    * reflex knobs.
    */
   retrieval_reflex_window_turns?: number;
@@ -351,7 +351,7 @@ export interface GBrainConfig {
    * v0.46.15 (identity wave) — kill switch for the reflex's lexical recall
    * arms (lowercase weak-candidate alias arm + surname arm). Default ON
    * (absent = enabled); `false` reproduces pre-wave resolution exactly.
-   * File-plane / env (GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS) only — same
+   * File-plane / env (TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS) only — same
    * plane as the other reflex knobs; a false-fire regression in production
    * reverts on the next turn with a config edit, no redeploy.
    */
@@ -360,11 +360,11 @@ export interface GBrainConfig {
    * 2026-08 fix wave — kill switch for the reflex's volunteer arm (Arm 2:
    * confidence-gated volunteered pages fused after the pointer budget, parity
    * with the claude-code turn-context lane). Default ON (absent = enabled).
-   * File-plane / env (GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER) only — same plane as
+   * File-plane / env (TENX_RETRIEVAL_REFLEX_VOLUNTEER) only — same plane as
    * the other reflex knobs; the incident lever is the env var.
    */
   retrieval_reflex_volunteer?: boolean;
-  /** OpenClaw D1 context folding + unfold(id) (GST-5100, default on; file-plane / env GBRAIN_CONTEXT_FOLDING / pluginConfig). */
+  /** OpenClaw D1 context folding + unfold(id) (GST-5100, default on; file-plane / env TENX_CONTEXT_FOLDING / pluginConfig). */
   context_folding?: boolean | { enabled?: boolean; target_ratio?: number; keep_steps?: number; min_chars?: number; unfold_cap?: number; dir?: string };
   context?: { prompt_cache_mode?: 'legacy' | 'tail_ephemeral' };
   embedding_image_ocr?: boolean;
@@ -373,7 +373,7 @@ export interface GBrainConfig {
   /**
    * v0.36 — embedding-column registry (D7). Maps a content_chunks column
    * name to its provider + dimensions + pgvector type. Both keys live in
-   * the DB plane (`gbrain config set ...`) so users can flip without
+   * the DB plane (`tenxbrain config set ...`) so users can flip without
    * editing files. Resolver merges this with `BUILTIN_EMBEDDING_COLUMNS`
    * (which derive their provider from `embedding_model` /
    * `embedding_multimodal_model`).
@@ -397,20 +397,20 @@ export interface GBrainConfig {
    * env > file > DB > defaults from `src/core/content-sanity.ts`.
    *
    * Both lint AND ingest go through the same effective resolution so a
-   * `gbrain config set content_sanity.bytes_block N` flips both surfaces
-   * uniformly. CI without `~/.gbrain/` falls through to env/defaults.
+   * `tenxbrain config set content_sanity.bytes_block N` flips both surfaces
+   * uniformly. CI without `~/.tenxbrain/` falls through to env/defaults.
    */
   content_sanity?: {
     /** Stderr warn + lint `huge-page` rule fires above this (UTF-8 bytes
      *  of compiled_truth + timeline). Default: 50_000. Env override:
-     *  `GBRAIN_PAGE_WARN_BYTES`. */
+     *  `TENX_PAGE_WARN_BYTES`. */
     bytes_warn?: number;
     /** Soft-block: page writes with `frontmatter.embed_skip` set but
      *  embedder skips on next sweep. Default: 500_000. Env override:
-     *  `GBRAIN_PAGE_BLOCK_BYTES`. */
+     *  `TENX_PAGE_BLOCK_BYTES`. */
     bytes_block?: number;
     /** Master switch for the built-in junk-pattern set. Default: true.
-     *  Env override: `GBRAIN_NO_JUNK_PATTERNS=1` flips to false. */
+     *  Env override: `TENX_NO_JUNK_PATTERNS=1` flips to false. */
     junk_patterns_enabled?: boolean;
     /** #4702 — built-in junk-pattern names to skip individually (e.g.
      *  `['access_denied']` for a brain whose pages quote that error rather
@@ -418,12 +418,12 @@ export interface GBrainConfig {
      *  coarser knob, which drops EVERY pattern) and than the `disabled`
      *  kill-switch (which also drops the load-bearing size gates). Unknown
      *  names are ignored. DB plane accepts a JSON array or a comma-
-     *  separated list: `gbrain config set content_sanity.disabled_patterns
+     *  separated list: `tenxbrain config set content_sanity.disabled_patterns
      *  access_denied,error_title`. */
     disabled_patterns?: string[];
     /** Master kill-switch for all sanity checks. When true, ingest emits
      *  loud stderr per page but lets everything through. Default: false.
-     *  Env override: `GBRAIN_NO_SANITY=1` flips to true. */
+     *  Env override: `TENX_NO_SANITY=1` flips to true. */
     disabled?: boolean;
     /** Disposition for high-confidence junk (Cloudflare/CAPTCHA pattern or
      *  operator literal). `quarantine` (default) = page lands hidden +
@@ -432,7 +432,7 @@ export interface GBrainConfig {
     junk_disposition?: 'quarantine' | 'reject';
     /** Max markup:total ratio before the fuzzy markup-heavy FLAG fires
      *  (page stays searchable, agent warned). Default: 0.85. Env override:
-     *  `GBRAIN_MAX_MARKUP_RATIO`. */
+     *  `TENX_MAX_MARKUP_RATIO`. */
     max_markup_ratio?: number;
     /** Master switch for the prose/markup pass. Default: true. When false,
      *  no markup-heavy flagging happens (patterns + oversize still apply). */
@@ -442,7 +442,7 @@ export interface GBrainConfig {
   /**
    * v0.41.2.1 — dream cycle config (synthesize + patterns phases).
    * Read-precedence per key: file > DB > defaults. There are no
-   * `GBRAIN_DREAM_*` env vars; do not add an env layer without first
+   * `TENX_DREAM_*` env vars; do not add an env layer without first
    * extending `loadConfig()` to read them.
    *
    * Existing consumers (synthesize.ts, patterns.ts) read these keys
@@ -482,7 +482,7 @@ export interface GBrainConfig {
 
   /**
    * Thin-client mode (multi-topology v1). When set, this install does NOT
-   * have a local DB; it talks to a remote `gbrain serve --http` over MCP.
+   * have a local DB; it talks to a remote `tenxbrain serve --http` over MCP.
    * The CLI dispatch guard in `src/cli.ts` checks for this field BEFORE
    * `connectEngine` and refuses any DB-bound subcommand. The `engine` field
    * above is still populated (default-inferred) but never used.
@@ -493,7 +493,7 @@ export interface GBrainConfig {
    * topologies work.
    *
    * `oauth_client_secret` can also be supplied via the
-   * `GBRAIN_REMOTE_CLIENT_SECRET` env var (preferred for headless agents);
+   * `TENX_REMOTE_CLIENT_SECRET` env var (preferred for headless agents);
    * env-var value wins when both are present.
    */
   remote_mcp?: {
@@ -507,18 +507,18 @@ export interface GBrainConfig {
    * v0.38 — active schema pack name (D13 tier 6 in the 7-tier resolution
    * chain). The pack drives type inference, alias closure for search,
    * link-verb regexes, expert-routing flags, and enrichment dispatch.
-   * Default: `gbrain-base` (reproduces pre-v0.38 hardcoded behavior).
+   * Default: `tenxbrain-base` (reproduces pre-v0.38 hardcoded behavior).
    *
    * Resolution priority (highest → lowest, per D13):
    *   1. Per-call SearchOpts.schema_pack (CLI-only; rejected for remote callers)
-   *   2. GBRAIN_SCHEMA_PACK env var
+   *   2. TENX_SCHEMA_PACK env var
    *   3. Per-source DB config `schema_pack.source.<id>`
    *   4. Brain-wide DB config `schema_pack`
-   *   5. gbrain.yml `schema:` section
-   *   6. THIS field (~/.gbrain/config.json)
-   *   7. Default 'gbrain-base'
+   *   5. tenxbrain.yml `schema:` section
+   *   6. THIS field (~/.tenxbrain/config.json)
+   *   7. Default 'tenxbrain-base'
    *
-   * `gbrain config set schema_pack <name>` writes the DB plane (tier 4);
+   * `tenxbrain config set schema_pack <name>` writes the DB plane (tier 4);
    * editing this file directly writes tier 6. Env var (tier 2) is the
    * operator escape hatch.
    */
@@ -527,23 +527,23 @@ export interface GBrainConfig {
   /**
    * PR1 — MCP skill-catalog publishing. Lets a thin MCP client (Codex desktop,
    * Claude Code, Perplexity) discover and follow this agent repo's skills over
-   * `gbrain serve`. See `src/core/skill-catalog.ts` for the trust-boundary memo.
+   * `tenxbrain serve`. See `src/core/skill-catalog.ts` for the trust-boundary memo.
    */
   mcp?: {
     /**
      * #4748 — deployment-specific identity and routing guidance appended to
      * the canonical operating contract in the MCP initialize response (all
      * three transports). Distinguishes brains sharing one tool catalog.
-     * `GBRAIN_MCP_INSTRUCTIONS` env overrides this slot; blank/absent keeps
+     * `TENX_MCP_INSTRUCTIONS` env overrides this slot; blank/absent keeps
      * the initialize response byte-identical to the canonical contract.
      */
     instructions?: string;
-    /** I1: the profile `gbrain setup` registers per harness (full, or starter listing verbs); unset = shipped default (core/mcp-registration.ts). */
+    /** I1: the profile `tenxbrain setup` registers per harness (full, or starter listing verbs); unset = shipped default (core/mcp-registration.ts). */
     default_surface_claude_code?: 'core' | 'starter' | 'full'; default_surface_codex?: 'core' | 'starter' | 'full'; default_surface_hermes?: 'core' | 'starter' | 'full';
     /**
      * Gate for `list_skills` / `get_skill` over a REMOTE transport. Runtime
      * default is OFF (absent key → OFF) so an upgrade never silently grants
-     * existing read tokens host-skill read. `gbrain init` writes `true` for new
+     * existing read tokens host-skill read. `tenxbrain init` writes `true` for new
      * installs; the upgrade migration prompts existing owners to enable it.
      * Local CLI callers (`ctx.remote === false`) bypass the gate entirely.
      */
@@ -559,7 +559,7 @@ export interface GBrainConfig {
      * Explicit skills-dir override. Wins over autodetect — makes which skills
      * get published deterministic across laptop / daemon / container launches.
      * When unset, the ops autodetect (remote callers exclude the install-path
-     * tier so a hosted gbrain never serves its own bundled dev skills).
+     * tier so a hosted tenxbrain never serves its own bundled dev skills).
      */
     skills_dir?: string;
     /**
@@ -570,7 +570,7 @@ export interface GBrainConfig {
      *   'reject': unknown params return `invalid_params` (with a
      *     did-you-mean suggestion), and tool schemas are emitted with
      *     `additionalProperties: false`.
-     * Dual-plane: DB plane (`gbrain config set mcp.strict_params ...`) wins
+     * Dual-plane: DB plane (`tenxbrain config set mcp.strict_params ...`) wins
      * over this file slot. See src/mcp/validate-params.ts.
      */
     strict_params?: 'warn' | 'reject';
@@ -579,10 +579,10 @@ export interface GBrainConfig {
      * `oauth_clients.surface` row value is NULL. oauth_clients carries no
      * DCR-origin marker, so this applies to ALL null-surface clients (not
      * just dynamically-registered ones); operators pre-seed important
-     * clients with `gbrain auth rescope-client <id> --surface full`.
+     * clients with `tenxbrain auth rescope-client <id> --surface full`.
      * Unset (default) = null-surface clients get the server ceiling —
      * pre-WP4 behavior, existing clients untouched. Dual-plane: the DB
-     * plane (`gbrain config set mcp.default_surface_dcr starter`) wins
+     * plane (`tenxbrain config set mcp.default_surface_dcr starter`) wins
      * over this file slot. Always bounded by the server ceiling (D2).
      */
     default_surface_dcr?: 'verbs' | 'core' | 'starter' | 'full';
@@ -597,7 +597,7 @@ export interface GBrainConfig {
 
 /**
  * True when this install is configured as a thin client of a remote
- * `gbrain serve --http`. Single source of truth for the "is this a
+ * `tenxbrain serve --http`. Single source of truth for the "is this a
  * thin-client install?" check used by the CLI dispatch guard, doctor
  * branch, and remote subcommands.
  */
@@ -612,7 +612,7 @@ export function isEnvDisabled(value: string): boolean {
   return /^(false|0|off|no)$/i.test(value.trim());
 }
 
-export function isThinClient(config: GBrainConfig | null): boolean {
+export function isThinClient(config: TenxBrainConfig | null): boolean {
   return !!config?.remote_mcp;
 }
 
@@ -638,17 +638,17 @@ function migrateLegacyEmbeddingConfig(raw: Record<string, unknown>): Record<stri
   rest.embedding_model = `${provider}:${model}`;
   console.warn(
     `[config] legacy "provider" + "model" detected; using "${rest.embedding_model}".` +
-    ` Rewrite ~/.gbrain/config.json to: "embedding_model": "${rest.embedding_model}".`,
+    ` Rewrite ~/.tenxbrain/config.json to: "embedding_model": "${rest.embedding_model}".`,
   );
   return rest;
 }
 
 /**
- * File-only config loader. Reads ~/.gbrain/config.json and applies the
+ * File-only config loader. Reads ~/.tenxbrain/config.json and applies the
  * legacy embedding-config migration shim. Does NOT merge env vars, does
  * NOT infer engine kind from DATABASE_URL.
  *
- * Used by `gbrain init`'s config-merge path (B.4) where loading
+ * Used by `tenxbrain init`'s config-merge path (B.4) where loading
  * `loadConfig()` would poison the saved file with transient env state
  * (e.g. a CI run with DATABASE_URL set writes a Postgres config.json
  * for a PGLite brain). Read-path callers should keep using `loadConfig()`
@@ -656,11 +656,11 @@ function migrateLegacyEmbeddingConfig(raw: Record<string, unknown>): Record<stri
  *
  * v0.37 fix wave (CDX-5 from round 1). Pinned by test/config-file-only-loader.test.ts.
  */
-export function loadConfigFileOnly(): GBrainConfig | null {
+export function loadConfigFileOnly(): TenxBrainConfig | null {
   try {
     const raw = readFileSync(getConfigPath(), 'utf-8');
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    return migrateLegacyEmbeddingConfig(parsed) as unknown as GBrainConfig;
+    return migrateLegacyEmbeddingConfig(parsed) as unknown as TenxBrainConfig;
   } catch {
     return null;
   }
@@ -670,30 +670,30 @@ export function loadConfigFileOnly(): GBrainConfig | null {
  * #427 guard — DATABASE_URL hijack via Bun's cwd .env auto-load.
  *
  * Bun merges `.env` files from the process cwd into process.env before any
- * user code runs, so running gbrain inside any checkout whose `.env` defines
+ * user code runs, so running tenxbrain inside any checkout whose `.env` defines
  * DATABASE_URL (Next.js, Hono, Supabase, most web apps) would silently
  * retarget the brain at that app's database — `apply-migrations` could write
- * gbrain's schema into a production app database (the v0.42.8 report on #427).
+ * tenxbrain's schema into a production app database (the v0.42.8 report on #427).
  * The cwd-.env parser (`CWD_DOTENV_FILES`, `dotenvValuesForKey`) lives in
  * env-trust.ts beside the key-presence security quarantine; both symbols are
  * re-exported here so import sites never chase the move. This guard keeps
  * VALUE-match semantics: a DATABASE_URL equal to a cwd-.env assignment is
  * file-origin; a deliberate export that happens to EQUAL it would have chosen
- * the same database anyway, and GBRAIN_DATABASE_URL is never auto-ignored.
+ * the same database anyway, and TENX_DATABASE_URL is never auto-ignored.
  */
 export { CWD_DOTENV_FILES, dotenvValuesForKey } from './env-trust.ts';
 
 let warnedCwdEnvDbUrlIgnored = false;
 
 /**
- * The env-provided DB URL gbrain should honor, with the #427 guard applied:
+ * The env-provided DB URL tenxbrain should honor, with the #427 guard applied:
  * a DATABASE_URL whose value matches an assignment in a cwd .env file is
- * treated as belonging to the project in cwd, not to gbrain, and ignored
- * with a one-time stderr notice. GBRAIN_DATABASE_URL is always honored.
+ * treated as belonging to the project in cwd, not to tenxbrain, and ignored
+ * with a one-time stderr notice. TENX_DATABASE_URL is always honored.
  * `dir` is injectable for tests; callers use the default.
  */
 export function effectiveEnvDatabaseUrl(dir: string = process.cwd()): string | undefined {
-  if (process.env.GBRAIN_DATABASE_URL) return process.env.GBRAIN_DATABASE_URL;
+  if (process.env.TENX_DATABASE_URL) return process.env.TENX_DATABASE_URL;
   const url = process.env.DATABASE_URL;
   if (!url) return undefined;
   if (dotenvValuesForKey('DATABASE_URL', dir).has(url)) {
@@ -701,9 +701,9 @@ export function effectiveEnvDatabaseUrl(dir: string = process.cwd()): string | u
       warnedCwdEnvDbUrlIgnored = true;
       console.warn(
         '[config] Ignoring DATABASE_URL auto-loaded by Bun from a .env file in the current ' +
-        'directory — it belongs to the project here, not to gbrain. Using the engine from ' +
-        '~/.gbrain/config.json instead. To point gbrain at that database deliberately, set ' +
-        'GBRAIN_DATABASE_URL.',
+        'directory — it belongs to the project here, not to tenxbrain. Using the engine from ' +
+        '~/.tenxbrain/config.json instead. To point tenxbrain at that database deliberately, set ' +
+        'TENX_DATABASE_URL.',
       );
     }
     return undefined;
@@ -713,7 +713,7 @@ export function effectiveEnvDatabaseUrl(dir: string = process.cwd()): string | u
 
 /**
  * The #427 shadow predicate, single-homed: a bare DATABASE_URL exists in the
- * process env but the cwd-.env guard excluded it (and GBRAIN_DATABASE_URL is
+ * process env but the cwd-.env guard excluded it (and TENX_DATABASE_URL is
  * unset) — the "init inside a web-app checkout" confusion shape. Consumers:
  * engine-status, db-repair, the CLI's no-config marker site.
  */
@@ -721,24 +721,24 @@ export function envShadowDetected(dir: string = process.cwd()): boolean {
   return (
     typeof process.env.DATABASE_URL === 'string' &&
     process.env.DATABASE_URL.length > 0 &&
-    !process.env.GBRAIN_DATABASE_URL &&
+    !process.env.TENX_DATABASE_URL &&
     effectiveEnvDatabaseUrl(dir) === undefined
   );
 }
 
-export function loadConfig(): GBrainConfig | null {
+export function loadConfig(): TenxBrainConfig | null {
   // #3893 (reimplemented from @y2688): fill process.env from the
-  // operator-owned ~/.gbrain/.env BEFORE the env-over-file merge below, so
+  // operator-owned ~/.tenxbrain/.env BEFORE the env-over-file merge below, so
   // secrets can live outside config.json. Shell-exported env always wins
   // (the loader never overrides an existing var), and cwd .env files stay
   // untrusted (#427 guard above).
-  loadGbrainEnvFile(getConfigDir);
+  loadtenxbrainEnvFile(getConfigDir);
 
-  let fileConfig: GBrainConfig | null = null;
+  let fileConfig: TenxBrainConfig | null = null;
   try {
     const raw = readFileSync(getConfigPath(), 'utf-8');
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    fileConfig = migrateLegacyEmbeddingConfig(parsed) as unknown as GBrainConfig;
+    fileConfig = migrateLegacyEmbeddingConfig(parsed) as unknown as TenxBrainConfig;
   } catch { /* no config file */ }
 
   // Try env vars (cwd-.env-origin DATABASE_URL excluded — see #427 guard above)
@@ -767,87 +767,87 @@ export function loadConfig(): GBrainConfig | null {
     ...(process.env.OPENAI_API_KEY ? { openai_api_key: process.env.OPENAI_API_KEY } : {}),
     ...(process.env.ANTHROPIC_API_KEY ? { anthropic_api_key: process.env.ANTHROPIC_API_KEY } : {}),
     ...(process.env.OPENROUTER_API_KEY ? { openrouter_api_key: process.env.OPENROUTER_API_KEY } : {}),
-    ...(process.env.GBRAIN_EMBEDDING_MODEL ? { embedding_model: process.env.GBRAIN_EMBEDDING_MODEL } : {}),
-    ...(process.env.GBRAIN_EMBEDDING_DIMENSIONS ? { embedding_dimensions: parseInt(process.env.GBRAIN_EMBEDDING_DIMENSIONS, 10) } : {}),
-    ...(process.env.GBRAIN_EXPANSION_MODEL ? { expansion_model: process.env.GBRAIN_EXPANSION_MODEL } : {}),
-    ...(process.env.GBRAIN_CHAT_MODEL ? { chat_model: process.env.GBRAIN_CHAT_MODEL } : {}),
-    ...(process.env.GBRAIN_CHAT_FALLBACK_CHAIN
-      ? { chat_fallback_chain: process.env.GBRAIN_CHAT_FALLBACK_CHAIN.split(',').map(s => s.trim()).filter(Boolean) }
+    ...(process.env.TENX_EMBEDDING_MODEL ? { embedding_model: process.env.TENX_EMBEDDING_MODEL } : {}),
+    ...(process.env.TENX_EMBEDDING_DIMENSIONS ? { embedding_dimensions: parseInt(process.env.TENX_EMBEDDING_DIMENSIONS, 10) } : {}),
+    ...(process.env.TENX_EXPANSION_MODEL ? { expansion_model: process.env.TENX_EXPANSION_MODEL } : {}),
+    ...(process.env.TENX_CHAT_MODEL ? { chat_model: process.env.TENX_CHAT_MODEL } : {}),
+    ...(process.env.TENX_CHAT_FALLBACK_CHAIN
+      ? { chat_fallback_chain: process.env.TENX_CHAT_FALLBACK_CHAIN.split(',').map(s => s.trim()).filter(Boolean) }
       : {}),
-    ...(process.env.GBRAIN_CHAT_FALLBACK_ON_REFUSAL?.trim()
-      ? { chat_fallback_on_refusal: !isEnvDisabled(process.env.GBRAIN_CHAT_FALLBACK_ON_REFUSAL) }
+    ...(process.env.TENX_CHAT_FALLBACK_ON_REFUSAL?.trim()
+      ? { chat_fallback_on_refusal: !isEnvDisabled(process.env.TENX_CHAT_FALLBACK_ON_REFUSAL) }
       : {}),
-    ...(process.env.GBRAIN_EMBEDDING_MULTIMODAL
-      ? { embedding_multimodal: process.env.GBRAIN_EMBEDDING_MULTIMODAL === 'true' }
+    ...(process.env.TENX_EMBEDDING_MULTIMODAL
+      ? { embedding_multimodal: process.env.TENX_EMBEDDING_MULTIMODAL === 'true' }
       : {}),
-    ...(process.env.GBRAIN_EMBEDDING_IMAGE_OCR
-      ? { embedding_image_ocr: process.env.GBRAIN_EMBEDDING_IMAGE_OCR === 'true' }
+    ...(process.env.TENX_EMBEDDING_IMAGE_OCR
+      ? { embedding_image_ocr: process.env.TENX_EMBEDDING_IMAGE_OCR === 'true' }
       : {}),
-    ...(process.env.GBRAIN_EMBEDDING_MULTIMODAL_MODEL
-      ? { embedding_multimodal_model: process.env.GBRAIN_EMBEDDING_MULTIMODAL_MODEL }
+    ...(process.env.TENX_EMBEDDING_MULTIMODAL_MODEL
+      ? { embedding_multimodal_model: process.env.TENX_EMBEDDING_MULTIMODAL_MODEL }
       : {}),
-    ...(process.env.GBRAIN_EMBEDDING_IMAGE_OCR_MODEL
-      ? { embedding_image_ocr_model: process.env.GBRAIN_EMBEDDING_IMAGE_OCR_MODEL }
+    ...(process.env.TENX_EMBEDDING_IMAGE_OCR_MODEL
+      ? { embedding_image_ocr_model: process.env.TENX_EMBEDDING_IMAGE_OCR_MODEL }
       : {}),
-    ...(process.env.GBRAIN_RETRIEVAL_REFLEX
-      ? { retrieval_reflex: !(process.env.GBRAIN_RETRIEVAL_REFLEX === 'false' || process.env.GBRAIN_RETRIEVAL_REFLEX === '0') }
+    ...(process.env.TENX_RETRIEVAL_REFLEX
+      ? { retrieval_reflex: !(process.env.TENX_RETRIEVAL_REFLEX === 'false' || process.env.TENX_RETRIEVAL_REFLEX === '0') }
       : {}),
-    ...(process.env.GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS &&
-      Number.isFinite(Number(process.env.GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS))
-      ? { retrieval_reflex_window_turns: Number(process.env.GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS) }
+    ...(process.env.TENX_RETRIEVAL_REFLEX_WINDOW_TURNS &&
+      Number.isFinite(Number(process.env.TENX_RETRIEVAL_REFLEX_WINDOW_TURNS))
+      ? { retrieval_reflex_window_turns: Number(process.env.TENX_RETRIEVAL_REFLEX_WINDOW_TURNS) }
       : {}),
-    ...(process.env.GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS
+    ...(process.env.TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS
       ? {
           // Incident escape hatch — shared isEnvDisabled parse (also used by
           // reflex.ts:lexicalArmsEnabled/volunteerEnabled).
-          retrieval_reflex_lexical_arms: !isEnvDisabled(process.env.GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS),
+          retrieval_reflex_lexical_arms: !isEnvDisabled(process.env.TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS),
         }
       : {}),
-    ...(process.env.GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER
+    ...(process.env.TENX_RETRIEVAL_REFLEX_VOLUNTEER
       ? {
-          retrieval_reflex_volunteer: !isEnvDisabled(process.env.GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER),
+          retrieval_reflex_volunteer: !isEnvDisabled(process.env.TENX_RETRIEVAL_REFLEX_VOLUNTEER),
         }
       : {}),
-    ...(process.env.GBRAIN_REMOTE_CLIENT_SECRET && fileConfig?.remote_mcp
-      ? { remote_mcp: { ...fileConfig.remote_mcp, oauth_client_secret: process.env.GBRAIN_REMOTE_CLIENT_SECRET } }
+    ...(process.env.TENX_REMOTE_CLIENT_SECRET && fileConfig?.remote_mcp
+      ? { remote_mcp: { ...fileConfig.remote_mcp, oauth_client_secret: process.env.TENX_REMOTE_CLIENT_SECRET } }
       : {}),
   };
 
   // v0.41 content-sanity env overrides. Built up as a sparse object so
   // env presence wins over file/DB only for the specific keys set,
   // matching the precedence pattern used elsewhere in loadConfig.
-  // The env vars use natural names (GBRAIN_NO_SANITY=1 is more
-  // operator-friendly than GBRAIN_CONTENT_SANITY_DISABLED=true).
-  const envContentSanity: GBrainConfig['content_sanity'] = {};
-  if (process.env.GBRAIN_PAGE_WARN_BYTES) {
-    const n = parseInt(process.env.GBRAIN_PAGE_WARN_BYTES, 10);
+  // The env vars use natural names (TENX_NO_SANITY=1 is more
+  // operator-friendly than TENX_CONTENT_SANITY_DISABLED=true).
+  const envContentSanity: TenxBrainConfig['content_sanity'] = {};
+  if (process.env.TENX_PAGE_WARN_BYTES) {
+    const n = parseInt(process.env.TENX_PAGE_WARN_BYTES, 10);
     if (Number.isFinite(n) && n > 0) envContentSanity.bytes_warn = n;
   }
-  if (process.env.GBRAIN_PAGE_BLOCK_BYTES) {
-    const n = parseInt(process.env.GBRAIN_PAGE_BLOCK_BYTES, 10);
+  if (process.env.TENX_PAGE_BLOCK_BYTES) {
+    const n = parseInt(process.env.TENX_PAGE_BLOCK_BYTES, 10);
     if (Number.isFinite(n) && n > 0) envContentSanity.bytes_block = n;
   }
-  if (process.env.GBRAIN_NO_JUNK_PATTERNS === '1') {
+  if (process.env.TENX_NO_JUNK_PATTERNS === '1') {
     envContentSanity.junk_patterns_enabled = false;
   }
-  if (process.env.GBRAIN_NO_SANITY === '1') {
+  if (process.env.TENX_NO_SANITY === '1') {
     envContentSanity.disabled = true;
   }
-  if (process.env.GBRAIN_MAX_MARKUP_RATIO) {
-    const n = parseFloat(process.env.GBRAIN_MAX_MARKUP_RATIO);
+  if (process.env.TENX_MAX_MARKUP_RATIO) {
+    const n = parseFloat(process.env.TENX_MAX_MARKUP_RATIO);
     if (Number.isFinite(n) && n > 0 && n <= 1) envContentSanity.max_markup_ratio = n;
   }
   // Only attach the field when at least one env var was set, so the
   // sparse-merge semantics elsewhere in loadConfigWithEngine work
   // (env presence => "this key already has a value, don't read DB").
   if (Object.keys(envContentSanity).length > 0) {
-    (merged as GBrainConfig).content_sanity = {
+    (merged as TenxBrainConfig).content_sanity = {
       ...(fileConfig?.content_sanity ?? {}),
       ...envContentSanity,
     };
   }
 
-  return merged as GBrainConfig;
+  return merged as TenxBrainConfig;
 }
 
 // #2119 read-side merge list re-exported so callers keep one config surface.
@@ -859,7 +859,7 @@ export { DB_MERGED_PROVIDER_KEY_FIELDS } from './config-db-merge.ts';
  * #5989 CJK keyword deadline.
  */
 async function mergeSearchScanKnobs(
-  mergedSearch: NonNullable<GBrainConfig['search']>,
+  mergedSearch: NonNullable<TenxBrainConfig['search']>,
   dbStr: (key: string) => Promise<string | undefined>,
   dbBoolStrict: (key: string) => Promise<boolean | undefined>,
 ): Promise<void> {
@@ -874,8 +874,8 @@ async function mergeSearchScanKnobs(
 }
 /**
  * v0.27.1 — async config loader that overlays DB-plane config on top of the
- * file/env config. Used by `gbrain` CLI's connectEngine() AFTER engine.connect()
- * so flags written via `gbrain config set` actually take effect. Unlike the
+ * file/env config. Used by `tenxbrain` CLI's connectEngine() AFTER engine.connect()
+ * so flags written via `tenxbrain config set` actually take effect. Unlike the
  * sync loadConfig(), this needs an engine handle to read the config table.
  *
  * Precedence: env > file > DB > defaults. Env stays the operator escape hatch;
@@ -893,20 +893,20 @@ export async function loadConfigWithEngine(
   // one snapshot; the optional executeRaw lets the #2119 merge batch its
   // reads in one query when no snapshot is available.
   engine: DbPlaneEngineReader,
-  base?: GBrainConfig | null,
-): Promise<GBrainConfig | null> {
+  base?: TenxBrainConfig | null,
+): Promise<TenxBrainConfig | null> {
   // Codex /ship finding #3: when there's no file config AND no env DB URL,
   // loadConfig() returns null and the DB merge would be skipped — env-only
   // installs (engine wired via direct SDK pass) wouldn't see DB-plane
   // overrides like `embedding_columns` / `search_embedding_column` set via
-  // `gbrain config set`. Since we have a live engine here, synthesize a
+  // `tenxbrain config set`. Since we have a live engine here, synthesize a
   // minimal base config so the DB-plane merge still runs. The synthesized
   // config has no auth or model fields; DB-plane keys overlay correctly
   // and downstream callers either find them or fall through to defaults.
   // Also applies when callers pass an explicit null for `base`.
-  const fileConfig: GBrainConfig =
+  const fileConfig: TenxBrainConfig =
     (base !== undefined ? base : loadConfig()) ??
-    ({ engine: 'postgres' } as GBrainConfig);
+    ({ engine: 'postgres' } as TenxBrainConfig);
 
   // This function reads two dozen config keys. One key per round trip is free
   // on PGLite and is most of the wall clock on a hosted Postgres, so read the
@@ -979,7 +979,7 @@ export async function loadConfigWithEngine(
   // DB applies only when env did NOT win. Env presence is detected by the
   // sync loadConfig() already setting the field. For each flag, prefer the
   // existing fileConfig value when defined; otherwise fall through to DB.
-  const merged: GBrainConfig = { ...fileConfig };
+  const merged: TenxBrainConfig = { ...fileConfig };
   if (merged.embedding_multimodal === undefined && dbMultimodal !== undefined) {
     merged.embedding_multimodal = dbMultimodal;
   }
@@ -1007,10 +1007,10 @@ export async function loadConfigWithEngine(
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         merged.embedding_columns = parsed as Record<string, EmbeddingColumnConfig>;
       } else {
-        console.warn('[gbrain] config: embedding_columns DB value is not a JSON object; ignoring');
+        console.warn('[tenxbrain] config: embedding_columns DB value is not a JSON object; ignoring');
       }
     } catch (err) {
-      console.warn(`[gbrain] config: embedding_columns DB value is not valid JSON; ignoring (${(err as Error).message})`);
+      console.warn(`[tenxbrain] config: embedding_columns DB value is not valid JSON; ignoring (${(err as Error).message})`);
     }
   }
   if (merged.search_embedding_column === undefined && dbSearchEmbeddingColumn !== undefined) {
@@ -1062,7 +1062,7 @@ export async function loadConfigWithEngine(
   }
 
   const existingCS = merged.content_sanity ?? {};
-  const mergedCS: NonNullable<GBrainConfig['content_sanity']> = { ...existingCS };
+  const mergedCS: NonNullable<TenxBrainConfig['content_sanity']> = { ...existingCS };
   if (mergedCS.bytes_warn === undefined && dbWarnBytes !== undefined) {
     mergedCS.bytes_warn = dbWarnBytes;
   }
@@ -1096,10 +1096,10 @@ export async function loadConfigWithEngine(
   }
 
   // v0.41.2.1 — dream.* DB-plane merge. Precedence is file > DB > defaults
-  // per key (NO env layer; see GBrainConfig.dream JSDoc). Without this,
+  // per key (NO env layer; see TenxBrainConfig.dream JSDoc). Without this,
   // `extract-atoms.ts` and any other consumer that reads the merged config
   // (vs calling `engine.getConfig()` directly) silently misses dream.*
-  // config set via `gbrain config set`.
+  // config set via `tenxbrain config set`.
   const dbSessionCorpusDir = await dbStr('dream.synthesize.session_corpus_dir');
   const dbMeetingTranscriptsDir = await dbStr('dream.synthesize.meeting_transcripts_dir');
   const dbVerdictModel = await dbStr('dream.synthesize.verdict_model');
@@ -1113,8 +1113,8 @@ export async function loadConfigWithEngine(
   const existingDream = merged.dream ?? {};
   const existingSynth = existingDream.synthesize ?? {};
   const existingPatterns = existingDream.patterns ?? {};
-  const mergedSynth: NonNullable<NonNullable<GBrainConfig['dream']>['synthesize']> = { ...existingSynth };
-  const mergedPatterns: NonNullable<NonNullable<GBrainConfig['dream']>['patterns']> = { ...existingPatterns };
+  const mergedSynth: NonNullable<NonNullable<TenxBrainConfig['dream']>['synthesize']> = { ...existingSynth };
+  const mergedPatterns: NonNullable<NonNullable<TenxBrainConfig['dream']>['patterns']> = { ...existingPatterns };
 
   if (mergedSynth.session_corpus_dir === undefined && dbSessionCorpusDir !== undefined) {
     mergedSynth.session_corpus_dir = dbSessionCorpusDir;
@@ -1148,19 +1148,19 @@ export async function loadConfigWithEngine(
   // — mirrors the content_sanity pattern so empty brains keep `cfg.dream`
   // undefined.
   if (Object.keys(mergedSynth).length > 0 || Object.keys(mergedPatterns).length > 0) {
-    const mergedDream: NonNullable<GBrainConfig['dream']> = {};
+    const mergedDream: NonNullable<TenxBrainConfig['dream']> = {};
     if (Object.keys(mergedSynth).length > 0) mergedDream.synthesize = mergedSynth;
     if (Object.keys(mergedPatterns).length > 0) mergedDream.patterns = mergedPatterns;
     merged.dream = mergedDream;
   }
 
   // #1475 — eval.* DB-plane merge. Both keys are in KNOWN_CONFIG_KEYS, so
-  // `gbrain config set eval.capture true` is accepted and stored, and
-  // `gbrain config get` reads it back (it queries engine.getConfig directly
+  // `tenxbrain config set eval.capture true` is accepted and stored, and
+  // `tenxbrain config get` reads it back (it queries engine.getConfig directly
   // and prints `source: db plane`). But the runtime gates read the MERGED
   // config — isEvalCaptureEnabled/isEvalScrubEnabled take `ctx.config` — so
   // without a merge branch here the write was accepted, echoed back, and had
-  // no effect: capture stayed off unless GBRAIN_CONTRIBUTOR_MODE=1 was also
+  // no effect: capture stayed off unless TENX_CONTRIBUTOR_MODE=1 was also
   // exported, which is what the config was supposed to make unnecessary.
   //
   // Both directions matter. `false` is not "unset": eval.capture=false is the
@@ -1169,7 +1169,7 @@ export async function loadConfigWithEngine(
   // distinguishes them ('' / null / undefined → undefined).
   // Strict, not `dbBool`. `dbBool` maps every non-empty value other than the
   // exact string 'true' to FALSE, and `config set` stores whatever it is given
-  // — so `gbrain config set eval.scrub_pii TRUE` (or `1`, or a typo like
+  // — so `tenxbrain config set eval.scrub_pii TRUE` (or `1`, or a typo like
   // `tru`) would arrive here as `false` and silently DISABLE PII scrubbing.
   // Measured: 'true'→true, 'false'→false, and 'tru' / 'TRUE' / '1' / 'yes' all
   // →false under dbBool. Before this merge existed those values were inert, so
@@ -1194,7 +1194,7 @@ export async function loadConfigWithEngine(
   const dbEvalCapture = await dbBoolStrict('eval.capture');
   const dbEvalScrubPii = await dbBoolStrict('eval.scrub_pii');
 
-  const mergedEval: NonNullable<GBrainConfig['eval']> = { ...(merged.eval ?? {}) };
+  const mergedEval: NonNullable<TenxBrainConfig['eval']> = { ...(merged.eval ?? {}) };
   if (mergedEval.capture === undefined && dbEvalCapture !== undefined) {
     mergedEval.capture = dbEvalCapture;
   }
@@ -1214,7 +1214,7 @@ export async function loadConfigWithEngine(
   // `cfg.search.*` of THIS merged object (via hybrid.ts), so without this the
   // row was accepted, echoed by `config get`, and never read. Strict bool;
   // caps must be finite numbers (return-policy clamps); file > DB; no empty container.
-  const mergedSearch: NonNullable<GBrainConfig['search']> = { ...(merged.search ?? {}) };
+  const mergedSearch: NonNullable<TenxBrainConfig['search']> = { ...(merged.search ?? {}) };
   const dbAdaptiveReturn = await dbBoolStrict('search.adaptive_return');
   if (mergedSearch.adaptive_return === undefined && dbAdaptiveReturn !== undefined) {
     mergedSearch.adaptive_return = dbAdaptiveReturn;
@@ -1250,8 +1250,8 @@ export async function loadConfigWithEngine(
 }
 
 /**
- * v0.37 (D6): canonical list of known config keys for `gbrain config set`
- * validation. Includes both the static GBrainConfig fields (file plane)
+ * v0.37 (D6): canonical list of known config keys for `tenxbrain config set`
+ * validation. Includes both the static TenxBrainConfig fields (file plane)
  * and well-known DB-plane keys.
  *
  * This is NOT a runtime allow-list applied to reads — gateway/reader code
@@ -1259,13 +1259,13 @@ export async function loadConfigWithEngine(
  * Levenshtein on `set`. Missing keys can be passed through with `--force`.
  *
  * When adding a new persistent config key:
- *   1. Add it to the GBrainConfig interface (if file-plane) OR document it
+ *   1. Add it to the TenxBrainConfig interface (if file-plane) OR document it
  *      below (if DB-plane).
- *   2. Add the canonical name to this list so `gbrain config set` accepts it
+ *   2. Add the canonical name to this list so `tenxbrain config set` accepts it
  *      without `--force`.
  */
 export const KNOWN_CONFIG_KEYS: readonly string[] = [
-  // File-plane (GBrainConfig static fields)
+  // File-plane (TenxBrainConfig static fields)
   'engine',
   'database_url',
   'database_path',
@@ -1329,13 +1329,13 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   // #4921: subagent per-turn chat timeout (minions/handler-timeouts.ts, default 30 min).
   'ai.chat.per_turn_timeout_ms',
   'context.proactive_brief', // DB-plane, default off: wave 5 D5 brief (src/core/context/proactive-brief.ts)
-  // File-plane bootstrap hook-lane keys (routed to ~/.gbrain/config.json by
+  // File-plane bootstrap hook-lane keys (routed to ~/.tenxbrain/config.json by
   // `config set` — engine-free hook/push children read loadConfigFileOnly).
   'push.allow_unverified_remote',
   'hooks.stop_push_debounce_min',
   'secrets.on_push', // GST-2988 file plane: redact (default) or refuse secrets in unpushed commits at publish (git/redact-unpushed.ts)
   'secrets.on_write', // file plane: off (default), redact or block secrets in remote page writes (persistence/write-secrets.ts)
-  // File-plane backup-check keys (routed to ~/.gbrain/config.json by `config
+  // File-plane backup-check keys (routed to ~/.tenxbrain/config.json by `config
   // set` — the engine-free render sites read loadConfigFileOnly). Default ON /
   // 30 days; interval clamps to >=1 day at read time (backup/status-file.ts).
   'backup.check_enabled',
@@ -1402,7 +1402,7 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   // search/mode.ts loadSearchModeConfig.
   'search.alias_token_hop',
   // 2026-08 fix wave (E5a): the adaptive-return / autocut / CRAG knobs were
-  // read by the search path but never registered — `gbrain config set`
+  // read by the search path but never registered — `tenxbrain config set`
   // rejected them, making the documented config plane a no-op. Read sites:
   // return-policy.ts (adaptive_return*), mode.ts (autocut*), ops/search.ts
   // (crag_*). NOTE: `search.crag_think` (default off) runs `think` — an LLM
@@ -1446,7 +1446,7 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   'search.keyword_arm_confidence_floor',
   // Ranker wave (Phase E3): metadata boost gate — `lexical` skips post-fusion metadata boosts when the vector arm was the only voter (mode.ts reads; `always` | `lexical`).
   'search.metadata_boost_gate',
-  'search.supersession_promote', // GST-6937/XMEMORY-283180 opt-in toggle (default false; env GBRAIN_SEARCH_SUPERSESSION_PROMOTE) for Arm 3 supersession promotion, echo collapse & relaxed-title split
+  'search.supersession_promote', // GST-6937/XMEMORY-283180 opt-in toggle (default false; env TENX_SEARCH_SUPERSESSION_PROMOTE) for Arm 3 supersession promotion, echo collapse & relaxed-title split
   'search.crag_escalation',
   'search.crag_think',
   // Evidence delivery (search/evidence-delivery.ts): default unit (auto),
@@ -1514,12 +1514,12 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   // src/core/facts/extract.ts:isFactsExtractionEnabled and honored by
   // sweep.ts, operations.ts and transcripts/ingest-facts.ts. That function's
   // own docstring tells operators to flip it with
-  // `gbrain config set facts.extraction_enabled false` — which was rejected
+  // `tenxbrain config set facts.extraction_enabled false` — which was rejected
   // as an unknown key until this registration.
   'facts.extraction_enabled',
   // Open-loop engine kill switch: LLM commitment/decision extraction over
   // google-source email pages (default ON for google sources; deterministic
-  // thread detection is unaffected). `gbrain config set loops.extraction_enabled false`.
+  // thread detection is unaffected). `tenxbrain config set loops.extraction_enabled false`.
   'loops.extraction_enabled',
   // #5445: brain-wide Gmail labels (names or ids, comma/JSON list) whose threads
   // never enter paid loop extraction; a source's g_loops_exclude_labels wins.
@@ -1556,7 +1556,7 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   'facts.supersession_thresholds', // JSON {"provider:model@dims": number | "off"} (facts/supersession-threshold.ts)
   'facts.page_write_notability_filter', // #6231: tiers page-write extraction keeps (facts/notability-filter.ts)
   // Ambient memory writeback (opt-in, default OFF): 'off' | 'salient' | 'all'.
-  // DUAL-PLANE: `gbrain config set` writes the DB plane (authoritative — the
+  // DUAL-PLANE: `tenxbrain config set` writes the DB plane (authoritative — the
   // serve-side harvest gate re-checks it) AND mirrors into the file plane's
   // `memory` slot (read by the engine-free Stop-hook child and the stdio
   // serve's boot resolve). Resolved by src/core/facts/writeback-config.ts.
@@ -1636,7 +1636,7 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   'dream.claim_conflicts.mode', 'dream.claim_conflicts.max_pairs', // GBRA-216: propose | off (default propose) / pairs per source per run (default 500); facts/claim-conflicts.ts
   'people.candidates.min_conversations', 'people.candidates.min_facts', 'people.candidates.min_span_days', // #9906: listing thresholds (3 / 5 / 7); people/candidates.ts
   // Paid-loop breaker: dead submissions of one dream key within 24h before
-  // it is refused (default 3; 0 disables). `gbrain dream reset-key` clears one.
+  // it is refused (default 3; 0 disables). `tenxbrain dream reset-key` clears one.
   'dream.breaker.max_dead_submissions',
   'dream.write_deferral.enabled', 'embed.restamp.enabled', // GBRA-224 W3 self-heal switches, default on (heal-audit.ts healEnabled)
   // Emotional weight (v0.29)
@@ -1727,11 +1727,11 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   'spend.posture',
   'pricing.overrides',
   // Life Chronicle (#2390, #5876): automatic event extraction, on by default
-  // (unset = on). The documented opt-out is `gbrain config set auto_chronicle
+  // (unset = on). The documented opt-out is `tenxbrain config set auto_chronicle
   // false`; read by core/chronicle/config.ts.
   'auto_chronicle',
   // Auto-link toggle read by the put_page post-hook (link-extraction.ts),
-  // reconcile-links, and sweep. The documented off-switch is `gbrain config
+  // reconcile-links, and sweep. The documented off-switch is `tenxbrain config
   // set auto_link false` — same unregistered-key class as auto_chronicle.
   'auto_link',
   // Entity mention index (core/mentions/policy.ts): off switch, +type/-type linkable types, names never linked, pages never linked (#5829),
@@ -1739,12 +1739,12 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   'mentions.auto_link', 'mentions.entity_types', 'mentions.ignore', 'mentions.allow', 'mentions.exclude_slugs', 'mentions.alias_deny', 'mentions.multiword_aliases',
   'mentions.sibling_merge', 'search.alias_fanout_max', 'search.demote_generated',
   // #4987: the write-path timeline extractor's off switch (read by
-  // isAutoTimelineEnabled); registered so `gbrain config set auto_timeline off`
+  // isAutoTimelineEnabled); registered so `tenxbrain config set auto_timeline off`
   // works without --force, as the compiled-truth guide documents.
   'auto_timeline',
   // Wanted pages: record unresolved authored links and wake their origins
   // when the target appears (src/core/wanted-links.ts). On by default; the
-  // off switch is `gbrain config set wanted_pages.enabled false`.
+  // off switch is `tenxbrain config set wanted_pages.enabled false`.
   'wanted_pages.enabled',
   // Remote writes (the persistence `links` effect) record missing mention targets too. On by default (held-out verdict H8).
   'wanted_pages.remote',
@@ -1771,10 +1771,10 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   'chronicle.max_events_per_page', // #5329: events published per page extraction (default 25); the surplus is counted over_cap
   // Takes bootstrap (v0.41.18.0, A12). The onboard remediation's two-gate
   // consent reads this key, and enabling it is the documented path to
-  // `gbrain takes extract --from-pages` — same unregistered-key class.
+  // `tenxbrain takes extract --from-pages` — same unregistered-key class.
   'takes.bootstrap_enabled',
   // #5885: `embed --stale` (cycle embed phase, migration drain) also embeds
-  // stale takes; `false` turns that off (GBRAIN_EMBED_TAKES=0 overrides).
+  // stale takes; `false` turns that off (TENX_EMBED_TAKES=0 overrides).
   'takes.auto_embed',
   // B-14: USD cap for one takes-bootstrap run's classifier calls (default 5.0;
   // 0 disables). Read by src/core/extract-takes-from-pages.ts.
@@ -1804,7 +1804,7 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   // normalizes to a '/**' subtree glob). Read best-effort at the top of
   // performSyncInner and UNIONED with any per-call --exclude so internal
   // callers (autopilot, minion sync jobs, dream cycle) honor the same scope.
-  // Registering it here is what makes `gbrain config set sync.exclude ...`
+  // Registering it here is what makes `tenxbrain config set sync.exclude ...`
   // work — the operator path to the feature (unregistered-key class).
   'sync.exclude',
   // #4901: the dot-directory WAIVER's persisted twin (unioned with the per-call
@@ -1812,7 +1812,7 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   'sync.include_hidden',
   // #5988: Git sync holds (read by readSyncHoldPolicy). `sync.holds=fail`
   // restores fail-closed blocking. Detail, escalation and the parser-regression
-  // stop are tuned by GBRAIN_SYNC_* env since #6712 PR 2 (RETIRED_SYNC_KEYS).
+  // stop are tuned by TENX_SYNC_* env since #6712 PR 2 (RETIRED_SYNC_KEYS).
   'sync.holds', 'sync.slug_conflicts.auto_remove', // #6865: sync-time removal of a stray slug: line naming no page (repair/slug-autoheal.ts); default on
   'sync.origin_twins.auto_resolve', // #6948: sync-time merge of verified duplicate-origin twins (repair/origin-twins-heal.ts); default on
   'fences.normalize', // #6188: inline Tier 1 fence normalization (fence-repair/config.ts); default on
@@ -1821,7 +1821,7 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   // GBRA-161: the generation primitive's restore window, shrink floor, item cap and retirement valve (generations/config.ts); PR 4 (#7065): synthesis retire_previous, default on
   'generations.restore_days', 'generations.shrink_floor', 'generations.max_items', 'generations.valve.max_per_run', 'generations.valve.max_ratio', 'generations.synthesis.retire_previous',
   // #2179: clamp window for DCR-requested per-client token TTLs. Read by
-  // `gbrain serve --http` at startup; unset min defaults to 300s, unset max
+  // `tenxbrain serve --http` at startup; unset min defaults to 300s, unset max
   // defaults fail-closed to max(--token-ttl, min).
   'oauth.dcr_ttl_min_seconds',
   'oauth.dcr_ttl_max_seconds',
@@ -1832,8 +1832,8 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
   'maintenance.auto', 'maintenance.embed_daily_usd',
   // Brain-level default source. Read by source-resolver.ts tier 5
   // (`engine.getConfig('sources.default')`) and written by
-  // `gbrain sources default <id>`. Listed here so `gbrain config set`
-  // stops claiming "Nothing in gbrain reads this" for a key the resolver
+  // `tenxbrain sources default <id>`. Listed here so `tenxbrain config set`
+  // stops claiming "Nothing in tenxbrain reads this" for a key the resolver
   // reads on every unqualified call.
   'sources.default',
   // Alias/undeclared explicit-type warnings at sync/import (default on).
@@ -1872,7 +1872,7 @@ export const KNOWN_CONFIG_KEYS: readonly string[] = [
 /**
  * v0.37 (D6): well-known prefix patterns for DB-plane keys that have
  * unbounded sub-keys. Used as a softer gate before falling back to
- * Levenshtein suggestion in `gbrain config set`.
+ * Levenshtein suggestion in `tenxbrain config set`.
  */
 export const KNOWN_CONFIG_KEY_PREFIXES: readonly string[] = [
   'search.',           // search.* (mode, cache.*, etc.); config set refuses unregistered leaves (commands/config/enumerated-keys.ts)
@@ -1904,11 +1904,11 @@ export const KNOWN_CONFIG_KEY_PREFIXES: readonly string[] = [
 /**
  * Canonical truthiness for DB-plane boolean config values (#2753).
  *
- * Config values arrive as opaque strings from `gbrain config set`, so every
+ * Config values arrive as opaque strings from `tenxbrain config set`, so every
  * reader has to decide what counts as "on". Left to each call site those sets
  * drift, and the drift is silent in the worst possible way: the doctor accepted
  * `yes`/`on` while the subagent worker accepted only `true`/`1`, so
- * `gbrain config set agent.use_gateway_loop yes` produced a healthy doctor
+ * `tenxbrain config set agent.use_gateway_loop yes` produced a healthy doctor
  * report AND a runtime refusal of the very job the setting was supposed to
  * enable. One parser, used by every reader, is what keeps a green health check
  * honest.
@@ -1922,7 +1922,7 @@ export function isConfigTruthy(raw: unknown): boolean {
     && ['true', '1', 'yes', 'on'].includes(raw.trim().toLowerCase());
 }
 
-export function saveConfig(config: GBrainConfig): void {
+export function saveConfig(config: TenxBrainConfig): void {
   mkdirSync(getConfigDir(), { recursive: true });
   // Atomic write (tmp + rename): long-lived workers re-read this file per job
   // (gateway env refresh, keyed/keyless classification) — a truncate-then-write
@@ -1938,7 +1938,7 @@ export function saveConfig(config: GBrainConfig): void {
   }
   // v0.35.8.0: ensure the per-home `.gitignore` exists on every config-write
   // path. Cheap, idempotent, doesn't clobber user edits. Catches the case
-  // where `~/.gbrain/` lives inside a git worktree (Conductor + gstack
+  // where `~/.tenxbrain/` lives inside a git worktree (Conductor + gstack
   // workspaces hit this) so `git add` doesn't accidentally stage the brain.
   // The doctor check `home_dir_in_worktree` surfaces vectors this can't
   // close (already-tracked files, screenshots, backups, `git add -f`).
@@ -1946,22 +1946,22 @@ export function saveConfig(config: GBrainConfig): void {
 }
 
 /**
- * Idempotently lay down `~/.gbrain/.gitignore` containing the single line `*`.
- * Honors GBRAIN_HOME via `configDir()`. Best-effort: errors are logged to
+ * Idempotently lay down `~/.tenxbrain/.gitignore` containing the single line `*`.
+ * Honors TENX_HOME via `configDir()`. Best-effort: errors are logged to
  * stderr and never block the caller. Never clobbers a `.gitignore` whose
  * content the user has customized.
  *
  * Called from:
  *   - `saveConfig()` so any config-writing path lays it down.
- *   - `gbrain post-upgrade` so existing users get it on next upgrade.
+ *   - `tenxbrain post-upgrade` so existing users get it on next upgrade.
  *
- * What this DOES cover: a casual `git add ~/.gbrain` from inside an enclosing
+ * What this DOES cover: a casual `git add ~/.tenxbrain` from inside an enclosing
  * worktree — the directory-local `.gitignore` blocks everything below it.
  *
  * What this does NOT cover (the CHANGELOG names these honestly):
  *   - Files already tracked before the .gitignore landed (no remediation here).
  *   - Screenshots, sync folders (Dropbox/iCloud), Time Machine backups.
- *   - `git add -f ~/.gbrain` (deliberate force-add bypasses .gitignore).
+ *   - `git add -f ~/.tenxbrain` (deliberate force-add bypasses .gitignore).
  *   - Out-of-band copy operations (rsync, cp -r, scp).
  *
  * The doctor check `home_dir_in_worktree` surfaces these vectors at audit
@@ -1988,11 +1988,11 @@ export function ensureGitignore(): void {
   } catch (e) {
     // Best-effort: log to stderr, never block the caller.
     const msg = e instanceof Error ? e.message : String(e);
-    process.stderr.write(`[gbrain] ensureGitignore failed (${msg}); continuing\n`);
+    process.stderr.write(`[tenxbrain] ensureGitignore failed (${msg}); continuing\n`);
   }
 }
 
-export function toEngineConfig(config: GBrainConfig): EngineConfig {
+export function toEngineConfig(config: TenxBrainConfig): EngineConfig {
   return {
     engine: config.engine,
     database_url: config.database_url,
@@ -2003,21 +2003,21 @@ export function toEngineConfig(config: GBrainConfig): EngineConfig {
 
 export function configDir(): string {
   // Allow override for tests, Docker, and multi-tenant deployments.
-  // GBRAIN_HOME is a parent dir; we always append '.gbrain' ourselves so
-  // setting GBRAIN_HOME=/tmp/x yields configDir() === '/tmp/x/.gbrain'.
+  // TENX_HOME is a parent dir; we always append '.tenxbrain' ourselves so
+  // setting TENX_HOME=/tmp/x yields configDir() === '/tmp/x/.tenxbrain'.
   // Validates the override: must be absolute, no '..' segments.
-  const override = process.env.GBRAIN_HOME;
+  const override = process.env.TENX_HOME;
   if (override && override.trim()) {
     const trimmed = override.trim();
     if (!isAbsolute(trimmed)) {
-      throw new Error(`GBRAIN_HOME must be an absolute path; got: ${trimmed}`);
+      throw new Error(`TENX_HOME must be an absolute path; got: ${trimmed}`);
     }
     if (trimmed.split(/[\\/]/).includes('..')) {
-      throw new Error(`GBRAIN_HOME must not contain '..' segments; got: ${trimmed}`);
+      throw new Error(`TENX_HOME must not contain '..' segments; got: ${trimmed}`);
     }
-    return join(trimmed, '.gbrain');
+    return join(trimmed, '.tenxbrain');
   }
-  return join(homedir(), '.gbrain');
+  return join(homedir(), '.tenxbrain');
 }
 
 export function configPath(): string {
@@ -2025,12 +2025,12 @@ export function configPath(): string {
 }
 
 /**
- * Sugar for joining paths under the active gbrain home. Use this anywhere you
- * would otherwise write `join(homedir(), '.gbrain', ...rest)`. Honors
- * GBRAIN_HOME, validates input, and centralizes the convention so future
+ * Sugar for joining paths under the active tenxbrain home. Use this anywhere you
+ * would otherwise write `join(homedir(), '.tenxbrain', ...rest)`. Honors
+ * TENX_HOME, validates input, and centralizes the convention so future
  * audits stay simple.
  */
-export function gbrainPath(...segments: string[]): string {
+export function tenxbrainPath(...segments: string[]): string {
   return join(configDir(), ...segments);
 }
 
@@ -2039,7 +2039,7 @@ export function gbrainPath(...segments: string[]): string {
  * Never throws, never connects. Env vars take precedence (matches loadConfig).
  */
 export function getDbUrlSource(): DbUrlSource {
-  if (process.env.GBRAIN_DATABASE_URL) return 'env:GBRAIN_DATABASE_URL';
+  if (process.env.TENX_DATABASE_URL) return 'env:TENX_DATABASE_URL';
   // Same #427 guard as loadConfig: a DATABASE_URL that Bun auto-loaded from
   // a cwd .env file is not an operator-provided source. Keeping this in
   // lockstep with loadConfig matters because doctor uses this to tell the
@@ -2049,7 +2049,7 @@ export function getDbUrlSource(): DbUrlSource {
   if (!existsSync(configPath())) return null;
   try {
     const raw = readFileSync(configPath(), 'utf-8');
-    const parsed = JSON.parse(raw) as Partial<GBrainConfig>;
+    const parsed = JSON.parse(raw) as Partial<TenxBrainConfig>;
     if (parsed.database_url) return 'config-file';
     if (parsed.database_path) return 'config-file-path';
     return null;

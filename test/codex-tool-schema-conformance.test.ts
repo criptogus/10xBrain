@@ -64,16 +64,16 @@ describe('a fresh Codex registration lists the core memory surface (<5K tokens) 
     const { registrationProfile, stdioServeArgv } = await import('../src/core/mcp-registration.ts');
     const { CORE_OPS } = await import('../src/mcp/surface.ts');
     const cli = join(import.meta.dir, '..', 'src', 'cli.ts');
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-codex-core-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-codex-core-'));
     const env = keylessBrainEnv(process.env, home, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SURFACE: undefined,
-      GBRAIN_NON_INTERACTIVE: '1', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_BANNER: '1', NO_COLOR: '1',
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined, TENX_SURFACE: undefined,
+      TENX_NON_INTERACTIVE: '1', TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_BANNER: '1', NO_COLOR: '1',
     });
     try {
       const init = Bun.spawn([process.execPath, '--no-env-file', cli, 'init', '--pglite', '--no-embedding'], { cwd: home, env, stdin: Bun.file('/dev/null'), stdout: 'pipe', stderr: 'pipe' });
       expect(await init.exited).toBe(0);
       const profile = registrationProfile('codex');
-      const [, ...serveArgs] = stdioServeArgv('gbrain', profile.surface, profile.advertise);
+      const [, ...serveArgs] = stdioServeArgv('tenxbrain', profile.surface, profile.advertise);
       expect(serveArgs).toEqual(['serve', '--surface', 'core']);
       const transport = new StdioClientTransport({ command: process.execPath, args: ['--no-env-file', cli, ...serveArgs], env, cwd: home, stderr: 'pipe' });
       const client = new Client({ name: 'codex-conformance', version: '1' }, { capabilities: {} });

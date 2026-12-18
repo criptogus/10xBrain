@@ -17,7 +17,7 @@ import { Reconciler } from '../src/shadow/reconcile.ts';
 
 const dirs: string[] = [];
 afterEach(() => { jest.useRealTimers(); for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-backoff-')); dirs.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-backoff-')); dirs.push(d); return d; };
 
 /** The primary answers no tables, so every relation of a plan counts as settled and a pass touches only the child. */
 const READS = { pauseMs: 0, read: async (fn: (tx: unknown, query: () => Promise<unknown[]>) => unknown) => fn({}, async () => []), close: async () => undefined } as never;

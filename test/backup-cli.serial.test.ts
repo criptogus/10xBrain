@@ -6,7 +6,7 @@
  * fallback (cache-derived exit, fail-open with no cache) including a
  * source-text contract pin on the lock-error literal, non-lock engine
  * failures (reject with no cache, cache fallback otherwise), the
- * GBRAIN_BACKUP_CHECK=0 off switch (check refuses; status is a cache-only
+ * TENX_BACKUP_CHECK=0 off switch (check refuses; status is a cache-only
  * reader), the --json recovery/degraded payload, and the warn-path
  * 'status' nag impression.
  *
@@ -41,16 +41,16 @@ import * as fs from 'node:fs';
  * isLockError in src/commands/backup.ts matches on the leading substring —
  * the source-text contract pin below fails the suite if either side drifts. */
 const LOCK_SUBSTRING = 'Could not acquire PGLite lock';
-const LOCK_MESSAGE = 'Could not acquire PGLite lock. Another gbrain process is using the database.';
+const LOCK_MESSAGE = 'Could not acquire PGLite lock. Another tenxbrain process is using the database.';
 
 const ENV_KEYS = [
-  'GBRAIN_HOME',
-  'GBRAIN_BACKUP_CHECK',
-  'GBRAIN_BACKUP_CHECK_DAYS',
+  'TENX_HOME',
+  'TENX_BACKUP_CHECK',
+  'TENX_BACKUP_CHECK_DAYS',
   'DATABASE_URL',
-  'GBRAIN_DATABASE_URL',
-  'GBRAIN_SOURCE',
-  'GBRAIN_SKIP_STARTUP_HOOKS',
+  'TENX_DATABASE_URL',
+  'TENX_SOURCE',
+  'TENX_SKIP_STARTUP_HOOKS',
 ] as const;
 
 let tmp: string;
@@ -58,7 +58,7 @@ let saved: Record<string, string | undefined>;
 let statusPath: string;
 let nagPath: string;
 
-const home = () => join(tmp, '.gbrain');
+const home = () => join(tmp, '.tenxbrain');
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'gb-bkcli-'));
@@ -67,7 +67,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp; // configDir() === tmp/.gbrain
+  process.env.TENX_HOME = tmp; // configDir() === tmp/.tenxbrain
   statusPath = join(home(), 'backup-status.json');
   nagPath = join(home(), 'backup-nag-state.json');
   __setBackupStatusPathForTests(statusPath);
@@ -141,7 +141,7 @@ function mkStatus(overall: 'ok' | 'warn', checkedAt: string): BackupStatus {
   return {
     schema_version: BACKUP_STATUS_SCHEMA_VERSION,
     checked_at: checkedAt,
-    gbrain_version: '0.0.0-test',
+    tenxbrain_version: '0.0.0-test',
     interval_days: 30,
     computed_by: 'cli',
     overall,
@@ -198,7 +198,7 @@ describe('runBackupCli — usage', () => {
     const { connect, calls } = thunkFor(stubEngine({}));
     const r = await run(['--help'], connect);
     expect(r.exitCode).toBe(0);
-    expect(r.log).toContain('gbrain backup <status|check|create|restore>');
+    expect(r.log).toContain('tenxbrain backup <status|check|create|restore>');
     expect(calls()).toBe(0);
   });
 
@@ -206,7 +206,7 @@ describe('runBackupCli — usage', () => {
     const { connect, calls } = thunkFor(stubEngine({}));
     const r = await run([], connect);
     expect(r.exitCode).toBe(0);
-    expect(r.log).toContain('gbrain backup <status|check|create|restore>');
+    expect(r.log).toContain('tenxbrain backup <status|check|create|restore>');
     expect(calls()).toBe(0);
   });
 
@@ -348,11 +348,11 @@ describe('runBackupCli — non-lock connect errors', () => {
   });
 });
 
-// ── Off switch (GBRAIN_BACKUP_CHECK=0) ───────────────────────────────────────
+// ── Off switch (TENX_BACKUP_CHECK=0) ───────────────────────────────────────
 
 describe('runBackupCli — disabled', () => {
   test('check → exit 0 + refusal on stderr, no compute', async () => {
-    process.env.GBRAIN_BACKUP_CHECK = '0';
+    process.env.TENX_BACKUP_CHECK = '0';
     const { connect, calls } = thunkFor(stubEngine({ kind: 'pglite', pages: 42 }));
 
     const r = await run(['check'], connect);
@@ -364,7 +364,7 @@ describe('runBackupCli — disabled', () => {
   });
 
   test('status with warn cache → cache-only reader (thunk never called), exit 0 (cron-safe), no impression', async () => {
-    process.env.GBRAIN_BACKUP_CHECK = '0';
+    process.env.TENX_BACKUP_CHECK = '0';
     saveBackupStatus(mkStatus('warn', new Date(Date.now() - 60_000).toISOString()));
     const { connect, calls } = thunkFor(stubEngine({}));
 
@@ -385,7 +385,7 @@ describe('runBackupCli — disabled', () => {
 // #5505: rows coverage leaves without fix_argv still get a command.
 describe('runBackupCli status: fix commands for dirty and unverified rows', () => {
   test('dirty repo, deduped dirty root, dirty workspace and unverified repo each name a fix', async () => {
-    process.env.GBRAIN_BACKUP_CHECK = '0'; // cache-only render, no compute
+    process.env.TENX_BACKUP_CHECK = '0'; // cache-only render, no compute
     saveBackupStatus({
       ...mkStatus('warn', new Date(Date.now() - 60_000).toISOString()),
       assets: [
@@ -398,11 +398,11 @@ describe('runBackupCli status: fix commands for dirty and unverified rows', () =
 
     const r = await run(['status'], thunkFor(stubEngine({})).connect);
 
-    expect(r.stdout).toContain('fix: gbrain sources push dirty-src');
-    expect(r.stdout).toContain('fix: gbrain sources push root-a\n');
-    expect(r.stdout).toContain('fix: gbrain sources push --path /ws/example');
-    expect(r.stdout).toContain('fix: gbrain backup check');
-    expect(r.stdout).toContain('Fix the ✗ and ⚠ rows above, then run: gbrain backup check');
+    expect(r.stdout).toContain('fix: tenxbrain sources push dirty-src');
+    expect(r.stdout).toContain('fix: tenxbrain sources push root-a\n');
+    expect(r.stdout).toContain('fix: tenxbrain sources push --path /ws/example');
+    expect(r.stdout).toContain('fix: tenxbrain backup check');
+    expect(r.stdout).toContain('Fix the ✗ and ⚠ rows above, then run: tenxbrain backup check');
   });
 });
 
@@ -457,7 +457,7 @@ describe('runBackupCli — nag impression', () => {
       last_shown_at?: string;
       global_shown_count?: number;
     };
-    expect(nag.schema_version).toBe('gbrain-backup-nag-v1');
+    expect(nag.schema_version).toBe('tenxbrain-backup-nag-v1');
     expect(nag.entries.some((e) => e.pack_name === 'status' && e.source_id === 'backup')).toBe(true);
     expect(nag.last_shown_at).toBeDefined();
     expect(nag.global_shown_count).toBe(1);
@@ -491,7 +491,7 @@ describe('runBackupCli create — failure diagnostic for message-less errors (#5
     const origStderr = process.stderr.write;
     (process.stderr as { write: unknown }).write = (chunk: unknown) => { stderrChunks.push(String(chunk)); return true; };
     try {
-      const args = ['create', '--output', join(tmp, 'out.gbrain-backup'), ...(json ? ['--json'] : [])];
+      const args = ['create', '--output', join(tmp, 'out.tenxbrain-backup'), ...(json ? ['--json'] : [])];
       const r = await run(args, async () => { throw new Error('create never connects'); });
       return { ...r, stdout: `${r.stdout}${fd1.join('')}`, stderr: `${r.stderr}${stderrChunks.join('')}` };
     } finally {
@@ -507,8 +507,8 @@ describe('runBackupCli create — failure diagnostic for message-less errors (#5
     const doc = JSON.parse(r.stdout.trim());
     expect(doc).toMatchObject({ ok: false, reason: 'EPERM', code: 'storage_error' });
     expect(doc.message).toBe('Backup failed with no error message (code EPERM).');
-    expect(doc.why).toContain('gbrain backup create stopped');
-    expect(doc.fix).toMatchObject({ argv: ['gbrain', 'doctor', '--json'], next: 'run', verify: { argv: ['gbrain', 'doctor', '--json'] } });
+    expect(doc.why).toContain('tenxbrain backup create stopped');
+    expect(doc.fix).toMatchObject({ argv: ['tenxbrain', 'doctor', '--json'], next: 'run', verify: { argv: ['tenxbrain', 'doctor', '--json'] } });
     expect(doc.retryable).toBe(false);
   });
 
@@ -516,8 +516,8 @@ describe('runBackupCli create — failure diagnostic for message-less errors (#5
     const r = await failCreate({ code: 'EPERM', errno: -1 }, false);
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain('Error [storage_error]: Backup failed with no error message (code EPERM, errno -1).');
-    expect(r.stderr).toContain('Fix: gbrain doctor --json');
-    expect(r.stderr).toContain('Why: gbrain backup create stopped');
+    expect(r.stderr).toContain('Fix: tenxbrain doctor --json');
+    expect(r.stderr).toContain('Why: tenxbrain backup create stopped');
     expect(r.stderr).not.toContain('undefined');
     expect(r.stderr).not.toContain('[object Object]');
   });
@@ -543,8 +543,8 @@ describe('runBackupCli create — failure diagnostic for message-less errors (#5
         if (json) {
           const doc = JSON.parse(r.stdout.trim());
           expect(doc).toMatchObject({ ok: false, reason: 'unmanaged_database_path', code: 'unmanaged_database_path', class: 'host_only' });
-          expect(doc.fix).toMatchObject({ next: 'ask_user', verify: { argv: ['gbrain', 'doctor', '--json'] } });
-          expect(doc.fix.user_message).toContain('stop every gbrain writer');
+          expect(doc.fix).toMatchObject({ next: 'ask_user', verify: { argv: ['tenxbrain', 'doctor', '--json'] } });
+          expect(doc.fix.user_message).toContain('stop every tenxbrain writer');
         } else {
           expect(r.stderr).toContain('Error [unmanaged_database_path]');
         }
@@ -571,7 +571,7 @@ describe('runBackupCli create — failure diagnostic for message-less errors (#5
         expect(doc.message).toContain('`pg_restore --list <DUMP_FILE>` reads it back');
       } else {
         expect(r.stderr).toContain('pg_dump');
-        expect(r.stderr).not.toContain('gbrain doctor --json');
+        expect(r.stderr).not.toContain('tenxbrain doctor --json');
       }
     }
   });

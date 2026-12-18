@@ -13,13 +13,13 @@
   },
   {
     "annotation_level": "failure",
-    "message": "PostgreSQL arm failed. Reproduce: DATABASE_URL=<pgvector test database> GBRAIN_TEST_ALLOW_DATABASE_URL=1 bun test --timeout=120000 test/large-pages/segmented-prior-view.test.ts",
+    "message": "PostgreSQL arm failed. Reproduce: DATABASE_URL=<pgvector test database> TENX_TEST_ALLOW_DATABASE_URL=1 bun test --timeout=120000 test/large-pages/segmented-prior-view.test.ts",
     "path": "test/large-pages/segmented-prior-view.test.ts",
     "title": ""
   },
   {
     "annotation_level": "failure",
-    "message": "Expected: < 5729915\nReceived: 6129723\n\n      at <anonymous> (/home/runner/work/gbrain/gbrain/test/large-pages/segmented-prior-view.test.ts:106:20)",
+    "message": "Expected: < 5729915\nReceived: 6129723\n\n      at <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/large-pages/segmented-prior-view.test.ts:106:20)",
     "path": "test/large-pages/segmented-prior-view.test.ts",
     "title": "error: expect(received).toBeLessThan(expected)"
   }

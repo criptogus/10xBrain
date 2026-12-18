@@ -21,18 +21,18 @@ describe('rust addon smoke', () => {
     const build = run([process.execPath, 'rust/scripts/build.ts'], { ...process.env });
     expect(build.out).toContain('Built ');
     expect(build.code).toBe(0);
-    const addon = /export GBRAIN_RUST_ENGINE_ADDON=(\S+)/.exec(build.out)?.[1];
+    const addon = /export TENX_RUST_ENGINE_ADDON=(\S+)/.exec(build.out)?.[1];
     expect(addon).toBeDefined();
     const smoke = run([process.execPath, join('rust', 'smoke', 'run.ts')], {
       ...process.env,
-      GBRAIN_RUST_ENGINE_ADDON: addon,
+      TENX_RUST_ENGINE_ADDON: addon,
     });
     if (smoke.code !== 0) console.error(smoke.out);
     expect(smoke.code).toBe(0);
   }, 900_000);
 
   test('a CARGO_TARGET_DIR setting does not make the build package an older library', () => {
-    const elsewhere = mkdtempSync(join(tmpdir(), 'gbrain-cargo-target-'));
+    const elsewhere = mkdtempSync(join(tmpdir(), 'tenxbrain-cargo-target-'));
     try {
       const build = run([process.execPath, 'rust/scripts/build.ts'], { ...process.env, CARGO_TARGET_DIR: elsewhere });
       expect(build.code).toBe(0);
@@ -48,7 +48,7 @@ describe('rust addon smoke', () => {
     // for the host triple. A sentinel left in target/release must never become the addon.
     const host = /^host: (\S+)$/m.exec(run(['rustc', '-vV'], { ...process.env }).out)?.[1];
     expect(host).toBeDefined();
-    const library = process.platform === 'darwin' ? 'libgbrain_napi.dylib' : 'libgbrain_napi.so';
+    const library = process.platform === 'darwin' ? 'libtenxbrain_napi.dylib' : 'libtenxbrain_napi.so';
     const releaseDir = join(repo, 'rust', 'target', 'release');
     const seeded = join(releaseDir, library);
     const saved = `${seeded}.smoke-saved`;
@@ -61,7 +61,7 @@ describe('rust addon smoke', () => {
       const build = run([process.execPath, 'rust/scripts/build.ts'], { ...process.env, CARGO_BUILD_TARGET: host });
       if (build.code !== 0) console.error(build.out);
       expect(build.code).toBe(0);
-      const addon = /export GBRAIN_RUST_ENGINE_ADDON=(\S+)/.exec(build.out)?.[1];
+      const addon = /export TENX_RUST_ENGINE_ADDON=(\S+)/.exec(build.out)?.[1];
       expect(addon).toBeDefined();
       expect(readFileSync(addon!).toString('latin1')).not.toBe(sentinel);
       expect(readFileSync(addon!).equals(readFileSync(join(repo, 'rust', 'target', host!, 'release', library)))).toBe(true);

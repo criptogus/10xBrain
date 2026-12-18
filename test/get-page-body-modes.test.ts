@@ -66,7 +66,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  // Wave A inline behaviour: pin segmented storage off (segmented reads of get_page and gbrain get are lane 2a's).
+  // Wave A inline behaviour: pin segmented storage off (segmented reads of get_page and tenxbrain get are lane 2a's).
   await engine.setConfig('pages.segmented_storage', 'off');
   await put('notes/small', 'A small page about acme-example.');
   await put('logs/big', conversation(9000));
@@ -107,7 +107,7 @@ describe('mode resolution', () => {
     expect(only.compiled_truth).toBeUndefined();
   });
 
-  test("gbrain's thin client naming no mode gets the whole page", async () => {
+  test("tenxbrain's thin client naming no mode gets the whole page", async () => {
     const r = await get(ctx({ thinClient: true, transport: 'http' }), { slug: 'logs/big' });
     expect(typeof r.compiled_truth).toBe('string');
   });
@@ -352,7 +352,7 @@ describe('around_chunk_id', () => {
 describe('privacy boundary (remote windows are slices of the sanitized projection)', () => {
   const PRIVATE = 'PRIVATE-TAKE-SECRET-alice-example';
   const filler = (n: number) => Array.from({ length: n }, (_, i) => `public line ${i} about acme-example widgets and plans`).join('\n');
-  const takes = `## Takes\n\n<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n${Array.from({ length: 50 }, (_, i) => `| ${i + 1} | ${PRIVATE} ${i} | take | alice-example | 0.8 | 2026-04 | note |`).join('\n')}\n<!--- gbrain:takes:end -->`;
+  const takes = `## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n${Array.from({ length: 50 }, (_, i) => `| ${i + 1} | ${PRIVATE} ${i} | take | alice-example | 0.8 | 2026-04 | note |`).join('\n')}\n<!--- tenxbrain:takes:end -->`;
 
   test('a window whose raw offset starts inside a balanced takes fence holds no take', async () => {
     const body = `${filler(4000)}\n\n## Hidden heading in prose\n\n${takes}\n\n${filler(4000)}`;
@@ -364,7 +364,7 @@ describe('privacy boundary (remote windows are slices of the sanitized projectio
     for (const sel of [{ bytes: { offset: rawOffset, length: 20_000 } }, { bytes: { offset: Math.max(0, rawOffset - 50), length: 400_000 } }, { lines: { from: 4005, count: 200 } }]) {
       const r = await get(ctx(), { slug: 'people/fenced', ...sel });
       expect(r.window.text).not.toContain(PRIVATE);
-      expect(r.window.text).not.toContain('gbrain:takes');
+      expect(r.window.text).not.toContain('tenxbrain:takes');
     }
     let r = await get(ctx(), { slug: 'people/fenced', body: 'window', max_bytes: 50_000 });
     for (let i = 0; i < 100 && r; i++) {
@@ -374,7 +374,7 @@ describe('privacy boundary (remote windows are slices of the sanitized projectio
   });
 
   test('a malformed (unterminated) fence hides everything after its opener', async () => {
-    const body = `${filler(5000)}\n\n<!--- gbrain:takes:begin -->\n| 1 | ${PRIVATE} | take | alice-example | 0.8 | 2026-04 | note |\n${filler(3000)}`;
+    const body = `${filler(5000)}\n\n<!--- tenxbrain:takes:begin -->\n| 1 | ${PRIVATE} | take | alice-example | 0.8 | 2026-04 | note |\n${filler(3000)}`;
     await put('people/malformed', body);
     const r = await get(ctx(), { slug: 'people/malformed', bytes: { offset: 300_000, length: 100_000 } });
     expect(r.window.text).not.toContain(PRIVATE);
@@ -384,8 +384,8 @@ describe('privacy boundary (remote windows are slices of the sanitized projectio
 
   test('outline metadata never names a heading inside a protected fence', async () => {
     const hiddenHeading = '## SECRET-HEADING-alice-example';
-    const facts = `<!--- gbrain:facts:begin -->\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | private fact about alice-example | fact | 1.0 | private | high | 2026-01-01 |  | note |  |\n<!--- gbrain:facts:end -->`;
-    const body = `# Top\n\n${filler(3000)}\n\n## Section two\n\n${filler(3000)}\n\n<!--- gbrain:takes:begin -->\n${hiddenHeading}\n<!--- gbrain:takes:end -->\n\n${facts}\n\n${filler(1000)}`;
+    const facts = `<!--- tenxbrain:facts:begin -->\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | private fact about alice-example | fact | 1.0 | private | high | 2026-01-01 |  | note |  |\n<!--- tenxbrain:facts:end -->`;
+    const body = `# Top\n\n${filler(3000)}\n\n## Section two\n\n${filler(3000)}\n\n<!--- tenxbrain:takes:begin -->\n${hiddenHeading}\n<!--- tenxbrain:takes:end -->\n\n${facts}\n\n${filler(1000)}`;
     await put('people/outline', body);
     const r = await get(ctx(), { slug: 'people/outline', body: 'outline' });
     const json = JSON.stringify(r.outline);
@@ -396,7 +396,7 @@ describe('privacy boundary (remote windows are slices of the sanitized projectio
 
   test('a world fact withdrawn in the ledger is not in any window', async () => {
     const claim = 'acme-example withdrawn world fact claim';
-    const facts = `<!--- gbrain:facts:begin -->\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | ${claim} | fact | 1.0 | world | high | 2026-01-01 |  | note |  |\n| 2 | acme-example kept world fact | fact | 1.0 | world | high | 2026-01-01 |  | note |  |\n<!--- gbrain:facts:end -->`;
+    const facts = `<!--- tenxbrain:facts:begin -->\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | ${claim} | fact | 1.0 | world | high | 2026-01-01 |  | note |  |\n| 2 | acme-example kept world fact | fact | 1.0 | world | high | 2026-01-01 |  | note |  |\n<!--- tenxbrain:facts:end -->`;
     await put('companies/withdrawn', `${filler(3000)}\n\n${facts}\n\n${filler(3000)}`);
     const before = await get(ctx(), { slug: 'companies/withdrawn', body: 'window', max_bytes: 1_000_000 });
     expect(before.window.text).toContain(claim);

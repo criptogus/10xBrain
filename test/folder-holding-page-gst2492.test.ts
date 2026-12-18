@@ -10,7 +10,7 @@
  *    there but the note "moved". The owner reads every holding page as the product defines (the opt-in on, or named by
  *    the rules). A folder under storage.db_only or a path Git ignores gets a database-only holding page, never committed.
  *    An exact page rule on the entity refuses git_home_required (facts_lane) and an unreadable access state answers wait,
- *    never storage_error. gbrain repair facts-home moves older database-only facts of such entities to that page.
+ *    never storage_error. tenxbrain repair facts-home moves older database-only facts of such entities to that page.
  * 2. Fails when: a ruled entity's fact stays database-only on a strict source, is named on the world-readable page, a
  *    caller outside the rules reads or learns of the holding page, a narrowing leaves a held row readable by a member it
  *    excludes, the owner is shut out, a database-only folder's holding page is committed, or a refusal reads storage_error.
@@ -41,7 +41,7 @@ import { policySeams, proposeRevision, resumePolicy } from '../src/core/access/p
 import { commitPolicyFile, POLICY_FILE } from '../src/core/access/policy-git.ts';
 import { identityFor } from '../src/core/access/principals.ts';
 import { setOwner, setOwnerReadsRestricted } from '../src/core/access/owner.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { readsUnscopedOnPurpose } from './helpers/reads-unscoped.ts';
@@ -104,7 +104,7 @@ async function members(engine: BrainEngine): Promise<(who: string, op: string, p
     else await readsUnscopedOnPurpose(engine, minted.id);
   }
   __resetPrivateVisibilityCacheForTests();
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   return async (who, op, params) => {
     const auth = await provider.verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
     const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, 'default');
@@ -133,9 +133,9 @@ async function cli(engine: BrainEngine, args: string[]): Promise<Record<string, 
 }
 
 describe('a folder holding page reads the entity column of its own folder only', () => {
-  const row = (entity: string) => ['## Facts', '', '<!--- gbrain:facts:begin -->',
+  const row = (entity: string) => ['## Facts', '', '<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context | entity |',
-    '|---|---|---|---|---|---|---|---|---|---|---|', `| 1 | The deal closes in May. | fact | 1.0 | world | medium | 2026-11-12 |  | chat |  | ${entity} |`, '<!--- gbrain:facts:end -->', ''].join('\n');
+    '|---|---|---|---|---|---|---|---|---|---|---|', `| 1 | The deal closes in May. | fact | 1.0 | world | medium | 2026-11-12 |  | chat |  | ${entity} |`, '<!--- tenxbrain:facts:end -->', ''].join('\n');
   test('an entity of the folder parses; one of another folder is a fence problem', () => {
     expect(parseFactsFenceFor(row(ENTITY), { slug: FOLDER_HOLD })).toMatchObject({ warnings: [], facts: [{ entity: ENTITY }] });
     expect(parseFactsFenceFor(row('people/bob-example'), { slug: FOLDER_HOLD }).warnings.join(' ')).toContain('invalid entity');
@@ -620,7 +620,7 @@ for (const backend of testBackends()) describe(`[${backend}] the folder-rule hol
     expect(await factRows(engine, claim)).toEqual([]);
     expect(head(root, `${HOLD}.md`)).not.toContain(claim);
 
-    await engine.executeRaw('CREATE OR REPLACE FUNCTION gbrain_access_state_unreadable() RETURNS boolean LANGUAGE sql STABLE AS $fn$ SELECT true $fn$');
+    await engine.executeRaw('CREATE OR REPLACE FUNCTION tenxbrain_access_state_unreadable() RETURNS boolean LANGUAGE sql STABLE AS $fn$ SELECT true $fn$');
     const unreadable = 'The kitchen remodel starts in March.';
     const waited = await caught(remember(ctx, unreadable, 'notes/kitchen-remodel'));
     expect({ code: waited!.code, canonical: waited!.canonical }).toEqual({ code: 'unavailable', canonical: 'access_policy_pending' });
@@ -635,8 +635,8 @@ for (const backend of testBackends()) describe(`[${backend}] the folder-rule hol
   }), 300_000);
 
   test('a folder under storage.db_only or a path Git ignores gets a database-only holding page that is never committed', () => strict(async ({ engine, ctx, root }) => {
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - partners/\n');
-    git(root, 'add', 'gbrain.yml'); git(root, 'commit', '-q', '-m', 'storage');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - partners/\n');
+    git(root, 'add', 'tenxbrain.yml'); git(root, 'commit', '-q', '-m', 'storage');
     await rules(engine, [rule('partners', 'partners/', ['alice-example']), rule('clients', 'clients/', ['alice-example'])]);
     for (const [entity, holding, claim] of [[ENTITY, FOLDER_HOLD, 'The deal notes are kept out of Git.'],
       ['clients/acme-example/brief', 'clients/acme-example/memory/unattributed', 'The brief is kept out of Git.']] as const) {
@@ -656,7 +656,7 @@ for (const backend of testBackends()) describe(`[${backend}] the folder-rule hol
     expect(scan.rows).toEqual([]);
   }, 'clients/'), 300_000);
 
-  test('the background fact writers hold a ruled entity\'s fact on its folder\'s page; gbrain repair facts-home moves older ones there', () => strict(async ({ engine, ctx, root }) => {
+  test('the background fact writers hold a ruled entity\'s fact on its folder\'s page; tenxbrain repair facts-home moves older ones there', () => strict(async ({ engine, ctx, root }) => {
     await rules(engine, [rule('partners', 'partners/', ['alice-example']), rule('secret-plan', 'notes/secret-plan', ['alice-example'])]);
     const background = 'The deal notes were extracted from mail.';
     await writeSingleFact(engine, 'default', { fact: background, entity: ENTITY, provenance: 'mail 2026-11-12', remote: false } as never);
@@ -820,7 +820,7 @@ for (const backend of testBackends()) describe(`[${backend}] the folder-rule hol
     const [pending] = await engine.executeRaw<{ request_id: string }>("SELECT request_id::text AS request_id FROM persistence_requests WHERE slug = 'notes/garden-plan' AND intent->>'kind' = 'managed_maintenance_move_held_fact' ORDER BY sequence");
     const request = pending!.request_id;
     expect(applied.held_facts).toEqual({ moved: 0, unmovable: [], complete: false, pending: [{ slug: 'notes/garden-plan', from: HOLD, request_id: request }] });
-    expect(words).toContain(`Incomplete: the move of held facts off ${HOLD} to notes/garden-plan is accepted and still pending (request ${request}; gbrain write-request ${request} shows it)`);
+    expect(words).toContain(`Incomplete: the move of held facts off ${HOLD} to notes/garden-plan is accepted and still pending (request ${request}; tenxbrain write-request ${request} shows it)`);
     expect(upkeep.heldFactsMoved ?? 0).toBe(0);
     expect(upkeep.warnings.some(w => w.startsWith('HELD_FACT_PENDING: ') && w.includes(request))).toBe(true);
     await settleManagedGitEffects(engine);

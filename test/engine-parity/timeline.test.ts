@@ -10,7 +10,7 @@
  *  - Regression: an engine that drifts on timeline dedup, date-window
  *    filtering, intra-day ordering, "on this day" / last-seen date math,
  *    event-projection upsert, or ontology supersession and conflict
- *    detection — the reads behind `gbrain timeline`, the chronicle and
+ *    detection — the reads behind `tenxbrain timeline`, the chronicle and
  *    "what do I know about X".
  *  - Why existing coverage misses it: test/e2e/engine-parity.test.ts skips
  *    entirely without Postgres and covers only getTimeline windows; the

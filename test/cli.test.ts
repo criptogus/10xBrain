@@ -14,9 +14,9 @@ function isolatedEnv(home: string): Record<string, string> {
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined) env[key] = value;
   }
-  delete env.GBRAIN_DATABASE_URL;
+  delete env.TENX_DATABASE_URL;
   delete env.DATABASE_URL;
-  env.GBRAIN_HOME = home;
+  env.TENX_HOME = home;
   return env;
 }
 
@@ -25,7 +25,7 @@ describe('CLI structure', () => {
   // CLI_ONLY entry is rejected as "Unknown command" before its handler runs
   // (reindex shipped that way). Spawned so dispatch, not the set, is judged.
   test('CLI-only commands reach their handlers instead of "Unknown command"', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-cli-only-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-only-'));
     try {
       const results = await Promise.all(['reindex', 'import', 'export', 'embed', 'files'].map(async (command) => {
         const proc = Bun.spawn(['bun', 'run', 'src/cli.ts', command, '--help'], {
@@ -41,7 +41,7 @@ describe('CLI structure', () => {
       for (const { command, output } of results) {
         expect(output, command).not.toContain('Unknown command');
       }
-      expect(results.find(r => r.command === 'reindex')!.output).toContain('gbrain reindex');
+      expect(results.find(r => r.command === 'reindex')!.output).toContain('tenxbrain reindex');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -129,10 +129,10 @@ describe('BigInt-safe output normalization (#2450)', () => {
   });
 });
 
-// #5433: `gbrain list` (formatResult('list_pages', ...) at src/cli.ts) joined
+// #5433: `tenxbrain list` (formatResult('list_pages', ...) at src/cli.ts) joined
 // raw fields with \t and rows with \n. Titles are free text; a title with a
 // newline turns one page into two output lines, a tab adds a column. Anything
-// that pipes `gbrain list` into `cut`/`awk`/`while read` miscounts or
+// that pipes `tenxbrain list` into `cut`/`awk`/`while read` miscounts or
 // misattributes pages. The fix escapes \n/\r/\t/\\ in every cell so the row
 // boundary is always the single \n the caller asked for. --json output is
 // untouched (the JSON path carries the raw characters).
@@ -210,7 +210,7 @@ describe('ask alias', () => {
     });
     const stdout = await new Response(proc.stdout).text();
     const exitCode = await proc.exited;
-    expect(stdout).toContain('Usage: gbrain query');
+    expect(stdout).toContain('Usage: tenxbrain query');
     expect(exitCode).toBe(0);
   });
 
@@ -237,7 +237,7 @@ describe('CLI dispatch integration', () => {
     });
     const stdout = await new Response(proc.stdout).text();
     await proc.exited;
-    expect(stdout.trim()).toMatch(/^gbrain \d+\.\d+\.\d+/);
+    expect(stdout.trim()).toMatch(/^tenxbrain \d+\.\d+\.\d+/);
   });
 
   test('unknown command prints error and exits 2 (usage)', async () => {
@@ -260,7 +260,7 @@ describe('CLI dispatch integration', () => {
     });
     const stdout = await new Response(proc.stdout).text();
     const exitCode = await proc.exited;
-    expect(stdout).toContain('Usage: gbrain get');
+    expect(stdout).toContain('Usage: tenxbrain get');
     expect(exitCode).toBe(0);
   });
 
@@ -272,17 +272,17 @@ describe('CLI dispatch integration', () => {
     });
     const stdout = await new Response(proc.stdout).text();
     const exitCode = await proc.exited;
-    expect(stdout).toContain('Usage: gbrain upgrade');
+    expect(stdout).toContain('Usage: tenxbrain upgrade');
     expect(exitCode).toBe(0);
   });
 
   test('sync --help prints sync-specific usage block without running sync (v0.37 D.4)', async () => {
     // v0.37 fix wave (Lane D.4 + CDX2-12): sync was added to
-    // CLI_ONLY_SELF_HELP so `gbrain sync --help` reaches runSync's own
+    // CLI_ONLY_SELF_HELP so `tenxbrain sync --help` reaches runSync's own
     // usage block (which lists --no-embed, the flag that didn't surface
     // anywhere pre-fix). Pre-fix the generic CLI-only short-circuit
     // printed a header but never mentioned --no-embed.
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-cli-help-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-help-'));
     try {
       const proc = Bun.spawn(['bun', 'run', 'src/cli.ts', 'sync', '--help'], {
         cwd: repoRoot,
@@ -293,14 +293,14 @@ describe('CLI dispatch integration', () => {
       const stdout = await new Response(proc.stdout).text();
       const stderr = await new Response(proc.stderr).text();
       const exitCode = await proc.exited;
-      expect(stdout).toContain('Usage: gbrain sync');
+      expect(stdout).toContain('Usage: tenxbrain sync');
       // D.4 regression: the user-visible flag that the bug report wanted
       // surfaced. Pre-v0.37 this string was unreachable.
       expect(stdout).toContain('--no-embed');
       // Sync must NOT actually run (no engine bind, no init).
       expect(stdout).not.toContain('Already up to date.');
       expect(stderr).not.toContain('Already up to date.');
-      expect(existsSync(join(home, '.gbrain', 'config.json'))).toBe(false);
+      expect(existsSync(join(home, '.tenxbrain', 'config.json'))).toBe(false);
       expect(exitCode).toBe(0);
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -308,7 +308,7 @@ describe('CLI dispatch integration', () => {
   });
 
   test('doctor --help short-circuits CLI-only dispatch without diagnostics', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-cli-help-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-help-'));
     try {
       const proc = Bun.spawn(['bun', 'run', 'src/cli.ts', 'doctor', '--help'], {
         cwd: repoRoot,
@@ -319,7 +319,7 @@ describe('CLI dispatch integration', () => {
       const stdout = await new Response(proc.stdout).text();
       const stderr = await new Response(proc.stderr).text();
       const exitCode = await proc.exited;
-      expect(stdout).toContain('Usage: gbrain doctor');
+      expect(stdout).toContain('Usage: tenxbrain doctor');
       expect(stdout).not.toContain('resolver_health');
       expect(stderr).not.toContain('No brain configured');
       expect(exitCode).toBe(0);
@@ -329,7 +329,7 @@ describe('CLI dispatch integration', () => {
   });
 
   test('init --help short-circuits CLI-only dispatch without writing config', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-cli-help-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-help-'));
     try {
       const proc = Bun.spawn(['bun', 'run', 'src/cli.ts', 'init', '--help'], {
         cwd: repoRoot,
@@ -341,16 +341,16 @@ describe('CLI dispatch integration', () => {
       const exitCode = await proc.exited;
       // init prints its OWN detailed help (printInitHelp), not the generic
       // CLI-only one-line stub. Assert on markers unique to the real help...
-      expect(stdout).toContain('gbrain init [flags]');
+      expect(stdout).toContain('tenxbrain init [flags]');
       expect(stdout).toContain('ENGINE SELECTION');
       // ...and confirm the generic stub (printCliOnlyHelp) did NOT fire.
-      expect(stdout).not.toContain('run gbrain --help for the full command list');
+      expect(stdout).not.toContain('run tenxbrain --help for the full command list');
       // #5800: the thin-client example must name the flags initRemoteMcp
       // actually reads (--issuer-url/--mcp-url/oauth), not `--url`, which it
       // ignores while requiring --issuer-url.
       expect(stdout).toContain('--mcp-only --issuer-url');
       expect(stdout).not.toContain('--mcp-only --url');
-      expect(existsSync(join(home, '.gbrain', 'config.json'))).toBe(false);
+      expect(existsSync(join(home, '.tenxbrain', 'config.json'))).toBe(false);
       expect(exitCode).toBe(0);
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -366,7 +366,7 @@ describe('CLI dispatch integration', () => {
     const stdout = await new Response(proc.stdout).text();
     const exitCode = await proc.exited;
     expect(stdout).toContain('USAGE');
-    expect(stdout).toContain('gbrain <command>');
+    expect(stdout).toContain('tenxbrain <command>');
     expect(exitCode).toBe(0);
   });
 
@@ -387,7 +387,7 @@ describe('CLI dispatch integration', () => {
   });
 
   test("--tools-json carries each op's access contract after the legacy keys (#5953)", async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-tools-json-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-tools-json-'));
     try {
       const proc = Bun.spawn(['bun', 'run', 'src/cli.ts', '--tools-json'], {
         cwd: repoRoot,

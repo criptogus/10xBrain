@@ -3,7 +3,7 @@ import type { Migration } from './types.ts';
 // Applied by src/core/migrate.ts on the next initSchema(); see docs/ENGINES.md
 // ("Canonical schema sources") for when schema.sql or a TS fragment also changes.
 //
-// GST-2687: gbrain_concept_inputs_private(page_id) is the concept-input arm of the read-time privacy rule
+// GST-2687: tenxbrain_concept_inputs_private(page_id) is the concept-input arm of the read-time privacy rule
 // (derivedOriginPrivateSql in src/core/search/private-visibility.ts): a synthesized concept or question is private when
 // one of its concept-provenance inputs is private by its own field (an atom with no visibility counts as private), or
 // the page at the input's source_slug or at that slug's rename alias is private, or, new here, a page that
@@ -20,7 +20,7 @@ export const v311: Migration = {
   name: 'concept_inputs_private',
   idempotent: true,
   sql: `
-CREATE OR REPLACE FUNCTION gbrain_concept_inputs_private(p_id INTEGER) RETURNS boolean
+CREATE OR REPLACE FUNCTION tenxbrain_concept_inputs_private(p_id INTEGER) RETURNS boolean
   LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_temp AS $fn$
   SELECT EXISTS (SELECT 1 FROM links derived_input_link
     JOIN pages derived_input ON derived_input.id = derived_input_link.to_page_id

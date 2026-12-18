@@ -1,16 +1,16 @@
 /**
- * #4778 — `GBRAIN_SOURCE=<id> gbrain dream` scopes the cycle like `--source <id>`.
+ * #4778 — `TENX_SOURCE=<id> tenxbrain dream` scopes the cycle like `--source <id>`.
  *
  * Pre-fix, dream entered the shared 6-tier source resolver only behind the
- * `--source` flag gate, so tier 2 (GBRAIN_SOURCE: validate + assertSourceExists)
+ * `--source` flag gate, so tier 2 (TENX_SOURCE: validate + assertSourceExists)
  * could never fire. An env-scoped bare run fell through to sources.default /
  * sole-non-default / directory routing, cycled the wrong corpus, and never
  * stamped the intended source's freshness — silently, with exit 0, even for an
  * invalid or unregistered env value.
  *
  * Same real-PGLite/no-mocks discipline as test/dream-dir-source-stamp.test.ts,
- * same GBRAIN_HOME isolation (the cycle's PGLite file lock lives under
- * ~/.gbrain). Two active non-default sources with distinct on-disk local_paths
+ * same TENX_HOME isolation (the cycle's PGLite file lock lives under
+ * ~/.tenxbrain). Two active non-default sources with distinct on-disk local_paths
  * are seeded where tier-5.5 sole-non-default routing must NOT be allowed to
  * satisfy the assertion by accident; cwd stays outside both trees.
  */
@@ -28,7 +28,7 @@ import { makeGitFixture } from './helpers/git-fixture.ts';
 let engine: PGLiteEngine;
 let dirA: string;
 let dirB: string;
-let gbrainHome: string;
+let tenxbrainHome: string;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -42,15 +42,15 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  dirA = mkdtempSync(join(tmpdir(), 'gbrain-dream-env-a-'));
-  dirB = mkdtempSync(join(tmpdir(), 'gbrain-dream-env-b-'));
-  gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-dream-env-home-'));
+  dirA = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-env-a-'));
+  dirB = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-env-b-'));
+  tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-env-home-'));
 }, 60_000);
 
 afterEach(() => {
   rmSync(dirA, { recursive: true, force: true });
   rmSync(dirB, { recursive: true, force: true });
-  rmSync(gbrainHome, { recursive: true, force: true });
+  rmSync(tenxbrainHome, { recursive: true, force: true });
 });
 
 async function seedSource(id: string, localPath: string): Promise<void> {
@@ -93,11 +93,11 @@ async function runExpectingExit1(args: string[]): Promise<string[]> {
   }
 }
 
-describe('gbrain dream honors GBRAIN_SOURCE like --source (#4778)', () => {
-  test('two-source brain: GBRAIN_SOURCE=source-a stamps source-a only', async () => {
+describe('tenxbrain dream honors TENX_SOURCE like --source (#4778)', () => {
+  test('two-source brain: TENX_SOURCE=source-a stamps source-a only', async () => {
     await seedSource('source-a', dirA);
     await seedSource('source-b', dirB);
-    await withEnv({ GBRAIN_HOME: gbrainHome, GBRAIN_SOURCE: 'source-a' }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome, TENX_SOURCE: 'source-a' }, async () => {
       const report = await runDream(engine, ['--phase', 'lint', '--json']);
       expect(report).toBeTruthy();
       if (report) expect(['ok', 'clean']).toContain(report.status);
@@ -109,25 +109,25 @@ describe('gbrain dream honors GBRAIN_SOURCE like --source (#4778)', () => {
     });
   }, 60_000);
 
-  test('invalid GBRAIN_SOURCE exits 1 with the resolver message (was: exit 0, unscoped)', async () => {
+  test('invalid TENX_SOURCE exits 1 with the resolver message (was: exit 0, unscoped)', async () => {
     await seedSource('source-a', dirA);
     await seedSource('source-b', dirB);
-    await withEnv({ GBRAIN_HOME: gbrainHome, GBRAIN_SOURCE: 'NOT!VALID' }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome, TENX_SOURCE: 'NOT!VALID' }, async () => {
       const errLines = await runExpectingExit1(['--phase', 'lint', '--json']);
-      expect(errLines.some((l) => l.startsWith('Invalid GBRAIN_SOURCE value'))).toBe(true);
+      expect(errLines.some((l) => l.startsWith('Invalid TENX_SOURCE value'))).toBe(true);
     });
   }, 60_000);
 
-  test('unregistered GBRAIN_SOURCE exits 1 with the not-found message (was: exit 0, unscoped)', async () => {
+  test('unregistered TENX_SOURCE exits 1 with the not-found message (was: exit 0, unscoped)', async () => {
     await seedSource('source-a', dirA);
     await seedSource('source-b', dirB);
-    await withEnv({ GBRAIN_HOME: gbrainHome, GBRAIN_SOURCE: 'ghost' }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome, TENX_SOURCE: 'ghost' }, async () => {
       const errLines = await runExpectingExit1(['--phase', 'lint', '--json']);
       expect(errLines.some((l) => l.includes('Source "ghost" not found or is archived.'))).toBe(true);
     });
   }, 60_000);
 
-  test('GBRAIN_SOURCE=__all__ spans the brain: never narrowed to the implicit default source (wave review)', async () => {
+  test('TENX_SOURCE=__all__ spans the brain: never narrowed to the implicit default source (wave review)', async () => {
     // Two populated-shape sources, sources.default = source-a: a bare run
     // narrows to source-a (#4700). An EXPLICIT __all__ asks for the whole
     // brain — the sentinel is excluded from the resolver (a '__all__' scope has
@@ -135,11 +135,11 @@ describe('gbrain dream honors GBRAIN_SOURCE like --source (#4778)', () => {
     await seedSource('source-a', dirA);
     await seedSource('source-b', dirB);
     await engine.setConfig('sources.default', 'source-a');
-    await withEnv({ GBRAIN_HOME: gbrainHome, GBRAIN_SOURCE: '' }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome, TENX_SOURCE: '' }, async () => {
       const bare = await runDream(engine, ['--phase', 'lint', '--json']);
       expect(bare?.brain_dir).toBe(dirA); // the #4700 implicit-default lane
     });
-    await withEnv({ GBRAIN_HOME: gbrainHome, GBRAIN_SOURCE: '__all__' }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome, TENX_SOURCE: '__all__' }, async () => {
       const report = await runDream(engine, ['--phase', 'lint', '--json']);
       expect(report).toBeTruthy();
       expect(report?.brain_dir).not.toBe(dirA);
@@ -147,11 +147,11 @@ describe('gbrain dream honors GBRAIN_SOURCE like --source (#4778)', () => {
     });
   }, 60_000);
 
-  test('GBRAIN_SOURCE naming the sole non-default source keeps the full implicit cycle (#4700 no-regression)', async () => {
+  test('TENX_SOURCE naming the sole non-default source keeps the full implicit cycle (#4700 no-regression)', async () => {
     // A real checkout: the full cycle's sync phase must not fail (dream exits 1 on any failed phase).
     await makeGitFixture(dirA);
     await seedSource('source-a', dirA);
-    await withEnv({ GBRAIN_HOME: gbrainHome, GBRAIN_SOURCE: 'source-a' }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome, TENX_SOURCE: 'source-a' }, async () => {
       const report = await runDream(engine, ['--dry-run', '--json']);
       expect(report).toBeTruthy();
       // The env names the brain's default-like source, which is the canonical

@@ -6,7 +6,7 @@ const { parityTest } = parityArms(testBackends());
 parityTest('current write trust reads the exact tier and origin of the current transaction', {
   methods: ['readCurrentWriteTrust', 'transaction', 'applyTransactionSettings'],
 }, async engine => engine.transaction(async tx => {
-  await tx.applyTransactionSettings(['gbrain.write_trust_tier', 'gbrain.write_origin'], ['agent_written','"fixture-origin"']);
+  await tx.applyTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.write_origin'], ['agent_written','"fixture-origin"']);
   const read = await tx.readCurrentWriteTrust();
   expect(read).toEqual({ tier:'agent_written', origin:'"fixture-origin"' });
   return read;
@@ -14,9 +14,9 @@ parityTest('current write trust reads the exact tier and origin of the current t
 parityTest('current write trust restores the outer values after a nested transaction aborts', {
   methods: ['readCurrentWriteTrust', 'transaction', 'applyTransactionSettings'],
 }, async engine => engine.transaction(async tx => {
-  await tx.applyTransactionSettings(['gbrain.write_trust_tier', 'gbrain.write_origin'], ['tool_observed','"outer-origin"']);
+  await tx.applyTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.write_origin'], ['tool_observed','"outer-origin"']);
   await expect(tx.transaction(async nested => {
-    await nested.applyTransactionSettings(['gbrain.write_trust_tier', 'gbrain.write_origin'], ['agent_written','"inner-origin"']);
+    await nested.applyTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.write_origin'], ['agent_written','"inner-origin"']);
     expect(await nested.readCurrentWriteTrust()).toEqual({ tier:'agent_written', origin:'"inner-origin"' });
     throw new Error('fixture rollback');
   })).rejects.toThrow('fixture rollback');

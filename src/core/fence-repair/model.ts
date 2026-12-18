@@ -8,7 +8,7 @@
  * the user picks a model.
  */
 import type { BrainEngine } from '../engine.ts';
-import { loadConfig, type GBrainConfig } from '../config.ts';
+import { loadConfig, type TenxBrainConfig } from '../config.ts';
 import { mergedProviderEnv } from '../ai/provider-env.ts';
 import { providerKeyReady, resolveModel, TIER_DEFAULTS } from '../model-config.ts';
 import { FENCE_REPAIR_MEASURED_MODELS } from './measured.ts';
@@ -26,7 +26,7 @@ export async function resolveFenceRepairModel(engine: Pick<BrainEngine, 'getConf
   return (await resolveFenceRepairModelWithSource(engine, env)).model;
 }
 
-function fileConfig(): GBrainConfig | null {
+function fileConfig(): TenxBrainConfig | null {
   try {
     return loadConfig();
   } catch {

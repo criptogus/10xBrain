@@ -10,7 +10,7 @@ export async function migrationWaveFixture(kind: 'pglite' | 'postgres') {
     const base = process.env.DATABASE_URL!;
     const fixture = await isolatedPersistencePostgres(base);
     const [row] = await fixture.engine.executeRaw<{ name: string }>('SELECT current_database() AS name');
-    if (row.name === new URL(base).pathname.slice(1) || !row.name.startsWith('gbrain_test_persistence_')) {
+    if (row.name === new URL(base).pathname.slice(1) || !row.name.startsWith('tenxbrain_test_persistence_')) {
       await fixture.close();
       throw new Error('Migration acceptance database isolation failed');
     }

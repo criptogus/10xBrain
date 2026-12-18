@@ -51,7 +51,7 @@ beforeEach(async () => {
   embedVectors = false;
   onChat = null;
   await engine.executeRaw('TRUNCATE facts, pages, op_checkpoints, extract_rollup_7d CASCADE');
-  await engine.executeRaw('DELETE FROM gbrain_cycle_locks');
+  await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks');
   await engine.setConfig('facts.extraction_enabled', 'true');
   await engine.setConfig('facts.extraction_model', 'anthropic:claude-sonnet-4-6');
   await engine.setConfig('conversation_parser.llm_fallback_enabled', 'false');
@@ -209,7 +209,7 @@ describe('#5364 diagnostics across workers, sources, CLI, and cycle', () => {
   test('a page locked by another worker is skipped and counted; the CLI exits 3; release lets it run', async () => {
     const slug = 'conversations/object-1';
     await engine.executeRaw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
        VALUES ($1, 99999, 'other-host', NOW(), NOW() + INTERVAL '10 minutes')`,
       [extractConversationFactsLockId('speaker-a', slug)],
     );
@@ -232,13 +232,13 @@ describe('#5364 diagnostics across workers, sources, CLI, and cycle', () => {
     }
     expect(calls).toBe(2);
 
-    await engine.executeRaw('DELETE FROM gbrain_cycle_locks');
+    await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks');
     // While a page is being extracted its lock expires within minutes, so a
     // crashed worker's page is reclaimable quickly (D12).
     let ttlSeconds: number | null = null;
     onChat = async () => {
       const [row] = await engine.executeRaw<{ s: number }>(
-        `SELECT EXTRACT(EPOCH FROM (ttl_expires_at - NOW()))::float AS s FROM gbrain_cycle_locks WHERE id = $1`,
+        `SELECT EXTRACT(EPOCH FROM (ttl_expires_at - NOW()))::float AS s FROM tenxbrain_cycle_locks WHERE id = $1`,
         [extractConversationFactsLockId('speaker-a', slug)],
       );
       ttlSeconds = row?.s ?? null;

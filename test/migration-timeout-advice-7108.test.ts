@@ -13,7 +13,7 @@ import { migrationStatementTimeoutMs, type MigrationTimeoutRecord } from '../src
 import { applyMigrations } from '../src/commands/apply-migrations.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const verify = { argv: ['gbrain', 'doctor', '--only', 'schema_version', '--json'] };
+const verify = { argv: ['tenxbrain', 'doctor', '--only', 'schema_version', '--json'] };
 const record = (over: Partial<MigrationTimeoutRecord>): MigrationTimeoutRecord =>
   ({ version: 221, name: 'chunk_embedding_pending_since', batched: true, idle_pids: [], at: '2026-10-20T00:00:00.000Z', ...over });
 
@@ -22,7 +22,7 @@ describe('#7108 migration timeout advice', () => {
     const { message, fix } = migrationTimeoutAdvice(record({ batched: false }), verify);
     expect(message).toContain('committed batches');
     expect(fix.ask_user).toBeUndefined();
-    expect(fix.argv).toEqual(['gbrain', 'apply-migrations', '--yes']);
+    expect(fix.argv).toEqual(['tenxbrain', 'apply-migrations', '--yes']);
   });
 
   test('idle sessions were open: ask the user, check them with doctor --locks before ending any', () => {
@@ -30,14 +30,14 @@ describe('#7108 migration timeout advice', () => {
     expect(message).toContain('4242');
     expect(message).toContain('may hold locks');
     expect(fix.ask_user).toBe(true);
-    expect(fix.user_message).toContain('gbrain doctor --locks');
-    expect(fix.argv).toEqual(['gbrain', 'apply-migrations', '--yes']);
+    expect(fix.user_message).toContain('tenxbrain doctor --locks');
+    expect(fix.argv).toEqual(['tenxbrain', 'apply-migrations', '--yes']);
   });
 
   test('nothing open: ask the user for one run with a longer budget', () => {
     const { fix } = migrationTimeoutAdvice(record({}), verify);
     expect(fix.ask_user).toBe(true);
-    expect(fix.argv).toEqual(['gbrain', 'apply-migrations', '--yes', '--statement-timeout', '120']);
+    expect(fix.argv).toEqual(['tenxbrain', 'apply-migrations', '--yes', '--statement-timeout', '120']);
     expect(fix.verify).toEqual(verify);
   });
 
@@ -49,9 +49,9 @@ describe('#7108 migration timeout advice', () => {
 
 describe('#7108 apply-migrations --statement-timeout', () => {
   test('the budget applies to that run only', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-7108-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7108-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await applyMigrations(['--statement-timeout', '0', '--list']);
         expect(migrationStatementTimeoutMs()).toBe(600_000);
       });

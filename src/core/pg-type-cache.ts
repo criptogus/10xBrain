@@ -1,7 +1,7 @@
 /**
  * #5984 G3: the parameter types a pool has described, shared by every pool in
  * this process that talks to the same database and kept in a file under the
- * gbrain home so the next process skips those describe round trips too.
+ * tenxbrain home so the next process skips those describe round trips too.
  *
  * Safety rules (docs/eval/managed-sync-catchup.md, "Statement descriptions"):
  * - the driver stores only built-in parameter types and drops a statement's
@@ -11,13 +11,13 @@
  * - keys are SHA-256 digests of the driver's (types, SQL) key, so no SQL text is
  *   written; the file is 0600 in a 0700 directory.
  *
- * `GBRAIN_PG_TYPE_CACHE=0` turns sharing off; `GBRAIN_PG_TYPE_CACHE_PERSIST=0`
+ * `TENX_PG_TYPE_CACHE=0` turns sharing off; `TENX_PG_TYPE_CACHE_PERSIST=0`
  * keeps it in this process.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { resolveGbrainHome } from './gbrain-home.ts';
+import { resolvetenxbrainHome } from './tenxbrain-home.ts';
 
 const MAX_ENTRIES = 4000;
 const SAVE_DELAY_MS = 5000;
@@ -135,9 +135,9 @@ function readStore(file: string): { scope: string; types: Record<string, number[
 const byTarget = new Map<string, SharedParameterTypes>();
 let exitHook = false;
 
-/** The shared store for this database target, or false when `GBRAIN_PG_TYPE_CACHE=0`. */
+/** The shared store for this database target, or false when `TENX_PG_TYPE_CACHE=0`. */
 export function sharedParameterTypes(url: string | undefined): SharedParameterTypes | false {
-  if (envOff('GBRAIN_PG_TYPE_CACHE')) return false;
+  if (envOff('TENX_PG_TYPE_CACHE')) return false;
   if (!url) return new SharedParameterTypes();
   const target = typeCacheTarget(url);
   let store = byTarget.get(target);
@@ -157,10 +157,10 @@ export function sharedParameterTypes(url: string | undefined): SharedParameterTy
  */
 export function loadSharedParameterTypes(url: string, serverVersion: string, schemaVersion: string | null, database?: string | null): number {
   const store = sharedParameterTypes(url);
-  if (!store || !schemaVersion || envOff('GBRAIN_PG_TYPE_CACHE_PERSIST')) return 0;
+  if (!store || !schemaVersion || envOff('TENX_PG_TYPE_CACHE_PERSIST')) return 0;
   const scope = `${serverVersion}:${schemaVersion}`;
   if (store.scope === scope) return 0;
-  const file = join(resolveGbrainHome(), 'cache', 'pg-types', `${digest(database || typeCacheTarget(url)).slice(0, 24)}.json`);
+  const file = join(resolvetenxbrainHome(), 'cache', 'pg-types', `${digest(database || typeCacheTarget(url)).slice(0, 24)}.json`);
   const added = store.load(scope, file);
   if (!exitHook) {
     exitHook = true;
@@ -173,13 +173,13 @@ export function loadSharedParameterTypes(url: string, serverVersion: string, sch
  * #6930: the array types (`pg_type` element/array pairs, extension types included) the first connection to a
  * database target fetched in this process. Every pool for that target shares the object, so later connections, of any
  * pool, skip the pg_type round trip. Kept in this process only: extension type OIDs belong to one database's catalog.
- * `GBRAIN_PG_TYPE_CACHE=0` turns it off (each connection fetches, the driver's stock behaviour).
+ * `TENX_PG_TYPE_CACHE=0` turns it off (each connection fetches, the driver's stock behaviour).
  */
 export interface SharedArrayTypes { rows: Array<[number, number]> | null }
 const arrayTypesByTarget = new Map<string, SharedArrayTypes>();
 
 export function sharedArrayTypes(url: string | undefined): SharedArrayTypes | null {
-  if (envOff('GBRAIN_PG_TYPE_CACHE')) return null;
+  if (envOff('TENX_PG_TYPE_CACHE')) return null;
   if (!url) return { rows: null };
   const target = typeCacheTarget(url);
   let store = arrayTypesByTarget.get(target);

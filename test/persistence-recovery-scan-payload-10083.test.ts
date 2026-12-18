@@ -34,10 +34,10 @@ const AFTER = 'b'.repeat(64 * 1024);
 
 for (const kind of testBackends()) {
   describe(`#10083 recovery scan payload (${kind})`, () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-recovery-scan-10083-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recovery-scan-10083-'));
     const config: HarnessConfig = { kind, root: home, dataDir: join(home, 'data'), hostId: randomUUID(),
       seed: 10083, schedules: 0, operations: 0, sourceIds: ['recovery-scan-10083'], principalIds: [randomUUID()] };
-    const env = { GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home };
+    const env = { TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home };
     let engine: BrainEngine;
     let close: () => Promise<void>;
 

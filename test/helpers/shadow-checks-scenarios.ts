@@ -1116,9 +1116,9 @@ export function defineCheckScenarios(ctx: { primary: () => BrainEngine; dialect:
         const handler = makeAskHandler({ engine: primary, reads, dir: '/none', samples, rpc: (async () => ({})) as never, watch, now: () => (clock += 120_000) });
         const literal = `[${Array.from(vec(89)).join(',')}]`;
         await admin.executeRaw(`ALTER SYSTEM SET synchronous_commit = 'local'`);
-        await admin.executeRaw(`ALTER SYSTEM SET synchronous_standby_names = 'gbrain_test_never_connects'`);
+        await admin.executeRaw(`ALTER SYSTEM SET synchronous_standby_names = 'tenxbrain_test_never_connects'`);
         await admin.executeRaw(`SELECT pg_reload_conf()`);
-        const reloaded = async (): Promise<boolean> => (await admin.executeRaw<{ s: string }>(`SELECT current_setting('synchronous_standby_names') AS s`))[0]!.s === 'gbrain_test_never_connects';
+        const reloaded = async (): Promise<boolean> => (await admin.executeRaw<{ s: string }>(`SELECT current_setting('synchronous_standby_names') AS s`))[0]!.s === 'tenxbrain_test_never_connects';
         // pregate-literal: SHADOW_ADAPTER_VERSION=10 an unrelated 10 (a count, limit or size), not the adapter version
         for (const end = Date.now() + 15_000; !(await reloaded()) && Date.now() < end;) await new Promise((r) => setTimeout(r, 10)); // the server has passed the new settings on
         await admin.executeRaw(`CHECKPOINT`); // the checkpointer takes the reload before this checkpoint, and it is the one that tells committing sessions a standby is named
@@ -1298,17 +1298,17 @@ export function defineCheckScenarios(ctx: { primary: () => BrainEngine; dialect:
         await probing(async ({ primary, watch, check }) => {
           const other = await connectOther('postgres');
           try {
-            await other.executeRaw('DROP TABLE IF EXISTS gbrain_token_probe');
-            await other.executeRaw('CREATE TABLE gbrain_token_probe (x int)');
+            await other.executeRaw('DROP TABLE IF EXISTS tenxbrain_token_probe');
+            await other.executeRaw('CREATE TABLE tenxbrain_token_probe (x int)');
             const r = await untilNotMoved(async () => {
               const token = await watch.live();
               const control = await check(token); // control: nothing committed anywhere
-              await other.executeRaw('INSERT INTO gbrain_token_probe VALUES (1)');
+              await other.executeRaw('INSERT INTO tenxbrain_token_probe VALUES (1)');
               return { control, after: await check(token) };
             }, (o) => unproven(o.control)); // an unrelated commit moved the control: the whole run again
             expect(r.control).toEqual(PROVEN);
             expect(r.after).toEqual(MOVED);
-          } finally { await other.executeRaw('DROP TABLE IF EXISTS gbrain_token_probe').catch(() => undefined); await other.disconnect(); }
+          } finally { await other.executeRaw('DROP TABLE IF EXISTS tenxbrain_token_probe').catch(() => undefined); await other.disconnect(); }
         });
       });
 
@@ -1318,7 +1318,7 @@ export function defineCheckScenarios(ctx: { primary: () => BrainEngine; dialect:
         if (allowed === 0) { console.warn('skipped: this cluster has max_prepared_transactions = 0'); return; }
         await probing(async ({ primary, watch, check, top }) => {
           const other = await connectOther();
-          const gid = `gbrain_token_${process.pid}`;
+          const gid = `tenxbrain_token_${process.pid}`;
           try {
             // prepared after the capture: the transaction began before it, so its xid is in the token
             await other.executeRaw('BEGIN');

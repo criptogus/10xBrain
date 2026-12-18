@@ -73,11 +73,11 @@ describe('automaticSyncPull', () => {
     expect(env.message).toBe('Automatic sync requires exactly one known boolean persistence state.');
     expect(env.why).toContain('rather than risk a Git pull');
     expect(env.fix).toMatchObject({
-      next: 'run', command: 'gbrain sources writer status --probe --json', consent: [], actor: 'agent',
-      verify: { argv: ['gbrain', 'doctor', '--json'] },
+      next: 'run', command: 'tenxbrain sources writer status --probe --json', consent: [], actor: 'agent',
+      verify: { argv: ['tenxbrain', 'doctor', '--json'] },
     });
     expect(renderCliError(error, { json: false, command: 'autopilot', tty: false }).stderr)
-      .toContain('Fix: gbrain sources writer status --probe --json');
+      .toContain('Fix: tenxbrain sources writer status --probe --json');
   });
 });
 
@@ -98,7 +98,7 @@ describe('automatic dispatch on a real brain', () => {
   beforeEach(async () => {
     await resetPgliteState(engine);
     await engine.setConfig('version', String(LATEST_VERSION));
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-5463-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-5463-'));
     await engine.executeRaw('INSERT INTO sources (id, name, local_path, config) VALUES ($1, $1, $2, $3::text::jsonb)',
       ['notes', dir, JSON.stringify(REMOTE)]);
   });

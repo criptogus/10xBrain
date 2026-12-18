@@ -44,7 +44,7 @@ const batchKeyRead = (sql: string) => sql.includes("intent->>'batchKey'");
 test('#9302: a stored batch resumes through indexed reads, before and after its completion is compacted', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'facts-batch-9302-'));
   try {
-    await withEnv({ GBRAIN_COORDINATION_HOME: join(dir, 'coordination'), GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+    await withEnv({ TENX_COORDINATION_HOME: join(dir, 'coordination'), TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [SOURCE]);
       for (const slug of ['companies/acme-example', 'people/alice-example']) {
         await engine.putPage(slug, { type: slug.startsWith('people/') ? 'person' : 'company', title: slug, compiled_truth: 'Synthetic notes.', timeline: '' }, { sourceId: SOURCE });

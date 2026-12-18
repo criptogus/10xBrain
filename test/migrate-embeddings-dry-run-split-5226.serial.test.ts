@@ -1,6 +1,6 @@
 import { installFixtureChunks } from './helpers/page-projection.ts';
 /**
- * #5226 (part 2): `gbrain migrate embeddings --dry-run` reports "to embed"
+ * #5226 (part 2): `tenxbrain migrate embeddings --dry-run` reports "to embed"
  * and "to restamp" separately. A stale-signature page whose vectors are
  * already in the target space is only restamped by the live run (#5289), so
  * counting it as re-embed work overstated the preview. On a width change the
@@ -30,7 +30,7 @@ const DIMS = 1536;
 const MODEL = 'openai:text-embedding-3-large';
 let engine: PGLiteEngine;
 let embeddedInputs: string[] = [];
-const home = mkdtempSync(join(tmpdir(), 'gbrain-5226-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-5226-'));
 
 async function seed(target: BrainEngine, slug: string, chunks: number, vectors: { model: string } | null): Promise<void> {
   await target.putPage(slug, { type: 'note', title: slug, compiled_truth: `# ${slug}` });
@@ -121,7 +121,7 @@ describe('#5226 migrate embeddings dry run', () => {
     const err = spyOn(console, 'error').mockImplementation(() => {});
     let code: number | undefined;
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined }, () =>
+      await withEnv({ TENX_HOME: home, TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined }, () =>
         runMigrateEmbeddings(engine, ['--to', MODEL, '--dim', String(DIMS), '--dry-run'], {
           exit: (c: number) => { code = c; throw new Error(`exit ${c}`); },
         })).catch((e: Error) => { if (!e.message.startsWith('exit ')) throw e; });

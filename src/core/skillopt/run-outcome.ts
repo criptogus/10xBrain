@@ -116,7 +116,7 @@ export function buildResumeCommand(
   const cap = failureCode !== undefined && CAP_TOO_SMALL_CODES.has(failureCode) ? spec.reflect_max_tokens * 2 : spec.reflect_max_tokens;
   const contract = failureCode !== undefined && /(_empty_reply|_no_parseable_edits|_invalid_edits)$/.test(failureCode);
   const args: Array<string | number> = [
-    'gbrain', 'skillopt', skill, '--resume', runId,
+    'tenxbrain', 'skillopt', skill, '--resume', runId,
     '--skills-dir', spec.skills_dir,
     '--benchmark', spec.benchmark_path,
     '--split', spec.split.join(':'),

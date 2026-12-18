@@ -148,19 +148,19 @@ function evaluate(src: string, ctx: Record<string, unknown>): unknown {
 }
 
 const runs = (job: any, event_name: string, event: unknown) =>
-  Boolean(evaluate(job.if, { github: { event_name, event, repository: 'garrytan/gbrain' } }));
+  Boolean(evaluate(job.if, { github: { event_name, event, repository: 'garrytan/tenxbrain' } }));
 
 const labels = (...names: string[]) => names.map((name) => ({ name }));
-const ember = { number: 7, labels: labels('rust-engine'), head: { repo: { full_name: 'garrytan/gbrain' }, sha: 'a'.repeat(40) } };
+const ember = { number: 7, labels: labels('rust-engine'), head: { repo: { full_name: 'garrytan/tenxbrain' }, sha: 'a'.repeat(40) } };
 const other = { ...ember, labels: labels('bug') };
-const fork = { ...ember, head: { repo: { full_name: 'someone/gbrain' }, sha: 'a'.repeat(40) } };
+const fork = { ...ember, head: { repo: { full_name: 'someone/tenxbrain' }, sha: 'a'.repeat(40) } };
 const issueOn = (pr: { labels: unknown }) => ({ number: 7, labels: pr.labels, pull_request: { url: 'x' } });
 const comment = (login: string, body = 'please change this') => ({ id: 555, user: { login }, body });
 const run = (over: Record<string, unknown>) => ({
   name: 'Test',
   event: 'workflow_dispatch',
   conclusion: 'failure',
-  head_repository: { full_name: 'garrytan/gbrain' },
+  head_repository: { full_name: 'garrytan/tenxbrain' },
   head_sha: 'a'.repeat(40),
   head_branch: 'vorflux/x',
   ...over,
@@ -224,7 +224,7 @@ describe('job-level if: which events start a runner', () => {
     ['passed full-ci Test run', 'workflow_run', { workflow_run: run({ conclusion: 'success' }) }, false],
     ['cancelled full-ci Test run', 'workflow_run', { workflow_run: run({ conclusion: 'cancelled' }) }, false],
     ['failed cheap-tier Test run on a pull request', 'workflow_run', { workflow_run: run({ event: 'pull_request' }) }, false],
-    ['failed Test run from a fork head', 'workflow_run', { workflow_run: run({ head_repository: { full_name: 'someone/gbrain' } }) }, false],
+    ['failed Test run from a fork head', 'workflow_run', { workflow_run: run({ head_repository: { full_name: 'someone/tenxbrain' } }) }, false],
     ['failed scheduled Test run', 'workflow_run', { workflow_run: run({ event: 'schedule' }) }, false],
     ['schedule', 'schedule', { schedule: '5,35 * * * *' }, false],
     ['manual dispatch', 'workflow_dispatch', {}, false],
@@ -302,7 +302,7 @@ function runScript(script: string, env: Record<string, string>, fixtures: Record
   writeFileSync(join(dir, 'fixtures.json'), JSON.stringify(fixtures));
   const res = spawnSync('bash', ['-c', script], {
     encoding: 'utf8',
-    env: { PATH: bin + ':' + process.env.PATH, HOME: dir, FAKE_DIR: dir, RUNNER_TEMP: dir, REPO: 'garrytan/gbrain', GH_TOKEN: 'test-token', ...env },
+    env: { PATH: bin + ':' + process.env.PATH, HOME: dir, FAKE_DIR: dir, RUNNER_TEMP: dir, REPO: 'garrytan/tenxbrain', GH_TOKEN: 'test-token', ...env },
   });
   const read = (name: string) => (existsSync(join(dir, name)) ? readFileSync(join(dir, name), 'utf8') : null);
   const body = read('post-body');
@@ -324,18 +324,18 @@ describe.skipIf(!canRunScripts)('notify script (fake gh and curl)', () => {
   test('a Capy comment posts ids only, with the URL on stdin', () => {
     const r = runScript(
       NOTIFY_RUN,
-      { ...base, EVENT_NAME: 'issue_comment', PR_NUMBER: '7', COMMENT_ID: '555', AUTHOR: 'capy-ai[bot]', HTML_URL: 'https://github.com/garrytan/gbrain/pull/7#issuecomment-555' },
-      { 'repos/garrytan/gbrain/pulls/7': { head: { repo: { full_name: 'garrytan/gbrain' }, sha } } },
+      { ...base, EVENT_NAME: 'issue_comment', PR_NUMBER: '7', COMMENT_ID: '555', AUTHOR: 'capy-ai[bot]', HTML_URL: 'https://github.com/garrytan/tenxbrain/pull/7#issuecomment-555' },
+      { 'repos/garrytan/tenxbrain/pulls/7': { head: { repo: { full_name: 'garrytan/tenxbrain' }, sha } } },
     );
     expect(r.status).toBe(0);
     expect(r.body).toEqual({
-      repo: 'garrytan/gbrain',
+      repo: 'garrytan/tenxbrain',
       pr: 7,
       event: 'comment',
       comment_id: 555,
       author: 'capy-ai[bot]',
       head_sha: sha,
-      html_url: 'https://github.com/garrytan/gbrain/pull/7#issuecomment-555',
+      html_url: 'https://github.com/garrytan/tenxbrain/pull/7#issuecomment-555',
       delivery_id: 'issue_comment:555',
     });
     expect(r.config).toBe('url = "' + HOOK + '"');
@@ -357,21 +357,21 @@ describe.skipIf(!canRunScripts)('notify script (fake gh and curl)', () => {
   });
 
   const failedRun = { ...base, EVENT_NAME: 'workflow_run', RUN_NAME: 'Test', RUN_BRANCH: 'vorflux/x', RUN_SUITE: '42', HEAD_SHA: sha, AUTHOR: 'garrytan' };
-  const pulls = (labelName: string) => [{ number: 7, state: 'open', head: { sha, ref: 'vorflux/x', repo: { full_name: 'garrytan/gbrain' } }, labels: labels(labelName) }];
+  const pulls = (labelName: string) => [{ number: 7, state: 'open', head: { sha, ref: 'vorflux/x', repo: { full_name: 'garrytan/tenxbrain' } }, labels: labels(labelName) }];
 
   test('a red full-suite on the current head of a Rust engine pull request rings', () => {
     const r = runScript(NOTIFY_RUN, failedRun, {
-      ['repos/garrytan/gbrain/commits/' + sha + '/pulls']: pulls('rust-engine'),
-      ['repos/garrytan/gbrain/commits/' + sha + '/check-runs?filter=latest&check_name=full-suite']: {
-        check_runs: [{ check_suite: { id: 42 }, conclusion: 'failure', completed_at: '2026-11-21T10:00:00Z', html_url: 'https://github.com/garrytan/gbrain/runs/1' }],
+      ['repos/garrytan/tenxbrain/commits/' + sha + '/pulls']: pulls('rust-engine'),
+      ['repos/garrytan/tenxbrain/commits/' + sha + '/check-runs?filter=latest&check_name=full-suite']: {
+        check_runs: [{ check_suite: { id: 42 }, conclusion: 'failure', completed_at: '2026-11-21T10:00:00Z', html_url: 'https://github.com/garrytan/tenxbrain/runs/1' }],
       },
     });
     expect(r.status).toBe(0);
-    expect(r.body).toMatchObject({ pr: 7, event: 'check_failed', delivery_id: 'check_failed:' + sha + ':full-suite', html_url: 'https://github.com/garrytan/gbrain/runs/1' });
+    expect(r.body).toMatchObject({ pr: 7, event: 'check_failed', delivery_id: 'check_failed:' + sha + ':full-suite', html_url: 'https://github.com/garrytan/tenxbrain/runs/1' });
   });
 
   test('a red full run on another pull request sends nothing', () => {
-    const r = runScript(NOTIFY_RUN, failedRun, { ['repos/garrytan/gbrain/commits/' + sha + '/pulls']: pulls('bug') });
+    const r = runScript(NOTIFY_RUN, failedRun, { ['repos/garrytan/tenxbrain/commits/' + sha + '/pulls']: pulls('bug') });
     expect(r.status).toBe(0);
     expect(r.body).toBeNull();
     expect(r.out).toContain('Nothing sent: no open rust-engine pull request');
@@ -385,7 +385,7 @@ describe.skipIf(!canRunScripts)('digest script (fake gh and curl)', () => {
   const IN = '2026-11-21T17:45:00Z';
   const EARLY = '2026-11-21T17:10:00Z';
   const LATE = '2026-11-21T18:00:00Z';
-  const R = 'repos/garrytan/gbrain/';
+  const R = 'repos/garrytan/tenxbrain/';
   const START = '2026-11-21T17:30:00Z';
   const since = (start: string) => 'since=' + start + '&per_page=100';
   const SINCE = since(START);
@@ -395,10 +395,10 @@ describe.skipIf(!canRunScripts)('digest script (fake gh and curl)', () => {
       workflow_runs: prev ? [{ created_at: prev }] : [],
     },
   });
-  const pr = (n: number, sha: string, ref: string, repo = 'garrytan/gbrain') => ({ number: n, state: 'open', head: { sha, ref, repo: { full_name: repo } } });
+  const pr = (n: number, sha: string, ref: string, repo = 'garrytan/tenxbrain') => ({ number: n, state: 'open', head: { sha, ref, repo: { full_name: repo } } });
   const issueComment = (id: number, n: number, login: string, created_at = IN) => ({
     id,
-    issue_url: 'https://api.github.com/repos/garrytan/gbrain/issues/' + n,
+    issue_url: 'https://api.github.com/repos/garrytan/tenxbrain/issues/' + n,
     user: { login },
     created_at,
     body: 'SECRET-COMMENT-TEXT',
@@ -414,7 +414,7 @@ describe.skipIf(!canRunScripts)('digest script (fake gh and curl)', () => {
     [R + 'issues?labels=rust-engine&state=closed&' + since(start)]: [],
     [R + 'pulls/10']: pr(10, A, 'vorflux/a+b'),
     [R + 'pulls/11']: pr(11, B, 'vorflux/quiet'),
-    [R + 'pulls/12']: pr(12, A, 'feature', 'someone/gbrain'),
+    [R + 'pulls/12']: pr(12, A, 'feature', 'someone/tenxbrain'),
     [R + 'actions/runs?head_sha=' + A + '&status=completed&per_page=100']: {
       workflow_runs: [
         { id: 1, name: 'Test', event: 'workflow_dispatch', conclusion: 'success', updated_at: IN, head_sha: A },
@@ -463,8 +463,8 @@ describe.skipIf(!canRunScripts)('digest script (fake gh and curl)', () => {
       issueComment(55, 10, 'bob-example', EARLY),
     ],
     [R + 'pulls/comments?' + since(start)]: [
-      { id: 61, pull_request_url: 'https://api.github.com/repos/garrytan/gbrain/pulls/10', user: { login: 'bob-example' }, created_at: IN, body: 'SECRET-COMMENT-TEXT' },
-      { id: 62, pull_request_url: 'https://api.github.com/repos/garrytan/gbrain/pulls/10', user: { login: 'garrytan' }, created_at: IN, body: 'SECRET-COMMENT-TEXT' },
+      { id: 61, pull_request_url: 'https://api.github.com/repos/garrytan/tenxbrain/pulls/10', user: { login: 'bob-example' }, created_at: IN, body: 'SECRET-COMMENT-TEXT' },
+      { id: 62, pull_request_url: 'https://api.github.com/repos/garrytan/tenxbrain/pulls/10', user: { login: 'garrytan' }, created_at: IN, body: 'SECRET-COMMENT-TEXT' },
     ],
   });
   const env = { VORFLUX_HOOK_URL: HOOK, EVENT_NAME: 'schedule', RUN_ID: '1' };
@@ -477,7 +477,7 @@ describe.skipIf(!canRunScripts)('digest script (fake gh and curl)', () => {
     expect(r.config).toBe('url = "' + HOOK + '"');
     expect(r.argv).not.toContain('hook.example.test');
     expect(r.body).toEqual({
-      repo: 'garrytan/gbrain',
+      repo: 'garrytan/tenxbrain',
       event: 'digest',
       window_start: '2026-11-21T17:30:00Z',
       window_end: '2026-11-21T18:00:00Z',
@@ -572,11 +572,11 @@ describe.skipIf(!canRunScripts)('digest script (fake gh and curl)', () => {
         { number: 23, updated_at: IN, pull_request: {} },
         { number: 24, updated_at: IN, pull_request: {} },
       ],
-      [R + 'pulls/20']: { number: 20, state: 'closed', closed_at: IN, merged_at: null, merge_commit_sha: null, head: { sha: A, ref: 'vorflux/conflict', repo: { full_name: 'garrytan/gbrain' } } },
-      [R + 'pulls/21']: { number: 21, state: 'closed', closed_at: IN, merged_at: null, merge_commit_sha: null, head: { sha: B, ref: 'vorflux/already-rang', repo: { full_name: 'garrytan/gbrain' } } },
-      [R + 'pulls/22']: { number: 22, state: 'closed', closed_at: IN, merged_at: IN, merge_commit_sha: 'c'.repeat(40), head: { sha: 'd'.repeat(40), ref: 'vorflux/transition-merge', repo: { full_name: 'garrytan/gbrain' } } },
-      [R + 'pulls/23']: { number: 23, state: 'closed', closed_at: IN, merged_at: null, merge_commit_sha: null, head: { sha: 'e'.repeat(40), ref: 'vorflux/reopened-then-closed', repo: { full_name: 'garrytan/gbrain' } } },
-      [R + 'pulls/24']: { number: 24, state: 'closed', closed_at: EARLY, merged_at: null, merge_commit_sha: null, head: { sha: 'f'.repeat(40), ref: 'vorflux/closed-earlier', repo: { full_name: 'garrytan/gbrain' } } },
+      [R + 'pulls/20']: { number: 20, state: 'closed', closed_at: IN, merged_at: null, merge_commit_sha: null, head: { sha: A, ref: 'vorflux/conflict', repo: { full_name: 'garrytan/tenxbrain' } } },
+      [R + 'pulls/21']: { number: 21, state: 'closed', closed_at: IN, merged_at: null, merge_commit_sha: null, head: { sha: B, ref: 'vorflux/already-rang', repo: { full_name: 'garrytan/tenxbrain' } } },
+      [R + 'pulls/22']: { number: 22, state: 'closed', closed_at: IN, merged_at: IN, merge_commit_sha: 'c'.repeat(40), head: { sha: 'd'.repeat(40), ref: 'vorflux/transition-merge', repo: { full_name: 'garrytan/tenxbrain' } } },
+      [R + 'pulls/23']: { number: 23, state: 'closed', closed_at: IN, merged_at: null, merge_commit_sha: null, head: { sha: 'e'.repeat(40), ref: 'vorflux/reopened-then-closed', repo: { full_name: 'garrytan/tenxbrain' } } },
+      [R + 'pulls/24']: { number: 24, state: 'closed', closed_at: EARLY, merged_at: null, merge_commit_sha: null, head: { sha: 'f'.repeat(40), ref: 'vorflux/closed-earlier', repo: { full_name: 'garrytan/tenxbrain' } } },
       [R + 'actions/workflows/77/runs?event=pull_request&head_sha=' + A + '&status=success&per_page=100']: { workflow_runs: [] },
       [R + 'actions/workflows/77/runs?event=pull_request&head_sha=' + B + '&status=success&per_page=100']: { workflow_runs: [{ updated_at: '2026-11-21T17:45:20Z' }] },
       [R + 'actions/workflows/77/runs?event=pull_request&head_sha=' + 'd'.repeat(40) + '&status=success&per_page=100']: { workflow_runs: [] },

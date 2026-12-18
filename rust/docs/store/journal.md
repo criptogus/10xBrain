@@ -54,22 +54,22 @@ Callers 167–169 remain unmigrated.
 | `revokeLocalWriterRow(id)` | served (`store-members/persistence.ts`): returns whether the registration exists and revokes it without removing it | `brain.revokeLocalWriter` |
 | `readJournalLimitRows()` | refuses (`members/persistence.ts:14`) | none by that name |
 | `readHeldPageRows`, `readHeldCoverageRows`, `readGitHoldRecords` | `readGitHoldRecords` is a BrainEngine member served by `store-members/sync-hold-store.ts`; the other two are not BrainEngine members | `readGitHoldRecords` reads native checkpoint and source rows; no store method for the other two |
-| `listFenceHoldRows`, `clearFenceHoldRows` | `listFenceHoldRows` is served by `store-members/fence-holds.ts` and `clearFenceHoldRows` by `store-members/part7-facts.ts`; only `clearFenceHoldRows` has a caller (`generations/fence.ts`) | `brain.listFenceHoldRows`, `brain.clearFenceHoldRows` (`gbrain-store/src/generations.rs`; [generations.md](generations.md)) |
-| `lockGenerationKey` | a no-op adapter in `store-members/fence-holds.ts`; no code in `src/` calls it yet | also named in `gbrain-store/src/generations/activations.rs` |
-| `readSourcePurgeEpoch(sourceId)` | refuses: classified `pages` with the comment "held: no Rust store member yet" (`members/persistence.ts:15`) | `brain.readSourcePurgeEpoch` (`gbrain-store/src/sources.rs:409`; [sources.md](sources.md)). On PGLite and Postgres the read is the statement in `src/core/engine-sql/sync-reason-reads.ts` |
-| `readReasonPurgeTombstones(sourceId, pair?)` | a BrainEngine member served by `store-members/cli-sources.ts`; `writeReasonPurgeTombstones` is served by `store-members/track2-repair.ts` | `brain.readReasonPurgeTombstones`, `writeReasonPurgeTombstones` (`gbrain-store/src/reason_tombstones.rs:90`; [sources.md](sources.md)) |
-| `readOAuthClientWriteGrant(clientId, opts?)`, `readAccessTokenWriteGrant(tokenId, opts?)` | refuse (`members/persistence.ts:21-22`) | `brain.readOauthClientWriteGrant`, `brain.readAccessTokenWriteGrant` (`gbrain-store/src/jobs/credential_binding.rs:250,264`; [oauth-clients.md](oauth-clients.md), [access-tokens.md](access-tokens.md)) |
+| `listFenceHoldRows`, `clearFenceHoldRows` | `listFenceHoldRows` is served by `store-members/fence-holds.ts` and `clearFenceHoldRows` by `store-members/part7-facts.ts`; only `clearFenceHoldRows` has a caller (`generations/fence.ts`) | `brain.listFenceHoldRows`, `brain.clearFenceHoldRows` (`10xbrain-store/src/generations.rs`; [generations.md](generations.md)) |
+| `lockGenerationKey` | a no-op adapter in `store-members/fence-holds.ts`; no code in `src/` calls it yet | also named in `10xbrain-store/src/generations/activations.rs` |
+| `readSourcePurgeEpoch(sourceId)` | refuses: classified `pages` with the comment "held: no Rust store member yet" (`members/persistence.ts:15`) | `brain.readSourcePurgeEpoch` (`10xbrain-store/src/sources.rs:409`; [sources.md](sources.md)). On PGLite and Postgres the read is the statement in `src/core/engine-sql/sync-reason-reads.ts` |
+| `readReasonPurgeTombstones(sourceId, pair?)` | a BrainEngine member served by `store-members/cli-sources.ts`; `writeReasonPurgeTombstones` is served by `store-members/track2-repair.ts` | `brain.readReasonPurgeTombstones`, `writeReasonPurgeTombstones` (`10xbrain-store/src/reason_tombstones.rs:90`; [sources.md](sources.md)) |
+| `readOAuthClientWriteGrant(clientId, opts?)`, `readAccessTokenWriteGrant(tokenId, opts?)` | refuse (`members/persistence.ts:21-22`) | `brain.readOauthClientWriteGrant`, `brain.readAccessTokenWriteGrant` (`10xbrain-store/src/jobs/credential_binding.rs:250,264`; [oauth-clients.md](oauth-clients.md), [access-tokens.md](access-tokens.md)) |
 | `shareLockWriteCredential(kind, id)` | refuses (`members/persistence.ts:23`) | none |
 
 ## The connect gate
 
 No file `store-members/connect-gate.ts` exists. `hasPersistenceTable(table)` and `listManagedRootBindings(hostId, opts?)`
 are classified `persistence_journal` and refuse on a Rust brain (`members/persistence.ts:16-17`); their SQL for PGLite and
-Postgres is `src/core/engine-sql/connect-gate.ts`. The native `listHostRootBindings` (`gbrain-store/src/persistence/worktrees.rs:922`)
+Postgres is `src/core/engine-sql/connect-gate.ts`. The native `listHostRootBindings` (`10xbrain-store/src/persistence/worktrees.rs:922`)
 is the worktree half of the root-bindings read; no TypeScript member calls it. `readGraduationGateRow` is a
 BrainEngine member whose Rust adapter explicitly refuses with `engine_capability_missing` because the store does
 not retain graduation-custody records (`store-members/persistence.ts`). No native method of that name exists.
-`listRetiredDeactivations` is not a BrainEngine member; the store answers it as the `retired_deactivations` kind of the writer release rows (`gbrain-store/src/persistence/worktrees/release.rs:374`, `committed_outcomes_in` at `persistence/topology.rs:443`; [persistence.md](persistence.md)).
+`listRetiredDeactivations` is not a BrainEngine member; the store answers it as the `retired_deactivations` kind of the writer release rows (`10xbrain-store/src/persistence/worktrees/release.rs:374`, `committed_outcomes_in` at `persistence/topology.rs:443`; [persistence.md](persistence.md)).
 
 The graduation connect gate and the retired-marker cleanup still skip their reads on an engine that does not report `raw_sql`
 (`lacksRawSql`, `src/core/engine-capabilities.ts:141`): `src/core/persistence/graduation-schema.ts:131` returns `null` and

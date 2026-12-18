@@ -1,9 +1,9 @@
 /**
  * Duplicate people PR 2 (plan autoplan-20261117192252, Decisions A, B, C, E): the owner confirms and rejects the groups
- * gbrain dedupe --preview shows, the decisions are kept (in git first on a brain with a repository, in the database on
+ * tenxbrain dedupe --preview shows, the decisions are kept (in git first on a brain with a repository, in the database on
  * one without), and a confirmed group counts once.
  *
- * 1. Protects: gbrain dedupe confirm writes the decision and every identity row in one transaction (a failure on the
+ * 1. Protects: tenxbrain dedupe confirm writes the decision and every identity row in one transaction (a failure on the
  *    second member writes nothing); a bulk confirm covers only clean company groups and is bound to the hash it printed; a
  *    contact-only group is confirmed alone, with a hint line; conflicts are never confirmed; a page already in another
  *    group refuses unless --join names it; reject keeps the pair out of every later preview and undoes a confirm; the
@@ -256,7 +256,7 @@ describe('without a repository', () => {
     await engine.applyIdentityDecisions({ upsert: [pair('ga-example', 'people/alice-example'), pair('gb-example', 'people/dan-sample')] } as never);
     const err = await cli(['reject', 'ga-example']).catch(e => e);
     expect(err).toMatchObject({ code: 'identity_member_in_other_group' });
-    expect(err.fix.argv).toEqual(['gbrain', 'dedupe', 'reject', 'ga-example', 'gb-example']);
+    expect(err.fix.argv).toEqual(['tenxbrain', 'dedupe', 'reject', 'ga-example', 'gb-example']);
     await cli(err.fix.argv.slice(2));
     expect((await rows()).decisions.map(d => d.verdict)).toEqual(['different', 'different']);
     expect((await rows()).identities).toEqual([]);
@@ -551,7 +551,7 @@ describe('with a repository', () => {
     const pagesBefore = await engine.getPage('people/alice-example', { sourceId: 'source-b' });
     await engine.executeRaw("UPDATE sources SET config = '{\"mirror_read_only\": true}' WHERE id = 'source-b'");
     const out = await cli(['confirm', alice]);
-    expect(out).toContain('Recorded in default:.gbrain/identity/');
+    expect(out).toContain('Recorded in default:.tenxbrain/identity/');
     await cli(['reject', bob]);
     const aliceId = decisionId([{ source_id: 'default', slug: 'people/alice-example' }, { source_id: 'source-b', slug: 'people/alice-example' }]);
     const bobId = decisionId([{ source_id: 'default', slug: 'people/bob-sample' }, { source_id: 'source-b', slug: 'people/bob-sample' }]);
@@ -613,8 +613,8 @@ describe('with a repository', () => {
     const missing = await doctor();
     expect(missing.status).toBe('warn');
     expect(missing.message).toContain('1 page(s) of confirmed groups are not linked (source-b:people/alice-example page_missing)');
-    expect(missing.fix.argv).not.toEqual(['gbrain', 'dedupe', 'reconcile']);
-    expect(missing.fix.user_message).toContain(`gbrain dedupe reject ${alice}`);
+    expect(missing.fix.argv).not.toEqual(['tenxbrain', 'dedupe', 'reconcile']);
+    expect(missing.fix.user_message).toContain(`tenxbrain dedupe reject ${alice}`);
     await page('people/alice-example', 'Alice Example', { linkedin: 'linkedin.com/in/alice-example' }, 'source-b');
     await engine.applyIdentityDecisions({});
     const bad = [{ source_id: 'default', slug: 'people/dan-sample' }, { source_id: 'source-b', slug: 'people/dan-sample' }];
@@ -627,7 +627,7 @@ describe('with a repository', () => {
     expect(invalid.status).toBe('warn');
     expect(invalid.message).toContain(`1 committed decision file(s) do not validate: ${IDENTITY_DIR}/${decisionId(bad)}.md`);
     expect(invalid.message).not.toContain('not read into the database');
-    expect(invalid.fix.argv).not.toEqual(['gbrain', 'dedupe', 'reconcile']);
+    expect(invalid.fix.argv).not.toEqual(['tenxbrain', 'dedupe', 'reconcile']);
     expect(invalid.details.drift.invalid_files).toEqual([`${IDENTITY_DIR}/${decisionId(bad)}.md`]);
   });
 
@@ -638,7 +638,7 @@ describe('with a repository', () => {
     await engine.applyIdentityDecisions({});
     await page('people/alice-example', 'Alice Example', { linkedin: 'linkedin.com/in/alice-example' }, 'source-b');
     expect((await engine.listIdentityDecisions()).pending.map(p => p.reason)).toEqual(['unlinked']);
-    expect((await doctor()).fix.argv).toEqual(['gbrain', 'dedupe', 'reconcile']);
+    expect((await doctor()).fix.argv).toEqual(['tenxbrain', 'dedupe', 'reconcile']);
     await cli(['reconcile']);
     expect((await engine.listIdentityDecisions()).pending).toEqual([]);
   });

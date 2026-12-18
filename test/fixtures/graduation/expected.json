@@ -1,10 +1,10 @@
 {
   "version": 1,
   "secrets": {
-    "liveToken": "gbrain-legacy-fixture-live-token",
-    "revokedToken": "gbrain-legacy-fixture-revoked-token",
-    "oauthAccess": "gbrain-legacy-fixture-oauth-access",
-    "oauthClientSecret": "gbrain-legacy-fixture-oauth-client-secret"
+    "liveToken": "tenxbrain-legacy-fixture-live-token",
+    "revokedToken": "tenxbrain-legacy-fixture-revoked-token",
+    "oauthAccess": "tenxbrain-legacy-fixture-oauth-access",
+    "oauthClientSecret": "tenxbrain-legacy-fixture-oauth-client-secret"
   },
   "source": {
     "counts": {
@@ -33,7 +33,7 @@
       "loop_suppressions": 2,
       "open_loops": 1,
       "decide_proposals": 2,
-      "gbrain_cycle_locks": 1,
+      "tenxbrain_cycle_locks": 1,
       "persistence_counters": 3,
       "chronicle_page_state": 0
     },
@@ -98,9 +98,9 @@
       "oauth_tokens": 1,
       "persistence_local_writers": 3,
       "minion_jobs": 1,
-      "gbrain_cycle_locks": 0
+      "tenxbrain_cycle_locks": 0
     },
-    "absent_tables": ["gbrain_cycle_locks"],
+    "absent_tables": ["tenxbrain_cycle_locks"],
     "effects": {
       "failed": { "state": "failed", "attempts": 3, "execution_token": null, "claim_expires_at": null },
       "delayed": { "state": "queued", "attempts": 1, "next_attempt_at": "2099-01-01T00:00:00.000Z", "execution_token": null, "claim_expires_at": null },

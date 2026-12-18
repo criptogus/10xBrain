@@ -8,14 +8,14 @@
  *
  *   ## Takes
  *
- *   <!--- gbrain:takes:begin -->
+ *   <!--- tenxbrain:takes:begin -->
  *   | # | claim | kind | who | weight | since | source |
  *   |---|-------|------|-----|--------|-------|--------|
  *   | 1 | CEO of Acme | fact | world | 1.0 | 2017-01 | Crustdata |
  *   | 2 | Strong technical founder | take | alice-example | 0.85 | 2026-04-29 | OH 2026-04-29 |
  *   | 3 | ~~Will reach $50B~~ | bet | alice-example | 0.7 | 2026-04-29 → 2026-06 | superseded by #4 |
  *   | 4 | Will reach $30B | bet | alice-example | 0.55 | 2026-06 | revised after Q2 numbers |
- *   <!--- gbrain:takes:end -->
+ *   <!--- tenxbrain:takes:end -->
  *
  * Parsing rules (Codex P1 #8 fold — strict on canonical, lenient on hand-edits):
  *
@@ -39,7 +39,7 @@
 // v0.38: TakeKind opens from closed 4-element union to string (T3 + T10).
 // See `src/core/engine.ts` TakeKind for full rationale. Runtime validation
 // moves to active schema pack's annotation primitive declarations; the
-// pre-v0.38 {fact|take|bet|hunch} seed lives in `gbrain-base.yaml`.
+// pre-v0.38 {fact|take|bet|hunch} seed lives in `tenxbrain-base.yaml`.
 export type TakeKind = string;
 
 export type TakeQuality = 'correct' | 'incorrect' | 'partial' | 'unresolvable';
@@ -121,8 +121,8 @@ function reservationRow(rowNum: number): ParsedTake {
 }
 
 // HTML-comment fence markers — verbatim per spec.
-export const TAKES_FENCE_BEGIN = '<!--- gbrain:takes:begin -->';
-export const TAKES_FENCE_END   = '<!--- gbrain:takes:end -->';
+export const TAKES_FENCE_BEGIN = '<!--- tenxbrain:takes:begin -->';
+export const TAKES_FENCE_END   = '<!--- tenxbrain:takes:end -->';
 
 /**
  * Holder grammar (v0.32 — EXP-4). The contract documented on ParsedTake.holder
@@ -272,14 +272,14 @@ export function parseTakesFence(body: string): ParseResult {
 
   if (beginIdx === -1 && endIdx === -1) {
     // #3769: the canonical markers use the THREE-dash comment form
-    // (`<!--- gbrain:takes:begin -->`). A body that mentions the marker text
+    // (`<!--- tenxbrain:takes:begin -->`). A body that mentions the marker text
     // without the exact form — most commonly the standard two-dash
-    // `<!-- gbrain:takes:begin -->` an author or agent writes from memory —
+    // `<!-- tenxbrain:takes:begin -->` an author or agent writes from memory —
     // is a fence the author MEANT to write. Flag it instead of silently
     // parsing zero takes.
-    if (indexOfOutsideCode(body, 'gbrain:takes:begin') !== -1) {
+    if (indexOfOutsideCode(body, 'tenxbrain:takes:begin') !== -1) {
       warnings.push(
-        'TAKES_FENCE_NEAR_MISS: found "gbrain:takes:begin" but not the exact ' +
+        'TAKES_FENCE_NEAR_MISS: found "tenxbrain:takes:begin" but not the exact ' +
         `marker "${TAKES_FENCE_BEGIN}" — use the three-dash comment form`,
       );
     }

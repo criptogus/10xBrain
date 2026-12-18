@@ -1,5 +1,5 @@
 /**
- * F0 `gbrain sources refresh` fixture: a bare upstream, a pushing clone, and a
+ * F0 `tenxbrain sources refresh` fixture: a bare upstream, a pushing clone, and a
  * managed clone whose `alpha/` and `beta/` directories are two sources bound
  * to ONE canonical worktree (the multi-source case a per-source fence cannot
  * protect). Both sources are synced once, so `last_commit` is the clone HEAD.
@@ -40,7 +40,7 @@ export interface RefreshFixture {
   requestCount: () => Promise<number>;
 }
 
-/** Caller runs this with GBRAIN_HOME set to `join(dir, 'home')`. */
+/** Caller runs this with TENX_HOME set to `join(dir, 'home')`. */
 export async function setupRefreshFixture(engine: BrainEngine, dir: string): Promise<RefreshFixture> {
   const home = join(dir, 'home'), remote = join(dir, 'origin.git'), upstream = join(dir, 'upstream'), root = join(dir, 'brain');
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
@@ -75,11 +75,11 @@ export async function setupRefreshFixture(engine: BrainEngine, dir: string): Pro
   };
 }
 
-/** Runs `fn` with GBRAIN_HOME pointed at the fixture, then removes the fixture and parks the brain. */
+/** Runs `fn` with TENX_HOME pointed at the fixture, then removes the fixture and parks the brain. */
 export async function withRefreshFixture(engine: BrainEngine, fn: (f: RefreshFixture) => Promise<void>): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-refresh-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-refresh-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
       try { await fn(await setupRefreshFixture(engine, dir)); }
       finally { await disposePersistenceConsumer(engine); }
     });

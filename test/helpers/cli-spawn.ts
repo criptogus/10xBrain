@@ -6,18 +6,18 @@
  * Constraints:
  *   - Async Bun.spawn (NOT spawnSync/execFileSync) — the test event loop
  *     stays responsive; see init-mcp-only.test.ts for the rationale.
- *   - Hermetic env: DATABASE_URL / GBRAIN_DATABASE_URL /
- *     GBRAIN_REMOTE_CLIENT_SECRET are ALWAYS stripped (a dev shell's ambient
+ *   - Hermetic env: DATABASE_URL / TENX_DATABASE_URL /
+ *     TENX_REMOTE_CLIENT_SECRET are ALWAYS stripped (a dev shell's ambient
  *     Postgres URL or remote secret must never reach a test child), the real
  *     CLI is spawned with `--no-env-file` so a repo-root .env cannot
- *     re-inject what the strip removed, and GBRAIN_SKIP_STARTUP_HOOKS=1 so no
+ *     re-inject what the strip removed, and TENX_SKIP_STARTUP_HOOKS=1 so no
  *     detached check-update child leaks past the test (override via opts.env
  *     if a test needs the hooks). Provider keys (OPENAI_/ANTHROPIC_API_KEY)
  *     are NOT stripped here — the bunfig provider-keys preload already scrubs
  *     them from the test process, so children inherit the scrubbed set;
  *     strip per-call via opts.env when a test re-injects them.
- *   - `opts.home` sets BOTH HOME and GBRAIN_HOME so the child cannot read or
- *     clobber the operator's real ~/.gbrain.
+ *   - `opts.home` sets BOTH HOME and TENX_HOME so the child cannot read or
+ *     clobber the operator's real ~/.tenxbrain.
  *   - The DIRECT child is reaped: timeout sends SIGTERM, escalates to SIGKILL
  *     +2s later, and the result always awaits `exited`. Grandchildren the CLI
  *     forks are NOT swept — a caller whose CLI spawns heavy subprocesses
@@ -37,7 +37,7 @@ export interface CliSpawnOpts {
   env?: Record<string, string | undefined>;
   /** Child working directory. Default: repo root. */
   cwd?: string;
-  /** Sets HOME and GBRAIN_HOME in the child. */
+  /** Sets HOME and TENX_HOME in the child. */
   home?: string;
   /** SIGTERM the child after this long (SIGKILL +2s later). Default 60000. */
   timeoutMs?: number;
@@ -82,12 +82,12 @@ function buildEnv(opts?: CliSpawnOpts): Record<string, string> {
     if (v !== undefined) env[k] = v;
   }
   delete env.DATABASE_URL;
-  delete env.GBRAIN_DATABASE_URL;
-  delete env.GBRAIN_REMOTE_CLIENT_SECRET;
-  env.GBRAIN_SKIP_STARTUP_HOOKS = '1';
+  delete env.TENX_DATABASE_URL;
+  delete env.TENX_REMOTE_CLIENT_SECRET;
+  env.TENX_SKIP_STARTUP_HOOKS = '1';
   if (opts?.home !== undefined) {
     env.HOME = opts.home;
-    env.GBRAIN_HOME = opts.home;
+    env.TENX_HOME = opts.home;
     delete env.CLAUDE_CONFIG_DIR;
     delete env.CODEX_HOME;
     delete env.XDG_CONFIG_HOME;
@@ -116,7 +116,7 @@ async function spawnOnce(
 ): Promise<CliResult> {
   // --no-env-file: bun auto-loads a repo-root .env into the child, which
   // would re-inject the exact vars buildEnv() strips (a dev .env defining
-  // GBRAIN_DATABASE_URL un-hermeticizes every consumer). The wrapper this
+  // TENX_DATABASE_URL un-hermeticizes every consumer). The wrapper this
   // helper replaced passed the flag for the same reason.
   const prefix = spawnTargetOverride ?? [process.execPath, '--no-env-file', CLI_PATH];
   const proc = spawnChild([...prefix, ...args], buildEnv(opts), opts?.cwd ?? REPO_ROOT, opts?.stdin);

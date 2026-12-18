@@ -1,7 +1,7 @@
 /**
  * The changed-page window of a per-source cycle that runs no sync for its
  * source: a connector source (#6803), a source whose automatic sync is skipped
- * (`syncEnabled=false`, activation pending, a gbrain-owned content directory)
+ * (`syncEnabled=false`, activation pending, a tenxbrain-owned content directory)
  * or a source with no checkout (#8573). With no sync there is no sync-derived
  * page set, so without a window its extract, extract_facts and
  * recompute_emotional_weight phases took full-walk mode and read every page of
@@ -13,7 +13,7 @@
  * per cycle. A cycle that lists the rest of the window stamps its listing
  * instant; one that stops at the limit stamps its last page, so the next cycle
  * resumes there. A source with no recorded cycle starts from its oldest page.
- * A page edited while a cycle runs, or by an explicit `gbrain sync --source`
+ * A page edited while a cycle runs, or by an explicit `tenxbrain sync --source`
  * between cycles, moves past the cursor and falls in a later window.
  */
 import type { BrainEngine } from '../engine.ts';

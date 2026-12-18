@@ -58,14 +58,14 @@ export async function scheduledRefreshAvailable(engine: BrainEngine): Promise<bo
   try { return existsSync(autopilotInstallIdPath()) && !autopilotPaused(); } catch { return false; }
 }
 
-export function statusArgv(id: string): string[] { return ['gbrain', 'questions', 'status', id, '--json']; }
+export function statusArgv(id: string): string[] { return ['tenxbrain', 'questions', 'status', id, '--json']; }
 
 function verifyStep(id: string): { argv: string[]; mcp: McpCall } {
   return { argv: statusArgv(id), mcp: { tool: 'questions_status', arguments: { id } } };
 }
 
 function refreshAction(id: string, why: string, full = false, onHost = false): Action {
-  const argv = ['gbrain', 'questions', 'refresh', id, ...(full ? ['--full'] : [])];
+  const argv = ['tenxbrain', 'questions', 'refresh', id, ...(full ? ['--full'] : [])];
   if (onHost) {
     return { argv, consent: [], actor: 'user', why: `${why} This connection cannot refresh pins, so the owner runs it on the brain host.`,
       user_message: `Refresh the pinned question on the brain host: ${argv.join(' ')}`, verify: verifyStep(id), requires_exclusive: false };
@@ -87,18 +87,18 @@ export function fixFor(pin: PinRow, blocked: BlockedReason | null, freshness: Fr
   switch (blocked) {
     case 'awaiting_consent':
       return {
-        argv: ['gbrain', 'questions', 'pin', '--id', id], consent: ['paid'], actor: remote ? 'user' : 'agent',
+        argv: ['tenxbrain', 'questions', 'pin', '--id', id], consent: ['paid'], actor: remote ? 'user' : 'agent',
         why: pin.inactive_reason?.startsWith('migrated_')
           ? 'This pin was imported from dream.auto_think, which never ran in the dream cycle, so it stays inactive until the owner turns it on. Activating it allows paid model refreshes under cycle.standing_questions.budget_usd.'
           : 'A pin created over MCP stays inactive until the owner activates paid refresh on the brain host (or has set consent.preapprove.paid.max_usd_per_run). Activating it allows paid model refreshes under cycle.standing_questions.budget_usd.',
-        user_message: `The pinned question "${pin.question.slice(0, 120)}" needs a paid model call to answer and to keep its answer current. Activate it with: gbrain questions pin --id ${id}`,
+        user_message: `The pinned question "${pin.question.slice(0, 120)}" needs a paid model call to answer and to keep its answer current. Activate it with: tenxbrain questions pin --id ${id}`,
         verify: verifyStep(id), requires_exclusive: false,
       };
     case 'no_model_key':
       return { ...chatKeyFix(), verify: verifyStep(id) };
     case 'budget_exhausted':
       return {
-        argv: ['gbrain', 'config', 'set', 'cycle.standing_questions.budget_usd', '<usd>'], consent: ['paid'], actor: 'user',
+        argv: ['tenxbrain', 'config', 'set', 'cycle.standing_questions.budget_usd', '<usd>'], consent: ['paid'], actor: 'user',
         inputs: [{ name: 'usd', how: 'Ask the user for the per-run cap in USD they want for pinned-question refreshes.' }],
         why: 'The pinned-question refresh budget for this run is spent, so the refresh was not attempted. The answer keeps its stale flags until the next run with budget; raising the cap is the owner\'s call.',
         user_message: 'Pinned-question refreshes hit their spending cap. Raise cycle.standing_questions.budget_usd, or wait for the next run?',
@@ -106,7 +106,7 @@ export function fixFor(pin: PinRow, blocked: BlockedReason | null, freshness: Fr
       };
     case 'answer_too_long':
       return {
-        argv: ['gbrain', 'config', 'set', MAX_OUTPUT_TOKENS_KEY, '<tokens>'], consent: ['paid'], actor: 'user',
+        argv: ['tenxbrain', 'config', 'set', MAX_OUTPUT_TOKENS_KEY, '<tokens>'], consent: ['paid'], actor: 'user',
         inputs: [{ name: 'tokens', how: `Ask the user for a larger output cap than the ${answerTooLongCap(pin.last_error) ?? 'current'} tokens the last refresh hit (each refresh may then spend up to that many output tokens).` }],
         why: `The answer did not fit the refresh output cap of ${answerTooLongCap(pin.last_error) ?? 'the configured'} tokens, so the refresh failed and the previous answer is kept with its stale flags. The same cap fails the same way (a full refresh too), so scheduled refreshes skip this pin until ${MAX_OUTPUT_TOKENS_KEY} is raised; raising it is the owner's call.`,
         user_message: `The answer to the pinned question "${pin.question.slice(0, 120)}" is longer than the refresh output cap. Raise ${MAX_OUTPUT_TOKENS_KEY}, or narrow the question?`,
@@ -116,7 +116,7 @@ export function fixFor(pin: PinRow, blocked: BlockedReason | null, freshness: Fr
       if (answerTooLongCap(pin.last_error) !== null) return refreshAction(id, `The last refresh hit the old output cap; ${MAX_OUTPUT_TOKENS_KEY} has been raised since, so the next scheduled run retries it, or refresh it now.`, false, refreshOnHost);
       return refreshAction(id, `The last refresh failed (${pin.last_error}); the previous answer is kept with its stale flags. A full refresh recomputes it from current evidence.`, true, refreshOnHost);
     case 'no_worker':
-      return refreshAction(id, 'Nothing runs scheduled refreshes on this brain (no standing_questions cycle phase in the last 2 days and no autopilot), so the answer stays as it is until something refreshes it. Refresh it now; a recurring cycle needs the owner to install autopilot (gbrain autopilot --install), which a pin never does.', false, refreshOnHost);
+      return refreshAction(id, 'Nothing runs scheduled refreshes on this brain (no standing_questions cycle phase in the last 2 days and no autopilot), so the answer stays as it is until something refreshes it. Refresh it now; a recurring cycle needs the owner to install autopilot (tenxbrain autopilot --install), which a pin never does.', false, refreshOnHost);
     default:
       if (freshness === 'stale' || freshness === 'awaiting_refresh') {
         return refreshAction(id, 'The answer needs a refresh; the next standing_questions cycle phase does it, or refresh it now.', false, refreshOnHost);

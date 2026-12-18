@@ -58,7 +58,7 @@ for (const backend of testBackends()) describe(`[${backend}] GBRA-133: a databas
     expect(first.stopped!.message).toStartWith('Stopped at default:notes/p2: the database refused this item');
     if (error.code !== 'CONNECTION_CLOSED') expect(first.stopped!.message).toContain(`(${error.code})`);
     expect(first.stopped!.message).toContain(`Rerun \`${first.apply_command}\` to resume from this item.`);
-    expect(first.stopped!.fix?.argv).toEqual(['gbrain', 'repair', 'gbra133-stub', '--json']);
+    expect(first.stopped!.fix?.argv).toEqual(['tenxbrain', 'repair', 'gbra133-stub', '--json']);
     const second = await runRepair(ctx(), handler, scope, { apply: true, expect: 'stub-hash', explicit: true, recordDatabaseStops: true });
     expect(applied).toEqual([1, 2, 3]);
     expect(second).toMatchObject({ applied: 2, complete: true, resumed_from: { phase: 0, id: 1 } });

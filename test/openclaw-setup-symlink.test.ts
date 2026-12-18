@@ -1,5 +1,5 @@
 /**
- * GST-4740: gbrain setup openclaw canonicalizes symlinked OpenClaw state and
+ * GST-4740: tenxbrain setup openclaw canonicalizes symlinked OpenClaw state and
  * plugin paths and deduplicates plugins.load.paths by canonical realpath so
  * symlinked ~/.openclaw mounts never accumulate duplicate entries.
  */
@@ -28,7 +28,7 @@ interface SymlinkBox {
   realState: string;
   configPath: string;
   callsLog: string;
-  gbrainBin: string;
+  tenxbrainBin: string;
   openclawBin: string;
   env: Record<string, string | undefined>;
 }
@@ -125,7 +125,7 @@ esac
 `;
 
 function makeSymlinkBox(opts: { withSkill?: boolean } = {}): SymlinkBox {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-openclaw-symlink-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-openclaw-symlink-')));
   roots.push(root);
   const home = join(root, 'home');
   const persist = join(root, 'persist');
@@ -147,9 +147,9 @@ function makeSymlinkBox(opts: { withSkill?: boolean } = {}): SymlinkBox {
     writeFileSync(join(skillDir, 'SKILL.md'), '---\nname: deploy-service\ndescription: Deploy a service to production\n---\nSteps.\n');
   }
 
-  const gbrainBin = join(binDir, 'gbrain');
-  writeFileSync(gbrainBin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
-  chmodSync(gbrainBin, 0o755);
+  const tenxbrainBin = join(binDir, 'tenxbrain');
+  writeFileSync(tenxbrainBin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
+  chmodSync(tenxbrainBin, 0o755);
 
   const openclawBin = join(binDir, 'openclaw');
   writeFileSync(openclawBin, FAKE_OPENCLAW_SCRIPT);
@@ -159,7 +159,7 @@ function makeSymlinkBox(opts: { withSkill?: boolean } = {}): SymlinkBox {
   const pathEnv = [binDir, NODE ? join(NODE, '..') : '', '/usr/bin', '/bin'].filter(Boolean).join(':');
   const env: Record<string, string | undefined> = {
     HOME: home,
-    GBRAIN_HOME: home,
+    TENX_HOME: home,
     PATH: pathEnv,
     OPENCLAW_CALLS: callsLog,
     OPENCLAW_HOME: undefined,
@@ -167,13 +167,13 @@ function makeSymlinkBox(opts: { withSkill?: boolean } = {}): SymlinkBox {
     OPENCLAW_CONFIG_PATH: undefined,
     OPENCLAW_WORKSPACE_DIR: undefined,
     OPENCLAW_PROFILE: undefined,
-    GBRAIN_AGENT_INSTRUCTIONS: undefined,
-    GBRAIN_SKILL_LOADING: undefined,
-    GBRAIN_HOOKS: undefined,
+    TENX_AGENT_INSTRUCTIONS: undefined,
+    TENX_SKILL_LOADING: undefined,
+    TENX_HOOKS: undefined,
     DATABASE_URL: undefined,
-    GBRAIN_DATABASE_URL: undefined,
+    TENX_DATABASE_URL: undefined,
   };
-  return { root, home, persist, symlinkState, realState, configPath, callsLog, gbrainBin, openclawBin, env };
+  return { root, home, persist, symlinkState, realState, configPath, callsLog, tenxbrainBin, openclawBin, env };
 }
 
 /** In-process runner implementing the same real OpenClaw config mutations as FAKE_OPENCLAW_SCRIPT. */
@@ -243,16 +243,16 @@ const readCallsLog = (logPath: string): string[] =>
   (existsSync(logPath) ? readFileSync(logPath, 'utf8').trim().split('\n').filter(Boolean) : []);
 
 describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4740)', () => {
-  const access: BrainFirstAccess = { kind: 'mcp', server: 'gbrain' };
+  const access: BrainFirstAccess = { kind: 'mcp', server: 'tenxbrain' };
 
   test('non-existent leaf plugin directories under symlinked ~/.openclaw canonicalize via nearest existing ancestor', async () => {
     const b = makeSymlinkBox();
-    expect(existsSync(join(b.realState, 'gbrain'))).toBe(false);
+    expect(existsSync(join(b.realState, 'tenxbrain'))).toBe(false);
     await withEnv(b.env, async () => {
       expect(openclawStateDir()).toBe(b.realState);
       expect(openclawConfigPath()).toBe(join(b.realState, 'openclaw.json'));
-      expect(openclawTurnPluginDir()).toBe(join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID));
-      expect(openclawSkillPluginDir()).toBe(join(b.realState, 'gbrain', OPENCLAW_SKILL_PLUGIN_ID));
+      expect(openclawTurnPluginDir()).toBe(join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID));
+      expect(openclawSkillPluginDir()).toBe(join(b.realState, 'tenxbrain', OPENCLAW_SKILL_PLUGIN_ID));
     });
   });
 
@@ -260,14 +260,14 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
     const b = makeSymlinkBox();
     await withEnv({ ...b.env, OPENCLAW_STATE_DIR: b.symlinkState }, async () => {
       expect(openclawStateDir()).toBe(b.realState);
-      expect(openclawTurnPluginDir()).toBe(join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID));
-      expect(openclawSkillPluginDir()).toBe(join(b.realState, 'gbrain', OPENCLAW_SKILL_PLUGIN_ID));
+      expect(openclawTurnPluginDir()).toBe(join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID));
+      expect(openclawSkillPluginDir()).toBe(join(b.realState, 'tenxbrain', OPENCLAW_SKILL_PLUGIN_ID));
     });
   });
 
   test('symlinked ~/.openclaw resolves to canonical path on first install and stays at one entry across repeated re-runs', async () => {
     const b = makeSymlinkBox();
-    const realTurnDir = join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const realTurnDir = join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
     await withEnv(b.env, async () => {
       const first = inProcessOpenclawRunner(b.configPath);
       const o1 = syncOpenclawTurnPlugin({ access, dryRun: false, openclawBin: '/bin/openclaw', run: first.run });
@@ -286,7 +286,7 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
 
   test('pre-existing realpath entry + re-run through symlinked ~/.openclaw produces zero duplicate entries (unchanged and upgraded)', async () => {
     const b = makeSymlinkBox();
-    const realTurnDir = join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const realTurnDir = join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
     await withEnv(b.env, async () => {
       const seed = inProcessOpenclawRunner(b.configPath);
       syncOpenclawTurnPlugin({ access, dryRun: false, openclawBin: '/bin/openclaw', run: seed.run });
@@ -297,7 +297,7 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
         },
       }));
 
-      expect(openclawPluginRegistered(OPENCLAW_TURN_PLUGIN_ID, join(b.symlinkState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID))).toBe(true);
+      expect(openclawPluginRegistered(OPENCLAW_TURN_PLUGIN_ID, join(b.symlinkState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID))).toBe(true);
 
       // Unchanged re-run skips all CLI calls and keeps one entry.
       const rerun = inProcessOpenclawRunner(b.configPath);
@@ -308,7 +308,7 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
 
       // Changed files (access change) re-installs with canonical path and keeps one entry.
       const upgrade = inProcessOpenclawRunner(b.configPath);
-      const oUp = syncOpenclawTurnPlugin({ access: { kind: 'mcp', server: 'gbrain-alt' }, dryRun: false, openclawBin: '/bin/openclaw', run: upgrade.run });
+      const oUp = syncOpenclawTurnPlugin({ access: { kind: 'mcp', server: 'tenxbrain-alt' }, dryRun: false, openclawBin: '/bin/openclaw', run: upgrade.run });
       expect(oUp.action).toBe('write');
       expect(upgrade.calls[0]).toEqual(['/bin/openclaw', 'plugins', 'install', '--link', realTurnDir, '--force', '--accept-capabilities']);
       expect(readLoadPaths(b.configPath)).toEqual([realTurnDir]);
@@ -317,8 +317,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
 
   test('pre-existing duplicate symlink + realpath entries collapse cleanly to the single canonical entry', async () => {
     const b = makeSymlinkBox();
-    const realTurnDir = join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
-    const symlinkTurnDir = join(b.symlinkState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const realTurnDir = join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const symlinkTurnDir = join(b.symlinkState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
     const otherPlugin = join(b.persist, 'other-plugin');
     mkdirSync(otherPlugin, { recursive: true });
 
@@ -349,8 +349,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
 
   test('pre-existing single symlink-alias entry canonicalizes before install on upgrade so zero duplicates are created', async () => {
     const b = makeSymlinkBox();
-    const realTurnDir = join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
-    const symlinkTurnDir = join(b.symlinkState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const realTurnDir = join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const symlinkTurnDir = join(b.symlinkState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
 
     await withEnv(b.env, async () => {
       syncOpenclawTurnPlugin({ access, dryRun: false, openclawBin: '/bin/openclaw', run: inProcessOpenclawRunner(b.configPath).run });
@@ -362,21 +362,21 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
       }));
 
       const upgrade = inProcessOpenclawRunner(b.configPath);
-      const o = syncOpenclawTurnPlugin({ access: { kind: 'mcp', server: 'gbrain-v2' }, dryRun: false, openclawBin: '/bin/openclaw', run: upgrade.run });
+      const o = syncOpenclawTurnPlugin({ access: { kind: 'mcp', server: 'tenxbrain-v2' }, dryRun: false, openclawBin: '/bin/openclaw', run: upgrade.run });
       expect(o.action).toBe('write');
       expect(readLoadPaths(b.configPath)).toEqual([realTurnDir]);
     });
   });
 
-  test('CLI integration: gbrain setup openclaw (turn rule + skill resolver) through symlinked ~/.openclaw keeps single canonical paths and collapses duplicates', async () => {
+  test('CLI integration: tenxbrain setup openclaw (turn rule + skill resolver) through symlinked ~/.openclaw keeps single canonical paths and collapses duplicates', async () => {
     const b = makeSymlinkBox({ withSkill: true });
-    const realTurnDir = join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
-    const realSkillDir = join(b.realState, 'gbrain', OPENCLAW_SKILL_PLUGIN_ID);
-    const symlinkTurnDir = join(b.symlinkState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
-    const symlinkSkillDir = join(b.symlinkState, 'gbrain', OPENCLAW_SKILL_PLUGIN_ID);
+    const realTurnDir = join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const realSkillDir = join(b.realState, 'tenxbrain', OPENCLAW_SKILL_PLUGIN_ID);
+    const symlinkTurnDir = join(b.symlinkState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const symlinkSkillDir = join(b.symlinkState, 'tenxbrain', OPENCLAW_SKILL_PLUGIN_ID);
 
     // 1. Fresh install via CLI under symlinked ~/.openclaw
-    const r1 = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--gbrain-bin', b.gbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
+    const r1 = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--tenxbrain-bin', b.tenxbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
     expect(r1.exitCode, r1.stderr || r1.stdout).toBe(0);
     expect(readLoadPaths(b.configPath)).toEqual([realTurnDir, realSkillDir]);
     const installCalls1 = readCallsLog(b.callsLog).filter((l) => l.startsWith('plugins install'));
@@ -387,7 +387,7 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
 
     // 2. Re-run via CLI produces zero new install calls and keeps exact single entries
     const beforeCalls = readCallsLog(b.callsLog).length;
-    const r2 = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--gbrain-bin', b.gbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
+    const r2 = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--tenxbrain-bin', b.tenxbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
     expect(r2.exitCode, r2.stderr || r2.stdout).toBe(0);
     expect(readLoadPaths(b.configPath)).toEqual([realTurnDir, realSkillDir]);
     const afterInstallCalls = readCallsLog(b.callsLog).slice(beforeCalls).filter((l) => l.startsWith('plugins install'));
@@ -398,20 +398,20 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
     cfg.plugins.load.paths = [symlinkTurnDir, realTurnDir, symlinkSkillDir, realSkillDir];
     writeFileSync(b.configPath, JSON.stringify(cfg, null, 2));
 
-    const r3 = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--gbrain-bin', b.gbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
+    const r3 = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--tenxbrain-bin', b.tenxbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
     expect(r3.exitCode, r3.stderr || r3.stdout).toBe(0);
     expect(readLoadPaths(b.configPath)).toEqual([realTurnDir, realSkillDir]);
 
-    // 4. Pre-existing single symlink alias ONLY for gbrain-skill-resolver (turn-rule already canonical)
+    // 4. Pre-existing single symlink alias ONLY for tenxbrain-skill-resolver (turn-rule already canonical)
     cfg.plugins.load.paths = [realTurnDir, symlinkSkillDir];
     writeFileSync(b.configPath, JSON.stringify(cfg, null, 2));
-    const dry = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--dry-run', '--gbrain-bin', b.gbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
+    const dry = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--dry-run', '--tenxbrain-bin', b.tenxbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
     expect(dry.exitCode, dry.stderr || dry.stdout).toBe(0);
     expect(readLoadPaths(b.configPath)).toEqual([realTurnDir, symlinkSkillDir]);
     const dryDoc = JSON.parse(dry.stdout);
     expect(dryDoc.skill_resolver.steps.find((s: any) => s.step === 'install')).toMatchObject({ action: 'run' });
 
-    const r4 = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--gbrain-bin', b.gbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
+    const r4 = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--tenxbrain-bin', b.tenxbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
     expect(r4.exitCode, r4.stderr || r4.stdout).toBe(0);
     expect(readLoadPaths(b.configPath)).toEqual([realTurnDir, realSkillDir]);
 
@@ -429,14 +429,14 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
     };
     writeFileSync(b.configPath, JSON.stringify(cfgLegacy, null, 2));
 
-    const rClean = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--gbrain-bin', b.gbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
+    const rClean = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'resolve', '--tenxbrain-bin', b.tenxbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
     expect(rClean.exitCode, rClean.stderr || rClean.stdout).toBe(0);
     expect(readLoadPaths(b.configPath)).toEqual([realTurnDir, realSkillDir]);
     const afterCleanDoc = JSON.parse(readFileSync(b.configPath, 'utf8'));
     expect(afterCleanDoc.plugins.installs[OPENCLAW_TURN_PLUGIN_ID].sourcePath).toBe(realTurnDir);
     expect(afterCleanDoc.plugins.installs[OPENCLAW_SKILL_PLUGIN_ID].sourcePath).toBe(realSkillDir);
 
-    const rRemove = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'off', '--remove', '--gbrain-bin', b.gbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
+    const rRemove = await runCli(['setup', 'openclaw', '--instructions-only', '--skill-loading', 'off', '--remove', '--tenxbrain-bin', b.tenxbrainBin, '--json'], { env: b.env, timeoutMs: 110_000 });
     expect(rRemove.exitCode, rRemove.stderr || rRemove.stdout).toBe(0);
     expect(existsSync(realTurnDir)).toBe(false);
     expect(existsSync(realSkillDir)).toBe(false);
@@ -444,7 +444,7 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
   });
 
   test('canonicalizePath handles relative symlinks, dangling symlinks, and symlink loops safely', () => {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-canon-edge-')));
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-canon-edge-')));
     roots.push(root);
     const home = join(root, 'home');
     const persist = join(root, 'persist');
@@ -453,8 +453,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
 
     // Relative dangling symlink whose target dir does not exist yet
     symlinkSync('../persist/.openclaw', join(home, '.openclaw'));
-    expect(canonicalizePath(join(home, '.openclaw', 'gbrain', 'gbrain-turn-rule'))).toBe(
-      join(persist, '.openclaw', 'gbrain', 'gbrain-turn-rule'),
+    expect(canonicalizePath(join(home, '.openclaw', 'tenxbrain', 'tenxbrain-turn-rule'))).toBe(
+      join(persist, '.openclaw', 'tenxbrain', 'tenxbrain-turn-rule'),
     );
 
     // Relative dangling symlink inside another symlinked directory resolves relative to real parent
@@ -463,8 +463,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
     mkdirSync(realDir, { recursive: true });
     symlinkSync(realDir, linkDir);
     symlinkSync('../persist/nested-state', join(realDir, 'dangling'));
-    expect(canonicalizePath(join(linkDir, 'dangling', 'gbrain', 'plugin'))).toBe(
-      join(persist, 'nested-state', 'gbrain', 'plugin'),
+    expect(canonicalizePath(join(linkDir, 'dangling', 'tenxbrain', 'plugin'))).toBe(
+      join(persist, 'nested-state', 'tenxbrain', 'plugin'),
     );
 
     // Symlink cycle terminates cleanly without throwing
@@ -477,8 +477,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
 
   test('dedupeOpenclawPluginLoadPaths handles tilde aliases, trailing slashes, JSON5 configs, and unrelated plugins', async () => {
     const b = makeSymlinkBox();
-    const realTurnDir = join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
-    const symlinkTurnDir = join(b.symlinkState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const realTurnDir = join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const symlinkTurnDir = join(b.symlinkState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
     const unrelatedReal = join(b.persist, 'third-party-real');
     const unrelatedLink = join(b.home, 'third-party-link');
     mkdirSync(unrelatedReal, { recursive: true });
@@ -487,7 +487,7 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
     await withEnv(b.env, async () => {
       // Unrelated single symlink stays untouched; tilde + trailing-slash aliases collapse to canonical target
       const d1 = dedupeOpenclawPluginLoadPaths(
-        [unrelatedLink, '~/.openclaw/gbrain/gbrain-turn-rule', `${symlinkTurnDir}/`, realTurnDir],
+        [unrelatedLink, '~/.openclaw/tenxbrain/tenxbrain-turn-rule', `${symlinkTurnDir}/`, realTurnDir],
         realTurnDir,
       );
       expect(d1).toEqual({ paths: [unrelatedLink, realTurnDir], changed: true });
@@ -502,22 +502,22 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
       syncOpenclawTurnPlugin({ access, dryRun: false, openclawBin: '/bin/openclaw', run: inProcessOpenclawRunner(b.configPath).run });
       writeFileSync(
         b.configPath,
-        `{\n  // OpenClaw JSON5 config\n  plugins: {\n    load: { paths: ['${symlinkTurnDir}', '${realTurnDir}',], },\n    entries: { 'gbrain-turn-rule': { enabled: true, hooks: { allowConversationAccess: true } } },\n  },\n}\n`,
+        `{\n  // OpenClaw JSON5 config\n  plugins: {\n    load: { paths: ['${symlinkTurnDir}', '${realTurnDir}',], },\n    entries: { 'tenxbrain-turn-rule': { enabled: true, hooks: { allowConversationAccess: true } } },\n  },\n}\n`,
       );
       // When openclaw is absent on PATH, stay keep + unchanged and advise re-running setup rather than emitting a stale full-array config set snapshot.
       const noBin = syncOpenclawTurnPlugin({ access, dryRun: false, openclawBin: null });
       expect(noBin).toMatchObject({ action: 'keep', unchanged: true });
       expect(noBin.commands).toBeUndefined();
       expect(noBin.detail).toContain('plugins.load.paths');
-      expect(noBin.detail).toContain('gbrain setup openclaw');
+      expect(noBin.detail).toContain('tenxbrain setup openclaw');
     });
   });
 
   test('scoped cleanup leaves unrelated duplicate plugins untouched and stays keep/skip when openclaw is absent on PATH', async () => {
     const b = makeSymlinkBox({ withSkill: true });
-    const realTurnDir = join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
-    const realSkillDir = join(b.realState, 'gbrain', OPENCLAW_SKILL_PLUGIN_ID);
-    const symlinkSkillDir = join(b.symlinkState, 'gbrain', OPENCLAW_SKILL_PLUGIN_ID);
+    const realTurnDir = join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const realSkillDir = join(b.realState, 'tenxbrain', OPENCLAW_SKILL_PLUGIN_ID);
+    const symlinkSkillDir = join(b.symlinkState, 'tenxbrain', OPENCLAW_SKILL_PLUGIN_ID);
     const otherReal = join(b.persist, 'other-plugin');
     const otherLink = join(b.home, 'other-plugin');
     mkdirSync(otherReal, { recursive: true });
@@ -552,8 +552,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
         mode: 'live',
         agents: null,
         home: b.home,
-        gbrainBin: b.gbrainBin,
-        gbrainHomeEnv: b.home,
+        tenxbrainBin: b.tenxbrainBin,
+        tenxbrainHomeEnv: b.home,
         dryRun: false,
         deps: {
           openclawBin: '/bin/openclaw',
@@ -579,8 +579,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
         mode: 'live',
         agents: null,
         home: b.home,
-        gbrainBin: b.gbrainBin,
-        gbrainHomeEnv: b.home,
+        tenxbrainBin: b.tenxbrainBin,
+        tenxbrainHomeEnv: b.home,
         dryRun: false,
         deps: { openclawBin: null, nodeBin: null },
       });
@@ -588,7 +588,7 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
       expect(sUnrelated.steps.find((s) => s.step === 'install')).toMatchObject({ action: 'skip' });
       expect(sUnrelated.notes.some((n) => n.includes('plugins.load.paths'))).toBe(false);
 
-      // Symlink alias on gbrain-skill-resolver + openclawBin=null: stays skip (no exit 3) with a note naming cleanup commands.
+      // Symlink alias on tenxbrain-skill-resolver + openclawBin=null: stays skip (no exit 3) with a note naming cleanup commands.
       writeFileSync(b.configPath, JSON.stringify({
         plugins: {
           load: { paths: [realTurnDir, symlinkSkillDir, otherLink, otherReal] },
@@ -602,8 +602,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
         mode: 'live',
         agents: null,
         home: b.home,
-        gbrainBin: b.gbrainBin,
-        gbrainHomeEnv: b.home,
+        tenxbrainBin: b.tenxbrainBin,
+        tenxbrainHomeEnv: b.home,
         dryRun: false,
         deps: { openclawBin: null, nodeBin: null },
       });
@@ -628,8 +628,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
         mode: 'live',
         agents: null,
         home: b.home,
-        gbrainBin: b.gbrainBin,
-        gbrainHomeEnv: b.home,
+        tenxbrainBin: b.tenxbrainBin,
+        tenxbrainHomeEnv: b.home,
         dryRun: false,
         deps: { openclawBin: null, nodeBin: null },
       });
@@ -642,8 +642,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
 
   test('cleanup re-links plugins.installs.<id>.sourcePath so subsequent removeOpenclawTurnPlugin leaves zero dangling paths', async () => {
     const b = makeSymlinkBox();
-    const realTurnDir = join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
-    const symlinkTurnDir = join(b.symlinkState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const realTurnDir = join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const symlinkTurnDir = join(b.symlinkState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
 
     await withEnv(b.env, async () => {
       syncOpenclawTurnPlugin({ access, dryRun: false, openclawBin: '/bin/openclaw', run: inProcessOpenclawRunner(b.configPath).run });
@@ -697,9 +697,9 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
     writeFileSync(keepFile, 'do not delete\n');
 
     await withEnv(b.env, async () => {
-      const gbrainDir = join(b.realState, 'gbrain');
-      mkdirSync(gbrainDir, { recursive: true });
-      const turnLink = join(gbrainDir, OPENCLAW_TURN_PLUGIN_ID);
+      const tenxbrainDir = join(b.realState, 'tenxbrain');
+      mkdirSync(tenxbrainDir, { recursive: true });
+      const turnLink = join(tenxbrainDir, OPENCLAW_TURN_PLUGIN_ID);
       symlinkSync(sharedTarget, turnLink);
 
       const runner = inProcessOpenclawRunner(b.configPath);
@@ -710,8 +710,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
       expect(readFileSync(keepFile, 'utf8')).toBe('do not delete\n');
 
       // Same protection for skill resolver plugin removal
-      mkdirSync(gbrainDir, { recursive: true });
-      const skillLink = join(gbrainDir, OPENCLAW_SKILL_PLUGIN_ID);
+      mkdirSync(tenxbrainDir, { recursive: true });
+      const skillLink = join(tenxbrainDir, OPENCLAW_SKILL_PLUGIN_ID);
       symlinkSync(sharedTarget, skillLink);
       const removedSkill = removeOpenclawSkillPlugin({
         home: b.home,
@@ -728,8 +728,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
 
   test('repair relinks before pruning load.paths, preserves concurrent registrations, and keeps dir if post-uninstall load path remains', async () => {
     const b = makeSymlinkBox();
-    const realTurnDir = join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
-    const symlinkTurnDir = join(b.symlinkState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const realTurnDir = join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const symlinkTurnDir = join(b.symlinkState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
     const concurrentPlugin = join(b.persist, 'concurrent-plugin');
     mkdirSync(concurrentPlugin, { recursive: true });
 
@@ -827,15 +827,15 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
         target: legacyTarget,
         access,
         decision: { value: 'accepted', source: 'default' },
-        writer: 'gbrain setup openclaw',
+        writer: 'tenxbrain setup openclaw',
         dryRun: false,
       });
       expect(bfFirst.action).toBe('write');
       const sbFirst = syncSkillsBlock({
         target: legacyTarget,
-        launcher: b.gbrainBin,
+        launcher: b.tenxbrainBin,
         decision: { value: 'spring', source: 'flag' },
-        writer: 'gbrain setup openclaw',
+        writer: 'tenxbrain setup openclaw',
         dryRun: false,
       });
       expect(sbFirst.action).toBe('write');
@@ -862,15 +862,15 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
         target: canonicalTarget,
         access,
         decision: { value: 'accepted', source: 'prior' },
-        writer: 'gbrain setup openclaw',
+        writer: 'tenxbrain setup openclaw',
         dryRun: false,
       });
       expect(bfSecond.action).toBe('keep');
       const sbSecond = syncSkillsBlock({
         target: canonicalTarget,
-        launcher: b.gbrainBin,
+        launcher: b.tenxbrainBin,
         decision: resolveSkillLoading(undefined, priorSkill),
-        writer: 'gbrain setup openclaw',
+        writer: 'tenxbrain setup openclaw',
         dryRun: false,
       });
       expect(sbSecond.action).toBe('keep');
@@ -903,8 +903,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
       writeFileSync(brainFirstLedgerPath(), JSON.stringify({
         version: 1,
         entries: [
-          { harness: 'openclaw', path: symlinkAgents, status: 'installed', block_version: 1, access, writer: 'gbrain setup openclaw', created_file: true, updated_at: '2026-10-01T00:00:00.000Z' },
-          { harness: 'openclaw', path: realAgents, status: 'declined', block_version: 1, access, writer: 'gbrain setup openclaw', created_file: false, updated_at: '2026-11-01T00:00:00.000Z' },
+          { harness: 'openclaw', path: symlinkAgents, status: 'installed', block_version: 1, access, writer: 'tenxbrain setup openclaw', created_file: true, updated_at: '2026-10-01T00:00:00.000Z' },
+          { harness: 'openclaw', path: realAgents, status: 'declined', block_version: 1, access, writer: 'tenxbrain setup openclaw', created_file: false, updated_at: '2026-11-01T00:00:00.000Z' },
         ],
       }, null, 2));
       expect(priorBrainFirst('openclaw', realAgents)).toMatchObject({ status: 'declined', path: realAgents });
@@ -913,8 +913,8 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
       writeFileSync(skillLoadingLedgerPath(), JSON.stringify({
         version: 1,
         entries: [
-          { harness: 'openclaw', path: symlinkAgents, mode: 'spring', block_version: 1, writer: 'gbrain setup openclaw', created_file: true, updated_at: '2026-10-01T00:00:00.000Z' },
-          { harness: 'openclaw', path: realAgents, mode: 'off', block_version: 1, writer: 'gbrain setup openclaw', created_file: false, updated_at: '2026-11-01T00:00:00.000Z' },
+          { harness: 'openclaw', path: symlinkAgents, mode: 'spring', block_version: 1, writer: 'tenxbrain setup openclaw', created_file: true, updated_at: '2026-10-01T00:00:00.000Z' },
+          { harness: 'openclaw', path: realAgents, mode: 'off', block_version: 1, writer: 'tenxbrain setup openclaw', created_file: false, updated_at: '2026-11-01T00:00:00.000Z' },
         ],
       }, null, 2));
       expect(priorSkillLoading('openclaw', realAgents)).toMatchObject({ mode: 'off', path: realAgents });
@@ -924,7 +924,7 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
 
   test('retry removal resumes pruning when only plugins.load.paths remains, trailing-slash sourcePath triggers relink, and unlinking a leaf symlink still unregisters target', async () => {
     const b = makeSymlinkBox();
-    const realTurnDir = join(b.realState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
+    const realTurnDir = join(b.realState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
     const sharedTarget = join(b.persist, 'shared-external-plugin');
     const keepFile = join(sharedTarget, 'keep.txt');
     mkdirSync(sharedTarget, { recursive: true });
@@ -996,7 +996,7 @@ describe('OpenClaw symlink canonicalization and plugins.load.paths dedupe (GST-4
     symlinkSync(realProfileState, join(b.home, '.openclaw-work'));
     await withEnv({ ...b.env, OPENCLAW_PROFILE: 'work' }, async () => {
       expect(openclawStateDir()).toBe(realProfileState);
-      expect(openclawTurnPluginDir()).toBe(join(realProfileState, 'gbrain', OPENCLAW_TURN_PLUGIN_ID));
+      expect(openclawTurnPluginDir()).toBe(join(realProfileState, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID));
     });
   });
 });

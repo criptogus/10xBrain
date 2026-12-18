@@ -30,10 +30,10 @@ import { admission, fixtures, initializeFixtures, prepared, selectFixtureHost, t
 import { withEnv } from './helpers/with-env.ts';
 import { waitFor } from './helpers/wait-for.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-writer-status-stall-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-writer-status-stall-'));
 const config: HarnessConfig = { kind: 'pglite', root: home, dataDir: join(home, 'data'), hostId: randomUUID(),
   seed: 6278, schedules: 0, operations: 0, sourceIds: ['status-stall'], principalIds: [randomUUID()] };
-const env = { GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home };
+const env = { TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home };
 let engine: PGLiteEngine;
 
 beforeAll(async () => withEnv(env, async () => {

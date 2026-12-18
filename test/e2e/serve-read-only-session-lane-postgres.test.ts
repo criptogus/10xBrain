@@ -1,5 +1,5 @@
 /**
- * #7599: a harness runs one stdio `gbrain serve --access read-only` per session, so each one's resident direct pool held
+ * #7599: a harness runs one stdio `tenxbrain serve --access read-only` per session, so each one's resident direct pool held
  * session-lane connections (3 each) and a few sessions could starve the long-lived serve, worker and autopilot. A read-only
  * serve now takes the one-shot direct-pool profile and runs no resident write duty (persistence consumer, on-commit
  * notifier lease, sweeps), so it holds no session-lane connection after startup or after a search. A read-write serve
@@ -36,11 +36,11 @@ describe.skipIf(!DATABASE_URL)('#7599 serve --access read-only on the session la
   async function startServe(access: 'read-only' | 'full'): Promise<{ call: (id: number, method: string, params: object) => Promise<any>; log: () => string }> {
     let log = '';
     let out = '';
-    tag = `gbrain_direct_7599_${access.replace('-', '_')}_${process.pid}`;
+    tag = `tenxbrain_direct_7599_${access.replace('-', '_')}_${process.pid}`;
     const direct = new URL(directBase);
     direct.searchParams.set('application_name', tag);
     const child = spawn('bun', ['--no-env-file', 'run', 'src/cli.ts', 'serve', '--surface', 'full', '--access', access],
-      { cwd: process.cwd(), env: { ...env, GBRAIN_DIRECT_DATABASE_URL: direct.toString() }, stdio: ['pipe', 'pipe', 'pipe'] });
+      { cwd: process.cwd(), env: { ...env, TENX_DIRECT_DATABASE_URL: direct.toString() }, stdio: ['pipe', 'pipe', 'pipe'] });
     serves.push(child);
     child.stderr!.on('data', data => { log += String(data); });
     child.stdout!.on('data', data => { out += String(data); });
@@ -67,7 +67,7 @@ describe.skipIf(!DATABASE_URL)('#7599 serve --access read-only on the session la
   }
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-7599-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-7599-'));
     const isolated = await isolatedPersistencePostgres(DATABASE_URL!);
     close = isolated.close;
     await importFromContent(isolated.engine, 'notes/alpha-example', `---\ntitle: notes/alpha-example\ntype: note\n---\n\n${WORD} synthetic page.\n`, {
@@ -75,13 +75,13 @@ describe.skipIf(!DATABASE_URL)('#7599 serve --access read-only on the session la
       prepare: async prepared => { await withManagedFixtureWrite(isolated.engine, ['default'], tx => prepared.apply(tx)); return prepared.result; },
     });
     await isolated.engine.disconnect();
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: isolated.databaseUrl }));
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: isolated.databaseUrl }));
     directBase = isolated.databaseUrl;
     env = keylessBrainEnv(process.env, home, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_ENGINE: undefined, GBRAIN_SOURCE: undefined,
-      GBRAIN_DISABLE_DIRECT_POOL: undefined, GBRAIN_DIRECT_POOL_SIZE: undefined,
-      GBRAIN_DIRECT_POOL_BY_COMMAND: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_RETRY_CONNECT: '1',
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_ENGINE: undefined, TENX_SOURCE: undefined,
+      TENX_DISABLE_DIRECT_POOL: undefined, TENX_DIRECT_POOL_SIZE: undefined,
+      TENX_DIRECT_POOL_BY_COMMAND: undefined, TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_RETRY_CONNECT: '1',
     });
     admin = new PostgresEngine();
     await admin.connect({ database_url: DATABASE_URL!, poolSize: 1 });
@@ -104,7 +104,7 @@ describe.skipIf(!DATABASE_URL)('#7599 serve --access read-only on the session la
     // gstack-timing-ok: absence again, after a search; a lazily opened session lane would appear within this window
     await Bun.sleep(2_000);
     expect(await directConnections()).toBe(0);
-    expect(s.log()).toContain('[gbrain-serve] read-only: no persistence consumer, on-commit sync or sweep runs here');
+    expect(s.log()).toContain('[tenxbrain-serve] read-only: no persistence consumer, on-commit sync or sweep runs here');
     expect(s.log()).not.toContain("owner of this host's notifier");
     await stopServe();
   }, 120_000);
@@ -144,7 +144,7 @@ describe.skipIf(!DATABASE_URL)('#7599 serve --access read-only on the session la
 
   test('#7612: a read-write serve started after a read-only one for the same source answers delegated sync, not unsupported_kind', async () => {
     const cfg = { engine: 'postgres' as const, database_url: directBase };
-    const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined }, fn);
+    const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined }, fn);
     const until = async (probe: () => Promise<boolean>) => { for (let i = 0; i < 120 && !(await probe()); i++) await Bun.sleep(250); };
     const lean = await startServe('read-only');
     await lean.call(2, 'tools/list', {});

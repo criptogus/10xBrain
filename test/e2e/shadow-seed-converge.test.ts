@@ -15,7 +15,7 @@
  * Not covered here: the PGLite twin of the seed races (test/shadow-seed-live.test.ts) and the privacy judge (test/shadow-privacy.test.ts,
  * test/e2e/shadow-checks.test.ts).
  *
- * Needs DATABASE_URL and the addon; in the evidence lane (GBRAIN_TEST_SEED_EVIDENCE=1, GBRAIN_TEST_RUST_ADDON_REQUIRED=1) a
+ * Needs DATABASE_URL and the addon; in the evidence lane (TENX_TEST_SEED_EVIDENCE=1, TENX_TEST_RUST_ADDON_REQUIRED=1) a
  * missing prerequisite FAILS the case.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from 'bun:test';
@@ -41,10 +41,10 @@ import { startRig, untilNotMoved, type Rig } from '../helpers/shadow-stable-harn
 import { withEnv } from '../helpers/with-env.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1' || process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1')) {
-  throw new Error(`the Rust addon is required here (GBRAIN_TEST_RUST_ADDON_REQUIRED or GBRAIN_TEST_REQUIRE_RUST_ADDON is 1) but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && (process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1' || process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1')) {
+  throw new Error(`the Rust addon is required here (TENX_TEST_RUST_ADDON_REQUIRED or TENX_TEST_REQUIRE_RUST_ADDON is 1) but ${BUILT} does not exist; run bun run rust:build`);
 }
 /** A piece seed's record: the `SeedRecord` the reader returns plus the convergence and deferred rows the piece runner writes. */
 type PieceRecord = Awaited<ReturnType<typeof runPieceSeed>>['record'];
@@ -61,12 +61,12 @@ let nowMs = Date.parse('2026-11-28T19:20:00.000Z');
 const now = (): Date => new Date((nowMs += 1_000));
 
 function brainCase(): SeedBudgetCase {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-seed-converge-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-seed-converge-'));
   homes.push(home);
   return { primary: engine as BrainEngine, addon, home, config: { engine: 'postgres' as const, database_url: 'postgresql://example.invalid/brain' } };
 }
 
-/** The reconcile child is the real `gbrain engine shadow __child` process on the case's shadow directory. */
+/** The reconcile child is the real `tenxbrain engine shadow __child` process on the case's shadow directory. */
 const supervisor = (dir: string): Partial<EngineShadowDeps> => ({ now, reconcileSupervisor: { argv: [process.execPath, CLI, 'engine', 'shadow', '__child', dir] } });
 
 async function start(c: SeedBudgetCase, dir: string): Promise<void> {
@@ -105,12 +105,12 @@ async function readBrain(e: BrainEngine): Promise<unknown> {
 }
 
 evidenceSuite('shadow seed convergence on Postgres', [
-  [hasDatabase(), 'DATABASE_URL (GBRAIN_TEST_ALLOW_DATABASE_URL=1)'],
+  [hasDatabase(), 'DATABASE_URL (TENX_TEST_ALLOW_DATABASE_URL=1)'],
   [HAVE_ADDON, 'the Rust addon (bun run rust:build)'],
 ], () => {
   beforeAll(async () => {
     template = await persistencePostgresTemplate(process.env.DATABASE_URL!);
-    addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   }, 120_000);
   afterAll(async () => { await template.dispose(); });
   beforeEach(async () => { ({ engine, close } = await template.clone()); }, 60_000);
@@ -122,7 +122,7 @@ evidenceSuite('shadow seed convergence on Postgres', [
     await engine.upsertChunks('notes/note-001', [{ chunk_index: 0, chunk_text: 'chunk of an old page', chunk_source: 'compiled_truth' }]);
     const behind = 'notes/note-002';
     const doomed = 'notes/note-004';
-    await withEnv({ GBRAIN_RUST_ENGINE_ADDON: BUILT }, () => inSeedHome(c, {}, async dir => {
+    await withEnv({ TENX_RUST_ENGINE_ADDON: BUILT }, () => inSeedHome(c, {}, async dir => {
       const seeded = await runSeedCommand(c, ['seed', '--json'], {
         now,
         seed: {
@@ -177,7 +177,7 @@ evidenceSuite('shadow seed convergence on Postgres', [
     const c = brainCase();
     await fillNotes(engine, 2);
     await engine.executeRaw(`INSERT INTO sources (id, name) VALUES ('scratch-src', 'scratch')`);
-    await withEnv({ GBRAIN_RUST_ENGINE_ADDON: BUILT }, () => inSeedHome(c, {}, async dir => {
+    await withEnv({ TENX_RUST_ENGINE_ADDON: BUILT }, () => inSeedHome(c, {}, async dir => {
       expect((await runSeedCommand(c, ['seed'], { now })).code).toBe(0);
       expect(await withRustEngine(join(dir, 'store'), rust => rust.getSource('scratch-src'))).not.toBeNull();
       await start(c, dir);
@@ -208,7 +208,7 @@ evidenceSuite('shadow seed convergence on Postgres', [
     const c = brainCase();
     await fillNotes(engine, 2);
     await engine.executeRaw(`INSERT INTO sources (id, name) VALUES ('scratch-src', 'scratch')`);
-    await withEnv({ GBRAIN_RUST_ENGINE_ADDON: BUILT }, () => inSeedHome(c, {}, async dir => {
+    await withEnv({ TENX_RUST_ENGINE_ADDON: BUILT }, () => inSeedHome(c, {}, async dir => {
       const seeded = await runSeedCommand(c, ['seed', '--json'], {
         now,
         seed: { pieceOptions: { faults: { afterImport: async (relation, call) => { if (relation === 'pages' && call === 1) await engine.executeRaw(`DELETE FROM sources WHERE id = 'scratch-src'`); } } } },
@@ -226,7 +226,7 @@ evidenceSuite('shadow seed convergence on Postgres', [
     await put('open/a');
     await put('secrets/plan');
     let rustPages: Awaited<ReturnType<BrainEngine['listPages']>> = [];
-    await withEnv({ GBRAIN_RUST_ENGINE_ADDON: BUILT }, () => inSeedHome(c, {}, async dir => {
+    await withEnv({ TENX_RUST_ENGINE_ADDON: BUILT }, () => inSeedHome(c, {}, async dir => {
       expect((await runSeedCommand(c, ['seed'], { now })).code).toBe(0);
       rustPages = await withRustEngine(join(dir, 'store'), rust => rust.listPages({ limit: 100 }));
     }));

@@ -2,14 +2,14 @@
  * v0.22.4 migration orchestrator — frontmatter-guard adoption.
  *
  * v0.22.4 ships a shared frontmatter validator (parseMarkdown(..., {validate:true})),
- * a doctor subcheck (frontmatter_integrity), a top-level `gbrain frontmatter`
+ * a doctor subcheck (frontmatter_integrity), a top-level `tenxbrain frontmatter`
  * CLI (validate / audit / install-hook), and a new `frontmatter-guard` skill.
  *
  * This migration is AUDIT-ONLY (per D5): it reads the user's brain pages,
- * writes a JSON report to ~/.gbrain/migrations/v0.22.4-audit.json, and emits
- * one entry per source-with-issues to ~/.gbrain/migrations/pending-host-work.jsonl.
+ * writes a JSON report to ~/.tenxbrain/migrations/v0.22.4-audit.json, and emits
+ * one entry per source-with-issues to ~/.tenxbrain/migrations/pending-host-work.jsonl.
  * It NEVER mutates brain content. The agent reads skills/migrations/v0.22.4.md
- * after upgrade and runs `gbrain frontmatter validate <source-path> --fix` with
+ * after upgrade and runs `tenxbrain frontmatter validate <source-path> --fix` with
  * explicit user consent. Missing frontmatter is not queued by default; plain
  * Markdown imports are valid, and generated frontmatter should add real signal
  * rather than blanket `type: note`.
@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, writeFileSync, readFileSync, appendFileSync } fr
 import { join } from 'path';
 import type { Migration, OrchestratorOpts, OrchestratorResult, OrchestratorPhaseResult } from './types.ts';
 import type { BrainEngine } from '../../core/engine.ts';
-import { loadConfig, gbrainPath } from '../../core/config.ts';
+import { loadConfig, tenxbrainPath } from '../../core/config.ts';
 import { connectMigrationEngine } from './run-engine.ts';
 import { scanBrainSources, type AuditReport } from '../../core/brain-writer.ts';
 
@@ -37,7 +37,7 @@ export function __setTestEngineOverride(engine: BrainEngine | null): void {
   testEngineOverride = engine;
 }
 
-function migrationsDir(): string { return gbrainPath('migrations'); }
+function migrationsDir(): string { return tenxbrainPath('migrations'); }
 function auditReportPath(): string { return join(migrationsDir(), 'v0.22.4-audit.json'); }
 function pendingHostWorkPath(): string { return join(migrationsDir(), 'pending-host-work.jsonl'); }
 
@@ -153,7 +153,7 @@ function phaseCEmitTodo(opts: OrchestratorOpts, report: AuditReport | null): Orc
         reason: `${src.total} frontmatter issue(s) in source ${src.source_id}`,
         source_id: src.source_id,
         source_path: src.source_path,
-        command: `gbrain frontmatter validate ${src.source_path} --fix`,
+        command: `tenxbrain frontmatter validate ${src.source_path} --fix`,
       };
       appendFileSync(pendingHostWorkPath(), JSON.stringify(entry) + '\n');
       added++;
@@ -203,17 +203,17 @@ export const v0_22_4: Migration = {
   version: '0.22.4',
   featurePitch: {
     headline: 'Frontmatter-guard ships — broken brain pages can\'t hide',
-    // Getter: paths follow GBRAIN_HOME at print time, not module load.
+    // Getter: paths follow TENX_HOME at print time, not module load.
     get description() {
       return (
-        'gbrain v0.22.4 adds end-to-end frontmatter validation: a `gbrain frontmatter` CLI ' +
+        'tenxbrain v0.22.4 adds end-to-end frontmatter validation: a `tenxbrain frontmatter` CLI ' +
         '(validate / audit / install-hook), a `frontmatter_integrity` doctor subcheck, a ' +
         'pre-commit hook helper, and a new frontmatter-guard skill. The migration is audit-only ' +
         '(it never mutates your brain) — it scans every registered source, writes a per-source ' +
         `report to ${auditReportPath()}, and queues a TODO with the exact fix ` +
         'command for malformed frontmatter only. Missing frontmatter is treated as optional metadata ' +
-        'coverage for broad document sources. Run `gbrain frontmatter validate <source-path> --fix` ' +
-        `to repair (creates centralized backups under ${gbrainPath('backups', 'frontmatter')}). Ships frontmatter-guard.`
+        'coverage for broad document sources. Run `tenxbrain frontmatter validate <source-path> --fix` ' +
+        `to repair (creates centralized backups under ${tenxbrainPath('backups', 'frontmatter')}). Ships frontmatter-guard.`
       );
     },
   },

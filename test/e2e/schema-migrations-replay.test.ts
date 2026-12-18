@@ -29,7 +29,7 @@ function withDatabase(url: string, name: string): string {
 
 async function withFreshDatabase<T>(fn: (url: string) => Promise<T>): Promise<T> {
   assertSafeE2eDatabaseUrl(DATABASE_URL!);
-  const name = `gbrain_test_replay_${randomUUID().replace(/-/g, '')}`;
+  const name = `tenxbrain_test_replay_${randomUUID().replace(/-/g, '')}`;
   const admin = postgres(DATABASE_URL!, { max: 1, prepare: false, onnotice: () => {} });
   try {
     await admin.unsafe(`CREATE DATABASE ${name}`);

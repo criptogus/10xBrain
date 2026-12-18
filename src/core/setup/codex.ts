@@ -1,5 +1,5 @@
 /**
- * Codex wiring for `gbrain setup codex`: the stdio MCP table
+ * Codex wiring for `tenxbrain setup codex`: the stdio MCP table
  * `[mcp_servers.<name>]` in `$CODEX_HOME/config.toml`, setup's hook groups in
  * `$CODEX_HOME/hooks.json` (SessionStart + UserPromptSubmit read context;
  * SessionEnd capture only when accepted) and, for each group, the
@@ -10,13 +10,13 @@
  * Ownership is a hash: every owned entry (the MCP table, each hooks.json
  * group, each trust table) is fingerprinted with `ownedEntryFingerprint`
  * (sha256 over canonical JSON of the exact parsed entry) and recorded per
- * entry in the connection receipt `.gbrain-connection-codex-<name>.json`
- * beside config.toml (the name `gbrain connect --install` uses; a receipt
+ * entry in the connection receipt `.tenxbrain-connection-codex-<name>.json`
+ * beside config.toml (the name `tenxbrain connect --install` uses; a receipt
  * carrying `client_id` is a hosted one and is never adopted). Setup replaces
  * or removes an entry only when its current fingerprint is one the receipt
  * recorded (compare-and-swap); an edited entry is preserved and reported.
  * Receipt schema: `setup_receipt_version: 2` = the claude-code receipt's
- * fields plus `hooks_path`, `gbrain_home_env` and the per-event `trust` map.
+ * fields plus `hooks_path`, `tenxbrain_home_env` and the per-event `trust` map.
  *
  * Write order, each step idempotent and resumable from the receipt:
  *   1. receipt `prepared`: the consent record (three decisions) and the
@@ -58,8 +58,8 @@ export const CODEX_SETUP_RECEIPT_VERSION = 2;
 
 /**
  * Codex (0.147+) gives MCP servers not marked `required` one shared 1 s window to start when it builds a turn's tool
- * list, then leaves out every server still starting, for the whole of a one-shot `codex exec`. `gbrain serve` takes
- * about 0.8 s to answer `initialize` and `tools/list` on a fast machine, so a slower one loses gbrain's tools for that
+ * list, then leaves out every server still starting, for the whole of a one-shot `codex exec`. `tenxbrain serve` takes
+ * about 0.8 s to answer `initialize` and `tools/list` on a fast machine, so a slower one loses tenxbrain's tools for that
  * session. `0` makes Codex wait for each server up to its own `startup_timeout_sec` (Codex 0.151+; 0.147 to 0.150
  * ignore the key, except that `codex exec --strict-config` refuses it). It is a top-level key: setup writes it only
  * when absent, never changes a value the user set, and `--remove` deletes only its own `0`.
@@ -76,15 +76,15 @@ export interface CodexSetupReceipt {
   setup_receipt_version: typeof CODEX_SETUP_RECEIPT_VERSION;
   status: 'prepared' | 'installed' | 'removed';
   name: string;
-  gbrain_home: string;
-  gbrain_home_env?: string;
+  tenxbrain_home: string;
+  tenxbrain_home_env?: string;
   launcher: string;
   source_id: string | null;
-  /** GST-4069: the brain the table pins with GBRAIN_BRAIN_ID (absent: the session's directory picks it). */
+  /** GST-4069: the brain the table pins with TENX_BRAIN_ID (absent: the session's directory picks it). */
   brain_id?: string;
   surface: McpSurface;
   /**
-   * I1: `explicit` when --surface (or GBRAIN_SURFACE) chose the surface or setup adopted an entry it did not write;
+   * I1: `explicit` when --surface (or TENX_SURFACE) chose the surface or setup adopted an entry it did not write;
    * `default` when it follows the Codex default (registrationProfile('codex')), which a re-run moves it to. Absent on a
    * receipt written before setup recorded it: a re-run keeps that entry and prints the line that would move it.
    */
@@ -112,9 +112,9 @@ export interface CodexSetupPlan {
   name: string;
   launcher: string;
   brainHome: string;
-  gbrainHomeEnv?: string;
+  tenxbrainHomeEnv?: string;
   sourceId: string | null;
-  /** GST-4069: GBRAIN_BRAIN_ID in the table, so its sessions open this brain wherever they start; unset leaves it to the session's directory. */
+  /** GST-4069: TENX_BRAIN_ID in the table, so its sessions open this brain wherever they start; unset leaves it to the session's directory. */
   brainId?: string;
   surface: McpSurface;
   /** `serve --advertise`; null lists the whole surface. */
@@ -135,9 +135,9 @@ export interface CodexInspection {
   receiptPath: string;
   prior: CodexSetupReceipt | null;
   hostedReceipt: { mcp_url?: string } | null;
-  /** stdioMember: the --stdio-member of an entry setup owns (current or owned), which a rewrite carries forward. adoptable: a plain `gbrain serve` table of this install that another tool wrote (isPlainServeEntryOf in claude-code.ts). */
+  /** stdioMember: the --stdio-member of an entry setup owns (current or owned), which a rewrite carries forward. adoptable: a plain `tenxbrain serve` table of this install that another tool wrote (isPlainServeEntryOf in claude-code.ts). */
   mcp: { state: 'absent' | 'current' | 'owned' | 'remote' | 'adoptable' | 'unowned'; url?: string; stdioMember?: string };
-  /** Events already wired by gbrain's bootstrap Codex lane (token-owned). */
+  /** Events already wired by tenxbrain's bootstrap Codex lane (token-owned). */
   otherLaneEvents: string[];
   /** Owned events whose group the user edited: preserved, never rewritten. */
   edited: Hashes;
@@ -149,7 +149,7 @@ export interface CodexInspection {
 
 export function codexSetupPaths(name: string): { configPath: string; hooksPath: string; receiptPath: string } {
   const configPath = codexConfigPath();
-  return { configPath, hooksPath: join(dirname(configPath), 'hooks.json'), receiptPath: join(dirname(configPath), `.gbrain-connection-codex-${name}.json`) };
+  return { configPath, hooksPath: join(dirname(configPath), 'hooks.json'), receiptPath: join(dirname(configPath), `.tenxbrain-connection-codex-${name}.json`) };
 }
 
 export function readCodexSetupReceipt(receiptPath: string): { setup: CodexSetupReceipt | null; hosted: { mcp_url?: string } | null } {
@@ -161,7 +161,7 @@ export function readCodexSetupReceipt(receiptPath: string): { setup: CodexSetupR
   } catch { throw new Error(`the connection receipt ${receiptPath} is unreadable; move it aside only if you know which install wrote it, then run setup again.`); }
   if (raw.client_id) return { setup: null, hosted: { mcp_url: typeof raw.mcp_url === 'string' ? raw.mcp_url : undefined } };
   if (raw.harness === 'codex' && raw.connection === 'local-stdio' && raw.setup_receipt_version === CODEX_SETUP_RECEIPT_VERSION) return { setup: raw as unknown as CodexSetupReceipt, hosted: null };
-  throw new Error(`the connection receipt ${receiptPath} was not written by gbrain setup; it is left untouched. Choose another --name.`);
+  throw new Error(`the connection receipt ${receiptPath} was not written by tenxbrain setup; it is left untouched. Choose another --name.`);
 }
 
 const writeReceipt = (path: string, receipt: CodexSetupReceipt) => atomicWriteTextFile(path, `${JSON.stringify(receipt, null, 2)}\n`, { forceMode: 0o600 });
@@ -172,7 +172,7 @@ function graceOwnedElsewhere(receiptPath: string): boolean {
   let names: string[];
   try { names = readdirSync(dir); } catch { return false; } // silent-read-ok: no readable receipt dir means no sibling install can claim the key
   return names.some((f) => {
-    if (!f.startsWith('.gbrain-connection-codex-') || !f.endsWith('.json') || join(dir, f) === receiptPath) return false;
+    if (!f.startsWith('.tenxbrain-connection-codex-') || !f.endsWith('.json') || join(dir, f) === receiptPath) return false;
     try { const r = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Partial<CodexSetupReceipt>; return r.startup_grace === 'written' && r.status !== 'removed'; }
     catch { return false; } // silent-read-ok: an unreadable or malformed sibling receipt records no claim on the key
   });
@@ -197,11 +197,11 @@ export const CODEX_FORWARDED_PROVIDER_ENV: readonly string[] = [
   'VOYAGE_API_KEY', 'ZHIPUAI_API_KEY',
 ];
 
-export function desiredCodexMcpEntry(plan: Pick<CodexSetupPlan, 'launcher' | 'brainHome' | 'surface' | 'advertise' | 'gbrainHomeEnv' | 'sourceId' | 'brainId' | 'stdioMember'>, platform: NodeJS.Platform = process.platform, bash?: () => string | null): Record<string, CodexTomlValue> {
+export function desiredCodexMcpEntry(plan: Pick<CodexSetupPlan, 'launcher' | 'brainHome' | 'surface' | 'advertise' | 'tenxbrainHomeEnv' | 'sourceId' | 'brainId' | 'stdioMember'>, platform: NodeJS.Platform = process.platform, bash?: () => string | null): Record<string, CodexTomlValue> {
   const env: Record<string, string> = {};
-  if (plan.gbrainHomeEnv) env.GBRAIN_HOME = plan.gbrainHomeEnv;
-  if (plan.sourceId) env.GBRAIN_SOURCE = plan.sourceId;
-  if (plan.brainId) env.GBRAIN_BRAIN_ID = plan.brainId;
+  if (plan.tenxbrainHomeEnv) env.TENX_HOME = plan.tenxbrainHomeEnv;
+  if (plan.sourceId) env.TENX_SOURCE = plan.sourceId;
+  if (plan.brainId) env.TENX_BRAIN_ID = plan.brainId;
   // Codex starts stdio servers in the session's directory, so serve starts through the launcher too (#8426).
   const start = launcherStdioCommand(hookLauncherPath(plan.brainHome), platform, bash);
   return { command: start.command, args: [...start.args, ...stdioServeArgv(plan.launcher, plan.surface, plan.advertise, plan.stdioMember)], ...(Object.keys(env).length ? { env } : {}),
@@ -209,7 +209,7 @@ export function desiredCodexMcpEntry(plan: Pick<CodexSetupPlan, 'launcher' | 'br
 }
 
 function desiredGroups(plan: CodexSetupPlan): Partial<Record<CodexSetupEvent, CodexHookGroup>> {
-  const env = { GBRAIN_HOME: plan.gbrainHomeEnv, GBRAIN_SOURCE: plan.sourceId ?? undefined };
+  const env = { TENX_HOME: plan.tenxbrainHomeEnv, TENX_SOURCE: plan.sourceId ?? undefined };
   return Object.fromEntries(plan.events.map((e) => [e, codexSetupHookGroup(plan.launcher, e, env, 'setup', hookLauncherPath(plan.brainHome))]));
 }
 
@@ -220,10 +220,10 @@ const trustPath = (key: string) => ['hooks', 'state', key];
 const trustFingerprint = (key: string, table: unknown) => ownedEntryFingerprint({ key, table });
 const consentValues = (c: SetupConsent): string => JSON.stringify([c.wiring_scope.value.hooks, c.capture.value, c.providers.value]);
 
-/** A setup-lane group of THIS install (its launcher and GBRAIN_HOME pin), whatever its fingerprint. */
+/** A setup-lane group of THIS install (its launcher and TENX_HOME pin), whatever its fingerprint. */
 function isThisInstallsGroup(commands: string[], launcher: string, homeEnv: string | undefined): boolean {
   return commands.some((c) => c.includes(CODEX_SETUP_LANE_TOKEN) && c.includes(launcher)
-    && (homeEnv ? c.includes(`GBRAIN_HOME=${homeEnv}`) : !c.includes('GBRAIN_HOME=')));
+    && (homeEnv ? c.includes(`TENX_HOME=${homeEnv}`) : !c.includes('TENX_HOME=')));
 }
 
 /** Desired trust records for the wanted groups at their current hooks.json indexes. */
@@ -238,10 +238,10 @@ function desiredTrust(hooksPath: string, groups: Partial<Record<CodexSetupEvent,
 
 /** Subtables beneath [mcp_servers.<name>] that setup preserves verbatim (user env overrides and Codex/GSkills tool policy). */
 const TOLERATED_CODEX_SUBTABLES = ['env', 'tools'] as const;
-/** Env keys written and updated by `gbrain setup codex` inside [mcp_servers.<name>] (or its .env subtable). */
-const MANAGED_CODEX_ENV_KEYS = new Set(['GBRAIN_HOME', 'GBRAIN_SOURCE', 'GBRAIN_BRAIN_ID']);
-/** Env keys that select which brain or database gbrain opens; any conflict stays in the ownership fingerprint so setup never reports a misrouted server as current. */
-const ROUTING_CODEX_ENV_KEYS = new Set(['GBRAIN_HOME', 'GBRAIN_SOURCE', 'GBRAIN_BRAIN_ID', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'HOME', 'USERPROFILE']);
+/** Env keys written and updated by `tenxbrain setup codex` inside [mcp_servers.<name>] (or its .env subtable). */
+const MANAGED_CODEX_ENV_KEYS = new Set(['TENX_HOME', 'TENX_SOURCE', 'TENX_BRAIN_ID']);
+/** Env keys that select which brain or database tenxbrain opens; any conflict stays in the ownership fingerprint so setup never reports a misrouted server as current. */
+const ROUTING_CODEX_ENV_KEYS = new Set(['TENX_HOME', 'TENX_SOURCE', 'TENX_BRAIN_ID', 'TENX_DATABASE_URL', 'DATABASE_URL', 'HOME', 'USERPROFILE']);
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStringRecord = (v: unknown): v is Record<string, string> => isRecord(v) && Object.values(v).every((val) => typeof val === 'string');
@@ -359,7 +359,7 @@ export function inspectCodexSetup(plan: CodexSetupPlan): CodexInspection {
     : entryFp === desired ? withStdioMember({ state: 'current' }, entry)
       : typeof (entry as Record<string, unknown>)?.url === 'string' ? { state: 'remote', url: (entry as Record<string, string>).url }
         : prior && [prior.entry_hash, prior.pending_entry_hash].includes(entryFp) ? withStdioMember({ state: 'owned' }, entry)
-          : inspected.hasOwnHeader && !prior?.entry_hash && isPlainServeEntryOf(core, { launcher: plan.launcher, gbrainHomeEnv: plan.gbrainHomeEnv }) ? { state: 'adoptable' } : { state: 'unowned' };
+          : inspected.hasOwnHeader && !prior?.entry_hash && isPlainServeEntryOf(core, { launcher: plan.launcher, tenxbrainHomeEnv: plan.tenxbrainHomeEnv }) ? { state: 'adoptable' } : { state: 'unowned' };
 
   const census = codexHookCensus(paths.hooksPath);
   const groups = desiredGroups(plan);
@@ -372,7 +372,7 @@ export function inspectCodexSetup(plan: CodexSetupPlan): CodexInspection {
     const recorded = prior?.hooks.owned[event];
     if (priorEdit && present.some((g) => g.hash === priorEdit)) { edited[event] = priorEdit; continue; }
     const candidate = recorded && !present.some((g) => g.hash === recorded)
-      ? present.find((g) => !owned.has(g.hash) && isThisInstallsGroup(g.commands, plan.launcher, plan.gbrainHomeEnv)) : undefined;
+      ? present.find((g) => !owned.has(g.hash) && isThisInstallsGroup(g.commands, plan.launcher, plan.tenxbrainHomeEnv)) : undefined;
     if (candidate) edited[event] = candidate.hash;
   }
   let hooksCurrent = true;
@@ -407,7 +407,7 @@ export interface CodexApplyResult { steps: CodexSetupStep[]; receipt: CodexSetup
 
 /**
  * Apply the plan under the Codex config-dir lock, in the write order above.
- * `pluginOwner` skips the MCP table (the gbrain Codex plugin serves the name);
+ * `pluginOwner` skips the MCP table (the tenxbrain Codex plugin serves the name);
  * `beforeMcp` runs after the receipt is prepared (the brain init step);
  * `abortAfter` is the crash-injection test seam.
  */
@@ -436,7 +436,7 @@ export async function applyCodexSetup(
   const lock = await acquireBootstrapLock(dirname(paths.configPath));
   const originals = readOriginals([paths.configPath, paths.hooksPath]);
   try {
-    // The MCP table and every hook command start gbrain through the launcher, so it goes down before anything names it (#8424, #8426).
+    // The MCP table and every hook command start tenxbrain through the launcher, so it goes down before anything names it (#8424, #8426).
     ensureHookLauncher(hookLauncherPath(plan.brainHome));
     const found = inspectCodexSetup(plan);
     const prior = found.prior;
@@ -464,7 +464,7 @@ export async function applyCodexSetup(
 
     const receipt: CodexSetupReceipt = {
       harness: 'codex', connection: 'local-stdio', setup_receipt_version: CODEX_SETUP_RECEIPT_VERSION, status: 'prepared',
-      name: plan.name, gbrain_home: plan.brainHome, ...(plan.gbrainHomeEnv ? { gbrain_home_env: plan.gbrainHomeEnv } : {}),
+      name: plan.name, tenxbrain_home: plan.brainHome, ...(plan.tenxbrainHomeEnv ? { tenxbrain_home_env: plan.tenxbrainHomeEnv } : {}),
       launcher: plan.launcher, source_id: plan.sourceId, ...(plan.brainId && !opts.pluginOwner ? { brain_id: plan.brainId } : {}), surface: plan.surface, ...(plan.surfaceOrigin ? { surface_origin: plan.surfaceOrigin } : {}),
       ...(plan.advertise ? { advertise: plan.advertise } : {}),
       config_path: paths.configPath, hooks_path: paths.hooksPath,
@@ -493,7 +493,7 @@ export async function applyCodexSetup(
       steps.push({ step: 'mcp', action: 'keep', detail: `[mcp_servers.${plan.name}] in ${paths.configPath} is current${receipt.mcp_adopted ? ' (adopted: it was already there, so --remove keeps it)' : ''}` });
     } else {
       const adopt = found.mcp.state === 'adoptable', replace = found.mcp.state === 'owned' || adopt;
-      const comment = `gbrain setup (${plan.name}): owned by fingerprint; \`gbrain setup codex --remove\` deletes it while unchanged`;
+      const comment = `tenxbrain setup (${plan.name}): owned by fingerprint; \`tenxbrain setup codex --remove\` deletes it while unchanged`;
       const liveTable = inspectCodexTomlTable(paths.configPath, ['mcp_servers', plan.name]);
       const hasEnvSubtable = Boolean(liveTable.subtables && 'env' in liveTable.subtables);
       const desiredEnv = isStringRecord(desired.env) ? desired.env : undefined;
@@ -505,16 +505,16 @@ export async function applyCodexSetup(
         : undefined;
       const tableOpts = { preserveSubtables: TOLERATED_CODEX_SUBTABLES, ...(syncSubtable ? { syncSubtable } : {}) };
       if (replace && replaceCodexTomlTable(paths.configPath, ['mcp_servers', plan.name], writeValue, comment, tableOpts) === 'unlocatable') {
-        throw new Error(`[mcp_servers.${plan.name}] in ${paths.configPath} is ${adopt ? 'a plain gbrain serve table' : 'setup\'s'} but was rendered in a shape setup cannot rewrite safely; remove that table by hand, then run setup again.`);
+        throw new Error(`[mcp_servers.${plan.name}] in ${paths.configPath} is ${adopt ? 'a plain tenxbrain serve table' : 'setup\'s'} but was rendered in a shape setup cannot rewrite safely; remove that table by hand, then run setup again.`);
       }
       if (!replace) appendCodexTomlTable(paths.configPath, ['mcp_servers', plan.name], writeValue, comment, tableOpts);
       if (adopt) receipt.mcp_adopted = true; else if (found.mcp.state !== 'owned') delete receipt.mcp_adopted;
-      steps.push({ step: 'mcp', action: 'write', detail: `[mcp_servers.${plan.name}] in ${paths.configPath}${adopt ? ' (adopted: it was a plain gbrain serve table of this install, now started through the launcher; --remove keeps it)' : ''}` });
+      steps.push({ step: 'mcp', action: 'write', detail: `[mcp_servers.${plan.name}] in ${paths.configPath}${adopt ? ' (adopted: it was a plain tenxbrain serve table of this install, now started through the launcher; --remove keeps it)' : ''}` });
     }
     if (!opts.pluginOwner) receipt.entry_hash = desiredHash;
     receipt.pending_entry_hash = null;
     if (found.grace.state === 'absent') {
-      prependCodexTomlTopLevelInt(paths.configPath, CODEX_STARTUP_GRACE_KEY, 0, `gbrain setup (${plan.name}): Codex waits for gbrain to start instead of leaving its tools out of a session; \`gbrain setup codex --remove\` deletes it while it is 0`);
+      prependCodexTomlTopLevelInt(paths.configPath, CODEX_STARTUP_GRACE_KEY, 0, `tenxbrain setup (${plan.name}): Codex waits for tenxbrain to start instead of leaving its tools out of a session; \`tenxbrain setup codex --remove\` deletes it while it is 0`);
       steps.push({ step: 'mcp', action: 'write', detail: `${CODEX_STARTUP_GRACE_KEY} = 0 in ${paths.configPath}: Codex waits for '${plan.name}' to start (up to its startup_timeout_sec) instead of leaving its tools out of a session after 1 second` });
     } else if (found.grace.state === 'user' && found.grace.value !== 0) {
       steps.push({ step: 'mcp', action: 'preserve', detail: `${paths.configPath} sets ${CODEX_STARTUP_GRACE_KEY} = ${String(found.grace.value)}; kept, so a session where '${plan.name}' starts slower than that runs without its tools (0 makes Codex wait)` });
@@ -567,7 +567,7 @@ export async function applyCodexSetup(
         preserved.push({ kind: 'trust', event: t.event, reason: 'conflict' });
         steps.push({ step: 'trust', action: 'preserve', detail: `${paths.configPath} already has a different [hooks.state."${t.key}"]; kept, so codex will ask before running setup's ${t.event} hook` });
       } else {
-        appendCodexTomlTable(paths.configPath, trustPath(t.key), t.table, `gbrain setup (${plan.name}): trusts setup's ${t.event} hook; owned by fingerprint`);
+        appendCodexTomlTable(paths.configPath, trustPath(t.key), t.table, `tenxbrain setup (${plan.name}): trusts setup's ${t.event} hook; owned by fingerprint`);
         trusted[t.event] = { key: t.key, hash: t.hash };
         steps.push({ step: 'trust', action: 'write', detail: `${t.event} trust entry in ${paths.configPath}` });
       }
@@ -625,7 +625,7 @@ export async function removeCodexSetup(receipt: CodexSetupReceipt, receiptPath: 
       const recorded = receipt.hooks.owned[event] ?? receipt.hooks.pending[event];
       const present = census.filter((g) => g.event === event && !owned.has(g.hash));
       const hit = present.find((g) => g.hash === receipt.hooks.edited[event])
-        ?? (recorded && !census.some((g) => g.hash === recorded) ? present.find((g) => isThisInstallsGroup(g.commands, receipt.launcher, receipt.gbrain_home_env)) : undefined);
+        ?? (recorded && !census.some((g) => g.hash === recorded) ? present.find((g) => isThisInstallsGroup(g.commands, receipt.launcher, receipt.tenxbrain_home_env)) : undefined);
       if (!hit) continue;
       edited[event] = hit.hash;
       preserved.push({ kind: 'hook', event, reason: 'edited' });
@@ -667,7 +667,7 @@ export async function removeCodexSetup(receipt: CodexSetupReceipt, receiptPath: 
     if (receipt.startup_grace === 'written' && !mcpKeptOwned) {
       const grace = readCodexTomlTable(receipt.config_path, [CODEX_STARTUP_GRACE_KEY]);
       if (grace === 0 && graceOwnedElsewhere(receiptPath)) {
-        steps.push({ step: 'mcp', action: 'keep', detail: `${CODEX_STARTUP_GRACE_KEY} in ${receipt.config_path}: another gbrain setup install in this config still uses it` });
+        steps.push({ step: 'mcp', action: 'keep', detail: `${CODEX_STARTUP_GRACE_KEY} in ${receipt.config_path}: another tenxbrain setup install in this config still uses it` });
       } else if (grace === 0 && removeCodexTomlTopLevelInt(receipt.config_path, CODEX_STARTUP_GRACE_KEY, 0, { dryRun: opts.dryRun }) === 'removed') {
         steps.push({ step: 'mcp', action: 'remove', detail: `${CODEX_STARTUP_GRACE_KEY} from ${receipt.config_path}` });
       } else if (grace !== undefined) {

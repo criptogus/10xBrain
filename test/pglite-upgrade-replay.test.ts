@@ -13,7 +13,7 @@
  * on master with a small generic corpus; MANIFEST.json records versions, row
  * counts and a data fingerprint. Never rebuild it in a refactor commit.
  *
- * Asserts, on the extracted brain (file-backed, so the GBRAIN_PGLITE_SNAPSHOT
+ * Asserts, on the extracted brain (file-backed, so the TENX_PGLITE_SNAPSHOT
  * fast path can never apply):
  *   - before boot the catalog equals the E4 fresh-install golden of the
  *     fixture's schema version (pglite-upgrade-replay/catalog-before-boot, a
@@ -38,7 +38,7 @@
  *     blob cannot start dropping and recreating anything else.
  *
  * Regenerate the two goldens deliberately:
- *   GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/pglite-upgrade-replay.test.ts
+ *   TENX_TEST_UPDATE_GOLDENS=1 bun test test/pglite-upgrade-replay.test.ts
  */
 
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -164,7 +164,7 @@ function assertSameCatalog(label: string, expected: CatalogSnapshot, actual: Cat
 
 beforeAll(async () => {
   manifest = JSON.parse(readFileSync(UPGRADE_FIXTURE_MANIFEST, 'utf8'));
-  workDir = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-replay-'));
+  workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-replay-'));
   const tar = Bun.spawnSync(['tar', '-xzf', UPGRADE_FIXTURE_TARBALL, '-C', workDir], { stderr: 'pipe' });
   if (tar.exitCode !== 0) throw new Error(`extracting ${UPGRADE_FIXTURE_TARBALL} failed: ${tar.stderr.toString()}`);
   engine = new PGLiteEngine();

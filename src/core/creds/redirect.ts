@@ -10,7 +10,7 @@
  *                      the full failed-to-load URL back (Google puts the code
  *                      in the redirect regardless). This is the headless/SSH/
  *                      agent-on-another-machine path, auto-selected by sniff.
- *  - 'hosted-callback' gbrain.io's registered redirect (relay / hosted web).
+ *  - 'hosted-callback' tenxbrain.io's registered redirect (relay / hosted web).
  *
  * Note: Google's device-code flow is NOT an option here — Gmail/Calendar/
  * Contacts scopes are not on its allowed-scope list. Don't re-litigate.
@@ -42,7 +42,7 @@ export function sniffHeadless(input: SniffInput = {}): boolean {
   const platform = input.platform ?? process.platform;
   if (env.SSH_CONNECTION || env.SSH_TTY || env.SSH_CLIENT) return true;
   if (env.WSL_DISTRO_NAME || env.WSL_INTEROP) return true;
-  if (env.GBRAIN_FORCE_PASTE === '1') return true;
+  if (env.TENX_FORCE_PASTE === '1') return true;
   if (platform === 'linux' && !env.DISPLAY && !env.WAYLAND_DISPLAY) return true;
   return false;
 }
@@ -128,12 +128,12 @@ export interface LoopbackHandle {
   close(): void;
 }
 
-const SUCCESS_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>gbrain — connected</title></head>
+const SUCCESS_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>tenxbrain — connected</title></head>
 <body style="font-family:system-ui;display:flex;align-items:center;justify-content:center;height:90vh;background:#0a0a0f;color:#e0e0e0">
 <div style="text-align:center"><h1 style="color:#22c55e">Connected</h1>
 <p>You can close this tab and return to your agent.</p></div></body></html>`;
 
-const DENIED_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>gbrain — not connected</title></head>
+const DENIED_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>tenxbrain — not connected</title></head>
 <body style="font-family:system-ui;display:flex;align-items:center;justify-content:center;height:90vh;background:#0a0a0f;color:#e0e0e0">
 <div style="text-align:center"><h1 style="color:#ef4444">Not connected</h1>
 <p>The consent was denied or invalid. Return to your agent for the fix.</p></div></body></html>`;
@@ -175,7 +175,7 @@ export function startLoopback(opts: {
         const code = params.get('code');
         if (!code) {
           // Favicon probes etc. — not the redirect.
-          return new Response('gbrain oauth callback', { status: 404 });
+          return new Response('tenxbrain oauth callback', { status: 404 });
         }
         if (params.get('state') !== opts.state) {
           rejectCode(new CredentialError('state_mismatch'));

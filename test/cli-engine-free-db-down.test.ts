@@ -6,7 +6,7 @@
  * `config set database_url` must answer without connecting (they are how a
  * user or agent repairs a dead database), and engine-bound commands (`status`,
  * `backup status`, `config get`) must fail with master's exit code and first
- * line (the GBRAIN_DB_ACCESS marker).
+ * line (the TENX_DB_ACCESS marker).
  * Fails when: W4's command table gives an engine-free command a post-connect
  * phase (it would connect first and die), or changes an exit code or the
  * first output line.
@@ -23,7 +23,7 @@
  * Normalizer `cli-db-down-v1`: exit code, first non-empty stdout/stderr line
  * (the EO5 contract) and the full output lines, scrubbed of the temp home,
  * ANSI, timestamps, durations, UUIDs and the release version. Proven stable by capturing
- * twice. Regenerate: GBRAIN_TEST_UPDATE_GOLDENS=1.
+ * twice. Regenerate: TENX_TEST_UPDATE_GOLDENS=1.
  */
 import { afterAll, describe, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
@@ -70,15 +70,15 @@ afterAll(() => {
 interface Captured { row: Row; home: string; result: CliResult }
 
 async function runRow(row: Row): Promise<Captured> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-db-down-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-db-down-'));
   homes.push(home);
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   writeFileSync(
-    join(home, '.gbrain', 'config.json'),
+    join(home, '.tenxbrain', 'config.json'),
     JSON.stringify(row.url === 'config' ? { engine: 'postgres', database_url: DEAD_URL } : { engine: 'postgres' }, null, 2),
   );
   const env = row.url === 'env' ? { DATABASE_URL: DEAD_URL } : {};
-  const result = await runCli(row.argv, { home, env: { ...env, GBRAIN_REMOTE_CLIENT_SECRET: undefined }, timeoutMs: 60_000 });
+  const result = await runCli(row.argv, { home, env: { ...env, TENX_REMOTE_CLIENT_SECRET: undefined }, timeoutMs: 60_000 });
   return { row, home, result };
 }
 

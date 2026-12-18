@@ -35,7 +35,7 @@ const UPKEEP_CLOSE_CODES = new Set(['actor_unlinked', 'actor_not_attested', 'per
 export interface ProposalLimits {
   ttlHours: number; maxPendingPerActor: number; maxPendingPerCredential: number; retentionDays: number; maxPayloadChars: number; maxReasonChars: number;
 }
-/** Operator-tunable (gbrain config set proposals.<key>), each clamped to its range; the payload and reason caps only go down. */
+/** Operator-tunable (tenxbrain config set proposals.<key>), each clamped to its range; the payload and reason caps only go down. */
 export const PROPOSAL_LIMIT_KEYS: Record<keyof ProposalLimits, { key: string; min: number; max: number; default: number }> = {
   ttlHours: { key: 'proposals.ttl_hours', min: 1, max: 720, default: 168 },
   maxPendingPerActor: { key: 'proposals.max_pending_per_actor', min: 1, max: 1000, default: 10 },
@@ -86,7 +86,7 @@ export async function getProposal(engine: SqlEngine, principal: Principal, reque
 }
 
 const proposalNotFound = (requestId: string) => opError('not_found', `No memory proposal has request id ${requestId}.`,
-  'List the proposals awaiting a decision with gbrain memory-proposals list, and pass one of their request ids.');
+  'List the proposals awaiting a decision with tenxbrain memory-proposals list, and pass one of their request ids.');
 
 /** The proposal an owner names by request id. The namespace holds the credential, so two credentials share one only by a uuidv5 collision; that is refused, never guessed. */
 export async function ownerProposal(engine: SqlEngine, requestId: string): Promise<MemoryProposal> {
@@ -94,13 +94,13 @@ export async function ownerProposal(engine: SqlEngine, requestId: string): Promi
   const rows = await engine.executeRaw<Record<string, unknown>>('SELECT * FROM memory_proposals WHERE request_id=$1::uuid LIMIT 2', [requestId]);
   if (!rows.length) throw proposalNotFound(requestId);
   if (rows.length > 1) throw opError('invalid_params', `Request id ${requestId} names proposals from two credentials.`,
-    'Decide each from its credential\'s list (gbrain memory-proposals list --json shows principal_kind and principal_id).');
+    'Decide each from its credential\'s list (tenxbrain memory-proposals list --json shows principal_kind and principal_id).');
   return normalize(rows[0]!);
 }
 
 export const proposalClosedError = (row: Pick<MemoryProposal, 'request_id' | 'state'>) => opError('proposal_closed',
   `Proposal ${row.request_id} is ${row.state}; only a proposal awaiting the owner can be approved or denied.`,
-  `Nothing changed. gbrain memory-proposals show ${row.request_id} shows how it ended; the proposer sends a new proposal if the change is still wanted.`);
+  `Nothing changed. tenxbrain memory-proposals show ${row.request_id} shows how it ended; the proposer sends a new proposal if the change is still wanted.`);
 export const proposalExpiredError = (row: Pick<MemoryProposal, 'request_id'>) => opError('proposal_expired',
   `Proposal ${row.request_id} expired before a decision.`,
   'Nothing was written. The proposer sends a new proposal if the change is still wanted; proposals.ttl_hours sets how long one waits.');
@@ -122,7 +122,7 @@ export async function insertProposal(engine: BrainEngine, input: NewProposal, li
     const [existing] = await tx.executeRaw<Record<string, unknown>>(
       'SELECT * FROM memory_proposals WHERE principal_kind=$1 AND principal_id=$2 AND request_id=$3::uuid', [input.principal.kind, input.principal.id, input.requestId]);
     if (existing) return { row: normalize(existing), created: false };
-    await tx.executeRaw(`UPDATE memory_proposals SET state='expired', reason=$3, decided_by='gbrain:expiry', decided_at=now(), updated_at=now()
+    await tx.executeRaw(`UPDATE memory_proposals SET state='expired', reason=$3, decided_by='tenxbrain:expiry', decided_at=now(), updated_at=now()
       WHERE principal_kind=$1 AND principal_id=$2 AND state='awaiting_owner' AND expires_at<=now()`,
       [input.principal.kind, input.principal.id, expiryReason(limits)]);
     const [counts] = await tx.executeRaw<{ actor: number | string; credential: number | string }>(`SELECT count(*) FILTER (WHERE member_id=$3) AS actor, count(*) AS credential
@@ -190,7 +190,7 @@ export async function runMemoryProposalUpkeep(engine: BrainEngine, opts: { scanL
   const limits = await readProposalLimits(engine);
   let expired: unknown[];
   try {
-    expired = await engine.executeRaw(`UPDATE memory_proposals SET state='expired', reason=$1, decided_by='gbrain:expiry', decided_at=now(), updated_at=now()
+    expired = await engine.executeRaw(`UPDATE memory_proposals SET state='expired', reason=$1, decided_by='tenxbrain:expiry', decided_at=now(), updated_at=now()
       WHERE state='awaiting_owner' AND expires_at<=now() RETURNING 1`, [expiryReason(limits)]);
   } catch (error) {
     const { isMissingSchemaObject } = await import('../utils.ts');
@@ -206,7 +206,7 @@ export async function runMemoryProposalUpkeep(engine: BrainEngine, opts: { scanL
   for (const row of pending) {
     try { await authorizeWrite(engine, row.authority, row.operation, row.slug); } catch (error) {
       if (!(error instanceof OperationError) || !UPKEEP_CLOSE_CODES.has(error.code)) { run.fail(row.request_id, error); continue; }
-      const after = await closeProposal(engine, row, 'failed', { reason: error.message, code: error.code, decidedBy: 'gbrain:upkeep' });
+      const after = await closeProposal(engine, row, 'failed', { reason: error.message, code: error.code, decidedBy: 'tenxbrain:upkeep' });
       if (after.state === 'failed') closed++;
     }
     run.succeed();
@@ -305,7 +305,7 @@ export async function approveMemoryProposal(ctx: OperationContext, requestId: st
   }
   if (row.state !== 'awaiting_owner') throw proposalClosedError(row);
   if (await overdue(engine, row)) {
-    if (!ctx.dryRun) await closeProposal(engine, row, 'expired', { reason: expiryReason(await readProposalLimits(engine)), decidedBy: 'gbrain:expiry' });
+    if (!ctx.dryRun) await closeProposal(engine, row, 'expired', { reason: expiryReason(await readProposalLimits(engine)), decidedBy: 'tenxbrain:expiry' });
     throw proposalExpiredError(row);
   }
   const prepared = await prepareApproval(ctx, row);
@@ -332,7 +332,7 @@ export async function approveMemoryProposal(ctx: OperationContext, requestId: st
   });
   if ('closed' in outcome) throw proposalClosedError({ request_id: row.request_id, state: outcome.closed as ProposalState });
   if ('expired' in outcome) {
-    await closeProposal(engine, row, 'expired', { reason: expiryReason(await readProposalLimits(engine)), decidedBy: 'gbrain:expiry' });
+    await closeProposal(engine, row, 'expired', { reason: expiryReason(await readProposalLimits(engine)), decidedBy: 'tenxbrain:expiry' });
     throw proposalExpiredError(row);
   }
   try {
@@ -354,7 +354,7 @@ export async function denyMemoryProposal(ctx: OperationContext, requestId: strin
   const row = await ownerProposal(ctx.engine, requestId);
   if (row.state !== 'awaiting_owner') throw proposalClosedError(row);
   if (await overdue(ctx.engine, row)) {
-    if (!ctx.dryRun) await closeProposal(ctx.engine, row, 'expired', { reason: expiryReason(limits), decidedBy: 'gbrain:expiry' });
+    if (!ctx.dryRun) await closeProposal(ctx.engine, row, 'expired', { reason: expiryReason(limits), decidedBy: 'tenxbrain:expiry' });
     throw proposalExpiredError(row);
   }
   if (ctx.dryRun) return { dry_run: true, action: 'deny', request_id: row.request_id, would: 'denied' };

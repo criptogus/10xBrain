@@ -1,6 +1,6 @@
 /**
- * GBRA-224 W1: which release `gbrain upgrade` installs. The channel comes from `--channel`, then
- * GBRAIN_RELEASE_CHANNEL, then `self_upgrade.channel`, then stable (core/self-upgrade.ts resolveReleaseChannel).
+ * GBRA-224 W1: which release `tenxbrain upgrade` installs. The channel comes from `--channel`, then
+ * TENX_RELEASE_CHANNEL, then `self_upgrade.channel`, then stable (core/self-upgrade.ts resolveReleaseChannel).
  * Alpha keeps the install method's own path (null target); stable installs exactly the evidence-backed release
  * (core/stable-channel.ts), never moves below the running build except off a version the record withdrew, and
  * refuses with a typed code when stable has no usable release.
@@ -39,7 +39,7 @@ export async function planChannelUpgrade(args: readonly string[], oldVersion: st
   return { kind: 'stable_install', resolution, target: { version: stable.version, commit: stable.commit }, withdrawn };
 }
 
-const sourceLabel = (r: ChannelResolution) => r.source === 'flag' ? '--channel' : r.source === 'env' ? 'GBRAIN_RELEASE_CHANNEL' : r.source === 'config' ? 'self_upgrade.channel' : 'default';
+const sourceLabel = (r: ChannelResolution) => r.source === 'flag' ? '--channel' : r.source === 'env' ? 'TENX_RELEASE_CHANNEL' : r.source === 'config' ? 'self_upgrade.channel' : 'default';
 
 function refuse(plan: Extract<Plan, { kind: 'invalid' | 'stable_failure' }>, oldVersion: string, json: boolean): void {
   if (plan.kind === 'invalid') {
@@ -61,18 +61,18 @@ export async function channelTarget(args: readonly string[], oldVersion: string,
   const plan = await planChannelUpgrade(args, oldVersion);
   if (plan.kind === 'invalid' || plan.kind === 'stable_failure') { refuse(plan, oldVersion, json); return 'stop'; }
   if (plan.kind === 'alpha') return null;
-  if (plan.kind === 'stable_current') { console.log(`Already on the stable channel's release: gbrain ${oldVersion}.`); return 'stop'; }
+  if (plan.kind === 'stable_current') { console.log(`Already on the stable channel's release: tenxbrain ${oldVersion}.`); return 'stop'; }
   if (plan.kind === 'stable_ahead') {
-    console.log(`gbrain ${oldVersion} is newer than the stable channel's release (${plan.version}); the stable channel never downgrades. Nothing was changed.`);
+    console.log(`tenxbrain ${oldVersion} is newer than the stable channel's release (${plan.version}); the stable channel never downgrades. Nothing was changed.`);
     return 'stop';
   }
   console.log(plan.withdrawn
-    ? `gbrain ${oldVersion} was withdrawn from the stable channel (known_bad in the stable record); installing the current stable release, gbrain ${plan.target.version}.`
-    : `Stable channel: installing gbrain ${plan.target.version} (promoted after its gates passed on this exact release).`);
+    ? `tenxbrain ${oldVersion} was withdrawn from the stable channel (known_bad in the stable record); installing the current stable release, tenxbrain ${plan.target.version}.`
+    : `Stable channel: installing tenxbrain ${plan.target.version} (promoted after its gates passed on this exact release).`);
   return plan.target;
 }
 
-/** `gbrain upgrade --dry-run` (without --restart-only): the effective channel, where it came from and what would install. */
+/** `tenxbrain upgrade --dry-run` (without --restart-only): the effective channel, where it came from and what would install. */
 export async function runUpgradeDryRun(args: readonly string[], json: boolean): Promise<boolean> {
   if (!args.includes('--dry-run')) return false;
   const plan = await planChannelUpgrade(args);
@@ -86,15 +86,15 @@ export async function runUpgradeDryRun(args: readonly string[], json: boolean): 
   console.log(`Channel: ${plan.resolution.channel} (from ${sourceLabel(plan.resolution)})`);
   console.log(plan.kind === 'alpha'
     ? 'Would update through the install method to the newest published release.'
-    : plan.kind === 'stable_install' ? `Would install gbrain ${target}${plan.withdrawn ? `, replacing the withdrawn ${VERSION}` : ''}.`
-    : plan.kind === 'stable_current' ? `Already on the stable release, gbrain ${VERSION}.`
-    : `gbrain ${VERSION} is ahead of stable (${target}); nothing would change.`);
+    : plan.kind === 'stable_install' ? `Would install tenxbrain ${target}${plan.withdrawn ? `, replacing the withdrawn ${VERSION}` : ''}.`
+    : plan.kind === 'stable_current' ? `Already on the stable release, tenxbrain ${VERSION}.`
+    : `tenxbrain ${VERSION} is ahead of stable (${target}); nothing would change.`);
   console.log('Dry run: nothing was changed.');
   return true;
 }
 
 // Only `#stable` pins the release-gated stable branch; `#latest-stable` is already the moving alpha tag (#6828).
-const UPSTREAM_STABLE_CHANNEL_PACKAGE_URL = 'https://raw.githubusercontent.com/garrytan/gbrain/stable/package.json';
+const UPSTREAM_STABLE_CHANNEL_PACKAGE_URL = 'https://raw.githubusercontent.com/garrytan/tenxbrain/stable/package.json';
 
 /** #8790: returns the trimmed spec when it pins the upstream #stable channel ref. */
 export function upstreamChannelPin(spec: string | null): string | null {
@@ -109,7 +109,7 @@ export type AlphaChannelPinDecision =
   | { kind: 'current' }
   | { kind: 'refused' };
 
-/** #8790: plan how `gbrain upgrade --channel alpha` escapes an upstream #stable pin. */
+/** #8790: plan how `tenxbrain upgrade --channel alpha` escapes an upstream #stable pin. */
 export function resolveAlphaChannelPin(
   channelPin: string,
   requested: string | null,
@@ -120,13 +120,13 @@ export function resolveAlphaChannelPin(
   const target = requested ? (probeTag(requested) === 'published' ? requested : null) : latestPublished();
   if (!target) {
     console.error(requested
-      ? `gbrain v${requested} is not a published release tag; the channel-pinned install (${channelPin}) was left unchanged.`
+      ? `tenxbrain v${requested} is not a published release tag; the channel-pinned install (${channelPin}) was left unchanged.`
       : `Could not resolve the latest published release from GitHub; the channel-pinned install (${channelPin}) was left unchanged.`);
     setCliExitVerdict(1);
     return { kind: 'refused' };
   }
   if (!isNewerVersion(oldVersion, target)) {
-    console.log(`No newer published release than gbrain ${oldVersion}; the channel-pinned install is unchanged.`);
+    console.log(`No newer published release than tenxbrain ${oldVersion}; the channel-pinned install is unchanged.`);
     return { kind: 'current' };
   }
   console.log(`The global install is pinned to ${channelPin}; replacing it with v${target} on alpha.`);

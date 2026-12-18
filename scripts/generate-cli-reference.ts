@@ -231,7 +231,7 @@ export function renderCliReferenceMarkdown(
 
   const byLetter = new Map<string, string[]>();
   for (const cmd of commands) {
-    const bare = cmd.replace(/^gbrain\s+/, '');
+    const bare = cmd.replace(/^tenxbrain\s+/, '');
     const letter = bare[0]?.toUpperCase() ?? '#';
     const list = byLetter.get(letter) ?? [];
     list.push(cmd);
@@ -255,7 +255,7 @@ export function renderCliReferenceMarkdown(
   );
   lines.push('');
   lines.push(
-    'Run `gbrain <command> --help` for full usage, subcommands, and examples. ' +
+    'Run `tenxbrain <command> --help` for full usage, subcommands, and examples. ' +
     'For MCP tools, see [MCP tool reference](mcp/TOOL_REFERENCE.md) (starter surface) and ' +
     '[MCP tool catalog](TOOL_CATALOG.md) (full MCP catalog).',
   );
@@ -269,7 +269,7 @@ export function renderCliReferenceMarkdown(
   lines.push('');
   lines.push('## Commands and flags');
   lines.push('');
-  lines.push('Flags listed below are the contracted flags tracked in `public-surface.json` (operation parameters, curated CLI help records, and the skill-resolver surface); `—` means the command carries no contracted flags in the manifest (check `gbrain <command> --help`).');
+  lines.push('Flags listed below are the contracted flags tracked in `public-surface.json` (operation parameters, curated CLI help records, and the skill-resolver surface); `—` means the command carries no contracted flags in the manifest (check `tenxbrain <command> --help`).');
   lines.push('');
 
   for (const letter of letters) {
@@ -278,13 +278,13 @@ export function renderCliReferenceMarkdown(
     lines.push('| Command | Flags | Summary |');
     lines.push('| --- | --- | --- |');
     for (const cmd of byLetter.get(letter)!) {
-      const bare = cmd.replace(/^gbrain\s+/, '');
+      const bare = cmd.replace(/^tenxbrain\s+/, '');
       const flags = flagsByCommand.get(cmd) ?? [];
       const flagsCell = flags.length ? flags.map((f) => codeSpan(f)).join(', ') : '—';
       const info = metadata.get(bare);
       let summaryCell: string;
       if (info?.aliasOf) {
-        summaryCell = escapeCell(`Alias for ${codeSpan(`gbrain ${info.aliasOf}`)}. ${info.summary}`);
+        summaryCell = escapeCell(`Alias for ${codeSpan(`tenxbrain ${info.aliasOf}`)}. ${info.summary}`);
       } else if (info?.summary) {
         summaryCell = escapeCell(info.summary);
       } else {
@@ -319,7 +319,7 @@ export function renderCliReferenceMarkdown(
   lines.push('## Config key namespaces');
   lines.push('');
   lines.push(
-    `All ${configKeys.length} contracted configuration keys grouped by namespace (read/write via ${codeSpan("gbrain config get <key>")} and ${codeSpan("gbrain config set <key> <value>")}; full list in [${codeSpan(MANIFEST)}](contracts/public-surface.json)).`,
+    `All ${configKeys.length} contracted configuration keys grouped by namespace (read/write via ${codeSpan("tenxbrain config get <key>")} and ${codeSpan("tenxbrain config set <key> <value>")}; full list in [${codeSpan(MANIFEST)}](contracts/public-surface.json)).`,
   );
   lines.push('');
   lines.push('| Namespace | Keys |');

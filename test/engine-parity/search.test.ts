@@ -122,7 +122,7 @@ describe('engine parity: search', () => {
   );
 
   parityTest(
-    'searchKeyword hides the prefixes GBRAIN_SEARCH_EXCLUDE names; include_slug_prefixes opts back in',
+    'searchKeyword hides the prefixes TENX_SEARCH_EXCLUDE names; include_slug_prefixes opts back in',
     { methods: ['searchKeyword'] },
     async (engine) => {
       await seedCorpus(engine);
@@ -130,7 +130,7 @@ describe('engine parity: search', () => {
       const slugs = async (opts: Parameters<BrainEngine['searchKeyword']>[1]) => sorted((await engine.searchKeyword(q, opts)).map((r) => r.slug));
       const plain = await slugs({ limit: 10 });
       expect(plain.some((s) => s.startsWith('openclaw/'))).toBe(true);
-      return withEnv({ GBRAIN_SEARCH_EXCLUDE: ' openclaw/ ,' }, async () => {
+      return withEnv({ TENX_SEARCH_EXCLUDE: ' openclaw/ ,' }, async () => {
         const hidden = await slugs({ limit: 10 });
         expect(hidden.some((s) => s.startsWith('openclaw/'))).toBe(false);
         const optedIn = await slugs({ limit: 10, include_slug_prefixes: ['openclaw/'] });

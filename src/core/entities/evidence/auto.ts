@@ -1,11 +1,11 @@
 /**
- * Automatic person links and collapses (GST-3609 PR C and its follow-up, `gbrain dedupe auto`): the candidate pairs of
+ * Automatic person links and collapses (GST-3609 PR C and its follow-up, `tenxbrain dedupe auto`): the candidate pairs of
  * the classes that passed the labelled sample gate are joined without asking. A C2 pair is linked as one person: a "same"
  * decision recorded the way an owner's confirm is (in git first on a brain with a repository, in the database otherwise),
- * with decided_by `dedupe:auto:C2`, so `gbrain dedupe undo <decision id>` removes one and `gbrain dedupe reject` keeps a
+ * with decided_by `dedupe:auto:C2`, so `tenxbrain dedupe undo <decision id>` removes one and `tenxbrain dedupe reject` keeps a
  * pair apart for good. A C7 pair (two pages in one source, same name, a shared id) is collapsed instead: the newer page
  * points at the older one (merged_into plus an alias, collapse.ts), in one commit on a source with a repository or
- * through the page door otherwise, and `gbrain dedupe undo <collapse id>` takes it back. `gbrain dedupe auto --off
+ * through the page door otherwise, and `tenxbrain dedupe undo <collapse id>` takes it back. `tenxbrain dedupe auto --off
  * <class>` removes everything the class did and stops it.
  *
  * The gate passed C2 (an email or phone that only these two person pages hold, in two sources, where the names differ
@@ -24,7 +24,7 @@
  * re-reads both pages, so a stale plan never writes over a concurrent reject or --off.
  */
 import type { BrainEngine } from '../../engine.ts';
-import type { GBrainConfig } from '../../config.ts';
+import type { TenxBrainConfig } from '../../config.ts';
 import type { IdentityDecisionsRead, IdentityMemberRef } from '../../engine-sql/identity-decisions.ts';
 import { listEntityIdentities } from '../../entity-identity.ts';
 import { canonicalOf, committedDecisions, decidedSets, decisionId, forgetDecisions, identityHome, memberKey, recordDecisions, storeMismatch,
@@ -69,7 +69,7 @@ async function inGroup(engine: BrainEngine, members: IdentityMemberRef[]): Promi
   return false;
 }
 
-/** What `gbrain dedupe auto --apply` would link and collapse now. Read-only. */
+/** What `tenxbrain dedupe auto --apply` would link and collapse now. Read-only. */
 export async function planAutoLinks(engine: BrainEngine, opts: { sourceId?: string } = {}): Promise<AutoPlan> {
   const switches = await autoSwitches(engine);
   const { pairs } = await classifyPairs(engine, { exa: { mode: 'dry_run', settings: await exaSettings(engine, {}) } });
@@ -114,7 +114,7 @@ export interface AutoApplied {
  * Records the plan's links in one write, re-checked inside it, then collapses each planned C7 pair in its own write
  * (one commit each on a source with a repository), each re-reading its pages and the switch first.
  */
-export async function applyAutoLinks(engine: BrainEngine, plan: AutoPlan, config: GBrainConfig | null = null): Promise<AutoApplied> {
+export async function applyAutoLinks(engine: BrainEngine, plan: AutoPlan, config: TenxBrainConfig | null = null): Promise<AutoApplied> {
   let record: RecordResult | null = null;
   if (plan.links.length) {
     if (!(await identityHome(engine))) {
@@ -200,11 +200,11 @@ async function autoDecisionIds(engine: BrainEngine, cls: AutoClass): Promise<str
 
 /**
  * Switches a class off, then removes everything it did, twice, so a run that read the switch before it flipped and wrote
- * meanwhile is removed too (each write also re-reads the switch). Links go in one write (like gbrain dedupe undo); each
+ * meanwhile is removed too (each write also re-reads the switch). Links go in one write (like tenxbrain dedupe undo); each
  * collapse is undone in its own write. `left` names collapses that were not undone (a page changed, a read-only source,
  * or a write that failed): undo each one by hand.
  */
-export async function switchAutoClassOff(engine: BrainEngine, cls: AutoClass, config: GBrainConfig | null = null): Promise<{ removed: string[]; left: string[] }> {
+export async function switchAutoClassOff(engine: BrainEngine, cls: AutoClass, config: TenxBrainConfig | null = null): Promise<{ removed: string[]; left: string[] }> {
   const removed: string[] = [];
   const left = new Set<string>();
   const sweep = async () => {

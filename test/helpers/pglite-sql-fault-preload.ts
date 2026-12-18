@@ -1,11 +1,11 @@
 /**
- * Opt-in `bun --preload` for a CLI subprocess (never listed in bunfig.toml): when GBRAIN_TEST_FAIL_SQL is set, every PGlite
- * query whose text matches that regex throws a permission error, so a test can fail one read of a real `gbrain` run.
- * Used by test/enforced-member.serial.test.ts (the entity lookup read failing under GBRAIN_ENFORCED_MEMBER).
+ * Opt-in `bun --preload` for a CLI subprocess (never listed in bunfig.toml): when TENX_TEST_FAIL_SQL is set, every PGlite
+ * query whose text matches that regex throws a permission error, so a test can fail one read of a real `tenxbrain` run.
+ * Used by test/enforced-member.serial.test.ts (the entity lookup read failing under TENX_ENFORCED_MEMBER).
  */
 import { PGlite } from '@electric-sql/pglite';
 
-const pattern = process.env.GBRAIN_TEST_FAIL_SQL;
+const pattern = process.env.TENX_TEST_FAIL_SQL;
 if (pattern) {
   const re = new RegExp(pattern, 's');
   const original = PGlite.prototype.query;

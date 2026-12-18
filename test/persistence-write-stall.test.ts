@@ -1,7 +1,7 @@
 /**
  * #6176: a write whose publication hangs keeps its claim alive (the owner keeps renewing it), so every later
  * write on its root waits behind it and nothing reported it. The claim renewal now records the claim's phase
- * (claim-phase.ts), `gbrain sources writer status` names it, and doctor's `persistence_write_stall` warns once
+ * (claim-phase.ts), `tenxbrain sources writer status` names it, and doctor's `persistence_write_stall` warns once
  * a claim is older than `persistence.max_claim_ms`. PGLite always; Postgres when DATABASE_URL is set.
  */
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
@@ -73,7 +73,7 @@ async function scenario(engine: BrainEngine, config: HarnessConfig) {
     expect(check.status).toBe('warn');
     expect(check.details).toMatchObject({ count: 1, max_claim_ms: 600_000,
       stalls: [{ request_id: stuck.request_id, source_id: sources[0]!.id, root: stuck.worktree_id, phase: 'publishing', waiting_behind: 1, resumes_on_its_own: false }] });
-    expect((check.fix as { argv: string[] }).argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', sources[0]!.id, '--json']);
+    expect((check.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', sources[0]!.id, '--json']);
     expect(check.message).toContain('phase publishing');
     await engine.setConfig('persistence.max_claim_ms', '86400000');
     setSystemTime(new Date(Date.now() + 11 * 60_000));
@@ -153,7 +153,7 @@ async function scenario(engine: BrainEngine, config: HarnessConfig) {
 }
 
 function harness(kind: 'pglite' | 'postgres'): HarnessConfig {
-  const root = mkdtempSync(join(tmpdir(), `gbrain-write-stall-${kind}-`)); homes.push(root);
+  const root = mkdtempSync(join(tmpdir(), `tenxbrain-write-stall-${kind}-`)); homes.push(root);
   return { kind, root, dataDir: join(root, 'data'), hostId: randomUUID(), seed: 6176, schedules: 0, operations: 0,
     sourceIds: ['write-stall', 'write-stall-other'], principalIds: [randomUUID()] };
 }
@@ -164,7 +164,7 @@ describe('PGLite', () => {
   afterAll(async () => { await engine.disconnect(); });
   test('a hung publication is named by writer status and doctor persistence_write_stall', async () => {
     const config = harness('pglite');
-    await withEnv({ GBRAIN_HOME: config.root, GBRAIN_PERSISTENCE_FIXTURE_HOME: config.root }, async () => {
+    await withEnv({ TENX_HOME: config.root, TENX_PERSISTENCE_FIXTURE_HOME: config.root }, async () => {
       selectFixtureHost(config.hostId);
       await initializeFixtures(engine, config);
       await scenario(engine, config);
@@ -177,7 +177,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Postgres', () => {
     const config = harness('postgres');
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!, 'instance', 6);
     try {
-      await withEnv({ GBRAIN_HOME: config.root, GBRAIN_PERSISTENCE_FIXTURE_HOME: config.root }, async () => {
+      await withEnv({ TENX_HOME: config.root, TENX_PERSISTENCE_FIXTURE_HOME: config.root }, async () => {
         selectFixtureHost(config.hostId);
         await initializeFixtures(pg.engine, config);
         await scenario(pg.engine, config);

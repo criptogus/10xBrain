@@ -1,5 +1,5 @@
 /**
- * GST-2670 phase 2 (GBRA-502, decision B1): gbrain repair visibility --propose.
+ * GST-2670 phase 2 (GBRA-502, decision B1): tenxbrain repair visibility --propose.
  *
  * 1. Protects: on a brain that serves several people, --propose reads the open pages' participants, attendees, to,
  *    from and cc addresses, matches each to an enabled member by declared email (exact, case-folded), groups pages by
@@ -10,7 +10,7 @@
  * 2. Fails when: a guess or a disabled member's email makes a proposal, the owner is missing or not first, a slugs
  *    file holds other slugs or is readable by others, a write lands in pages, rules, config or members, a printed
  *    command does not parse with the real flag tables, or a one-person brain runs a pages query.
- * 3. Real seams: the gbrain repair CLI module (parse and dispatch), the access rule CLI module, PGLite repo-less
+ * 3. Real seams: the tenxbrain repair CLI module (parse and dispatch), the access rule CLI module, PGLite repo-less
  *    (Postgres when DATABASE_URL is set); the printed command previewed and applied for real.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
@@ -85,13 +85,13 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let home: string;
-    const repair = (args: string[]) => withEnv({ GBRAIN_HOME: home }, () => capture(() => runRepairCommand(engine, args)));
+    const repair = (args: string[]) => withEnv({ TENX_HOME: home }, () => capture(() => runRepairCommand(engine, args)));
     const propose = async (extra: string[] = []): Promise<VisibilityProposal> => JSON.parse(await repair(['visibility', '--propose', ...extra, '--json']));
 
     beforeAll(async () => {
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema(); close = () => engine.disconnect(); }
-      home = tempDir('gbrain-propose-');
+      home = tempDir('tenxbrain-propose-');
       await engine.executeRaw("INSERT INTO sources (id, name) VALUES ($1, $1) ON CONFLICT (id) DO NOTHING", [SRC]);
       for (const [slug, text] of PAGES) await importFromContent(engine, slug, text, { sourceId: SRC, noEmbed: true });
       await importFromContent(engine, 'meetings/elsewhere', fm('meeting', 'attendees: [alice@example.com]\n'), { sourceId: 'default', noEmbed: true });
@@ -111,7 +111,7 @@ for (const kind of testBackends()) {
           expect(spy.count()).toBe(0);
         } finally { spy.restore(); }
       }
-      expect(existsSync(join(home, '.gbrain', 'visibility-proposals'))).toBe(false);
+      expect(existsSync(join(home, '.tenxbrain', 'visibility-proposals'))).toBe(false);
     }, 60_000);
 
     test('a brain pinned to access.serves one with several enabled members has nothing to propose either', async () => {
@@ -145,14 +145,14 @@ for (const kind of testBackends()) {
         expect(s.readers[0]).toBe('owner-example');
         expect(s.source).toBe(SRC);
         expect(statSync(s.file).mode & 0o777).toBe(0o600);
-        expect(s.file.startsWith(join(home, '.gbrain', 'visibility-proposals') + '/')).toBe(true);
-        expect(argv(s.command)).toEqual(['gbrain', 'repair', 'visibility', '--source', SRC, '--slugs-file', s.file, '--readers', s.readers.join(',')]);
+        expect(s.file.startsWith(join(home, '.tenxbrain', 'visibility-proposals') + '/')).toBe(true);
+        expect(argv(s.command)).toEqual(['tenxbrain', 'repair', 'visibility', '--source', SRC, '--slugs-file', s.file, '--readers', s.readers.join(',')]);
       }
-      expect(readdirSync(join(home, '.gbrain', 'visibility-proposals')).sort()).toEqual(p.sets.map(s => basename(s.file)).sort());
+      expect(readdirSync(join(home, '.tenxbrain', 'visibility-proposals')).sort()).toEqual(p.sets.map(s => basename(s.file)).sort());
       expect(Object.fromEntries(p.unmatched.map(u => [u.slug, u.addresses]))).toEqual({
         'emails/e2': ['stranger@example.com'], 'emails/e3': ['carol@example.com'], 'meetings/m2': ['alice-example'] });
       expect(p.folders.map(f => ({ ...f, command: argv(f.command) }))).toEqual([{ source: SRC, folder: 'chats/team-a/', pages: 2,
-        command: ['gbrain', 'access', 'rule', 'add', '--prefix', 'chats/team-a/', '--readers', 'owner-example,<list>', '--source', SRC] }]);
+        command: ['tenxbrain', 'access', 'rule', 'add', '--prefix', 'chats/team-a/', '--readers', 'owner-example,<list>', '--source', SRC] }]);
       expect(JSON.stringify(p)).not.toContain('notes/plain');
       const all = [...p.sets.flatMap(s => readFileSync(s.file, 'utf8').trim().split('\n')), ...p.unmatched.map(u => u.slug)];
       expect(all).not.toContain('labelled/m3');
@@ -172,7 +172,7 @@ for (const kind of testBackends()) {
     }, 60_000);
 
     test('an --out inside a git work tree is refused before anything is written', async () => {
-      const repo = tempDir('gbrain-propose-git-');
+      const repo = tempDir('tenxbrain-propose-git-');
       execFileSync('git', ['init', '-q', repo]);
       const out = join(repo, 'nested', 'proposals');
       const before = await stateHash(engine);
@@ -182,7 +182,7 @@ for (const kind of testBackends()) {
       expect(CODES.repair_propose_dir_in_git).toBeDefined();
       expect(existsSync(join(repo, 'nested'))).toBe(false);
       expect(await stateHash(engine)).toBe(before);
-      const outside = join(tempDir('gbrain-propose-out-'), 'sets');
+      const outside = join(tempDir('tenxbrain-propose-out-'), 'sets');
       const p = await propose(['--source', SRC, '--out', outside]);
       expect(p.dir).toBe(outside);
       for (const s of p.sets) expect(s.file.startsWith(outside + '/')).toBe(true);
@@ -193,7 +193,7 @@ for (const kind of testBackends()) {
         expect(() => parseRepairArgs(['visibility', '--propose', ...extra])).toThrow(/does not apply with --propose/);
       }
       expect(() => parseRepairArgs(['visibility', '--out', '/srv/x'])).toThrow(/--out applies only with --propose/);
-      expect(() => parseRepairArgs(['frontmatter', '--propose'])).toThrow(/--propose applies only to gbrain repair visibility/);
+      expect(() => parseRepairArgs(['frontmatter', '--propose'])).toThrow(/--propose applies only to tenxbrain repair visibility/);
       expect(CLI_FLAG_REGISTRY.repair).toEqual(expect.arrayContaining(['--propose', '--out']));
     });
 
@@ -201,14 +201,14 @@ for (const kind of testBackends()) {
       const p = await propose(['--source', SRC]);
       for (const s of p.sets) {
         const args = argv(s.command);
-        expect(args.slice(0, 3)).toEqual(['gbrain', 'repair', 'visibility']);
+        expect(args.slice(0, 3)).toEqual(['tenxbrain', 'repair', 'visibility']);
         const parsed = parseRepairArgs(args.slice(2));
         expect(parsed).toMatchObject({ kind: 'visibility', source: SRC, slugsFile: s.file, readers: s.readers.join(','), apply: false, propose: false });
         for (const flag of args.filter(a => a.startsWith('--'))) expect(CLI_FLAG_REGISTRY.repair).toContain(flag);
       }
       for (const f of p.folders) {
         const args = argv(f.command).map(a => a.replace('<list>', 'alice-example'));
-        expect(args.slice(0, 4)).toEqual(['gbrain', 'access', 'rule', 'add']);
+        expect(args.slice(0, 4)).toEqual(['tenxbrain', 'access', 'rule', 'add']);
         for (const flag of args.filter(a => a.startsWith('--'))) expect(CLI_FLAG_REGISTRY.access).toContain(flag);
         const before = await stateHash(engine);
         const preview = JSON.parse(await capture(() => runAccessRules(engine, 'rule', [...args.slice(3), '--json'], true)));
@@ -225,23 +225,23 @@ for (const kind of testBackends()) {
       expect(again.sets.map(s => s.readers.join(',')).sort()).toEqual(['owner-example,alice-example', 'owner-example,bob-example']);
     }, 120_000);
     test('a slug with shell syntax stays one literal argument in every printed command, and nothing runs', async () => {
-      const marker = join(tempDir('gbrain-propose-shell-'), 'ran');
+      const marker = join(tempDir('tenxbrain-propose-shell-'), 'ran');
       await importFromContent(engine, `chats/$(touch ${marker})/day-1`, fm('dm'), { sourceId: 'default', noEmbed: true });
       await importFromContent(engine, `meetings/$(touch ${marker})`, fm('meeting', 'attendees: [bob@example.com]\n'), { sourceId: 'default', noEmbed: true });
-      const out = join(tempDir('gbrain-propose-out $(x)-'), 'sets');
+      const out = join(tempDir('tenxbrain-propose-out $(x)-'), 'sets');
       const p = await propose(['--source', 'default', '--out', out]);
       const folder = p.folders.find(f => f.folder.includes('$('))!;
-      expect(argv(folder.command)).toEqual(['gbrain', 'access', 'rule', 'add', '--prefix', folder.folder, '--readers', 'owner-example,<list>', '--source', 'default']);
-      for (const s of p.sets) expect(argv(s.command)).toEqual(['gbrain', 'repair', 'visibility', '--source', 'default', '--slugs-file', s.file, '--readers', s.readers.join(',')]);
+      expect(argv(folder.command)).toEqual(['tenxbrain', 'access', 'rule', 'add', '--prefix', folder.folder, '--readers', 'owner-example,<list>', '--source', 'default']);
+      for (const s of p.sets) expect(argv(s.command)).toEqual(['tenxbrain', 'repair', 'visibility', '--source', 'default', '--slugs-file', s.file, '--readers', s.readers.join(',')]);
       expect(p.sets.some(s => readFileSync(s.file, 'utf8').includes('$('))).toBe(true);
       expect(existsSync(marker)).toBe(false);
     }, 60_000);
 
     test('a symlink planted at a slugs file name is replaced, never followed', async () => {
-      const out = join(tempDir('gbrain-propose-link-'), 'sets');
+      const out = join(tempDir('tenxbrain-propose-link-'), 'sets');
       const first = await propose(['--source', SRC, '--out', out]);
       const target = first.sets[0]!.file;
-      const victim = join(tempDir('gbrain-propose-victim-'), 'victim.txt');
+      const victim = join(tempDir('tenxbrain-propose-victim-'), 'victim.txt');
       writeFileSync(victim, 'victim\n', { mode: 0o644 });
       const before = readFileSync(target, 'utf8');
       unlinkSync(target);

@@ -7,7 +7,7 @@
  * refusal without approval); free text provider + OCR on with a paid OCR model
  * → asks; free text provider with no paid image model → no ask, as before; a
  * text-only run is unchanged.
- * Seams: GBRAIN_EMBEDDING_IMAGE_OCR via withEnv; PGLite.
+ * Seams: TENX_EMBEDDING_IMAGE_OCR via withEnv; PGLite.
  */
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
@@ -22,10 +22,10 @@ afterAll(async () => { await engine.disconnect(); });
 afterEach(() => resetGateway());
 
 const consent = (images: boolean) => requireEmbedBackfillConsent(engine, {
-  command: 'embed', argv: ['gbrain', 'embed', '--stale', ...(images ? ['--images'] : [])], args: [], scope: { unestimated: true, ...(images ? { images: true } : {}) },
+  command: 'embed', argv: ['tenxbrain', 'embed', '--stale', ...(images ? ['--images'] : [])], args: [], scope: { unestimated: true, ...(images ? { images: true } : {}) },
 }).then(auth => ({ asked: false, auth }), (e: unknown) => { if (isConsentRefusal(e)) return { asked: true, auth: null }; throw e; });
 
-test('a paid multimodal model behind a free text provider asks for approval', () => withEnv({ GBRAIN_EMBEDDING_IMAGE_OCR: undefined }, async () => {
+test('a paid multimodal model behind a free text provider asks for approval', () => withEnv({ TENX_EMBEDDING_IMAGE_OCR: undefined }, async () => {
   configureGateway({ embedding_model: 'ollama:nomic-embed-text', embedding_dimensions: 768, embedding_multimodal_model: 'voyage:voyage-multimodal-3',
     env: { VOYAGE_API_KEY: 'test-key' } });
   expect((await consent(true)).asked).toBe(true);
@@ -35,6 +35,6 @@ test('a paid multimodal model behind a free text provider asks for approval', ()
 test('OCR on with a paid OCR model asks; OCR off with no paid image model does not', async () => {
   configureGateway({ embedding_model: 'ollama:nomic-embed-text', embedding_dimensions: 768, expansion_model: 'anthropic:claude-haiku-4-5-20251001',
     env: { ANTHROPIC_API_KEY: 'sk-test-fake' } });
-  await withEnv({ GBRAIN_EMBEDDING_IMAGE_OCR: 'true' }, async () => { expect((await consent(true)).asked).toBe(true); });
-  await withEnv({ GBRAIN_EMBEDDING_IMAGE_OCR: undefined }, async () => { expect(await consent(true)).toEqual({ asked: false, auth: null }); });
+  await withEnv({ TENX_EMBEDDING_IMAGE_OCR: 'true' }, async () => { expect((await consent(true)).asked).toBe(true); });
+  await withEnv({ TENX_EMBEDDING_IMAGE_OCR: undefined }, async () => { expect(await consent(true)).toEqual({ asked: false, auth: null }); });
 });

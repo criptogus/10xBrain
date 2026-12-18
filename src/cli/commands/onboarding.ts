@@ -1,5 +1,5 @@
 /**
- * `gbrain onboarding`: post-connect dispatch (record in src/cli/command-table.ts; behavior in
+ * `tenxbrain onboarding`: post-connect dispatch (record in src/cli/command-table.ts; behavior in
  * src/commands/onboarding.ts).
  */
 import type { BrainEngine } from '../../core/engine.ts';

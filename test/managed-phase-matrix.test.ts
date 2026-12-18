@@ -48,7 +48,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-phase-matrix-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-phase-matrix-db-'));
 const timings: string[] = [];
 const matrixStart = Date.now();
 let since = 0;
@@ -91,8 +91,8 @@ const put = (engine: BrainEngine, sourceId: string, slug: string, content: strin
   submitPageMutation({ engine, sourceId, remote: false, config: { engine: engine.kind, embedding_disabled: true } as never, dryRun: false, logger },
     { operation: 'put_page', params: { slug, content, request_id: randomUUID() } });
 const page = (type: string, title: string, body: string, extra = '') => `---\ntitle: ${title}\ntype: ${type}\n${extra}---\n${body}`;
-const takesFence = (rows: string[]) => ['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
-  '|---|-------|------|-----|--------|-------|--------|', ...rows, '<!--- gbrain:takes:end -->'].join('\n');
+const takesFence = (rows: string[]) => ['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
+  '|---|-------|------|-----|--------|-------|--------|', ...rows, '<!--- tenxbrain:takes:end -->'].join('\n');
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const reply = (text: string, model = 'anthropic:claude-sonnet-4-6'): ChatResult => ({ text, blocks: [{ type: 'text', text }], stopReason: 'end',
@@ -163,7 +163,7 @@ const MATRIX: Record<CyclePhase, Entry> = {
     },
   },
   unindexed_files: {
-    // #6865: a file the source's last synced commit holds with no page and no hold (an older gbrain's unrecorded refusal) is
+    // #6865: a file the source's last synced commit holds with no page and no hold (an older tenxbrain's unrecorded refusal) is
     // found and scheduled for a re-screen on the next sync; the phase writes no page.
     seed: async ({ engine, sourceId, root }) => {
       git(root, 'init', '-q');
@@ -220,10 +220,10 @@ const MATRIX: Record<CyclePhase, Entry> = {
     seed: async ({ engine, sourceId }) => {
       await engine.executeRaw(`INSERT INTO pages (slug, source_id, title, type, page_kind, compiled_truth, timeline, frontmatter)
         VALUES ('people/bob-example', $1, 'Bob', 'person', 'markdown', $2, '', '{}'::jsonb)`, [sourceId,
-        '# Bob\n\nBody.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n'
+        '# Bob\n\nBody.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n'
         + '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
         + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n'
-        + '| 1 | Founded Acme | fact | 1.0 | world | high | 2017-01-01 |  | linkedin |  |\n<!--- gbrain:facts:end -->\n']);
+        + '| 1 | Founded Acme | fact | 1.0 | world | high | 2017-01-01 |  | linkedin |  |\n<!--- tenxbrain:facts:end -->\n']);
     },
     assert: async ({ engine, sourceId }) => {
       expect(await engine.executeRaw("SELECT fact FROM facts WHERE source_id=$1 AND entity_slug='people/bob-example'", [sourceId]))
@@ -231,7 +231,7 @@ const MATRIX: Record<CyclePhase, Entry> = {
     },
   },
   extract_atoms: {
-    env: { GBRAIN_SCHEMA_PACK: 'gbrain-creator' },
+    env: { TENX_SCHEMA_PACK: 'tenxbrain-creator' },
     seed: async ({ engine, sourceId }) => put(engine, sourceId, 'notes/atom-source', page('note', 'Atom source', 'A project record about measured progress. '.repeat(40))),
     reply: () => '[{"title":"Measured progress","atom_type":"insight","body":"Measure progress against clear exit criteria."}]',
     assert: async ({ engine, sourceId }) => {
@@ -259,7 +259,7 @@ const MATRIX: Record<CyclePhase, Entry> = {
     },
   },
   synthesize_concepts: {
-    env: { GBRAIN_SCHEMA_PACK: 'gbrain-creator' },
+    env: { TENX_SCHEMA_PACK: 'tenxbrain-creator' },
     seed: async ({ engine, sourceId }) => {
       for (const n of [1, 2]) await put(engine, sourceId, `atoms/idea-${n}`, page('atom', `Idea ${n}`, `Atom ${n} about network effects.`, 'visibility: world\nconcepts: [network-effects]\n'));
     },
@@ -451,7 +451,7 @@ const MATRIX: Record<CyclePhase, Entry> = {
   },
   skillopt: {
     config: { 'cycle.skillopt.enabled': 'true', 'cycle.skillopt.per_skill_cap_usd': '10', 'cycle.skillopt.brain_wide_cap_usd': '10' },
-    env: { GBRAIN_SKILLS_DIR: '{root}/../skills' },
+    env: { TENX_SKILLS_DIR: '{root}/../skills' },
     reply: () => '{"edits": []}',
     assert: async ({ result }) => { expect(result.details.no_improvement).toBe(1); },
     seed: async ({ root }) => {
@@ -523,7 +523,7 @@ const REFUSALS = ['writer_coordinator_required', 'owner_unavailable'];
 
 /** Seeds one managed brain for `phase`, runs only that phase through runCycle, and hands the result (plus anything logged to stderr) to `check`. */
 async function runPhase(engine: BrainEngine, phase: CyclePhase, entry: Entry, check: (c: Ctx) => Promise<void>) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-phase-matrix-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-phase-matrix-'));
   const root = join(dir, 'brain'); mkdirSync(root);
   const sourceId = `matrix-${randomUUID().slice(0, 8)}`;
   const calls: ChatOpts[] = [];
@@ -534,7 +534,7 @@ async function runPhase(engine: BrainEngine, phase: CyclePhase, entry: Entry, ch
   });
   const expand = (values: Record<string, string> = {}) => Object.entries(values).map(([k, v]) => [k, v.replace('{root}', root)] as const);
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), ...KEYS, ...Object.fromEntries(expand(entry.env)) }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), ...KEYS, ...Object.fromEntries(expand(entry.env)) }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       await engine.setConfig('sync.write_through', 'true');

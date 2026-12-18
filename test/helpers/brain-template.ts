@@ -14,10 +14,10 @@
  *     locks, reservations and runtime files never travel.
  *   - Each clone gets its own brain identity: brain_id, the default source
  *     incarnation, and the shared-skill token secret and serving epoch are
- *     regenerated. Host identity lives in the caller's GBRAIN_HOME.
+ *     regenerated. Host identity lives in the caller's TENX_HOME.
  *
  * Use it for fixtures that need any initialized disk brain. Tests of
- * `gbrain init` or migration behavior keep a real initSchema on an empty
+ * `tenxbrain init` or migration behavior keep a real initSchema on an empty
  * directory.
  */
 import { randomBytes } from 'node:crypto';
@@ -30,7 +30,7 @@ import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 const templates = new Map<string, Promise<string>>();
 
 async function buildTemplate(): Promise<string> {
-  const cache = mkdtempSync(join(tmpdir(), 'gbrain-brain-template-'));
+  const cache = mkdtempSync(join(tmpdir(), 'tenxbrain-brain-template-'));
   process.once('exit', () => rmSync(cache, { recursive: true, force: true }));
   const dataDir = join(cache, 'brain');
   const engine = new PGLiteEngine();

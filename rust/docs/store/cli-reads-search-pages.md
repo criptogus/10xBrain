@@ -5,7 +5,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 These are three page reads that hybrid search runs in its ranking stage, and two twin reads that search collapse and an
 unscoped `get_page` run on a slug held by more than one source. PGLite and Postgres run the SQL in
 `src/core/engine-sql/search-reads.ts`. The store answers from its page records
-(`crates/gbrain-store/src/cli_reads/search_reads_pages.rs`) and has no keys of its own.
+(`crates/10xbrain-store/src/cli_reads/search_reads_pages.rs`) and has no keys of its own.
 
 | JS | Resolves | Mirrors |
 | --- | --- | --- |

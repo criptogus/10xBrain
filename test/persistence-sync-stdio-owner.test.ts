@@ -14,11 +14,11 @@ import { importCodeFile } from '../src/core/import-file.ts';
 import { parseReindexCodeDelegateArgs } from '../src/commands/reindex-code-delegate.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home=mkdtempSync(join(tmpdir(),'gbrain-stdio-sync-'));
+const home=mkdtempSync(join(tmpdir(),'tenxbrain-stdio-sync-'));
 const root=join(home,'repo'), databasePath=join(home,'db');
 const config={engine:'pglite' as const,database_path:databasePath};
-const env={...process.env,GBRAIN_HOME:home,DATABASE_URL:undefined,GBRAIN_DATABASE_URL:undefined,GBRAIN_BRAIN_ID:'host',
-  GBRAIN_SOURCE:'workspace',GBRAIN_NO_BANNER:'1',GBRAIN_BACKUP_CHECK:'0',GBRAIN_SWEEP:'0',GBRAIN_SKIP_STARTUP_HOOKS:'1',GBRAIN_SYNC_FAILURES_DIR:home};
+const env={...process.env,TENX_HOME:home,DATABASE_URL:undefined,TENX_DATABASE_URL:undefined,TENX_BRAIN_ID:'host',
+  TENX_SOURCE:'workspace',TENX_NO_BANNER:'1',TENX_BACKUP_CHECK:'0',TENX_SWEEP:'0',TENX_SKIP_STARTUP_HOOKS:'1',TENX_SYNC_FAILURES_DIR:home};
 let setup:PGLiteEngine;
 let sourceBinding:WorktreeBinding;
 let owner:ReturnType<typeof Bun.spawn>|undefined;
@@ -34,14 +34,14 @@ async function until(check:()=>boolean|Promise<boolean>,ms=60000) {
   throw new Error(`Owner did not become ready: ${stderr}`);
 }
 async function cli(args:string[],childHome=home,extraEnv:Record<string,string>={},killMs=45000) {
-  const child=Bun.spawn([process.execPath,join(import.meta.dir,'../src/cli.ts'),...args],{cwd:childHome,env:{...env,GBRAIN_HOME:childHome,...extraEnv},stdin:'ignore',stdout:'pipe',stderr:'pipe'});
+  const child=Bun.spawn([process.execPath,join(import.meta.dir,'../src/cli.ts'),...args],{cwd:childHome,env:{...env,TENX_HOME:childHome,...extraEnv},stdin:'ignore',stdout:'pipe',stderr:'pipe'});
   const timer=setTimeout(()=>child.kill('SIGKILL'),killMs);
   try {const [out,err,code]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);return{out,err,code};}
   finally{clearTimeout(timer);}
 }
 beforeAll(async()=>{
-  mkdirSync(join(home,'.gbrain'),{recursive:true});mkdirSync(root);
-  writeFileSync(join(home,'.gbrain','config.json'),JSON.stringify(config));
+  mkdirSync(join(home,'.tenxbrain'),{recursive:true});mkdirSync(root);
+  writeFileSync(join(home,'.tenxbrain','config.json'),JSON.stringify(config));
   writeFileSync(join(root,'a.md'),'A durable source observation imported through the resident owner.\n');
   writeFileSync(join(root,'excluded.md'),'An intentionally excluded observation.\n');
   execFileSync('git',['init','-q',root]);execFileSync('git',['-C',root,'add','.']);
@@ -102,7 +102,7 @@ test('extract --stale delegates to the resident owner, and the delegated sync al
 test('remote stdio credentials cannot request trusted stale extraction',async()=>{
   const socket=persistenceSocketPathForConfig(config)!,cap=await requestPersistenceCapabilities(socket);
   expect(cap.administration).toContain('writer_extract_stale');
-  const registration=JSON.parse(readFileSync(join(home,'.gbrain','persistence',`${cap.brain_id}.stdio.json`),'utf8'));
+  const registration=JSON.parse(readFileSync(join(home,'.tenxbrain','persistence',`${cap.brain_id}.stdio.json`),'utf8'));
   await expect(requestPersistenceAdministration(socket,{version:1,kind:'administration',brain_id:cap.brain_id,
     operation:'writer_extract_stale',params:{source_id:'workspace'},registration:{...registration,lane:'cli'}}))
     .rejects.toMatchObject({code:'permission_denied'});
@@ -189,7 +189,7 @@ test('a delegated sync past its progress-aware deadline keeps going while the ow
   execFileSync('git',['-C',root,'add','.']);
   execFileSync('git',['-C',root,'-c','user.name=Example','-c','user.email=example@example.invalid','commit','-qm','bulk content']);
   const synced=await cli(['sync','--source','workspace','--no-pull','--no-embed','--exclude','excluded.md','--json'],home,
-    {GBRAIN_SYNC_MAX_RUNTIME_SECONDS:'1',GBRAIN_SYNC_STALL_ABORT_SECONDS:'60'},170000);
+    {TENX_SYNC_MAX_RUNTIME_SECONDS:'1',TENX_SYNC_STALL_ABORT_SECONDS:'60'},170000);
   expect({code:synced.code,err:synced.err.slice(-2000)}).toMatchObject({code:0});
   expect(synced.err).toContain('past the delegated deadline and still progressing');
   expect(JSON.parse(synced.out)).toMatchObject({outcome:'synced'});
@@ -197,7 +197,7 @@ test('a delegated sync past its progress-aware deadline keeps going while the ow
   expect(JSON.parse(page.out).compiled_truth).toContain('Bulk delegated observation 299');
 },180000);
 
-// gbrain sources refresh needs the writer lock the resident owner holds; it runs inside the owner over the persistence socket.
+// tenxbrain sources refresh needs the writer lock the resident owner holds; it runs inside the owner over the persistence socket.
 test('sources refresh delegates to the resident owner, fast-forwards the checkout and syncs the new page',async()=>{
   const remote=join(home,'origin.git'),pusher=join(home,'pusher');
   const g=(cwd:string,...args:string[])=>execFileSync('git',['-C',cwd,'-c','user.name=Example','-c','user.email=example@example.invalid',...args],{stdio:'pipe'}).toString().trim();
@@ -252,7 +252,7 @@ test('actual code recovery CLI delegates to the resident owner without a legacy 
 
 test('remote stdio credentials cannot request trusted code reindex',async()=>{
   const socket=persistenceSocketPathForConfig(config)!,cap=await requestPersistenceCapabilities(socket);
-  const registration=JSON.parse(readFileSync(join(home,'.gbrain','persistence',`${cap.brain_id}.stdio.json`),'utf8'));
+  const registration=JSON.parse(readFileSync(join(home,'.tenxbrain','persistence',`${cap.brain_id}.stdio.json`),'utf8'));
   await expect(requestPersistenceAdministration(socket,{version:1,kind:'administration',brain_id:cap.brain_id,
     operation:'writer_reindex_code',params:{options:{sourceId:'workspace',force:true,noEmbed:true}},registration:{...registration,lane:'cli'}}))
     .rejects.toMatchObject({code:'permission_denied'});
@@ -260,15 +260,15 @@ test('remote stdio credentials cannot request trusted code reindex',async()=>{
 
 test('the remote stdio credential cannot enter the trusted CLI sync lane',async()=>{
   const socket=persistenceSocketPathForConfig(config)!,cap=await requestPersistenceCapabilities(socket);
-  const registration=JSON.parse(readFileSync(join(home,'.gbrain','persistence',`${cap.brain_id}.stdio.json`),'utf8'));
+  const registration=JSON.parse(readFileSync(join(home,'.tenxbrain','persistence',`${cap.brain_id}.stdio.json`),'utf8'));
   await expect(requestPersistenceAdministration(socket,{version:1,kind:'administration',brain_id:cap.brain_id,
     operation:'writer_sync',params:{options:{sourceId:'workspace',noPull:true},cwd:home,timeoutSeconds:30},registration:{...registration,lane:'cli'}}))
     .rejects.toMatchObject({code:'permission_denied'});
 });
 
 test('a separate user home cannot borrow the resident owner registration',async()=>{
-  const otherHome=join(home,'other-user');mkdirSync(join(otherHome,'.gbrain'),{recursive:true});
-  writeFileSync(join(otherHome,'.gbrain','config.json'),JSON.stringify(config));
+  const otherHome=join(home,'other-user');mkdirSync(join(otherHome,'.tenxbrain'),{recursive:true});
+  writeFileSync(join(otherHome,'.tenxbrain','config.json'),JSON.stringify(config));
   const denied=await cli(['sync','--source','workspace','--no-pull','--json','--no-hard-deadline'],otherHome);
   expect(denied.code).toBe(1);expect(denied.err).toContain('permission_denied');
   expect(denied.err).toContain('registration');expect(denied.err).not.toContain('LockTimeout');

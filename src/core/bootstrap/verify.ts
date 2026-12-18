@@ -1,5 +1,5 @@
 /**
- * `gbrain bootstrap verify` — the whole-install contract check
+ * `tenxbrain bootstrap verify` — the whole-install contract check
  * (agent-bootstrap plan: D8 + G1, G6, G13, CX2-5, CX-P0.5, ENG-tests, B2,
  * D3.6/A4 first-run tour).
  *
@@ -10,7 +10,7 @@
  * Determinism [CX2-5]: verify never talks to a host's live serve. The caller
  * (the bootstrap dispatcher, or a test) holds the engine, so the graph-floor
  * seam is: write via the REAL put_page op handler (ctx.remote:false) →
- * `runMaintenanceSweep` directly (the `gbrain sweep --once` equivalent) →
+ * `runMaintenanceSweep` directly (the `tenxbrain sweep --once` equivalent) →
  * edge query via the engine link tables. No timing nondeterminism, works
  * pre-registration AND as the weekly re-run (verify's caller holds the
  * engine either way).
@@ -23,7 +23,7 @@
  * [G13] Fixed probe slugs; prior leftovers are swept before writing; probe
  * deletion failure is a WARNING, not a verify failure.
  *
- * [B2] Every run persists to `<gbrain home>/bootstrap/verify-<ts>.json`,
+ * [B2] Every run persists to `<tenxbrain home>/bootstrap/verify-<ts>.json`,
  * keeping the last 5 snapshots. `bootstrap status` + doctor read them.
  */
 
@@ -53,9 +53,9 @@ import {
   VERIFY_PROBE_ENTITY_SLUG,
   VERIFY_PROBE_SLUG,
 } from './verify-probe.ts';
-import { loadConfigFileOnly, type GBrainConfig } from '../config.ts';
+import { loadConfigFileOnly, type TenxBrainConfig } from '../config.ts';
 import { detectExecutionEnvironment } from '../execution-env.ts';
-import { resolveGbrainHome } from '../gbrain-home.ts';
+import { resolvetenxbrainHome } from '../tenxbrain-home.ts';
 import { isHostAbsolutePath, isWriteTargetContained, realpathOrResolve } from '../path-confine.ts';
 import { runMaintenanceSweep } from '../sweep.ts';
 import { resolvePageWriteTarget } from '../write-through.ts';
@@ -70,7 +70,7 @@ import { OWNERSHIP_MARKER_GLOBS } from '../persistence/root-metadata.ts';
 import { FACTS_DEFAULT_VISIBILITY_KEY } from '../facts/visibility.ts';
 import { byteFloors } from './render.ts';
 import { CLAUDE_HOOK_EVENTS, claudeUserSettingsPath } from './host-specs.ts';
-import { groupsCarryGbrainHook } from './hooks.ts';
+import { groupsCarrytenxbrainHook } from './hooks.ts';
 import { BOOTSTRAP_TEMPLATES, loadQuestionBank } from './assets.ts';
 import { readManifest, writeManifest } from './format.ts';
 import { status as interviewStatus } from './interview.ts';
@@ -114,8 +114,8 @@ export interface VerifyReport {
 export interface VerifyOpts {
   /** Source the workspace brain/ dir registered as. Default 'workspace'. */
   sourceId?: string;
-  /** Gbrain home for snapshot persistence. Default resolveGbrainHome(). */
-  gbrainHomeDir?: string;
+  /** tenxbrain home for snapshot persistence. Default resolvetenxbrainHome(). */
+  tenxbrainHomeDir?: string;
   /** Capability report override (test seam — mirrors SweepOpts). */
   capabilities?: CapabilityReport;
   /** Sweep wall-clock budget. Default 20s (fence + links passes are cheap). */
@@ -154,7 +154,7 @@ function findOp(name: string): Operation {
 
 export function localCtx(engine: BrainEngine, sourceId: string, log?: (l: string) => void): OperationContext {
   const sink = log ?? (() => {});
-  const config = (loadConfigFileOnly() ?? { engine: 'pglite' }) as GBrainConfig;
+  const config = (loadConfigFileOnly() ?? { engine: 'pglite' }) as TenxBrainConfig;
   return {
     engine,
     config,
@@ -171,7 +171,7 @@ export function putPageFailureDetail(error: unknown, waitMs: number | undefined)
   const receipt = pendingReceiptOf(error);
   if (!receipt) return `put_page failed: ${(error as Error).message}`;
   return `put_page was admitted but is still pending after ${Math.round((waitMs ?? 0) / 1000)}s (request ${receipt.request_id}); `
-    + `check it with \`${pollCommand(receipt.request_id)}\`, or raise ${WRITE_WAIT_ENV} and rerun gbrain bootstrap verify`;
+    + `check it with \`${pollCommand(receipt.request_id)}\`, or raise ${WRITE_WAIT_ENV} and rerun tenxbrain bootstrap verify`;
 }
 
 const PROBE_FILE_MAX_BYTES = 64 * 1024;
@@ -377,7 +377,7 @@ export async function checkDoctorGreen(engine: BrainEngine): Promise<VerifyCheck
   const id = 'doctor_green';
   try {
     // The cheapest existing health probe: config round-trip + schema probe.
-    // Deliberately NOT a shell-out to `gbrain doctor` (a second engine open
+    // Deliberately NOT a shell-out to `tenxbrain doctor` (a second engine open
     // would contend for the PGLite lock verify's caller already holds).
     const version = await engine.getConfig('version');
     await engine.executeRaw(`SELECT 1 FROM pages LIMIT 1`, []);
@@ -452,7 +452,7 @@ export function checkWritebackContract(ws: string): VerifyCheck {
     : {
         id: 'writeback_contract',
         ok: false,
-        detail: `${audit.detail}. Fix: run \`gbrain bootstrap contract --repair\` from the workspace (or pass --workspace explicitly).`,
+        detail: `${audit.detail}. Fix: run \`tenxbrain bootstrap contract --repair\` from the workspace (or pass --workspace explicitly).`,
       };
 }
 
@@ -494,7 +494,7 @@ function checkSecretScan(ws: string): VerifyCheck {
     if (findings.length > 0) {
       const sample = findings.slice(0, 5).map((f) => {
         const { since } = f as SecretFinding & { since?: string };
-        return `${f.file}:${f.line} [${f.pattern}${since ? ` since gbrain v${since.replace(/^v/, '')}` : ''}] ${f.fingerprint}`;
+        return `${f.file}:${f.line} [${f.pattern}${since ? ` since tenxbrain v${since.replace(/^v/, '')}` : ''}] ${f.fingerprint}`;
       }).join('; ');
       return {
         id, ok: false,
@@ -510,7 +510,7 @@ function checkSecretScan(ws: string): VerifyCheck {
   }
 }
 
-const OWNERSHIP_DENY_GLOBS: readonly string[] = [...OWNERSHIP_MARKER_GLOBS, '.gbrain-bootstrap.lock/**'];
+const OWNERSHIP_DENY_GLOBS: readonly string[] = [...OWNERSHIP_MARKER_GLOBS, '.tenxbrain-bootstrap.lock/**'];
 
 export function checkDenyGlobs(ws: string): VerifyCheck {
   const id = 'deny_globs';
@@ -565,7 +565,7 @@ function checkMcpJsonHygiene(ws: string): VerifyCheck {
 
 /** [D12 upgrade-path guard, #4585]: an event carried by MORE THAN ONE hook
  * carrier double-fires every turn — Claude Code merges hook scopes, so the
- * carriers compared are ALL the files that can inject a gbrain hook for this
+ * carriers compared are ALL the files that can inject a tenxbrain hook for this
  * workspace: user-scope settings.json (what `bootstrap harness` writes) plus
  * workspace-scope .claude/settings.json and .claude/settings.local.json
  * (what `bootstrap hooks` writes). Same-scope overlap arises when the
@@ -590,7 +590,7 @@ export function checkHookCarrierOverlap(
         try {
           const parsed = JSON.parse(readFileSync(path, 'utf8')) as { hooks?: Record<string, unknown> };
           const groups = parsed?.hooks?.[event];
-          return groupsCarryGbrainHook(groups, event);
+          return groupsCarrytenxbrainHook(groups, event);
         } catch {
           return false;
         }
@@ -602,9 +602,9 @@ export function checkHookCarrierOverlap(
       id,
       ok: true, // warn-only self-repair channel
       detail:
-        `WARN: double-fire — ${overlaps.join('; ')} carry a gbrain hook in more than one carrier. ` +
-        'Workspace-scope duplication: run `gbrain bootstrap hooks --repair`. ' +
-        'User-scope + workspace overlap: remove one installer\'s wiring (`gbrain bootstrap harness --remove` or `gbrain bootstrap uninstall`), then re-run the one you keep.',
+        `WARN: double-fire — ${overlaps.join('; ')} carry a tenxbrain hook in more than one carrier. ` +
+        'Workspace-scope duplication: run `tenxbrain bootstrap hooks --repair`. ' +
+        'User-scope + workspace overlap: remove one installer\'s wiring (`tenxbrain bootstrap harness --remove` or `tenxbrain bootstrap uninstall`), then re-run the one you keep.',
     };
   } catch (e) {
     return { id, ok: true, detail: `carrier overlap probe failed (${(e as Error).message})` };
@@ -616,7 +616,7 @@ async function checkRepoPrivacy(ws: string): Promise<VerifyCheck> {
   try {
     const origin = gitOriginUrl(ws);
     if (!origin) {
-      return { id, ok: true, detail: 'local-only (no origin remote) — run `gbrain bootstrap repo` any time to add the private body' };
+      return { id, ok: true, detail: 'local-only (no origin remote) — run `tenxbrain bootstrap repo` any time to add the private body' };
     }
     const verdict = await verifyRemotePrivacy(ws);
     if (verdict.verdict === 'private') return { id, ok: true, detail: `origin verified private (${origin})` };
@@ -676,7 +676,7 @@ async function ensureDefaultVisibilityPosture(engine: BrainEngine): Promise<Veri
         detail:
           `facts default visibility: world (set by bootstrap verify — was unset). ` +
           `Governs extraction-path writes only — \`remember\` defaults to world either way, except from a member-bound credential, whose saves stay private on its member page; pass \`visibility\` per call to keep a remembered fact private. ` +
-          `Flip with \`gbrain config set ${FACTS_DEFAULT_VISIBILITY_KEY} private\` if less-trusted surfaces will read this brain.`,
+          `Flip with \`tenxbrain config set ${FACTS_DEFAULT_VISIBILITY_KEY} private\` if less-trusted surfaces will read this brain.`,
       };
     }
     return {
@@ -685,7 +685,7 @@ async function ensureDefaultVisibilityPosture(engine: BrainEngine): Promise<Veri
       detail:
         `facts default visibility: ${existing.trim()} (explicit operator value — untouched). ` +
         `Governs extraction-path writes only — \`remember\` defaults to world either way, except from a member-bound credential, whose saves stay private on its member page; pass \`visibility\` per call to keep a remembered fact private. ` +
-        `Flip with \`gbrain config set ${FACTS_DEFAULT_VISIBILITY_KEY} <world|private>\`.`,
+        `Flip with \`tenxbrain config set ${FACTS_DEFAULT_VISIBILITY_KEY} <world|private>\`.`,
     };
   } catch (e) {
     return { id, ok: true, warn: true, detail: `could not read/set ${FACTS_DEFAULT_VISIBILITY_KEY}: ${(e as Error).message}` };
@@ -725,8 +725,8 @@ export async function checkEmbeddingPlane(
       ok: false,
       detail:
         `the configured embedding column cannot be resolved (${(e as Error).message}) — every chunk ` +
-        `write fails until the registry row is fixed. Inspect \`gbrain config get search_embedding_column\` ` +
-        `and \`gbrain config get embedding_columns\`.`,
+        `write fails until the registry row is fixed. Inspect \`tenxbrain config get search_embedding_column\` ` +
+        `and \`tenxbrain config get embedding_columns\`.`,
     };
   }
   const colLabel = `content_chunks.${activeColName}`;
@@ -751,14 +751,14 @@ export async function checkEmbeddingPlane(
     return {
       id,
       ok: false,
-      detail: `embeddings are configured but the active ${colLabel} column is ABSENT — every embedding write fails. Run \`gbrain migrate embeddings --status\` to diagnose, then \`gbrain migrate embeddings --to <provider:model>\` to (re)build it.`,
+      detail: `embeddings are configured but the active ${colLabel} column is ABSENT — every embedding write fails. Run \`tenxbrain migrate embeddings --status\` to diagnose, then \`tenxbrain migrate embeddings --to <provider:model>\` to (re)build it.`,
     };
   }
   try {
     // Same document-side embed path put_page uses (import-file.ts embedBatch),
     // lazy so keyless verifies never load the gateway.
     const { embedBatch, getEmbeddingModelName } = await import('../embedding.ts');
-    const vecs = await embedBatch(['gbrain bootstrap verify embedding-plane probe']);
+    const vecs = await embedBatch(['tenxbrain bootstrap verify embedding-plane probe']);
     const got = vecs[0]?.length ?? 0;
     let model = 'unknown';
     try { model = getEmbeddingModelName(); } catch { /* label only */ }
@@ -769,7 +769,7 @@ export async function checkEmbeddingPlane(
         detail:
           `EMBEDDING PLANE SPLIT: the runtime embedder (${model}) returns ${got}d vectors but ` +
           `${colLabel} is ${colDims}d — every embedding write fails ("expected ${colDims} ` +
-          `dimensions, not ${got}") and nothing is stored. Fix: gbrain migrate embeddings --to <provider:model> ` +
+          `dimensions, not ${got}") and nothing is stored. Fix: tenxbrain migrate embeddings --to <provider:model> ` +
           `--dim ${got} (or correct embedding_model/embedding_dimensions to match the column).`,
       };
     }
@@ -799,9 +799,9 @@ function checkMcpSurface(): VerifyCheck {
         ok: true,
         warn: true,
         detail:
-          `config mcp_surface='verbs' narrows a bare \`gbrain serve\` to the five memory verbs — the bootstrap ` +
-          `contract needs the full surface. Fix: re-run \`gbrain bootstrap hooks --repair\` (registrations now pin ` +
-          `--surface full) or \`gbrain config set mcp_surface full\`.`,
+          `config mcp_surface='verbs' narrows a bare \`tenxbrain serve\` to the five memory verbs — the bootstrap ` +
+          `contract needs the full surface. Fix: re-run \`tenxbrain bootstrap hooks --repair\` (registrations now pin ` +
+          `--surface full) or \`tenxbrain config set mcp_surface full\`.`,
       };
     }
     return { id, ok: true, detail: `mcp_surface: ${surface ?? 'full (default)'} — ${surface === 'core' ? 'core memory op surface' : 'full op surface'} for registrations` };
@@ -855,7 +855,7 @@ export async function resolveVerifySourceId(engine: BrainEngine, ws: string): Pr
  * collision it derives a stable `workspace-<8char-path-hash>` id (via
  * `deriveWorkspaceSourceId`), persists it to agent.json (render preserves it
  * on re-render), and names the re-register steps; every consumer (hooks
- * GBRAIN_SOURCE env, verify, status hints, attach, repo persistence) reads
+ * TENX_SOURCE env, verify, status hints, attach, repo persistence) reads
  * manifest.source_id, so the derived id propagates. Returns a sourceId ONLY
  * when it derived one.
  */
@@ -887,8 +887,8 @@ async function resolveSourceIdCollision(
         warn: true,
         detail:
           `source '${current}' is already registered to a different checkout (${registered}) — derived ` +
-          `'${derived}' and persisted it to agent.json. Register it (gbrain sources add ${derived} --path ${brainDir}) ` +
-          `and re-run \`gbrain bootstrap hooks --repair\` so GBRAIN_SOURCE follows.`,
+          `'${derived}' and persisted it to agent.json. Register it (tenxbrain sources add ${derived} --path ${brainDir}) ` +
+          `and re-run \`tenxbrain bootstrap hooks --repair\` so TENX_SOURCE follows.`,
       },
     };
   } catch (e) {
@@ -958,7 +958,7 @@ export async function runRoundtrip(
           warn: true,
           detail:
             `put_page landed in DB; no file under brain/ because sync.write_through is disabled by config — ` +
-            `agent writes stay DB-only (run \`gbrain config set sync.write_through true\` to materialize repo files)`,
+            `agent writes stay DB-only (run \`tenxbrain config set sync.write_through true\` to materialize repo files)`,
         });
       } else if (opts.repoLess && wt?.skipped === 'no_repo_configured') {
         checks.push({ id: 'roundtrip', ok: true, detail: `put_page landed in DB (repo-less source '${sourceId}')` });
@@ -971,7 +971,7 @@ export async function runRoundtrip(
           detail:
             `put_page wrote the DB but NO file materialized (write-through: ${why}). ` +
             `Ensure the source local_path or sync.repo_path points at an existing directory ` +
-            `(gbrain sources add ${sourceId} --path ${hintDir}) or agent writes never reach disk.`,
+            `(tenxbrain sources add ${sourceId} --path ${hintDir}) or agent writes never reach disk.`,
         });
         return { checks };
       }
@@ -980,7 +980,7 @@ export async function runRoundtrip(
       return { checks };
     }
 
-    // 2. Sweep — the `gbrain sweep --once` equivalent, run in-process because
+    // 2. Sweep — the `tenxbrain sweep --once` equivalent, run in-process because
     // verify's caller holds the engine [CX2-5]. #6786: passes 1 and 2 only.
     // The probes never need the corpus pass, and verify's engine runs without
     // the gateway extraction would use: every pending transcript came back
@@ -1077,10 +1077,10 @@ async function checkHooksSmoke(engine: BrainEngine, ws: string, sourceId: string
   if (!hooksInstalled(ws)) {
     return { id, ok: true, detail: 'hooks not installed — smoke not applicable (Codex/pull-mode or declined consent)' };
   }
-  if (process.env.GBRAIN_HOOKS === '0') {
-    return { id, ok: true, warn: true, detail: 'GBRAIN_HOOKS=0 kill switch is set — hooks are installed but disabled; unset it to re-enable per-turn context' };
+  if (process.env.TENX_HOOKS === '0') {
+    return { id, ok: true, warn: true, detail: 'TENX_HOOKS=0 kill switch is set — hooks are installed but disabled; unset it to re-enable per-turn context' };
   }
-  let cfg: GBrainConfig | null = null;
+  let cfg: TenxBrainConfig | null = null;
   try {
     cfg = loadConfigFileOnly();
   } catch {
@@ -1091,7 +1091,7 @@ async function checkHooksSmoke(engine: BrainEngine, ws: string, sourceId: string
     return { id, ok: true, warn: true, detail: 'no PGLite data dir in config (Postgres brain?) — IPC smoke not applicable' };
   }
   let server: { close: () => void } | null = null;
-  const prevSource = process.env.GBRAIN_SOURCE;
+  const prevSource = process.env.TENX_SOURCE;
   const socketPath = resolveSocketPath(dataDir);
   // #4474: prefer the REAL socket. Pre-fix the smoke ALWAYS started its own
   // in-process IPC server, so it manufactured the exact condition it was
@@ -1128,8 +1128,8 @@ async function checkHooksSmoke(engine: BrainEngine, ws: string, sourceId: string
     // Provenance suffix for every outcome below: which listener answered.
     const via = liveSocket
       ? 'via the live serve’s IPC socket'
-      : `via a verify-owned IPC server (no live serve socket at ${socketPath} — hooks stay degraded (no_serve) until a running \`gbrain serve\` binds it)`;
-    process.env.GBRAIN_SOURCE = sourceId;
+      : `via a verify-owned IPC server (no live serve socket at ${socketPath} — hooks stay degraded (no_serve) until a running \`tenxbrain serve\` binds it)`;
+    process.env.TENX_SOURCE = sourceId;
     // USER_PROMPT_DEADLINE_MS is the hook's own budget — the smoke compares
     // against the same constant it enforces (no drifting hardcoded copy).
     const { runHook, readHeartbeatTail, USER_PROMPT_DEADLINE_MS } = await import('../../commands/hook.ts');
@@ -1172,8 +1172,8 @@ async function checkHooksSmoke(engine: BrainEngine, ws: string, sourceId: string
   } catch (e) {
     return { id, ok: false, detail: `hooks smoke failed: ${(e as Error).message}` };
   } finally {
-    if (prevSource === undefined) delete process.env.GBRAIN_SOURCE;
-    else process.env.GBRAIN_SOURCE = prevSource;
+    if (prevSource === undefined) delete process.env.TENX_SOURCE;
+    else process.env.TENX_SOURCE = prevSource;
     try {
       server?.close();
     } catch {
@@ -1198,19 +1198,19 @@ export function checkPushProbe(ws: string): VerifyCheck {
     if (managed) {
       const source = managed.sourceId ?? '<source>';
       return { id, ok: true, detail: `managed canonical worktree${managed.sourceId ? ` (source ${managed.sourceId})` : ''} — page writes are committed and pushed by the persistence owner's Git effect, not by sources push; `
-        + `check \`gbrain sources writer status ${source} --json\` (git_durability) and enable with \`gbrain sources writer git-durability ${source} --enable --dry-run\` if it is off` };
+        + `check \`tenxbrain sources writer status ${source} --json\` (git_durability) and enable with \`tenxbrain sources writer git-durability ${source} --enable --dry-run\` if it is off` };
     }
     if (entries.length > 0) {
       const { failing } = summarizePushStatuses(entries);
       if (failing.length > 0) {
         const s = failing[0]!;
         const rest = failing.length > 1 ? ` [+${failing.length - 1} more]` : '';
-        return { id, ok: true, warn: true, detail: `last workspace push FAILED (${s.ts ?? 'unknown'}): ${s.reason ?? 'unknown'}${rest} — run \`gbrain sources push --path ${s.repoRoot ?? ws}\`` };
+        return { id, ok: true, warn: true, detail: `last workspace push FAILED (${s.ts ?? 'unknown'}): ${s.reason ?? 'unknown'}${rest} — run \`tenxbrain sources push --path ${s.repoRoot ?? ws}\`` };
       }
       const ok = entries.find((e) => e.ok === true);
       return { id, ok: true, detail: `last workspace push succeeded (${ok?.ts ?? 'unknown time'})` };
     }
-    if (origin) return { id, ok: true, warn: true, detail: 'origin exists but no push recorded yet — run `gbrain sources push` once to prove the persistence path' };
+    if (origin) return { id, ok: true, warn: true, detail: 'origin exists but no push recorded yet — run `tenxbrain sources push` once to prove the persistence path' };
     return { id, ok: true, detail: 'local-only mode — no push expected' };
   } catch (e) {
     return { id, ok: true, warn: true, detail: `push probe unreadable: ${(e as Error).message}` };
@@ -1223,7 +1223,7 @@ function checkInertSkills(ws: string, caps: CapabilityReport): VerifyCheck {
   if (!existsSync(dir)) return { id, ok: true, detail: 'no skills/ dir — scaffold not run (optional)' };
   try {
     // Best-effort: a SKILL.md that names a provider key is dormant in keyless
-    // mode. Deep provider matrices live in `gbrain skillpack check`.
+    // mode. Deep provider matrices live in `tenxbrain skillpack check`.
     const skillFiles: string[] = [];
     const walk = (d: string, depth: number): void => {
       if (depth > 3) return;
@@ -1266,9 +1266,9 @@ function checkInertSkills(ws: string, caps: CapabilityReport): VerifyCheck {
 
 export const VERIFY_SNAPSHOTS_KEPT = 5;
 
-function persistVerifyRun(gbrainHomeDir: string, payload: { ts: string; ok: boolean; checks: VerifyCheck[] }): void {
+function persistVerifyRun(tenxbrainHomeDir: string, payload: { ts: string; ok: boolean; checks: VerifyCheck[] }): void {
   try {
-    const dir = join(gbrainHomeDir, 'bootstrap');
+    const dir = join(tenxbrainHomeDir, 'bootstrap');
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const name = `verify-${payload.ts.replace(/[:.]/g, '-')}.json`;
     // tmp+rename (the writeReceipt pattern): a killed verify never leaves a
@@ -1302,7 +1302,7 @@ export async function verifyWorkspace(
   opts: VerifyOpts = {},
 ): Promise<VerifyReport> {
   let sourceId = opts.sourceId ?? 'workspace';
-  const gbrainHomeDir = opts.gbrainHomeDir ?? resolveGbrainHome();
+  const tenxbrainHomeDir = opts.tenxbrainHomeDir ?? resolvetenxbrainHome();
   const caps = opts.capabilities ?? detectCapabilities();
 
   const checks: VerifyCheck[] = [];
@@ -1356,7 +1356,7 @@ export async function verifyWorkspace(
       ok: false,
       detail:
         `skipped — source '${sourceId}' is not registered in this brain, so probe writes cannot land. ` +
-        `Register it (gbrain sources add ${sourceId} --path ${join(ws, 'brain')}) and re-run \`gbrain bootstrap verify\`.`,
+        `Register it (tenxbrain sources add ${sourceId} --path ${join(ws, 'brain')}) and re-run \`tenxbrain bootstrap verify\`.`,
     });
   } else if (engineHealthy) {
     checks.push(await checkEmbeddingPlane(engine, caps));
@@ -1372,7 +1372,7 @@ export async function verifyWorkspace(
   if (opts.skipHooksSmoke) {
     checks.push({ id: 'hooks_smoke', ok: true, detail: 'skipped by caller' });
   } else if (!sourceRegistered) {
-    // #4328 — the smoke binds GBRAIN_SOURCE to the workspace source; against
+    // #4328 — the smoke binds TENX_SOURCE to the workspace source; against
     // an unregistered id it can only rediscover the roundtrip's finding.
     checks.push({ id: 'hooks_smoke', ok: true, detail: `skipped — source '${sourceId}' is not registered (see roundtrip)` });
   } else {
@@ -1388,10 +1388,10 @@ export async function verifyWorkspace(
   if (!ok) tourCheck.detail = 'tour withheld — prints on PASS';
 
   const ts = new Date().toISOString();
-  persistVerifyRun(gbrainHomeDir, { ts, ok, checks });
+  persistVerifyRun(tenxbrainHomeDir, { ts, ok, checks });
 
   const lines: string[] = [];
-  lines.push(`gbrain bootstrap verify — ${ok ? 'PASS' : 'FAIL'} (${ts})`);
+  lines.push(`tenxbrain bootstrap verify — ${ok ? 'PASS' : 'FAIL'} (${ts})`);
   for (const c of checks) {
     const mark = c.ok && !c.warn ? 'ok  ' : c.warn ? 'warn' : 'FAIL';
     lines.push(`  [${mark}] ${c.id}: ${c.detail}`);
@@ -1438,11 +1438,11 @@ export function buildHandoff(ws: string): string[] {
   const ownership = origin
     ? [
         `What you own: your agent's identity files and committed Markdown pages are in YOUR private repo — ${origin}.`,
-        'Read those files any time, or clone the workspace on another machine and run `gbrain bootstrap attach`.',
+        'Read those files any time, or clone the workspace on another machine and run `tenxbrain bootstrap attach`.',
       ]
     : [
         'What you own: your agent\'s files and database remain on this machine (no remote yet).',
-        'Run `gbrain bootstrap repo` any time to keep the workspace files in your own private GitHub repo.',
+        'Run `tenxbrain bootstrap repo` any time to keep the workspace files in your own private GitHub repo.',
       ];
   return [
     ...ownership,

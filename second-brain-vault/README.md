@@ -46,4 +46,4 @@ Este diretório é um **esqueleto limpo**: contém apenas a estrutura de pastas 
 
 ## Uso com agentes
 
-Qualquer agente pode ler/escrever neste vault como arquivos Markdown. Para memória pesquisável com citações, use o [gbrain](../README.md) na raiz deste repositório apontando para este diretório como fonte.
+Qualquer agente pode ler/escrever neste vault como arquivos Markdown. Para memória pesquisável com citações, use o [10xbrain](../README.md) na raiz deste repositório apontando para este diretório como fonte.

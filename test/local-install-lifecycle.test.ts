@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { VERSION } from '../src/version.ts';
 
 const REPO = resolve(import.meta.dir, '..');
-const LOG_DIR = process.env.GBRAIN_TEST_INSTALL_LOG_DIR;
+const LOG_DIR = process.env.TENX_TEST_INSTALL_LOG_DIR;
 
 describe('isolated Bun-linked keyless installation lifecycle', () => {
   let home: string;
@@ -26,24 +26,24 @@ describe('isolated Bun-linked keyless installation lifecycle', () => {
   }
 
   beforeAll(() => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-install-lifecycle-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-install-lifecycle-'));
     const bin = join(home, 'bin');
     mkdirSync(bin);
     for (const service of ['systemctl', 'launchctl', 'crontab', 'service']) {
       writeFileSync(join(bin, service), `#!/bin/sh\necho '${service}' >> "$HOME/unexpected-service.log"\nexit 91\n`, { mode: 0o755 });
     }
     const bunRoot = join(home, '.bun');
-    launcher = join(bunRoot, 'bin', 'gbrain');
+    launcher = join(bunRoot, 'bin', 'tenxbrain');
     env = {
       HOME: home,
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       BUN_INSTALL: bunRoot,
       PATH: `${bin}:${join(bunRoot, 'bin')}:${dirname(process.execPath)}:/usr/bin:/bin`,
-      GBRAIN_SELF_UPGRADE_MODE: 'off',
-      GBRAIN_MODEL_DISCOVERY: 'off',
-      GBRAIN_NO_AUTOPILOT_INSTALL: '1',
-      GBRAIN_NO_REEMBED: '1',
-      GBRAIN_SKIP_REFERENCE_SWEEP: '1',
+      TENX_SELF_UPGRADE_MODE: 'off',
+      TENX_MODEL_DISCOVERY: 'off',
+      TENX_NO_AUTOPILOT_INSTALL: '1',
+      TENX_NO_REEMBED: '1',
+      TENX_SKIP_REFERENCE_SWEEP: '1',
     };
     run(['--no-env-file', 'link'], process.execPath, REPO);
     expect(realpathSync(launcher)).toBe(realpathSync(join(REPO, 'src', 'cli.ts')));
@@ -75,7 +75,7 @@ describe('isolated Bun-linked keyless installation lifecycle', () => {
 
     run(['apply-migrations', '--yes', '--migration', '0.11.0']);
     run(['post-upgrade', '--no-autopilot-install']);
-    const ledgerPath = join(home, '.gbrain', 'migrations', 'completed.jsonl');
+    const ledgerPath = join(home, '.tenxbrain', 'migrations', 'completed.jsonl');
     const ledger = readFileSync(ledgerPath, 'utf8');
     const entries = ledger.trim().split('\n').map(line => JSON.parse(line));
     const first = entries.find(entry => entry.version === '0.11.0');
@@ -86,7 +86,7 @@ describe('isolated Bun-linked keyless installation lifecycle', () => {
     run(['post-upgrade', '--no-autopilot-install']);
     expect(readFileSync(ledgerPath, 'utf8')).toBe(ledger);
     expect(existsSync(join(home, 'unexpected-service.log'))).toBe(false);
-    expect(existsSync(join(home, '.config', 'systemd', 'user', 'gbrain-autopilot.service'))).toBe(false);
+    expect(existsSync(join(home, '.config', 'systemd', 'user', 'tenxbrain-autopilot.service'))).toBe(false);
     expect(existsSync(join(home, '.claude'))).toBe(false);
     expect(existsSync(join(home, '.codex'))).toBe(false);
 
@@ -99,6 +99,6 @@ describe('isolated Bun-linked keyless installation lifecycle', () => {
     for (const name of ['embedding_width_consistency', 'embedding_column_registry']) {
       expect(doctor.checks.find((c: { name: string }) => c.name === name)?.status, name).toBe('ok');
     }
-    expect(JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')).embedding_disabled).toBe(true);
+    expect(JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')).embedding_disabled).toBe(true);
   }, 180_000);
 });

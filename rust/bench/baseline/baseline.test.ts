@@ -53,7 +53,7 @@ describe('bake-off baseline', () => {
     expect(args.engine).toBe('pglite');
     expect(args.hnsw).toBe('inline');
     expect(args.limitPages).toBe(500);
-    expect(args.dataDir).toBe('/var/tmp/gbrain-bakeoff/pglite-10k-quick');
+    expect(args.dataDir).toBe('/var/tmp/tenxbrain-bakeoff/pglite-10k-quick');
     expect(args.maxSeconds).toBe(120);
   });
 
@@ -103,11 +103,11 @@ describe('exact truth cache', () => {
     writeFileSync(join(dir, 'chunks.jsonl'), chunks.map(c => JSON.stringify(c)).join('\n') + '\n');
     writeFileSync(join(dir, 'vectors.f32'), vectors);
     writeFileSync(join(dir, 'queries.f32'), queries);
-    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ format: 'gbrain-bench-corpus/1', dims: DIMS, pages: pages.length, chunks: CHUNKS, queries: QUERIES, sources: ['default'] }));
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ format: 'tenxbrain-bench-corpus/1', dims: DIMS, pages: pages.length, chunks: CHUNKS, queries: QUERIES, sources: ['default'] }));
   }
 
   test('a rebuilt corpus of the same size gets its own truth, not the old cached one', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-truth-cache-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-truth-cache-'));
     try {
       writeCorpus(dir, 1);
       const a = await loadOrComputeTruth(await loadCorpus(dir), QUERIES, true);

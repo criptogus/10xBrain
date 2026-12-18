@@ -130,7 +130,7 @@ describe('runPageToLinkCore', () => {
         `SELECT l.context FROM links l JOIN pages p ON p.id = l.from_page_id WHERE p.slug = 'people/alice'`);
       expect(link!.context).toContain('Partner note.');
       expect(link!.context).toContain('Signed in spring.');
-      for (const text of ['kestrelfactcanary', 'ternetakecanary', 'gbrain:facts', 'gbrain:takes']) expect(link!.context).not.toContain(text);
+      for (const text of ['kestrelfactcanary', 'ternetakecanary', 'tenxbrain:facts', 'tenxbrain:takes']) expect(link!.context).not.toContain(text);
     });
 
     it('records unresolved when source frontmatter field is missing', async () => {

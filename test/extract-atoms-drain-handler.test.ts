@@ -33,7 +33,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await engine.executeRaw('DELETE FROM minion_jobs');
-  await engine.executeRaw('DELETE FROM gbrain_cycle_locks');
+  await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks');
 });
 
 describe('extract-atoms-drain handler', () => {
@@ -108,7 +108,7 @@ describe('extract-atoms-drain handler', () => {
   const seedEligiblePage = (slug: string) => engine.putPage(slug, {
     type: 'note', title: slug, compiled_truth: 'A durable decision recorded in prose. '.repeat(20),
   } as never, { sourceId: 'default' });
-  const lockRows = () => engine.executeRaw(`SELECT id FROM gbrain_cycle_locks WHERE id = 'gbrain-cycle:default'`);
+  const lockRows = () => engine.executeRaw(`SELECT id FROM tenxbrain_cycle_locks WHERE id = 'tenxbrain-cycle:default'`);
 
   test('a job aborted before its deadline throws the abort reason and leaves the cycle lock free', async () => {
     const controller = new AbortController();
@@ -153,7 +153,7 @@ describe('extract-atoms-drain handler', () => {
       { error: () => new Error('provider unavailable'), cls: 'transient' as const, final: false },
     ];
     for (const c of cases) {
-      await engine.executeRaw('DELETE FROM gbrain_cycle_locks');
+      await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks');
       __setChatTransportForTests(async () => { throw c.error(); });
       let direct: ExtractAtomsDrainResult;
       let err: unknown;
@@ -172,7 +172,7 @@ describe('extract-atoms-drain handler', () => {
 
   // #5832: withRefreshingLock aborts the signal it hands its work when the
   // cycle lock's lease is lost; that signal must reach the model call even for
-  // a caller that passes no signal of its own (gbrain dream --drain).
+  // a caller that passes no signal of its own (tenxbrain dream --drain).
   test('the cycle lock signal reaches the model call when the caller passes none', async () => {
     await seedEligiblePage('notes/lock-probe');
     const callSignals: Array<AbortSignal | undefined> = [];

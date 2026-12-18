@@ -1,6 +1,6 @@
 /**
  * The managed sync checkpoint's validation reads (BrainEngine readIncompleteSyncReceipt, readOpenPassWork and readIncompleteSyncReceiptRows;
- * SQL in engine-sql/checkpoint-validation.ts), served from the store's request records (gbrain-store `persistence::checkpoint_validation`).
+ * SQL in engine-sql/checkpoint-validation.ts), served from the store's request records (tenxbrain-store `persistence::checkpoint_validation`).
  *
  * Every request here has a null worktree, so no request matches the worktree the statements key on and each read answers no blocker, as
  * Postgres answers a worktree with no rows. What each read judges and why: rust/docs/store/persistence.md, "Checkpoint validation".

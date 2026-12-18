@@ -39,7 +39,7 @@
  *    run yet: one matrix dispatch on the candidate tag, unless a matrix run is
  *    active. A red or foreign run holds stable (a maintainer decides) and is never
  *    re-dispatched by the schedule. promote() checks the run again.
- * 3c. The candidate also needs the install canary's pass: a trusted gbrain/install-canary commit status on its
+ * 3c. The candidate also needs the install canary's pass: a trusted tenxbrain/install-canary commit status on its
  *    release commit (scripts/stable-canary.ts judgeCanary), read right after the soak so a release the canary
  *    failed is skipped for an older one before its matrix is dispatched or judged; one it has not tested yet (no
  *    status, or a pending one) is skipped after its matrix passes. When no release qualifies because of the

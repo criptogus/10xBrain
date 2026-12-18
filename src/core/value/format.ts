@@ -1,5 +1,5 @@
 /**
- * The human form of the value card (gbrain value without --json): one line per row, each status in words.
+ * The human form of the value card (tenxbrain value without --json): one line per row, each status in words.
  * Core: core/value/card.ts. A row with no number never prints one.
  */
 import type { ValueCard, ValueRow } from './card.ts';
@@ -38,6 +38,6 @@ export function formatValueCard(card: ValueCard): string {
   const lines = ['What your brain holds and has done for you' + ':'];
   rows.forEach((r, i) => lines.push('  ' + labels[i]!.padEnd(width) + '  ' + rowText(r)));
   if (card.state === 'degraded') lines.push('', 'Some counts could not be read; the others above are measured.');
-  lines.push('', 'How gbrain compares with simpler setups, measured: ' + docsUrl('docs/proof.md'));
+  lines.push('', 'How tenxbrain compares with simpler setups, measured: ' + docsUrl('docs/proof.md'));
   return lines.join('\n') + '\n';
 }

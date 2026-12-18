@@ -43,7 +43,7 @@ export const GIT_SSRF_SUBCOMMAND_FLAGS = [
 /**
  * Build the strict no-prompt git env for the current (or given) platform.
  *
- * POSIX: confine to the gbrain SSRF model — no credential helpers, no SSH
+ * POSIX: confine to the tenxbrain SSRF model — no credential helpers, no SSH
  * askpass, no GUI prompts (`/bin/false` fails any askpass invocation fast).
  *
  * win32 (#1315): `/bin/false` does not exist, so pointing GIT_ASKPASS at it
@@ -92,13 +92,13 @@ export const GIT_ENV_AUTH = {
 /**
  * Global SSRF flags for the durability fetch/pull/push paths. Identical to
  * GIT_SSRF_FLAGS except `protocol.file.allow` honors the env escape hatch
- * `GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1` (mirrors GBRAIN_ALLOW_PRIVATE_REMOTES) so
+ * `TENX_GIT_ALLOW_FILE_TRANSPORT=1` (mirrors TENX_ALLOW_PRIVATE_REMOTES) so
  * self-hosted local-filesystem remotes — and the test suite — can use the file
  * transport. Default stays `never`. These ops act on an ALREADY-validated origin
  * (set + checked at clone time); `http.followRedirects=false` is the live guard.
  */
 export function durableSsrfFlags(): string[] {
-  const fileAllow = process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT === '1' ? 'always' : 'never';
+  const fileAllow = process.env.TENX_GIT_ALLOW_FILE_TRANSPORT === '1' ? 'always' : 'never';
   return [
     '-c', 'http.followRedirects=false',
     '-c', `protocol.file.allow=${fileAllow}`,
@@ -111,11 +111,11 @@ export function durableSsrfFlags(): string[] {
  * external helpers, no submodule fetch surface. The file protocol keeps git's
  * default (`user`): a bare repo on the same host is a supported brain topology
  * (the pre-#6530 helper pushed to it with plain git), and the URL is the
- * operator's own config, not remote-supplied input. GBRAIN_GIT_ALLOW_FILE_TRANSPORT
+ * operator's own config, not remote-supplied input. TENX_GIT_ALLOW_FILE_TRANSPORT
  * still forces `always` for tests.
  */
 export function ownRemoteTransportFlags(): string[] {
   return durableSsrfFlags().flatMap((flag, i, all) =>
-    all[i - 1] === '-c' && flag.startsWith('protocol.file.allow=') && process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT !== '1'
+    all[i - 1] === '-c' && flag.startsWith('protocol.file.allow=') && process.env.TENX_GIT_ALLOW_FILE_TRANSPORT !== '1'
       ? ['protocol.file.allow=user'] : [flag]);
 }

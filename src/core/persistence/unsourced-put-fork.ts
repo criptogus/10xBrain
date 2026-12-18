@@ -5,12 +5,12 @@
  * from the sole_non_default, brain_default or seed_default tier) goes to
  * whatever source that tier picks today. Tier sole_non_default stops picking
  * the only git source as soon as 'default' holds one page, so a later
- * `gbrain put people/erin-example --force` wrote a second copy into 'default'
+ * `tenxbrain put people/erin-example --force` wrote a second copy into 'default'
  * that an unscoped get then preferred, while the user's file-backed page in
  * the git source kept the old text. This admission refuses that put when the
  * slug is live in exactly one other source and has no row in the target, and
  * names the source and the retry with --source-id. A put that names its source
- * (--source-id, --source, GBRAIN_SOURCE or a .gbrain-source pin) is never
+ * (--source-id, --source, TENX_SOURCE or a .tenxbrain-source pin) is never
  * refused here, nor is one run from inside a source's checkout (the local_path
  * tier counts as naming that source; not for an upload commit, which writes to the source fixed at its begin), and remote callers never reach it (it would be a cross-source
  * existence oracle outside their grant). A local writer registered for fewer
@@ -80,17 +80,17 @@ export async function forkedFromSource(engine: BrainEngine, target: string, slug
 export function unsourcedForkRefusal(slug: string, holder: string, target: string, force: boolean, op: UnsourcedWriteOp = 'put_page') {
   const fix = {
     ...readFix(`Reads the existing page in source ${holder} before writing it there.`,
-      { argv: ['gbrain', 'get', '--source', holder, '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: holder } } }),
-    verify: { argv: ['gbrain', 'get', '--source', holder, '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: holder } } },
+      { argv: ['tenxbrain', 'get', '--source', holder, '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: holder } } }),
+    verify: { argv: ['tenxbrain', 'get', '--source', holder, '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: holder } } },
   };
   if (op === 'put_page') {
-    const retry = ['gbrain', 'put', slug, '--source-id', holder, ...(force ? ['--force'] : [])];
+    const retry = ['tenxbrain', 'put', slug, '--source-id', holder, ...(force ? ['--force'] : [])];
     return opError('invalid_params',
       `Page ${slug} lives in source ${holder}. This put names no source, so it would write a second copy to source ${target}. `
         + `To update the page in ${holder}, run the same put with its source: ${retry.join(' ')}`,
       `To create a separate page in ${target} instead, pass --source-id ${target}.`, {
         detail: 'slug_in_other_source',
-        why: `A put without --source-id writes to the source gbrain picks for this brain (source ${target} now), not to the source that already holds the page. `
+        why: `A put without --source-id writes to the source tenxbrain picks for this brain (source ${target} now), not to the source that already holds the page. `
           + 'A copy in another source would shadow the original on an unscoped get, while the original (and its file) kept the old text.',
         fix,
       });
@@ -100,7 +100,7 @@ export function unsourcedForkRefusal(slug: string, holder: string, target: strin
   return opError('invalid_params',
     `Page ${slug} lives in source ${holder}, not in source ${target}. This ${verb} names no source, so it resolved to source ${target} where ${slug} does not exist. `
       + `To update the canonical page in ${holder}, run the same ${verb} with ${flag} ${holder}.`,
-    `Read the page in source ${holder} with gbrain get --source ${holder} -- ${slug}, then rerun ${verb} with ${flag} ${holder}.`, {
+    `Read the page in source ${holder} with tenxbrain get --source ${holder} -- ${slug}, then rerun ${verb} with ${flag} ${holder}.`, {
       detail: 'slug_in_other_source',
       why: `An unsourced ${verb} targets the implicit source (${target}), where ${slug} does not exist, while ${slug} lives in source ${holder}.`,
       fix,
@@ -113,12 +113,12 @@ function unsourcedAmbiguousSourceRefusal(slug: string, holders: string[], target
   const listed = holders.join(', ');
   return opError('invalid_params',
     `Page ${slug} does not exist in source ${target}; it lives in multiple other sources (${listed}). This ${verb} names no source, so specify which canonical source to update with ${flag}.`,
-    `Choose one of ${listed} and pass ${flag} (for example gbrain get --source ${holders[0]} -- ${slug}).`, {
+    `Choose one of ${listed} and pass ${flag} (for example tenxbrain get --source ${holders[0]} -- ${slug}).`, {
       detail: 'slug_in_other_source',
       why: `An unsourced ${verb} resolved to implicit source ${target}, where ${slug} does not exist, while multiple other sources hold live copies.`,
       fix: {
-        ...readFix('Lists registered sources so you can pick the canonical target source.', { argv: ['gbrain', 'sources', 'list', '--json'] }),
-        verify: { argv: ['gbrain', 'sources', 'list', '--json'] },
+        ...readFix('Lists registered sources so you can pick the canonical target source.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }),
+        verify: { argv: ['tenxbrain', 'sources', 'list', '--json'] },
       },
     });
 }

@@ -6,15 +6,15 @@
  "verdict_type": "quality",
  "stage": "sealed",
  "candidate": {
-  "gbrain": "github:garrytan/gbrain#2815a8368cb38d2bbc8bf23bf2c3d2ca34aa6756",
+  "tenxbrain": "github:garrytan/tenxbrain#2815a8368cb38d2bbc8bf23bf2c3d2ca34aa6756",
   "config": {}
  },
  "baseline": {
-  "gbrain": "github:garrytan/gbrain#67c4ff27bd0a5a8a02ccb66cd663d3aa1daf9969",
+  "tenxbrain": "github:garrytan/tenxbrain#67c4ff27bd0a5a8a02ccb66cd663d3aa1daf9969",
   "config": {}
  },
  "harness": {
-  "repo": "garrytan/gbrain-evals",
+  "repo": "garrytan/tenxbrain-evals",
   "ref": "p0-heldout-harness",
   "sha": "cf270c2093d381f104715cd9db7331e6ffe890c8",
   "reference_date": "question date (YYYY-MM-DD); for LoCoMo, which has no question date, the latest session date of the conversation (harness cf270c2), as in the development measurement",

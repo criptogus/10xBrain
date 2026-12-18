@@ -5,7 +5,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 Ten typed reads over `minion_jobs` that the doctor, the dream breaker, the global-maintenance stall check and
 the dead-write retry used to run as raw SQL. They live with the jobs family (see [jobs.md](jobs.md)): same
 keys, same rows, no new record kind. The SQL engines run the statements in `src/core/engine-sql/jobs-checks.ts`
-(one text for PGLite and PostgreSQL); the store module is `rust/crates/gbrain-store/src/jobs/checks.rs`, and
+(one text for PGLite and PostgreSQL); the store module is `rust/crates/10xbrain-store/src/jobs/checks.rs`, and
 the TypeScript members are `src/core/rust-engine/store-members/jobs-checks.ts`. Every member is a read: it
 changes no row. Timestamps cross the binding as ISO strings and come back as the same text or `Date` the SQL
 engines return for that field.

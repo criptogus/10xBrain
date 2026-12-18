@@ -15,7 +15,7 @@ import type { BrainEngine } from '../engine.ts';
 /** A replacement under this fraction of the stored body counts as a shrink. */
 export const SHRINK_REFUSE_FRACTION = 0.5;
 
-const sizeFix = (slug: string, sourceId: string) => ({ argv: ['gbrain', 'get', '--source', sourceId, '--', slug],
+const sizeFix = (slug: string, sourceId: string) => ({ argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug],
   mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId, body: 'none' } },
   consent: [], actor: 'agent' as const, requires_exclusive: false, why: "Returns the page's revision and size without its body." });
 

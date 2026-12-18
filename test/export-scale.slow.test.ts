@@ -10,9 +10,9 @@ import { parseFactsFence, renderFactsTable } from '../src/core/facts-fence.ts';
 import { ExportStage } from '../src/core/export-stage.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 
-const PAGES = Number(process.env.GBRAIN_TEST_EXPORT_SCALE_PAGES ?? 100001);
+const PAGES = Number(process.env.TENX_TEST_EXPORT_SCALE_PAGES ?? 100001);
 if (!Number.isInteger(PAGES) || PAGES < 1001 || PAGES % 100 !== 1 || PAGES > 999999) {
-  throw new Error(`GBRAIN_TEST_EXPORT_SCALE_PAGES must be a multiple of 100 plus 1, between 1001 and 999901, got ${process.env.GBRAIN_TEST_EXPORT_SCALE_PAGES}`);
+  throw new Error(`TENX_TEST_EXPORT_SCALE_PAGES must be a multiple of 100 plus 1, between 1001 and 999901, got ${process.env.TENX_TEST_EXPORT_SCALE_PAGES}`);
 }
 const FENCED = (PAGES - 1) / 100;
 const FOLDER_POLICY_READS = 1;
@@ -46,7 +46,7 @@ for (const backend of testBackends()) describe(`export scale: ${backend}`, () =>
           FROM generate_series(1,$2::int) n`, [fenced, PAGES]);
       } finally { await engine.executeRaw('ALTER TABLE pages ENABLE TRIGGER bump_page_generation_trg'); }
       await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,fact_hash)
-        SELECT 'default','world',gbrain_fact_fingerprint(CASE WHEN n=1 THEN 'Synthetic withdrawn claim'
+        SELECT 'default','world',tenxbrain_fact_fingerprint(CASE WHEN n=1 THEN 'Synthetic withdrawn claim'
           ELSE 'Unrelated synthetic claim '||n END) FROM generate_series(1,1000) n`);
       await engine.executeRaw("INSERT INTO tags(page_id,tag) SELECT id,'scale-tag' FROM pages WHERE right(slug,2)='00'");
       await engine.executeRaw("INSERT INTO raw_data(page_id,source,data) SELECT id,'feed',jsonb_build_object('slug',slug) FROM pages WHERE right(slug,2)='00'");

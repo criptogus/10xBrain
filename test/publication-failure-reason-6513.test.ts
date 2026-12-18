@@ -5,9 +5,9 @@
  * operator trigger can interpolate a row value at the message prefix, so no
  * message-derived identifier ever reaches a public projection.
  *
- *  - `gbrain_stamp_write_attribution` "not classified for table" → `attribution_unclassified_table`;
- *    `gbrain_stamp_trust_tier` "not classified for table" → `trust_unclassified_table`;
- *    the real graduation fence (SQLSTATE 55000 from `gbrain_graduation_fence`, which
+ *  - `tenxbrain_stamp_write_attribution` "not classified for table" → `attribution_unclassified_table`;
+ *    `tenxbrain_stamp_trust_tier` "not classified for table" → `trust_unclassified_table`;
+ *    the real graduation fence (SQLSTATE 55000 from `tenxbrain_graduation_fence`, which
  *    `databaseRefusal` ignored before) → `graduation_in_progress`, classified retry / no human;
  *    anything else → `unknown`, and a synthetic P0001 carrying the fence's text stays `unknown`.
  *  - nothing of the message is kept, owner-side included (#5974's pinned rule); `publicFailureDetail`
@@ -26,15 +26,15 @@ const leak = (value: unknown) => JSON.stringify(value).includes(PRIVATE);
 
 test('the reason enum is closed and covers the three known raisers; everything else is unknown', () => {
   expect([...PUBLICATION_REASONS].sort()).toEqual(['attribution_unclassified_table', 'graduation_in_progress', 'schema_missing', 'trust_unclassified_table', 'unknown']);
-  const attribution = databaseRefusal(raise('gbrain_stamp_write_attribution', 'gbrain_stamp_write_attribution is not classified for table pages'))!;
-  expect(attribution).toMatchObject({ code: 'storage_error', detail: { origin: 'database_trigger', sqlstate: 'P0001', raiser: 'gbrain_stamp_write_attribution', table: 'pages', reason: 'attribution_unclassified_table' } });
-  expect(attribution.message).toBe('Publication failed (P0001 in gbrain_stamp_write_attribution: attribution_unclassified_table). Inspect owner diagnostics.');
-  const trust = databaseRefusal(raise('gbrain_stamp_trust_tier', 'gbrain_stamp_trust_tier is not classified for table facts', { table_name: 'facts' }))!;
-  expect(trust).toMatchObject({ code: 'storage_error', detail: { raiser: 'gbrain_stamp_trust_tier', table: 'facts', reason: 'trust_unclassified_table' } });
+  const attribution = databaseRefusal(raise('tenxbrain_stamp_write_attribution', 'tenxbrain_stamp_write_attribution is not classified for table pages'))!;
+  expect(attribution).toMatchObject({ code: 'storage_error', detail: { origin: 'database_trigger', sqlstate: 'P0001', raiser: 'tenxbrain_stamp_write_attribution', table: 'pages', reason: 'attribution_unclassified_table' } });
+  expect(attribution.message).toBe('Publication failed (P0001 in tenxbrain_stamp_write_attribution: attribution_unclassified_table). Inspect owner diagnostics.');
+  const trust = databaseRefusal(raise('tenxbrain_stamp_trust_tier', 'tenxbrain_stamp_trust_tier is not classified for table facts', { table_name: 'facts' }))!;
+  expect(trust).toMatchObject({ code: 'storage_error', detail: { raiser: 'tenxbrain_stamp_trust_tier', table: 'facts', reason: 'trust_unclassified_table' } });
   // A known raiser with another message is not that reason.
-  expect(databaseRefusal(raise('gbrain_stamp_write_attribution', `${PRIVATE}: refused`))!.detail).toMatchObject({ raiser: 'gbrain_stamp_write_attribution', reason: 'unknown' });
+  expect(databaseRefusal(raise('tenxbrain_stamp_write_attribution', `${PRIVATE}: refused`))!.detail).toMatchObject({ raiser: 'tenxbrain_stamp_write_attribution', reason: 'unknown' });
   // The same message text under a raiser the map does not know is unknown too.
-  expect(databaseRefusal(raise('operator_hook', 'gbrain_stamp_write_attribution is not classified for table pages'))!.detail).toMatchObject({ raiser: 'operator_hook', reason: 'unknown' });
+  expect(databaseRefusal(raise('operator_hook', 'tenxbrain_stamp_write_attribution is not classified for table pages'))!.detail).toMatchObject({ raiser: 'operator_hook', reason: 'unknown' });
 });
 
 test('an unknown operator trigger: reason unknown, and no part of its message is kept anywhere', () => {
@@ -55,15 +55,15 @@ test('an unknown operator trigger: reason unknown, and no part of its message is
 });
 
 test('the real graduation fence (55000) is recognised as graduation_in_progress and classified retry; a P0001 with its text is not', () => {
-  const real = databaseRefusal(pg({ code: '55000', message: 'graduation_in_progress: this database is fenced by gbrain engine graduation run 0b6f0c3a-1111-4222-8333-944455556666; writes are refused until the run grants it authority',
-    hint: 'Run: gbrain migrate --status --json', where: 'PL/pgSQL function gbrain_graduation_fence() line 5 at RAISE', table_name: 'pages' }))!;
-  expect(real).toMatchObject({ code: 'storage_error', detail: { origin: 'database_trigger', sqlstate: '55000', raiser: 'gbrain_graduation_fence', table: 'pages', reason: 'graduation_in_progress' } });
+  const real = databaseRefusal(pg({ code: '55000', message: 'graduation_in_progress: this database is fenced by tenxbrain engine graduation run 0b6f0c3a-1111-4222-8333-944455556666; writes are refused until the run grants it authority',
+    hint: 'Run: tenxbrain migrate --status --json', where: 'PL/pgSQL function tenxbrain_graduation_fence() line 5 at RAISE', table_name: 'pages' }))!;
+  expect(real).toMatchObject({ code: 'storage_error', detail: { origin: 'database_trigger', sqlstate: '55000', raiser: 'tenxbrain_graduation_fence', table: 'pages', reason: 'graduation_in_progress' } });
   expect(real.message).toContain('graduation_in_progress');
   expect(real.message).not.toContain('0b6f0c3a');
-  expect(publicFailureDetail(real.detail)).toEqual({ origin: 'database_trigger', sqlstate: '55000', raiser: 'gbrain_graduation_fence', table: 'pages', reason: 'graduation_in_progress' });
+  expect(publicFailureDetail(real.detail)).toEqual({ origin: 'database_trigger', sqlstate: '55000', raiser: 'tenxbrain_graduation_fence', table: 'pages', reason: 'graduation_in_progress' });
   expect(classifySyncFault({ code: 'storage_error', detail: 'graduation_in_progress' })).toMatchObject({ safe_actions: ['retry'], needs_human: false });
   // The same text as a P0001 from another raiser, or a 55000 from another raiser, is unknown.
-  expect(databaseRefusal(raise('operator_hook', 'graduation_in_progress: this database is fenced by gbrain engine graduation run x'))!.detail).toMatchObject({ sqlstate: 'P0001', reason: 'unknown' });
+  expect(databaseRefusal(raise('operator_hook', 'graduation_in_progress: this database is fenced by tenxbrain engine graduation run x'))!.detail).toMatchObject({ sqlstate: 'P0001', reason: 'unknown' });
   expect(databaseRefusal(pg({ code: '55000', message: 'graduation_in_progress: spoofed', where: 'PL/pgSQL function operator_hook() line 1 at RAISE' }))!.detail).toMatchObject({ sqlstate: '55000', raiser: 'operator_hook', reason: 'unknown' });
   // Any other SQLSTATE is still not a database refusal this module names.
   expect(databaseRefusal(pg({ code: '55P03', message: 'lock timeout' }))).toBeNull();
@@ -79,9 +79,9 @@ test('publicFailureDetail never adds keys and never passes a reason outside the 
 });
 
 test('the typed prefixes keep their codes and gain no reason', () => {
-  expect(databaseRefusal(raise('gbrain_purge_guard', 'purged_content: the page holds purged content'))).toMatchObject({ code: 'purged_content' });
-  expect(databaseRefusal(raise('gbrain_purge_guard', 'purged_content: x'))!.detail).not.toHaveProperty('reason');
-  expect(databaseRefusal(raise('gbrain_require_managed_writer', 'writer_coordinator_required: outside', { constraint_name: 'managed_writer_guard:source_scope' }))).toMatchObject({ code: 'writer_coordinator_required', detail: { branch: 'source_scope' } });
-  expect(databaseRefusal(raise('gbrain_stamp_trust_tier', 'trust_raise_refused: needs confirmation'))).toMatchObject({ code: 'trust_raise_refused' });
-  expect(databaseRefusal(raise('gbrain_stamp_trust_tier', 'trust_raise_refused: needs confirmation'))!.detail).not.toHaveProperty('reason');
+  expect(databaseRefusal(raise('tenxbrain_purge_guard', 'purged_content: the page holds purged content'))).toMatchObject({ code: 'purged_content' });
+  expect(databaseRefusal(raise('tenxbrain_purge_guard', 'purged_content: x'))!.detail).not.toHaveProperty('reason');
+  expect(databaseRefusal(raise('tenxbrain_require_managed_writer', 'writer_coordinator_required: outside', { constraint_name: 'managed_writer_guard:source_scope' }))).toMatchObject({ code: 'writer_coordinator_required', detail: { branch: 'source_scope' } });
+  expect(databaseRefusal(raise('tenxbrain_stamp_trust_tier', 'trust_raise_refused: needs confirmation'))).toMatchObject({ code: 'trust_raise_refused' });
+  expect(databaseRefusal(raise('tenxbrain_stamp_trust_tier', 'trust_raise_refused: needs confirmation'))!.detail).not.toHaveProperty('reason');
 });

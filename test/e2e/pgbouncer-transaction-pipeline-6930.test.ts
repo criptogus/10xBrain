@@ -8,12 +8,12 @@
  * now pipelines on a connection its owner holds while every statement in flight leaves it inside a transaction, and
  * never sends anything behind a statement that may end one.
  *
- * Each case reads the socket trace (GBRAIN_SQL_TRACE): a statement sent before the previous one's answer arrived was
+ * Each case reads the socket trace (TENX_SQL_TRACE): a statement sent before the previous one's answer arrived was
  * pipelined, a client decision rather than a timing. Safety: every statement of a pipelined transaction runs in that
  * transaction on one backend; a failure inside one rolls it back; autocommit statements and anything after COMMIT
  * still wait; prepared statements stay off.
  *
- * Runs when the CI PgBouncer fixture is configured (GBRAIN_PGBOUNCER_URL + GBRAIN_PGBOUNCER_DIRECT_URL), against a
+ * Runs when the CI PgBouncer fixture is configured (TENX_PGBOUNCER_URL + TENX_PGBOUNCER_DIRECT_URL), against a
  * database of its own.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -31,12 +31,12 @@ import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 import { readSqlTrace, type StatementRecord } from '../helpers/statement-counter.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const pooled = process.env.GBRAIN_PGBOUNCER_URL;
-const pooledAdmin = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
-if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1' && !(pooled && pooledAdmin)) throw new Error('The transaction pipeline PgBouncer test requires the configured CI PgBouncer fixture.');
-const database = `gbrain_test_txn_pipeline_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+const pooled = process.env.TENX_PGBOUNCER_URL;
+const pooledAdmin = process.env.TENX_PGBOUNCER_DIRECT_URL;
+if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1' && !(pooled && pooledAdmin)) throw new Error('The transaction pipeline PgBouncer test requires the configured CI PgBouncer fixture.');
+const database = `tenxbrain_test_txn_pipeline_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
 const pooledUrl = (query: string) => { const url = new URL(pooled!); url.pathname = `/${database}`; url.search = query; return url.toString(); };
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-6930-pgbouncer-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6930-pgbouncer-'));
 const trace = join(dir, 'trace.jsonl');
 
 beforeAll(async () => {
@@ -57,8 +57,8 @@ afterAll(async () => {
 async function traced(label: string, poolSize: number, run: (engine: PostgresEngine) => Promise<void>, env: Record<string, string | undefined> = {}): Promise<StatementRecord[]> {
   const url = pooledUrl('?prepare=false');
   assertSafeE2eDatabaseUrl(url);
-  await withEnv({ PGMAX_PIPELINE: undefined, GBRAIN_PREPARE: undefined, GBRAIN_DISABLE_DIRECT_POOL: '1', GBRAIN_PG_TXN_PIPELINE: undefined,
-    GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: label, ...env }, async () => {
+  await withEnv({ PGMAX_PIPELINE: undefined, TENX_PREPARE: undefined, TENX_DISABLE_DIRECT_POOL: '1', TENX_PG_TXN_PIPELINE: undefined,
+    TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: label, ...env }, async () => {
     const engine = new PostgresEngine();
     await engine.connect({ engine: 'postgres', database_url: url, poolSize });
     try { await run(engine); } finally { await engine.disconnect(); }
@@ -159,17 +159,17 @@ describe.skipIf(!(pooled && pooledAdmin))('#6930 transaction pipelining through 
     expect(sentBeforeAnswer(records, /AS reserved_body$/)).toEqual([true]);
   }, 60_000);
 
-  test('GBRAIN_PG_TXN_PIPELINE=0 restores one round trip per statement inside a transaction', async () => {
+  test('TENX_PG_TXN_PIPELINE=0 restores one round trip per statement inside a transaction', async () => {
     const records = await traced('txn-off', 1, async engine => {
       await engine.sql.begin(tx => Promise.all(Array.from({ length: 4 }, (_, n) => tx.unsafe(`SELECT ${n} AS switched_off`))));
-    }, { GBRAIN_PG_TXN_PIPELINE: '0' });
+    }, { TENX_PG_TXN_PIPELINE: '0' });
     expect(sentBeforeAnswer(records, /AS switched_off$/)).toEqual([false, false, false]);
   }, 60_000);
 });
 
 describe.skipIf(!(pooled && pooledAdmin))('GBRA-156: a transaction\'s first statement goes out with BEGIN when the caller opts in', () => {
   const table = `txn_first_${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`;
-  const declaration = "SELECT set_config('gbrain.persistence_protocol','2',true),(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain";
+  const declaration = "SELECT set_config('tenxbrain.persistence_protocol','2',true),(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain";
   beforeAll(async () => {
     if (!(pooled && pooledAdmin)) return;
     const admin = postgres(pooledUrl('?prepare=false'), { max: 1, prepare: false, onnotice: () => {} });
@@ -187,7 +187,7 @@ describe.skipIf(!(pooled && pooledAdmin))('GBRA-156: a transaction\'s first stat
       seen = await engine.transaction(async tx => {
         await declarePersistenceProtocol(tx);
         return tx.executeRaw<{ protocol: string | null; xid: string; pid: number }>(
-          "SELECT current_setting('gbrain.persistence_protocol', true) AS protocol, txid_current()::text AS xid, pg_backend_pid() AS pid /* after declaration */");
+          "SELECT current_setting('tenxbrain.persistence_protocol', true) AS protocol, txid_current()::text AS xid, pg_backend_pid() AS pid /* after declaration */");
       }, { pipelineFirst: isPersistenceDeclaration });
     });
     const begin = records.find(r => /^begin read write$/i.test(r.sql))!;
@@ -331,10 +331,10 @@ describe.skipIf(!(pooled && pooledAdmin))('GBRA-156: a transaction\'s first stat
     expect(records.filter(r => /savepoint swallowed/.test(r.sql))).toEqual([]);
   }, 60_000);
 
-  test('GBRAIN_PG_TXN_PIPELINE=0 keeps the declaration behind BEGIN\'s answer', async () => {
+  test('TENX_PG_TXN_PIPELINE=0 keeps the declaration behind BEGIN\'s answer', async () => {
     const records = await traced('first-off', 1, async engine => {
       await engine.transaction(tx => declarePersistenceProtocol(tx), { pipelineFirst: isPersistenceDeclaration });
-    }, { GBRAIN_PG_TXN_PIPELINE: '0' });
+    }, { TENX_PG_TXN_PIPELINE: '0' });
     const begin = records.find(r => /^begin read write$/i.test(r.sql))!;
     const declared = records.find(r => r.sql === declaration)!;
     expect(declared.t >= end(begin)).toBe(true);
@@ -422,10 +422,10 @@ describe.skipIf(!(pooled && pooledAdmin))('GBRA-156: a search read transaction s
     expect(count).toBe(0);
   }, 60_000);
 
-  test('GBRAIN_PG_TXN_PIPELINE=0 keeps every statement behind BEGIN\'s answer', async () => {
+  test('TENX_PG_TXN_PIPELINE=0 keeps every statement behind BEGIN\'s answer', async () => {
     const records = await traced('early-off', 1, async engine => {
       await engine.transaction(tx => tx.executeRaw('SELECT 1 AS early_switched_off'), { pipelineEarly: isPipelinableSearchRead });
-    }, { GBRAIN_PG_TXN_PIPELINE: '0' });
+    }, { TENX_PG_TXN_PIPELINE: '0' });
     const begin = records.find(r => /^begin read write$/i.test(r.sql))!;
     const read = records.find(r => /AS early_switched_off$/.test(r.sql))!;
     expect(read.t >= end(begin)).toBe(true);
@@ -443,7 +443,7 @@ describe.skipIf(!(pooled && pooledAdmin))('GBRA-156: a search read transaction s
  */
 const direct = process.env.DATABASE_URL;
 describe.skipIf(!(pooled && pooledAdmin) && !direct)('the shadow-wrapped warm lane keeps a first statement ahead of BEGIN\'s answer', () => {
-  const own = `gbrain_test_warm_lane_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+  const own = `tenxbrain_test_warm_lane_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
   const administered = (): string => (pooled && pooledAdmin ? pooledAdmin : direct!);
   const urlFor = (): string => {
     const url = new URL(pooled && pooledAdmin ? pooled : direct!); url.pathname = `/${own}`; url.search = '?prepare=false'; return url.toString();
@@ -459,15 +459,15 @@ describe.skipIf(!(pooled && pooledAdmin) && !direct)('the shadow-wrapped warm la
   });
 
   test('the declaration reaches the socket before BEGIN is answered, every later statement follows that answer, and the page is committed with no preimage read; with no capture installed its sample is capture_unbounded', async () => {
-    const declaration = "SELECT set_config('gbrain.persistence_protocol','2',true)";
+    const declaration = "SELECT set_config('tenxbrain.persistence_protocol','2',true)";
     expect(isPersistenceDeclaration(declaration)).toBe(true);
     const sent: Array<Record<string, unknown>> = [];
     const label = 'warm-lane-first';
     let title: string | undefined;
     const url = urlFor();
     assertSafeE2eDatabaseUrl(url);
-    await withEnv({ PGMAX_PIPELINE: undefined, GBRAIN_PREPARE: undefined, GBRAIN_DISABLE_DIRECT_POOL: '1', GBRAIN_PG_TXN_PIPELINE: undefined,
-      GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: label }, async () => {
+    await withEnv({ PGMAX_PIPELINE: undefined, TENX_PREPARE: undefined, TENX_DISABLE_DIRECT_POOL: '1', TENX_PG_TXN_PIPELINE: undefined,
+      TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: label }, async () => {
       const engine = new PostgresEngine();
       await engine.connect({ engine: 'postgres', database_url: url, poolSize: 2 });
       try {

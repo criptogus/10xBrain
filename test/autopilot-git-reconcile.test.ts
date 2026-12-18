@@ -13,13 +13,13 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { withEnv, envForFile } from './helpers/with-env.ts';
 
 /** GST-2988: these tests pin the publish refusal, which secrets.on_push refuse keeps. */
-envForFile({ GBRAIN_SECRETS_ON_PUSH: 'refuse' });
+envForFile({ TENX_SECRETS_ON_PUSH: 'refuse' });
 
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'autopilot-git-reconcile-')));
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
   '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const realCli = join(dir, 'gbrain');
+const realCli = join(dir, 'tenxbrain');
 let engine: PGLiteEngine;
 
 beforeAll(async () => {
@@ -58,12 +58,12 @@ test('the event loop keeps ticking while a publish child runs, and the publish i
   let ticks = 0;
   const timer = setInterval(() => { ticks++; }, 50);
   const started = Date.now();
-  const outcome = await withEnv({ ...identity, GBRAIN_JOB_CHILD_CLI: wrapper('slow.sh', 'sleep 2') }, () => autopilotReconcile(engine)).finally(() => clearInterval(timer));
+  const outcome = await withEnv({ ...identity, TENX_JOB_CHILD_CLI: wrapper('slow.sh', 'sleep 2') }, () => autopilotReconcile(engine)).finally(() => clearInterval(timer));
   expect(Date.now() - started).toBeGreaterThanOrEqual(1900);
   expect(ticks).toBeGreaterThanOrEqual(25);
   expect(outcome).toEqual({ ok: true, lines: ['slow-source: published'] });
   expect(git(s.remote, 'rev-parse', 'refs/heads/main')).toBe(local);
-  expect(await withEnv({ ...identity, GBRAIN_JOB_CHILD_CLI: realCli }, () => autopilotReconcile(engine))).toEqual({ ok: true, lines: [] });
+  expect(await withEnv({ ...identity, TENX_JOB_CHILD_CLI: realCli }, () => autopilotReconcile(engine))).toEqual({ ok: true, lines: [] });
 }, 120_000);
 
 test('a refusal that needs the user is reported, not thrown, and nothing is pushed', async () => {
@@ -71,7 +71,7 @@ test('a refusal that needs the user is reported, not thrown, and nothing is push
   await only('secret-source', s.root, s.remote);
   const before = git(s.remote, 'rev-parse', 'refs/heads/main');
   writeFileSync(join(s.root, 'notes', 'key.md'), `token ${'ghp_' + 'Zt4q'.repeat(9)}\n`); git(s.root, 'add', '.'); git(s.root, 'commit', '-qm', 'oops');
-  const outcome = await withEnv({ ...identity, GBRAIN_JOB_CHILD_CLI: realCli }, () => autopilotReconcile(engine));
+  const outcome = await withEnv({ ...identity, TENX_JOB_CHILD_CLI: realCli }, () => autopilotReconcile(engine));
   expect(outcome.ok).toBe(false);
   expect(outcome.lines).toHaveLength(1);
   expect(outcome.lines[0]).toStartWith('secret-source: needs_user publish_secret_found: ');
@@ -84,7 +84,7 @@ test('a publish child that hangs past its bound is killed and reported as retrya
   await only('hang-source', s.root, s.remote);
   writeFileSync(join(s.root, 'notes', 'c.md'), 'stuck\n'); git(s.root, 'add', '.'); git(s.root, 'commit', '-qm', 'stuck');
   const started = Date.now();
-  const outcome = await withEnv({ ...identity, GBRAIN_JOB_CHILD_CLI: wrapper('hang.sh', 'exec sleep 30') }, () => autopilotReconcile(engine, { childTimeoutMs: 500 }));
+  const outcome = await withEnv({ ...identity, TENX_JOB_CHILD_CLI: wrapper('hang.sh', 'exec sleep 30') }, () => autopilotReconcile(engine, { childTimeoutMs: 500 }));
   expect(Date.now() - started).toBeLessThan(20_000);
   expect(outcome.ok).toBe(false);
   expect(outcome.lines[0]).toStartWith('hang-source: failed push_unconfirmed: ');

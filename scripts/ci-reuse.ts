@@ -316,7 +316,7 @@ export const GATE_POLL_SECONDS = 60;
  * its run can still appear, and a failure of the run in progress refuses (exit 3) instead of starting VMs on a tree
  * GitHub already failed (#8096). A `rejected` workflow ends the wait at once: reuse needs both. Prints progress
  * at least every poll (gstack's stall timeout kills a silent gate) and, on reuse, a last line
- * `GBRAIN_REUSE_RESULT tests=<n> failed=<n>`. Exit codes: 0 reuse, 3 a full run on this tree failed, 4 no reuse.
+ * `TENX_REUSE_RESULT tests=<n> failed=<n>`. Exit codes: 0 reuse, 3 a full run on this tree failed, 4 no reuse.
  */
 export async function runGate(deps: GateDeps, o: { head: string; tree: string; repo: string; waitMs: number; pollMs: number; log: (line: string) => void; sleep?: (ms: number) => Promise<unknown>; now?: () => number }): Promise<number> {
   const now = o.now ?? Date.now;
@@ -330,7 +330,7 @@ export async function runGate(deps: GateDeps, o: { head: string; tree: string; r
     }
     if (ds.every(d => d.state === 'reuse')) {
       for (const d of ds) o.log(`[ci-reuse] gate: ${d.detail} (${d.tests} tests, ${d.failed} failed${d.partial ? `; attempt ${d.partial}, partial count` : ''})`);
-      o.log(`GBRAIN_REUSE_RESULT tests=${ds.reduce((n, d) => n + d.tests!, 0)} failed=${ds.reduce((n, d) => n + d.failed!, 0)}`);
+      o.log(`TENX_REUSE_RESULT tests=${ds.reduce((n, d) => n + d.tests!, 0)} failed=${ds.reduce((n, d) => n + d.failed!, 0)}`);
       return 0;
     }
     const pending = ds.filter(d => d.state === 'pending');

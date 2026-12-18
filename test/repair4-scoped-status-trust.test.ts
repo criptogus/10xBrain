@@ -32,7 +32,7 @@ import { readTerminalFailures } from '../src/core/persistence/terminal-failures.
 import { publicFailureDetail, readTrustLoweringDetail, trustLoweringFailureDetail } from '../src/core/persistence/publication-failure.ts';
 import { companionStatusSlug, trustLoweringRefusalCopy } from '../src/core/trust/page-write.ts';
 import { writeFailureDiagnostic } from '../src/core/persistence/verb-errors.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -86,7 +86,7 @@ function assertFixedF1Envelope(env: Record<string, any>, opts: { slug: string; s
   if (opts.remote) {
     expect(env.fix.mcp).toEqual({ tool: 'get_page', arguments: { slug: opts.slug, source_id: 'default' } });
   } else {
-    expect(env.fix.argv.slice(0, 5)).toEqual(['gbrain', 'get', '--source', 'default', '--json']);
+    expect(env.fix.argv.slice(0, 5)).toEqual(['tenxbrain', 'get', '--source', 'default', '--json']);
     expect(env.fix.argv.slice(-2)).toEqual(['--', opts.slug]);
   }
 }
@@ -121,7 +121,7 @@ async function callDispatch(
   params: Record<string, unknown>,
   opts: { remote: boolean; surface?: McpSurface; transport?: 'stdio' | 'http'; auth?: AuthInfo; sourceId?: string; allowedOps?: string[] },
 ): Promise<{ isError: boolean; body: Record<string, any>; raw: ToolResult }> {
-  return withEnv({ GBRAIN_HOME: home }, async () => {
+  return withEnv({ TENX_HOME: home }, async () => {
     const sourceId = opts.sourceId ?? 'default';
     if (!opts.remote) {
       const out = await dispatchToolCall(engine, op, params, {
@@ -268,7 +268,7 @@ describe('Case 3 (F3): CLI large-file --refuse-lowering refusal guidance', () =>
     const origWrite = process.stderr.write.bind(process.stderr);
     process.stderr.write = ((chunk: string | Uint8Array) => { stderr += String(chunk); return true; }) as typeof process.stderr.write;
     try {
-      await withEnv({ GBRAIN_HOME: dir, HOME: dir }, fn);
+      await withEnv({ TENX_HOME: dir, HOME: dir }, fn);
     } finally {
       process.stderr.write = origWrite;
     }
@@ -279,7 +279,7 @@ describe('Case 3 (F3): CLI large-file --refuse-lowering refusal guidance', () =>
   }
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-repair4-cli-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-repair4-cli-'));
     appendFileIo.readFileSync = (p: string) => originalRead(p);
   });
 
@@ -289,7 +289,7 @@ describe('Case 3 (F3): CLI large-file --refuse-lowering refusal guidance', () =>
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test('gbrain append --file over part cap with --refuse-lowering never suggests dropping flags', async () => {
+  test('tenxbrain append --file over part cap with --refuse-lowering never suggests dropping flags', async () => {
     const file = join(dir, 'over-append-cap.md');
     writeFileSync(file, '');
     truncateSync(file, LOCAL_FRAME_MAX_BYTES + 1);
@@ -297,11 +297,11 @@ describe('Case 3 (F3): CLI large-file --refuse-lowering refusal guidance', () =>
     expect(res.code).toBe(2);
     expect(res.stderr).toContain('--refuse-lowering');
     assertNoDowngradeNudge(res.stderr);
-    expect(res.stderr).toContain('gbrain get');
+    expect(res.stderr).toContain('tenxbrain get');
     expect(res.stderr).toContain('companion');
   });
 
-  test('gbrain put --file over PAGE_MAX_BYTES with --refuse-lowering never suggests dropping flags', async () => {
+  test('tenxbrain put --file over PAGE_MAX_BYTES with --refuse-lowering never suggests dropping flags', async () => {
     const file = join(dir, 'over-put-cap.md');
     writeFileSync(file, '');
     truncateSync(file, PAGE_MAX_BYTES + 1);
@@ -317,7 +317,7 @@ describe('Case 3 (F3): CLI large-file --refuse-lowering refusal guidance', () =>
     expect(res.code).toBe(2);
     expect(res.stderr).toContain('--refuse-lowering');
     assertNoDowngradeNudge(res.stderr);
-    expect(res.stderr).toContain('gbrain get');
+    expect(res.stderr).toContain('tenxbrain get');
     expect(res.stderr).toContain('companion');
   });
 });
@@ -329,7 +329,7 @@ for (const backend of testBackends()) {
     let home: string;
 
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), `gbrain-repair4-${backend}-`));
+      home = mkdtempSync(join(tmpdir(), `tenxbrain-repair4-${backend}-`));
       if (backend === 'postgres') {
         ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       } else {
@@ -418,7 +418,7 @@ for (const backend of testBackends()) {
         try { writeResponse(fullRow as never); } catch (e) { caught = e; }
         const cliRendered = renderCliError(caught, { json: false, command: 'put', tty: false });
         expect(cliRendered.stderr).toContain('Error [trust_lowering_refused]:');
-        expect(cliRendered.stderr).toContain(`Fix: gbrain get --source default --json -- ${slug}`);
+        expect(cliRendered.stderr).toContain(`Fix: tenxbrain get --source default --json -- ${slug}`);
         expect(cliRendered.stderr).toContain('Why:');
         expect(cliRendered.stderr).toContain('Docs:');
         assertNoDowngradeNudge(cliRendered.stderr ?? '');
@@ -493,7 +493,7 @@ for (const backend of testBackends()) {
     });
 
     test('Case 4 (F4): private curated tracker + readable_by-scoped companion over remote MCP blocks unauthorized reader and permits authorized bot', async () => {
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       await addMember(engine, 'alice-example');
       await addMember(engine, 'bot-example');
       await addMember(engine, 'bob-example');
@@ -664,7 +664,7 @@ for (const backend of testBackends()) {
         expect((await readTrackerRow(engine, slug)).tier).toBe('operator_curated');
       }
 
-      // Direct SQL trigger check: gbrain_stamp_trust_tier() refuses unauthorized trust raise
+      // Direct SQL trigger check: tenxbrain_stamp_trust_tier() refuses unauthorized trust raise
       const agentSlug = `projects/companion-raise-check-${randomUUID().slice(0, 8)}`;
       const cr = await callDispatch(engine, home, 'put_page', {
         slug: agentSlug, content: companionMd(slug, 'green', '2026-12-16T17:15Z'), request_id: randomUUID(), refuse_lowering: true,
@@ -693,7 +693,7 @@ for (const backend of testBackends()) {
     let home: string;
 
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), `gbrain-repair4-upgrade-${backend}-`));
+      home = mkdtempSync(join(tmpdir(), `tenxbrain-repair4-upgrade-${backend}-`));
       if (backend === 'postgres') {
         ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       } else {
@@ -785,7 +785,7 @@ for (const backend of testBackends()) {
       }
 
       // Post-upgrade readable_by companion privacy
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       await addMember(engine, 'alice-example');
       await addMember(engine, 'bot-example');
       await addMember(engine, 'bob-example');

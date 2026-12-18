@@ -22,7 +22,7 @@ import { graduationFixtureKey, prepareGraduationFixture, type GraduationFixture 
 import { legacySourceMismatches } from '../fixtures/graduation/legacy-brain.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-graduation-fixture-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-graduation-fixture-'));
 const cacheDir = join(scratch, 'cache');
 let built: GraduationFixture;
 let restored: GraduationFixture;
@@ -32,7 +32,7 @@ beforeAll(async () => {
   built = await prepareGraduationFixture({ kind: 'legacy', dir: join(scratch, 'built'), cacheDir });
   restored = await prepareGraduationFixture({ kind: 'legacy', dir: join(scratch, 'restored'), cacheDir });
   engine = new PGLiteEngine();
-  await withEnv({ GBRAIN_HOME: restored.home }, () => engine.connect({ database_path: restored.dataDir }));
+  await withEnv({ TENX_HOME: restored.home }, () => engine.connect({ database_path: restored.dataDir }));
 }, 180_000);
 
 afterAll(async () => {
@@ -50,7 +50,7 @@ describe('graduation fixture cache', () => {
   });
 
   test('the restored brain matches expected.json and its managed root holds at the new path', async () => {
-    await withEnv({ GBRAIN_HOME: restored.home }, async () => {
+    await withEnv({ TENX_HOME: restored.home }, async () => {
       expect(await legacySourceMismatches(engine)).toEqual([]);
       const bindings = await engine.executeRaw<{ worktree_id: string; local_path: string; coordination_path: string }>(
         'SELECT worktree_id,local_path,coordination_path FROM persistence_host_bindings');

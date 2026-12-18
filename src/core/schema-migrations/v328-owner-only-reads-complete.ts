@@ -12,7 +12,7 @@ import { OWNER_ONLY_LINEAGE_FN, OWNER_ONLY_READ_MODE_FN } from '../access/owner-
 // BYPASSRLS role, row-level security off) or a permissive policy for it reads every row (USING (true), and WITH CHECK
 // (true) for an add) and no restrictive policy applies: the shape doctor prints. Anything else counts as limited.
 //
-// gbrain_owner_only_read_mode() answers once per statement how a login reads owner-only lineage:
+// tenxbrain_owner_only_read_mode() answers once per statement how a login reads owner-only lineage:
 //   all     no privilege on a lineage table, or derivation_inputs not complete: every row counts as owner-only;
 //   source  the marks are not complete: rows with a recorded input, synthesized concepts and questions, and pages and facts in an
 //           owner-only source, or in a source row the login cannot read, count as owner-only (v322's closed mode for an
@@ -20,20 +20,20 @@ import { OWNER_ONLY_LINEAGE_FN, OWNER_ONLY_READ_MODE_FN } from '../access/owner-
 //   closed  another lineage table is not complete, or the unguarded or row-security mark is set: the same closed rows
 //           (a source row hidden from the login included), plus the exact walk, which only adds;
 //   exact   the walk alone.
-// gbrain_owner_only_lineage(table, id, mode) applies it; reads from v328 pass the mode as an InitPlan, and the
+// tenxbrain_owner_only_lineage(table, id, mode) applies it; reads from v328 pass the mode as an InitPlan, and the
 // two-argument form (reads that recorded v320 to v322) computes it per call. A missing or unknown mode counts as all.
 // Plpgsql keeps each table read in its own statement, so a login without a grant on a table never plans a read of it.
 //
-// gbrain_owner_only_hold() is unchanged: COMMENT takes a SHARE UPDATE EXCLUSIVE lock on owner_only_marks, so two sessions
+// tenxbrain_owner_only_hold() is unchanged: COMMENT takes a SHARE UPDATE EXCLUSIVE lock on owner_only_marks, so two sessions
 // recording the flag at once queue on it and both commit, under READ COMMITTED and REPEATABLE READ alike (the scoped-login
 // test pins it). Functions only; no table, trigger or row changes. No schema.sql mirror, like v320 and v322.
 const ownerOnlySource = (alias: string) => `${alias}.config->>'kind' IN ('imessage') OR ${alias}.config->>'owner_only' = 'true'`;
 const LINEAGE_TABLES = ['sources', 'facts', 'derivation_inputs', 'links', 'pages', 'takes', 'timeline_entries'];
 const openSourceMissing = (alias: string) => `NOT EXISTS (SELECT 1 FROM sources s WHERE s.id = ${alias}.source_id AND NOT coalesce((${ownerOnlySource('s')}), false))`;
-const complete = (table: string) => `gbrain_owner_only_reads_complete('public.${table}', 'r')`;
+const complete = (table: string) => `tenxbrain_owner_only_reads_complete('public.${table}', 'r')`;
 
 /**
- * The test `gbrain_owner_only_reads_complete(rel, cmd)` runs, as an expression over `rel` (a regclass expression) and
+ * The test `tenxbrain_owner_only_reads_complete(rel, cmd)` runs, as an expression over `rel` (a regclass expression) and
  * `cmd` (a text expression: 'a' for an add, anything else a read). The function below and a caller that cannot rely on
  * the function being at v328 (the seed asks it of every table it reads) use the same text.
  */
@@ -50,13 +50,13 @@ export const v328: Migration = {
   name: 'owner_only_reads_complete',
   idempotent: true,
   sql: `
-CREATE OR REPLACE FUNCTION gbrain_owner_only_reads_complete(p_rel regclass, p_cmd TEXT) RETURNS boolean
+CREATE OR REPLACE FUNCTION tenxbrain_owner_only_reads_complete(p_rel regclass, p_cmd TEXT) RETURNS boolean
   LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_temp AS $fn$
   SELECT ${ownerOnlyReadsCompleteExpr('p_rel', 'p_cmd')}
 $fn$;
-CREATE OR REPLACE FUNCTION gbrain_owner_only_marks_denied(p_cmd TEXT) RETURNS boolean
+CREATE OR REPLACE FUNCTION tenxbrain_owner_only_marks_denied(p_cmd TEXT) RETURNS boolean
   LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_temp AS $fn$
-  SELECT NOT gbrain_owner_only_reads_complete('public.owner_only_marks', p_cmd)
+  SELECT NOT tenxbrain_owner_only_reads_complete('public.owner_only_marks', p_cmd)
 $fn$;
 CREATE OR REPLACE FUNCTION ${OWNER_ONLY_READ_MODE_FN}() RETURNS text
   LANGUAGE plpgsql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_temp AS $fn$
@@ -67,7 +67,7 @@ BEGIN
   IF NOT ${complete('derivation_inputs')} THEN
     RETURN 'all';
   END IF;
-  IF gbrain_owner_only_marks_denied('r') THEN
+  IF tenxbrain_owner_only_marks_denied('r') THEN
     RETURN 'source';
   END IF;
   IF NOT (${LINEAGE_TABLES.filter(table => table !== 'derivation_inputs').map(complete).join(' AND ')}) THEN
@@ -101,7 +101,7 @@ BEGIN
   IF p_mode = 'source' THEN
     RETURN false;
   END IF;
-  RETURN gbrain_owner_only_lineage_strict(p_table, p_id);
+  RETURN tenxbrain_owner_only_lineage_strict(p_table, p_id);
 END
 $fn$;
 CREATE OR REPLACE FUNCTION ${OWNER_ONLY_LINEAGE_FN}(p_table TEXT, p_id BIGINT) RETURNS boolean

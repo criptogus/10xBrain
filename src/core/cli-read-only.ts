@@ -69,8 +69,8 @@ export function isCliReadOnlyConnect(
 ): boolean {
   const scoped = argsBeforeSeparator(args);
 
-  // `gbrain profile import <file> --yes --preview <hash>` uses --preview <hash> as its
-  // mandatory apply-confirmation binding, whereas bare `gbrain profile import <file>`
+  // `tenxbrain profile import <file> --yes --preview <hash>` uses --preview <hash> as its
+  // mandatory apply-confirmation binding, whereas bare `tenxbrain profile import <file>`
   // (without --yes or --resume) is the read-only preview.
   if (command === 'profile' && scoped[0] === 'import') {
     if (opts?.rawDryRun || hasExplicitDryRunFlag(scoped)) return true;
@@ -82,8 +82,8 @@ export function isCliReadOnlyConnect(
     return true;
   }
 
-  // `gbrain repair --dry-run` / `--preview` is handled by hasCliPreviewOrDryRunFlag above (strict zero-write).
-  // Bare `gbrain repair` (without --apply) is also read-only confined, with the single narrow ENG-O1
+  // `tenxbrain repair --dry-run` / `--preview` is handled by hasCliPreviewOrDryRunFlag above (strict zero-write).
+  // Bare `tenxbrain repair` (without --apply) is also read-only confined, with the single narrow ENG-O1
   // `allowPreviewApprovalWrite` boundary set in withCliReadOnlyConnectOpts so `--apply --expect <hash>` works.
   if (command === 'repair' && !scoped.includes('--apply') && !scoped.includes('--yes')) {
     return true;

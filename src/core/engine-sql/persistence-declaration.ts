@@ -18,10 +18,10 @@ export interface DurablePersistenceSettings {
 }
 
 /** The three declarations, written out in full (no composed text): protocol only, durable, durable with the idle bound. */
-const PROTOCOL_ONLY = "SELECT set_config('gbrain.persistence_protocol','2',true),(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain";
-const DURABLE = `SELECT set_config('gbrain.persistence_protocol','2',true),set_config('synchronous_commit','on',true),
+const PROTOCOL_ONLY = "SELECT set_config('tenxbrain.persistence_protocol','2',true),(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain";
+const DURABLE = `SELECT set_config('tenxbrain.persistence_protocol','2',true),set_config('synchronous_commit','on',true),
     set_config('lock_timeout',$1,true),set_config('statement_timeout',$2,true),(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain`;
-const DURABLE_IDLE = `SELECT set_config('idle_in_transaction_session_timeout',$3,true),set_config('gbrain.persistence_protocol','2',true),set_config('synchronous_commit','on',true),
+const DURABLE_IDLE = `SELECT set_config('idle_in_transaction_session_timeout',$3,true),set_config('tenxbrain.persistence_protocol','2',true),set_config('synchronous_commit','on',true),
     set_config('lock_timeout',$1,true),set_config('statement_timeout',$2,true),(SELECT brain_id::text FROM persistence_brain WHERE singleton=1 FOR SHARE) AS brain`;
 
 /** Synchronous commit for the rest of the transaction, alone: the statement journal.ts `completeWrite` has always sent. */

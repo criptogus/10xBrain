@@ -81,7 +81,7 @@ import { runRelayV2Webhook } from '../src/commands/relay-v2-webhook.ts';
 const tmpDirs: string[] = [];
 const cleanups: Array<() => Promise<void> | void> = [];
 
-function makeTmpDir(prefix = 'gbrain-rv2-p5-'): string {
+function makeTmpDir(prefix = 'tenxbrain-rv2-p5-'): string {
   const d = mkdtempSync(join(tmpdir(), prefix));
   chmodSync(d, 0o700);
   tmpDirs.push(d);
@@ -282,7 +282,7 @@ async function setupGitHandoffFixture(rootDir: string): Promise<{
 /**
  * Clean-room fake ACP v1 harness script that can inspect process.cwd() and read workspace files
  * so two-worker E2E proves the destination ACP subprocess sees the handed-off edits inside
- * <GBRAIN_HOME>/relay-worktrees/<session_id>/.
+ * <TENX_HOME>/relay-worktrees/<session_id>/.
  */
 function writeHandoffFakeAcpScript(dir: string): string {
   const scriptPath = join(dir, 'fake-acp-handoff.ts');
@@ -522,7 +522,7 @@ describe('Relay v2 PR 5: Standard Webhooks v1.0.0, DLQ Replay, Revoked-Grant Dro
     ).toBe(false);
 
     // 2. Live delivery + DLQ + Replay + Revoked-Grant Drop!
-    const dir = makeTmpDir('gbrain-rv2-wh-');
+    const dir = makeTmpDir('tenxbrain-rv2-wh-');
     const store = openRelayV2Store({ dbPath: join(dir, 'relay-v2.sqlite') });
     cleanups.push(() => store.close());
 
@@ -692,8 +692,8 @@ describe('Relay v2 PR 5: Standard Webhooks v1.0.0, DLQ Replay, Revoked-Grant Dro
     expect(listRelayV2WebhookDeliveries(store, { webhookId: toctouWh.webhook.webhook_id, status: 'dlq' }).length).toBe(1);
   });
 
-  test('CLI gbrain relay webhook create/list/pause/resume/deliveries/delete honors mode-0600 --out-secret-file', async () => {
-    const dir = makeTmpDir('gbrain-rv2-wh-cli-');
+  test('CLI tenxbrain relay webhook create/list/pause/resume/deliveries/delete honors mode-0600 --out-secret-file', async () => {
+    const dir = makeTmpDir('tenxbrain-rv2-wh-cli-');
     const dbPath = join(dir, 'relay-v2.sqlite');
     const secretFile = join(dir, 'wh.secret');
     const store = openRelayV2Store({ dbPath });
@@ -708,7 +708,7 @@ describe('Relay v2 PR 5: Standard Webhooks v1.0.0, DLQ Replay, Revoked-Grant Dro
     const runCli = (subArgs: string[]) => {
       const r = spawnSync(process.execPath, ['src/cli.ts', 'relay', 'webhook', ...subArgs], {
         cwd: process.cwd(),
-        env: { ...process.env, GBRAIN_HOME: dir },
+        env: { ...process.env, TENX_HOME: dir },
         encoding: 'utf8',
         timeout: 15_000,
       });
@@ -752,7 +752,7 @@ describe('Relay v2 PR 5: Direct Tailnet WhoIs LocalAPI & --behind-serve Enforcem
     expect(parseTailnetHostCidr('100.64.10.20/32')).toBe('100.64.10.20');
     expect(parseTailnetHostCidr('fd7a:115c:a1e0::1/128')).toBe('fd7a:115c:a1e0::1');
 
-    const dir = makeTmpDir('gbrain-rv2-ts-');
+    const dir = makeTmpDir('tenxbrain-rv2-ts-');
     const sockPath = join(dir, 'tailscaled.sock');
     let whoIsCalls = 0;
     let nextWhoIsBody: Record<string, unknown> = {
@@ -902,11 +902,11 @@ describe('Relay v2 PR 5: Direct Tailnet WhoIs LocalAPI & --behind-serve Enforcem
 
 describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook Gates', () => {
   test('patch_bundle & git_ref preserve merge commits + dirty staged/unstaged/untracked, keep Src untouched, and clean up remote ref', async () => {
-    const dir = makeTmpDir('gbrain-rv2-git-');
+    const dir = makeTmpDir('tenxbrain-rv2-git-');
     const fx = await setupGitHandoffFixture(dir);
     const dstHome = join(dir, 'dst-home');
     mkdirSync(dstHome, { recursive: true, mode: 0o700 });
-    const dstEnv = { GBRAIN_HOME: dstHome };
+    const dstEnv = { TENX_HOME: dstHome };
 
     // Create a real merge commit on Src (ahead of origin/main)
     gitOk(fx.srcDir, ['checkout', '-b', 'feat-merge']);
@@ -993,7 +993,7 @@ describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook
     expect(finRef.ok).toBe(true);
     if (!finRef.ok) return;
     expect(finRef.resolved_transport).toBe('git_ref');
-    expect(finRef.remote_ref_name).toBe('refs/gbrain-handoff/sess_ref_1/2');
+    expect(finRef.remote_ref_name).toBe('refs/tenxbrain-handoff/sess_ref_1/2');
     expect(finRef.handoff_commit_oid).toBeTruthy();
 
     // Src HEAD and working tree/index were NEVER mutated by GIT_INDEX_FILE export!
@@ -1001,7 +1001,7 @@ describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook
     expect(gitOk(fx.srcDir, ['status', '--porcelain=v1'])).toBe(srcStatusBefore);
 
     // Remote ref exists on bare origin
-    expect(gitOk(fx.bareDir, ['for-each-ref', 'refs/gbrain-handoff/']).trim()).toContain('refs/gbrain-handoff/sess_ref_1/2');
+    expect(gitOk(fx.bareDir, ['for-each-ref', 'refs/tenxbrain-handoff/']).trim()).toContain('refs/tenxbrain-handoff/sess_ref_1/2');
 
     // Stage on Dst
     const stagedRef = stageHandoffWorkspace({
@@ -1029,7 +1029,7 @@ describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook
     expect(rightAbort.removed).toBe(true);
     expect(existsSync(stagedRef.worktreeDir)).toBe(false);
 
-    // Exact-OID remote ref cleanup removes refs/gbrain-handoff/sess_ref_1/e2 cleanly!
+    // Exact-OID remote ref cleanup removes refs/tenxbrain-handoff/sess_ref_1/e2 cleanly!
     const del = deleteHandoffRemoteRef({
       repoRoot: fx.srcDir,
       pinnedRemoteUrl: fx.remoteUrl,
@@ -1037,11 +1037,11 @@ describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook
       expectedOid: finRef.handoff_commit_oid,
     });
     expect(del.deleted).toBe(true);
-    expect(gitOk(fx.bareDir, ['for-each-ref', 'refs/gbrain-handoff/']).trim()).toBe('');
+    expect(gitOk(fx.bareDir, ['for-each-ref', 'refs/tenxbrain-handoff/']).trim()).toBe('');
   });
 
   test('refuses dirty binaries, committed secrets BEFORE git push, staged-then-overwritten secrets, sensitive configs, and never executes git hooks', async () => {
-    const dir = makeTmpDir('gbrain-rv2-gates-');
+    const dir = makeTmpDir('tenxbrain-rv2-gates-');
     const fx = await setupGitHandoffFixture(dir);
     const pinnedRemotes = { origin: fx.remoteUrl };
 
@@ -1086,7 +1086,7 @@ describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook
           sessionId: 'sess_sens', handoffId: 'ho_sens', toEpoch: 2,
           manifestJson: finSens.manifest_json, expectedManifestSha256: finSens.manifest_sha256,
           dstRepoRoot: fx.dstDir, dstPinnedPushRemotes: pinnedRemotes, allowSensitiveConfigFiles: false,
-          env: { GBRAIN_HOME: join(dir, 'dst-h1') },
+          env: { TENX_HOME: join(dir, 'dst-h1') },
         });
         expect(dstBlocked.ok).toBe(false);
         if (!dstBlocked.ok) expect(dstBlocked.error_code).toBe('handoff_sensitive_config_blocked');
@@ -1096,7 +1096,7 @@ describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook
           sessionId: 'sess_sens', handoffId: 'ho_sens', toEpoch: 2,
           manifestJson: finSens.manifest_json, expectedManifestSha256: finSens.manifest_sha256,
           dstRepoRoot: fx.dstDir, dstPinnedPushRemotes: pinnedRemotes, allowSensitiveConfigFiles: true,
-          env: { GBRAIN_HOME: join(dir, 'dst-h2') },
+          env: { TENX_HOME: join(dir, 'dst-h2') },
         });
         expect(dstOk.ok).toBe(true);
         expect(existsSync(hookMarker)).toBe(false);
@@ -1105,7 +1105,7 @@ describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook
     rmSync(join(fx.srcDir, '.claude'), { recursive: true, force: true });
 
     // 3. Staged-then-overwritten-on-disk secret is caught in .git/index!
-    const fakeSecret = 'gbrain_rs_' + 'a'.repeat(40);
+    const fakeSecret = 'tenxbrain_rs_' + 'a'.repeat(40);
     writeFileSync(join(fx.srcDir, 'notes.txt'), `token=${fakeSecret}\n`, 'utf8');
     gitOk(fx.srcDir, ['add', 'notes.txt']);
     writeFileSync(join(fx.srcDir, 'notes.txt'), 'harmless on disk\n', 'utf8');
@@ -1128,7 +1128,7 @@ describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook
     });
     expect(blobRefused.ok).toBe(false);
     if (!blobRefused.ok) expect(blobRefused.error_code).toBe('relay_secret_blocked');
-    expect(gitOk(fx.bareDir, ['for-each-ref', 'refs/gbrain-handoff/']).trim()).toBe('');
+    expect(gitOk(fx.bareDir, ['for-each-ref', 'refs/tenxbrain-handoff/']).trim()).toBe('');
 
     // 5. Committed secret glob (.env.local) in unpushed commit refused BEFORE git push
     gitOk(fx.srcDir, ['reset', '--hard', 'HEAD~1']);
@@ -1141,7 +1141,7 @@ describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook
     });
     expect(globRefused.ok).toBe(false);
     if (!globRefused.ok) expect(globRefused.error_code).toBe('secret_file_in_unpushed_commits');
-    expect(gitOk(fx.bareDir, ['for-each-ref', 'refs/gbrain-handoff/']).trim()).toBe('');
+    expect(gitOk(fx.bareDir, ['for-each-ref', 'refs/tenxbrain-handoff/']).trim()).toBe('');
 
     // 6. Missing upstream / remote base fails preflight cleanly
     const orphanRepo = join(dir, 'orphan-repo');
@@ -1169,7 +1169,7 @@ describe('Relay v2 PR 5: Real Git Handoff Preflight, Staging, Secret/Binary/Hook
 
 describe('Relay v2 PR 5: Two-Worker Subprocess E2E Handoff & Fault-Injection Acceptance', () => {
   test('E2E planned live handoff (git_ref), missing-upstream preflight before quiesce, stage rollback + lazy resume, lost activate ACK -> failed_uncertain, and lid-closed allow_unverified_fork', async () => {
-    const dir = makeTmpDir('gbrain-rv2-e2e-');
+    const dir = makeTmpDir('tenxbrain-rv2-e2e-');
     const fx = await setupGitHandoffFixture(dir);
     const fakeAcp = writeHandoffFakeAcpScript(dir);
     const srcHome = join(dir, 'home-src');
@@ -1291,7 +1291,7 @@ describe('Relay v2 PR 5: Two-Worker Subprocess E2E Handoff & Fault-Injection Acc
       trustTier: 'owner_only',
       rpc: rpcSrc,
       repos: srcRepos,
-      env: { ...process.env, GBRAIN_HOME: srcHome, GBRAIN_RELAY_V2_CODEX_BIN: fakeAcp },
+      env: { ...process.env, TENX_HOME: srcHome, TENX_RELAY_V2_CODEX_BIN: fakeAcp },
       allowLoopbackHttpGitRemote: true,
       heartbeatIntervalMs: 400,
       selfFenceMs: 10_000,
@@ -1306,7 +1306,7 @@ describe('Relay v2 PR 5: Two-Worker Subprocess E2E Handoff & Fault-Injection Acc
       trustTier: 'standard',
       rpc: rpcDst,
       repos: dstRepos,
-      env: { ...process.env, GBRAIN_HOME: dstHome, GBRAIN_RELAY_V2_CODEX_BIN: fakeAcp },
+      env: { ...process.env, TENX_HOME: dstHome, TENX_RELAY_V2_CODEX_BIN: fakeAcp },
       allowLoopbackHttpGitRemote: true,
       heartbeatIntervalMs: 400,
       selfFenceMs: 10_000,
@@ -1385,11 +1385,11 @@ describe('Relay v2 PR 5: Two-Worker Subprocess E2E Handoff & Fault-Injection Acc
     // Verify Src child exited, Epoch-1 bound observer grant was revoked, and remote ref was cleaned up!
     expect(workerSrc.getActiveSessionPid(sidA)).toBeNull();
     expect(store.getGrantById(boundObs.grant.grant_id)?.revoked_at).not.toBeNull();
-    await waitFor(() => gitOk(fx.bareDir, ['for-each-ref', 'refs/gbrain-handoff/']).trim() === '', 10_000);
+    await waitFor(() => gitOk(fx.bareDir, ['for-each-ref', 'refs/tenxbrain-handoff/']).trim() === '', 10_000);
 
     // Verify destination worktree exists at <dstHome>/relay-worktrees/<sidA>/ with activated owner marker!
-    const { worktreeDir: dstWtA } = resolveHandoffWorktreeDir(sidA, { GBRAIN_HOME: dstHome });
-    expect(readWorktreeOwnerMarker(sidA, { GBRAIN_HOME: dstHome })?.state).toBe('activated');
+    const { worktreeDir: dstWtA } = resolveHandoffWorktreeDir(sidA, { TENX_HOME: dstHome });
+    expect(readWorktreeOwnerMarker(sidA, { TENX_HOME: dstHome })?.state).toBe('activated');
     expect(readFileSync(join(dstWtA, 'app.ts'), 'utf8')).toBe('export const version = 42;\n');
     expect(readFileSync(join(dstWtA, 'staged-e2e.txt'), 'utf8')).toBe('staged-e2e-value\n');
     expect(readFileSync(join(dstWtA, 'untracked-e2e.txt'), 'utf8')).toBe('untracked-e2e-value\n');
@@ -1748,7 +1748,7 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
   });
 
   test('redacts webhook create query credentials, trips & resets circuit breaker, and keeps quiesced_after_rollback idle sessions alive past 30s sweeper', async () => {
-    const dir = makeTmpDir('gbrain-rv2-wh-cb-');
+    const dir = makeTmpDir('tenxbrain-rv2-wh-cb-');
     const store = openRelayV2Store({ dbPath: join(dir, 'relay-v2.sqlite') });
     cleanups.push(() => store.close());
     const ctrl = issueRelayV2Grant(store, { principal_id: 'alice-example', role: 'controller' });
@@ -1860,8 +1860,8 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
   });
 
   test('blocks patch_bundle committed secrets, deleted .env, quoted diff headers, credentialed/rewritten remotes, empty-remote bypass, and allows 3rd-hop re-handoff', async () => {
-    const fx = await setupGitHandoffFixture(makeTmpDir('gbrain-rv2-r1-git-'));
-    const r1DstHome = makeTmpDir('gbrain-rv2-r1-dsthome-');
+    const fx = await setupGitHandoffFixture(makeTmpDir('tenxbrain-rv2-r1-git-'));
+    const r1DstHome = makeTmpDir('tenxbrain-rv2-r1-dsthome-');
 
     // 1. Credential-bearing HTTPS remote URL rejected
     const credRemote = 'https://' + 'alice' + ':' + 'tok999' + '@git.example.com/org/repo.git';
@@ -1872,7 +1872,7 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
     const noOidDel = deleteHandoffRemoteRef({
       repoRoot: fx.srcDir,
       pinnedRemoteUrl: fx.remoteUrl,
-      remoteRefName: 'refs/gbrain-handoff/sess_x/2',
+      remoteRefName: 'refs/tenxbrain-handoff/sess_x/2',
       expectedOid: null,
     });
     expect(noOidDel.ok).toBe(false);
@@ -1892,7 +1892,7 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
       }),
       dstRepoRoot: fx.dstDir,
       allowSensitiveConfigFiles: false,
-      env: { ...process.env, GBRAIN_HOME: r1DstHome },
+      env: { ...process.env, TENX_HOME: r1DstHome },
     });
     expect(escTabRes.ok).toBe(false);
     if (!escTabRes.ok) expect(escTabRes.error_code).toBe('handoff_sensitive_config_blocked');
@@ -1932,10 +1932,10 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
           manifestJson: sqlFin.manifest_json,
           expectedManifestSha256: sqlFin.manifest_sha256,
           dstRepoRoot: fx.dstDir,
-          env: { ...process.env, GBRAIN_HOME: r1DstHome },
+          env: { ...process.env, TENX_HOME: r1DstHome },
         });
         expect(sqlStage.ok).toBe(true);
-        abortHandoffWorkspace({ sessionId: 'sess_sql_hunk', handoffId: 'ho_sql_hunk', env: { ...process.env, GBRAIN_HOME: r1DstHome } });
+        abortHandoffWorkspace({ sessionId: 'sess_sql_hunk', handoffId: 'ho_sql_hunk', env: { ...process.env, TENX_HOME: r1DstHome } });
       }
     }
     gitOk(fx.srcDir, ['checkout', '--', 'query.sql']);
@@ -1950,7 +1950,7 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
       }),
       dstRepoRoot: fx.dstDir,
       allowSensitiveConfigFiles: false,
-      env: { ...process.env, GBRAIN_HOME: r1DstHome },
+      env: { ...process.env, TENX_HOME: r1DstHome },
     });
     expect(quotedRes.ok).toBe(false);
     if (!quotedRes.ok) expect(quotedRes.error_code).toBe('handoff_sensitive_config_blocked');
@@ -1962,12 +1962,12 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
       manifestJson: JSON.stringify({
         version: 1, transport: 'git_ref', session_id: 'sess_a', handoff_id: 'ho_a',
         from_epoch: 1, to_epoch: 2, base_commit: 'a'.repeat(40), head_commit: 'b'.repeat(40), branch: 'main',
-        push_remote: 'origin', remote_ref_name: 'refs/gbrain-handoff/sess_other/2',
+        push_remote: 'origin', remote_ref_name: 'refs/tenxbrain-handoff/sess_other/2',
         handoff_commit_oid: 'c'.repeat(40), index_tree_oid: 'd'.repeat(40), worktree_tree_oid: 'e'.repeat(40), worktree_digest: 'f'.repeat(64),
       }),
       dstRepoRoot: fx.dstDir,
       dstPinnedPushRemotes: { origin: fx.remoteUrl },
-      env: { ...process.env, GBRAIN_HOME: r1DstHome },
+      env: { ...process.env, TENX_HOME: r1DstHome },
     });
     expect(foreignRefRes.ok).toBe(false);
 
@@ -2040,7 +2040,7 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
           expectedManifestSha256: isoFin.manifest_sha256,
           dstRepoRoot: fx.dstDir,
           dstPinnedPushRemotes: { origin: fx.remoteUrl },
-          env: { ...process.env, GBRAIN_HOME: r1DstHome },
+          env: { ...process.env, TENX_HOME: r1DstHome },
         });
         expect(st2.ok).toBe(true);
         markWorktreeActivated({
@@ -2049,7 +2049,7 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
           toEpoch: 2,
           nativeSessionId: 'nat_2',
           activationReceiptId: 'act_2',
-          env: { ...process.env, GBRAIN_HOME: r1DstHome },
+          env: { ...process.env, TENX_HOME: r1DstHome },
         });
         // Same-epoch conflict refused
         const conflict = stageHandoffWorkspace({
@@ -2063,7 +2063,7 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
           dstRepoRoot: fx.dstDir,
           dstPinnedPushRemotes: { origin: fx.remoteUrl },
           allowSupersedePriorEpoch: true,
-          env: { ...process.env, GBRAIN_HOME: r1DstHome },
+          env: { ...process.env, TENX_HOME: r1DstHome },
         });
         expect(conflict.ok).toBe(false);
         if (!conflict.ok) expect(conflict.error_code).toBe('handoff_worktree_active_conflict');
@@ -2105,7 +2105,7 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
               dstRepoRoot: fx.dstDir,
               dstPinnedPushRemotes: { origin: fx.remoteUrl },
               allowSupersedePriorEpoch: true,
-              env: { ...process.env, GBRAIN_HOME: r1DstHome },
+              env: { ...process.env, TENX_HOME: r1DstHome },
             });
             expect(st4.ok).toBe(true);
             deleteHandoffRemoteRef({
@@ -2129,7 +2129,7 @@ describe('Relay v2 PR 5: Cross-Family Security Hardening Regressions', () => {
 
 describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
   test('R12 #1 & #2: merges webhook secret needles with explicit sanitizeOpts and scrubs pending/DLQ deliveries on retroactive redaction', () => {
-    const dir = makeTmpDir('gbrain-relay-v2-r12-wh-');
+    const dir = makeTmpDir('tenxbrain-relay-v2-r12-wh-');
     const store = openRelayV2Store({ dbPath: join(dir, 'relay-v2.sqlite') });
     cleanups.push(() => store.close());
 
@@ -2259,7 +2259,7 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
   });
 
   test('R12 #3: tree-entry enumeration catches secret/credential filenames pointing to already-pushed blobs & blocks untracked secret globs', async () => {
-    const fx = await setupGitHandoffFixture(makeTmpDir('gbrain-relay-v2-r12-tree-'));
+    const fx = await setupGitHandoffFixture(makeTmpDir('tenxbrain-relay-v2-r12-tree-'));
     // Push an empty file so the empty blob OID (e69de29bb2d1d6434b8b29ae775ad8c2e48c5391) ALREADY exists on the remote!
     writeFileSync(join(fx.srcDir, 'already-pushed-empty.txt'), '', 'utf8');
     gitOk(fx.srcDir, ['add', 'already-pushed-empty.txt']);
@@ -2343,7 +2343,7 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
     if (!patchEnv.ok) expect(patchEnv.error_code).toBe('secret_file_in_unpushed_commits');
 
     // Case C: stageHandoffWorkspace rejects secret glob in untracked_files AND malformed diff --git header BEFORE touching disk!
-    const dstHome = makeTmpDir('gbrain-relay-v2-r12-stage-');
+    const dstHome = makeTmpDir('tenxbrain-relay-v2-r12-stage-');
     const untrackedSecretStage = stageHandoffWorkspace({
       sessionId: 'sess_r12_untracked',
       handoffId: 'ho_r12_untracked',
@@ -2366,7 +2366,7 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
         worktree_digest: '0'.repeat(64),
       }),
       dstRepoRoot: fx.dstDir,
-      env: { ...process.env, GBRAIN_HOME: dstHome },
+      env: { ...process.env, TENX_HOME: dstHome },
     });
     expect(untrackedSecretStage.ok).toBe(false);
     if (!untrackedSecretStage.ok) {
@@ -2396,14 +2396,14 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
         worktree_digest: '0'.repeat(64),
       }),
       dstRepoRoot: fx.dstDir,
-      env: { ...process.env, GBRAIN_HOME: dstHome },
+      env: { ...process.env, TENX_HOME: dstHome },
     });
     expect(malformedHdrStage.ok).toBe(false);
     if (!malformedHdrStage.ok) expect(malformedHdrStage.error_code).toBe('handoff_unsafe_path');
   }, 30_000);
 
   test('R12 #4: unverified reconcile response never overwrites native_session_id and marks command rejected to stop sweeper loop', async () => {
-    const dir = makeTmpDir('gbrain-relay-v2-r12-rec-');
+    const dir = makeTmpDir('tenxbrain-relay-v2-r12-rec-');
     const store = openRelayV2Store({ dbPath: join(dir, 'relay-v2.sqlite') });
     cleanups.push(() => store.close());
 
@@ -2553,9 +2553,9 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
   });
 
   test('Capy #1 & #3: patch_bundle preserves multi-commit merge graph + HEAD + branch AND staged worktrees support return handoff Dst -> Src', async () => {
-    const fx = await setupGitHandoffFixture(makeTmpDir('gbrain-relay-v2-capy13-'));
-    const dstHome = makeTmpDir('gbrain-relay-v2-capy13-dst-');
-    const srcReturnHome = makeTmpDir('gbrain-relay-v2-capy13-src-');
+    const fx = await setupGitHandoffFixture(makeTmpDir('tenxbrain-relay-v2-capy13-'));
+    const dstHome = makeTmpDir('tenxbrain-relay-v2-capy13-dst-');
+    const srcReturnHome = makeTmpDir('tenxbrain-relay-v2-capy13-src-');
 
     // Create a feature branch + merge commit + 2nd unpushed commit + staged + unstaged + untracked on Src.
     gitOk(fx.srcDir, ['checkout', '-b', 'feat/preserve-graph']);
@@ -2610,7 +2610,7 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
       expectedManifestSha256: finPb.manifest_sha256,
       dstRepoRoot: fx.dstDir,
       dstPinnedPushRemotes: { origin: fx.remoteUrl },
-      env: { ...process.env, GBRAIN_HOME: dstHome },
+      env: { ...process.env, TENX_HOME: dstHome },
     });
     expect(stageDst.ok).toBe(true);
     if (!stageDst.ok) return;
@@ -2661,7 +2661,7 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
       expectedManifestSha256: finReturnPb.manifest_sha256,
       dstRepoRoot: fx.srcDir,
       dstPinnedPushRemotes: { origin: fx.remoteUrl },
-      env: { ...process.env, GBRAIN_HOME: srcReturnHome },
+      env: { ...process.env, TENX_HOME: srcReturnHome },
     });
     expect(stageBackSrc.ok).toBe(true);
     if (!stageBackSrc.ok) return;
@@ -2698,7 +2698,7 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
       expectedManifestSha256: finRef.manifest_sha256,
       dstRepoRoot: fx.dstDir,
       dstPinnedPushRemotes: { origin: fx.remoteUrl },
-      env: { ...process.env, GBRAIN_HOME: dstHome },
+      env: { ...process.env, TENX_HOME: dstHome },
     });
     expect(stageRefDst.ok).toBe(true);
     if (!stageRefDst.ok) return;
@@ -2723,8 +2723,8 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
   }, 30_000);
 
   test('Capy #4: async network git handoff operations keep worker event-loop timers ticking during delayed transfers', async () => {
-    const fx = await setupGitHandoffFixture(makeTmpDir('gbrain-relay-v2-capy4-git-'));
-    const dstHome = makeTmpDir('gbrain-relay-v2-capy4-');
+    const fx = await setupGitHandoffFixture(makeTmpDir('tenxbrain-relay-v2-capy4-git-'));
+    const dstHome = makeTmpDir('tenxbrain-relay-v2-capy4-');
 
     // Wrap the loopback git HTTP remote in a proxy that injects 220ms latency per HTTP call.
     const slowProxy = Bun.serve({
@@ -2801,7 +2801,7 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
         expectedManifestSha256: finOk.manifest_sha256,
         dstRepoRoot: fx.dstDir,
         dstPinnedPushRemotes: { origin: slowRemoteUrl },
-        env: { ...process.env, GBRAIN_HOME: dstHome },
+        env: { ...process.env, TENX_HOME: dstHome },
       }),
     );
     expect(st.result.ok).toBe(true);
@@ -2820,7 +2820,7 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
   }, 30_000);
 
   test('Capy follow-up: handoff transcript selects most recent tail events in chronological order & persists summary across worker restart', async () => {
-    const dir = makeTmpDir('gbrain-relay-v2-tail-ctx-');
+    const dir = makeTmpDir('tenxbrain-relay-v2-tail-ctx-');
     const store = openRelayV2Store({ dbPath: join(dir, 'relay-v2.sqlite') });
     cleanups.push(() => store.close());
 
@@ -2924,8 +2924,8 @@ describe('Relay v2 PR 5: Pass 3 Security & Correctness Regressions', () => {
     expect(summary.indexOf('PENULTIMATE_TURN_129')).toBeLessThan(summary.indexOf('LATEST_TURN_130'));
 
     // Verify worktree owner marker persists transcript_summary during staging and clears it on markWorktreeActivated.
-    const dstHome = makeTmpDir('gbrain-relay-v2-tail-dst-');
-    const envDst = { ...process.env, GBRAIN_HOME: dstHome };
+    const dstHome = makeTmpDir('tenxbrain-relay-v2-tail-dst-');
+    const envDst = { ...process.env, TENX_HOME: dstHome };
     writeWorktreeOwnerMarker(
       {
         handoff_id: 'ho_restart_ctx',

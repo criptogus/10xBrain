@@ -1,7 +1,7 @@
 /**
  * Tests for the `home_dir_in_worktree` doctor check (v0.35.8.0).
  *
- * Hermetic — drives the file system + GBRAIN_HOME + HOME envs directly via
+ * Hermetic — drives the file system + TENX_HOME + HOME envs directly via
  * `withEnv`, then invokes `runDoctor(null, ['--fast', '--json'])` and parses
  * the resulting JSON `checks` array. Skips the DB phase (engine=null + --fast).
  *
@@ -9,7 +9,7 @@
  *   - .git as DIRECTORY (main repo)            — warns
  *   - .git as FILE (linked worktree)           — warns
  *   - walk terminates at $HOME                 — no false positive past it
- *   - GBRAIN_HOME override outside any worktree — ok
+ *   - TENX_HOME override outside any worktree — ok
  *
  * #4683 marker validation: an empty/invalid `.git` that git itself rejects
  * must NOT be classified as an enclosing worktree — validated candidates
@@ -32,7 +32,7 @@ function mkValidGitDir(repo: string) {
 let scratch: string;
 
 beforeEach(() => {
-  scratch = join(tmpdir(), `gbrain-doctor-hw-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  scratch = join(tmpdir(), `tenxbrain-doctor-hw-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   mkdirSync(scratch, { recursive: true });
 });
 
@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 /** Run the local doctor (no DB; null engine + --fast) under a stubbed HOME +
- *  GBRAIN_HOME, capture stdout AND prevent runDoctor's `process.exit(N)` from
+ *  TENX_HOME, capture stdout AND prevent runDoctor's `process.exit(N)` from
  *  killing the test runner. Returns the check matching `name`. */
 async function getCheck(name: string, env: Record<string, string | undefined>) {
   const captured: string[] = [];
@@ -98,34 +98,34 @@ async function getCheck(name: string, env: Record<string, string | undefined>) {
 }
 
 describe('home_dir_in_worktree doctor check', () => {
-  test('gbrain home outside any worktree → ok', async () => {
-    // scratch/.gbrain — no parent has a .git, scratch IS our fake $HOME
+  test('tenxbrain home outside any worktree → ok', async () => {
+    // scratch/.tenxbrain — no parent has a .git, scratch IS our fake $HOME
     const home = scratch;
-    const gbrainParent = home;
+    const tenxbrainParent = home;
     const check = await getCheck('home_dir_in_worktree', {
       HOME: home,
-      GBRAIN_HOME: gbrainParent,
+      TENX_HOME: tenxbrainParent,
     });
     expect(check).toBeDefined();
     expect(check!.status).toBe('ok');
   });
 
-  test('gbrain home inside dir-style .git worktree → warn', async () => {
+  test('tenxbrain home inside dir-style .git worktree → warn', async () => {
     // scratch/home/myrepo/.git/    (directory with HEAD — real main-repo shape)
-    // scratch/home/myrepo/.gbrain/ ← gbrain home is inside the worktree
+    // scratch/home/myrepo/.tenxbrain/ ← tenxbrain home is inside the worktree
     const home = join(scratch, 'home');
     const repo = join(home, 'myrepo');
     mkValidGitDir(repo);
     const check = await getCheck('home_dir_in_worktree', {
       HOME: home,
-      GBRAIN_HOME: repo,
+      TENX_HOME: repo,
     });
     expect(check).toBeDefined();
     expect(check!.status).toBe('warn');
     expect(check!.message).toContain('myrepo');
   });
 
-  test('gbrain home inside .git-AS-FILE linked worktree → warn (F4)', async () => {
+  test('tenxbrain home inside .git-AS-FILE linked worktree → warn (F4)', async () => {
     // Linked worktrees use a `.git` FILE (not a directory) containing
     // `gitdir: /path/to/main/.git/worktrees/<name>`. Doctor MUST recognize
     // both shapes — this is the Conductor + git-worktrees topology our
@@ -136,7 +136,7 @@ describe('home_dir_in_worktree doctor check', () => {
     writeFileSync(join(repo, '.git'), 'gitdir: /some/other/path/.git/worktrees/linked-wt\n');
     const check = await getCheck('home_dir_in_worktree', {
       HOME: home,
-      GBRAIN_HOME: repo,
+      TENX_HOME: repo,
     });
     expect(check).toBeDefined();
     expect(check!.status).toBe('warn');
@@ -146,28 +146,28 @@ describe('home_dir_in_worktree doctor check', () => {
   test('walk terminates at $HOME — .git ABOVE $HOME does NOT trigger warn (F4)', async () => {
     // scratch/.git/  (ABOVE the fake $HOME — should be ignored)
     // scratch/home/  (fake $HOME)
-    // scratch/home/.gbrain/  (no worktree below $HOME)
+    // scratch/home/.tenxbrain/  (no worktree below $HOME)
     mkdirSync(join(scratch, '.git'), { recursive: true });
     const home = join(scratch, 'home');
     mkdirSync(home, { recursive: true });
     const check = await getCheck('home_dir_in_worktree', {
       HOME: home,
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
     });
     expect(check).toBeDefined();
     // OK because the .git is above $HOME, outside our walk scope.
     expect(check!.status).toBe('ok');
   });
 
-  test('GBRAIN_HOME override pointing outside any worktree → ok', async () => {
+  test('TENX_HOME override pointing outside any worktree → ok', async () => {
     // Real $HOME might be inside a worktree, but the user pointed
-    // GBRAIN_HOME at a clean location. Doctor should report ok.
+    // TENX_HOME at a clean location. Doctor should report ok.
     const home = scratch;
     const safe = join(scratch, 'safe-elsewhere');
     mkdirSync(safe, { recursive: true });
     const check = await getCheck('home_dir_in_worktree', {
       HOME: home,
-      GBRAIN_HOME: safe,
+      TENX_HOME: safe,
     });
     expect(check).toBeDefined();
     expect(check!.status).toBe('ok');
@@ -175,13 +175,13 @@ describe('home_dir_in_worktree doctor check', () => {
 
   test('EMPTY .git directory (git rejects it) does NOT warn (#4683)', async () => {
     // scratch/home/false-worktree/.git/  ← empty dir; `git rev-parse` rejects it
-    // scratch/home/false-worktree/.gbrain/
+    // scratch/home/false-worktree/.tenxbrain/
     const home = join(scratch, 'home');
     const repo = join(home, 'false-worktree');
     mkdirSync(join(repo, '.git'), { recursive: true }); // no HEAD — invalid
     const check = await getCheck('home_dir_in_worktree', {
       HOME: home,
-      GBRAIN_HOME: repo,
+      TENX_HOME: repo,
     });
     expect(check).toBeDefined();
     expect(check!.status).toBe('ok');
@@ -198,20 +198,20 @@ describe('buildHomeDirInWorktreeCheck marker validation (#4683)', () => {
     const repo = join(home, 'bogus');
     mkdirSync(repo, { recursive: true });
     writeFileSync(join(repo, '.git'), ''); // empty marker file — git rejects it
-    const check = buildHomeDirInWorktreeCheck(join(repo, '.gbrain'), home, false);
+    const check = buildHomeDirInWorktreeCheck(join(repo, '.tenxbrain'), home, false);
     expect(check.status).toBe('ok');
   });
 
   test('invalid candidate CONTINUES the walk — valid repo higher up still warns', () => {
     // scratch/home/realrepo/.git/HEAD      (valid)
     // scratch/home/realrepo/sub/.git/      (empty — invalid)
-    // scratch/home/realrepo/sub/.gbrain
+    // scratch/home/realrepo/sub/.tenxbrain
     const home = join(scratch, 'home');
     const realRepo = join(home, 'realrepo');
     mkValidGitDir(realRepo);
     const sub = join(realRepo, 'sub');
     mkdirSync(join(sub, '.git'), { recursive: true }); // invalid inner marker
-    const check = buildHomeDirInWorktreeCheck(join(sub, '.gbrain'), home, false);
+    const check = buildHomeDirInWorktreeCheck(join(sub, '.tenxbrain'), home, false);
     expect(check.status).toBe('warn');
     expect(check.message).toContain(realRepo);
     expect(check.message).not.toContain(`worktree at ${sub}.`);
@@ -243,27 +243,27 @@ describe('buildHomeDirInWorktreeCheck marker validation (#4683)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Review fix — $HOME / GBRAIN_HOME spelled with a trailing slash.
+// Review fix — $HOME / TENX_HOME spelled with a trailing slash.
 // ---------------------------------------------------------------------------
 
 describe('buildHomeDirInWorktreeCheck path normalization (trailing-slash $HOME)', () => {
   test('a trailing slash on $HOME does not silently turn the check ok', () => {
     // `HOME=/home/user/` is a common shell / launchd spelling. Pre-fix the walk
-    // gate was `gbrainHome.startsWith(home + '/')` → '/home/user//' never
+    // gate was `tenxbrainHome.startsWith(home + '/')` → '/home/user//' never
     // matched, so a brain INSIDE a worktree was reported ok.
     const home = join(scratch, 'home');
     const repo = join(home, 'myrepo');
     mkValidGitDir(repo);
-    const check = buildHomeDirInWorktreeCheck(join(repo, '.gbrain'), home + '/', false);
+    const check = buildHomeDirInWorktreeCheck(join(repo, '.tenxbrain'), home + '/', false);
     expect(check.status).toBe('warn');
     expect(check.message).toContain(repo);
   });
 
-  test('a trailing slash on GBRAIN_HOME is normalized the same way', () => {
+  test('a trailing slash on TENX_HOME is normalized the same way', () => {
     const home = join(scratch, 'home');
     const repo = join(home, 'myrepo2');
     mkValidGitDir(repo);
-    const check = buildHomeDirInWorktreeCheck(join(repo, '.gbrain') + '/', home, false);
+    const check = buildHomeDirInWorktreeCheck(join(repo, '.tenxbrain') + '/', home, false);
     expect(check.status).toBe('warn');
     expect(check.message).toContain(repo);
   });
@@ -272,7 +272,7 @@ describe('buildHomeDirInWorktreeCheck path normalization (trailing-slash $HOME)'
     mkValidGitDir(scratch); // a real .git ABOVE the fake $HOME
     const home = join(scratch, 'home');
     mkdirSync(home, { recursive: true });
-    const check = buildHomeDirInWorktreeCheck(join(home, '.gbrain'), home + '/', false);
+    const check = buildHomeDirInWorktreeCheck(join(home, '.tenxbrain'), home + '/', false);
     expect(check.status).toBe('ok');
   });
 });

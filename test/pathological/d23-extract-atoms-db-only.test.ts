@@ -2,7 +2,7 @@
  * D-23 (GBRA-131, #6986): extract_atoms reads a declared `storage.db_only` page from the database, and a db_only
  * page's stale cache file no longer wedges coordinated writes to that page.
  *
- * Protects: on a managed brain whose gbrain.yml declares `meetings/` db_only, (a) a meeting page is extracted and
+ * Protects: on a managed brain whose tenxbrain.yml declares `meetings/` db_only, (a) a meeting page is extracted and
  * its atoms publish whether its cache file is absent or stale, with the cache bytes left as they were; (b) a
  * coordinated write to the meeting whose cache holds an earlier database state (a version the database already
  * had, left behind by a writer that skipped the cache) publishes and refreshes the cache. A cache holding content
@@ -21,7 +21,7 @@ import type { ChatOpts, ChatResult } from '../../src/core/ai/gateway.ts';
 import { runPhaseExtractAtoms } from '../../src/core/cycle/extract-atoms.ts';
 import { disposePersistenceConsumer, waitForWrites } from '../../src/core/persistence/service.ts';
 import type { WriteRequest } from '../../src/core/persistence/model.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { operations } from '../../src/core/operations.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
 import { managedBrain, pathologicalArms } from './harness.ts';
@@ -49,7 +49,7 @@ function stubChat() {
  */
 async function settle(engine: BrainEngine): Promise<void> {
   const pending = await engine.executeRaw<WriteRequest>("SELECT * FROM persistence_requests WHERE source_id='default' AND state IN ('queued','running')");
-  await waitForWrites(engine, pending, { engine: engine.kind } as GBrainConfig, 60_000);
+  await waitForWrites(engine, pending, { engine: engine.kind } as TenxBrainConfig, 60_000);
   await disposePersistenceConsumer(engine);
 }
 
@@ -76,7 +76,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
           expect((await atomsFrom(engine, MEETING)).length).toBe(1);
           if (cacheBytes !== null) expect(readFileSync(join(root, `${MEETING}.md`), 'utf8')).toBe(cacheBytes);
         }, { databaseUrl, setup: async ({ engine, root }) => {
-          writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - meetings/\n');
+          writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - meetings/\n');
           await engine.putPage(MEETING, { type: 'meeting', title: 'Acme example sync', compiled_truth: prose('current'), timeline: '' }, { sourceId: 'default' });
           if (cache === 'stale-recorded') await engine.executeRaw("UPDATE pages SET source_path=$1 WHERE source_id='default' AND slug=$2", [`${MEETING}.md`, MEETING]);
           if (cache !== 'absent') {
@@ -102,7 +102,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect((await engine.getPage(MEETING, { sourceId: 'default' }))!.compiled_truth).toContain('edited in the database');
         expect(readFileSync(join(root, `${MEETING}.md`), 'utf8')).toContain('edited in the database');
       }, { databaseUrl, setup: async ({ engine, root }) => {
-        writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - meetings/\n');
+        writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - meetings/\n');
         await importFromContent(engine, MEETING, older, { sourceId: 'default', noEmbed: true });
         mkdirSync(dirname(join(root, `${MEETING}.md`)), { recursive: true });
         writeFileSync(join(root, `${MEETING}.md`), older);
@@ -122,7 +122,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect((await engine.readPageSnapshot(MEETING, { sourceId: 'default' }))!.revision).toBe(snap.revision);
         expect(readFileSync(join(root, `${MEETING}.md`), 'utf8')).toBe(edited);
       }, { databaseUrl, setup: async ({ engine, root }) => {
-        writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - meetings/\n');
+        writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - meetings/\n');
         await importFromContent(engine, MEETING, `---\ntype: meeting\ntitle: Acme example sync\n---\n\n${prose('current')}\n`, { sourceId: 'default', noEmbed: true });
         mkdirSync(dirname(join(root, `${MEETING}.md`)), { recursive: true });
         writeFileSync(join(root, `${MEETING}.md`), edited);
@@ -157,7 +157,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect(await engine.executeRaw("SELECT 1 FROM persistence_requests WHERE source_id='default' AND state IN ('queued','running')")).toEqual([]);
         expect(readFileSync(join(root, rel), 'utf8')).toBe(edited);
       }, { databaseUrl, setup: async ({ engine, root }) => {
-        writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - meetings/\n');
+        writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - meetings/\n');
         await engine.putPage(MEETING, { type: 'meeting', title: 'Acme example sync', compiled_truth: prose('current'), timeline: '' }, { sourceId: 'default' });
       } });
     }, 180_000);

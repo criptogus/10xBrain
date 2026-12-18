@@ -1,5 +1,5 @@
 /**
- * `gbrain repair` flag handling (fix wave 3, Lane D): unknown flags are
+ * `tenxbrain repair` flag handling (fix wave 3, Lane D): unknown flags are
  * refused before any scope resolution or write, `--max-usd` points at the
  * capped doctor route, every registered kind has a help line and a
  * registration, and the `--all` preview lists every kind with its estimates.
@@ -17,7 +17,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { envelopeFor, expectFunnelSuggestions } from './helpers/agent-envelope.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-repair-flags-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-flags-'));
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -32,28 +32,28 @@ afterAll(async () => {
 
 async function refusal(args: string[]): Promise<OperationError> {
   try {
-    await withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, args));
+    await withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, args));
   } catch (error) {
     if (error instanceof OperationError) return error;
     throw error;
   }
-  throw new Error(`gbrain repair ${args.join(' ')} was accepted`);
+  throw new Error(`tenxbrain repair ${args.join(' ')} was accepted`);
 }
 
 async function captured(args: string[]): Promise<string> {
   const lines: string[] = [];
   const original = console.log;
   console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
-  try { await withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, args)); } finally { console.log = original; }
+  try { await withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, args)); } finally { console.log = original; }
   return lines.join('\n');
 }
 
-describe('gbrain repair flags', () => {
+describe('tenxbrain repair flags', () => {
   test('--max-usd is refused with invalid_params naming the flag and the capped doctor route', async () => {
     const error = await refusal(['safe-chunks', '--apply', '--max-usd', '0']);
     expect(error.code).toBe('invalid_params');
     expect(error.message).toContain('--max-usd');
-    expect(error.suggestion).toContain('gbrain doctor --remediate --yes --include-repairs --max-usd 0');
+    expect(error.suggestion).toContain('tenxbrain doctor --remediate --yes --include-repairs --max-usd 0');
   });
 
   test('any unknown flag is refused and named, with or without a value', async () => {
@@ -73,15 +73,15 @@ describe('gbrain repair flags', () => {
   test('usage refusals name the exact usage and offer the read-only preview', async () => {
     expectFunnelSuggestions('src/commands/repair.ts', 'invalid', 7);
     const both = envelopeFor(await refusal(['timeline', '--all']));
-    expect(both).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'repair', 'timeline', '--json'], next: 'run' } });
+    expect(both).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'repair', 'timeline', '--json'], next: 'run' } });
     expect(both.suggestion).toContain('Drop --all to repair only timeline');
     const yes = envelopeFor(await refusal(['timeline', '--yes']));
-    expect(yes).toMatchObject({ fix: { argv: ['gbrain', 'repair', 'timeline', '--json'] } });
+    expect(yes).toMatchObject({ fix: { argv: ['tenxbrain', 'repair', 'timeline', '--json'] } });
     expect(yes.suggestion).toContain('--apply instead of --yes');
     const limit = envelopeFor(await refusal(['timeline', '--limit', '0']));
     expect(limit.suggestion).toContain('--limit 50');
     const applyAll = envelopeFor(await refusal(['--apply']));
-    expect(applyAll).toMatchObject({ fix: { argv: ['gbrain', 'repair', '--json'], next: 'run' } });
+    expect(applyAll).toMatchObject({ fix: { argv: ['tenxbrain', 'repair', '--json'], next: 'run' } });
   });
 
   test('help names every registered kind', () => {

@@ -7,7 +7,7 @@
  */
 import { createHash } from 'node:crypto';
 
-/** The fact fingerprint version the key carries (gbrain_fact_fingerprint, re-versioned once). */
+/** The fact fingerprint version the key carries (tenxbrain_fact_fingerprint, re-versioned once). */
 export const FACT_FP_VERSION = 2;
 export const COVERAGE_KEY = '["coverage"]';
 /** The carrying fields a purge can redact, per subject kind (section 6.5). */

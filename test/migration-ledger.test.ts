@@ -71,9 +71,9 @@ describe('compareVersions (canonical home)', () => {
 
 describe('migrationLedgerSummary', () => {
   test('fixture ledger → pending/partial/wedged buckets + skipped_future count', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-ledger-'));
-    // GBRAIN_HOME is a PARENT dir — configDir() appends '.gbrain' itself.
-    mkdirSync(join(home, '.gbrain', 'migrations'), { recursive: true });
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-ledger-'));
+    // TENX_HOME is a PARENT dir — configDir() appends '.tenxbrain' itself.
+    mkdirSync(join(home, '.tenxbrain', 'migrations'), { recursive: true });
     const special = new Set(['0.21.0', '0.28.0', '0.29.1']);
     const lines = [
       // Everything complete except: 0.21.0 pending (complete + trailing
@@ -86,9 +86,9 @@ describe('migrationLedgerSummary', () => {
       JSON.stringify(entry('0.28.0', 'partial')),
       ...Array.from({ length: MAX_CONSECUTIVE_PARTIALS }, () => JSON.stringify(entry('0.29.1', 'partial'))),
     ];
-    writeFileSync(join(home, '.gbrain', 'migrations', 'completed.jsonl'), lines.join('\n') + '\n');
+    writeFileSync(join(home, '.tenxbrain', 'migrations', 'completed.jsonl'), lines.join('\n') + '\n');
 
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       // Installed version below the newest registry entries → they count as
       // skipped_future, not pending.
       const summary = migrationLedgerSummary('0.30.0');
@@ -101,8 +101,8 @@ describe('migrationLedgerSummary', () => {
   });
 
   test('empty ledger at current VERSION → everything registered is pending', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-ledger-empty-'));
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-ledger-empty-'));
+    await withEnv({ TENX_HOME: home }, async () => {
       const summary = migrationLedgerSummary('99.0.0');
       expect(summary.pending.length).toBe(MIGRATION_VERSIONS.length);
       expect(summary.skipped_future).toBe(0);
@@ -132,10 +132,10 @@ describe('get_health op layer (dispatchToolCall, real PGLiteEngine)', () => {
 
   test('migrations block carries the six ledger keys (declined since #6466)', async () => {
     const { dispatchToolCall } = await import('../src/mcp/dispatch.ts');
-    // GBRAIN_HOME is a PARENT dir — configDir() appends '.gbrain' itself.
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-ledger-op-'));
+    // TENX_HOME is a PARENT dir — configDir() appends '.tenxbrain' itself.
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-ledger-op-'));
     tmpHomes.push(home);
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const res = await dispatchToolCall(engine, 'get_health', {}, { ...STDIO });
       expect(res.isError ?? false).toBe(false);
       const body = JSON.parse(res.content[0].text) as {
@@ -155,12 +155,12 @@ describe('get_health op layer (dispatchToolCall, real PGLiteEngine)', () => {
 
   test('unreadable ledger degrades migrations to {error: ledger_unreadable}; health payload survives', async () => {
     const { dispatchToolCall } = await import('../src/mcp/dispatch.ts');
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-ledger-op-bad-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-ledger-op-bad-'));
     tmpHomes.push(home);
     // completed.jsonl as a DIRECTORY: existsSync passes, readFileSync throws
     // EISDIR — the op's best-effort catch must degrade the field only.
-    mkdirSync(join(home, '.gbrain', 'migrations', 'completed.jsonl'), { recursive: true });
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    mkdirSync(join(home, '.tenxbrain', 'migrations', 'completed.jsonl'), { recursive: true });
+    await withEnv({ TENX_HOME: home }, async () => {
       const res = await dispatchToolCall(engine, 'get_health', {}, { ...STDIO });
       expect(res.isError ?? false).toBe(false);
       const body = JSON.parse(res.content[0].text) as {

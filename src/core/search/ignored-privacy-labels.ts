@@ -1,5 +1,5 @@
 /**
- * GST-2462: privacy labels gbrain does not read. A page with no `visibility` is private by an alias only when
+ * GST-2462: privacy labels tenxbrain does not read. A page with no `visibility` is private by an alias only when
  * `access` or `confidentiality` holds one of the values in PRIVACY_ALIASES (and `visibility.honor_aliases` is on).
  * Any other value is ignored: the page reads like an unlabelled page to remote callers, and git placement
  * (declaredDatabaseOnly) does not keep it out of the brain's git remote. Writers stamp these keys with their own
@@ -94,7 +94,7 @@ function isDefaultPrivateWithoutAliases(page: { type?: string | null }, fm: Reco
 }
 
 /**
- * The `access` / `confidentiality` values gbrain ignores on this page; empty when none is ignored.
+ * The `access` / `confidentiality` values tenxbrain ignores on this page; empty when none is ignored.
  * Excludes pages with explicit `visibility`, `readable_by`, an applied folder rule (`folder_restricted`), or
  * default-private types/lineages. When `honorAliases: false`, recognized alias values (`access: private`, etc.)
  * are reported too because remote reads no longer treat them as private.
@@ -256,19 +256,19 @@ export function ignoredPrivacyLabelNotice(input: {
     const known = keys.map(key => `${key} as private only when it is ${recognized(key)}`).join(', and ');
     const subject = input.slug
       ? `Page ${input.slug} has ${shown.join(' and ')} and no visibility key`
-      : `${input.pages}${input.pages >= SCAN_CAP ? '+' : ''} page(s) written to source ${input.sourceId} during this ${input.run ?? 'run'} carry a privacy label gbrain does not recognize and no visibility key: ${shown.join(', ')}${more}`;
-    why = `${subject}. gbrain reads ${known}; it ignores any other value, so the label does not make ${input.slug ? 'the page' : 'these pages'} private: `
+      : `${input.pages}${input.pages >= SCAN_CAP ? '+' : ''} page(s) written to source ${input.sourceId} during this ${input.run ?? 'run'} carry a privacy label tenxbrain does not recognize and no visibility key: ${shown.join(', ')}${more}`;
+    why = `${subject}. tenxbrain reads ${known}; it ignores any other value, so the label does not make ${input.slug ? 'the page' : 'these pages'} private: `
       + `every remote caller that can read the source can read ${them} (unless readable_by or a folder rule limits ${them})`
       + (input.repo ? `, and the label does not keep ${them} out of git, so ${them} can be committed and pushed to the brain's git remote` : '')
       + `. To keep ${input.slug ? 'the page' : 'a page'} private, add visibility: private to its frontmatter.`;
     const mcpReadability = input.folderCheckUnknown ? 'may be readable over MCP (unless a folder rule limits it)' : 'is readable over MCP';
     user_message = input.slug
-      ? `The page ${input.slug} is labelled ${shown.join(' and ')}, but gbrain doesn't treat that label as private, so it ${mcpReadability}${input.repo ? ' and can be pushed to git' : ''}. Should I add visibility: private to it?`
-      : `${input.pages} page(s) are labelled with a privacy value gbrain doesn't recognize (${shown.join(', ')}${more}), so they are readable over MCP${input.repo ? ' and can be pushed to git' : ''}. Should I add visibility: private to the ones that should stay private?`;
+      ? `The page ${input.slug} is labelled ${shown.join(' and ')}, but tenxbrain doesn't treat that label as private, so it ${mcpReadability}${input.repo ? ' and can be pushed to git' : ''}. Should I add visibility: private to it?`
+      : `${input.pages} page(s) are labelled with a privacy value tenxbrain doesn't recognize (${shown.join(', ')}${more}), so they are readable over MCP${input.repo ? ' and can be pushed to git' : ''}. Should I add visibility: private to the ones that should stay private?`;
   } else {
     const subject = input.slug
       ? `Page ${input.slug} has ${shown.join(' and ')} and no visibility key`
-      : `${input.pages}${input.pages >= SCAN_CAP ? '+' : ''} page(s) written to source ${input.sourceId} during this ${input.run ?? 'run'} carry a privacy label gbrain does not honor and no visibility key: ${shown.join(', ')}${more}`;
+      : `${input.pages}${input.pages >= SCAN_CAP ? '+' : ''} page(s) written to source ${input.sourceId} during this ${input.run ?? 'run'} carry a privacy label tenxbrain does not honor and no visibility key: ${shown.join(', ')}${more}`;
     const gitWhy = !input.repo
       ? ''
       : pageKeptOutOfGit || (aliasKeptOutOfGit && !hasUnrecognized)
@@ -277,13 +277,13 @@ export function ignoredPrivacyLabelNotice(input: {
           ? `; unrecognized values do not keep ${them} out of git, so those pages can be committed and pushed to the brain's git remote (recognized alias values still stay out of git on canonical-git sources)`
           : `, and the label does not keep ${them} out of git, so ${them} can be committed and pushed to the brain's git remote`;
     const gitUser = canReachGit ? ' and can be pushed to git' : '';
-    why = `${subject}. visibility.honor_aliases is off, so gbrain reads no ${keys.join(' or ')} value as private for remote callers: `
+    why = `${subject}. visibility.honor_aliases is off, so tenxbrain reads no ${keys.join(' or ')} value as private for remote callers: `
       + `every remote caller that can read the source can read ${them} (unless readable_by or a folder rule limits ${them})${gitWhy}. `
       + `To keep ${input.slug ? 'the page' : 'a page'} private, add visibility: private to its frontmatter.`;
     const mcpReadability = input.folderCheckUnknown ? 'may be readable over MCP (unless a folder rule limits it)' : 'is readable over MCP';
     user_message = input.slug
-      ? `The page ${input.slug} is labelled ${shown.join(' and ')}, but visibility.honor_aliases is off so gbrain doesn't treat that label as private for remote callers, so it ${mcpReadability}${gitUser}. Should I add visibility: private to it?`
-      : `${input.pages} page(s) carry a privacy label gbrain doesn't treat as private while visibility.honor_aliases is off (${shown.join(', ')}${more}), so they are readable over MCP${gitUser}. Should I add visibility: private to the ones that should stay private?`;
+      ? `The page ${input.slug} is labelled ${shown.join(' and ')}, but visibility.honor_aliases is off so tenxbrain doesn't treat that label as private for remote callers, so it ${mcpReadability}${gitUser}. Should I add visibility: private to it?`
+      : `${input.pages} page(s) carry a privacy label tenxbrain doesn't treat as private while visibility.honor_aliases is off (${shown.join(', ')}${more}), so they are readable over MCP${gitUser}. Should I add visibility: private to the ones that should stay private?`;
   }
 
   const fix: Action = {
@@ -292,8 +292,8 @@ export function ignoredPrivacyLabelNotice(input: {
       ? 'Adding visibility: private makes the page private to remote callers and keeps it out of git on canonical-git sources; it narrows who can read the page, so ask first.'
       : 'Adding visibility: private makes the page private to remote callers; it narrows who can read the page, so ask first.',
     verify: input.slug
-      ? { argv: ['gbrain', 'get', input.slug, '--source', input.sourceId], mcp: { tool: 'get_page', arguments: { slug: input.slug, source_id: input.sourceId } } }
-      : { argv: ['gbrain', 'doctor', '--only', PRIVACY_LABEL_IGNORED, '--json'] },
+      ? { argv: ['tenxbrain', 'get', input.slug, '--source', input.sourceId], mcp: { tool: 'get_page', arguments: { slug: input.slug, source_id: input.sourceId } } }
+      : { argv: ['tenxbrain', 'doctor', '--only', PRIVACY_LABEL_IGNORED, '--json'] },
     docs: 'docs/guides/access-designations.md#unrecognized-label-values',
   };
   return { code: PRIVACY_LABEL_IGNORED, kind: 'safety', why, user_message, fix };

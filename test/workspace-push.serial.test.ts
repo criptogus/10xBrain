@@ -2,8 +2,8 @@
  * workspace-push (agent-bootstrap D6/G6/G8/G14/CX2-3/CX2-6/CX2-7/B4):
  * scan-gated add→commit→pull→push against a real local bare remote.
  *
- * HOME + GBRAIN_HOME are redirected to a tmp dir per test;
- * GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1 lets the SSRF-flagged push/pull use the
+ * HOME + TENX_HOME are redirected to a tmp dir per test;
+ * TENX_GIT_ALLOW_FILE_TRANSPORT=1 lets the SSRF-flagged push/pull use the
  * file transport (same knob as the durability serial tests). All "secrets"
  * are synthetic fixtures. No serve is spawned (plain git subprocesses only),
  * but every test carries an explicit timeout — bun ignores bunfig's timeout.
@@ -28,7 +28,7 @@ const T = 60_000; // explicit per-test timeout — bun ignores bunfig.toml's key
 const OPENAI = 'sk-' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4';
 
 // #2943: env: process.env is REQUIRED — Bun snapshots env at startup, so
-// spawned git would otherwise be blind to beforeEach's HOME/GBRAIN_HOME swap.
+// spawned git would otherwise be blind to beforeEach's HOME/TENX_HOME swap.
 function git(cwd: string, ...args: string[]): string {
   return execFileSync('git', ['-C', cwd, '-c', 'protocol.file.allow=always', ...args], {
     stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf-8', env: process.env,
@@ -72,14 +72,14 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'wsp-'));
   saved = {
     HOME: process.env.HOME,
-    GBRAIN_HOME: process.env.GBRAIN_HOME,
-    GBRAIN_GIT_ALLOW_FILE_TRANSPORT: process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT,
+    TENX_HOME: process.env.TENX_HOME,
+    TENX_GIT_ALLOW_FILE_TRANSPORT: process.env.TENX_GIT_ALLOW_FILE_TRANSPORT,
     PATH: process.env.PATH,
   };
   process.env.HOME = mkdtempSync(join(root, 'home-'));
-  // CX2-8: GBRAIN_HOME is a PARENT dir → effective home is $HOME/.gbrain.
-  process.env.GBRAIN_HOME = process.env.HOME;
-  process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+  // CX2-8: TENX_HOME is a PARENT dir → effective home is $HOME/.tenxbrain.
+  process.env.TENX_HOME = process.env.HOME;
+  process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
   makePair();
 });
 afterEach(() => {
@@ -138,7 +138,7 @@ describe('happy path', () => {
     const r = await push();
     expect(r.status).toBe('pushed');
     expect(git(work, 'config', '--local', '--get', 'user.email')).toBe('bootstrap@localhost');
-    expect(git(work, 'config', '--local', '--get', 'user.name')).toBe('gbrain-bootstrap');
+    expect(git(work, 'config', '--local', '--get', 'user.name')).toBe('tenxbrain-bootstrap');
     // and never overrides an existing identity
     const r2 = await push({});
     expect(r2.ok).toBe(true);
@@ -182,22 +182,22 @@ describe('deny-glob backstop [G6]', () => {
   }, T);
 
   test('the deny list covers the documented classes', () => {
-    expect(PUSH_DENY_GLOBS).toEqual(['*.pglite', '.env*', '*.pem', '*.key', '.gbrain/**',
-      '.gbrain-owner.json', '.gbrain-owner-*.json', '.gbrain-owner.json.*.tmp', '.gbrain-bootstrap.lock/**']);
+    expect(PUSH_DENY_GLOBS).toEqual(['*.pglite', '.env*', '*.pem', '*.key', '.tenxbrain/**',
+      '.tenxbrain-owner.json', '.tenxbrain-owner-*.json', '.tenxbrain-owner.json.*.tmp', '.tenxbrain-bootstrap.lock/**']);
   });
 
   // #5186 (W14 P1.5a): ownership markers and the bootstrap lock are denied like
   // credentials; the ownership token must never reach a remote.
   test('a TRACKED ownership marker hard-fails the push (#5186)', async () => {
     mkdirSync(join(work, 'brain'));
-    writeFileSync(join(work, 'brain', '.gbrain-owner.json'), '{"version":1,"token":"not-a-real-token"}\n');
-    writeFileSync(join(work, `.gbrain-owner-${'ab'.repeat(32)}.json`), '{"version":1}\n');
+    writeFileSync(join(work, 'brain', '.tenxbrain-owner.json'), '{"version":1,"token":"not-a-real-token"}\n');
+    writeFileSync(join(work, `.tenxbrain-owner-${'ab'.repeat(32)}.json`), '{"version":1}\n');
     git(work, 'add', '-A');
     git(work, 'commit', '-qm', 'oops tracked markers');
     const before = originHead(bare);
     const r = await push();
     expect(r.status).toBe('blocked_tracked_deny');
-    expect(r.denyMatches?.sort()).toEqual([`.gbrain-owner-${'ab'.repeat(32)}.json`, 'brain/.gbrain-owner.json']);
+    expect(r.denyMatches?.sort()).toEqual([`.tenxbrain-owner-${'ab'.repeat(32)}.json`, 'brain/.tenxbrain-owner.json']);
     expect(originHead(bare)).toBe(before);
   }, T);
 
@@ -205,22 +205,22 @@ describe('deny-glob backstop [G6]', () => {
     // A stamp at the push root itself makes the root managed (writer_coordinator_required),
     // so the markers sit on a nested root, where the first hardened commit would sweep them up.
     mkdirSync(join(work, 'brain'));
-    writeFileSync(join(work, 'brain', '.gbrain-owner.json'), '{"version":1}\n');
-    writeFileSync(join(work, 'brain', '.gbrain-owner.json.11111111-2222-3333-4444-555555555555.tmp'), '{"version":1}\n');
-    writeFileSync(join(work, `.gbrain-owner-${'ab'.repeat(32)}.json`), '{"version":1}\n');
-    mkdirSync(join(work, '.gbrain-bootstrap.lock'));
-    writeFileSync(join(work, '.gbrain-bootstrap.lock', 'meta.json'), '{"pid":1}\n');
+    writeFileSync(join(work, 'brain', '.tenxbrain-owner.json'), '{"version":1}\n');
+    writeFileSync(join(work, 'brain', '.tenxbrain-owner.json.11111111-2222-3333-4444-555555555555.tmp'), '{"version":1}\n');
+    writeFileSync(join(work, `.tenxbrain-owner-${'ab'.repeat(32)}.json`), '{"version":1}\n');
+    mkdirSync(join(work, '.tenxbrain-bootstrap.lock'));
+    writeFileSync(join(work, '.tenxbrain-bootstrap.lock', 'meta.json'), '{"pid":1}\n');
     writeFileSync(join(work, 'note.md'), 'keep me\n');
     const r = await push();
     expect(r.status).toBe('pushed');
     expect(r.excludedUntracked?.sort()).toEqual([
-      '.gbrain-bootstrap.lock/meta.json', `.gbrain-owner-${'ab'.repeat(32)}.json`, 'brain/.gbrain-owner.json',
-      'brain/.gbrain-owner.json.11111111-2222-3333-4444-555555555555.tmp']);
+      '.tenxbrain-bootstrap.lock/meta.json', `.tenxbrain-owner-${'ab'.repeat(32)}.json`, 'brain/.tenxbrain-owner.json',
+      'brain/.tenxbrain-owner.json.11111111-2222-3333-4444-555555555555.tmp']);
     const shipped = git(bare, 'ls-tree', '-r', '--name-only', 'main');
     expect(shipped).toContain('note.md');
-    expect(shipped).not.toContain('.gbrain-owner');
-    expect(shipped).not.toContain('.gbrain-bootstrap.lock');
-    expect(existsSync(join(work, 'brain', '.gbrain-owner.json'))).toBe(true);
+    expect(shipped).not.toContain('.tenxbrain-owner');
+    expect(shipped).not.toContain('.tenxbrain-bootstrap.lock');
+    expect(existsSync(join(work, 'brain', '.tenxbrain-owner.json'))).toBe(true);
   }, T);
 
   test('a GITIGNORED deny match is named in excludedUntracked and never reaches the index', async () => {
@@ -353,7 +353,7 @@ describe('secret-scan refusal guidance (DX-3/ENG-11)', () => {
     for (const f of r.findings!) {
       expect(f.allowlistPath).toBe(join(repoRoot, SCAN_ALLOW_FILENAME));
       expect(f.allowCommand).toContain(f.fingerprint);
-      expect(f.retryCommand).toBe(`gbrain sources push --path ${work} --branch main --allow-unverified-remote`);
+      expect(f.retryCommand).toBe(`tenxbrain sources push --path ${work} --branch main --allow-unverified-remote`);
       expect(f.docs).toBe(SECRET_SCAN_REFUSAL_DOCS);
     }
     expect(JSON.stringify(r).includes(OPENAI)).toBe(false);
@@ -666,7 +666,7 @@ describe('managed-worktree refusal is recorded (#5198)', () => {
     expect((await push()).status).toBe('pushed');
     expect(readPushStatuses()[0]!.ok).toBe(true);
     const commits = commitCount(work);
-    writeFileSync(join(work, '.gbrain-owner.json'), '{}\n');
+    writeFileSync(join(work, '.tenxbrain-owner.json'), '{}\n');
     writeFileSync(join(work, 'note.md'), 'second\n');
     await expect(push()).rejects.toMatchObject({ code: 'writer_coordinator_required' });
     const status = readPushStatuses()[0]!;
@@ -679,7 +679,7 @@ describe('managed-worktree refusal is recorded (#5198)', () => {
   test('a refusal on a subdirectory target is recorded against the workspace root', async () => {
     const sub = join(work, 'notes');
     mkdirSync(sub);
-    writeFileSync(join(work, '.gbrain-owner.json'), '{}\n');
+    writeFileSync(join(work, '.tenxbrain-owner.json'), '{}\n');
     await expect(workspacePush({ dir: sub, branch: 'main', allowUnverifiedRemote: true }))
       .rejects.toMatchObject({ code: 'writer_coordinator_required' });
     expect(readPushStatusForRoot(resolveWorkspaceRoot(sub)!)?.ok).toBe(false);
@@ -687,8 +687,8 @@ describe('managed-worktree refusal is recorded (#5198)', () => {
 });
 
 describe('unverified-remote escape hatches [D18/S3]', () => {
-  test('env hatch: unverifiable origin + GBRAIN_ALLOW_UNVERIFIED_REMOTE=1 → pushed (WARN path)', async () => {
-    process.env.GBRAIN_ALLOW_UNVERIFIED_REMOTE = '1';
+  test('env hatch: unverifiable origin + TENX_ALLOW_UNVERIFIED_REMOTE=1 → pushed (WARN path)', async () => {
+    process.env.TENX_ALLOW_UNVERIFIED_REMOTE = '1';
     try {
       writeFileSync(join(work, 'note.md'), 'env hatch\n');
       // file origin → ladder unverifiable; env hatch downgrades it to allowed.
@@ -696,14 +696,14 @@ describe('unverified-remote escape hatches [D18/S3]', () => {
       expect(r.ok).toBe(true);
       expect(r.status).toBe('pushed');
     } finally {
-      delete process.env.GBRAIN_ALLOW_UNVERIFIED_REMOTE;
+      delete process.env.TENX_ALLOW_UNVERIFIED_REMOTE;
     }
   }, T);
 
   test('config hatch: push.allow_unverified_remote=true in the file plane → pushed', async () => {
-    mkdirSync(join(process.env.HOME!, '.gbrain'), { recursive: true });
+    mkdirSync(join(process.env.HOME!, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(process.env.HOME!, '.gbrain', 'config.json'),
+      join(process.env.HOME!, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite', push: { allow_unverified_remote: true } }),
     );
     writeFileSync(join(work, 'note2.md'), 'config hatch\n');
@@ -716,7 +716,7 @@ describe('unverified-remote escape hatches [D18/S3]', () => {
     const shim = mkdtempSync(join(root, 'shim-pub-'));
     writeFileSync(join(shim, 'gh'), '#!/bin/sh\necho false\n', { mode: 0o755 });
     process.env.PATH = `${shim}:${saved.PATH}`;
-    process.env.GBRAIN_ALLOW_UNVERIFIED_REMOTE = '1';
+    process.env.TENX_ALLOW_UNVERIFIED_REMOTE = '1';
     try {
       git(work, 'remote', 'set-url', 'origin', 'https://github.com/acme-example/widget-co.git');
       writeFileSync(join(work, 'note3.md'), 'must not leave\n');
@@ -725,7 +725,7 @@ describe('unverified-remote escape hatches [D18/S3]', () => {
       expect(r.status).toBe('refused_visibility');
       expect(r.reason).toContain('does NOT cover proven-public');
     } finally {
-      delete process.env.GBRAIN_ALLOW_UNVERIFIED_REMOTE;
+      delete process.env.TENX_ALLOW_UNVERIFIED_REMOTE;
       git(work, 'remote', 'set-url', 'origin', bare);
     }
   }, T);
@@ -734,7 +734,7 @@ describe('unverified-remote escape hatches [D18/S3]', () => {
 describe('per-root masking [D13]', () => {
   test('one root failing + another succeeding: the failure is never masked (reader + summarize)', async () => {
     const otherRoot = mkdtempSync(join(root, 'other-ws-'));
-    mkdirSync(join(process.env.HOME!, '.gbrain', 'bootstrap'), { recursive: true });
+    mkdirSync(join(process.env.HOME!, '.tenxbrain', 'bootstrap'), { recursive: true });
     writeFileSync(
       pushStatusPathForRoot(otherRoot),
       JSON.stringify({ ts: new Date().toISOString(), ok: false, reason: 'refused_visibility', repoRoot: otherRoot }) + '\n',
@@ -750,7 +750,7 @@ describe('per-root masking [D13]', () => {
 
   test('ghost roots are filtered: a failing record for a DELETED workspace stops feeding the surfaces', async () => {
     const ghost = mkdtempSync(join(root, 'ghost-ws-'));
-    mkdirSync(join(process.env.HOME!, '.gbrain', 'bootstrap'), { recursive: true });
+    mkdirSync(join(process.env.HOME!, '.tenxbrain', 'bootstrap'), { recursive: true });
     writeFileSync(
       pushStatusPathForRoot(ghost),
       JSON.stringify({ ts: new Date().toISOString(), ok: false, reason: 'refused_visibility', repoRoot: ghost }) + '\n',

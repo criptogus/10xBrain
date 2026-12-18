@@ -2,7 +2,7 @@
  * Contextual feature discovery after one week (WEEK1-282641).
  *
  * Engine-free on the CLI startup rail: reads only local non-content metadata
- * and feature-ID caches under GBRAIN_HOME, writes strictly to human CLI stderr,
+ * and feature-ID caches under TENX_HOME, writes strictly to human CLI stderr,
  * never opens BrainEngine (zero PGLite lock contention), never inspects note
  * content, never sends telemetry, never auto-enables anything, never registers
  * cron, and leaves --json / piped / non-TTY / agent / MCP output byte-identical.
@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { docsUrl } from '../agent-output.ts';
-import { effectiveEnvDatabaseUrl, gbrainPath, isThinClient, loadConfig, type GBrainConfig } from '../config.ts';
+import { effectiveEnvDatabaseUrl, tenxbrainPath, isThinClient, loadConfig, type TenxBrainConfig } from '../config.ts';
 import { behaviorBrainKey } from '../behavior-change-notice.ts';
 import { HOST_BRAIN_ID } from '../brain-registry.ts';
 import { resolveBrainId } from '../brain-resolver.ts';
@@ -53,35 +53,35 @@ const GUIDE_SPECS: ReadonlyArray<Omit<Week1FeatureGuide, 'guide'>> = [
     id: 'zero-links',
     title: 'Link graph & entity ranking',
     detail: 'connect pages into a navigable knowledge graph',
-    example: 'gbrain extract links',
+    example: 'tenxbrain extract links',
     guidePath: 'docs/guides/graph-ranking.md',
   },
   {
     id: 'zero-timeline',
     title: 'Time-aware recall & timeline',
     detail: 'extract structured dated events for "when did X happen?"',
-    example: 'gbrain extract timeline',
+    example: 'tenxbrain extract timeline',
     guidePath: 'docs/guides/time-aware-recall.md',
   },
   {
     id: 'no-sync',
     title: 'Live git sync',
     detail: 'wire a local repo source so edits stay indexed automatically',
-    example: 'gbrain sources add <id> --path <path> && gbrain sync --source <id>',
+    example: 'tenxbrain sources add <id> --path <path> && tenxbrain sync --source <id>',
     guidePath: 'docs/guides/live-sync.md',
   },
   {
     id: 'no-integrations',
     title: 'Chat & source integrations',
     detail: 'connect email, calendar, or chat history recipes',
-    example: 'gbrain integrations list',
+    example: 'tenxbrain integrations list',
     guidePath: 'docs/guides/chat-connectors.md',
   },
   {
     id: 'low-coverage',
     title: 'Full semantic search coverage',
     detail: 'embed remaining chunks for hybrid semantic recall',
-    example: 'gbrain embed --stale',
+    example: 'tenxbrain embed --stale',
     guidePath: 'docs/guides/search-modes.md',
   },
 ];
@@ -144,7 +144,7 @@ export interface Week1EmitOpts {
   stderrIsTTY?: boolean;
   stdoutIsTTY?: boolean;
   brainId?: string;
-  cfg?: GBrainConfig | null;
+  cfg?: TenxBrainConfig | null;
   write?: (chunk: string) => void;
 }
 
@@ -250,7 +250,7 @@ function tryClaim(brainKey: string, slot: 1 | 2, now: number): boolean {
   }
 }
 
-function resolveCurrentBrain(opts?: { brainId?: string; cfg?: GBrainConfig | null }): { brainId: string; cfg: GBrainConfig | null; brainKey: string } {
+function resolveCurrentBrain(opts?: { brainId?: string; cfg?: TenxBrainConfig | null }): { brainId: string; cfg: TenxBrainConfig | null; brainKey: string } {
   let brainId = opts?.brainId;
   if (!brainId) {
     try {
@@ -272,7 +272,7 @@ function resolveCurrentBrain(opts?: { brainId?: string; cfg?: GBrainConfig | nul
 
 function loadDeclinedFeatureIds(): ReadonlySet<string> {
   try {
-    const raw = JSON.parse(readFileSync(gbrainPath('feature-offers.json'), 'utf8')) as { declined?: Record<string, unknown> };
+    const raw = JSON.parse(readFileSync(tenxbrainPath('feature-offers.json'), 'utf8')) as { declined?: Record<string, unknown> };
     return new Set(Object.keys(raw?.declined ?? {}));
   } catch { // silent-read-ok: missing feature-offers.json means no declined offers yet
     return new Set();
@@ -284,7 +284,7 @@ export function syncWeek1ReceiptMetadata(opts: {
   installCreatedAt?: string | null;
   audience?: 'personal' | 'shared';
   brainId?: string;
-  cfg?: GBrainConfig | null;
+  cfg?: TenxBrainConfig | null;
 }): void {
   try {
     const { brainKey } = resolveCurrentBrain({ brainId: opts.brainId, cfg: opts.cfg });
@@ -305,7 +305,7 @@ export function syncWeek1ReceiptMetadata(opts: {
 }
 
 /** Mirror verified stopFirstSession() locally so CLI onboarding off, MCP onboarding_off, and setup --no-suggestion apply engine-free. */
-export function recordWeek1OnboardingStopped(opts: { at?: string; brainId?: string; cfg?: GBrainConfig | null } = {}): void {
+export function recordWeek1OnboardingStopped(opts: { at?: string; brainId?: string; cfg?: TenxBrainConfig | null } = {}): void {
   try {
     const { brainKey } = resolveCurrentBrain({ brainId: opts.brainId, cfg: opts.cfg });
     const cur = readState(brainKey);
@@ -325,7 +325,7 @@ export function readWeek1CachedFeatureIds(brainId: string, now = Date.now(), env
   const maxAgeMs = WEEK1_CACHE_MAX_AGE_DAYS * DAY_MS;
   const declined = loadDeclinedFeatureIds();
 
-  // 1. Dedicated snapshot written by gbrain features.
+  // 1. Dedicated snapshot written by tenxbrain features.
   try {
     const raw = JSON.parse(readFileSync(featureSnapshotPath(brainId), 'utf8')) as Partial<Week1FeatureSnapshot>;
     if (raw && raw.version === 1 && typeof raw.at === 'number' && Number.isFinite(raw.at) && now - raw.at >= 0 && now - raw.at <= maxAgeMs && Array.isArray(raw.ids)) {
@@ -338,7 +338,7 @@ export function readWeek1CachedFeatureIds(brainId: string, now = Date.now(), env
 
   // 2. Fallback to existing mcp-onboarding cache file if fresh (<14d).
   try {
-    const mcpCache = JSON.parse(readFileSync(gbrainPath(`onboard-counts-${safeWeek1Id(brainId)}.json`), 'utf8')) as {
+    const mcpCache = JSON.parse(readFileSync(tenxbrainPath(`onboard-counts-${safeWeek1Id(brainId)}.json`), 'utf8')) as {
       at?: number;
       features?: Array<{ id?: string }>;
     };
@@ -375,7 +375,7 @@ export function hasMachineOutputFlag(argv: readonly string[]): boolean {
 
 function isEnvDatabaseOverride(env?: NodeJS.ProcessEnv): boolean {
   if (env && env !== defaultEnv()) {
-    return Boolean((env.GBRAIN_DATABASE_URL ?? '').trim() || (env.DATABASE_URL ?? '').trim());
+    return Boolean((env.TENX_DATABASE_URL ?? '').trim() || (env.DATABASE_URL ?? '').trim());
   }
   try {
     return Boolean(effectiveEnvDatabaseUrl());
@@ -384,7 +384,7 @@ function isEnvDatabaseOverride(env?: NodeJS.ProcessEnv): boolean {
   }
 }
 
-function isEffectiveSharedBrain(cfg: GBrainConfig | null, state: Week1State): boolean {
+function isEffectiveSharedBrain(cfg: TenxBrainConfig | null, state: Week1State): boolean {
   if (cfg) {
     if ((cfg.brain?.audience ?? '').trim().toLowerCase() === 'shared') return true;
     const c = cfg as unknown as Record<string, unknown>;
@@ -400,7 +400,7 @@ function resolveAge(brainId: string, state: Week1State, env?: NodeJS.ProcessEnv)
     if (Number.isFinite(t)) return { sinceMs: t, source: 'install' };
   }
   // Host-scoped backup-status.json maturity.since applies ONLY to the host file-configured brain
-  // (never mounted brains or an env-overridden GBRAIN_DATABASE_URL target).
+  // (never mounted brains or an env-overridden TENX_DATABASE_URL target).
   if (brainId === HOST_BRAIN_ID && !isEnvDatabaseOverride(env)) {
     try {
       const bs = loadBackupStatus();
@@ -429,20 +429,20 @@ function isWeek1Muted(): boolean {
 export function formatWeek1DiscoveryCard(items: readonly Week1FeatureCardItem[] | null, ageSource: Week1AgeSource): string {
   const ageClaim = ageSource === 'install' || ageSource === 'maturity';
   const controls = [
-    '  Dismiss: gbrain notices week1 dismiss      Later (+7d once): gbrain notices week1 later',
-    `  Off:     gbrain notices mute ${WEEK1_NOTICE_CODE}   (or set GBRAIN_NO_ONBOARD_NUDGE=1)`,
+    '  Dismiss: tenxbrain notices week1 dismiss      Later (+7d once): tenxbrain notices week1 later',
+    `  Off:     tenxbrain notices mute ${WEEK1_NOTICE_CODE}   (or set TENX_NO_ONBOARD_NUDGE=1)`,
   ];
 
   if (!items) {
     const lead = ageClaim
-      ? "You've been using GBrain for a week — run `gbrain features` to see unused features that fit your setup."
-      : 'Tip: run `gbrain features` to see unused GBrain features that fit your setup.';
+      ? "You've been using TenxBrain for a week — run `tenxbrain features` to see unused features that fit your setup."
+      : 'Tip: run `tenxbrain features` to see unused TenxBrain features that fit your setup.';
     return `\n${lead}\n${controls.join('\n')}\n`;
   }
 
   const header = ageClaim
-    ? `You've been using GBrain for a week — ${items.length} unused features that fit your setup:`
-    : `${items.length} unused GBrain features that fit your setup:`;
+    ? `You've been using TenxBrain for a week — ${items.length} unused features that fit your setup:`
+    : `${items.length} unused TenxBrain features that fit your setup:`;
   const lines: string[] = ['', header, ''];
   items.forEach((item, idx) => {
     lines.push(`  ${idx + 1}. ${item.title} (${item.detail})`);
@@ -450,7 +450,7 @@ export function formatWeek1DiscoveryCard(items: readonly Week1FeatureCardItem[] 
     lines.push(`     Guide:   ${item.guide}`);
     lines.push('');
   });
-  lines.push('Shown once (run `gbrain features` for the full scan):');
+  lines.push('Shown once (run `tenxbrain features` for the full scan):');
   lines.push(...controls);
   lines.push('');
   return lines.join('\n');
@@ -464,13 +464,13 @@ function stateUnwritableError(action: 'dismiss' | 'later'): Week1ControlError {
     exitCode: 1,
     message: `Could not save week-one discovery state under ${week1Dir()}.`,
     why: 'The local notices directory is not writable, so the state change could not be persisted.',
-    suggestion: `Check permissions on ${week1Dir()} or set GBRAIN_NO_ONBOARD_NUDGE=1.`,
-    fix_command: 'gbrain notices week1 status',
+    suggestion: `Check permissions on ${week1Dir()} or set TENX_NO_ONBOARD_NUDGE=1.`,
+    fix_command: 'tenxbrain notices week1 status',
     side_effect: 'none',
   };
 }
 
-export function dismissWeek1Discovery(opts: { now?: number; brainId?: string; cfg?: GBrainConfig | null } = {}): Week1DismissResult {
+export function dismissWeek1Discovery(opts: { now?: number; brainId?: string; cfg?: TenxBrainConfig | null } = {}): Week1DismissResult {
   const { brainKey } = resolveCurrentBrain(opts);
   const cur = readState(brainKey);
   if (cur.dismissed_at) {
@@ -481,7 +481,7 @@ export function dismissWeek1Discovery(opts: { now?: number; brainId?: string; cf
   return { ok: true, action: 'dismiss', already: false, dismissed_at, brain_key: brainKey };
 }
 
-export function snoozeWeek1Discovery(opts: { now?: number; brainId?: string; cfg?: GBrainConfig | null } = {}): Week1SnoozeResult {
+export function snoozeWeek1Discovery(opts: { now?: number; brainId?: string; cfg?: TenxBrainConfig | null } = {}): Week1SnoozeResult {
   const now = opts.now ?? Date.now();
   const { brainKey } = resolveCurrentBrain(opts);
   const cur = readState(brainKey);
@@ -493,8 +493,8 @@ export function snoozeWeek1Discovery(opts: { now?: number; brainId?: string; cfg
       exitCode: 2,
       message: 'The week-one discovery tip was already dismissed and cannot be snoozed.',
       why: 'Once dismissed, the tip is permanently off for this brain.',
-      suggestion: 'Run `gbrain notices week1 status` to inspect state, or `gbrain features` on demand.',
-      fix_command: 'gbrain notices week1 status',
+      suggestion: 'Run `tenxbrain notices week1 status` to inspect state, or `tenxbrain features` on demand.',
+      fix_command: 'tenxbrain notices week1 status',
       side_effect: 'none',
     };
   }
@@ -506,8 +506,8 @@ export function snoozeWeek1Discovery(opts: { now?: number; brainId?: string; cfg
       exitCode: 2,
       message: 'The week-one discovery tip has already been snoozed once.',
       why: 'Snoozing is limited to one +7 day deferral to prevent recurring nags.',
-      suggestion: `Run 'gbrain notices week1 dismiss' or 'gbrain notices mute ${WEEK1_NOTICE_CODE}'.`,
-      fix_command: 'gbrain notices week1 dismiss',
+      suggestion: `Run 'tenxbrain notices week1 dismiss' or 'tenxbrain notices mute ${WEEK1_NOTICE_CODE}'.`,
+      fix_command: 'tenxbrain notices week1 dismiss',
       side_effect: 'none',
     };
   }
@@ -516,7 +516,7 @@ export function snoozeWeek1Discovery(opts: { now?: number; brainId?: string; cfg
   return { ok: true, action: 'later', snoozed_until, snooze_count: 1, brain_key: brainKey };
 }
 
-export function week1DiscoveryStatus(opts: { now?: number; brainId?: string; cfg?: GBrainConfig | null; env?: NodeJS.ProcessEnv } = {}): Week1Status {
+export function week1DiscoveryStatus(opts: { now?: number; brainId?: string; cfg?: TenxBrainConfig | null; env?: NodeJS.ProcessEnv } = {}): Week1Status {
   const now = opts.now ?? Date.now();
   const env = opts.env ?? defaultEnv();
   const { brainId, cfg, brainKey } = resolveCurrentBrain(opts);
@@ -531,8 +531,8 @@ export function week1DiscoveryStatus(opts: { now?: number; brainId?: string; cfg
   const cachedIds = readWeek1CachedFeatureIds(brainId, now, opts.env);
 
   let reason = 'eligible';
-  if (env.GBRAIN_ENFORCED_MEMBER !== undefined) reason = 'enforced_member';
-  else if (isOnboardNudgeMuted(env) || env.GBRAIN_NO_BANNER === '1' || Boolean(env.GBRAIN_SKIP_STARTUP_HOOKS)) reason = 'env_muted';
+  if (env.TENX_ENFORCED_MEMBER !== undefined) reason = 'enforced_member';
+  else if (isOnboardNudgeMuted(env) || env.TENX_NO_BANNER === '1' || Boolean(env.TENX_SKIP_STARTUP_HOOKS)) reason = 'env_muted';
   else if (brainId !== HOST_BRAIN_ID) reason = 'non_host_brain';
   else if (isThinClient(cfg)) reason = 'thin_client';
   else if (isEffectiveSharedBrain(cfg, state)) reason = 'shared_brain';
@@ -574,12 +574,12 @@ export function maybeEmitWeek1Discovery(
 ): boolean {
   try {
     const env = opts.env ?? defaultEnv();
-    if (env.GBRAIN_ENFORCED_MEMBER !== undefined) return false;
+    if (env.TENX_ENFORCED_MEMBER !== undefined) return false;
     // Test guard: silent in NODE_ENV=test unless explicitly opted in inside a test.
-    if (env.NODE_ENV === 'test' && env.GBRAIN_FORCE_WEEK1_DISCOVERY !== '1') return false;
-    if (env.GBRAIN_SKIP_STARTUP_HOOKS) return false;
+    if (env.NODE_ENV === 'test' && env.TENX_FORCE_WEEK1_DISCOVERY !== '1') return false;
+    if (env.TENX_SKIP_STARTUP_HOOKS) return false;
     if (opts.quiet || opts.progressJson || opts.backupNagEmitted || opts.as !== undefined) return false;
-    if (env.GBRAIN_NO_BANNER === '1') return false;
+    if (env.TENX_NO_BANNER === '1') return false;
     if (isOnboardNudgeMuted(env)) return false;
     if (!command || WEEK1_CLI_SKIP.has(command)) return false;
     if (hasMachineOutputFlag(rawArgs)) return false;

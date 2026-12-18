@@ -2,11 +2,11 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the reads and writes `gbrain embed --stale` (`runEmbedCore({ stale: true })`, which the doctor's `embed.stale`
+These are the reads and writes `10xbrain embed --stale` (`runEmbedCore({ stale: true })`, which the doctor's `embed.stale`
 remediation runs) makes besides the stale-chunk family of [embeddings.md](embeddings.md). PGLite and Postgres run the same
 SQL as before (`src/core/engine-sql/embed-stale-work.ts`, with the active embedding column spliced as a quoted identifier). The
 TypeScript side is `src/core/rust-engine/store-members/embed-stale-work.ts`; the store side is
-`rust/crates/gbrain-store/src/embeddings/stale_work.rs` and `Store::ensure_config` in `config.rs`. The provenance stamp's read,
+`rust/crates/10xbrain-store/src/embeddings/stale_work.rs` and `Store::ensure_config` in `config.rs`. The provenance stamp's read,
 `readPageProvenanceComplete`, is the embeddings family's member (`embeddings.rs`; SQL in
 `src/core/engine-sql/embedding-provenance.ts`).
 
@@ -41,7 +41,7 @@ Differences from the SQL a caller can see on a Rust brain:
 
 ## The width-mismatch recipe
 
-`gbrain embed` refuses a width mismatch before any work, with `EmbeddingDimMismatchError` and the recipe of
+`10xbrain embed` refuses a width mismatch before any work, with `EmbeddingDimMismatchError` and the recipe of
 `embeddingMismatchMessage` (`src/core/embedding-dim-check.ts`). On a Rust brain the recipe keeps the header and the two
 width lines and names no command, because the store fixes the vector width when the brain is created and no command changes
 it yet (loss "no vector-width change on Rust" in `docs/designs/RUST_ENGINE.md`).

@@ -155,9 +155,9 @@ describe('runEvalLongMemEval — gateway-routed chat lanes (#4636)', () => {
     const tmp = mkdtempSync(join(tmpdir(), 'lme-gateway-default-'));
     const outPath = join(tmp, 'out.jsonl');
     try {
-      // GBRAIN_MODEL would beat the fallback; make sure the test exercises
+      // TENX_MODEL would beat the fallback; make sure the test exercises
       // the caller-supplied 'sonnet' alias → normalized recipe id path.
-      await withEnv({ GBRAIN_MODEL: undefined }, () =>
+      await withEnv({ TENX_MODEL: undefined }, () =>
         runEvalLongMemEval(
           [FIXTURE_PATH, '--keyword-only', '--no-trajectory', '--limit', '1', '--output', outPath],
           { engine },

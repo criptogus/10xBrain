@@ -3,11 +3,11 @@
  * HNSW vector-search bench (#6132 iterative scan; E5.4 scale and build
  * options). Opt-in, never run in CI, not shipped in the CLI.
  *
- *   DATABASE_URL=postgresql://postgres:postgres@localhost:5434/gbrain_test \
+ *   DATABASE_URL=postgresql://postgres:postgres@localhost:5434/tenxbrain_test \
  *     bun scripts/bench/hnsw-iterative-scan.ts --dims 1024 [--chunks 30000]
  *       [--queries 100] [--embed voyage|openai|synthetic] [--cache DIR] [--json] [--keep]
  *
- * Creates `gbrain_bench_hnsw_iter_<hex>` on the DATABASE_URL server (the role
+ * Creates `tenxbrain_bench_hnsw_iter_<hex>` on the DATABASE_URL server (the role
  * needs CREATEDB and CREATE EXTENSION vector, and superuser for the latent
  * corpus's visibility flips), seeds it, builds the HNSW index and measures
  * every query through PostgresEngine.searchVector: the index walk, the
@@ -242,7 +242,7 @@ seam.runVectorAttempt = function (this: PostgresEngine, stmt, attempt, iterative
 // ---------------------------------------------------------------------------
 
 const column = { name: 'embedding', type: 'vector' as 'vector' | 'halfvec', dimensions: DIMS, embeddingModel: `bench:${CORPUS === 'latent' ? 'latent' : EMBED}` };
-const dbName = REUSE_DB || `gbrain_bench_hnsw_${LATENT ? `${CORPUS}_${CHUNKS}` : 'iter'}_${randomBytes(6).toString('hex')}`;
+const dbName = REUSE_DB || `tenxbrain_bench_hnsw_${LATENT ? `${CORPUS}_${CHUNKS}` : 'iter'}_${randomBytes(6).toString('hex')}`;
 const admin = postgres(adminUrl, { max: 1, prepare: false, onnotice: () => {} });
 const url = new URL(adminUrl);
 url.pathname = `/${dbName}`;

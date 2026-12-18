@@ -1,5 +1,5 @@
 /**
- * #6340: `gbrain sync status` and `gbrain sync unblock`, the operator contract
+ * #6340: `tenxbrain sync status` and `tenxbrain sync unblock`, the operator contract
  * for a managed catch-up (core in `src/core/persistence/sync-status.ts`,
  * decision table in `sync-fault-class.ts`, prose in
  * `docs/guides/sync-unblock-runbook.md`). Both speak the agent operator
@@ -28,7 +28,7 @@ const SUPERSEDED_TEXT: Record<NonNullable<NonNullable<SyncStatus['last_error']>[
 };
 
 export function printSyncStatusHelp(): void {
-  console.log(`Usage: gbrain sync status --source <id> [--detail] [--json]
+  console.log(`Usage: tenxbrain sync status --source <id> [--detail] [--json]
                           [--limit <n>] [--cursor <next_cursor>] [--all] [--hold-state <state>]
                           [--slug <slug>] [--code <code>]
 
@@ -52,7 +52,7 @@ and cursors_read (status not_read, with the --detail command as fix); --detail
 runs them. Never read a skipped field as "none".
 
 The loop: run this every few minutes; when committed_last_10m is 0 and
-needs_human is false, run \`gbrain sync unblock --source <id> --apply\`, then
+needs_human is false, run \`tenxbrain sync unblock --source <id> --apply\`, then
 the sync it prints; when needs_human is true, page a person with the slug it
 names; when a *_read field is not_read and you need it, run its fix.
 
@@ -87,7 +87,7 @@ Decision table: docs/guides/sync-unblock-runbook.md
 }
 
 export function printSyncUnblockHelp(): void {
-  console.log(`Usage: gbrain sync unblock --source <id> [--apply] [--no-llm] [--no-repair] [--json]
+  console.log(`Usage: tenxbrain sync unblock --source <id> [--apply] [--no-llm] [--no-repair] [--json]
 
 Performs the safe action for every held file of a managed source and refuses
 the rest by name. Without --apply it previews. Idempotent; it writes only
@@ -100,8 +100,8 @@ leaves a file out, and each refusal names the file, why, and its fix.
   preparation_stalled   re-screened (the writer, not the file, stalled)
   concurrent_write      refused: a person reconciles the two versions
   file_drift            refused: a person picks the database or the file
-                        (gbrain repair file-drift --prefer database|file)
-  ${CONTENT_HOLD_CODES.padEnd(22)}repaired by the content-repair lane (gbrain repair content,
+                        (tenxbrain repair file-drift --prefer database|file)
+  ${CONTENT_HOLD_CODES.padEnd(22)}repaired by the content-repair lane (tenxbrain repair content,
                         each file bound to the bytes its plan read, under the
                         fences.repair caps), then re-screened; per
                         path: repaired | held | needs_human | skipped with the reason,
@@ -121,10 +121,10 @@ Runbook: docs/guides/sync-unblock-runbook.md
 }
 
 /**
- * #6803: the operator verb a `gbrain sync` argument vector asks for, shared by
+ * #6803: the operator verb a `tenxbrain sync` argument vector asks for, shared by
  * the CLI's pre-connect preflight (no watchdog, no owner delegation) and
- * `runSyncInner`. `gbrain sync --status` is the status read, the same as
- * `gbrain sync status` (it used to run a full sync, because nothing read the
+ * `runSyncInner`. `tenxbrain sync --status` is the status read, the same as
+ * `tenxbrain sync status` (it used to run a full sync, because nothing read the
  * flag). `--preview` and `--check` are read by no sync path, so a sync that
  * would silently run past them is refused.
  */
@@ -134,9 +134,9 @@ export function syncOperatorVerb(args: readonly string[]): 'status' | 'unblock' 
   const unread = args.find(a => a === '--preview' || a === '--check' || a.startsWith('--preview=') || a.startsWith('--check='));
   if (unread) {
     const flag = unread.split('=')[0];
-    throw opError('invalid_params', `gbrain sync does not read ${flag}; it would have run a full sync.`,
-      'Preview a sync with --dry-run, or read where the source stands with gbrain sync status.',
-      { fix: { argv: ['gbrain', 'sync', ...args.filter(a => a !== unread && a !== '--dry-run'), '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false,
+    throw opError('invalid_params', `tenxbrain sync does not read ${flag}; it would have run a full sync.`,
+      'Preview a sync with --dry-run, or read where the source stands with tenxbrain sync status.',
+      { fix: { argv: ['tenxbrain', 'sync', ...args.filter(a => a !== unread && a !== '--dry-run'), '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'The same sync with --dry-run reports what it would import and writes nothing.' } });
   }
   return args.includes('--status') ? 'status' : null;
@@ -145,7 +145,7 @@ export function syncOperatorVerb(args: readonly string[]): 'status' | 'unblock' 
 /** `runSyncInner`'s operator route: `sync --status` prints one hint, then runs exactly `sync status`. */
 export async function runSyncOperator(engine: BrainEngine, verb: 'status' | 'unblock', args: string[]): Promise<void> {
   if (args[0] === verb) return verb === 'status' ? runSyncStatus(engine, args.slice(1)) : runSyncUnblock(engine, args.slice(1));
-  process.stderr.write('[gbrain] sync --status is the status read, the same as gbrain sync status (it never syncs).\n');
+  process.stderr.write('[tenxbrain] sync --status is the status read, the same as tenxbrain sync status (it never syncs).\n');
   return runSyncStatus(engine, args.filter(a => a !== '--status'));
 }
 
@@ -153,7 +153,7 @@ function sourceOf(args: string[]): string {
   const explicit = args.find((a, i) => args[i - 1] === '--source') ?? null;
   const source = resolveSourceIdEngineFree(explicit, process.cwd());
   if (!source || source === '__all__') throw opError('invalid_params', 'sync status and sync unblock need one source.', 'Name one source with --source; the fix lists the ids.',
-    { fix: { argv: ['gbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the source ids, read-only; then rerun with --source and one of them.' } });
+    { fix: { argv: ['tenxbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists the source ids, read-only; then rerun with --source and one of them.' } });
   return source;
 }
 
@@ -170,17 +170,17 @@ const holdState = (hold: SyncStatusHold): HoldState => hold.needs_human ? 'needs
  * A first page that holds every hold keeps the earlier shape (`holds` only, beside the summary).
  */
 function holdsListing(holds: readonly SyncStatusHold[], args: string[], sourceId: string) {
-  const { request, rest } = parseListingFlags(args, 'gbrain sync status');
+  const { request, rest } = parseListingFlags(args, 'tenxbrain sync status');
   const value = (flag: string, example: string) => {
     const at = rest.indexOf(flag);
     if (at < 0) return undefined;
     const given = rest[at + 1];
-    if (given === undefined || given === '' || given.startsWith('--')) throw opError('invalid_params', `${flag} needs a value.`, `Example: gbrain sync status --source ${sourceId} ${flag} ${example} --json`);
+    if (given === undefined || given === '' || given.startsWith('--')) throw opError('invalid_params', `${flag} needs a value.`, `Example: tenxbrain sync status --source ${sourceId} ${flag} ${example} --json`);
     return given;
   };
   const state = value('--hold-state', 'needs_human');
   if (state !== undefined && !HOLD_STATES.includes(state as HoldState)) {
-    throw opError('invalid_params', `--hold-state must be one of ${HOLD_STATES.join(', ')} (got "${state}").`, `Example: gbrain sync status --source ${sourceId} --detail --hold-state needs_human --json`);
+    throw opError('invalid_params', `--hold-state must be one of ${HOLD_STATES.join(', ')} (got "${state}").`, `Example: tenxbrain sync status --source ${sourceId} --detail --hold-state needs_human --json`);
   }
   const slug = value('--slug', '<slug>');
   const code = value('--code', 'page_write_failed');
@@ -194,7 +194,7 @@ function holdsListing(holds: readonly SyncStatusHold[], args: string[], sourceId
   const summary = { total: holds.length, by_code: topCounts(holds, hold => hold.code, 20), by_state: topCounts(holds, holdState, 20),
     by_fault_code: topCounts(faulted, hold => hold.fault_code!, 20) };
   const paging = page.complete && request.cursor === undefined ? null
-    : { returned: page.returned, limit: page.limit, complete: page.complete, next_cursor: page.next_cursor, next_command: nextListingCommand(['gbrain', 'sync', 'status', ...rest], page) };
+    : { returned: page.returned, limit: page.limit, complete: page.complete, next_cursor: page.next_cursor, next_command: nextListingCommand(['tenxbrain', 'sync', 'status', ...rest], page) };
   return { summary, filter: Object.keys(filter).length ? filter : null, matched: listed.length, paging, rows: page.rows };
 }
 
@@ -265,7 +265,7 @@ export async function runSyncStatus(engine: BrainEngine, args: string[]): Promis
   if (listing.paging && !listing.paging.complete) {
     const codes = Object.entries(listing.summary.by_code.counts).map(([code, n]) => `${code} ${n}`).join(', ');
     console.log(`    ... ${listing.matched - listing.rows.length} more not listed here (${codes}${listing.summary.by_code.other ? `, other ${listing.summary.by_code.other}` : ''}); `
-      + `${listing.paging?.next_command ? listing.paging.next_command.join(' ') : `gbrain sync status --source ${sourceId} --detail --json`} lists them`);
+      + `${listing.paging?.next_command ? listing.paging.next_command.join(' ') : `tenxbrain sync status --source ${sourceId} --detail --json`} lists them`);
   }
   if (status.held_deletes) console.log(`    deletions held (${status.held_deletes.code}) NEEDS HUMAN: ${status.held_deletes.human_reason}`);
   for (const review of status.identity_reviews ?? []) {
@@ -282,7 +282,7 @@ export async function runSyncStatus(engine: BrainEngine, args: string[]): Promis
   else {
     const oldest = t.unresolved.oldest_age_seconds === null ? '' : `, oldest ${Math.round(t.unresolved.oldest_age_seconds / 3600)} h`;
     console.log(`  terminal write failures (last ${t.window_days} d): ${t.active_blockers.length} active blocker(s), ${t.unresolved.rows} unresolved (${t.unresolved.distinct_slugs} page(s), `
-      + `${t.unresolved.distinct_intents} intent(s)${oldest}), ${t.historical_rows} historical, ${t.new_last_24h} in the last 24 h${t.defects ? `, ${t.defects} gbrain-defect row(s)` : ''}`);
+      + `${t.unresolved.distinct_intents} intent(s)${oldest}), ${t.historical_rows} historical, ${t.new_last_24h} in the last 24 h${t.defects ? `, ${t.defects} tenxbrain-defect row(s)` : ''}`);
     for (const b of t.active_blockers) console.log(`    BLOCKING ${b.kind}: request ${b.request_id}${b.slug ? ` (${b.slug})` : ''} [${b.category}]`);
     if (t.active_blockers.length || t.unresolved.rows) console.log(`    drill down: ${t.drill_down.join(' ')}`);
   }
@@ -296,7 +296,7 @@ export async function runSyncStatus(engine: BrainEngine, args: string[]): Promis
   for (const hold of status.git_push_holds) console.log(`  git backups not pushed: ${hold.retrying} retrying, ${hold.parked} parked (${hold.codes.join(', ')}) since ${hold.oldest_at}${hold.conflict ? `; CONFLICT in ${hold.conflict.paths.join(', ')} needs a person` : ''}`);
   const connector = status.connector_last_error;
   if (connector) console.log(`  connector: ${connector.stopped ? 'STOPPED, ' : ''}the last ${connector.consecutive} run(s) ended on ${connector.code}${connector.slug ? ` at ${connector.slug}` : ''}: ${connector.message}`);
-  for (const notice of notices) console.log(`  [gbrain notice ${notice.code}] ${notice.why}`);
+  for (const notice of notices) console.log(`  [tenxbrain notice ${notice.code}] ${notice.why}`);
   if (rendered.next) console.log(`  Next: ${rendered.next.command ?? rendered.next.argv?.join(' ')}\n  Why: ${rendered.next.why}`);
   else console.log('  Next: nothing; the source is synced and holds nothing.');
 }

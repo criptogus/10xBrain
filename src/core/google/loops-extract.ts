@@ -381,7 +381,7 @@ function resolveLoopDedupKey(
 }
 
 const GMAIL_TRUNCATION_MARKER_RE = /(?:^|\n)\[truncated\](?:\n|$)/;
-const GMAIL_OMITTED_MARKER = '_message omitted by gbrain.io (conversation cut to fit)_';
+const GMAIL_OMITTED_MARKER = '_message omitted by tenxbrain.io (conversation cut to fit)_';
 
 /**
  * True when ingestion or rendering omitted or truncated any message of this
@@ -464,7 +464,7 @@ async function writePendingLoopLinks(
 ): Promise<void> {
   for (const link of links) {
     try {
-      await engine.addLink( // gbrain-allow-direct-insert: loops-extract writes its own provenance-tagged edges (link_source google-loops); auto-link reconciliation never manages these
+      await engine.addLink( // tenxbrain-allow-direct-insert: loops-extract writes its own provenance-tagged edges (link_source google-loops); auto-link reconciliation never manages these
         slug,
         link.counterparty.slug,
         link.context,
@@ -725,7 +725,7 @@ export async function runLoopsExtract(
     // Counterparty page: high-confidence resolutions only, own source first
     // and then across sources by identity (#5504; google/counterparty.ts).
     // The facts layer's slugify holding fallback is fine for facts, but a
-    // phantom slug on the loop row would group `gbrain waiting` under a
+    // phantom slug on the loop row would group `tenxbrain waiting` under a
     // person that doesn't exist and miss every entity-card lookup.
     let counterparty: ResolvedCounterparty | null = null;
     if (counterpartyRef) {

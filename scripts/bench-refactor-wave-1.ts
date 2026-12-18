@@ -7,20 +7,20 @@
  *     [--url <postgres-url>] [--admin-url <direct-postgres-url>] [--json]
  *     [--pages 400] [--paragraphs 6] [--import-concurrency 4] [--warmup 20]
  *     [--iterations 200] [--hybrid-iterations 50] [--count-calls 10]
- *     [--cold-runs 10] [--binary bin/gbrain] [--phases import,ops,count,hybrid-cold,connect,snapshot,version,timings]
+ *     [--cold-runs 10] [--binary bin/tenxbrain] [--phases import,ops,count,hybrid-cold,connect,snapshot,version,timings]
  *     [--results-only]
  *
  * pglite (default): a temporary file-backed PGLite data dir.
  * postgres: --url (or DATABASE_URL) is a direct server; prepared statements
  *   stay at the postgres.js default.
- * pgbouncer: --url (or GBRAIN_PGBOUNCER_URL) is a transaction-mode pooler and
- *   --admin-url (or GBRAIN_PGBOUNCER_DIRECT_URL / DATABASE_URL) the server
- *   behind it; GBRAIN_PREPARE=false is set explicitly because bench pooler
+ * pgbouncer: --url (or TENX_PGBOUNCER_URL) is a transaction-mode pooler and
+ *   --admin-url (or TENX_PGBOUNCER_DIRECT_URL / DATABASE_URL) the server
+ *   behind it; TENX_PREPARE=false is set explicitly because bench pooler
  *   ports are not the 6543 auto-detect port.
- * Postgres backends CREATE a fresh `gbrain_bench_test_<hex>` database on the
+ * Postgres backends CREATE a fresh `tenxbrain_bench_test_<hex>` database on the
  * admin server and DROP it afterwards; no existing database is touched.
  *
- * Isolation: temporary GBRAIN_HOME, provider keys removed from the process,
+ * Isolation: temporary TENX_HOME, provider keys removed from the process,
  * a deterministic stub embedder and reranker installed through the gateway's
  * transport seams, and a fetch guard that fails (and counts) any network call.
  * SQL round trips are counted outside src: Postgres through a loopback TCP
@@ -236,22 +236,22 @@ function hermeticEnv(home: string, backend: Backend, extra: Record<string, strin
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? '',
     HOME: home,
-    GBRAIN_HOME: home,
+    TENX_HOME: home,
     XDG_CONFIG_HOME: join(home, '.config'),
     XDG_DATA_HOME: join(home, '.local/share'),
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
-    GBRAIN_NO_UPDATE_CHECK: '1',
-    GBRAIN_MODEL_DISCOVERY: 'off',
+    TENX_SKIP_STARTUP_HOOKS: '1',
+    TENX_NO_UPDATE_CHECK: '1',
+    TENX_MODEL_DISCOVERY: 'off',
     TZ: 'UTC',
     ...extra,
   };
-  if (backend === 'pgbouncer') env.GBRAIN_PREPARE = 'false';
+  if (backend === 'pgbouncer') env.TENX_PREPARE = 'false';
   return env;
 }
 
 /** Scrub the bench process itself before any src module loads. */
 function isolateProcess(home: string, backend: Backend): void {
-  for (const key of [...PROVIDER_KEYS, 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_PGLITE_SNAPSHOT', 'GBRAIN_PREPARE']) delete process.env[key];
+  for (const key of [...PROVIDER_KEYS, 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_PGLITE_SNAPSHOT', 'TENX_PREPARE']) delete process.env[key];
   Object.assign(process.env, hermeticEnv(home, backend));
 }
 
@@ -660,11 +660,11 @@ async function main(): Promise<void> {
   const phases = new Set((arg('--phases') ?? ALL_PHASES.join(',')).split(',') as Phase[]);
   for (const p of phases) if (!ALL_PHASES.includes(p)) throw new Error(`unknown phase ${p}`);
   const binary = arg('--binary');
-  const url = arg('--url') ?? (backend === 'pgbouncer' ? process.env.GBRAIN_PGBOUNCER_URL : backend === 'postgres' ? process.env.DATABASE_URL : undefined);
-  const adminUrl = arg('--admin-url') ?? (backend === 'pgbouncer' ? (process.env.GBRAIN_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL) : url);
+  const url = arg('--url') ?? (backend === 'pgbouncer' ? process.env.TENX_PGBOUNCER_URL : backend === 'postgres' ? process.env.DATABASE_URL : undefined);
+  const adminUrl = arg('--admin-url') ?? (backend === 'pgbouncer' ? (process.env.TENX_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL) : url);
   if (backend !== 'pglite' && (!url || !adminUrl)) throw new Error(`--backend ${backend} needs --url${backend === 'pgbouncer' ? ' and --admin-url' : ''}`);
 
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-bench-wave1-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-wave1-'));
   isolateProcess(home, backend);
   const childEnv = hermeticEnv(home, backend);
   const log = (line: string) => { if (!json) console.error(line); };
@@ -677,7 +677,7 @@ async function main(): Promise<void> {
     meta: {
       ...gitInfo(), backend, bun: Bun.version, platform: `${platform()}-${arch()}`, kernel: release(),
       cpu_model: cpus()[0]?.model ?? 'unknown', cpu_count: cpus().length, total_mem_gb: Math.round(totalmem() / 2 ** 30 * 10) / 10,
-      url: redactUrl(url), admin_url: redactUrl(adminUrl), prepare: backend === 'pgbouncer' ? 'false (GBRAIN_PREPARE)' : backend === 'postgres' ? 'postgres.js default (true)' : 'n/a',
+      url: redactUrl(url), admin_url: redactUrl(adminUrl), prepare: backend === 'pgbouncer' ? 'false (TENX_PREPARE)' : backend === 'postgres' ? 'postgres.js default (true)' : 'n/a',
       embedding: { model, dims, provider: 'deterministic stub (sha256-seeded unit vectors)' },
       reranker: 'deterministic stub (input order)', max_search_limit: MAX_SEARCH_LIMIT, sizes,
     },
@@ -689,7 +689,7 @@ async function main(): Promise<void> {
     target = join(home, 'brain.pglite');
   } else {
     const { default: postgres } = await import('#postgres');
-    const database = `gbrain_bench_test_${randomBytes(6).toString('hex')}`;
+    const database = `tenxbrain_bench_test_${randomBytes(6).toString('hex')}`;
     const admin = postgres(adminUrl!, { max: 1, prepare: false, onnotice: () => {} });
     await admin.unsafe(`CREATE DATABASE ${database}`);
     const benchUrl = new URL(url!);
@@ -800,9 +800,9 @@ async function main(): Promise<void> {
       log('[bench] ensuring the default-profile PGLite snapshot (bun run build:pglite-snapshot --profile default)');
       const build = await spawnTimed([process.execPath, '--no-env-file', join(REPO, 'scripts/build-pglite-snapshot.ts'), '--profile', 'default'], childEnv);
       if (build.exitCode !== 0 || !existsSync(snapshot)) throw new Error(`bench: snapshot build failed\n${build.stderr}`);
-      const on = await coldSeries('PGLite connect+initSchema, snapshot ON', 'pglite-init', [], { ...childEnv, GBRAIN_PGLITE_SNAPSHOT: snapshot },
+      const on = await coldSeries('PGLite connect+initSchema, snapshot ON', 'pglite-init', [], { ...childEnv, TENX_PGLITE_SNAPSHOT: snapshot },
         ['connect_ms', 'init_schema_ms', 'connect_init_ms']);
-      const off = await coldSeries('PGLite connect+initSchema, snapshot OFF', 'pglite-init', [], { ...childEnv, GBRAIN_NO_SNAPSHOT: '1' },
+      const off = await coldSeries('PGLite connect+initSchema, snapshot OFF', 'pglite-init', [], { ...childEnv, TENX_NO_SNAPSHOT: '1' },
         ['connect_ms', 'init_schema_ms', 'connect_init_ms']);
       if (on.rows.some(r => r.result.snapshot_loaded !== true)) throw new Error('bench: snapshot ON run did not load the snapshot');
       if (off.rows.some(r => r.result.snapshot_loaded !== false)) throw new Error('bench: snapshot OFF run loaded a snapshot');
@@ -879,9 +879,9 @@ function printTable(report: Record<string, unknown>): void {
 if (import.meta.main) {
   const kind = arg('--child');
   if (kind) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-bench-wave1-child-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    process.env.GBRAIN_HOME = home;
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-wave1-child-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    process.env.TENX_HOME = home;
     try { await child(kind); } finally { rmSync(home, { recursive: true, force: true }); }
   } else {
     await main();

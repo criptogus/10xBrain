@@ -60,7 +60,7 @@ let home: string;
 beforeAll(async () => {
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
   // Sidecar writes go to a temp file via the test seam — no global env mutation.
-  home = mkdtempSync(join(tmpdir(), 'gbrain-verbs-test-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-verbs-test-'));
   __setUsageLogPathForTests(join(home, 'usage.jsonl'));
   engine = new PGLiteEngine();
   await engine.connect({});
@@ -574,11 +574,11 @@ describe('synthesize — marked expensive + unavailable conversion [c10]', () =>
   it('[B6/c10] keyless synthesize is a clean unavailable error with protocol_version 1 + a populated suggestion', async () => {
     // Forced-keyless hermetically: clear the module-global gateway (a prior
     // configureGateway env snapshot would satisfy resolveAnthropicKey), drop
-    // the env var, and point GBRAIN_HOME at an empty dir so a dev machine's
-    // real ~/.gbrain/config.json key can't flip the assertion (see emptyHome).
+    // the env var, and point TENX_HOME at an empty dir so a dev machine's
+    // real ~/.tenxbrain/config.json key can't flip the assertion (see emptyHome).
     resetGateway();
     const { isError, body } = await withEnv(
-      { ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: emptyHome() },
+      { ANTHROPIC_API_KEY: undefined, TENX_HOME: emptyHome() },
       async () => callRemote('synthesize', { question: 'keyless error-path probe' }),
     );
     expect(isError).toBe(true);
@@ -1033,7 +1033,7 @@ describe('conformance runner — negative self-test [F3]', () => {
         return { isError: res.isError, text: res.content[0].text };
       },
     };
-    const r = await withEnv({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () =>
+    const r = await withEnv({ ANTHROPIC_API_KEY: undefined, TENX_HOME: emptyHome() }, async () =>
       runConformance(honest, { marker: `keyless-${Date.now().toString(36)}`, synthesize: true }),
     );
     expect(r.results.filter(x => x.status === 'fail')).toEqual([]);
@@ -1093,7 +1093,7 @@ describe('fixture mirror + surface invariants', () => {
 function withNoEmbeddingProvider<T>(fn: () => T | Promise<T>): Promise<T> {
   return withEnv(
     {
-      GBRAIN_HOME: emptyHome(),
+      TENX_HOME: emptyHome(),
       OPENAI_API_KEY: undefined,
       VOYAGE_API_KEY: undefined,
       GOOGLE_GENERATIVE_AI_API_KEY: undefined,

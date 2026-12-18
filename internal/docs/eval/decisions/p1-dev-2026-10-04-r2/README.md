@@ -47,7 +47,7 @@ Unit tests for each rule are in `test/link-temporal-evidence.test.ts` and
 
 ## Development results (all temporal-edges gates pass on A, A2 and A3)
 
-Source: gbrain-evals branch `p1-temporal-edges-dev-a2` (`a257cab`, on P0's
+Source: 10xbrain-evals branch `p1-temporal-edges-dev-a2` (`a257cab`, on P0's
 `p0-heldout-harness`), `eval/runner/temporal-edges.ts --phrasing A|A2|A3`, seeds 3 and 5.
 
 | Metric | A base → cand | A2 base → cand | A3 base → cand |

@@ -10,12 +10,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const CLI = resolve(import.meta.dir, '..', 'src', 'cli.ts');
-const root = mkdtempSync(join(tmpdir(), 'gbrain-keyless-code-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-keyless-code-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 function run(cwd: string, home: string, ...args: string[]) {
   const r = spawnSync(process.execPath, ['--no-env-file', CLI, ...args], { cwd, encoding: 'utf8', timeout: 180_000,
-    env: { ...process.env, GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined } });
+    env: { ...process.env, TENX_HOME: home, TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined } });
   return { status: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 function git(cwd: string, ...args: string[]) {
@@ -45,6 +45,6 @@ describe('keyless code sync and pin', () => {
     expect(reindex.out).toContain('Embeddings are disabled on this brain');
     expect(reindex.out).toMatch(/reindex-code: \d+ reindexed, \d+ skipped, 0 failed/);
     expect(run(repo, home, 'sources', 'attach', 'code-example').status).toBe(0);
-    expect(existsSync(join(repo, '.gbrain-source'))).toBe(true);
+    expect(existsSync(join(repo, '.tenxbrain-source'))).toBe(true);
   }, 600_000);
 });

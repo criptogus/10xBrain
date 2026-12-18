@@ -32,7 +32,7 @@ const LOCK_REFUSAL = /Unable to create '([\s\S]*)': File exists/;
 const canonical = (path: string) => { try { return join(realpathSync(dirname(path)), basename(path)); } catch { return path; } };
 
 const effectStatusFix = readFix('Shows each source\'s canonical owner with its retrying and parked Git effects, read-only.',
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'] });
 export const gitFailure = (message: string, cause: string) => opError('git_unavailable', message,
   `${cause} The page write itself is committed; the effect worker tries this Git effect again and parks it after repeated failures. If it keeps failing, check the checkout with git status on the brain host.`,
   { fix: effectStatusFix });
@@ -105,9 +105,9 @@ async function stepTimeoutMs(session: GitSession): Promise<number> {
 
 const staleLockFix = (root: string, lock: string, why: string): Action => ({
   ask_user: true, actor: 'user', consent: [], requires_exclusive: false,
-  why: `gbrain did not remove the lock because it could not prove the lock is abandoned: ${why}.`,
-  user_message: `A Git index lock (${lock}) has blocked the canonical checkout ${root} for over 10 minutes, so Git backups of new page writes are parked. gbrain did not remove it because ${why}. Please check that no git command is running in that checkout; if none is, remove ${lock}, then run the retry command that gbrain sources writer status lists for each parked effect.`,
-  verify: { argv: ['gbrain', 'sources', 'writer', 'status', '--json'] },
+  why: `tenxbrain did not remove the lock because it could not prove the lock is abandoned: ${why}.`,
+  user_message: `A Git index lock (${lock}) has blocked the canonical checkout ${root} for over 10 minutes, so Git backups of new page writes are parked. tenxbrain did not remove it because ${why}. Please check that no git command is running in that checkout; if none is, remove ${lock}, then run the retry command that tenxbrain sources writer status lists for each parked effect.`,
+  verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'] },
 });
 
 /**
@@ -149,7 +149,7 @@ async function indexLockError(session: GitSession, stderr: string, mayReclaim: b
     return new OperationError('git_index_locked', 'Another Git process holds the canonical checkout index lock.', 'The effect is retried shortly.');
   }
   return opError('git_index_stale', `A Git index lock older than 10 minutes blocks the canonical checkout: ${lock}.`,
-    `gbrain did not remove it because ${why}. If no git command is running in that checkout, remove ${lock}, then retry the effect with gbrain sources writer retry-effects <source> --request-id <id>.`,
+    `tenxbrain did not remove it because ${why}. If no git command is running in that checkout, remove ${lock}, then retry the effect with tenxbrain sources writer retry-effects <source> --request-id <id>.`,
     { detail: lock, fix: staleLockFix(session.root, lock, why) });
 }
 
@@ -239,7 +239,7 @@ async function ignoreRule(session: GitSession, relativePath: string): Promise<st
 /** The refusal of a target a .gitignore `rule` (`source:line: pattern`) excludes; `detail` names the rule. */
 export function ignoredTargetError(relativePath: string, rule: string): OperationError {
   const error = new OperationError('git_target_ignored', `Git ignores ${relativePath} (${rule}), so its Git effect cannot commit it.`,
-    `Either remove or narrow the rule (${rule}) and commit that change, then retry the parked effects with gbrain sources writer retry-effects and --parked-code git_target_ignored for the source this checkout backs (gbrain sources writer status names it); or keep the file out of Git and leave the effect parked. The page itself is committed in the database.`);
+    `Either remove or narrow the rule (${rule}) and commit that change, then retry the parked effects with tenxbrain sources writer retry-effects and --parked-code git_target_ignored for the source this checkout backs (tenxbrain sources writer status names it); or keep the file out of Git and leave the effect parked. The page itself is committed in the database.`);
   error.detail = rule;
   return error;
 }
@@ -265,8 +265,8 @@ const commitText = (text: string) => text.replace(/[\u0000-\u001f\u007f]/g, '');
  * paths' lines when several paths commit together, and their trailers last.
  */
 export function commitMessage(commitPaths: string[], noted: ReadonlyMap<string, GitCommitNote>): string[] {
-  const subject = commitPaths.length > 1 ? `gbrain: persist ${commitPaths.length} canonical memory updates`
-    : commitText(noted.get(commitPaths[0]!)?.subject ?? '') || 'gbrain: persist canonical memory update';
+  const subject = commitPaths.length > 1 ? `tenxbrain: persist ${commitPaths.length} canonical memory updates`
+    : commitText(noted.get(commitPaths[0]!)?.subject ?? '') || 'tenxbrain: persist canonical memory update';
   const body = commitPaths.length > 1 ? [...new Set([...noted.keys()].sort().map(path => commitText(noted.get(path)!.line)).filter(Boolean))] : [];
   const trailers = [...new Set([...noted.keys()].sort().flatMap(path => (noted.get(path)!.trailers ?? []).map(commitText)).filter(Boolean))];
   return [subject, ...(body.length ? [body.join('\n')] : []), ...(trailers.length ? [trailers.join('\n')] : [])];
@@ -296,7 +296,7 @@ export function commitMessageArgs(paragraphs: string[], dir: string | (() => str
  * `notes` (keyed by requested path) carry a preparer's commit metadata: a
  * path that commits alone with a note uses its subject; a group keeps the
  * generic subject and lists the noted paths' lines in the body, in path
- * order. A note's `gbrain-repair:` trailer goes in the message's last
+ * order. A note's `tenxbrain-repair:` trailer goes in the message's last
  * paragraph (one line per noted path), where Git reads trailers. Control
  * characters are stripped from all three.
  *
@@ -308,7 +308,7 @@ export function commitMessageArgs(paragraphs: string[], dir: string | (() => str
  */
 const gitPinMismatch = (path: string, why: string) => opError('git_target_changed',
   `HEAD moved away from the prepared baseline for ${path}, so the Git effect did not commit over it.`,
-  `${why} Inspect git status and gbrain sources writer status --json on the brain host; the database copy stays intact and the effect is parked rather than overwriting Git.`,
+  `${why} Inspect git status and tenxbrain sources writer status --json on the brain host; the database copy stays intact and the effect is parked rather than overwriting Git.`,
   { detail: 'head_pin_mismatch', fix: effectStatusFix });
 
 /**
@@ -703,7 +703,7 @@ export function stripspace(paragraph: string): string {
 }
 
 /**
- * #8896: a Git effect's commit, made by plumbing so its sha is gbrain's own before any ref names it. The index entries
+ * #8896: a Git effect's commit, made by plumbing so its sha is tenxbrain's own before any ref names it. The index entries
  * `git add` just staged for `paths` are laid over HEAD's tree in a scratch index, `commit-tree` writes the commit, the
  * ledger records its sha, and `update-ref HEAD <new> <old>` moves the branch only if HEAD is still the commit it was
  * built on; a moved HEAD is read again and the commit rebuilt once. Null when git fails or HEAD moved twice. The
@@ -863,7 +863,7 @@ const OWNER_SCAN_BUDGET_MS = 10_000;
  * Push the current branch to its tracking remote. A plain push is tried first (idempotent, cannot import remote
  * content). #7010: when the remote moved (a non-fast-forward rejection), the push goes through the shared-checkout
  * publish (`commitAndPush` with `keepCheckout`), which merges the remote commits in memory and pushes the merge
- * without moving the checkout, so `gbrain sources refresh` stays the only importer of remote files. That publish
+ * without moving the checkout, so `tenxbrain sources refresh` stays the only importer of remote files. That publish
  * runs synchronously; it starts only after the remote answered this push. Both sides changing one file holds the
  * effect with `integrate_conflict` and the user's choice as its fix.
  * #8896: a script's plain `git commit` in the checkout never passed the write path's scan, so both paths scan what
@@ -898,7 +898,7 @@ export async function pushGitRoot(root: string, signal?: AbortSignal, scanBudget
     const redact = onPushMode() === 'redact';
     if (redact && backgroundPublish(root).state === 'running') throw backgroundRunning(root);
     const unavailable = () => opError('git_push_unavailable', 'The canonical commit is durable locally; its push will retry.',
-      `git push to ${remote.stdout.trim()} failed (network, credentials or a remote that refused it). Nothing is lost locally and the worker pushes again on a later pass; gbrain never pulls or rebases the checkout. If it keeps failing, check the remote and its credentials with git push on the brain host.`,
+      `git push to ${remote.stdout.trim()} failed (network, credentials or a remote that refused it). Nothing is lost locally and the worker pushes again on a later pass; tenxbrain never pulls or rebases the checkout. If it keeps failing, check the remote and its credentials with git push on the brain host.`,
       { fix: effectStatusFix });
     const listed = await git(session, ['ls-remote', '--', remote.stdout.trim(), ref]);
     if (listed.code !== 0) throw unavailable();
@@ -917,7 +917,7 @@ export async function pushGitRoot(root: string, signal?: AbortSignal, scanBudget
         }
       } else if (!tip) throw heldSecret(root, opError('publish_scan_unreadable',
         `${remote.stdout.trim()} has no branch ${short}, and the secret scan of the whole history a first push would create it with ran past its in-process budget. Nothing was pushed.`,
-        `Check that the checkout's upstream (branch.${branch.stdout.trim()}.merge) names a branch the remote should have (git ls-remote --heads ${remote.stdout.trim()}). If the branch was deleted or renamed on purpose, point the upstream at the right branch, or review the history and push the branch yourself; gbrain never creates a remote branch from history it has not scanned.`,
+        `Check that the checkout's upstream (branch.${branch.stdout.trim()}.merge) names a branch the remote should have (git ls-remote --heads ${remote.stdout.trim()}). If the branch was deleted or renamed on purpose, point the upstream at the right branch, or review the history and push the branch yourself; tenxbrain never creates a remote branch from history it has not scanned.`,
         { detail: JSON.stringify({ unreadable: scan.unreadable }), fix: { ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
           argv: ['git', '-C', root, 'ls-remote', '--heads', '--', remote.stdout.trim()],
           why: 'Read-only: lists the branches the remote has, to check the checkout\'s upstream.',
@@ -944,9 +944,9 @@ function settleBackground(root: string, remoteTip: string): PushRedaction | unde
   const detail = typeof doc?.detail === 'string' ? doc.detail : null;
   if (doc && typeof doc.code === 'string' && (overBudget(doc.code, detail) || doc.code === 'publish_secret_rebuild_race') && background.remote_tip === remoteTip) {
     throw heldSecret(root, opError('publish_scan_unreadable', `Publishing ${root} did not finish in the background either, with ${BACKGROUND_BUDGET_FACTOR} times the budget (${String(doc.message ?? doc.code).slice(0, 300)}). Nothing was pushed, and the pushes stay held until the remote branch moves.`,
-      `Run gbrain git commit-push --push-only --keep-checkout --scan-secrets --scan-timeout <seconds> --path ${root} by hand with a longer budget, or fetch the remote so a remote-tracking ref bounds the unpushed range.`,
+      `Run tenxbrain git commit-push --push-only --keep-checkout --scan-secrets --scan-timeout <seconds> --path ${root} by hand with a longer budget, or fetch the remote so a remote-tracking ref bounds the unpushed range.`,
       { ...(detail ? { detail } : {}), fix: { ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
-        argv: ['gbrain', 'git', 'redact-unpushed', '--path', root],
+        argv: ['tenxbrain', 'git', 'redact-unpushed', '--path', root],
         why: 'Read-only: shows how many commits and values the publish covers.',
         user_message: `Publishing ${root} keeps running past its time budget (or racing new commits), even with ${BACKGROUND_BUDGET_FACTOR} times the budget in the background, so nothing was pushed. Run it by hand with a longer --scan-timeout? The held pushes go on once the remote branch moves.`,
         docs: 'docs/guides/shared-checkout-git.md#publish_secret_rebuild_unbounded' } }));
@@ -965,20 +965,20 @@ function backgroundRunning(root: string): OperationError {
 const KEEP_CHECKOUT_PUBLISH_TIMEOUT_MS = 600_000;
 
 /**
- * #7010: run the shared publish in a child `gbrain git commit-push --push-only --keep-checkout`. The shared publish is
+ * #7010: run the shared publish in a child `tenxbrain git commit-push --push-only --keep-checkout`. The shared publish is
  * synchronous (fetches and pushes block for up to minutes), so it never runs on the owner's event loop, where it
- * would stall lease renewals. The child is this process's own executable, never a `gbrain` found on PATH (an older
+ * would stall lease renewals. The child is this process's own executable, never a `tenxbrain` found on PATH (an older
  * install would not know the flag); a busy publish lock fails at once and the effect retries.
  */
 async function publishKeepingCheckout(root: string, signal?: AbortSignal, head?: string, remoteTip = ''): Promise<{ push: 'committed'; integrated?: number; redaction?: PushRedaction }> {
   const { CHILD_ENV, resolveChildCliInvocation } = await import('../minions/job-isolation.ts');
   const cli = resolveChildCliInvocation(process.env, process.execPath, process.argv[1], () => null);
   if (!cli) throw opError('git_push_unavailable', 'The canonical commit is durable locally; its push will retry.',
-    `The remote branch moved, and publishing over it runs gbrain git commit-push --push-only --keep-checkout, but this process could not locate its own gbrain executable (set ${CHILD_ENV.childCliOverride} to it). Nothing is lost locally.`,
+    `The remote branch moved, and publishing over it runs tenxbrain git commit-push --push-only --keep-checkout, but this process could not locate its own tenxbrain executable (set ${CHILD_ENV.childCliOverride} to it). Nothing is lost locally.`,
     { fix: effectStatusFix });
   const child = await execFileBounded(cli.cmd, [...cli.argsPrefix, 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', root, '--json'], {
     timeout: KEEP_CHECKOUT_PUBLISH_TIMEOUT_MS, termGraceMs: GIT_TERM_GRACE_MS, maxBuffer: 1024 * 1024, signal,
-    env: { ...process.env, GBRAIN_PUBLISH_LOCK_WAIT_SECONDS: '0', GBRAIN_PUSH_LOCK_WAIT_SECONDS: '0' },
+    env: { ...process.env, TENX_PUBLISH_LOCK_WAIT_SECONDS: '0', TENX_PUSH_LOCK_WAIT_SECONDS: '0' },
   });
   signal?.throwIfAborted();
   let doc: Record<string, unknown> | null = null;
@@ -1007,11 +1007,11 @@ async function publishKeepingCheckout(root: string, signal?: AbortSignal, head?:
 function heldConflict(root: string, error: OperationError): OperationError {
   const fix = error.fix as Action | undefined;
   const held = opError('integrate_conflict', `Git backups of canonical page writes are held: ${error.message}`,
-    `${error.suggestion ?? ''} The page writes themselves are committed in the database and in local commits; nothing is lost, and nothing is pushed from ${root} until the conflict is resolved. After the choice is pushed, gbrain sources writer retry-effects with --parked-pushes for the source this checkout backs (gbrain sources writer status names it) retries the Git effects that parked meanwhile, and gbrain sources refresh for that source brings the merged remote files into the checkout.`,
+    `${error.suggestion ?? ''} The page writes themselves are committed in the database and in local commits; nothing is lost, and nothing is pushed from ${root} until the conflict is resolved. After the choice is pushed, tenxbrain sources writer retry-effects with --parked-pushes for the source this checkout backs (tenxbrain sources writer status names it) retries the Git effects that parked meanwhile, and tenxbrain sources refresh for that source brings the merged remote files into the checkout.`,
     { ...(error.detail ? { detail: error.detail } : {}), fix: { ...(fix ?? { ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
       why: 'Choosing which version of a file wins discards the other side; ask the user before resolving.' }),
     user_message: `${fix?.user_message ?? 'This machine and the remote changed the same file.'} Until you choose, Git backups of new page writes from ${root} are held (nothing is lost; the database has every write).`,
-    verify: { argv: ['gbrain', 'sources', 'writer', 'status', '--json'] } } });
+    verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'] } } });
   return held;
 }
 
@@ -1023,11 +1023,11 @@ function heldConflict(root: string, error: OperationError): OperationError {
 function heldSecret(root: string, error: OperationError): OperationError {
   const fix = error.fix as Action | undefined;
   return opError(error.code as 'publish_secret_found' | 'publish_scan_unreadable', `Git backups of canonical page writes are held: ${error.message}`,
-    `${error.suggestion ?? ''} The page writes themselves are committed in the database and in local commits; nothing is lost, and nothing is pushed from ${root} until the scan passes. Afterwards, gbrain sources writer retry-effects with --parked-pushes for the source this checkout backs (gbrain sources writer status names it) retries the Git effects that parked meanwhile.`,
+    `${error.suggestion ?? ''} The page writes themselves are committed in the database and in local commits; nothing is lost, and nothing is pushed from ${root} until the scan passes. Afterwards, tenxbrain sources writer retry-effects with --parked-pushes for the source this checkout backs (tenxbrain sources writer status names it) retries the Git effects that parked meanwhile.`,
     { ...(error.detail ? { detail: error.detail } : {}), fix: { ...(fix ?? { ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
       why: 'Rewriting unpublished commits, allowlisting a value or repairing the checkout is the user\'s call.' }),
     user_message: `${fix?.user_message ?? `The secret scan refused the unpublished commits in ${root}.`} Until then, Git backups of new page writes from ${root} are held (nothing is lost; the database has every write).`,
-    verify: { argv: ['gbrain', 'sources', 'writer', 'status', '--json'] } } });
+    verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'] } } });
 }
 
 /** The outcome a Git effect records when its root has no durability hook: no git command ran. */

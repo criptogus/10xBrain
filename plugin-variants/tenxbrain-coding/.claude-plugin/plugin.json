@@ -1,0 +1,47 @@
+{
+  "name": "tenxbrain-coding",
+  "version": "0.60.857.0",
+  "description": "Brain-first coding agent working inside a repo: retrieval, routing, ingest discipline, correction hygiene. Default persona for the claude-code harness bridge; also published as the tenxbrain-coding marketplace variant. (persona variant of the tenxbrain plugin — 21 skills)",
+  "author": {
+    "name": "Garry Tan",
+    "url": "https://github.com/garrytan"
+  },
+  "homepage": "https://github.com/garrytan/tenxbrain",
+  "repository": "https://github.com/garrytan/tenxbrain",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "knowledge-base",
+    "mcp",
+    "search",
+    "agent",
+    "brain",
+    "pgvector"
+  ],
+  "skills": "./skills/",
+  "mcpServers": {
+    "tenxbrain": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/.agents/tenxbrain-launcher",
+      "args": [
+        "serve",
+        "--surface",
+        "full",
+        "--source-guard"
+      ],
+      "cwd": "${CLAUDE_PLUGIN_ROOT}"
+    }
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "env TENX_HOOK_LANE=plugin TENX_PLUGIN=tenxbrain-coding \"${CLAUDE_PLUGIN_ROOT}/.agents/tenxbrain-launcher\" hook user-prompt",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

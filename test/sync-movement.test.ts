@@ -1,5 +1,5 @@
 /**
- * #6317 (B4, I2, T4): the movement reader and `gbrain sources writer movement`
+ * #6317 (B4, I2, T4): the movement reader and `tenxbrain sources writer movement`
  * judge managed sync by committed pages and the head's step, never by a
  * renewed lease, a live lock or a green /health. Fixtures on in-memory PGLite:
  * one managed source (claimed worktree) with a pending `managed-sync` cursor,
@@ -41,7 +41,7 @@ import { _resetCliExitVerdictForTests, currentExitCode } from '../src/core/cli-f
 import { runSources } from '../src/commands/sources.ts';
 import { runPersistenceAdministration } from '../src/core/persistence/administration.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-movement-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-movement-'));
 let engine: BrainEngine;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
@@ -91,9 +91,9 @@ beforeAll(async () => {
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
 describe('readSourceMovement (B4)', () => {
-  test('nothing pending, parked, not moving, moving by commit, moving by step, held', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('nothing pending, parked, not moving, moving by commit, moving by step, held', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
-    expect(await one(f)).toMatchObject({ source_id: f.id, movement_state: 'nothing_pending', data_moving: null, cursor: null, writer_status_command: `gbrain sources writer status --source ${f.id} --json` });
+    expect(await one(f)).toMatchObject({ source_id: f.id, movement_state: 'nothing_pending', data_moving: null, cursor: null, writer_status_command: `tenxbrain sources writer status --source ${f.id} --json` });
 
     await cursor(f, 3, 10, { progress: { startedAt: Date.now() - 300_000, startIndex: 0, lastAt: Date.now() - 200_000, lastIndex: 3 } });
     await request(f, 'committed', { completedAt: ago(200_000) });
@@ -135,7 +135,7 @@ describe('readSourceMovement (B4)', () => {
 });
 
 describe('movement watermark index', () => {
-  test('the watermark read returns the newest committed sync receipt of the incarnation, with and without persistence_requests_sync_watermark', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the watermark read returns the newest committed sync receipt of the incarnation, with and without persistence_requests_sync_watermark', () => withEnv({ TENX_HOME: home }, async () => {
     const indexes = await engine.executeRaw<{ name: string }>(`SELECT indexname AS name FROM pg_indexes WHERE indexname IN ('persistence_requests_sync_watermark','persistence_requests_committed_watermark')`);
     expect(indexes.map(r => r.name)).toEqual(['persistence_requests_sync_watermark']);
     const f = await managedSource();
@@ -171,7 +171,7 @@ describe('movement watermark index', () => {
   }), 60_000);
 });
 
-describe('gbrain sources writer movement (I2, T4)', () => {
+describe('tenxbrain sources writer movement (I2, T4)', () => {
   const fast = { pollMs: 100 };
 
   test('the default window never drops below one sync preparation budget and the flags parse', () => {
@@ -182,10 +182,10 @@ describe('gbrain sources writer movement (I2, T4)', () => {
     expect(parseMovementArgs(['--source=notes', '--wait=45'])).toMatchObject({ sourceId: 'notes', waitMs: 45_000 });
     expect(() => parseMovementArgs(['a', 'b'])).toThrow(/Specify the source once/);
     expect(() => parseMovementArgs(['--bogus'])).toThrow(/Unknown option/);
-    expect(MOVEMENT_SUPERVISOR_STEP).toBe('after restarting serve and the workers, run: gbrain sources writer movement');
+    expect(MOVEMENT_SUPERVISOR_STEP).toBe('after restarting serve and the workers, run: tenxbrain sources writer movement');
   });
 
-  test('a pending cursor nothing moves exits 1 with managed_sync_not_moving; moving exits 0; nothing pending skips the wait', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a pending cursor nothing moves exits 1 with managed_sync_not_moving; moving exits 0; nothing pending skips the wait', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     // Nothing pending: no wait, exit 0.
     const idle = await runMovementCheck(engine, { sourceId: f.id, waitMs: 60_000, ...fast });
@@ -197,9 +197,9 @@ describe('gbrain sources writer movement (I2, T4)', () => {
     // Parked: pending and nothing live to move it (after a restart, the catch-up was not started again) → exit 1, resume command as the fix.
     const parked = await runMovementCheck(engine, { sourceId: f.id, waitMs: 1_000, ...fast });
     expect(parked).toMatchObject({ exit_code: 1, sources: [{ state: 'parked', exit: 1, code: 'managed_sync_not_moving', reason: 'movement_check' }] });
-    expect(parked.sources[0]!.fix).toMatchObject({ next: 'run', command: `gbrain sync --source ${f.id} --no-pull` });
+    expect(parked.sources[0]!.fix).toMatchObject({ next: 'run', command: `tenxbrain sync --source ${f.id} --no-pull` });
     expect(parked.error).toMatchObject({ code: 'managed_sync_not_moving', reason: 'movement_check', class: 'server', retryable: false, contract_version: 1 });
-    expect(parked.error!.fix).toMatchObject({ next: 'run', argv: ['gbrain', 'sources', 'writer', 'status', '--source', f.id, '--json'] });
+    expect(parked.error!.fix).toMatchObject({ next: 'run', argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', f.id, '--json'] });
     expect(parked.error!.docs).toContain('troubleshooting.md#managed-sync-not-moving');
 
     const lock = await tryAcquireDbLock(engine, syncLockId(f.id));
@@ -208,8 +208,8 @@ describe('gbrain sources writer movement (I2, T4)', () => {
       const stuck = await runMovementCheck(engine, { sourceId: f.id, waitMs: 1_000, ...fast });
       expect(stuck).toMatchObject({ exit_code: 1, sources: [{ state: 'not_moving', exit: 1, code: 'managed_sync_not_moving', reason: 'movement_check' }] });
       expect(stuck.sources[0]!.why).toContain('no page committed and no step advance');
-      expect(stuck.sources[0]!.fix).toMatchObject({ next: 'run', command: `gbrain sources writer status --source ${f.id} --json` });
-      expect(stuck.sources[0]!.fix!.verify?.argv).toEqual(['gbrain', 'sources', 'writer', 'movement', f.id, '--json']);
+      expect(stuck.sources[0]!.fix).toMatchObject({ next: 'run', command: `tenxbrain sources writer status --source ${f.id} --json` });
+      expect(stuck.sources[0]!.fix!.verify?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'movement', f.id, '--json']);
       // The consumer commits during the window: moved, exit 0, and the window ends early.
       const started = Date.now();
       const moving = runMovementCheck(engine, { sourceId: f.id, waitMs: 120_000, pollMs: 100 });
@@ -221,7 +221,7 @@ describe('gbrain sources writer movement (I2, T4)', () => {
     } finally { await lock!.release(); await finish(f); }
   }), 60_000);
 
-  test('a healthy source beside a stalled one exits 1 naming the stalled one; --warn-only is the caller\'s exit 0', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a healthy source beside a stalled one exits 1 naming the stalled one; --warn-only is the caller\'s exit 0', () => withEnv({ TENX_HOME: home }, async () => {
     const healthy = await managedSource(), stalled = await managedSource();
     await cursor(stalled, 1, 5); await request(stalled, 'committed', { completedAt: ago(400_000) });
     const locks = [await tryAcquireDbLock(engine, syncLockId(stalled.id)), await tryAcquireDbLock(engine, syncLockId(healthy.id))];
@@ -240,7 +240,7 @@ describe('gbrain sources writer movement (I2, T4)', () => {
     } finally { for (const lock of locks) await lock!.release(); await finish(healthy); await finish(stalled); }
   }), 90_000);
 
-  test('holds-only advance is held (exit 0, the hold kind\'s route); a head step advance inside the window is within_allowance (exit 0, retry_after_ms)', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('holds-only advance is held (exit 0, the hold kind\'s route); a head step advance inside the window is within_allowance (exit 0, retry_after_ms)', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     await cursor(f, 4, 20, { counts: { held: 1 } });
     await request(f, 'committed', { completedAt: ago(500_000) });
@@ -251,14 +251,14 @@ describe('gbrain sources writer movement (I2, T4)', () => {
       await holdSummary(f, { count: 1, stalled: 1 }, ago(0));
       const held = await check;
       expect(held).toMatchObject({ exit_code: 0, sources: [{ state: 'held', exit: 0, code: null }] });
-      expect(held.sources[0]!.fix).toMatchObject({ next: 'run', argv: ['gbrain', 'sources', 'writer', 'status', '--source', f.id, '--json'] });
+      expect(held.sources[0]!.fix).toMatchObject({ next: 'run', argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', f.id, '--json'] });
       expect(held.sources[0]!.why).toContain('1 preparation_stalled');
       // A fence hold routes to the fence repair preview instead.
       await holdSummary(f, { count: 2, stalled: 0, fences: 2 }, ago(0));
       const fenceCheck = runMovementCheck(engine, { sourceId: f.id, waitMs: 1_000, pollMs: 100 });
       await new Promise(r => setTimeout(r, 50));
       await holdSummary(f, { count: 3, stalled: 0, fences: 3 }, ago(0));
-      expect((await fenceCheck).sources[0]).toMatchObject({ state: 'held', fix: { argv: ['gbrain', 'repair', 'fences', '--source', f.id] } });
+      expect((await fenceCheck).sources[0]).toMatchObject({ state: 'held', fix: { argv: ['tenxbrain', 'repair', 'fences', '--source', f.id] } });
 
       // A 16-member group preparing in waves: the head's step advances, nothing commits: within_allowance.
       const g = await managedSource();
@@ -271,7 +271,7 @@ describe('gbrain sources writer movement (I2, T4)', () => {
         await engine.executeRaw(`UPDATE persistence_requests SET claim_phase = claim_phase || $2::text::jsonb WHERE worktree_id=$1::uuid AND state='running'`, [g.worktreeId, JSON.stringify({ step: 'import_screen', step_since: ago(0) })]);
         const result = await waves;
         expect(result).toMatchObject({ exit_code: 0, sources: [{ state: 'within_allowance', exit: 0, code: null, retry_after_ms: 1_000 }] });
-        expect(result.sources[0]!.fix).toMatchObject({ next: 'run', argv: ['gbrain', 'sources', 'writer', 'movement', g.id, '--json'] });
+        expect(result.sources[0]!.fix).toMatchObject({ next: 'run', argv: ['tenxbrain', 'sources', 'writer', 'movement', g.id, '--json'] });
         expect(result.sources[0]!.why).toContain('multi-wave group');
       } finally { await lockG!.release(); await finish(g); }
     } finally { await lock!.release(); await finish(f); }
@@ -282,8 +282,8 @@ describe('gbrain sources writer movement (I2, T4)', () => {
     // straddle a millisecond boundary made the not_moving pair read as `moved` (#6340 gate flake, root cause in the test).
     const sampledAt = ago(0), committedAt = ago(1_000);
     const base = (over: Record<string, unknown>) => ({ source_id: 's', sampled_at: sampledAt, movement_state: 'moving', data_moving: true, not_moving_since: null, last_commit_at: committedAt, last_progress_at: committedAt,
-      cursor: { index: 1, total: 4, remaining: 3, held: 0, last_progress_at: null, resume_command: 'gbrain sync --source s --no-pull' }, head: null, holds: { count: 0, stalled: 0, fences: 0, concurrent: 0, last_hold_at: null },
-      admitted: 1, live: { drain: true, drain_pid: 1, drain_job_id: null, consumer: null }, ceiling_ms: 600_000, owner_is_this_host: true, writer_status_command: 'gbrain sources writer status --source s --json', ...over }) as Parameters<typeof movementReport>[1];
+      cursor: { index: 1, total: 4, remaining: 3, held: 0, last_progress_at: null, resume_command: 'tenxbrain sync --source s --no-pull' }, head: null, holds: { count: 0, stalled: 0, fences: 0, concurrent: 0, last_hold_at: null },
+      admitted: 1, live: { drain: true, drain_pid: 1, drain_job_id: null, consumer: null }, ceiling_ms: 600_000, owner_is_this_host: true, writer_status_command: 'tenxbrain sources writer status --source s --json', ...over }) as Parameters<typeof movementReport>[1];
     const states: Array<[ReturnType<typeof judgeMovement>, Parameters<typeof movementReport>[0], Parameters<typeof movementReport>[1]]> = [
       ['nothing_pending', undefined, base({ movement_state: 'nothing_pending', cursor: null, data_moving: null })],
       ['moved', base({ last_commit_at: ago(100_000) }), base({})],
@@ -300,10 +300,10 @@ describe('gbrain sources writer movement (I2, T4)', () => {
       expect(report.code).toBe(report.exit ? 'managed_sync_not_moving' : null);
       expect(report.why.length).toBeGreaterThan(20);
       if (report.fix) {
-        expect(report.fix.argv?.[0]).toBe('gbrain');
+        expect(report.fix.argv?.[0]).toBe('tenxbrain');
         expect(report.fix.consent).toEqual([]);
         expect(['run', 'tell_user_to_run']).toContain(report.fix.next);
-        expect(report.fix.verify?.argv).toEqual(['gbrain', 'sources', 'writer', 'movement', 's', '--json']);
+        expect(report.fix.verify?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'movement', 's', '--json']);
       } else expect(['nothing_pending', 'moved']).toContain(expected);
     }
     // The registry entry the command's envelope rides on.
@@ -314,7 +314,7 @@ describe('gbrain sources writer movement (I2, T4)', () => {
 });
 
 describe('doctor managed_sync_not_moving and the serve notice', () => {
-  test('warns only for not_moving (structured fix), lists parked as info, ok when nothing is pending; the watch prints one notice per flip', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('warns only for not_moving (structured fix), lists parked as info, ok when nothing is pending; the watch prints one notice per flip', () => withEnv({ TENX_HOME: home }, async () => {
     const ctx = { engine } as unknown as Parameters<typeof managedSyncMovementEntry.run>[0];
     const f = await managedSource();
     await cursor(f, 1, 9); await request(f, 'committed', { completedAt: ago(400_000) });
@@ -327,10 +327,10 @@ describe('doctor managed_sync_not_moving and the serve notice', () => {
     try {
       const [warn] = await managedSyncMovementEntry.run(ctx) as unknown as Array<Record<string, unknown>>;
       expect(warn).toMatchObject({ name: 'managed_sync_not_moving', status: 'warn', readiness_state: 'degraded', details: { count: 1 } });
-      expect(warn!.fix).toMatchObject({ argv: ['gbrain', 'sources', 'writer', 'status', '--source', f.id, '--json'], actor: 'agent', consent: [] });
+      expect(warn!.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', f.id, '--json'], actor: 'agent', consent: [] });
       await watch.tick(); await watch.tick();
-      expect(lines.filter(line => line.startsWith('[gbrain notice managed_sync_not_moving kind=degraded]'))).toHaveLength(1);
-      expect(lines[0]).toContain(`gbrain sources writer status --source ${f.id} --json`);
+      expect(lines.filter(line => line.startsWith('[tenxbrain notice managed_sync_not_moving kind=degraded]'))).toHaveLength(1);
+      expect(lines[0]).toContain(`tenxbrain sources writer status --source ${f.id} --json`);
       await request(f, 'committed', { completedAt: ago(0) });
       await watch.tick();
       expect(lines[1]).toContain('moving again');
@@ -339,7 +339,7 @@ describe('doctor managed_sync_not_moving and the serve notice', () => {
     } finally { watch.stop(); await lock!.release(); }
   }), 60_000);
 
-  test('#6552 §2: parked with admitted requests, no consumer and no progress past the ceiling fails with the resume sync as its fix; recent progress or an empty queue stays informational', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#6552 §2: parked with admitted requests, no consumer and no progress past the ceiling fails with the resume sync as its fix; recent progress or an empty queue stays informational', () => withEnv({ TENX_HOME: home }, async () => {
     const ctx = { engine } as unknown as Parameters<typeof managedSyncMovementEntry.run>[0];
     const f = await managedSource();
     try {
@@ -353,7 +353,7 @@ describe('doctor managed_sync_not_moving and the serve notice', () => {
       const [fail] = await managedSyncMovementEntry.run(ctx) as unknown as Array<Record<string, unknown>>;
       expect(fail).toMatchObject({ name: 'managed_sync_not_moving', status: 'fail', readiness_state: 'degraded', details: { stranded: 1 } });
       expect(String(fail!.message)).toContain('non-empty write queue and no consumer');
-      expect(fail!.fix).toMatchObject({ argv: ['gbrain', 'sync', '--source', f.id, '--no-pull'], actor: 'agent', consent: [] });
+      expect(fail!.fix).toMatchObject({ argv: ['tenxbrain', 'sync', '--source', f.id, '--no-pull'], actor: 'agent', consent: [] });
       // The same queue with progress inside the ceiling is a cursor between runs: informational.
       await cursor(f, 3, 415, { progress: { startedAt: Date.now() - 60_000, startIndex: 0, lastAt: Date.now() - 1_000, lastIndex: 3 } });
       const [recent] = await managedSyncMovementEntry.run(ctx) as unknown as Array<Record<string, unknown>>;
@@ -364,7 +364,7 @@ describe('doctor managed_sync_not_moving and the serve notice', () => {
     }
   }), 60_000);
 
-  test('#6552 §2: a queue stranded before its first commit (fresh cursor, no progress stamp) ages from its oldest admitted request', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#6552 §2: a queue stranded before its first commit (fresh cursor, no progress stamp) ages from its oldest admitted request', () => withEnv({ TENX_HOME: home }, async () => {
     const ctx = { engine } as unknown as Parameters<typeof managedSyncMovementEntry.run>[0];
     const f = await managedSource();
     try {
@@ -399,7 +399,7 @@ describe('#6781: a failed backlog read is unknown, never nothing_pending', () =>
   });
   beforeEach(() => _resetCliExitVerdictForTests());
 
-  test('reader, window verdict and human line: control arm not_moving, injected arm unknown', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('reader, window verdict and human line: control arm not_moving, injected arm unknown', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     await cursor(f, 2, 7, { progress: { startedAt: Date.now() - 400_000, startIndex: 0, lastAt: Date.now() - 300_000, lastIndex: 2 } });
     await request(f, 'committed', { completedAt: ago(300_000) });
@@ -419,7 +419,7 @@ describe('#6781: a failed backlog read is unknown, never nothing_pending', () =>
     } finally { await lock!.release(); await finish(f); }
   }), 60_000);
 
-  test('a failed read between two not_moving ticks: the window verdict is unknown and the serve watch holds its flip (no false recovery, no repeat notice)', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a failed read between two not_moving ticks: the window verdict is unknown and the serve watch holds its flip (no false recovery, no repeat notice)', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     await cursor(f, 2, 7, { progress: { startedAt: Date.now() - 400_000, startIndex: 0, lastAt: Date.now() - 300_000, lastIndex: 2 } });
     await request(f, 'committed', { completedAt: ago(300_000) });
@@ -446,7 +446,7 @@ describe('#6781: a failed backlog read is unknown, never nothing_pending', () =>
     } finally { watch.stop(); await lock!.release(); await finish(f); }
   }), 60_000);
 
-  test('writer movement exits 1 with movement_unknown (never managed_sync_not_moving); --warn-only exits 0', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('writer movement exits 1 with movement_unknown (never managed_sync_not_moving); --warn-only exits 0', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     await cursor(f, 2, 7);
     try {
@@ -455,11 +455,11 @@ describe('#6781: a failed backlog read is unknown, never nothing_pending', () =>
       expect(result.sources[0]).toMatchObject({ source_id: f.id, state: 'unknown', exit: 1, code: 'movement_unknown', reason: 'backlog_read_failed' });
       expect(result.error).toMatchObject({ code: 'movement_unknown', reason: 'backlog_read_failed' });
       expect(JSON.stringify(result)).not.toContain('managed_sync_not_moving');
-      expect(result.sources[0]!.fix).toMatchObject({ argv: ['gbrain', 'sources', 'writer', 'movement', f.id, '--json'], actor: 'agent', consent: [] });
+      expect(result.sources[0]!.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'writer', 'movement', f.id, '--json'], actor: 'agent', consent: [] });
 
       // The command resolves the brain host config before it uses the connected engine.
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') }));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') }));
       const out: string[] = [];
       const logSpy = spyOn(console, 'log').mockImplementation((...args: unknown[]) => { out.push(args.map(String).join(' ')); });
       const errSpy = spyOn(console, 'error').mockImplementation(() => {});
@@ -478,7 +478,7 @@ describe('#6781: a failed backlog read is unknown, never nothing_pending', () =>
     } finally { await finish(f); }
   }), 60_000);
 
-  test('doctor warns with health unknown; sources status and the writer_status admin op show unknown instead of blanking', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('doctor warns with health unknown; sources status and the writer_status admin op show unknown instead of blanking', () => withEnv({ TENX_HOME: home }, async () => {
     const f = await managedSource();
     await cursor(f, 2, 7);
     try {

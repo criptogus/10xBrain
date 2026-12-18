@@ -271,27 +271,27 @@ describe('snapshot shell helper contracts', () => {
   function run(body: string, env: NodeJS.ProcessEnv = {}) {
     return Bun.spawnSync(['bash', '-c', '. "$1"\n' + body, 'snapshot-test', resolve(import.meta.dir, '../../scripts/lib/test-env.sh')], {
       cwd: dir,
-      env: { ...process.env, GBRAIN_NO_SNAPSHOT: '', GBRAIN_TEST_DEFAULT_SNAPSHOT: '', GBRAIN_PGLITE_SNAPSHOT: 'legacy.tar', ...env },
+      env: { ...process.env, TENX_NO_SNAPSHOT: '', TENX_TEST_DEFAULT_SNAPSHOT: '', TENX_PGLITE_SNAPSHOT: 'legacy.tar', ...env },
       stdout: 'pipe', stderr: 'pipe',
     });
   }
 
   test('default build preserves the legacy parent and publishes an absolute child path', () => {
-    const result = run('bun() { [ "$*" = "run build:pglite-snapshot --profile default" ]; }\nensure_default_pglite_snapshot test\nprintf "%s\\n%s\\n" "$GBRAIN_PGLITE_SNAPSHOT" "$GBRAIN_TEST_DEFAULT_SNAPSHOT"');
+    const result = run('bun() { [ "$*" = "run build:pglite-snapshot --profile default" ]; }\nensure_default_pglite_snapshot test\nprintf "%s\\n%s\\n" "$TENX_PGLITE_SNAPSHOT" "$TENX_TEST_DEFAULT_SNAPSHOT"');
     expect(result.exitCode).toBe(0);
     expect(result.stdout.toString().trim().split('\n')).toEqual(['legacy.tar', join(realpathSync(dir), 'test/fixtures/pglite-snapshot-default.tar')]);
   });
 
   test('build failure is nonfatal and leaves no default snapshot activated', () => {
-    const result = run('bun() { return 1; }\nensure_default_pglite_snapshot test\nprintf "%s\\n" "${GBRAIN_TEST_DEFAULT_SNAPSHOT-unset}"');
+    const result = run('bun() { return 1; }\nensure_default_pglite_snapshot test\nprintf "%s\\n" "${TENX_TEST_DEFAULT_SNAPSHOT-unset}"');
     expect(result.exitCode).toBe(0);
     expect(result.stdout.toString().trim()).toBe('unset');
     expect(result.stderr.toString()).toContain('non-fatal');
   });
 
   test.each(['ensure_pglite_snapshot', 'ensure_default_pglite_snapshot'])('%s clears both inherited paths under the cold opt-out', (helper) => {
-    const result = run(`${helper} test\nprintf "%s\\n%s\\n" "\${GBRAIN_PGLITE_SNAPSHOT-unset}" "\${GBRAIN_TEST_DEFAULT_SNAPSHOT-unset}"`, {
-      GBRAIN_NO_SNAPSHOT: '1', GBRAIN_TEST_DEFAULT_SNAPSHOT: 'default.tar',
+    const result = run(`${helper} test\nprintf "%s\\n%s\\n" "\${TENX_PGLITE_SNAPSHOT-unset}" "\${TENX_TEST_DEFAULT_SNAPSHOT-unset}"`, {
+      TENX_NO_SNAPSHOT: '1', TENX_TEST_DEFAULT_SNAPSHOT: 'default.tar',
     });
     expect(result.exitCode).toBe(0);
     expect(result.stdout.toString().trim().split('\n')).toEqual(['unset', 'unset']);

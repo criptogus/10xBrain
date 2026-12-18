@@ -2,7 +2,7 @@
  * GST-2676: an owner release of a held fact whose entity has no page refuses on a strict source when no holding page can
  * carry the entity, instead of writing the fact to the database with no row in Git.
  *
- * 1. Protects: on a source whose pages are canonical in Git (`canonical: git`), `gbrain trust release hN` of a fact held
+ * 1. Protects: on a source whose pages are canonical in Git (`canonical: git`), `tenxbrain trust release hN` of a fact held
  *    for an entity with no page (a quarantined `remember`) publishes it as a holding-page row in Git, or refuses with
  *    nothing written: an exact page rule on the entity refuses `git_home_required` naming the entity's page to create,
  *    and an access state this database role cannot read refuses `access_policy_pending`. The hold stays held. Creating
@@ -64,7 +64,7 @@ async function addPageRule(engine: BrainEngine) {
   finally { spy.mockRestore(); }
 }
 const unreadableAccess = (engine: BrainEngine) =>
-  engine.executeRaw('CREATE OR REPLACE FUNCTION gbrain_access_state_unreadable() RETURNS boolean LANGUAGE sql STABLE AS $fn$ SELECT true $fn$');
+  engine.executeRaw('CREATE OR REPLACE FUNCTION tenxbrain_access_state_unreadable() RETURNS boolean LANGUAGE sql STABLE AS $fn$ SELECT true $fn$');
 
 for (const backend of testBackends()) describe(`[${backend}] GST-2676: an owner release of a held fact for an entity with no page`, () => {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
@@ -82,7 +82,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2676: an owner 
     expect({ result, code: refusal?.code, hold: await holdStatus(engine, ref), rows: await factRows(engine, claim), commits: commits(root, claim), requests: (await releaseRequests(engine)).length })
       .toEqual({ result: null, code: 'git_home_required', hold: 'held', rows: [], commits: [], requests: 0 });
     expect(refusal!.message).toContain(ENTITY);
-    expect(refusal!.fix).toMatchObject({ argv: ['gbrain', 'put', ENTITY] });
+    expect(refusal!.fix).toMatchObject({ argv: ['tenxbrain', 'put', ENTITY] });
     await operationsByName.put_page!.handler(ctx, { slug: ENTITY, request_id: randomUUID(), content: '---\ntype: person\ntitle: Bob Example\n---\n\nNotes about Bob Example.\n' });
     await settleManagedGitEffects(engine);
     const again = await release(engine, ref);
@@ -125,7 +125,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2676: an owner 
   test('control: a brain with no Git repository releases as before', async () => {
     const home = mkdtempSync(join(tmpdir(), 'gst2676-repoless-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           const ctx = { engine, config: { engine: engine.kind, embedding_disabled: true }, sourceId: 'default', remote: false, dryRun: false,

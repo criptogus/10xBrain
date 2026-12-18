@@ -146,7 +146,7 @@ export async function listSupersessionCandidates(engine: BrainEngine, sourceId: 
 export async function decideSingleFact(engine: BrainEngine, sourceId: string, input: SingleFactIntent, embedding: Float32Array | null, embeddingModel?: string | null, lane?: string | null, opts: { excludePrivate?: boolean; dropOnly?: boolean; dedupVetoMode?: DedupVetoMode; onVeto?: (result: DedupVetoResult) => void } = {}): Promise<FactDecision> {
   const [exact] = await engine.executeRaw<FactCandidate>(`SELECT * FROM facts WHERE source_id=$1
     AND entity_slug IS NOT DISTINCT FROM $2 AND visibility=$3 AND expired_at IS NULL
-    AND (valid_until IS NULL OR valid_until>now()) AND gbrain_fact_fingerprint(fact)=gbrain_fact_fingerprint($4)
+    AND (valid_until IS NULL OR valid_until>now()) AND tenxbrain_fact_fingerprint(fact)=tenxbrain_fact_fingerprint($4)
     AND ($5::text IS NULL OR attributed_to IS NULL OR attributed_to=$5)${opts.excludePrivate && !input.page_slug ? ` AND ${remoteProvenanceFloorSql('facts')}` : ''}
     AND ${input.page_slug ? 'source_markdown_slug=$6' : `($6::text IS NULL AND NOT ${onOwnedMemoryPageSql('facts')})`}
     ORDER BY id LIMIT 1`, [sourceId, input.entity_slug, input.visibility, input.fact, input.attributed_to ?? null, input.page_slug ?? null]);
@@ -208,7 +208,7 @@ export async function decideSingleFact(engine: BrainEngine, sourceId: string, in
 
 /** #6764: a conversation-derived fact changes when its page is re-extracted (forget + remember would only withdraw it). */
 function replacesDerivedSuggestion(sourceId: string, slug: string): string {
-  const base = `gbrain extract-conversation-facts --source-id ${sourceId} --slugs ${slug} --force`;
+  const base = `tenxbrain extract-conversation-facts --source-id ${sourceId} --slugs ${slug} --force`;
   return `Re-extract the conversation page to change its facts: preview with ${base} --dry-run, then run ${base} --max-cost-usd <n> (paid).`;
 }
 

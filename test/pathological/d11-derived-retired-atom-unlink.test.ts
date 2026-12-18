@@ -1,6 +1,6 @@
 /**
  * D-11 (GBRA-131, #6982): retiring a generated atom never unlinks a checkout
- * file that holds content the database lacks, or a file outside gbrain's
+ * file that holds content the database lacks, or a file outside tenxbrain's
  * write targets.
  *
  * Protects: with `cycle.extract_atoms.write_through` on, an atom
@@ -55,9 +55,9 @@ const chat = (titles: string[]) => async (_o: ChatOpts): Promise<ChatResult> => 
 };
 
 async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d11-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d11-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -136,14 +136,14 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect({ retired: await b.atoms(false), file: existsSync(b.path(old!)) && b.file(old!) === edited, current: existsSync(b.path(current!)) })
           .toEqual({ retired: [old!], file: true, current: true });
         const held = holdFor(phase.holds, old!);
-        expect({ status: phase.status, held: held.length, fix: held.some(h => h.includes('gbrain sync --source default')) })
+        expect({ status: phase.status, held: held.length, fix: held.some(h => h.includes('tenxbrain sync --source default')) })
           .toEqual({ status: 'warn', held: 1, fix: true });
       });
     }, 180_000);
 
     test('D-11 storage.db_only: a file in a db_only directory is never removed by retirement', async () => {
       await withBrain(databaseUrl, async b => {
-        writeFileSync(join(b.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - atoms/\n');
+        writeFileSync(join(b.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - atoms/\n');
         await b.extract(['Renders vs proof'], 'hash-one');
         const [old] = await b.atoms(true);
         expect(existsSync(b.path(old!))).toBe(false);

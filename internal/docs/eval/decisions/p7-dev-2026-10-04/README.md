@@ -28,8 +28,8 @@ recorded in the preregistration.
 
 ## Held-out run
 
-Preregistration: gbrain-evals branch `capy/p7-preregistration`,
+Preregistration: 10xbrain-evals branch `capy/p7-preregistration`,
 `docs/benchmarks/2026-10-04-p7-multi-hop-planner-preregistration.md`. It fixes
-the arms (feature arm set with `GBRAIN_EVAL_SEARCH_PINS="search.relational_planner=true"`),
+the arms (feature arm set with `TENX_EVAL_SEARCH_PINS="search.relational_planner=true"`),
 cells, metrics, release gates, benefit gates 1-7 and the default rule before
 any held-out cell runs.

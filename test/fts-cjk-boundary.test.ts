@@ -1,5 +1,5 @@
 /**
- * #6370: gbrain_fts_input() and the fts_cjk_boundary migration.
+ * #6370: tenxbrain_fts_input() and the fts_cjk_boundary migration.
  *
  * - the helper splits CJK→ASCII-alnum and ASCII-alnum→CJK boundaries, is
  *   idempotent, and returns text without CJK unchanged (so every non-CJK
@@ -36,7 +36,7 @@ afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => { await resetPgliteState(engine); });
 
 async function ftsInput(t: string): Promise<string> {
-  const rows = await engine.executeRaw<{ v: string }>('SELECT gbrain_fts_input($1) AS v', [t]);
+  const rows = await engine.executeRaw<{ v: string }>('SELECT tenxbrain_fts_input($1) AS v', [t]);
   return rows[0]!.v;
 }
 
@@ -49,7 +49,7 @@ const NON_CJK = [
   '',
 ];
 
-describe('gbrain_fts_input (#6370)', () => {
+describe('tenxbrain_fts_input (#6370)', () => {
   test('splits both boundary directions in Han, Kana and Hangul', async () => {
     expect(await ftsInput('升级PostgreSQL17后查询Redis7无返回')).toBe('升级 PostgreSQL17 后查询 Redis7 无返回');
     expect(await ftsInput('サーバーはNginx1を使う')).toBe('サーバーは Nginx1 を使う');
@@ -68,7 +68,7 @@ describe('gbrain_fts_input (#6370)', () => {
     for (const t of NON_CJK) {
       expect(await ftsInput(t)).toBe(t);
       const rows = await engine.executeRaw<{ a: string; b: string }>(
-        `SELECT to_tsvector('english', $1)::text AS a, to_tsvector('english', gbrain_fts_input($1))::text AS b`, [t]);
+        `SELECT to_tsvector('english', $1)::text AS a, to_tsvector('english', tenxbrain_fts_input($1))::text AS b`, [t]);
       expect(rows[0]!.b).toBe(rows[0]!.a);
     }
   });
@@ -79,7 +79,7 @@ describe('gbrain_fts_input (#6370)', () => {
 
   test('is NULL-strict and declared immutable with a pinned search_path', async () => {
     const rows = await engine.executeRaw<{ n: string | null; vol: string; cfg: string[] }>(
-      `SELECT gbrain_fts_input(NULL) AS n, p.provolatile AS vol, p.proconfig AS cfg FROM pg_proc p WHERE p.proname = 'gbrain_fts_input'`);
+      `SELECT tenxbrain_fts_input(NULL) AS n, p.provolatile AS vol, p.proconfig AS cfg FROM pg_proc p WHERE p.proname = 'tenxbrain_fts_input'`);
     expect(rows[0]!.n).toBeNull();
     expect(rows[0]!.vol).toBe('i');
     expect(rows[0]!.cfg).toEqual(['search_path=pg_catalog, pg_temp']);
@@ -99,7 +99,7 @@ describe('one copy of the DDL', () => {
   test('every indexing to_tsvector in src/schema.sql reads through the helper', () => {
     const calls = schema.match(/to_tsvector\('english', [^\n]*/g) ?? [];
     expect(calls.length).toBeGreaterThan(0);
-    for (const c of calls) expect(c).toMatch(/^to_tsvector\('english', gbrain_fts_input\(/);
+    for (const c of calls) expect(c).toMatch(/^to_tsvector\('english', tenxbrain_fts_input\(/);
   });
 });
 

@@ -39,7 +39,7 @@ export async function auditCanonicalSource(engine: BrainEngine, sourceId: string
   if (!isValidSourceId(sourceId) || !Number.isInteger(limit) || limit < 1 || limit > 100) {
     throw opError('invalid_params', 'Audit requires an explicit source and a limit from 1 to 100.',
       'Pass one registered source ID and a limit from 1 to 100 (default 25); the command in fix lists source IDs.',
-      { fix: readFix('Lists the registered sources and their IDs.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+      { fix: readFix('Lists the registered sources and their IDs.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   }
   if (options.after !== undefined) {
     if (typeof options.after !== 'string') throw opError('invalid_params', 'The audit cursor must be a page slug.',
@@ -54,7 +54,7 @@ export async function auditCanonicalSource(engine: BrainEngine, sourceId: string
   if (!binding?.local_path || binding.owner_host_id !== hostId || binding.state !== 'active') {
     throw opError('owner_unavailable', 'Read-only drift auditing must run on the active canonical owner.',
       `Run the audit of '${sourceId}' on the host that owns its checkout; the command in fix names it. Do not claim or transfer ownership just to audit.`,
-      { fix: readFix('Shows the canonical binding and owner host of this source.', { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }) });
+      { fix: readFix('Shows the canonical binding and owner host of this source.', { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }) });
   }
   const root = join(binding.local_path, binding.relative_path);
   const rows = await engine.executeRaw<{ slug: string; bytes: number; source_path: string | null; source_uri: string | null; database_only_reason: string | null }>(
@@ -127,9 +127,9 @@ async function classifyFinding(engine: BrainEngine, sourceId: string, slug: stri
     const verdict = classification.verdict === 'no_drift' ? 'formatting_only' : classification.verdict;
     counts[verdict]++;
     const updated = Date.parse(String(state.snapshot.page.updated_at ?? ''));
-    const suggestion = verdict === 'formatting_only' ? `Only formatting differs. Preview with gbrain sources reconcile ${sourceId} ${slug} --brain <brain> --preview; the result is the database content.`
-      : verdict === 'review_required' ? `Not structurally additive. Preview gbrain sources reconcile ${sourceId} ${slug} --brain <brain> --preview --out <new file> and ask the user before deciding the review paths.`
-      : `Preview gbrain sources reconcile ${sourceId} ${slug} --brain <brain> --preview --auto-additive --out <new file>${verdict === 'additive_with_suggestions' ? ', read the inserted lines, then add --accept-suggested' : ''}; apply it with a new request ID.`;
+    const suggestion = verdict === 'formatting_only' ? `Only formatting differs. Preview with tenxbrain sources reconcile ${sourceId} ${slug} --brain <brain> --preview; the result is the database content.`
+      : verdict === 'review_required' ? `Not structurally additive. Preview tenxbrain sources reconcile ${sourceId} ${slug} --brain <brain> --preview --out <new file> and ask the user before deciding the review paths.`
+      : `Preview tenxbrain sources reconcile ${sourceId} ${slug} --brain <brain> --preview --auto-additive --out <new file>${verdict === 'additive_with_suggestions' ? ', read the inserted lines, then add --accept-suggested' : ''}; apply it with a new request ID.`;
     return { classification: verdict, suggestion, drift_paths: classification.paths.map(({ path, class: kind, reason }) => ({ path, class: kind, reason })),
       ...(Number.isFinite(updated) ? { file_modified_after_database: statSync(state.path).mtimeMs > updated } : {}) };
   } catch (error) {
@@ -138,7 +138,7 @@ async function classifyFinding(engine: BrainEngine, sourceId: string, slug: stri
     if (slugRule) {
       counts.slug_rule_mismatch++;
       return { classification: 'slug_rule_mismatch',
-        suggestion: `The canonical file carries no slug stamp, so its path derives ${slugifyPath(slug + '.md')} instead of ${slug}. Preview gbrain repair frontmatter --source ${sourceId} (a safe repair stamps slug: ${slug}), apply it, then audit again.` };
+        suggestion: `The canonical file carries no slug stamp, so its path derives ${slugifyPath(slug + '.md')} instead of ${slug}. Preview tenxbrain repair frontmatter --source ${sourceId} (a safe repair stamps slug: ${slug}), apply it, then audit again.` };
     }
     counts.error++;
     return { classification: 'error' };
@@ -161,12 +161,12 @@ export async function runReconcileAudit(engine: BrainEngine, params: Record<stri
   if (!writer.grant.sourceIds.includes('*') && !writer.grant.sourceIds.includes(params.source_id)) {
     throw opError('permission_denied', 'The current CLI grant excludes this source.',
       `The CLI writer registration does not cover source '${params.source_id}'. Review its grant with the command in fix; widening it is the user's decision.`,
-      { fix: readFix('Shows the CLI writer registration and the sources it grants.', { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'] }) });
+      { fix: readFix('Shows the CLI writer registration and the sources it grants.', { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] }) });
   }
   const [source] = await engine.executeRaw<{ incarnation: string }>('SELECT incarnation FROM sources WHERE id=$1 AND NOT archived', [params.source_id]);
   if (!source) throw opError('source_changed', 'The selected source is unavailable.',
     `Source '${params.source_id}' is missing or archived. Check it with the command in fix, and restore an archived source before auditing it.`,
-    { fix: readFix('Lists registered sources, archived ones included.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+    { fix: readFix('Lists registered sources, archived ones included.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   await submissionAuthority({ engine, remote: false, sourceId: params.source_id } as OperationContext,
     'put_page', params.source_id, source.incarnation, '__reconciliation_audit__');
   // #6643 (B0): the conflict pile, grouped by slug; the live file check runs only on the canonical owner host.

@@ -1,5 +1,5 @@
 /**
- * #5994: `gbrain repair failed-writes` replays subagent and restricted-namespace
+ * #5994: `tenxbrain repair failed-writes` replays subagent and restricted-namespace
  * writes under their stored identity and authority, while the global subagent
  * fence stays fail-closed for every live dispatch. Runs on PGLite and, through
  * test/e2e, Postgres.
@@ -30,7 +30,7 @@ import { installPre5983Guard } from './helpers/pre-5983-guard.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-replay-5994-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-5994-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const logger = { info() {}, warn() {}, error() {} };
 const JOB = 4107;
@@ -61,12 +61,12 @@ interface Brain { engine: BrainEngine; sourceId: string; local: OperationContext
 
 async function brain(run: (b: Brain) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-replay-5994-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-5994-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `r5994-${randomUUID().slice(0, 8)}`;
     const local = { engine, sourceId, remote: false, config: { engine: engine.kind, embedding_disabled: true } as never, dryRun: false, logger } as OperationContext;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
         await claimWorktree(engine, sourceId, root);
@@ -107,7 +107,7 @@ async function delegatedClient(b: Brain): Promise<OperationContext> {
   const clientId = `delegated-job-${randomUUID()}`;
   await b.engine.executeRaw(`INSERT INTO oauth_clients (client_id,client_name,client_secret_hash,scope,source_id,bound_source_id,
     federated_read,bound_tools,delegated_namespace,delegated_slug_prefixes)
-    VALUES($1,'example-delegate','fixture-hash','read agent',$2,$2,ARRAY[$2]::text[],ARRAY['mcp__gbrain__put_page'],'job',NULL)`, [clientId, b.sourceId]);
+    VALUES($1,'example-delegate','fixture-hash','read agent',$2,$2,ARRAY[$2]::text[],ARRAY['mcp__tenxbrain__put_page'],'job',NULL)`, [clientId, b.sourceId]);
   return { ...b.remote, viaSubagent: true, subagentId: JOB,
     auth: { token: 'fixture-token', clientId, principal: { kind: 'oauth_client', id: clientId }, scopes: ['read', 'agent'], sourceId: b.sourceId } } as OperationContext;
 }
@@ -150,9 +150,9 @@ describe('#5994 failed-writes replays subagent writes under their stored identit
     await brain(async b => {
       const ctx = await delegatedClient(b);
       await failedWrite(b, ctx, `wiki/agents/${JOB}/plan`);
-      await b.engine.executeRaw("UPDATE oauth_clients SET bound_tools=ARRAY['mcp__gbrain__get_page'] WHERE client_id=$1", [ctx.auth!.clientId]);
+      await b.engine.executeRaw("UPDATE oauth_clients SET bound_tools=ARRAY['mcp__tenxbrain__get_page'] WHERE client_id=$1", [ctx.auth!.clientId]);
       expect((await replay(b)).outcomes).toEqual({ authority_revoked: 1 });
-      await b.engine.executeRaw("UPDATE oauth_clients SET bound_tools=ARRAY['mcp__gbrain__put_page'], deleted_at=now() WHERE client_id=$1", [ctx.auth!.clientId]);
+      await b.engine.executeRaw("UPDATE oauth_clients SET bound_tools=ARRAY['mcp__tenxbrain__put_page'], deleted_at=now() WHERE client_id=$1", [ctx.auth!.clientId]);
       expect((await replay(b)).outcomes).toEqual({ authority_revoked: 1 });
       expect(await b.engine.getPage(`wiki/agents/${JOB}/plan`, { sourceId: b.sourceId })).toBeNull();
     });

@@ -14,11 +14,11 @@ try {
   } else {
     await engine.initSchema();
     const queue = new MinionQueue(engine);
-    const token = process.env.GBRAIN_JOB_LOCK_TOKEN!;
+    const token = process.env.TENX_JOB_LOCK_TOKEN!;
     const job = await queue.add('sync', {});
     await queue.claim(token, 30_000, 'default', ['sync']);
     code = await runChildJobEntry(engine, {
-      jobId: job.id, lockToken: token, resultPath: process.env.GBRAIN_JOB_RESULT_PATH!, parentPid: 0,
+      jobId: job.id, lockToken: token, resultPath: process.env.TENX_JOB_RESULT_PATH!, parentPid: 0,
     }, {
       resolveHandler: () => async () => { throw new LocalConfigurationError('postgres_cancellation_unavailable', 'fixture capability failure'); },
     });

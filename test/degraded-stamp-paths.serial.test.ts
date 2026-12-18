@@ -10,7 +10,7 @@
  * recall and think dropped their page search's stages before this change
  * (recall: a timed-out embed answered keyword-only with no stamp at all).
  *
- * Serial: mock.module (embedding) and gateway / GBRAIN_HOME mutation.
+ * Serial: mock.module (embedding) and gateway / TENX_HOME mutation.
  */
 import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -47,7 +47,7 @@ type Out = { content: Array<{ type: string; text: string }>; _meta?: Record<stri
 
 let engine: InstanceType<typeof PGLiteEngine>;
 let tmpHome: string;
-const savedHome = process.env.GBRAIN_HOME;
+const savedHome = process.env.TENX_HOME;
 
 const keyed = () => {
   resetGateway();
@@ -59,8 +59,8 @@ const keyless = () => {
 };
 
 beforeAll(async () => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-degraded-stamp-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-degraded-stamp-'));
+  process.env.TENX_HOME = tmpHome;
   keyed();
   engine = new PGLiteEngine();
   await engine.connect({});
@@ -74,8 +74,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (savedHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedHome;
+  if (savedHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedHome;
   try { await engine.disconnect(); } catch { /* ignore */ }
   resetGateway();
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }
@@ -149,7 +149,7 @@ describe('recall', () => {
     expect((down._meta?.retrieval as { degraded: Array<{ stage: string }> }).degraded.map(d => d.stage)).toContain('embed_unavailable');
     const slow = await call('recall', { query: 'EMBEDTIMEOUT builder' });
     expectStamped(slow, 'embed_timeout');
-    expect(slow.content.some(c => c.text.startsWith('[gbrain notice degraded_recall'))).toBe(true);
+    expect(slow.content.some(c => c.text.startsWith('[tenxbrain notice degraded_recall'))).toBe(true);
   });
 });
 
@@ -171,16 +171,16 @@ describe('traverse_graph', () => {
       const out = await call('traverse_graph', { slug: 'alice-example', depth: 2 });
       expectStamped(out, 'graph_walk_truncated');
       expect(Array.isArray(JSON.parse(out.content[0]!.text))).toBe(true);
-      expect(out.content.some(c => c.text.startsWith('[gbrain notice graph_walk_truncated kind=degraded]'))).toBe(true);
+      expect(out.content.some(c => c.text.startsWith('[tenxbrain notice graph_walk_truncated kind=degraded]'))).toBe(true);
       const notice = (d: number) => call('traverse_graph', { slug: 'alice-example', depth: d, link_type: 'works_at', direction: 'out' })
-        .then(o => o.content.find(c => c.text.startsWith('[gbrain notice graph_walk_truncated'))!.text);
+        .then(o => o.content.find(c => c.text.startsWith('[tenxbrain notice graph_walk_truncated'))!.text);
       const deep = await notice(2);
       expect(deep).toContain('fix: traverse_graph {');
       expect(deep).toContain('"depth":1');
       expect(deep).toContain('"link_type":"works_at"');
       expect(await notice(1)).not.toContain('fix: traverse_graph');
       const scoped = (args: Record<string, unknown>) => call('traverse_graph', { slug: 'alice-example', depth: 2, link_type: 'works_at', direction: 'out', ...args })
-        .then(o => o.content.find(c => c.text.startsWith('[gbrain notice graph_walk_truncated'))!.text);
+        .then(o => o.content.find(c => c.text.startsWith('[tenxbrain notice graph_walk_truncated'))!.text);
       expect(await scoped({ source_id: 'default' })).toContain('"source_id":"default"');
       expect(await scoped({ all_sources: true })).toContain('"all_sources":true');
       expect(deep).not.toContain('source_id');
@@ -199,7 +199,7 @@ describe('keyless brain: the notice dedupes, the stamp does not', () => {
       const first = await call('search', { query: 'builder' }, opts);
       const second = await call('search', { query: 'builder' }, opts);
       for (const out of [first, second]) expectStamped(out, 'embed_unavailable');
-      const noticed = (out: Out) => out.content.some(c => c.text.startsWith('[gbrain notice degraded_recall'));
+      const noticed = (out: Out) => out.content.some(c => c.text.startsWith('[tenxbrain notice degraded_recall'));
       expect(noticed(first)).toBe(true);
       expect(noticed(second)).toBe(false);
       const recall = await call('recall', { query: 'builder' }, opts);

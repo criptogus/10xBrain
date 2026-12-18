@@ -73,7 +73,7 @@ export const CHRONICLE_STATE_SQL = {
  * owner-socket read scan (test/rust-owner-ipc-read-classes.test.ts) sees that those reads reach no write.
  */
 export const CHRONICLE_RESERVATION_SQL = {
-  reserveLock: "SELECT pg_advisory_xact_lock(hashtext('gbrain:chronicle:daily_reservation'))",
+  reserveLock: "SELECT pg_advisory_xact_lock(hashtext('tenxbrain:chronicle:daily_reservation'))",
   reserveInsert: 'INSERT INTO chronicle_judge_reservations (source_id, page_id, content_hash) VALUES ($1, $2, $3)',
   pruneReservations: "DELETE FROM chronicle_judge_reservations WHERE reserved_at < now() - interval '48 hours'",
 } as const;

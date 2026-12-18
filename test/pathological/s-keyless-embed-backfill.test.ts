@@ -69,13 +69,13 @@ async function captureOutput<T>(run: () => Promise<T>): Promise<{ value: T; line
 for (const { backend, databaseUrl } of pathologicalArms()) {
   describe(`keyless embed-backfill (${backend})`, () => {
     test('keyless item: a 1k-page sync job queues no embed-backfill, a queued one ends once skipped, and the notice is reported once', async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-keyless-backfill-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-keyless-backfill-'));
       const root = join(home, 'repo');
       try {
-        await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+        await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
           const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
           try {
-            // A keyless brain as `gbrain init --no-embedding` leaves it, and the worker's gateway as the CLI builds it.
+            // A keyless brain as `tenxbrain init --no-embedding` leaves it, and the worker's gateway as the CLI builds it.
             await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
             await engine.setConfig('embedding_disabled', 'true');
             configureGateway(buildGatewayConfig({ engine: engine.kind, embedding_disabled: true } as never));

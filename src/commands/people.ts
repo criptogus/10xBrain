@@ -1,5 +1,5 @@
 /**
- * `gbrain people` (#9906): people who keep coming up in chat facts and have no page. `candidates` lists them (free,
+ * `tenxbrain people` (#9906): people who keep coming up in chat facts and have no page. `candidates` lists them (free,
  * read-only, computed on read), `promote` makes a private person page from one (or merges it into an existing page) and
  * moves the reviewed facts onto it, `reject` and `hold` record a verdict, `undo` reverses a promote by its receipt.
  * Brain owner at the trusted local CLI only (core/people/access.ts). Guide: docs/guides/people-from-chats.md.
@@ -11,12 +11,12 @@ import { exitCliError } from '../cli/cli-error.ts';
 import { loadConfig } from '../core/config.ts';
 import { assertPeopleOwner } from '../core/people/access.ts';
 
-export const PEOPLE_USAGE = `Usage: gbrain people candidates [--source <id>] [--json]
-       gbrain people promote <candidate> [--source <id>] [--into <slug> | --slug <slug> --name "<Full Name>"]
+export const PEOPLE_USAGE = `Usage: tenxbrain people candidates [--source <id>] [--json]
+       tenxbrain people promote <candidate> [--source <id>] [--into <slug> | --slug <slug> --name "<Full Name>"]
                              [--alias "<name>"]... [--facts <id,id,...>] (--dry-run | --expect <digest>) [--json]
-       gbrain people reject <candidate> [--source <id>] [--json]
-       gbrain people hold <candidate> [--source <id>] [--json]
-       gbrain people undo <receipt> [--source <id>] [--json]
+       tenxbrain people reject <candidate> [--source <id>] [--json]
+       tenxbrain people hold <candidate> [--source <id>] [--json]
+       tenxbrain people undo <receipt> [--source <id>] [--json]
 
   candidates lists people your chat facts keep mentioning (3+ conversations, 5+ facts,
   7+ days by default) who have no page yet, with the evidence, any existing page with
@@ -30,7 +30,7 @@ export const PEOPLE_USAGE = `Usage: gbrain people candidates [--source <id>] [--
 
   reject hides a candidate that is not a person worth a page. hold marks a name two
   people share: it is then promoted only with --facts naming one person's rows.
-  Reverse either with gbrain dedupe undo <decision id>.
+  Reverse either with tenxbrain dedupe undo <decision id>.
 
   undo reverses one promote by its receipt id: the facts it moved go back, the aliases
   it added are removed, and a page it created is deleted if unchanged since.`;
@@ -108,8 +108,8 @@ async function runCandidates(engine: BrainEngine, rest: string[]): Promise<void>
       if (c.duplicate.near) lines.push(`  Similar name: ${c.duplicate.near}`);
       if (c.label) lines.push(`  Model check says: ${c.label.replace(/_/g, ' ')} (advisory)`);
       if (c.suggested_aliases.length) lines.push(`  Suggested aliases (not applied): ${c.suggested_aliases.join(', ')}`);
-      lines.push(c.digest ? `  Preview: gbrain people promote ${c.candidate_id} --source ${sourceId} --dry-run   (digest ${c.digest})`
-        : `  Needs options before promote (${c.blocked}): gbrain people promote ${c.candidate_id} --source ${sourceId} --dry-run`);
+      lines.push(c.digest ? `  Preview: tenxbrain people promote ${c.candidate_id} --source ${sourceId} --dry-run   (digest ${c.digest})`
+        : `  Needs options before promote (${c.blocked}): tenxbrain people promote ${c.candidate_id} --source ${sourceId} --dry-run`);
     }
     lines.push('', `Facts read: ${d.facts_by_path.name_key} under a name with no page, ${d.facts_by_path.mention} with no person, ${d.facts_by_path.holding} on holding pages; `
       + `${d.linked_facts} already linked to a page; ${d.conversations_without_facts} conversation(s) not extracted yet; ${d.groups_below_threshold} name(s) below the thresholds; `
@@ -146,7 +146,7 @@ async function runPromote(engine: BrainEngine, rest: string[]): Promise<void> {
     }
     if (report.status === 'already_promoted') return `Already promoted (receipt ${report.receipt_id}): ${report.target}; nothing written.`;
     return `${report.page === 'created' ? 'Created' : 'Updated'} ${report.target} and moved ${report.moved.length} fact(s)${report.ineligible.length ? `; ${report.ineligible.length} not movable` : ''}.`
-      + `${report.resumed ? ' (resumed)' : ''} Receipt ${report.receipt_id}; reverse with gbrain people undo ${report.receipt_id}.`;
+      + `${report.resumed ? ' (resumed)' : ''} Receipt ${report.receipt_id}; reverse with tenxbrain people undo ${report.receipt_id}.`;
   });
 }
 
@@ -158,7 +158,7 @@ async function runVerdict(engine: BrainEngine, rest: string[], sub: 'reject' | '
   const report = await recordPeopleVerdict(contextFor(engine, sourceId), sourceId, positional[0]!, sub === 'reject' ? 'not_a_page' : 'mixed_name');
   print(on.has('--json'), report, () => `${sub === 'reject' ? 'Rejected' : 'Held'} candidate ${report.candidate_id} (decision ${report.decision_id}, `
     + `${report.store === 'git' ? 'committed to the repository' : report.git_export === 'never' ? 'kept in the database only' : 'kept in the database'}). `
-    + `Reverse with gbrain dedupe undo ${report.decision_id}.`);
+    + `Reverse with tenxbrain dedupe undo ${report.decision_id}.`);
 }
 
 async function runUndo(engine: BrainEngine, rest: string[]): Promise<void> {

@@ -173,11 +173,11 @@ test('the consumer\'s no-op embedding settle pass landing after the claim commit
 const d = hasDatabase() ? describe : describe.skip;
 d('#6007 put_page statement budget (Postgres)', () => {
   test('one remote put_page of a new 60 KB page stays within its per-phase statement budget', async () => {
-    const fixtureDir = mkdtempSync(join(tmpdir(), 'gbrain-statement-budget-'));
+    const fixtureDir = mkdtempSync(join(tmpdir(), 'tenxbrain-statement-budget-'));
     const trace = join(fixtureDir, 'trace.jsonl');
     const root = join(fixtureDir, 'brain'); mkdirSync(root);
     _resetWriteThroughCacheForTest();
-    await withEnv({ GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: 'statement-budget', GBRAIN_HOME: join(fixtureDir, 'home') }, async () => {
+    await withEnv({ TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: 'statement-budget', TENX_HOME: join(fixtureDir, 'home') }, async () => {
       const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
       const engine: PostgresEngine = pg.engine;
       try {

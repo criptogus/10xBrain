@@ -1,6 +1,6 @@
 /**
  * #5693 on Postgres: the apply-migrations orchestration lock is a renewable
- * lease row in gbrain_cycle_locks, so it holds through a transaction-mode
+ * lease row in tenxbrain_cycle_locks, so it holds through a transaction-mode
  * PgBouncer (this file is in scripts/e2e-backend-matrix.txt). A second
  * runner refuses naming the holder's host and pid; a lease left by a dead
  * same-host holder is taken over under the existing db-lock rules.
@@ -21,7 +21,7 @@ describeE2E('apply-migrations orchestration lock (Postgres)', () => {
   afterAll(async () => { await teardownDB(); });
 
   test('a second runner refuses naming host and pid; only one orchestrator runs', async () => {
-    await getConn().unsafe('DELETE FROM gbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
+    await getConn().unsafe('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
     const home = makeHome({ engine: 'postgres', database_url: process.env.DATABASE_URL! });
     try {
       const first = spawnDriver(home, writeDriver(home, { holdMs: 4_000, openDatastore: true }));
@@ -37,7 +37,7 @@ describeE2E('apply-migrations orchestration lock (Postgres)', () => {
       expect(second.stderr).toContain('another apply-migrations is running');
       expect(second.stderr).toContain(`pid ${first.pid}`);
       expect(second.stderr).toContain(`host ${hostname()}`);
-      const rows = await getConn().unsafe('SELECT 1 FROM gbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
+      const rows = await getConn().unsafe('SELECT 1 FROM tenxbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
       expect(rows.length).toBe(0);
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -46,7 +46,7 @@ describeE2E('apply-migrations orchestration lock (Postgres)', () => {
 
   test('a lease left by a dead same-host holder is taken over', async () => {
     await getConn().unsafe(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
        VALUES ($1, 2147483646, $2, NOW() - interval '5 minutes', NOW() + interval '5 minutes', NOW() - interval '5 minutes', gen_random_uuid())
        ON CONFLICT (id) DO UPDATE SET holder_pid = EXCLUDED.holder_pid, holder_host = EXCLUDED.holder_host,
          acquired_at = EXCLUDED.acquired_at, ttl_expires_at = EXCLUDED.ttl_expires_at,
@@ -64,7 +64,7 @@ describeE2E('apply-migrations orchestration lock (Postgres)', () => {
   }, 120_000);
 
   test('a runner that lost its lease stops before the next migration and reports the new holder', async () => {
-    await getConn().unsafe('DELETE FROM gbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
+    await getConn().unsafe('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
     const home = makeHome({ engine: 'postgres', database_url: process.env.DATABASE_URL! });
     try {
       const run = await collect(spawnDriver(home, writeDriver(home, { holdMs: 0, openDatastore: false, stealLease: true })));
@@ -72,7 +72,7 @@ describeE2E('apply-migrations orchestration lock (Postgres)', () => {
       expect(run.stderr).toContain('host host-b, pid 4242');
       expect(logHas(home, 'start')).toBe(false);
     } finally {
-      await getConn().unsafe('DELETE FROM gbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
+      await getConn().unsafe('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
       rmSync(home, { recursive: true, force: true });
     }
   }, 120_000);

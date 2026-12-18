@@ -1,8 +1,8 @@
 // v0.42 Type Unification (T27) — findPackSuccessors + version helpers.
 //
 // Coverage: scalar literal exact match, major wildcard, minor wildcard,
-// semver descending compare, transitive walking (gbrain-base@1.x →
-// gbrain-base-v2 via bundled packs).
+// semver descending compare, transitive walking (tenxbrain-base@1.x →
+// tenxbrain-base-v2 via bundled packs).
 
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import {
@@ -61,17 +61,17 @@ describe('_versionDescCompare', () => {
 });
 
 describe('findPackSuccessors (against bundled packs)', () => {
-  it('finds gbrain-base-v2 as successor of gbrain-base@1.0.0', async () => {
-    const successors = await findPackSuccessors('gbrain-base', '1.0.0');
+  it('finds tenxbrain-base-v2 as successor of tenxbrain-base@1.0.0', async () => {
+    const successors = await findPackSuccessors('tenxbrain-base', '1.0.0');
     expect(successors.length).toBe(1);
-    expect(successors[0].manifest.name).toBe('gbrain-base-v2');
-    expect(successors[0].manifest.migration_from?.pack).toBe('gbrain-base');
+    expect(successors[0].manifest.name).toBe('tenxbrain-base-v2');
+    expect(successors[0].manifest.migration_from?.pack).toBe('tenxbrain-base');
     expect(successors[0].manifest.migration_from?.version).toBe('1.x');
   });
 
   it('returns empty array when no successor declared', async () => {
-    // gbrain-base-v2 itself has no successor declared
-    const successors = await findPackSuccessors('gbrain-base-v2', '1.0.0');
+    // tenxbrain-base-v2 itself has no successor declared
+    const successors = await findPackSuccessors('tenxbrain-base-v2', '1.0.0');
     expect(successors).toEqual([]);
   });
 

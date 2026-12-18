@@ -28,13 +28,13 @@ import { CODES } from '../src/core/error-registry.ts';
 import { admission, fixtures, initializeFixtures, selectFixtureHost, type HarnessConfig } from '../scripts/persistence/harness.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-admission-connection-loss-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-admission-connection-loss-'));
 const config: HarnessConfig = {
   kind: 'pglite', root: home, dataDir: join(home, 'data'), hostId: randomUUID(),
   seed: 5105, schedules: 0, operations: 0,
   sourceIds: ['admission-loss', 'admission-loss-other'], principalIds: [randomUUID()],
 };
-const env = { GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home };
+const env = { TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home };
 let engine: PGLiteEngine;
 const dropped = (code = 'CONNECTION_CLOSED', message = `write ${code} 127.0.0.1:5432`) => Object.assign(new Error(message), { code });
 
@@ -75,10 +75,10 @@ test('retryWriteAdmission re-runs the attempt after a connection loss, ends writ
   expect(outcome).toMatchObject({ code: 'write_outcome_unknown', writeError: 'write_outcome_unknown', reason: 'connection_lost', detail: 'terminating connection due to administrator command' });
   expect(outcome.message).toContain('whether it was accepted is unknown');
   expect(outcome.suggestion).toContain(id);
-  expect(outcome.fix).toMatchObject({ argv: ['gbrain', 'write-request', '--', id], mcp: { tool: 'get_write_request', arguments: { request_id: id } }, actor: 'agent' });
+  expect(outcome.fix).toMatchObject({ argv: ['tenxbrain', 'write-request', '--', id], mcp: { tool: 'get_write_request', arguments: { request_id: id } }, actor: 'agent' });
   expect(CODES.write_outcome_unknown).toMatchObject({ class: 'retryable', actor: 'agent' });
   // A batch id is not a request id: the fix is writer status.
-  expect(writeOutcomeUnknown('batch 7', dropped()).fix?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--json']);
+  expect(writeOutcomeUnknown('batch 7', dropped()).fix?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--json']);
   // The budget bounds the re-runs too.
   calls = 0;
   const short = await retryWriteAdmission(id, async () => { calls++; throw dropped(); }, 60).catch(error => error as OperationError);

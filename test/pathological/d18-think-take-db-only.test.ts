@@ -56,9 +56,9 @@ interface Brain {
 }
 
 async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>, opts: { bound?: boolean } = {}): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d18-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d18-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -120,7 +120,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
     test('D-18 storage.db_only page: refused, no file is created and the database is unchanged', async () => {
       await withBrain(databaseUrl, async b => {
-        writeFileSync(join(b.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - people/\n');
+        writeFileSync(join(b.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - people/\n');
         const r = await expectUnitNotAborted(() => b.take());
         expect({ row: r.take_row, refused: refused(r), file: b.file(), body: await b.body(), takes: await b.takes() })
           .toEqual({ row: null, refused: true, file: null, body: BODY, takes: [] });

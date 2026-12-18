@@ -8,7 +8,7 @@
  *    DATABASE_URL; a Rust arm later through test/engine-parity/harness.ts).
  *  - Regression: an engine that drifts on chunk replacement, the stale-embedding
  *    predicate, the model-swap signature sweeps or the chunkless-page safety net
- *    (what `embed --stale` and `gbrain doctor` read) silently leaves pages
+ *    (what `embed --stale` and `tenxbrain doctor` read) silently leaves pages
  *    un-embedded or re-embeds a whole brain.
  *  - Why existing coverage misses it: test/e2e/engine-parity.test.ts skips
  *    without Postgres and covers search/graph; the per-engine chunk tests never

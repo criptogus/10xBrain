@@ -1,5 +1,5 @@
 /**
- * `gbrain graph-query --source <id>` on a thin-client install.
+ * `tenxbrain graph-query --source <id>` on a thin-client install.
  *
  * The help text promises "an unknown source is a hard error", and the local
  * branch honors it. The thin-client branch used to call the remote
@@ -107,7 +107,7 @@ describe('graph-query --source on a thin-client install', () => {
   });
 
   // Wave review: a valueless --source used to skip the thin-client refusal
-  // (the parser dropped the flag), and an ambient GBRAIN_SOURCE scope was
+  // (the parser dropped the flag), and an ambient TENX_SOURCE scope was
   // dropped with no word — the user believed the walk was scoped.
   test('a valueless --source is refused before the wire, on the thin client too', async () => {
     const r = await run(['people/alice-example', '--depth', '1', '--source']);
@@ -116,8 +116,8 @@ describe('graph-query --source on a thin-client install', () => {
     expect(calls).toHaveLength(0);
   });
 
-  test('an ambient GBRAIN_SOURCE scope prints the cannot-forward note (walk still runs)', async () => {
-    const r = await withEnv({ GBRAIN_SOURCE: 'team-wiki' }, () => run(['people/alice-example', '--depth', '1']));
+  test('an ambient TENX_SOURCE scope prints the cannot-forward note (walk still runs)', async () => {
+    const r = await withEnv({ TENX_SOURCE: 'team-wiki' }, () => run(['people/alice-example', '--depth', '1']));
     expect(r.code).toBe(0);
     const stderr = r.err.join('\n');
     expect(stderr).toContain("ambient source scope 'team-wiki' is not forwarded");
@@ -128,12 +128,12 @@ describe('graph-query --source on a thin-client install', () => {
 });
 
 describe('graph-query --hop on a thin-client install', () => {
-  test('sends only slug + hops, and refuses a host that ignored hops (older gbrain)', async () => {
+  test('sends only slug + hops, and refuses a host that ignored hops (older tenxbrain)', async () => {
     const r = await run(['people/alice-example', '--hop', 'invested_in:object', '--hop', 'founded:subject']);
     expect(calls[0]).toEqual({ name: 'traverse_graph', params: { slug: 'people/alice-example', hops: [
       { link_type: 'invested_in', toward: 'object' }, { link_type: 'founded', toward: 'subject' }] } });
     expect(r.code).toBe(1);
-    expect(r.err.join('\n')).toContain('older gbrain without typed chains');
+    expect(r.err.join('\n')).toContain('older tenxbrain without typed chains');
   });
 
   test('renders a chain response from a current host', async () => {

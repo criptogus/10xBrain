@@ -3,11 +3,11 @@
  *
  * PGLite is single-writer at the process layer (PGlite WASM blocks
  * concurrent connects to the same brain dir). Per-source DB lock IDs
- * (`gbrain-cycle:<source_id>`) would by themselves let two PGLite cycles
+ * (`tenxbrain-cycle:<source_id>`) would by themselves let two PGLite cycles
  * for different sources run concurrently — which would corrupt the
  * single-writer invariant.
  *
- * Defense: cycle.ts acquires the GLOBAL file lock (`~/.gbrain/cycle.lock`,
+ * Defense: cycle.ts acquires the GLOBAL file lock (`~/.tenxbrain/cycle.lock`,
  * no source suffix) BEFORE the per-source DB lock when engine.kind ===
  * 'pglite'. The DB lock is released if file-lock acquisition fails; both
  * are released in reverse-order on exit.
@@ -30,14 +30,14 @@ import { join } from 'path';
 
 let engine: PGLiteEngine;
 let brainDir: string;
-let gbrainHome: string;
+let tenxbrainHome: string;
 
 beforeAll(async () => {
-  // GBRAIN_HOME isolation so the file lock at ~/.gbrain/cycle.lock doesn't
-  // collide with the dev's real gbrain. resetPgliteState would wipe the
+  // TENX_HOME isolation so the file lock at ~/.tenxbrain/cycle.lock doesn't
+  // collide with the dev's real tenxbrain. resetPgliteState would wipe the
   // config table so we don't use it here.
-  gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-pglite-lock-'));
-  process.env.GBRAIN_HOME = gbrainHome;
+  tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-pglite-lock-'));
+  process.env.TENX_HOME = tenxbrainHome;
   engine = new PGLiteEngine();
   await engine.connect({ database_url: '' });
   await engine.initSchema();
@@ -45,19 +45,19 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await engine.disconnect();
-  delete process.env.GBRAIN_HOME;
+  delete process.env.TENX_HOME;
 });
 
 beforeEach(async () => {
-  await engine.executeRaw('DELETE FROM gbrain_cycle_locks').catch(() => {});
+  await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks').catch(() => {});
   await engine.executeRaw(`DELETE FROM sources WHERE id <> 'default'`).catch(() => {});
   // Clean up any leftover file lock from prior test runs (planted-PID
   // tests leave state that the next test must not see).
-  const lockPath = join(gbrainHome, '.gbrain', 'cycle.lock');
+  const lockPath = join(tenxbrainHome, '.tenxbrain', 'cycle.lock');
   if (existsSync(lockPath)) {
     try { unlinkSync(lockPath); } catch { /* best-effort */ }
   }
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-cycle-pglite-ord-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-cycle-pglite-ord-'));
 });
 
 async function seed(id: string): Promise<void> {
@@ -83,13 +83,13 @@ describe('PGLite cycle: file lock + per-source DB lock ordering', () => {
       yieldBetweenPhases: async () => {
         // First yield after first phase: cycle is mid-flight.
         if (!lockFileExisted) {
-          lockFileExisted = existsSync(join(gbrainHome, '.gbrain', 'cycle.lock'));
+          lockFileExisted = existsSync(join(tenxbrainHome, '.tenxbrain', 'cycle.lock'));
         }
       },
     });
     expect(lockFileExisted).toBe(true);
     // Lock file released on exit
-    expect(existsSync(join(gbrainHome, '.gbrain', 'cycle.lock'))).toBe(false);
+    expect(existsSync(join(tenxbrainHome, '.tenxbrain', 'cycle.lock'))).toBe(false);
   });
 
   test('two PGLite cycles for DIFFERENT sources serialize (P0-D regression)', async () => {
@@ -98,9 +98,9 @@ describe('PGLite cycle: file lock + per-source DB lock ordering', () => {
     // Plant a "live" file lock with our own PID — simulates an in-flight
     // cycle on a different source. The second cycle attempt MUST be
     // blocked by the file lock even though it'd have a distinct DB lock ID.
-    mkdirSync(gbrainHome, { recursive: true });
+    mkdirSync(tenxbrainHome, { recursive: true });
     writeFileSync(
-      join(gbrainHome, '.gbrain', 'cycle.lock'),
+      join(tenxbrainHome, '.tenxbrain', 'cycle.lock'),
       `${process.pid}\n${new Date().toISOString()}\n`,
     );
     // (Our own PID is live; the file-lock check sees `kill(pid, 0)` succeed.
@@ -133,9 +133,9 @@ describe('PGLite cycle: file lock + per-source DB lock ordering', () => {
     // 'skipped' with reason 'cycle_already_running', leaving no stranded
     // state.
     await seed('gamma');
-    const lockId = 'gbrain-cycle:gamma';
+    const lockId = 'tenxbrain-cycle:gamma';
     await engine.executeRaw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
        VALUES ($1, $2, 'fake-host', NOW(), NOW() + INTERVAL '30 minutes')`,
       [lockId, process.pid + 99999],
     );
@@ -147,7 +147,7 @@ describe('PGLite cycle: file lock + per-source DB lock ordering', () => {
     expect(r.status).toBe('skipped');
     expect(r.reason).toBe('cycle_already_running');
     // File lock must NOT be stranded after the skip
-    expect(existsSync(join(gbrainHome, '.gbrain', 'cycle.lock'))).toBe(false);
+    expect(existsSync(join(tenxbrainHome, '.tenxbrain', 'cycle.lock'))).toBe(false);
   });
 
   test('cycle without engine (file-lock-only path) still works', async () => {
@@ -158,7 +158,7 @@ describe('PGLite cycle: file lock + per-source DB lock ordering', () => {
     });
     expect(['ok', 'clean']).toContain(r.status);
     // Lock file released
-    expect(existsSync(join(gbrainHome, '.gbrain', 'cycle.lock'))).toBe(false);
+    expect(existsSync(join(tenxbrainHome, '.tenxbrain', 'cycle.lock'))).toBe(false);
   });
 
   test('DB lock row uses per-source ID even though file lock is global', async () => {
@@ -171,13 +171,13 @@ describe('PGLite cycle: file lock + per-source DB lock ordering', () => {
       yieldBetweenPhases: async () => {
         if (dbLockRowSeen) return;
         const rows = await engine.executeRaw<{ id: string }>(
-          `SELECT id FROM gbrain_cycle_locks WHERE id LIKE 'gbrain-cycle%'`,
+          `SELECT id FROM tenxbrain_cycle_locks WHERE id LIKE 'tenxbrain-cycle%'`,
         );
         if (rows.length > 0) dbLockRowSeen = rows[0];
       },
     });
     expect(dbLockRowSeen).not.toBeNull();
-    expect(dbLockRowSeen!.id).toBe('gbrain-cycle:epsilon');
+    expect(dbLockRowSeen!.id).toBe('tenxbrain-cycle:epsilon');
   });
 
   test('subsequent cycle after clean exit can acquire both locks', async () => {
@@ -188,30 +188,30 @@ describe('PGLite cycle: file lock + per-source DB lock ordering', () => {
     expect(['ok', 'clean']).toContain(r1.status);
     expect(['ok', 'clean']).toContain(r2.status);
     // Both locks released after second cycle too
-    expect(existsSync(join(gbrainHome, '.gbrain', 'cycle.lock'))).toBe(false);
+    expect(existsSync(join(tenxbrainHome, '.tenxbrain', 'cycle.lock'))).toBe(false);
     const dbRows = await engine.executeRaw<{ id: string }>(
-      `SELECT id FROM gbrain_cycle_locks WHERE id = 'gbrain-cycle:zeta'`,
+      `SELECT id FROM tenxbrain_cycle_locks WHERE id = 'tenxbrain-cycle:zeta'`,
     );
     expect(dbRows.length).toBe(0);
   });
 });
 
 // #6242: a source cycle that selects brain-wide phases also needs the shared
-// `gbrain-cycle` lease; while another cycle (autopilot maintenance) holds it,
+// `tenxbrain-cycle` lease; while another cycle (autopilot maintenance) holds it,
 // only the source phases run and each brain-wide phase reports
 // `maintenance_lock_busy`.
 describe('PGLite cycle: shared maintenance lease for brain-wide phases', () => {
   async function holdMaintenanceLease(): Promise<void> {
     await engine.executeRaw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
-       VALUES ('gbrain-cycle', $1, 'maintenance-host', NOW(), NOW() + INTERVAL '30 minutes')`,
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+       VALUES ('tenxbrain-cycle', $1, 'maintenance-host', NOW(), NOW() + INTERVAL '30 minutes')`,
       [process.pid + 99999],
     );
   }
   const lockIds = async () =>
-    (await engine.executeRaw<{ id: string }>(`SELECT id FROM gbrain_cycle_locks ORDER BY id`)).map(r => r.id);
+    (await engine.executeRaw<{ id: string }>(`SELECT id FROM tenxbrain_cycle_locks ORDER BY id`)).map(r => r.id);
 
-  test('held gbrain-cycle: lint runs, patterns is skipped as maintenance_lock_busy, nothing is left held', async () => {
+  test('held tenxbrain-cycle: lint runs, patterns is skipped as maintenance_lock_busy, nothing is left held', async () => {
     await holdMaintenanceLease();
     const r = await runCycle(engine, { brainDir, sourceId: 'default', phases: ['lint', 'patterns'] });
     expect(['ok', 'clean']).toContain(r.status);
@@ -221,16 +221,16 @@ describe('PGLite cycle: shared maintenance lease for brain-wide phases', () => {
     expect(patterns?.status).toBe('skipped');
     expect(patterns?.details.reason).toBe('maintenance_lock_busy');
     expect((patterns?.details.lock_holder as { holder_host: string }).holder_host).toBe('maintenance-host');
-    expect(await lockIds()).toEqual(['gbrain-cycle']);
-    expect(existsSync(join(gbrainHome, '.gbrain', 'cycle.lock'))).toBe(false);
+    expect(await lockIds()).toEqual(['tenxbrain-cycle']);
+    expect(existsSync(join(tenxbrainHome, '.tenxbrain', 'cycle.lock'))).toBe(false);
   });
 
-  test('held gbrain-cycle with only brain-wide phases selected: the cycle reports skipped', async () => {
+  test('held tenxbrain-cycle with only brain-wide phases selected: the cycle reports skipped', async () => {
     await holdMaintenanceLease();
     const r = await runCycle(engine, { brainDir, sourceId: 'default', phases: ['patterns'] });
     expect(r.status).toBe('skipped');
     expect(r.phases.map(p => [p.phase, p.details.reason])).toEqual([['patterns', 'maintenance_lock_busy']]);
-    expect(await lockIds()).toEqual(['gbrain-cycle']);
+    expect(await lockIds()).toEqual(['tenxbrain-cycle']);
   });
 
   test('a source-only cycle ignores the held maintenance lease', async () => {
@@ -240,7 +240,7 @@ describe('PGLite cycle: shared maintenance lease for brain-wide phases', () => {
     expect(r.phases.every(p => p.details.reason !== 'maintenance_lock_busy')).toBe(true);
   });
 
-  test('a named mixed cycle holds both its source lease and gbrain-cycle while phases run', async () => {
+  test('a named mixed cycle holds both its source lease and tenxbrain-cycle while phases run', async () => {
     await seed('alpha');
     let seen: string[] = [];
     await runCycle(engine, {
@@ -250,7 +250,7 @@ describe('PGLite cycle: shared maintenance lease for brain-wide phases', () => {
       dryRun: true,
       yieldBetweenPhases: async () => { if (seen.length === 0) seen = await lockIds(); },
     });
-    expect(seen).toEqual(['gbrain-cycle', 'gbrain-cycle:alpha']);
+    expect(seen).toEqual(['tenxbrain-cycle', 'tenxbrain-cycle:alpha']);
     expect(await lockIds()).toEqual([]);
   });
 });

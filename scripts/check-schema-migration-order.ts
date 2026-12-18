@@ -9,10 +9,10 @@
  * does not have must carry a version greater than origin/master's maximum, and
  * a version origin/master already uses must keep origin/master's name.
  *
- * Base ref: $GBRAIN_MIGRATION_BASE_REF, default origin/master. When the ref is
+ * Base ref: $TENX_MIGRATION_BASE_REF, default origin/master. When the ref is
  * missing the check is skipped locally (with a notice) and fails under CI=true.
  * Until W3 is on the base ref, the base's versions are read from its
- * src/core/migrate.ts MIGRATIONS literals. Test seam: GBRAIN_GUARD_ROOT (repo root).
+ * src/core/migrate.ts MIGRATIONS literals. Test seam: TENX_GUARD_ROOT (repo root).
  */
 
 import { spawnSync } from 'node:child_process';
@@ -20,7 +20,7 @@ import { join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { pad, RegistryError, scanMigrations } from './build-schema-migrations.ts';
 
-const REPO = process.env.GBRAIN_GUARD_ROOT ? resolve(process.env.GBRAIN_GUARD_ROOT) : resolve(import.meta.dir, '..');
+const REPO = process.env.TENX_GUARD_ROOT ? resolve(process.env.TENX_GUARD_ROOT) : resolve(import.meta.dir, '..');
 const SEE = 'See:  docs/TESTING.md#schema-migration-registry';
 
 function git(args: string[]): { ok: boolean; out: string } {
@@ -63,7 +63,7 @@ export function baseMigrations(ref: string): Map<number, string> {
 }
 
 function main(): number {
-  const ref = process.env.GBRAIN_MIGRATION_BASE_REF || 'origin/master';
+  const ref = process.env.TENX_MIGRATION_BASE_REF || 'origin/master';
   if (!git(['rev-parse', '--verify', '-q', `${ref}^{commit}`]).ok) {
     const msg = `check-schema-migration-order: base ref ${ref} is not available (git fetch origin master)`;
     if (process.env.CI === 'true') {
@@ -71,7 +71,7 @@ function main(): number {
       return 1;
     }
     console.log(`skip: ${msg}`);
-    console.log(`GBRAIN_CHECK_SKIPPED: base ref ${ref} unavailable`);
+    console.log(`TENX_CHECK_SKIPPED: base ref ${ref} unavailable`);
     return 0;
   }
   let head;

@@ -1,8 +1,8 @@
 /**
  * Shadow mode state (docs/designs/RUST_ENGINE.md, "Shadow mode and swap"; plan PR S1).
  *
- * Every byte shadow mode keeps lives under `<configDir()>/shadow/<brain>/`, so GBRAIN_HOME moves it with the rest of
- * the gbrain home. Shadow mode writes nothing to the brain database, its config table or the brain repo.
+ * Every byte shadow mode keeps lives under `<configDir()>/shadow/<brain>/`, so TENX_HOME moves it with the rest of
+ * the tenxbrain home. Shadow mode writes nothing to the brain database, its config table or the brain repo.
  *
  *   state.json          on/off and the settings `engine shadow start` confirmed (this module)
  *   store/              the Rust engine's own store, owned by the shadow child
@@ -152,10 +152,10 @@ export function writeShadowState(dir: string, state: ShadowState): void {
 /**
  * The engine factory's check: the shadow directory and state when shadow mode is on for the brain `config` opens,
  * else null. Cheap when off: one existsSync on the shadow root for a home that never used shadow mode. The shadow
- * child (GBRAIN_SHADOW_CHILD=1) never shadows.
+ * child (TENX_SHADOW_CHILD=1) never shadows.
  */
 export function shadowStateFor(config: EngineConfig): { dir: string; state: ShadowState } | null {
-  if (process.env.GBRAIN_SHADOW_CHILD === '1') return null;
+  if (process.env.TENX_SHADOW_CHILD === '1') return null;
   if (!existsSync(shadowRoot())) return null;
   const key = shadowBrainKey(config);
   if (!key) return null;

@@ -1,7 +1,7 @@
 /**
  * Zero-dependency HTTP MCP (Era 2 2026-07-28) and SSE client for
- * GBrain Agent Relay v2 CLI subcommands (`gbrain relay session ...` &
- * `gbrain relay attach <session_id>`).
+ * TenxBrain Agent Relay v2 CLI subcommands (`tenxbrain relay session ...` &
+ * `tenxbrain relay attach <session_id>`).
  */
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { isLoopbackAddress, isTailnetAddress } from './auth.ts';
@@ -70,7 +70,7 @@ export function resolveRelayV2ClientConfig(opts: {
   const tokenPath = explicitTokenFile ?? (isLoopback ? resolveDefaultRelayV2OperatorTokenPath(env) : undefined);
   if (!tokenPath) {
     throw new Error(
-      'Remote Relay v2 Core requires --token-file <path> or GBRAIN_RELAY_V2_TOKEN_FILE (loopback auto-token applies only on 127.0.0.1/::1)',
+      'Remote Relay v2 Core requires --token-file <path> or TENX_RELAY_V2_TOKEN_FILE (loopback auto-token applies only on 127.0.0.1/::1)',
     );
   }
   return { coreUrl, token: readPrivateTokenFile(tokenPath) };

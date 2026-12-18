@@ -1,7 +1,7 @@
 /**
  * The doctor check registry (refactor wave 1, W4 doctor): every entry
- * `gbrain doctor` runs, in run order. The order is the output order of
- * `gbrain doctor --json` and is pinned by the W0 registry golden
+ * `tenxbrain doctor` runs, in run order. The order is the output order of
+ * `tenxbrain doctor --json` and is pinned by the W0 registry golden
  * (test/doctor-registry-golden.test.ts); categories come only from
  * src/core/doctor-categories.ts (test/doctor-registry.test.ts fails on an
  * uncategorized entry name or emitted check).
@@ -423,7 +423,7 @@ export const DOCTOR_CHECK_REGISTRY: readonly DoctorEntry[] = [
   personTitleDuplicatesEntry,
   // plan autoplan-20261117192252 PR 1: likely duplicate person and company pages by key, name and slug shape (read-only).
   entityDuplicatesEntry,
-  // GST-3609 PR C: the person links gbrain dedupe auto --apply made in the last 24 h, by class, with undo (informational, always ok).
+  // GST-3609 PR C: the person links tenxbrain dedupe auto --apply made in the last 24 h, by class, with undo (informational, always ok).
   dedupeAutoLinksEntry,
   // GST-1601: the one-sided local edits adopted in the last 24 h per source (informational, always ok).
   localEditAdoptionsEntry,
@@ -439,7 +439,7 @@ export const DOCTOR_CHECK_REGISTRY: readonly DoctorEntry[] = [
   factsPagesEntry,
   // GST-2988 PR 3: secret store entries, backups, keys and escrow, spool, held-back commits and side refs (read-only).
   secretStoreEntry,
-  // GST-3216: who gbrain takes the owner to be; warns on shared identifiers and ambiguous owner pages (read-only).
+  // GST-3216: who tenxbrain takes the owner to be; warns on shared identifiers and ambiguous owner pages (read-only).
   ownerIdentityEntry,
   fenceIntegrityEntry,
   searchModeEntry,

@@ -10,7 +10,7 @@ describe('subagent tool writes that did not commit point at their durable receip
   test('a pending tool write reads its receipt and never repeats the call', () => {
     const error = refusal('queued') as { writeRequest: { request_id: string } };
     const env = envelopeFor(error);
-    expect(env).toMatchObject({ code: 'write_pending', fix: { argv: ['gbrain', 'write-request', '--', error.writeRequest.request_id], next: 'run' } });
+    expect(env).toMatchObject({ code: 'write_pending', fix: { argv: ['tenxbrain', 'write-request', '--', error.writeRequest.request_id], next: 'run' } });
     expect(env.suggestion).toContain('Do not repeat the tool call');
   });
 

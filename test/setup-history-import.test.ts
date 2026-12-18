@@ -1,5 +1,5 @@
 /**
- * Onboarding roadmap PR 1: the history import gbrain setup offers on a new personal install
+ * Onboarding roadmap PR 1: the history import tenxbrain setup offers on a new personal install
  * (src/core/onboard/setup-history.ts). Synthetic sessions only (alice-example, acme-example).
  *
  * Authoring gate:
@@ -48,7 +48,7 @@ const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 const tmp = (p: string) => { const d = realpathSync(mkdtempSync(join(tmpdir(), p))); roots.push(d); return d; };
 const home = emptyHome();
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, fn);
 const soon = (ms = 60_000) => Date.now() + ms;
 
 let pglite: PGLiteEngine | null = null;
@@ -278,7 +278,7 @@ if (pgliteOnly) describe('setup history import: bounds, holds and the lock (pgli
       const wall = Date.now() - started;
       expect(result).toMatchObject({ status: 'partial', exit: 0, budget: { stopped_at_deadline: true } });
       expect(result.deferred_sessions).toBeGreaterThan(0);
-      expect(result.resume?.argv).toEqual(['gbrain', 'setup', 'codex', '--history', '30', '--history-dir', dir]);
+      expect(result.resume?.argv).toEqual(['tenxbrain', 'setup', 'codex', '--history', '30', '--history-dir', dir]);
       expect(wall).toBeLessThan(300 + 5_000);
     } finally { await close(); }
   }, 180_000);
@@ -435,9 +435,9 @@ if (pgliteOnly) describe('setup history import: bounds, holds and the lock (pgli
     } finally { await close(); }
   }, 180_000);
 
-  test('a git-backed archive source: the import commits through gbrain git commit-push, syncs, then links derive from the synced pages', async () => {
+  test('a git-backed archive source: the import commits through tenxbrain git commit-push, syncs, then links derive from the synced pages', async () => {
     const dir = tmp('setup-history-repo-');
-    const cli = join(dir, 'gbrain');
+    const cli = join(dir, 'tenxbrain');
     writeFileSync(cli, '#!/bin/sh\nexec \'' + process.execPath + '\' \'' + join(import.meta.dir, '..', 'src', 'cli.ts') + '\' "$@"\n');
     chmodSync(cli, 0o755);
     const remote = join(dir, 'brain.git');
@@ -455,7 +455,7 @@ if (pgliteOnly) describe('setup history import: bounds, holds and the lock (pgli
       await b.engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::jsonb)', ['conversations', root, JSON.stringify({ remote_url: remote })]);
       const sessions = tmp('setup-history-repo-sessions-');
       codingPersona(sessions, NOW, 2);
-      const env = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid', GBRAIN_JOB_CHILD_CLI: cli, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined };
+      const env = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid', TENX_JOB_CHILD_CLI: cli, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined };
       const result = await withEnv(env, () => runSetupHistory(b.engine, { harness: 'claude-code', stage: 'range', dir: sessions, deadlineAtMs: soon(120_000), now: NOW }));
       expect(result).toMatchObject({ status: 'imported', write_mode: 'repo', sessions_imported: 4 });
       expect(result.links).toMatchObject({ status: 'ready', producer: 'repo_archive_sync' });

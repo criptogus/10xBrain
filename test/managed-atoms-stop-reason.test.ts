@@ -39,9 +39,9 @@ async function liveAtoms(): Promise<string[]> {
 
 for (const stop of ['length', 'refusal', 'content_filter'] as const) {
   test(`managed ${stop}: failure receipt, prior atoms kept, next run retries automatically`, async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-atom-stop-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-atom-stop-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const write = (rev: number) => engine.putPage('notes/example', { type: 'note', title: 'Example',
           compiled_truth: `A careful project record at revision ${rev}. `.repeat(40) }, { sourceId: 'default' });
         let page = await write(1);

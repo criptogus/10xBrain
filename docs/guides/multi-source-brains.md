@@ -1,13 +1,13 @@
 # Multi-source brains
 
-**A single gbrain database can hold multiple knowledge repos.** Each one
+**A single 10xbrain database can hold multiple knowledge repos.** Each one
 is a `source`: a logical brain-within-the-brain with its own slug
 namespace, its own sync state, and its own federation policy. The rest
 of this guide walks the three canonical scenarios.
 
 (Sources are the *within-one-database* axis. If you want to connect a
 whole separate database — a team-published brain with its own access
-policy — that's the *brain* axis: `gbrain mounts add`. See
+policy — that's the *brain* axis: `10xbrain mounts add`. See
 `docs/architecture/brains-and-sources.md` for the two-axis topology.)
 
 ## The three scenarios
@@ -21,15 +21,15 @@ the wiki or in a gstack plan.
 
 ```bash
 # Register the gstack source, federate so it joins cross-source search
-gbrain sources add gstack --path ~/.gstack --federated
+10xbrain sources add gstack --path ~/.gstack --federated
 
-# Pin the directory so `gbrain sync` knows which source it's walking
-cd ~/.gstack && gbrain sources attach gstack
+# Pin the directory so `10xbrain sync` knows which source it's walking
+cd ~/.gstack && 10xbrain sources attach gstack
 
 # Initial sync
-gbrain sync --source gstack
+10xbrain sync --source gstack
 
-# Now `gbrain search "retry budgets"` returns hits from BOTH wiki and
+# Now `10xbrain search "retry budgets"` returns hits from BOTH wiki and
 # gstack. Each result includes source_id so the agent can cite properly.
 ```
 
@@ -45,16 +45,16 @@ content leaking into essay searches is a bug, not a feature.
 
 ```bash
 # Two sources, both isolated (federated=false)
-gbrain sources add news-desk --path ~/news-desk --no-federated
-gbrain sources add essays --path ~/writing --no-federated
+10xbrain sources add news-desk --path ~/news-desk --no-federated
+10xbrain sources add essays --path ~/writing --no-federated
 
 # Pin each checkout directory
-(cd ~/news-desk && gbrain sources attach news-desk)
-(cd ~/writing && gbrain sources attach essays)
+(cd ~/news-desk && 10xbrain sources attach news-desk)
+(cd ~/writing && 10xbrain sources attach essays)
 
 # Sync each independently
-gbrain sync --source news-desk
-gbrain sync --source essays
+10xbrain sync --source news-desk
+10xbrain sync --source essays
 ```
 
 Result: searching from neither directory returns the `default` source
@@ -66,41 +66,41 @@ To search across every source explicitly on demand (trusted local CLI;
 `--source` takes exactly one id):
 
 ```bash
-gbrain search "tech layoffs" --source-id __all__
+10xbrain search "tech layoffs" --source-id __all__
 ```
 
 ### 3. Mixed (wiki federated + sessions isolated)
 
 Your main wiki is federated with a few trusted sources. Your session
-transcripts (`gbrain transcripts` ingests them) land in a separate
+transcripts (`10xbrain transcripts` ingests them) land in a separate
 isolated source so they don't dominate every search result.
 
 ```bash
 # Federated sources
-gbrain sources add gstack --path ~/.gstack --federated
+10xbrain sources add gstack --path ~/.gstack --federated
 
 # Isolated source for session transcripts
-gbrain sources add sessions --path ~/.claude/sessions --no-federated
+10xbrain sources add sessions --path ~/.claude/sessions --no-federated
 ```
 
 ## Resolution priority
 
-When any command needs to pick a source, gbrain walks this list (highest
+When any command needs to pick a source, 10xbrain walks this list (highest
 first):
 
 1. Explicit `--source <id>` flag.
-2. `GBRAIN_SOURCE` environment variable.
-3. `.gbrain-source` dotfile in CWD or any ancestor directory.
+2. `TENX_SOURCE` environment variable.
+3. `.tenxbrain-source` dotfile in CWD or any ancestor directory.
 4. A registered source whose `local_path` contains the CWD (longest
    prefix wins for nested checkouts).
-5. The brain-level default set via `gbrain sources default <id>`.
+5. The brain-level default set via `10xbrain sources default <id>`.
 6. The seeded `default` source.
 
 So inside `~/.gstack/plans/` on a brain that pinned `gstack` to
-`~/.gstack` via `.gbrain-source`, `gbrain put` implicitly writes to
+`~/.gstack` via `.tenxbrain-source`, `10xbrain put` implicitly writes to
 the `gstack` source. Otherwise, a put uses the source selected by routing.
 A put run from inside a source's checkout counts as naming that source, the
-same way a flag, `GBRAIN_SOURCE` or a `.gbrain-source` file does: it writes
+same way a flag, `TENX_SOURCE` or a `.tenxbrain-source` file does: it writes
 there and is never refused for it. If nothing named or implied a source (no
 flag, env, dotfile or checkout) and the put goes to the brain default or to
 the only git source, then a trusted local put whose target has no row for the
@@ -108,7 +108,7 @@ slug, while exactly one other source readable by the local writer holds it
 live, is refused with `invalid_params` (`detail: slug_in_other_source`),
 including with `--force`. Repeat the same put with `--source-id <holder>`
 to target the existing page, or name the intended target explicitly to
-create a separate copy. `gbrain put-pages` applies the same check to each
+create a separate copy. `10xbrain put-pages` applies the same check to each
 page (a refused page is reported in the receipt and the other pages are
 still written). Unsourced local `edit_page`, `append_page`, and
 `begin_page_upload` (mode `create`, plus `replace` or `append` when the
@@ -120,18 +120,18 @@ the slug live so you can name the canonical target (`--source-id` for
 source of its own, so to commit a deliberate separate copy name the source
 again with the global `--source <id>` flag. A commit writes to the source
 fixed when the upload began, so running it from inside a source's checkout
-does not count as naming a source; only the flag, `GBRAIN_SOURCE` or a
-`.gbrain-source` file does.
+does not count as naming a source; only the flag, `TENX_SOURCE` or a
+`.tenxbrain-source` file does.
 
 In addition, an unsourced local mutating CLI command (`put`, `edit`,
 `append`, `call`, or `sync`) run from a secondary clone (full or sparse) that
 shares a normalized Git `origin` with a registered canonical source—and
-explicit-path `gbrain sync --repo`, `gbrain import`, or `sync_brain` with
+explicit-path `10xbrain sync --repo`, `10xbrain import`, or `sync_brain` with
 `repo` targeting such a clone or linked worktree—refuses before writing with
 `invalid_params` (`noncanonical_sparse_checkout` or
 `noncanonical_duplicate_checkout`). Ordinary non-sparse linked code-repo Git
 worktrees and read-only, code, or storage-manifest mirror sources stay
-unblocked when resolving from the ambient working directory; `gbrain import
+unblocked when resolving from the ambient working directory; `10xbrain import
 --allow-noncanonical-root` overrides the check deliberately.
 
 ## Federation flag
@@ -140,14 +140,14 @@ Every source row stores `config.federated: boolean` in its JSONB config.
 
 | Value | Meaning |
 |-------|---------|
-| `true` | Source participates in unqualified `gbrain search "X"` results. |
+| `true` | Source participates in unqualified `10xbrain search "X"` results. |
 | `false` or unset | Source only searched when explicitly named via `--source <id>` or qualified citation. |
 
 A new source added without `--federated` or `--no-federated` is federated on
 a brain only you use (`access.serves` is one, `brain.audience` reads personal,
 and you are not on a thin client). On a shared brain it stays unset, and
 `sources add` and `sync --source <id>` print a `source_not_in_default_search`
-notice whose fix is `gbrain sources federate <id>`, marked `ask_user`: it asks
+notice whose fix is `10xbrain sources federate <id>`, marked `ask_user`: it asks
 whether the source should be shared with every connection that reads default
 search, and a source meant to stay private (a member's personal source, say)
 needs nothing. Sources you added before this change keep their setting.
@@ -155,14 +155,14 @@ needs nothing. Sources you added before this change keep their setting.
 The seeded `default` source is `federated=true` so single-source brains
 behave as you'd expect — every page appears in search.
 
-Flip later with `gbrain sources federate <id>` / `unfederate <id>`. Federating
+Flip later with `10xbrain sources federate <id>` / `unfederate <id>`. Federating
 a source (or restoring it, which re-federates) lets every connection with no
 source grant read it (except a key bound to another member when the source is
 someone's personal source; see below), including pages a member-bound credential wrote there
 without `readable_by`. The command still federates, and it lists the pages a
 remote token or OAuth client wrote there without readers (count, a few slugs
 with the member each credential is bound to now, `pages_exposed` under `--json`)
-with `gbrain access who-can-read` to check one and `gbrain access rule add` to
+with `10xbrain access who-can-read` to check one and `10xbrain access rule add` to
 keep a folder to its member.
 
 ### An unscoped connection whose sources hold no pages
@@ -183,8 +183,8 @@ sit in `default`. The check is one yes/no about the whole brain, independent of 
 whether another source holds pages. It never says another source matches the
 question, and it never names a source or page the connection cannot read. Its fix is host-side: the
 user picks the source these connections should read and the brain host runs
-`gbrain sources federate <source>`, or grants the connection its sources
-(`gbrain auth rescope --token <name> --sources <ids>`).
+`10xbrain sources federate <source>`, or grants the connection its sources
+(`10xbrain auth rescope --token <name> --sources <ids>`).
 
 Nothing else changes. A read whose sources hold pages but match nothing
 answers empty, as does a brain where no source holds a page. A token granted
@@ -193,16 +193,16 @@ sources, an OAuth client, a bound connection and a read that names
 call, never widens what it reads. Federating a source never shows its
 `visibility: private` pages to a remote connection.
 
-On a brain that is not managed, `gbrain sources add` without `--federated` or `--no-federated` warns on stderr that the new source is not federated, and
+On a brain that is not managed, `10xbrain sources add` without `--federated` or `--no-federated` warns on stderr that the new source is not federated, and
 when the sources an unscoped connection reads hold no page it also prints the
-next step on stdout (`next: gbrain sources federate <id>`), and as `next`
+next step on stdout (`next: 10xbrain sources federate <id>`), and as `next`
 (`command`, `argv`, `why`) under `--json`. A managed brain's `sources add`
 prints its lifecycle receipt instead, without the warning or the next step.
 
 ### Explicit reads from a bound agent connection
 
-An agent connection started with `GBRAIN_SOURCE=<id>` (or inside a
-directory pinned by `.gbrain-source`) is bound to that source. Its
+An agent connection started with `TENX_SOURCE=<id>` (or inside a
+directory pinned by `.tenxbrain-source`) is bound to that source. Its
 unqualified reads stay on the bound source. It may still name another
 source in an explicit `source_id` read (`search`, `query`, `get_page`,
 `list_pages`, `resolve_slugs`, `recall`, `get_links`, `get_backlinks`,
@@ -212,10 +212,10 @@ still go to the bound source only.
 
 | Refusal hint | Why | Fix (on the brain host) |
 |--------------|-----|-------------------------|
-| `<id> is not federated` | The named source is not federated. | `gbrain sources federate <id>`, or start the connection without the binding. |
-| `<id> opted out of federation` | The named source was unfederated. | `gbrain sources federate <id>` if it should be readable from other sources. |
-| `<bound> opted out of federation …, so it reads no other source` | The bound source itself is isolated (`federated=false`), so it never reads another source. | `gbrain sources federate <bound>`, or start the connection without the binding. |
-| `Your token is not granted <id>` | An HTTP token or OAuth client whose grant does not include the source. | `gbrain auth rescope-client <client_id> --federated-read <ids>` for an OAuth client; `gbrain auth rescope-token <name> --sources <ids>` for a legacy bearer token. |
+| `<id> is not federated` | The named source is not federated. | `10xbrain sources federate <id>`, or start the connection without the binding. |
+| `<id> opted out of federation` | The named source was unfederated. | `10xbrain sources federate <id>` if it should be readable from other sources. |
+| `<bound> opted out of federation …, so it reads no other source` | The bound source itself is isolated (`federated=false`), so it never reads another source. | `10xbrain sources federate <bound>`, or start the connection without the binding. |
+| `Your token is not granted <id>` | An HTTP token or OAuth client whose grant does not include the source. | `10xbrain auth rescope-client <client_id> --federated-read <ids>` for an OAuth client; `10xbrain auth rescope-token <name> --sources <ids>` for a legacy bearer token. |
 
 `search_by_image`, `open_loops` and the code-intel tools keep their stricter
 rule: an explicit `source_id` must be inside the connection's own source or
@@ -261,17 +261,17 @@ member's token. This is the supported production setup today: one
 never learns who is asking from the request itself.
 
 ```bash
-gbrain auth create bot-alice-example --member alice-example
-gbrain auth rescope --token bot-alice-example --sources source-a
+10xbrain auth create bot-alice-example --member alice-example
+10xbrain auth rescope --token bot-alice-example --sources source-a
 # OAuth client instead of a bearer token:
-gbrain auth rescope --client <client_id> --sources source-a --member alice-example
+10xbrain auth rescope --client <client_id> --sources source-a --member alice-example
 ```
 
 Once the brain has two or more enabled members (or config `access.serves` is
 `several`), a remote read through a token, OAuth client or stdio server bound to
 no member is refused with
 [`requester_scope_required`](write-refusals.md#requester_scope_required), and
-`gbrain auth create` refuses an unbound token. A connection that existed when the
+`10xbrain auth create` refuses an unbound token. A connection that existed when the
 brain started serving several people reads for 14 more days, with a notice on
 every answer (`_meta.access.requester_scope`) naming the date and the command that
 binds it. Bind every member's token with `--member`. A brain for one person sees
@@ -287,7 +287,7 @@ per-member tokens for that, and `source_ids` to narrow further.
 
 A trusted system that names the person on each call (QM's `x-qm-actor`) can
 share one client instead: grant it every member's source and bind each source
-to its member (`gbrain access member source add alice-example dm-alice-example`).
+to its member (`10xbrain access member source add alice-example dm-alice-example`).
 An attested call then reads the grant minus sources bound to other members,
 and so does a key bound to a member other than the owner that has no source
 list. Binding never adds a source to a grant
@@ -298,7 +298,7 @@ list. Binding never adds a source to a grant
 Source grants are the coarse boundary: without page readers, two pages in one
 source are readable by exactly the same tokens. Inside one source, a page that
 names readers in frontmatter `readable_by` is read only by credentials bound to
-a listed member, and a folder rule (`gbrain access rule add`) does the same for
+a listed member, and a folder rule (`10xbrain access rule add`) does the same for
 a whole prefix ([Model C](../tutorials/company-brain.md#two-scoping-models-pick-the-one-that-matches-your-shape));
 both only narrow a grant, never widen it. Either way, put content in sources by
 who may read it, before any member's bot connects:
@@ -311,8 +311,8 @@ who may read it, before any member's bot connects:
   that member may read, and nothing else:
 
   ```bash
-  gbrain auth rescope --token bot-alice-example --sources private-alice-example,channel-a,team-a,public
-  gbrain auth rescope --client <client_id> --sources private-alice-example,channel-a,team-a,public
+  10xbrain auth rescope --token bot-alice-example --sources private-alice-example,channel-a,team-a,public
+  10xbrain auth rescope --client <client_id> --sources private-alice-example,channel-a,team-a,public
   ```
 
   The first id is the token's write source, so a member's saved memories land
@@ -325,9 +325,9 @@ who may read it, before any member's bot connects:
   source and turn on the read-shared switch:
 
   ```bash
-  gbrain auth create bot-alice-example --member alice-example --sources private-alice-example --read-shared on
-  gbrain auth rescope --token bot-alice-example --read-shared on
-  gbrain auth register-client client-alice-example --grant-types client_credentials --scopes read --source private-alice-example --member alice-example --read-shared on
+  10xbrain auth create bot-alice-example --member alice-example --sources private-alice-example --read-shared on
+  10xbrain auth rescope --token bot-alice-example --read-shared on
+  10xbrain auth register-client client-alice-example --grant-types client_credentials --scopes read --source private-alice-example --member alice-example --read-shared on
   ```
 
   It reads its listed sources plus `default` and every federated source,
@@ -357,7 +357,7 @@ who may read it, before any member's bot connects:
   `page_not_found` until the operator adds `readable_by` on the brain host.
   Before this release those
   pages named no readers, so other members and unbound tokens read them:
-  check pages a member wrote with `gbrain access who-can-read <slug>` and add
+  check pages a member wrote with `10xbrain access who-can-read <slug>` and add
   `readable_by` on the brain host to any that should stay private.
 - **Let each member read their own private pages (optional).** Remote
   reads hide every `visibility: private` page by default, even in a granted
@@ -365,8 +365,8 @@ who may read it, before any member's bot connects:
   grant names, and no others, opt that token or client in:
 
   ```bash
-  gbrain auth rescope --token bot-alice-example --private-pages granted-sources
-  gbrain auth rescope --client <client_id> --private-pages granted-sources
+  10xbrain auth rescope --token bot-alice-example --private-pages granted-sources
+  10xbrain auth rescope --client <client_id> --private-pages granted-sources
   ```
 
   A token with no source grant, a federated source the grant does not name,
@@ -379,11 +379,11 @@ who may read it, before any member's bot connects:
   `confidentiality`), atoms, concepts and events derived from private or
   unknown origins, and pages whose declared lineage is private; pinned
   questions stay owner-only. `--private-pages none` hides them again on the
-  next request, and `gbrain auth list` shows each token's setting. A harness
-  token rotation (`gbrain setup`, `gbrain bootstrap harness`) does not carry
+  next request, and `10xbrain auth list` shows each token's setting. A harness
+  token rotation (`10xbrain setup`, `10xbrain bootstrap harness`) does not carry
   the grant; it prints the rescope that grants it again.
 - **Let a member's agent read private facts (optional).** Facts saved
-  `private` stay hidden from remote reads by default. `gbrain auth rescope
+  `private` stay hidden from remote reads by default. `10xbrain auth rescope
   --token bot-alice-example --private-facts granted-sources` (or `--client
   <client_id>`) lets that one credential read them in the sources its grant
   names, and no others. It never opens a fact held on, provenanced from or
@@ -391,7 +391,7 @@ who may read it, before any member's bot connects:
   fact with no page to check, or a transcript fact; `context_pack`, `delta`
   and writes stay world-only. `--private-facts none` turns it off on the next
   request. Details: [MCP administration](../mcp/ADMIN.md).
-- **On a personal brain, name the owner instead.** `gbrain access owner set
+- **On a personal brain, name the owner instead.** `10xbrain access owner set
   <member>` lets every credential bound to that member read the private pages
   in all the sources its grant reads. What each designation means for each
   caller: [access designations](access-designations.md).
@@ -407,22 +407,22 @@ who may read it, before any member's bot connects:
 
 ### Links, backlinks and the graph across sources
 
-`gbrain links`, `gbrain backlinks` and `gbrain graph` (MCP: `get_links`,
+`10xbrain links`, `10xbrain backlinks` and `10xbrain graph` (MCP: `get_links`,
 `get_backlinks`, `traverse_graph`) read the same sources as `search` for the
 same caller:
 
 | Caller | Unqualified read | `--source <id>` / `--source-id <id>` | `--all-sources` |
 |--------|------------------|--------------------------------------|-----------------|
 | Local CLI, source not pinned | Every federated source: one read per source, merged | That source | Every source |
-| Local CLI, pinned by `--source`, `GBRAIN_SOURCE` or `.gbrain-source` | The pinned source | That source | Every source |
+| Local CLI, pinned by `--source`, `TENX_SOURCE` or `.tenxbrain-source` | The pinned source | That source | Every source |
 | Remote agent with no source grant | Every federated source | A federated source | Every federated source |
 | Remote agent with a grant | Its granted sources (never wider) | A granted source | Its granted sources |
 
 ```bash
-gbrain backlinks companies/acme-example                     # resolved scope
-gbrain backlinks companies/acme-example --source business   # one source
-gbrain links people/alice-example --all-sources --json      # every source
-gbrain graph people/alice-example --depth 2 --all-sources
+10xbrain backlinks companies/acme-example                     # resolved scope
+10xbrain backlinks companies/acme-example --source business   # one source
+10xbrain links people/alice-example --all-sources --json      # every source
+10xbrain graph people/alice-example --depth 2 --all-sources
 ```
 
 Each call returns at most 500 rows (`--limit N`, up to 5000), merged across
@@ -438,19 +438,19 @@ its grant or federated set gets `permission_denied` with the fix, even when that
 source is archived. Private pages stay hidden from remote agents exactly as in
 `search`.
 
-Graph output carries source ids: each `gbrain graph` node has `source_id`, and
+Graph output carries source ids: each `10xbrain graph` node has `source_id`, and
 each edge returned to agents has `from_source_id` / `to_source_id`. The same slug
 in two sources is two nodes or two edges.
 
 When a local unqualified read finds nothing but the page has links in a source
 outside the read (a non-federated source), the CLI prints the per-source counts
 and the exact rerun command on stderr, for example
-`gbrain backlinks companies/acme-example --source priv`; stdout stays the empty
+`10xbrain backlinks companies/acme-example --source priv`; stdout stays the empty
 result and `--json` prints no hint. Remote agents never get this hint, so a
 source they cannot read stays indistinguishable from an empty one.
 
-On a thin-client install the link commands send an ambient `GBRAIN_SOURCE` or
-`.gbrain-source` binding as `source_id`, so they are narrowed the same way
+On a thin-client install the link commands send an ambient `TENX_SOURCE` or
+`.tenxbrain-source` binding as `source_id`, so they are narrowed the same way
 `search` is. An empty narrowed result says which binding scoped it and prints
 the `--all-sources` rerun command. If the brain host is older and ignores
 `source_id` or `--all-sources`, the command fails with "the brain host does not
@@ -463,80 +463,80 @@ predate unknown-parameter warnings cannot be detected; upgrade the host first.
 
 ## Commands
 
-The most-used subcommands (run `gbrain sources --help` for the full,
+The most-used subcommands (run `10xbrain sources --help` for the full,
 always-current reference — it also covers `status`, `current`,
 `set-cr-mode`, and the `push`/`pull` durability surface).
 
-Changing the contextual retrieval mode, per source with `gbrain sources
-set-cr-mode <id> <mode>` or brain-wide with `gbrain config set
+Changing the contextual retrieval mode, per source with `10xbrain sources
+set-cr-mode <id> <mode>` or brain-wide with `10xbrain config set
 search.contextual_retrieval <mode>`, does not restamp existing pages: each
 keeps the mode recorded when it was imported, and the new mode applies to
 pages imported from then on. Both commands print this after the write, with
-`gbrain repair contextual-mode [--source <id>] --apply` for pages that have no
+`10xbrain repair contextual-mode [--source <id>] --apply` for pages that have no
 recorded mode (preview it first without `--apply`; see
 [repair](repair.md)).
 
 
 ```
-gbrain sources add <id> --path <p> [--name <n>] [--federated|--no-federated] [--force] [--json]
+10xbrain sources add <id> --path <p> [--name <n>] [--federated|--no-federated] [--force] [--json]
                                Register a source. id: [a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?
                                --path must be a git repo (or a subdirectory of one) — see
                                "The git requirement for --path sources" below. --force
                                registers a plain directory: sync imports its files without
                                Git, and a file removed from it keeps its page.
-gbrain sources add <id> --url <git-url> [--pat-file <p>] [--clone-dir <path>] [--no-harden]
+10xbrain sources add <id> --url <git-url> [--pat-file <p>] [--clone-dir <path>] [--no-harden]
                                Clone + register a remote repo in one step; auto-hardens
                                for durability when a PAT is provided (see "Durability" below).
-gbrain sources list [--json]   List all sources with page counts + federation state.
-gbrain sources archive <id>    Soft-delete: hide from search and from every read
+10xbrain sources list [--json]   List all sources with page counts + federation state.
+10xbrain sources archive <id>    Soft-delete: hide from search and from every read
                                (API tokens included), keep data for a TTL
                                grace window. Prefer this over `remove`.
-gbrain sources restore <id>    Un-archive. `gbrain sources archived` lists expiries;
-                               `gbrain sources purge` permanently deletes expired archives —
+10xbrain sources restore <id>    Un-archive. `10xbrain sources archived` lists expiries;
+                               `10xbrain sources purge` permanently deletes expired archives —
                                except sources still referenced by a registered OAuth client
                                (reported as `Blocked:`, sweep continues); revoke or rescope
-                               the client (`gbrain auth revoke-client <id>`) and re-run.
-gbrain sources remove <id> [--confirm-destructive] [--dry-run]
+                               the client (`10xbrain auth revoke-client <id>`) and re-run.
+10xbrain sources remove <id> [--confirm-destructive] [--dry-run]
                                Permanently cascade-delete a source (pages, chunks,
                                timeline). Shows an impact preview first.
-gbrain sources rename <id> <new-name>
+10xbrain sources rename <id> <new-name>
                                Change display name only; id is immutable.
-gbrain sources default <id>    Set the brain-level default.
-gbrain sources attach <id>     Write .gbrain-source in CWD (like kubectl context).
-gbrain sources detach          Remove .gbrain-source from CWD.
-gbrain sources federate <id>
-gbrain sources unfederate <id>
-gbrain sources mirror-readonly <id>
-gbrain sources mirror-writable <id>
-gbrain sources record-origin <id>... --remote|--local [--apply] [--json]
+10xbrain sources default <id>    Set the brain-level default.
+10xbrain sources attach <id>     Write .tenxbrain-source in CWD (like kubectl context).
+10xbrain sources detach          Remove .tenxbrain-source from CWD.
+10xbrain sources federate <id>
+10xbrain sources unfederate <id>
+10xbrain sources mirror-readonly <id>
+10xbrain sources mirror-writable <id>
+10xbrain sources record-origin <id>... --remote|--local [--apply] [--json]
                                Record who added older URL sources (doctor
                                url_source_origin); preview unless --apply. See
                                docs/guides/repair.md#url-source-origin.
-gbrain sources refresh <id> [--dry-run] [--resume|--abandon]   Managed brains: fast-forward the checkout and sync.
-gbrain sources set-strategy <id> <markdown|code|auto>
-gbrain sources set-sync <id> <on|off> [--dry-run] [--expect <on|off>]
+10xbrain sources refresh <id> [--dry-run] [--resume|--abandon]   Managed brains: fast-forward the checkout and sync.
+10xbrain sources set-strategy <id> <markdown|code|auto>
+10xbrain sources set-sync <id> <on|off> [--dry-run] [--expect <on|off>]
                                Include or exclude the source from automatic sync
-                               (config.syncEnabled; an explicit gbrain sync --source
+                               (config.syncEnabled; an explicit 10xbrain sync --source
                                still runs). --dry-run prints the apply command, which
                                carries --expect; a moved state refuses preview_changed.
                                Off: autopilot cycles work only on pages changed since
                                the last cycle, so a file edited on disk is picked up
                                by the next explicit sync, not by the cycle.
-gbrain sources set-extract-atoms <id> <on|off> [--dry-run] [--expect <on|off>]
+10xbrain sources set-extract-atoms <id> <on|off> [--dry-run] [--expect <on|off>]
                                Include or keep the source out of provider-based atom
                                extraction (config.extract_atoms; default on). Off: its
                                pages stay synced and searchable, the cycle, dream
                                --drain and the auto-drain skip it, and doctor counts
                                its pages apart instead of warning. Preview-first like
                                set-sync.
-gbrain sources rebind <id> [--expect <current-push-urls>] [--yes] [--json]
+10xbrain sources rebind <id> [--expect <current-push-urls>] [--yes] [--json]
                                iMessage sources: record a changed push destination
-                               for the source's .gbrain-owned/ folder. Previews
+                               for the source's .tenxbrain-owned/ folder. Previews
                                without --yes; see docs/guides/apple-setup.md#where-the-pages-live.
-gbrain sources host-repo <id> --dir <path> [--push-remote <url>] [--dry-run | --expect <plan_hash>]
+10xbrain sources host-repo <id> --dir <path> [--push-remote <url>] [--dry-run | --expect <plan_hash>]
                                Managed brains: host a new, empty source in a bare
                                repository under <path> (see below). Previews without --expect.
-gbrain sources canonical <id> --to git|mixed [--dry-run [--list-out <file>] [--approval-out <file>] | --apply (--expect <hash> | --approved <file>)] [--decisions <file>] [--json]
+10xbrain sources canonical <id> --to git|mixed [--dry-run [--list-out <file>] [--approval-out <file>] | --apply (--expect <hash> | --approved <file>)] [--decisions <file>] [--json]
                                Managed brains: convert a source to git-canonical or back
                                to mixed. Previews without --apply (review list, decisions
                                and approvals: docs/guides/git-canonical.md); the apply prints progress
@@ -546,15 +546,15 @@ gbrain sources canonical <id> --to git|mixed [--dry-run [--list-out <file>] [--a
 
 ### Hosted repositories
 
-`gbrain sources host-repo` gives a new, empty source its own bare repository
+`10xbrain sources host-repo` gives a new, empty source its own bare repository
 (`<path>/repo.git`) that people clone and fetch from, and checks it out once
-as a linked worktree gbrain owns (`<path>/worktree`), claimed as the source's
+as a linked worktree 10xbrain owns (`<path>/worktree`), claimed as the source's
 canonical worktree like any other. The source becomes git-canonical
 (`canonical: git`), so every page write, remote ones included, commits there
 through the door before the database indexes it. A pre-receive hook refuses
 every push into the repository; `--push-remote` names a repository of your own
 that the push effect publishes to once Git durability is enabled
-(`gbrain sources writer git-durability <id> --enable`).
+(`10xbrain sources writer git-durability <id> --enable`).
 
 It runs only from the trusted local CLI on the brain host. The preview says in
 words that the source becomes strict and prints the apply command with its
@@ -572,7 +572,7 @@ A source whose Git remote is the source of truth (a code or docs repository
 you keep current from upstream) can be marked a read-only mirror:
 
 ```bash
-gbrain sources mirror-readonly <id>
+10xbrain sources mirror-readonly <id>
 ```
 
 On a managed brain, sync then imports canonical metadata (a default title,
@@ -581,8 +581,8 @@ back into that checkout, so `git status` stays clean and the next fast-forward
 pull succeeds. A page write into the source (`put_page`, a timeline entry, a
 maintenance write) is stored database-only too; its receipt says
 `storage: "database_only"` with `write_through.skipped: "mirror_read_only"`.
-`gbrain sources list --json` shows `mirror_read_only` per source. Undo it with
-`gbrain sources mirror-writable <id>`. Pages created while the source was a
+`10xbrain sources list --json` shows `mirror_read_only` per source. Undo it with
+`10xbrain sources mirror-writable <id>`. Pages created while the source was a
 mirror have no file in the checkout and stay database-only. Other writes
 resume under the source's usual rules: if a non-default checkout is not
 Git-canonical and this host does not commit to it, managed atom writes and
@@ -605,7 +605,7 @@ A managed brain never pulls inside a cycle. Advance a managed checkout with
 one command on its owner host:
 
 ```bash
-gbrain sources refresh <id>
+10xbrain sources refresh <id>
 ```
 
 It refuses new writes to every source that shares the checkout until queued
@@ -615,10 +615,10 @@ those sources without pulling. Sources bound to one checkout (for example
 merge rewrites files of all of them. `--dry-run` previews the incoming commit;
 refusals are listed under
 [worktree refresh refusals](write-refusals.md#worktree-refresh-refusals). A
-brain that is not managed keeps pulling inside `gbrain sync --source <id>`.
+brain that is not managed keeps pulling inside `10xbrain sync --source <id>`.
 
 The autopilot cycle syncs the checkout as it is and reports
-`upstream_refresh: "skipped_managed"`; `gbrain doctor` (`sync_freshness`) says
+`upstream_refresh: "skipped_managed"`; `10xbrain doctor` (`sync_freshness`) says
 "upstream unknown" when the checkout was not fetched in the last 24 hours. See
 [`managed_pull_skipped`](write-refusals.md#managed_pull_skipped).
 
@@ -631,20 +631,20 @@ a code file that changes. Record `code` (code only) or `auto` (Markdown and
 code) once for a code repository:
 
 ```bash
-gbrain sources set-strategy api code
-gbrain sync --source api --full   # re-classify files unchanged since the last sync
+10xbrain sources set-strategy api code
+10xbrain sync --source api --full   # re-classify files unchanged since the last sync
 ```
 
-`gbrain sources list --json` shows `strategy` per source (`null` when unset).
-An explicit `gbrain sync --strategy` still wins for what that run imports, but
+`10xbrain sources list --json` shows `strategy` per source (`null` when unset).
+An explicit `10xbrain sync --strategy` still wins for what that run imports, but
 on classic sync the stored strategy still decides which pages the source keeps: a narrower
 one-off override never soft-deletes a page the stored strategy selects, and a
 file removed from Git since the last sync is still retired (a `--full` run
 under an override reconciles only the files its own strategy selects). That run does not import those files,
 so an edit to one lands when a later sync sees the file change again, or now
-with `gbrain sync --source <id> --full`. A source with an
+with `10xbrain sync --source <id> --full`. A source with an
 unfinished managed sync run refuses the change (`sync_run_unfinished`) until
-the run finishes (`gbrain sync --source <id> --no-pull` resumes it) or is
+the run finishes (`10xbrain sync --source <id> --no-pull` resumes it) or is
 retired ([managed sync orphans](repair.md#managed-sync-orphans)): that run's
 frozen manifest was classified under the old strategy. Connector sources
 (GitHub, Google) materialize Markdown and take no strategy.
@@ -655,17 +655,17 @@ A plain folder that is not inside any git repository registers as is: sync
 imports its files without Git, so there is no git history, and a file you
 remove from the folder keeps its page. A `--path` inside a git repository
 (or a subdirectory of one) needs at least one committed, tracked file under
-that path. `gbrain sources add` validates this at registration time and
+that path. `10xbrain sources add` validates this at registration time and
 refuses a repository that doesn't qualify — a `git init` with no commit yet,
 or a commit made before `git add` — with an actionable error instead of silently registering a source that will fail
-(or worse, "succeed" while importing nothing) on its first `gbrain sync`.
+(or worse, "succeed" while importing nothing) on its first `10xbrain sync`.
 Fix it with:
 
 ```bash
 git -C <path> init
-git -C <path> add -A   # gbrain-allow-shared-tree-git: first commit of a brand-new repo nobody else writes yet
+git -C <path> add -A   # 10xbrain-allow-shared-tree-git: first commit of a brand-new repo nobody else writes yet
 git -C <path> commit -m "initial import"
-gbrain sources add <id> --path <path>
+10xbrain sources add <id> --path <path>
 ```
 
 Two details that are easy to miss:
@@ -677,24 +677,24 @@ Two details that are easy to miss:
   not just a resolvable `HEAD`, so this footgun is caught immediately
   instead of surfacing later as a sync that imports nothing. For files that
   are deliberately untracked or `.gitignore`d but should still sync, use
-  `gbrain sync --include-gitignored` — it forces a full filesystem walk so
+  `10xbrain sync --include-gitignored` — it forces a full filesystem walk so
   periodic syncs see ignored/untracked syncable content the git-object walk
-  skips (`gbrain import <dir> --include-gitignored` is the one-shot import
+  skips (`10xbrain import <dir> --include-gitignored` is the one-shot import
   equivalent). Doctor's `multi_source_drift` advice names this case:
   a slug stuck at `default` whose file is untracked won't be recreated by a
   plain re-sync, so reach for the flag (or commit the file) before any
   delete step.
 - **`--force` registers the source anyway**, skipping the check. Use this if
   you're registering a path before an automated pipeline gets around to
-  `git init`-ing it. GBrain never auto-`git init`s a `--path` source for
-  you — it's your directory, not a gbrain-managed clone (same consent
+  `git init`-ing it. 10xBrain never auto-`git init`s a `--path` source for
+  you — it's your directory, not a 10xbrain-managed clone (same consent
   boundary as sync-time self-heal, which also never mutates a `--path`
   source without an explicit ask).
 
 **If sync ever reports a problem with the sync anchor** (`last_commit`) —
 after a force-push, a history rewrite, or a from-scratch `git init` on a
 directory that was synced before — you do not need to reset anything by
-hand. `gbrain sync` detects an unreachable or non-ancestor anchor
+hand. `10xbrain sync` detects an unreachable or non-ancestor anchor
 automatically and recovers: either a full reimport (anchor object missing)
 or a direct tree-to-tree diff against the orphaned bookmark (anchor present
 but rewritten), advancing the anchor to the new HEAD when it completes.
@@ -702,21 +702,21 @@ but rewritten), advancing the anchor to the new HEAD when it completes.
 ## Sources in a Git subfolder
 
 A `--path` source can point at a subfolder of a Git repository, for example
-`gbrain sources add vault-notes --path ~/vault/notes` where `~/vault` holds
+`10xbrain sources add vault-notes --path ~/vault/notes` where `~/vault` holds
 the `.git` directory. Such a source has two possible roots for its slugs and
 stored file paths, called its **slug-root mode**:
 
 | Mode | `~/vault/notes/people/alice-example.md` becomes | When it is chosen |
 | --- | --- | --- |
-| `source-root` | slug `people/alice-example`, stored path `people/alice-example.md` | The default for a new subfolder source: the same slugs a plain `gbrain import ~/vault/notes` would give. |
-| `git-root` | slug `notes/people/alice-example`, stored path `notes/people/alice-example.md` | When you sync with `gbrain sync --repo ~/vault --src-subpath notes` (you named the Git root as the base), or when the source already has pages whose slugs carry the `notes/` prefix. |
+| `source-root` | slug `people/alice-example`, stored path `people/alice-example.md` | The default for a new subfolder source: the same slugs a plain `10xbrain import ~/vault/notes` would give. |
+| `git-root` | slug `notes/people/alice-example`, stored path `notes/people/alice-example.md` | When you sync with `10xbrain sync --repo ~/vault --src-subpath notes` (you named the Git root as the base), or when the source already has pages whose slugs carry the `notes/` prefix. |
 
 The mode is decided once, by the first real sync or the first coordinated page
 write (such as `put_page`) that records a new file path, and pinned in the
 source's configuration. A few write paths, such as saved brainstorm
 ideas, follow an existing pin but do not set one. Every later sync,
 write and reader obeys the pin, so an existing brain never has its slugs
-renamed. `gbrain sync --dry-run` works out the mode without pinning it. A
+renamed. `10xbrain sync --dry-run` works out the mode without pinning it. A
 source at the root of its repository, or outside Git, has only one root and no
 mode to choose.
 
@@ -724,7 +724,7 @@ mode to choose.
 keep its slugs relative to that folder."*
 
 **Write-through.** When a write creates a page in a subfolder source,
-gbrain writes `<source path>/<slug>.md` and records the stored path in the
+10xbrain writes `<source path>/<slug>.md` and records the stored path in the
 source's mode. In `source-root` mode the next sync of that file finds the
 same page instead of creating a twin. In `git-root` mode the recorded path
 adds the subfolder prefix that the unprefixed slug lacks, so the next sync
@@ -741,7 +741,7 @@ rewrites it on the next import. No command is needed.
 files, for example `~/vault/notes/people/alice-example.md` and
 `~/vault/notes/notes/people/alice-example.md`, sync refuses instead of
 guessing. Rename or move one of the two files, commit, then run
-`gbrain sync --source vault-notes --no-pull`. The other
+`10xbrain sync --source vault-notes --no-pull`. The other
 refusal reasons are listed in [write refusal reasons](write-refusals.md).
 
 ## Citation format for agents
@@ -753,17 +753,17 @@ When agents receive multi-source results they MUST cite pages in
 > and [gstack:plans/multi-repo] for where this came from.
 
 The citation key is `sources.id` (immutable). Renaming a source via
-`gbrain sources rename` changes the display name only; existing
+`10xbrain sources rename` changes the display name only; existing
 citations keep working.
 
 ## Writing to a specific source
 
 ```bash
 # Pass --source explicitly
-gbrain put topics/ai ... --source wiki
+10xbrain put topics/ai ... --source wiki
 
 # Or rely on the dotfile / env / CWD match
-cd ~/.gstack && gbrain put plans/multi-repo ...
+cd ~/.gstack && 10xbrain put plans/multi-repo ...
 # → source auto-resolves to gstack
 ```
 
@@ -774,13 +774,13 @@ source silently when ambiguous — it errors with a clear fix.
 Unscoped writes are also guarded against landing in the wrong place. On a
 brain with at least one other source and more pages outside `default` than
 in it, an unscoped
-`gbrain sync` refuses (pass `--source <id>` to redirect it), `gbrain import`
+`10xbrain sync` refuses (pass `--source <id>` to redirect it), `10xbrain import`
 warns, and MCP stdio prints a once-per-process advisory when a write actually
-resolves to the default tier. `gbrain sync --dry-run` previews the run and
+resolves to the default tier. `10xbrain sync --dry-run` previews the run and
 prints the same routing guidance instead of refusing;
-`GBRAIN_ALLOW_DEFAULT_WRITE=1` is the escape hatch when `default` really is
+`TENX_ALLOW_DEFAULT_WRITE=1` is the escape hatch when `default` really is
 the intended target. **Say to your agent:** *"Show me what a sync would do
-without writing anything"* — your agent runs `gbrain sync --dry-run`.
+without writing anything"* — your agent runs `10xbrain sync --dry-run`.
 
 ## Durability: keep a brain repo in sync (auto-harden)
 
@@ -788,34 +788,34 @@ This hardening path applies to unmanaged worktrees. After activating managed
 writers, Git effects belong to the persistence outbox; generated legacy push
 helpers refuse to run rather than bypass that ownership boundary. See the
 [concurrent-write guide](concurrent-writes.md). On a managed root the owner
-commits and pushes page writes (`gbrain sources writer git-durability <source>
+commits and pushes page writes (`10xbrain sources writer git-durability <source>
 --enable`), files that are not pages are committed with
-`gbrain git commit-push -m "<msg>" -- <paths>` and ride the owner's next push, the checkout is never pulled or rebased, and the durability
+`10xbrain git commit-push -m "<msg>" -- <paths>` and ride the owner's next push, the checkout is never pulled or rebased, and the durability
 block below is regenerated in its managed form by that verb; see
 [files that are not pages](../architecture/topologies.md#files-that-are-not-pages).
 
 A long-lived agent that writes to a knowledge-wiki git repo needs three
 things to never lose work: pull before it edits, push every write, and not
-go stale while it sits idle. `gbrain sources harden` installs all of that,
+go stale while it sits idle. `10xbrain sources harden` installs all of that,
 idempotently. The moment you add a brain repo with a token, it runs
 automatically:
 
 ```bash
 # Clone + register a GitHub repo, then auto-harden it for durability.
 # Use a fine-grained PAT scoped to just this repo.
-gbrain sources add wiki --url https://github.com/you/brain-wiki.git --pat-file ~/.secrets/wiki-pat
+10xbrain sources add wiki --url https://github.com/you/brain-wiki.git --pat-file ~/.secrets/wiki-pat
 #   → clones, then installs: local auto-push hook, scripts/brain-commit-push.sh,
 #     always-on durability rules in AGENTS.md/RESOLVER.md, a 30-min pull cron,
 #     and a repo-scoped credential. Verifies push works before declaring done.
 
 # Run the same audit on an existing source any time (idempotent):
-gbrain sources harden wiki --pat-file ~/.secrets/wiki-pat
+10xbrain sources harden wiki --pat-file ~/.secrets/wiki-pat
 
 # Pull on demand (the cron calls the --path form, which never opens the DB):
-gbrain sources pull wiki
+10xbrain sources pull wiki
 
 # Remove the durability scaffolding (also runs automatically on `sources remove`):
-gbrain sources unharden wiki
+10xbrain sources unharden wiki
 ```
 
 What hardening guarantees:
@@ -823,24 +823,24 @@ What hardening guarantees:
 - **Pull-first, safe in a shared checkout.** Nothing rebases or stashes the
   working tree. A pull fetches, then, under the checkout's writer lock,
   fast-forwards, or for a diverged branch merges the remote commits in memory
-  into a merge commit (`gbrain: merge origin/<branch> into <branch>`) and
+  into a merge commit (`10xbrain: merge origin/<branch> into <branch>`) and
   fast-forwards to it. A real conflict changes nothing and is flagged for
-  attention ([conflicts](shared-checkout-git.md#conflicts)). `gbrain sources
+  attention ([conflicts](shared-checkout-git.md#conflicts)). `10xbrain sources
   pull`, which the unattended 30-minute cron runs, keeps its conservative
   rule: a checkout with any local edit is skipped (`skipped_dirty`), so it
   never moves files under a writer, and a checkout whose writer lock is busy
   is skipped until the next run. An explicit `scripts/brain-commit-push.sh --pull`
-  (or `gbrain git commit-push --pull`) advances a dirty checkout unless a
+  (or `10xbrain git commit-push --pull`) advances a dirty checkout unless a
   dirty file is one the pull must change; then it changes nothing and its
-  notice names the files. `gbrain sources set-pull-strategy <id> <rebase|merge>`
+  notice names the files. `10xbrain sources set-pull-strategy <id> <rebase|merge>`
   is still accepted and recorded, but both strategies now integrate by merge,
   because the shared tree is never rebased. A force-pushed upstream is never
-  merged: `gbrain sync` reports `upstream_rewritten` and, after the user
-  agrees, `gbrain sources reset-upstream <id> --expect-local <sha> --expect-upstream <sha>`
+  merged: `10xbrain sync` reports `upstream_rewritten` and, after the user
+  agrees, `10xbrain sources reset-upstream <id> --expect-local <sha> --expect-upstream <sha>`
   moves the checkout to the new upstream and keeps the old history under a
   backup ref ([upstream rewritten](troubleshooting.md#upstream-rewritten)).
 - **Push is never deferred.** `scripts/brain-commit-push.sh "<msg>" <path>`
-  delegates to `gbrain git commit-push`: it takes the checkout's writer lock,
+  delegates to `10xbrain git commit-push`: it takes the checkout's writer lock,
   commits only the named paths, merges a rejected push in memory, and refuses
   to report success without a push the remote accepted. Other agents'
   uncommitted files are never staged, stashed or touched. The post-commit
@@ -861,7 +861,7 @@ probe, `--dry-run` reports what would change, `--json` emits a machine
 report, `--all` hardens every source with a remote (same-account only).
 `--no-harden` on `sources add` opts out of auto-harden.
 
-After upgrading GBrain, run `gbrain sources harden <source-id>` on each machine
+After upgrading 10xBrain, run `10xbrain sources harden <source-id>` on each machine
 with an already-hardened source to refresh its local hook and
 `scripts/brain-commit-push.sh`. Upgrading the CLI alone does not update those
 installed scripts. Existing repo-local credentials are reused; no new token
@@ -871,31 +871,31 @@ Security: the push automation is installed locally per machine (never
 committed into the repo), the token is wired per-repo (an existing
 credential helper is reused when present), and it never appears in the repo,
 the remote URL, logs, or the JSON report. For a self-hosted git server
-reachable only over a filesystem path, set `GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1`
+reachable only over a filesystem path, set `TENX_GIT_ALLOW_FILE_TRANSPORT=1`
 (default is HTTPS-only).
 
 ## Upgrading an existing brain
 
-`gbrain upgrade` runs the needed schema migrations automatically. Your
+`10xbrain upgrade` runs the needed schema migrations automatically. Your
 existing pages all live under `source_id='default'`. Behavior is
 unchanged until you add a second source.
 
 To add one:
 
 ```bash
-gbrain sources add gstack --path ~/.gstack --federated
-cd ~/.gstack && gbrain sources attach gstack && gbrain sync
+10xbrain sources add gstack --path ~/.gstack --federated
+cd ~/.gstack && 10xbrain sources attach gstack && 10xbrain sync
 ```
 
 Two commands. The existing default source is untouched.
 
 ## Related features that build on sources
 
-- **Session transcript ingest** — `gbrain transcripts` (server-private:
+- **Session transcript ingest** — `10xbrain transcripts` (server-private:
   raw chat exports stay on the host machine).
-- **Per-source retention** — `gbrain sources archive` / `archived` /
+- **Per-source retention** — `10xbrain sources archive` / `archived` /
   `purge` (soft-delete with a TTL grace window).
-- **One-shot remote bootstrap** — `gbrain sources add <id> --url <git-url>`
+- **One-shot remote bootstrap** — `10xbrain sources add <id> --url <git-url>`
   (clone + register + auto-harden).
-- **Access control across brains** — the *brain* axis (`gbrain mounts`);
+- **Access control across brains** — the *brain* axis (`10xbrain mounts`);
   see `docs/architecture/brains-and-sources.md`.

@@ -4,7 +4,7 @@
  *
  * When NO brain_default config is set AND exactly one registered source has
  * local_path set and isn't 'default', auto-route to it. Closes the bug
- * class where `gbrain sync` without --source silently routed to source_id
+ * class where `tenxbrain sync` without --source silently routed to source_id
  * 'default' even though the user had a single Vault-mounted source.
  *
  * Tier ordering placement codex review forced:
@@ -120,12 +120,12 @@ describe('#1434 — sole_non_default tier', () => {
     expect(result.tier).toBe('flag');
   });
 
-  test('does NOT fire when GBRAIN_SOURCE env is set (tier 2 wins)', async () => {
+  test('does NOT fire when TENX_SOURCE env is set (tier 2 wins)', async () => {
     const engine = makeStub([
       { id: 'default', local_path: null },
       { id: 'studiovault', local_path: '/Users/india/vault' },
     ]);
-    await withEnv({ GBRAIN_SOURCE: 'default' }, async () => {
+    await withEnv({ TENX_SOURCE: 'default' }, async () => {
       const result = await resolveSourceWithTier(engine, null, '/tmp');
       expect(result.source_id).toBe('default');
       expect(result.tier).toBe('env');
@@ -211,7 +211,7 @@ describe('#1434 — sole_non_default tier', () => {
     const errLines: string[] = [];
     console.error = (...args: unknown[]) => { errLines.push(args.join(' ')); };
     try {
-      await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, async () => {
+      await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, async () => {
         const result = await resolveSourceWithTier(engine, null, '/tmp');
         expect(result.source_id).toBe('default');
         expect(result.tier).toBe('seed_default');
@@ -239,7 +239,7 @@ describe('#1434 — sole_non_default tier', () => {
     const errLines: string[] = [];
     console.error = (...args: unknown[]) => { errLines.push(args.join(' ')); };
     try {
-      await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, async () => {
+      await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, async () => {
         expect((await resolveSourceWithTier(engine, null, '/tmp')).source_id).toBe('default');
       });
     } finally {
@@ -248,7 +248,7 @@ describe('#1434 — sole_non_default tier', () => {
     expect(errLines.length).toBe(0);
   });
 
-  test('#3070: the flip warning is suppressed via GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE=1', async () => {
+  test('#3070: the flip warning is suppressed via TENX_NO_SOLE_NON_DEFAULT_NUDGE=1', async () => {
     const engine = makeStub(
       [
         { id: 'default', local_path: null },
@@ -261,7 +261,7 @@ describe('#1434 — sole_non_default tier', () => {
     const errLines: string[] = [];
     console.error = (...args: unknown[]) => { errLines.push(args.join(' ')); };
     try {
-      await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
+      await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
         const result = await resolveSourceWithTier(engine, null, '/tmp');
         expect(result.source_id).toBe('default');
       });
@@ -284,7 +284,7 @@ describe('#1434 — sole_non_default tier', () => {
     const errLines: string[] = [];
     console.error = (...args: unknown[]) => { errLines.push(args.join(' ')); };
     try {
-      await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, async () => {
+      await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, async () => {
         const result = await resolveSourceWithTier(engine, null, '/tmp');
         expect(result.source_id).toBe('studiovault');
       });
@@ -319,21 +319,21 @@ describe('SOURCE_TIER_NAMES includes sole_non_default at index 5', () => {
 
 describe('formatSoleNonDefaultNudge', () => {
   test('returns canonical nudge string in default env', async () => {
-    await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, async () => {
+    await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, async () => {
       expect(formatSoleNonDefaultNudge('studiovault')).toBe(
-        "[gbrain] routing to source 'studiovault' (sole non-default source registered; pass --source to override).",
+        "[tenxbrain] routing to source 'studiovault' (sole non-default source registered; pass --source to override).",
       );
     });
   });
 
-  test('returns null when GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE=1 suppresses', async () => {
-    await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
+  test('returns null when TENX_NO_SOLE_NON_DEFAULT_NUDGE=1 suppresses', async () => {
+    await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
       expect(formatSoleNonDefaultNudge('studiovault')).toBeNull();
     });
   });
 
   test('any value other than literal "1" does NOT suppress', async () => {
-    await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: 'true' }, async () => {
+    await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: 'true' }, async () => {
       expect(formatSoleNonDefaultNudge('studiovault')).not.toBeNull();
     });
   });

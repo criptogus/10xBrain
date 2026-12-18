@@ -2,7 +2,7 @@
  * backup-coverage.test.ts — pins src/core/backup/coverage.ts:
  * computeBackupCoverage asset classification (source repos probed via real
  * tmp git fixtures, bootstrap workspace via the receipt file, db_only tiering
- * via gbrain.yml, the DB-only-brain worst case), the getBackupStatus cache
+ * via tenxbrain.yml, the DB-only-brain worst case), the getBackupStatus cache
  * choke point (probed persists, probe-less never persists, failed compute
  * never clobbers), and the serve-side single-flight refresher.
  *
@@ -41,21 +41,21 @@ import {
 } from '../src/core/backup/status-file.ts';
 
 const ENV_KEYS = [
-  'GBRAIN_HOME',
-  'GBRAIN_BACKUP_CHECK',
-  'GBRAIN_BACKUP_CHECK_DAYS',
-  'GBRAIN_BRAIN_ID',
+  'TENX_HOME',
+  'TENX_BACKUP_CHECK',
+  'TENX_BACKUP_CHECK_DAYS',
+  'TENX_BRAIN_ID',
   'DATABASE_URL',
-  'GBRAIN_DATABASE_URL',
-  'GBRAIN_SOURCE',
-  'GBRAIN_SKIP_STARTUP_HOOKS',
+  'TENX_DATABASE_URL',
+  'TENX_SOURCE',
+  'TENX_SKIP_STARTUP_HOOKS',
 ] as const;
 
 let tmp: string;
 let saved: Record<string, string | undefined>;
 let statusPath: string;
 
-const home = () => join(tmp, '.gbrain');
+const home = () => join(tmp, '.tenxbrain');
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'gb-bkcov-'));
@@ -64,7 +64,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp; // configDir() === tmp/.gbrain
+  process.env.TENX_HOME = tmp; // configDir() === tmp/.tenxbrain
   statusPath = join(home(), 'backup-status.json');
   __setBackupStatusPathForTests(statusPath);
   __setBackupNagStatePathForTests(join(home(), 'backup-nag-state.json'));
@@ -178,7 +178,7 @@ function mkStatus(overall: 'ok' | 'warn', checkedAt: string): BackupStatus {
   return {
     schema_version: BACKUP_STATUS_SCHEMA_VERSION,
     checked_at: checkedAt,
-    gbrain_version: '0.0.0-test',
+    tenxbrain_version: '0.0.0-test',
     interval_days: 30,
     computed_by: 'cli',
     overall,
@@ -320,10 +320,10 @@ describe('computeBackupCoverage — source repos', () => {
     expect(s.totals.recoverable_repos).toBe(0); // nothing on the remote to recover
   });
 
-  test('gbrain.yml storage.db_only tiering → info asset with the export fix', async () => {
+  test('tenxbrain.yml storage.db_only tiering → info asset with the export fix', async () => {
     const repo = join(tmp, 'repo-tiered');
     initRepo(repo);
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
     commitFile(repo, 'a.md', 'x', 'init');
     const engine = stubEngine({ sources: [srcRow('tiered-src', repo)] });
 
@@ -333,7 +333,7 @@ describe('computeBackupCoverage — source repos', () => {
     expect(asset).toBeDefined();
     expect(asset?.id).toBe('tiered-src');
     expect(asset?.state).toBe('info');
-    expect(asset?.fix_argv).toEqual(['gbrain', 'export', '--source', 'tiered-src', '--dir', 'BACKUP_DIR/tiered-src']);
+    expect(asset?.fix_argv).toEqual(['tenxbrain', 'export', '--source', 'tiered-src', '--dir', 'BACKUP_DIR/tiered-src']);
     // Pasted as-is, the command must not redirect or substitute anything:
     // `<backup-dir>/x` would read stdin from `backup-dir` and truncate `/x`.
     expect(asset?.fix_argv?.join(' ')).not.toMatch(/[<>|;&$`]/);
@@ -348,7 +348,7 @@ describe('computeBackupCoverage — source repos', () => {
       for (const id of ['src-a', 'src-b']) {
         const repo = join(tmp, id);
         mkdirSync(repo);
-        writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
+        writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
         await engine.executeRaw('INSERT INTO sources (id, name, local_path) VALUES ($1, $1, $2)', [id, repo]);
         await engine.putPage('private/shared', { type: 'note', title: id, compiled_truth: `body-${id}`, timeline: '' }, { sourceId: id });
       }
@@ -361,7 +361,7 @@ describe('computeBackupCoverage — source repos', () => {
       process.exit = ((code: number) => { throw new Error(`EXIT:${code}`); }) as never;
       console.log = console.error = () => {};
       for (const argv of fixes) {
-        expect(argv.slice(0, 2)).toEqual(['gbrain', 'export']);
+        expect(argv.slice(0, 2)).toEqual(['tenxbrain', 'export']);
         await runExport(engine, argv.slice(2).map((arg) => arg.replace(/^BACKUP_DIR\//, backupDir + '/')));
       }
       for (const id of ['src-a', 'src-b']) {
@@ -386,7 +386,7 @@ describe('computeBackupCoverage — db_content and empty brain', () => {
     const asset = s.assets.find((a) => a.kind === 'db_content');
     expect(asset?.state).toBe('no_remote');
     expect(asset?.detail).toContain('42 pages');
-    expect(asset?.fix_argv).toEqual(['gbrain', 'bootstrap', 'repo']);
+    expect(asset?.fix_argv).toEqual(['tenxbrain', 'bootstrap', 'repo']);
     expect(s.totals.pages_at_risk).toBe(42);
     expect(s.overall).toBe('warn');
   });
@@ -577,14 +577,14 @@ describe('computeBackupCoverage — pages count unestablished', () => {
 // ── Host-brain scoping: the status cache has no brain dimension ──────────────
 
 describe('getBackupStatus — host-brain cache scoping', () => {
-  test('non-host GBRAIN_BRAIN_ID: computes fresh (never reads the cache) and never persists', async () => {
+  test('non-host TENX_BRAIN_ID: computes fresh (never reads the cache) and never persists', async () => {
     // Seed a FRESH host warn cache (a minute old — well inside the interval,
     // but distinguishable from a same-millisecond fresh compute) — for the
     // host brain this would short-circuit the compute entirely.
     const hostCache = mkStatus('warn', new Date(Date.now() - 60_000).toISOString());
     saveBackupStatus(hostCache);
 
-    process.env.GBRAIN_BRAIN_ID = 'some-team';
+    process.env.TENX_BRAIN_ID = 'some-team';
     const out = await getBackupStatus(stubEngine({}), { localGitProbes: true });
 
     // The mounted-brain call computed FRESH from the empty stub (ok), instead
@@ -596,14 +596,14 @@ describe('getBackupStatus — host-brain cache scoping', () => {
     expect(loadBackupStatus()).toEqual(hostCache);
 
     // Unset restores normal behavior: the fresh host cache answers as-is.
-    delete process.env.GBRAIN_BRAIN_ID;
+    delete process.env.TENX_BRAIN_ID;
     const back = await getBackupStatus(stubEngine({}), { localGitProbes: true });
     expect(back.checked_at).toBe(hostCache.checked_at);
     expect(back.overall).toBe('warn');
   });
 
   test('non-host brain + absent cache: a probed compute leaves the cache file absent', async () => {
-    process.env.GBRAIN_BRAIN_ID = 'some-team';
+    process.env.TENX_BRAIN_ID = 'some-team';
     expect(existsSync(statusPath)).toBe(false);
     const out = await getBackupStatus(stubEngine({}), { localGitProbes: true, forceRefresh: true });
     expect(out.overall).toBe('ok');
@@ -611,8 +611,8 @@ describe('getBackupStatus — host-brain cache scoping', () => {
     expect(existsSync(statusPath)).toBe(false);
   });
 
-  test("GBRAIN_BRAIN_ID='host' behaves exactly like unset (reads + persists)", async () => {
-    process.env.GBRAIN_BRAIN_ID = 'host';
+  test("TENX_BRAIN_ID='host' behaves exactly like unset (reads + persists)", async () => {
+    process.env.TENX_BRAIN_ID = 'host';
     const out = await getBackupStatus(stubEngine({}), { localGitProbes: true });
     expect(out.overall).toBe('ok');
     expect(existsSync(statusPath)).toBe(true);
@@ -759,7 +759,7 @@ describe('computeBackupCoverage: API connector sources', () => {
     kind: 'connector',
     id,
     state: 'info',
-    fix_argv: ['gbrain', 'sync', '--source', id, '--full'],
+    fix_argv: ['tenxbrain', 'sync', '--source', id, '--full'],
   });
 
   function plainCache(name: string): string {
@@ -877,7 +877,7 @@ describe('computeBackupCoverage — bootstrap workspace failing push', () => {
     expect(asset?.detail).not.toContain('`');
     expect(asset?.detail).not.toContain('$');
     expect(asset?.detail).not.toContain('\u0007');
-    expect(asset?.fix_argv).toEqual(['gbrain', 'sources', 'push', '--path', ws]);
+    expect(asset?.fix_argv).toEqual(['tenxbrain', 'sources', 'push', '--path', ws]);
     expect(s.totals.failing).toBe(1);
     expect(s.overall).toBe('warn');
     // A failing push means the remote is BEHIND: counting it recoverable would
@@ -927,7 +927,7 @@ describe('computeBackupCoverage — harness_skills info row', () => {
           last_persona: null,
           last_mode: 'full',
           written: { 'query-skill': { mode: 'full', files: { 'SKILL.md': 'abc123' } } },
-          gbrain_version: '0.0.0-test',
+          tenxbrain_version: '0.0.0-test',
           installed_at: '2026-08-01T00:00:00.000Z',
           updated_at: '2026-08-01T00:00:00.000Z',
         },
@@ -949,13 +949,13 @@ describe('computeBackupCoverage — harness_skills info row', () => {
 describe('degraded verdict never clobbers a probed cache', () => {
   test('forceRefresh against a broken engine keeps the prior warn cache', async () => {
     const home = mkdtempSync(join(tmpdir(), 'gb-bkc-degraded-'));
-    const prevHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = home;
+    const prevHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = home;
     try {
       const warn: BackupStatus = {
         schema_version: BACKUP_STATUS_SCHEMA_VERSION,
         checked_at: new Date().toISOString(),
-        gbrain_version: '0.0.0',
+        tenxbrain_version: '0.0.0',
         interval_days: 30,
         computed_by: 'cli',
         overall: 'warn',
@@ -981,8 +981,8 @@ describe('degraded verdict never clobbers a probed cache', () => {
       expect(degraded.degraded).toBe(true);
       expect(loadBackupStatus()).toBeNull();
     } finally {
-      if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prevHome;
+      if (prevHome === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prevHome;
       rmSync(home, { recursive: true, force: true });
     }
   });
@@ -1071,7 +1071,7 @@ describe('computeBackupCoverage — receipt read', () => {
 
   test.each([
     { label: 'invalid JSON', body: '{ not json' },
-    { label: 'written by a newer gbrain', body: JSON.stringify({ receipt_version: 2 }) },
+    { label: 'written by a newer tenxbrain', body: JSON.stringify({ receipt_version: 2 }) },
   ])('an unreadable receipt ($label) is an unknown bootstrap asset that keeps the verdict in warn', async ({ body }) => {
     const dir = join(home(), 'bootstrap');
     mkdirSync(dir, { recursive: true });
@@ -1094,8 +1094,8 @@ describe('computeBackupCoverage — receipt read', () => {
     expect(s.totals.pages_at_risk).toBe(7);
   });
 
-  test('an unresolvable gbrain home is an unknown bootstrap asset, not an empty receipt', async () => {
-    process.env.GBRAIN_HOME = 'relative/home'; // configDir() refuses a non-absolute override
+  test('an unresolvable tenxbrain home is an unknown bootstrap asset, not an empty receipt', async () => {
+    process.env.TENX_HOME = 'relative/home'; // configDir() refuses a non-absolute override
 
     const s = await computeBackupCoverage(stubEngine({}), { localGitProbes: true });
 
@@ -1123,11 +1123,11 @@ describe('computeBackupCoverage — receipt directory that cannot be searched', 
 });
 
 describe('computeBackupCoverage — storage config read', () => {
-  test('an unreadable gbrain.yml is an unknown db_only row, not "no db_only tiering"', async () => {
+  test('an unreadable tenxbrain.yml is an unknown db_only row, not "no db_only tiering"', async () => {
     const repo = join(tmp, 'repo-bad-yml');
     initRepo(repo);
     commitFile(repo, 'a.md', 'x', 'init');
-    mkdirSync(join(repo, 'gbrain.yml')); // exists but cannot be read as a file
+    mkdirSync(join(repo, 'tenxbrain.yml')); // exists but cannot be read as a file
 
     const s = await computeBackupCoverage(stubEngine({ sources: [srcRow('bad-yml-src', repo)] }), { localGitProbes: true });
 
@@ -1152,39 +1152,39 @@ describe('computeBackupCoverage — storage config read', () => {
   const probes = { localGitProbes: true, verifyRemoteRefs: true } as const;
   const asRoot = typeof process.getuid === 'function' && process.getuid() === 0; // root ignores directory modes
 
-  test('an unreadable gbrain.yml keeps an otherwise verified verdict in warn', async () => {
+  test('an unreadable tenxbrain.yml keeps an otherwise verified verdict in warn', async () => {
     const healthy = await computeBackupCoverage(stubEngine({ sources: [srcRow('ok-src', mkVerified('repo-ok'))] }), probes);
-    expect(healthy.overall).toBe('ok'); // control: the same verified repo with no gbrain.yml
+    expect(healthy.overall).toBe('ok'); // control: the same verified repo with no tenxbrain.yml
 
     const bad = mkVerified('repo-ok-bad-yml');
-    mkdirSync(join(bad, 'gbrain.yml'));
+    mkdirSync(join(bad, 'tenxbrain.yml'));
     const s = await computeBackupCoverage(stubEngine({ sources: [srcRow('bad-src', bad)] }), probes);
 
     expect(s.assets.find((a) => a.kind === 'db_only')).toMatchObject({ state: 'unknown', detail: 'storage_config_unreadable' });
     expect(s.overall).toBe('warn');
   });
 
-  test('an unreadable gbrain.yml in the bootstrap workspace is a warning, not ok', async () => {
+  test('an unreadable tenxbrain.yml in the bootstrap workspace is a warning, not ok', async () => {
     const ws = mkVerified('workspace-repo');
     writeReceipt(ws, { repo_url: 'https://example.com/acme-example/brain.git' });
     const engine = (id: string) => stubEngine({ sources: [srcRow(id, ws)] });
 
     const healthy = await computeBackupCoverage(engine('ws-ok'), probes);
-    expect(healthy.overall).toBe('ok'); // control: verified workspace repo, no gbrain.yml
+    expect(healthy.overall).toBe('ok'); // control: verified workspace repo, no tenxbrain.yml
 
-    mkdirSync(join(ws, 'gbrain.yml')); // exists but cannot be read as a file
+    mkdirSync(join(ws, 'tenxbrain.yml')); // exists but cannot be read as a file
     const s = await computeBackupCoverage(engine('ws-bad'), probes);
 
     expect(s.assets.find((a) => a.kind === 'db_only')).toMatchObject({ id: 'ws-bad', state: 'unknown', detail: 'storage_config_unreadable' });
     expect(s.overall).toBe('warn');
   });
 
-  test.skipIf(asRoot)('a symlinked gbrain.yml behind a denied directory keeps the db_only row and warns', async () => {
+  test.skipIf(asRoot)('a symlinked tenxbrain.yml behind a denied directory keeps the db_only row and warns', async () => {
     const repo = mkVerified('repo-link-yml');
     const cfgDir = join(tmp, 'cfg');
     mkdirSync(cfgDir);
     writeFileSync(join(cfgDir, 'real.yml'), 'storage:\n  db_tracked:\n    - people/\n  db_only:\n    - media/\n');
-    symlinkSync(join(cfgDir, 'real.yml'), join(repo, 'gbrain.yml'));
+    symlinkSync(join(cfgDir, 'real.yml'), join(repo, 'tenxbrain.yml'));
     const engine = stubEngine({ sources: [srcRow('link-src', repo)] });
 
     const before = await computeBackupCoverage(engine, probes);
@@ -1201,9 +1201,9 @@ describe('computeBackupCoverage — storage config read', () => {
     }
   });
 
-  test('a dangling gbrain.yml symlink (ENOENT) still means no config', async () => {
+  test('a dangling tenxbrain.yml symlink (ENOENT) still means no config', async () => {
     const repo = mkVerified('repo-dangling-yml');
-    symlinkSync(join(tmp, 'nowhere.yml'), join(repo, 'gbrain.yml'));
+    symlinkSync(join(tmp, 'nowhere.yml'), join(repo, 'tenxbrain.yml'));
     g(repo, ['add', '.']);
     g(repo, ['commit', '-m', 'dangling config link']);
     g(repo, ['push', 'origin', 'main']); // keep the tree clean and the remote current
@@ -1214,7 +1214,7 @@ describe('computeBackupCoverage — storage config read', () => {
     expect(s.overall).toBe('ok');
   });
 
-  test('a repo with no gbrain.yml has no db_only row at all', async () => {
+  test('a repo with no tenxbrain.yml has no db_only row at all', async () => {
     const repo = join(tmp, 'repo-no-yml');
     initRepo(repo);
     commitFile(repo, 'a.md', 'x', 'init');

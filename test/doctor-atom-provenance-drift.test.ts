@@ -397,12 +397,12 @@ describe('computeAtomProvenanceDriftCheck', () => {
     expect(waiting.status).toBe('ok');
     expect(waiting.details).toMatchObject({ drifted: 30, source_changed: 30, retirable: 0, awaiting_reextraction: 30 });
     expect(waiting.message).toContain('extract_atoms backlog');
-    expect(waiting.message).not.toContain('gbrain repair stale-atoms');
+    expect(waiting.message).not.toContain('tenxbrain repair stale-atoms');
     await completeManagedExtraction('src-managed');
     const c = await computeAtomProvenanceDriftCheck(engine);
     expect(c.status).toBe('warn');
     expect(c.details).toMatchObject({ drifted: 30, source_changed: 30, retirable: 30, retirable_changed: 30 });
-    expect(c.message).toContain('gbrain repair stale-atoms');
+    expect(c.message).toContain('tenxbrain repair stale-atoms');
   }, 60_000);
 
   // #8848 acceptance: atoms of an edited page that was not extracted again are the backlog, which the advertised
@@ -427,6 +427,6 @@ describe('computeAtomProvenanceDriftCheck', () => {
     expect(c.details).toMatchObject({ drifted: 70, retirable: 30, retirable_gone: 30, retirable_changed: 0, awaiting_reextraction: 40 });
     expect(c.message).toContain('30 of them (30 source gone, 0 source edited and already re-extracted) are stale and can be retired');
     expect(c.message).toContain('40 belong to edited pages not extracted again yet');
-    expect(c.message).toContain('Fix: preview them with gbrain repair stale-atoms');
+    expect(c.message).toContain('Fix: preview them with tenxbrain repair stale-atoms');
   });
 });

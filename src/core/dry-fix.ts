@@ -1,7 +1,7 @@
 /**
  * dry-fix.ts — Auto-repair DRY violations surfaced by checkResolvable().
  *
- * Called by `gbrain doctor --fix`. Scans every skill in the manifest, locates
+ * Called by `tenxbrain doctor --fix`. Scans every skill in the manifest, locates
  * matches of CROSS_CUTTING_PATTERNS, expands each match to its block
  * boundary, and replaces the block with a `> **Convention:** ...` reference
  * line. Writes are guarded:
@@ -44,7 +44,7 @@ export interface AutoFixOptions {
   /**
    * Also run MISSING_RULE_PATTERNS (the brain-first callout insert). Defaults
    * to true for doctor, whose skill_brain_first check reports those skills;
-   * `gbrain check-resolvable` passes false because its report has no such
+   * `tenxbrain check-resolvable` passes false because its report has no such
    * finding, so its preview would otherwise propose edits it never reported.
    */
   insertMissingRules?: boolean;

@@ -4,7 +4,7 @@
 > brain-ops, query, ingest, smoke-test, migrations). Reference via
 > `> **Convention:** see [skills/_friction-protocol.md](_friction-protocol.md).`
 
-When you encounter friction running gbrain — anything confusing, missing, surprising, or wrong — log it via `gbrain friction log` so maintainers can see it without you writing a bug report. Friction reports drive the claw-test feedback loop (the harness collects, renders, and re-runs).
+When you encounter friction running 10xbrain — anything confusing, missing, surprising, or wrong — log it via `10xbrain friction log` so maintainers can see it without you writing a bug report. Friction reports drive the claw-test feedback loop (the harness collects, renders, and re-runs).
 
 ## When to log
 
@@ -26,7 +26,7 @@ Log delight (positive signal) when:
 ## How to log
 
 ```
-gbrain friction log \
+10xbrain friction log \
   --severity {confused|error|blocker|nit} \
   --phase <which-phase-or-command> \
   --message "<one-line-what-happened>" \
@@ -35,7 +35,7 @@ gbrain friction log \
 
 For delight, add `--kind delight` and pick any severity.
 
-The CLI auto-fills `ts`, `cwd`, `gbrain_version`, and resolves `run_id` from `$GBRAIN_FRICTION_RUN_ID` (set by the harness) or falls back to `standalone.jsonl`. So you can call this anywhere — inside a harness run, manually during normal use, or from a scripted test.
+The CLI auto-fills `ts`, `cwd`, `10xbrain_version`, and resolves `run_id` from `$TENX_FRICTION_RUN_ID` (set by the harness) or falls back to `standalone.jsonl`. So you can call this anywhere — inside a harness run, manually during normal use, or from a scripted test.
 
 ## Severity guide
 
@@ -51,11 +51,11 @@ Be specific: "doctor says `schema_version=0` and points at apply-migrations, but
 ## Inspecting reports
 
 ```
-gbrain friction list                      # recent runs with counts
-gbrain friction render --run-id <id>      # markdown report (default)
-gbrain friction render --run-id <id> --json
-gbrain friction summary --run-id <id>     # friction + delight side-by-side
-gbrain friction diff --base <run-or-agent> --compare <run-or-agent>   # cross-run/cross-agent comparison
+10xbrain friction list                      # recent runs with counts
+10xbrain friction render --run-id <id>      # markdown report (default)
+10xbrain friction render --run-id <id> --json
+10xbrain friction summary --run-id <id>     # friction + delight side-by-side
+10xbrain friction diff --base <run-or-agent> --compare <run-or-agent>   # cross-run/cross-agent comparison
 ```
 
 `render` defaults to `--redact` for markdown (strips `$HOME`/`$CWD` to `<HOME>`/`<CWD>` placeholders) so reports paste safely into PRs and issues.

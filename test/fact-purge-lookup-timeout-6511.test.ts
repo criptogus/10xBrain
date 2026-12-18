@@ -28,21 +28,21 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const CLAIM = 'Door code is 4417';
-const page = (title: string) => `---\ntitle: ${title}\ntype: note\n---\n# ${title}\n\nProse about ${title}.\n\n## Facts\n\n<!--- gbrain:facts:begin -->
+const page = (title: string) => `---\ntitle: ${title}\ntype: note\n---\n# ${title}\n\nProse about ${title}.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${CLAIM} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->\n`;
+<!--- tenxbrain:facts:end -->\n`;
 const op = (name: string) => operations.find(o => o.name === name)!;
 const timeout57014 = () => Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
 
 for (const backend of testBackends()) describe(`[${backend}] #6511 purge_fact planning lookup timeout`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-6511-fact-${backend}-`));
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-6511-fact-${backend}-`));
   const context = (): OperationContext => ({ engine, config: { engine: backend, embedding_disabled: true } as never,
     logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: 'default' });
-  const call = (name: string, params: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home }, () => op(name).handler(context(), params)) as Promise<Record<string, any>>;
+  const call = (name: string, params: Record<string, unknown>) => withEnv({ TENX_HOME: home }, () => op(name).handler(context(), params)) as Promise<Record<string, any>>;
   const count = async (sql: string, params: unknown[] = []) => Number((await engine.executeRaw<{ n: string }>(`SELECT count(*)::text AS n FROM ${sql}`, params))[0]!.n);
   const snapshot = async () => ({
     facts: await count('facts WHERE source_id=$1', ['default']), factPurges: await count('fact_purges'), pagePurges: await count('page_purges'),
@@ -76,7 +76,7 @@ for (const backend of testBackends()) describe(`[${backend}] #6511 purge_fact pl
     expect(error!.code).toBe('purge_lookup_timeout');
     expect(error!.message).toContain('could not finish');
     expect(error!.message).toContain('Do not assume');
-    expect(error!.fix).toMatchObject({ argv: ['gbrain', 'repair', 'request-indexes', '--json'] });
+    expect(error!.fix).toMatchObject({ argv: ['tenxbrain', 'repair', 'request-indexes', '--json'] });
     expect(seen).toBe(1);
     expect(await snapshot()).toEqual(before);
     expect(await count("persistence_requests WHERE operation='purge_fact'")).toBe(0);

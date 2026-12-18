@@ -160,8 +160,8 @@ describe('a brain older than the source columns the import path does not need', 
   afterAll(async () => { await old.disconnect(); });
 
   test('getDefaultSourcePath reads a source path from a brain without the contextual-retrieval and trust-override columns', async () => {
-    // GBRAIN_SOURCE names the source, so the chain lists no registered paths and the source's own row is read.
-    expect(await withEnv({ GBRAIN_SOURCE: 'default' }, () => getDefaultSourcePath(old, '/nowhere/in/particular'))).toBe('/vaults/default');
+    // TENX_SOURCE names the source, so the chain lists no registered paths and the source's own row is read.
+    expect(await withEnv({ TENX_SOURCE: 'default' }, () => getDefaultSourcePath(old, '/nowhere/in/particular'))).toBe('/vaults/default');
   });
 
   test('the import trust gate reads the source config from a brain without those columns', async () => {

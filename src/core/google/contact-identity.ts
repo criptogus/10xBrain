@@ -3,15 +3,15 @@
  * page with exactly the same email or phone, by the rule the Apple Contacts source uses (apple-contacts/identity-match.ts):
  * never by name; two or more matching people, or one whose page name clearly disagrees with the contact's name (another
  * person on a shared or reused address), leave the contact unlinked and wait for the owner as an identity review, which
- * gbrain sync status lists (the dry run's --json also lists them, with the key kinds that matched, for gbrain dedupe
- * decide); a pair the owner recorded as different people (gbrain dedupe reject or decide) stays unlinked and a contact
+ * tenxbrain sync status lists (the dry run's --json also lists them, with the key kinds that matched, for tenxbrain dedupe
+ * decide); a pair the owner recorded as different people (tenxbrain dedupe reject or decide) stays unlinked and a contact
  * marked as not a person is never linked or listed;
  * a link another writer made is left as it is. Only entity_identities rows change; no page is edited.
  *
  * A contact page the sweep removes loses this source's link first.
  *
  * On by default for configured Google Contacts sources (google_contacts.identity_links, default on): each sync settles
- * the contacts it changed and the waiting reviews. `gbrain dedupe link-contacts --source <id>` counts what would happen
+ * the contacts it changed and the waiting reviews. `tenxbrain dedupe link-contacts --source <id>` counts what would happen
  * and writes nothing, `--apply` links every existing contact page of the source and ensures google_contacts.identity_links
  * is on, and `--unlink` (or setting google_contacts.identity_links off) removes every link the source made and turns it off.
  */
@@ -35,9 +35,9 @@ export interface ContactLinkCounts {
   /** One person matches but its page names someone else: unlinked, waiting for the owner. */
   name_disagrees: number;
   no_match: number;
-  /** Every matching person was recorded as a different person (gbrain dedupe reject or decide). */
+  /** Every matching person was recorded as a different person (tenxbrain dedupe reject or decide). */
   rejected: number;
-  /** Marked as not a person (gbrain dedupe decide, action ignore): never linked or proposed. */
+  /** Marked as not a person (tenxbrain dedupe decide, action ignore): never linked or proposed. */
   ignored: number;
   /** In an identity group another writer made: left alone. */
   other_writer: number;

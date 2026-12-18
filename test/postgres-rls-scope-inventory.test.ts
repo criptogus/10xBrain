@@ -1,7 +1,7 @@
 /**
  * Refactor wave 1, W0 / EO4 (T-G3 inventory part): which PostgresEngine
  * methods run their SQL through `withScopedReadTransaction` (RLS source-scope
- * binding, GBRAIN_RLS_SCOPE_BINDING) on master. W1's engine-sql read functions
+ * binding, TENX_RLS_SCOPE_BINDING) on master. W1's engine-sql read functions
  * must accept `ScopedRead` / `LegacyUnscopedRead` EXACTLY matching this: no
  * read may gain or lose the scoped transaction, and no read may gain a new
  * per-read pool hold (#1794 class).

@@ -48,8 +48,8 @@ Where this engine differs from PGLite:
   ignored (`2026-01-05T23:30:00-05:00` is `2026-01-05`, as in PGLite). Other spellings Postgres
   casts are refused `invalid_argument`, as is a date that does not exist.
 - Write receipts: every timeline write stamps the entry's seven attribution columns as PGLite's
-  `gbrain_stamp_write_attribution` trigger does (`timeline/receipt.rs`). An insert under a principal
-  (`gbrain.write_principal_kind` set in the write context, [write_trust.md](write_trust.md)) takes the
+  `10xbrain_stamp_write_attribution` trigger does (`timeline/receipt.rs`). An insert under a principal
+  (`10xbrain.write_principal_kind` set in the write context, [write_trust.md](write_trust.md)) takes the
   request and the principal in `write_*` and `last_*` and the transaction time in `last_written_at`; an
   insert with no principal stamps nothing. An update keeps `write_*`, and moves `last_*` and
   `last_written_at` only when the content (id, page, date, source, summary, detail, event page,
@@ -107,7 +107,7 @@ Where this engine differs from PGLite:
   name; a store seeded by older code reports one until it is reseeded): the SQL then reads every derived row and synthesized concept or question as owner-only,
   which the store does not.
 
-`crates/gbrain-store/tests/graph_parity.rs` replays PGLite's own results for links, the graph
+`crates/10xbrain-store/tests/graph_parity.rs` replays PGLite's own results for links, the graph
 walks at depth 0 to 3 and past (cycles, direction, scope, soft delete, caps), timeline writes and
 reads, and `stale`, and compares every step exactly. The fixture is
 `tests/fixtures/graph-parity.json`, written by `bun rust/scripts/graph-parity-golden.ts` from the

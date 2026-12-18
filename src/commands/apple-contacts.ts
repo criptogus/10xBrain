@@ -1,10 +1,10 @@
 /**
- * \`gbrain apple-contacts\`: changes to the owner's Apple Contacts through GBrain Helper's write route (plan GST-3278, PR 1).
+ * \`tenxbrain apple-contacts\`: changes to the owner's Apple Contacts through TenxBrain Helper's write route (plan GST-3278, PR 1).
  * One change per call, for the owner's own asks through their agent: every call is owner-signed (contacts-write-client.ts)
  * and carries the owner's words as --owner-instruction, which the helper journals.
  *
- *   gbrain apple-contacts write <verb> --card <id> [...] --owner-instruction "<their words>" [--source <id>] [--json]
- *   gbrain apple-contacts status [--source <id>] [--json]
+ *   tenxbrain apple-contacts write <verb> --card <id> [...] --owner-instruction "<their words>" [--source <id>] [--json]
+ *   tenxbrain apple-contacts status [--source <id>] [--json]
  *
  * Verbs that only add: fill (an empty field), add-value (an email or phone beside the others), create, group-add.
  * Verbs that change or remove what is there: set, remove-value, group-remove, delete, merge. They also need
@@ -27,9 +27,9 @@ const ADDITIVE: Record<string, ContactsWriteChange['op']> = { fill: 'fill', 'add
 const DESTRUCTIVE: Record<string, ContactsWriteChange['op']> = { set: 'set', 'remove-value': 'remove_value', 'group-remove': 'group_remove', delete: 'delete', merge: 'merge' };
 
 const HELP = [
-  'Usage: gbrain apple-contacts write <verb> --card <id> ... --owner-instruction "<the owner\'s words>" [--source <id>] [--json]',
-  '       gbrain apple-contacts status [--source <id>] [--json]',
-  '       gbrain apple-contacts enrich status|dry-run [--source <id>] [--json]',
+  'Usage: tenxbrain apple-contacts write <verb> --card <id> ... --owner-instruction "<the owner\'s words>" [--source <id>] [--json]',
+  '       tenxbrain apple-contacts status [--source <id>] [--json]',
+  '       tenxbrain apple-contacts enrich status|dry-run [--source <id>] [--json]',
   '',
   'Adds only:   fill --card <id> --field <given_name|family_name|nickname|organization|job_title> --value <v>',
   '             add-value --card <id> --field <emails|phones> --value <v> [--label <work|home|mobile|...>]',
@@ -40,12 +40,12 @@ const HELP = [
   '             group-remove --card <id> --group <name>',
   '             delete --card <id> --expect-json \'<the card as last read, e.g. {"given_name":"...","emails":["..."]}>\'',
   '             merge --card <keep id> --from <remove id>',
-  'Change verbs also need: gbrain config set ' + DESTRUCTIVE_CONFIG_KEY + ' on (ships off).',
-  'Every write needs: gbrain config set ' + WRITE_CONFIG_KEY + ' on (off by default; dry_run sends nothing).',
+  'Change verbs also need: tenxbrain config set ' + DESTRUCTIVE_CONFIG_KEY + ' on (ships off).',
+  'Every write needs: tenxbrain config set ' + WRITE_CONFIG_KEY + ' on (off by default; dry_run sends nothing).',
   '',
   'Enrichment after each pull fills empty companies and job titles and adds confirmed emails and phones from the brain:',
-  '  gbrain config set ' + ENRICH_CONFIG_KEY + ' dry_run|on (off by default); on also needs ' + WRITE_CONFIG_KEY + ' on and ' + WRITE_TOKEN_FILE_CONFIG_KEY + '.',
-  '  New cards from Google Contacts also need: gbrain config set ' + CREATE_CARDS_CONFIG_KEY + ' true (off by default).',
+  '  tenxbrain config set ' + ENRICH_CONFIG_KEY + ' dry_run|on (off by default); on also needs ' + WRITE_CONFIG_KEY + ' on and ' + WRITE_TOKEN_FILE_CONFIG_KEY + '.',
+  '  New cards from Google Contacts also need: tenxbrain config set ' + CREATE_CARDS_CONFIG_KEY + ' true (off by default).',
   '  enrich status shows the last run; enrich dry-run lists what the next run would send and sends nothing.',
 ].join('\n');
 
@@ -74,7 +74,7 @@ async function resolveSource(engine: BrainEngine, wanted: string | undefined) {
   const row = wanted ? rows.find(r => r.id === wanted) : rows.length === 1 ? rows[0] : undefined;
   if (!row) {
     throw appleContactsError('apple_contacts_config', wanted ? 'There is no apple-contacts source named ' + wanted + '.' : rows.length ? 'There are ' + rows.length + ' apple-contacts sources; name one with --source.' : 'This brain has no apple-contacts source.',
-      'gbrain sources list shows the sources; add one with gbrain sources add <id> --kind apple-contacts --helper-host <host> --token-file <path>.');
+      'tenxbrain sources list shows the sources; add one with tenxbrain sources add <id> --kind apple-contacts --helper-host <host> --token-file <path>.');
   }
   const config = typeof row.config === 'string' ? JSON.parse(row.config) as Record<string, unknown> : (row.config ?? {}) as Record<string, unknown>;
   return { id: row.id, cfg: parseAppleContactsSourceConfig(config) };
@@ -124,11 +124,11 @@ export async function runAppleContacts(engine: BrainEngine, args: string[]): Pro
   const mode = norm(await engine.getConfig(WRITE_CONFIG_KEY).catch(() => null)) || 'off';
   if (mode !== 'on' && mode !== 'dry_run') {
     throw appleContactsError('apple_contacts_write_off', 'Apple Contacts writes are off on this brain (' + WRITE_CONFIG_KEY + ' = ' + mode + '). Nothing was changed.',
-      'The brain operator turns them on with: gbrain config set ' + WRITE_CONFIG_KEY + ' on');
+      'The brain operator turns them on with: tenxbrain config set ' + WRITE_CONFIG_KEY + ' on');
   }
   if (verb in DESTRUCTIVE && norm(await engine.getConfig(DESTRUCTIVE_CONFIG_KEY).catch(() => null)) !== 'on') {
     throw appleContactsError('apple_contacts_destructive_off', 'Changing or removing what is on a card (' + verb + ') is off on this brain (' + DESTRUCTIVE_CONFIG_KEY + ' is not on). Nothing was changed.',
-      'It stays off until the owner-sender guard is live on this host; then the operator runs: gbrain config set ' + DESTRUCTIVE_CONFIG_KEY + ' on');
+      'It stays off until the owner-sender guard is live on this host; then the operator runs: tenxbrain config set ' + DESTRUCTIVE_CONFIG_KEY + ' on');
   }
   const instruction = flag(args, '--owner-instruction')?.trim();
   if (!instruction || instruction.length > 1000) {

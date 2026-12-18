@@ -1,5 +1,5 @@
 /**
- * Surface 2 — Headless E2E suite driving a real gbrain serve --http process on PGLite
+ * Surface 2 — Headless E2E suite driving a real tenxbrain serve --http process on PGLite
  * wired to a local loopback Bun.serve OpenAI-compatible embedding HTTP digital twin
  * (OPENAI_BASE_URL override, ZERO __setEmbedTransportForTests mocks, ZERO Docker, ZERO paid API calls).
  */
@@ -30,7 +30,7 @@ function parseJsonRpc(text: string): Record<string, unknown> {
   return JSON.parse(dataLines[dataLines.length - 1]!.slice('data:'.length).trim()) as Record<string, unknown>;
 }
 
-describe('Surface 2: Hosted gbrain serve HTTP + OpenAI embedding HTTP digital twin', () => {
+describe('Surface 2: Hosted tenxbrain serve HTTP + OpenAI embedding HTTP digital twin', () => {
   let embedTwin: OpenAIEmbedTwinHandle;
   let serve: ServeHttp;
   let home: string;
@@ -48,8 +48,8 @@ describe('Surface 2: Hosted gbrain serve HTTP + OpenAI embedding HTTP digital tw
       },
     );
     if (res.exitCode !== 0) throw new Error(`register-client ${name} exited ${res.exitCode}:\nSTDOUT:\n${res.stdout}\nSTDERR:\n${res.stderr}`);
-    const id = res.stdout.match(/Client ID:\s+(gbrain_cl_\S+)/)?.[1];
-    const secret = res.stdout.match(/Client Secret:\s+(gbrain_cs_\S+)/)?.[1];
+    const id = res.stdout.match(/Client ID:\s+(tenxbrain_cl_\S+)/)?.[1];
+    const secret = res.stdout.match(/Client Secret:\s+(tenxbrain_cs_\S+)/)?.[1];
     if (!id || !secret) throw new Error(`register-client failed:\n${res.stdout}\n${res.stderr}`);
     return { id, secret };
   }
@@ -69,7 +69,7 @@ describe('Surface 2: Hosted gbrain serve HTTP + OpenAI embedding HTTP digital tw
 
   beforeAll(async () => {
     embedTwin = startOpenAIEmbedTwin({ expectedBearer: TWIN_BEARER, defaultDimensions: DIMS });
-    home = mkdtempSync(join(tmpdir(), 'gbrain-dtu-serve-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-dtu-serve-'));
 
     const init = await runCli(['init', '--pglite', '--no-embedding', '--non-interactive'], {
       home,
@@ -78,8 +78,8 @@ describe('Surface 2: Hosted gbrain serve HTTP + OpenAI embedding HTTP digital tw
     });
     expect(init.exitCode).toBe(0);
 
-    const gbrainDir = existsSync(join(home, 'config.json')) ? home : join(home, '.gbrain');
-    const cfgPath = join(gbrainDir, 'config.json');
+    const tenxbrainDir = existsSync(join(home, 'config.json')) ? home : join(home, '.tenxbrain');
+    const cfgPath = join(tenxbrainDir, 'config.json');
     const cfg = JSON.parse(readFileSync(cfgPath, 'utf-8')) as Record<string, unknown>;
     cfg.embedding_model = MODEL;
     cfg.embedding_dimensions = DIMS;
@@ -97,13 +97,13 @@ describe('Surface 2: Hosted gbrain serve HTTP + OpenAI embedding HTTP digital tw
 
     const serveEnv: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined) serveEnv[k] = v;
-    for (const k of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'VOYAGE_API_KEY', 'JEV_TYPESAFE_API_KEY']) {
+    for (const k of ['DATABASE_URL', 'TENX_DATABASE_URL', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'VOYAGE_API_KEY', 'JEV_TYPESAFE_API_KEY']) {
       delete serveEnv[k];
     }
     Object.assign(serveEnv, {
       HOME: home,
-      GBRAIN_HOME: home,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1',
+      TENX_HOME: home,
+      TENX_SKIP_STARTUP_HOOKS: '1',
       OPENAI_API_KEY: TWIN_BEARER,
       OPENAI_BASE_URL: embedTwin.baseUrl,
     });
@@ -124,7 +124,7 @@ describe('Surface 2: Hosted gbrain serve HTTP + OpenAI embedding HTTP digital tw
     if (home) rmSync(home, { recursive: true, force: true });
   });
 
-  test('1. OAuth /token minting & auth header enforcement on gbrain serve --http', async () => {
+  test('1. OAuth /token minting & auth header enforcement on tenxbrain serve --http', async () => {
     let httpCalls = 0;
     await runDtuScenario(
       outcomes,
@@ -137,7 +137,7 @@ describe('Surface 2: Hosted gbrain serve HTTP + OpenAI embedding HTTP digital tw
         expect(metaJson.grant_types_supported).toContain('client_credentials');
 
         httpCalls++;
-        const badSecret = await mintToken({ id: rwClient.id, secret: 'gbrain_cs_wrong_secret' }, 'read');
+        const badSecret = await mintToken({ id: rwClient.id, secret: 'tenxbrain_cs_wrong_secret' }, 'read');
         expect(badSecret.status).toBe(401);
 
         httpCalls++;
@@ -228,7 +228,7 @@ describe('Surface 2: Hosted gbrain serve HTTP + OpenAI embedding HTTP digital tw
     );
   });
 
-  test('3. Webhook POST /ingest enforces scopes, content-types, idempotency, and ignores X-Gbrain-Source-Id spoofing', async () => {
+  test('3. Webhook POST /ingest enforces scopes, content-types, idempotency, and ignores X-tenxbrain-Source-Id spoofing', async () => {
     let httpCalls = 0;
     await runDtuScenario(
       outcomes,
@@ -274,15 +274,15 @@ describe('Surface 2: Hosted gbrain serve HTTP + OpenAI embedding HTTP digital tw
           headers: {
             Authorization: `Bearer ${rwTok}`,
             'Content-Type': 'text/markdown',
-            'X-Gbrain-Slug': 'notes/webhook-capture-1',
-            'X-Gbrain-Source-Id': 'twin-source-b',
+            'X-tenxbrain-Slug': 'notes/webhook-capture-1',
+            'X-tenxbrain-Source-Id': 'twin-source-b',
           },
           body: payload,
         });
         expect([200, 202]).toContain(ok1.status);
         const body1 = (await ok1.json()) as { job_id: string; source_id?: string };
         expect(body1.job_id).toBeTruthy();
-        // X-Gbrain-Source-Id: twin-source-b must NEVER be honored; server derives webhook-<clientId>
+        // X-tenxbrain-Source-Id: twin-source-b must NEVER be honored; server derives webhook-<clientId>
         expect(body1.source_id).toBe(`webhook-${rwClient.id}`);
         expect(body1.source_id).not.toBe('twin-source-b');
 
@@ -292,8 +292,8 @@ describe('Surface 2: Hosted gbrain serve HTTP + OpenAI embedding HTTP digital tw
           headers: {
             Authorization: `Bearer ${rwTok}`,
             'Content-Type': 'text/markdown',
-            'X-Gbrain-Slug': 'notes/webhook-capture-1',
-            'X-Gbrain-Source-Id': 'twin-source-b',
+            'X-tenxbrain-Slug': 'notes/webhook-capture-1',
+            'X-tenxbrain-Source-Id': 'twin-source-b',
           },
           body: payload,
         });

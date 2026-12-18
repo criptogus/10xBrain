@@ -48,12 +48,12 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePg = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } await closePg?.(); });
+  await withEnv({ TENX_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } await closePg?.(); });
   rmSync(home, { recursive: true, force: true });
 });
 
 for (const managed of [false, true]) describe(`immutable company approval (${managed ? 'managed' : 'legacy'})`, () => {
-  test('malformed or valid changed policy never broadens the approved one-page selection after plan GC', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('malformed or valid changed policy never broadens the approved one-page selection after plan GC', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const request = await input(await fixture());
@@ -95,7 +95,7 @@ for (const managed of [false, true]) describe(`immutable company approval (${man
   }), 120_000);
 
   test('explicit federation preserves keyless import approval and cannot enqueue automatic enrichment', async () => withEnv({
-    GBRAIN_HOME: home, OPENAI_API_KEY: 'synthetic-unused-company-key',
+    TENX_HOME: home, OPENAI_API_KEY: 'synthetic-unused-company-key',
   }, async () => {
     let providerCalls = 0;
     const rejectProvider = () => { providerCalls++; throw new Error('Provider calls are prohibited for this profile'); };
@@ -117,7 +117,7 @@ for (const managed of [false, true]) describe(`immutable company approval (${man
         expect(companyBrainPolicyFingerprint(companyBrainProfile(shared.config)!, request.sourceId)).toBe(approval);
         if (engine.kind === 'pglite') expect(await submitEmbedBackfill(engine, request.sourceId, { reason: 'federation_flip' })).toMatchObject({ status: 'no_worker_surface' });
         else await expect(submitEmbedBackfill(engine, request.sourceId, { reason: 'federation_flip' })).rejects.toMatchObject({ code: 'source_profile_no_backfill',
-          docs: 'docs/guides/company-brain-ingestion.md#what-stays-opt-in', fix: { argv: ['gbrain', 'sources', 'status', request.sourceId, '--json'] } });
+          docs: 'docs/guides/company-brain-ingestion.md#what-stays-opt-in', fix: { argv: ['tenxbrain', 'sources', 'status', request.sourceId, '--json'] } });
         const file = join(request.path, 'people/person-01.md');
         const content = readFileSync(file, 'utf8') + '\nAn explicitly committed update after sharing.\n';
         writeFileSync(file, content); git(request.path, 'add', '.'); git(request.path, 'commit', '-qm', 'Synthetic shared source update');
@@ -134,7 +134,7 @@ for (const managed of [false, true]) describe(`immutable company approval (${man
     } finally { providerFetch.mockRestore(); }
   }), 120_000);
 
-  test('old extractor approval refuses same-commit, changed-commit, and full sync without a new receipt', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('old extractor approval refuses same-commit, changed-commit, and full sync without a new receipt', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const request = await input(await fixture());
@@ -155,7 +155,7 @@ for (const managed of [false, true]) describe(`immutable company approval (${man
     }
   }), 120_000);
 
-  test('preview replays only the exact prior request, source incarnation, principal, repository and approval', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('preview replays only the exact prior request, source incarnation, principal, repository and approval', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const request = await input(await fixture());
@@ -187,6 +187,6 @@ test('a policy that drifted from its approval previews the removal and never edi
   const receipt = { id: randomUUID(), sourceId: 'wiki' } as unknown as SourceIngestionReceipt;
   const env = envelopeFor(await caught(() => assertCompanyBrainPolicy(profile, receipt, randomUUID(), '/checkout')));
   expect(env).toMatchObject({ code: 'profile_incompatible', docs: expect.stringContaining('company-brain-ingestion.md#resume-and-verify'),
-    fix: { argv: ['gbrain', 'sources', 'remove', 'wiki', '--brain', 'company-example', '--dry-run'], next: 'run' } });
+    fix: { argv: ['tenxbrain', 'sources', 'remove', 'wiki', '--brain', 'company-example', '--dry-run'], next: 'run' } });
   expect(() => companyBrainProfile({ company_brain: { version: 2 } })).toThrow(expect.objectContaining({ code: 'profile_incompatible', suggestion: expect.stringContaining('Do not edit it back by hand') }));
 });

@@ -75,7 +75,7 @@ test.skipIf(!process.env.DATABASE_URL)('edgeTrimSql runs on SQL_ASCII and LATIN1
   const admin = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });
   try {
     for (const encoding of ['SQL_ASCII', 'LATIN1']) {
-      const name = `gbrain_test_edges_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+      const name = `tenxbrain_test_edges_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
       await admin.unsafe(`CREATE DATABASE ${name} TEMPLATE template0 ENCODING '${encoding}' LC_COLLATE 'C' LC_CTYPE 'C'`);
       const url = new URL(process.env.DATABASE_URL!); url.pathname = `/${name}`;
       const db = postgres(url.toString(), { max: 1, prepare: false });

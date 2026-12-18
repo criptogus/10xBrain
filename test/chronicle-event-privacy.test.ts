@@ -39,7 +39,7 @@ async function legacyEvent(slug: string, depth: string, what: string, date = day
 }
 
 beforeAll(async () => {
-  if (process.env.GBRAIN_TEST_BACKEND === 'postgres') {
+  if (process.env.TENX_TEST_BACKEND === 'postgres') {
     const pg = await isolatedPersistencePostgres(requirePostgresTestDatabase());
     engine = pg.engine; closeEngine = pg.close;
   } else {

@@ -1,6 +1,6 @@
 /**
- * schema_function_bodies doctor check (#7776): every function this gbrain's schema defines has this gbrain's body.
- * An older gbrain's initSchema replay reinstalls its superseded bodies over a newer schema; the check names each one.
+ * schema_function_bodies doctor check (#7776): every function this tenxbrain's schema defines has this tenxbrain's body.
+ * An older tenxbrain's initSchema replay reinstalls its superseded bodies over a newer schema; the check names each one.
  * Read-only. The cold replay that clears it is in test/init-schema-client-behind.test.ts; Postgres in
  * test/e2e/init-schema-client-behind-postgres.test.ts.
  */
@@ -32,13 +32,13 @@ describe('schema_function_bodies doctor check (#7776)', () => {
   });
 
   test('a drifted guard body fails, names the function and points at the replay', async () => {
-    await installNewerBody(engine, 'gbrain_guard_effect_protocol');
-    await installNewerBody(engine, 'gbrain_count_git_canonical_sources');
+    await installNewerBody(engine, 'tenxbrain_guard_effect_protocol');
+    await installNewerBody(engine, 'tenxbrain_count_git_canonical_sources');
     const check = await run();
     expect(check.status).toBe('fail');
-    expect(check.message).toContain('gbrain_count_git_canonical_sources, gbrain_guard_effect_protocol');
-    expect(check.details).toMatchObject({ differing: ['gbrain_count_git_canonical_sources', 'gbrain_guard_effect_protocol'] });
-    expect(check.fix).toMatchObject({ argv: ['gbrain', 'init', '--migrate-only'] });
+    expect(check.message).toContain('tenxbrain_count_git_canonical_sources, tenxbrain_guard_effect_protocol');
+    expect(check.details).toMatchObject({ differing: ['tenxbrain_count_git_canonical_sources', 'tenxbrain_guard_effect_protocol'] });
+    expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'init', '--migrate-only'] });
   });
 
   test('skips when the brain is newer than this binary or has migrations pending', async () => {

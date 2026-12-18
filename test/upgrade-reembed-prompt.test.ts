@@ -3,7 +3,7 @@
  *
  * Asserts the prompt fires with real-data estimates, re-embeds only on an
  * explicit TTY yes (security wave ENG-3: non-TTY and declined runs never
- * call the provider), honors GBRAIN_NO_REEMBED, and falls back to an
+ * call the provider), honors TENX_NO_REEMBED, and falls back to an
  * "estimate unavailable" message for unknown embedding providers.
  */
 
@@ -126,18 +126,18 @@ describe('runPostUpgradeReembedPrompt (v0.32.7)', () => {
     expect(writes[1]).toBe(REEMBED_DEFERRED_HINT);
   });
 
-  test('GBRAIN_NO_REEMBED=1 bails out with doctor-warning marker', async () => {
+  test('TENX_NO_REEMBED=1 bails out with doctor-warning marker', async () => {
     await seedPage('a', 'body');
     const writes: string[] = [];
     const result = await runPostUpgradeReembedPrompt(engine, 'openai:text-embedding-3-large', {
       isTTY: true,
-      env: { GBRAIN_NO_REEMBED: '1' },
+      env: { TENX_NO_REEMBED: '1' },
       write: (l) => writes.push(l),
       confirm: async () => { throw new Error('must not ask'); },
     });
     expect(result.proceeded).toBe(false);
     expect(result.reason).toBe('bypassed_no_reembed');
-    expect(writes.some(w => w.includes('GBRAIN_NO_REEMBED=1'))).toBe(true);
+    expect(writes.some(w => w.includes('TENX_NO_REEMBED=1'))).toBe(true);
   });
 
   test('TTY proceeds only on an explicit yes', async () => {

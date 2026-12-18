@@ -25,7 +25,7 @@ import { conversationPage } from '../helpers/conversation-page.ts';
 
 const MiB = 1024 * 1024;
 const BOUND = 4 * MiB + MiB;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-streamed-scan-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-streamed-scan-'));
 let engine: PGLiteEngine;
 
 beforeAll(async () => {

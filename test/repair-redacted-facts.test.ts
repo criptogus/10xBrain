@@ -1,5 +1,5 @@
 /**
- * `gbrain repair redacted-facts` (#7125) and doctor `facts_redaction_marker`, on PGLite
+ * `tenxbrain repair redacted-facts` (#7125) and doctor `facts_redaction_marker`, on PGLite
  * and, with a safe DATABASE_URL, Postgres (test/e2e/repair-redacted-facts-postgres.test.ts).
  *
  * Protects: a fact whose stored text lost a word to the pre-fix sanitizer
@@ -69,7 +69,7 @@ const putPage = (ctx: OperationContext, slug: string, content: string) =>
 for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
 
-  describe(`gbrain repair redacted-facts, managed (${backend})`, () => {
+  describe(`tenxbrain repair redacted-facts, managed (${backend})`, () => {
     test('doctor finding, preview, hash-bound apply: fenced and database-only rows restored, unprovable and conflicting rows kept', async () => {
       await managedBrain(async ({ engine, ctx }) => {
         await putPage(ctx, NOTES, `---
@@ -107,7 +107,7 @@ ${fence}
         const finding = await factsRedactionMarkerCheck(engine);
         expect(finding.status).toBe('warn');
         expect(finding.details).toMatchObject({ affected: 5 });
-        expect(finding.message).toContain('gbrain repair redacted-facts');
+        expect(finding.message).toContain('tenxbrain repair redacted-facts');
         const wave = (await runWaveChecks(engine, { only: 'wave' })).find(f => f.spec.id === 'facts_redaction_marker')!;
         expect(wave.state).toBe('finding');
         expect(wave.spec.count(wave.check.details!)).toBe(5);
@@ -117,7 +117,7 @@ ${fence}
         const classes = Object.fromEntries(preview.results[0].listing!.map(l => [Number(l.item.split('#')[1]), l.class]));
         expect(classes).toEqual({ [fencedId]: 'evidenced', [dbOnly]: 'evidenced', [unproven]: 'unproven', [noPage]: 'unproven', [conflicting]: 'ambiguous' });
         expect(preview.results[0].listing!.find(l => l.item.endsWith(`#${fencedId}`))!.detail).toContain(ABS_RESTORED);
-        expect(preview.results[0].apply_command).toMatch(/^gbrain repair redacted-facts --apply --expect [0-9a-f]+$/);
+        expect(preview.results[0].apply_command).toMatch(/^tenxbrain repair redacted-facts --apply --expect [0-9a-f]+$/);
         expect((await factText(engine, dbOnly)).fact).toBe(EXOS_DAMAGED);
 
         expect((await refusal(() => repair(engine, ['--apply']))).code).toBe('invalid_params');
@@ -179,7 +179,7 @@ ${SOURCE_TEXT}
     }, 180_000);
   });
 
-  describe(`gbrain repair redacted-facts, unmanaged (${backend})`, () => {
+  describe(`tenxbrain repair redacted-facts, unmanaged (${backend})`, () => {
     let engine: BrainEngine;
     let close: (() => Promise<void>) | undefined;
     beforeAll(async () => {
@@ -244,11 +244,11 @@ ${SOURCE_TEXT}
       const hold = 'memory/unattributed';
       const conversation = 'conversations/held-call';
       await engine.putPage(conversation, { type: 'note', title: 'Held call', compiled_truth: SOURCE_TEXT }, { sourceId: 'default' });
-      await createSegmentedPage(engine, { slug: hold, truth: [`${'Filler line.\n'.repeat(90_000)}`, '## Facts', '', '<!--- gbrain:facts:begin -->',
+      await createSegmentedPage(engine, { slug: hold, truth: [`${'Filler line.\n'.repeat(90_000)}`, '## Facts', '', '<!--- tenxbrain:facts:begin -->',
         '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context | entity |',
         '|---|---|---|---|---|---|---|---|---|---|---|',
         `| 2 | ${ABS_DAMAGED} | fact | 1.0 | private | medium | 2026-11-11 |  | chat 2026-11-11 |  | ${ACME} |`,
-        '<!--- gbrain:facts:end -->', ''].join('\n') });
+        '<!--- tenxbrain:facts:end -->', ''].join('\n') });
       const id = Number((await engine.executeRaw<{ id: number }>(`INSERT INTO facts
         (source_id, entity_slug, fact, kind, visibility, source, context, row_num, source_markdown_slug)
         VALUES ('default', $1, $2, 'fact', 'private', 'cli:extract-conversation-facts', $3, 2, $4) RETURNING id`, [ACME, ABS_DAMAGED, conversation, hold]))[0].id);
@@ -265,11 +265,11 @@ ${SOURCE_TEXT}
       const conversation = 'conversations/held-inline-call';
       await engine.executeRaw("DELETE FROM pages WHERE slug=$1 AND source_id='default'", [hold]);
       await engine.putPage(conversation, { type: 'note', title: 'Held inline call', compiled_truth: SOURCE_TEXT }, { sourceId: 'default' });
-      await engine.putPage(hold, { type: 'note', title: 'Unattributed', compiled_truth: ['## Facts', '', '<!--- gbrain:facts:begin -->',
+      await engine.putPage(hold, { type: 'note', title: 'Unattributed', compiled_truth: ['## Facts', '', '<!--- tenxbrain:facts:begin -->',
         '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context | entity |',
         '|---|---|---|---|---|---|---|---|---|---|---|',
         `| 2 | ${ABS_DAMAGED} | fact | 1.0 | private | medium | 2026-11-11 |  | chat 2026-11-11 |  | ${ACME} |`,
-        '<!--- gbrain:facts:end -->', ''].join('\n') }, { sourceId: 'default' });
+        '<!--- tenxbrain:facts:end -->', ''].join('\n') }, { sourceId: 'default' });
       const id = Number((await engine.executeRaw<{ id: number }>(`INSERT INTO facts
         (source_id, entity_slug, fact, kind, visibility, source, context, row_num, source_markdown_slug)
         VALUES ('default', $1, $2, 'fact', 'private', 'sync:import', $3, 2, $4) RETURNING id`, [ACME, ABS_DAMAGED, conversation, hold]))[0].id);

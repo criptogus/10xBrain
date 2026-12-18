@@ -63,7 +63,7 @@ const MIN_QUALIFIED_CONTENT_TOKENS = 3;
  * Read-policy + exclude contract shared by the post-arm identity injections
  * (alias hop, exact-lookup tier). They add pages the engine arms never
  * filtered, so they re-apply the arms' exact-slug and prefix excludes.
- * `excludeSlugPrefixes` is the RESOLVED list (defaults + GBRAIN_SEARCH_EXCLUDE
+ * `excludeSlugPrefixes` is the RESOLVED list (defaults + TENX_SEARCH_EXCLUDE
  * + per-call, minus include_slug_prefixes — see resolveHardExcludes).
  */
 export interface IdentityTierOpts {

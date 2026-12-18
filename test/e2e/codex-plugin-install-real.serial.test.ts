@@ -1,28 +1,28 @@
 /**
- * REAL-binary door test — the gbrain CODEX PLUGIN. Drives the actual `codex`
+ * REAL-binary door test — the tenxbrain CODEX PLUGIN. Drives the actual `codex`
  * binary's plugin/marketplace subcommands against the committed plugin
  * artifacts (manifests + curated plugin/ tree + launcher):
  *
  *   1. INSTALL (no auth needed — marketplace/plugin ops are local): stage a
  *      CLEAN tree via `git archive HEAD` (a dirty worktree / node_modules must
  *      never enter the snapshot), `codex plugin marketplace add <stage>`,
- *      `codex plugin add gbrain@gbrain`. Asserts: enable entry in the hermetic
+ *      `codex plugin add tenxbrain@tenxbrain`. Asserts: enable entry in the hermetic
  *      config.toml, snapshot carries the curated skills + non-root mcp.json +
  *      an EXECUTABLE launcher, dual-marketplace resolution yields exactly one
- *      gbrain plugin, add-twice idempotency, the deterministic tools/list
+ *      tenxbrain plugin, add-twice idempotency, the deterministic tools/list
  *      surface oracle (== the plugin surface, via the snapshot launcher),
- *      the cold-home fast-fail ("No brain configured. Run: gbrain init"),
- *      the --source-guard write gate (blocked without GBRAIN_SOURCE on a
+ *      the cold-home fast-fail ("No brain configured. Run: tenxbrain init"),
+ *      the --source-guard write gate (blocked without TENX_SOURCE on a
  *      multi-source brain, allowed with it), the `codex mcp add` coexistence
  *      probe, and `codex plugin remove`.
  *
  *   2. SMOKE (needs codex auth): one live `codex exec` turn in a session whose
- *      gbrain MCP server comes from the PLUGIN (no `codex mcp add`) — proves
- *      marketplace → plugin → mcp.json → launcher → GBRAIN_BIN → serve →
- *      brain → fact. Plus the recovery-loop probe: with no gbrain binary
+ *      tenxbrain MCP server comes from the PLUGIN (no `codex mcp add`) — proves
+ *      marketplace → plugin → mcp.json → launcher → TENX_BIN → serve →
+ *      brain → fact. Plus the recovery-loop probe: with no tenxbrain binary
  *      reachable, the session still completes (degrade, don't brick).
  *
- * Hermetic per test (temp HOME/CODEX_HOME/GBRAIN_HOME); INSTALL self-skips
+ * Hermetic per test (temp HOME/CODEX_HOME/TENX_HOME); INSTALL self-skips
  * without a plugin-capable codex binary, SMOKE additionally without auth.
  */
 import { describe, test, expect } from 'bun:test';
@@ -40,13 +40,13 @@ import {
   seedBrainForAgent,
   hermeticChildEnv,
   mcpToolsListProbe,
-  ensureCompiledGbrain,
+  ensureCompiledtenxbrain,
 } from '../helpers/agent-harness.ts';
 import { operations } from '../../src/core/operations.ts';
 import { isCallable, publishGatesFromDisabled } from '../../src/core/ops/callable.ts';
 import { disabledOpsForPublishGates } from '../../src/mcp/publish-gates.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
-import { gbrainPath, loadConfig } from '../../src/core/config.ts';
+import { tenxbrainPath, loadConfig } from '../../src/core/config.ts';
 import { codexPluginProvidesName } from '../../src/core/bootstrap/harness.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..', '..');
@@ -54,18 +54,18 @@ const CLI = join(REPO_ROOT, 'src', 'cli.ts');
 const CODEX_BIN = resolveCodexBinary();
 const PLUGIN_CAPABLE = !!CODEX_BIN && codexSupportsPlugins(CODEX_BIN);
 
-/** The ops whose publish gate resolves off on the seeded brain over stdio, read as `gbrain serve` reads them. */
+/** The ops whose publish gate resolves off on the seeded brain over stdio, read as `tenxbrain serve` reads them. */
 async function seededGateDisabled(home: string): Promise<ReadonlySet<string>> {
-  const savedHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = home;
+  const savedHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = home;
   const engine = new PGLiteEngine();
   try {
-    await engine.connect({ database_path: gbrainPath('brain.pglite'), engine: 'pglite' });
+    await engine.connect({ database_path: tenxbrainPath('brain.pglite'), engine: 'pglite' });
     return await disabledOpsForPublishGates(engine, loadConfig(), { transport: 'stdio' });
   } finally {
     await engine.disconnect();
-    if (savedHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = savedHome;
+    if (savedHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = savedHome;
   }
 }
 
@@ -76,12 +76,12 @@ function stageCleanTree(): string {
   return stage;
 }
 
-/** A GBRAIN_BIN-usable executable: the compiled binary when available, else a
+/** A TENX_BIN-usable executable: the compiled binary when available, else a
  *  sh shim exec'ing `bun run src/cli.ts`. */
-function gbrainBinForTests(dir: string): string {
-  const compiled = ensureCompiledGbrain(REPO_ROOT);
+function tenxbrainBinForTests(dir: string): string {
+  const compiled = ensureCompiledtenxbrain(REPO_ROOT);
   if (compiled.binPath) return compiled.binPath;
-  const shim = join(dir, 'gbrain-shim');
+  const shim = join(dir, 'tenxbrain-shim');
   writeFileSync(shim, `#!/bin/sh\nexec bun run '${CLI}' "$@"\n`);
   chmodSync(shim, 0o755);
   return shim;
@@ -140,7 +140,7 @@ async function mcpToolCallProbe(opts: {
     stderr: 'pipe',
   });
   const frames = [
-    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'gbrain-e2e-probe', version: '0' } } },
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'tenxbrain-e2e-probe', version: '0' } } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },
     { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: opts.tool, arguments: opts.params } },
   ];
@@ -185,12 +185,12 @@ describe.skipIf(!PLUGIN_CAPABLE)('codex plugin door — INSTALL (no auth needed)
       const addMkt = run([CODEX_BIN!, 'plugin', 'marketplace', 'add', stage]);
       expect(addMkt.code, addMkt.stderr).toBe(0);
       const mktList = run([CODEX_BIN!, 'plugin', 'marketplace', 'list']);
-      expect(mktList.stdout).toContain('gbrain');
+      expect(mktList.stdout).toContain('tenxbrain');
 
       // (b) plugin add — the exact command the docs headline.
-      const addPlugin = run([CODEX_BIN!, 'plugin', 'add', 'gbrain@gbrain']);
+      const addPlugin = run([CODEX_BIN!, 'plugin', 'add', 'tenxbrain@tenxbrain']);
       expect(addPlugin.code, addPlugin.stderr).toBe(0);
-      expect(codexPluginProvidesName(join(codexHome, 'config.toml'), 'gbrain')).toBe('gbrain@gbrain');
+      expect(codexPluginProvidesName(join(codexHome, 'config.toml'), 'tenxbrain')).toBe('tenxbrain@tenxbrain');
 
       // (c) snapshot contents: curated skills, NON-ROOT mcp.json honored,
       // launcher exec bit survived the copy.
@@ -201,33 +201,33 @@ describe.skipIf(!PLUGIN_CAPABLE)('codex plugin door — INSTALL (no auth needed)
       // Curation held: repo-dev skills are NOT in the snapshot tree.
       expect(existsSync(join(snap!, 'plugin', 'skills', 'testing'))).toBe(false);
       expect(existsSync(join(snap!, 'plugin', 'skills', 'skillify'))).toBe(false);
-      const launcher = join(snap!, '.agents', 'gbrain-launcher');
+      const launcher = join(snap!, '.agents', 'tenxbrain-launcher');
       expect(existsSync(launcher)).toBe(true);
       expect(statSync(launcher).mode & 0o111, 'launcher lost its exec bit in the snapshot copy').toBeGreaterThan(0);
       const mcpJson = JSON.parse(readFileSync(join(snap!, '.codex-plugin', 'mcp.json'), 'utf8'));
-      const serverArgs: string[] = mcpJson.mcpServers.gbrain.args;
+      const serverArgs: string[] = mcpJson.mcpServers.tenxbrain.args;
       expect(serverArgs).toEqual(['serve', '--surface', PLUGIN_SURFACE, '--source-guard']);
 
       // (d) idempotency: add twice each — state stays sane (exactly one
-      // gbrain@gbrain row; outcome recorded in the evidence, not softened).
+      // tenxbrain@tenxbrain row; outcome recorded in the evidence, not softened).
       const addMkt2 = run([CODEX_BIN!, 'plugin', 'marketplace', 'add', stage]);
-      const addPlugin2 = run([CODEX_BIN!, 'plugin', 'add', 'gbrain@gbrain']);
+      const addPlugin2 = run([CODEX_BIN!, 'plugin', 'add', 'tenxbrain@tenxbrain']);
       console.log(`[idempotency] marketplace re-add exit=${addMkt2.code}; plugin re-add exit=${addPlugin2.code}`);
       const list = run([CODEX_BIN!, 'plugin', 'list']);
-      const rows = list.stdout.split('\n').filter((l) => l.includes('gbrain@gbrain'));
-      expect(rows.length, `dual-marketplace/idempotency: expected exactly one gbrain@gbrain row:\n${list.stdout}`).toBe(1);
+      const rows = list.stdout.split('\n').filter((l) => l.includes('tenxbrain@tenxbrain'));
+      expect(rows.length, `dual-marketplace/idempotency: expected exactly one tenxbrain@tenxbrain row:\n${list.stdout}`).toBe(1);
 
       // (e) deterministic surface oracle: tools/list through the SNAPSHOT
       // launcher == PLUGIN_SURFACE (never an LLM-output assertion).
       const binDir = mkdtempSync(join(tmpdir(), 'gb-plugin-bin-'));
-      const gbrainBin = gbrainBinForTests(binDir);
+      const tenxbrainBin = tenxbrainBinForTests(binDir);
       const seededHome = mkdtempSync(join(tmpdir(), 'gb-plugin-brain-'));
       await seedBrainForAgent(seededHome, 'workspace');
       const probeEnv = hermeticChildEnv({
         HOME: seededHome,
-        GBRAIN_BIN: gbrainBin,
-        GBRAIN_HOME: seededHome,
-        GBRAIN_SOURCE: 'workspace',
+        TENX_BIN: tenxbrainBin,
+        TENX_HOME: seededHome,
+        TENX_SOURCE: 'workspace',
       });
       const { tools } = await mcpToolsListProbe({
         command: launcher,
@@ -245,13 +245,13 @@ describe.skipIf(!PLUGIN_CAPABLE)('codex plugin door — INSTALL (no auth needed)
       const expected = operations.filter((o) => isCallable(o, { transport: 'stdio', surface: PLUGIN_SURFACE, scopes: [], publishGates })).map((o) => o.name).sort();
       expect(tools.sort()).toEqual(expected);
 
-      // (f) cold-home fast-fail: fresh empty GBRAIN_HOME → actionable exit,
+      // (f) cold-home fast-fail: fresh empty TENX_HOME → actionable exit,
       // never a hang or silent auto-init.
       const coldHome = mkdtempSync(join(tmpdir(), 'gb-plugin-cold-'));
       const cold = spawnSync(launcher, serverArgs, {
         cwd: snap!,
         encoding: 'utf8',
-        env: hermeticChildEnv({ HOME: coldHome, GBRAIN_BIN: gbrainBin, GBRAIN_HOME: coldHome }) as Record<string, string>,
+        env: hermeticChildEnv({ HOME: coldHome, TENX_BIN: tenxbrainBin, TENX_HOME: coldHome }) as Record<string, string>,
         timeout: 60_000,
       });
       expect(cold.status).toBe(0);
@@ -259,17 +259,17 @@ describe.skipIf(!PLUGIN_CAPABLE)('codex plugin door — INSTALL (no auth needed)
       const coldFast = spawnSync(launcher, [...serverArgs, '--fail-fast'], {
         cwd: snap!,
         encoding: 'utf8',
-        env: hermeticChildEnv({ HOME: coldHome, GBRAIN_BIN: gbrainBin, GBRAIN_HOME: coldHome }) as Record<string, string>,
+        env: hermeticChildEnv({ HOME: coldHome, TENX_BIN: tenxbrainBin, TENX_HOME: coldHome }) as Record<string, string>,
         timeout: 60_000,
       });
       expect(coldFast.status).not.toBe(0);
       expect(coldFast.stderr).toContain('No brain configured');
-      expect(coldFast.stderr).toContain('gbrain init');
+      expect(coldFast.stderr).toContain('tenxbrain init');
 
       // (g) --source-guard: a GENUINELY AMBIGUOUS brain (default + TWO
       // non-default sources, so resolution can't land on the unambiguous
       // sole_non_default tier) → an env-less write via the plugin serve is
-      // BLOCKED with the actionable envelope; GBRAIN_SOURCE unblocks it.
+      // BLOCKED with the actionable envelope; TENX_SOURCE unblocks it.
       // (A sole-source brain is unambiguous and correctly NOT blocked — that
       // is the guard's contract, so it can't be the block fixture.)
       const guardHome = mkdtempSync(join(tmpdir(), 'gb-plugin-guard-'));
@@ -277,7 +277,7 @@ describe.skipIf(!PLUGIN_CAPABLE)('codex plugin door — INSTALL (no auth needed)
       {
         const { createEngine } = await import('../../src/core/engine-factory.ts');
         const { addSource } = await import('../../src/core/sources-ops.ts');
-        const dbPath = join(guardHome, '.gbrain', 'brain.pglite');
+        const dbPath = join(guardHome, '.tenxbrain', 'brain.pglite');
         const cfg = { engine: 'pglite' as const, database_path: dbPath };
         const eng = await createEngine(cfg);
         await eng.connect(cfg);
@@ -290,7 +290,7 @@ describe.skipIf(!PLUGIN_CAPABLE)('codex plugin door — INSTALL (no auth needed)
         command: launcher,
         args: serverArgs,
         cwd: snap!,
-        env: hermeticChildEnv({ HOME: guardHome, GBRAIN_BIN: gbrainBin, GBRAIN_HOME: guardHome }),
+        env: hermeticChildEnv({ HOME: guardHome, TENX_BIN: tenxbrainBin, TENX_HOME: guardHome }),
         tool: 'remember',
         params: { content: 'guard probe', provenance: 'e2e source-guard probe' },
       });
@@ -300,7 +300,7 @@ describe.skipIf(!PLUGIN_CAPABLE)('codex plugin door — INSTALL (no auth needed)
         command: launcher,
         args: serverArgs,
         cwd: snap!,
-        env: hermeticChildEnv({ HOME: guardHome, GBRAIN_BIN: gbrainBin, GBRAIN_HOME: guardHome, GBRAIN_SOURCE: 'workspace' }),
+        env: hermeticChildEnv({ HOME: guardHome, TENX_BIN: tenxbrainBin, TENX_HOME: guardHome, TENX_SOURCE: 'workspace' }),
         tool: 'remember',
         params: { content: 'guard probe ok', provenance: 'e2e source-guard probe' },
       });
@@ -310,19 +310,19 @@ describe.skipIf(!PLUGIN_CAPABLE)('codex plugin door — INSTALL (no auth needed)
       // (h) coexistence probe: a hand-wired `codex mcp add` NEXT TO the
       // plugin — record the deterministic outcome; both owners visible in
       // config.toml afterward (the doctor-warn scenario).
-      const coexist = run([CODEX_BIN!, 'mcp', 'add', 'gbrain', '--', '/bin/echo', 'noop']);
+      const coexist = run([CODEX_BIN!, 'mcp', 'add', 'tenxbrain', '--', '/bin/echo', 'noop']);
       console.log(`[coexistence] codex mcp add next to plugin: exit=${coexist.code} stderr=${coexist.stderr.slice(0, 200)}`);
       if (coexist.code === 0) {
         const toml2 = readFileSync(join(codexHome, 'config.toml'), 'utf8');
-        expect(toml2).toContain('[mcp_servers.gbrain]');
-        expect(codexPluginProvidesName(join(codexHome, 'config.toml'), 'gbrain')).toBe('gbrain@gbrain');
+        expect(toml2).toContain('[mcp_servers.tenxbrain]');
+        expect(codexPluginProvidesName(join(codexHome, 'config.toml'), 'tenxbrain')).toBe('tenxbrain@tenxbrain');
       }
 
       // (i) removal: the uninstall path is part of the contract (removal is
-      // marketplace-qualified: `codex plugin remove gbrain@gbrain`).
-      const remove = run([CODEX_BIN!, 'plugin', 'remove', 'gbrain@gbrain']);
+      // marketplace-qualified: `codex plugin remove tenxbrain@tenxbrain`).
+      const remove = run([CODEX_BIN!, 'plugin', 'remove', 'tenxbrain@tenxbrain']);
       expect(remove.code, remove.stderr).toBe(0);
-      expect(codexPluginProvidesName(join(codexHome, 'config.toml'), 'gbrain')).toBeNull();
+      expect(codexPluginProvidesName(join(codexHome, 'config.toml'), 'tenxbrain')).toBeNull();
 
       rmSync(binDir, { recursive: true, force: true });
       rmSync(seededHome, { recursive: true, force: true });
@@ -360,14 +360,14 @@ describe.skipIf(!PLUGIN_CAPABLE || !hasCodexAuth())('codex plugin door — SMOKE
       }
       const run = makeCodexRunner(home);
       expect(run([CODEX_BIN!, 'plugin', 'marketplace', 'add', stage]).code).toBe(0);
-      expect(run([CODEX_BIN!, 'plugin', 'add', 'gbrain@gbrain']).code).toBe(0);
+      expect(run([CODEX_BIN!, 'plugin', 'add', 'tenxbrain@tenxbrain']).code).toBe(0);
 
       const binDir = mkdtempSync(join(tmpdir(), 'gb-plugin-smoke-bin-'));
-      const gbrainBin = gbrainBinForTests(binDir);
-      const extraEnv = { GBRAIN_BIN: gbrainBin, GBRAIN_HOME: home, GBRAIN_SOURCE: sourceId };
+      const tenxbrainBin = tenxbrainBinForTests(binDir);
+      const extraEnv = { TENX_BIN: tenxbrainBin, TENX_HOME: home, TENX_SOURCE: sourceId };
 
       const prompt =
-        `You have a gbrain MCP tool connected to a knowledge brain (provided by the gbrain plugin). ` +
+        `You have a tenxbrain MCP tool connected to a knowledge brain (provided by the tenxbrain plugin). ` +
         `Using ONLY that brain (do not guess, do not use general knowledge), answer: ` +
         `${seeded.query} Report exactly what the brain says.`;
 
@@ -379,10 +379,10 @@ describe.skipIf(!PLUGIN_CAPABLE || !hasCodexAuth())('codex plugin door — SMOKE
         if (attempt > 1) await new Promise((r) => setTimeout(r, 3_000));
         const turn = await codexExecTurn({
           prompt, cwd: home, home, timeoutMs: 230_000, extraEnv,
-          mcpToolApprovals: [{ plugin: 'gbrain@gbrain', server: 'gbrain', tools: ['whoami', 'query', 'search', 'recall', 'get_page'] }],
+          mcpToolApprovals: [{ plugin: 'tenxbrain@tenxbrain', server: 'tenxbrain', tools: ['whoami', 'query', 'search', 'recall', 'get_page'] }],
           waitForMcpStartup: true,
         });
-        const usedMcp = turn.mcpToolCalls.some((c) => c.server === 'gbrain');
+        const usedMcp = turn.mcpToolCalls.some((c) => c.server === 'tenxbrain');
         const gotFact = turn.finalText.toLowerCase().includes(fact);
         lastEvidence =
           `[plugin smoke attempt ${attempt}/${maxAttempts}] exit=${turn.exitCode} timedOut=${turn.timedOut} ` +
@@ -393,7 +393,7 @@ describe.skipIf(!PLUGIN_CAPABLE || !hasCodexAuth())('codex plugin door — SMOKE
       }
       expect(passed, `plugin SMOKE failed on all ${maxAttempts} attempts.\n${lastEvidence}`).toBe(true);
 
-      // Recovery-loop probe (CX2): with NO gbrain binary reachable, the
+      // Recovery-loop probe (CX2): with NO tenxbrain binary reachable, the
       // session must still complete a trivial turn — the plugin degrades
       // (launcher exits 127 with the install one-liner), never bricks codex.
       const brokenTurn = await codexExecTurn({
@@ -401,7 +401,7 @@ describe.skipIf(!PLUGIN_CAPABLE || !hasCodexAuth())('codex plugin door — SMOKE
         cwd: home,
         home,
         timeoutMs: 120_000,
-        extraEnv: { GBRAIN_BIN: '/nonexistent/gbrain', GBRAIN_HOME: home },
+        extraEnv: { TENX_BIN: '/nonexistent/tenxbrain', TENX_HOME: home },
       });
       console.log(`[recovery] exit=${brokenTurn.exitCode} finalText=${brokenTurn.finalText.slice(0, 200)}`);
       expect(brokenTurn.finalText.toLowerCase()).toContain('session alive');

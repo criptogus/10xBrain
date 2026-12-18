@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/pregate-remote-gate.sh — gbrain's remote test gate for gstack-pregate.
+# scripts/pregate-remote-gate.sh — tenxbrain's remote test gate for gstack-pregate.
 #
 # .gstack/pregate.json names this script as `remote_gate`. Under 8 cores
 # gstack-pregate records the local test tier as a requires-remote obligation
@@ -23,7 +23,7 @@
 # scripts/ci-executed-counts.ts or scripts/ci-manifest.ts relative to origin/master (or has no
 # origin/master) never reuses: its runs would attest to themselves. The reuse check runs
 # without the model and database keys, like the gate.
-# GBRAIN_PREGATE_REUSE=0 always runs the gate.
+# TENX_PREGATE_REUSE=0 always runs the gate.
 #
 # Otherwise it runs the development form of the Ubicloud gate, `bun run ci:ubicloud:diff`:
 # a doc-only tree runs the doc checks and gitleaks, any other tree every lane,
@@ -52,9 +52,9 @@
 #
 # `--list` (below) prints the gate's test inventory for gstack's run evidence.
 #
-# Seams: GBRAIN_PREGATE_GATE_CMD replaces `bun run ci:ubicloud:diff`,
-# GBRAIN_PREGATE_REUSE_CMD replaces `bun scripts/ci-reuse.ts --gate`, and
-# GBRAIN_PREGATE_REPO names owner/repo instead of the origin remote
+# Seams: TENX_PREGATE_GATE_CMD replaces `bun run ci:ubicloud:diff`,
+# TENX_PREGATE_REUSE_CMD replaces `bun scripts/ci-reuse.ts --gate`, and
+# TENX_PREGATE_REPO names owner/repo instead of the origin remote
 # (test/scripts/pregate-remote-gate.test.ts).
 set -uo pipefail
 
@@ -85,15 +85,15 @@ runs_may_attest() {
 # non-zero, and so does a tree whose runs may not attest to it (runs_may_attest,
 # here also refusing a change to this script or to scripts/ci-ubicloud.ts, the
 # code that builds the inventory, since gstack runs the branch's own copy of
-# them) or GBRAIN_PREGATE_REUSE=0, so gstack refuses the runs and the gate runs.
+# them) or TENX_PREGATE_REUSE=0, so gstack refuses the runs and the gate runs.
 # It starts no VM and needs no UBI_OWNER.
 if [ "${1:-}" = "--list" ]; then
   shift
   TOP=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not inside a git checkout" 2
   cd "$TOP" || exit 2
-  [ "${GBRAIN_PREGATE_REUSE:-1}" != 0 ] || fail "GBRAIN_PREGATE_REUSE=0: no inventory, so no full-ci run clears the gate; run the gate" 1
+  [ "${TENX_PREGATE_REUSE:-1}" != 0 ] || fail "TENX_PREGATE_REUSE=0: no inventory, so no full-ci run clears the gate; run the gate" 1
   runs_may_attest scripts/pregate-remote-gate.sh scripts/ci-ubicloud.ts || fail "no inventory, so no full-ci run clears the gate; run the gate (bash scripts/pregate-remote-gate.sh)" 1
-  listed=$(bash -c "${GBRAIN_PREGATE_GATE_CMD:-bun run ci:ubicloud:diff} --list \"\$@\"" pregate-remote-gate "$@") || fail "the gate's inventory failed (exit $?); no list" 1
+  listed=$(bash -c "${TENX_PREGATE_GATE_CMD:-bun run ci:ubicloud:diff} --list \"\$@\"" pregate-remote-gate "$@") || fail "the gate's inventory failed (exit $?); no list" 1
   [ -n "$listed" ] || fail "the gate's inventory is empty; no list" 1
   printf '%s\n' "$listed"
   exit 0
@@ -127,18 +127,18 @@ trap 'rm -f "$log" "$log.left"' EXIT
 strip_keys() { env -u OPENAI_API_KEY -u ANTHROPIC_API_KEY -u VOYAGE_API_KEY -u GEMINI_API_KEY -u JEV_TYPESAFE_API_KEY -u DATABASE_URL "$@"; }
 
 reused=""
-repo=${GBRAIN_PREGATE_REPO:-$(git remote get-url origin 2>/dev/null | sed -E 's#\.git$##' | sed -nE 's#^.*[/:]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$#\1#p')}
+repo=${TENX_PREGATE_REPO:-$(git remote get-url origin 2>/dev/null | sed -E 's#\.git$##' | sed -nE 's#^.*[/:]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$#\1#p')}
 reuse_ok=1
-if [ "${GBRAIN_PREGATE_REUSE:-1}" != 0 ] && [ -n "$repo" ] && [ "$before" = "$(git rev-parse 'HEAD^{tree}' 2>/dev/null)" ]; then
+if [ "${TENX_PREGATE_REUSE:-1}" != 0 ] && [ -n "$repo" ] && [ "$before" = "$(git rev-parse 'HEAD^{tree}' 2>/dev/null)" ]; then
   runs_may_attest || { echo "pregate-remote-gate: so it runs the gate instead of reusing" >&2; reuse_ok=0; }
 else
   reuse_ok=0
 fi
 if [ "$reuse_ok" = 1 ]; then
-  reuse_cmd=${GBRAIN_PREGATE_REUSE_CMD:-bun scripts/ci-reuse.ts --gate}
+  reuse_cmd=${TENX_PREGATE_REUSE_CMD:-bun scripts/ci-reuse.ts --gate}
   strip_keys bash -c "$reuse_cmd \"\$@\"" pregate-remote-gate --sha "$(git rev-parse HEAD)" --tree "$before" --repo "$repo" 2>&1 | tee "$log"
   case ${PIPESTATUS[0]} in
-    0) reused=$(sed -nE 's/^GBRAIN_REUSE_RESULT tests=([0-9]+) failed=([0-9]+)$/\1 \2/p' "$log" | tail -1) ;;
+    0) reused=$(sed -nE 's/^TENX_REUSE_RESULT tests=([0-9]+) failed=([0-9]+)$/\1 \2/p' "$log" | tail -1) ;;
     3) fail "a full run on tree $before failed; fix it or rerun it, no receipt" 1 ;;
   esac
 fi
@@ -148,7 +148,7 @@ if [ -n "$reused" ]; then
   rc=0
   [ "${reused#* }" = 0 ] || rc=1
 else
-  gate_cmd=${GBRAIN_PREGATE_GATE_CMD:-bun run ci:ubicloud:diff}
+  gate_cmd=${TENX_PREGATE_GATE_CMD:-bun run ci:ubicloud:diff}
   : >"$log.left"
   # shellcheck disable=SC2086
   UBI_LEFT_FILE="$log.left" strip_keys bash -c "$gate_cmd \"\$@\"" pregate-remote-gate "$@" 2>&1 | tee "$log"

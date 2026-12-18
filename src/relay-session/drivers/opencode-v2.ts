@@ -1,5 +1,5 @@
 /**
- * Zero-dependency OpenCode V2 HTTP+SSE driver for GBrain Agent Relay v2
+ * Zero-dependency OpenCode V2 HTTP+SSE driver for TenxBrain Agent Relay v2
  * (Sections 1.1, 5.3, 9.2).
  *
  * Contract highlights:
@@ -67,9 +67,9 @@ import type {
 export const OPENCODE_V2_DRIVER_ID = 'opencode-v2' as const;
 export const OPENCODE_V2_HARNESS_ID = 'opencode' as const;
 export const OPENCODE_V2_PROTOCOL_VERSION = 'opencode-v2' as const;
-export const OPENCODE_V2_URL_ENV_VAR = 'GBRAIN_RELAY_V2_OPENCODE_URL' as const;
-export const OPENCODE_V2_PASSWORD_ENV_VAR = 'GBRAIN_RELAY_V2_OPENCODE_PASSWORD' as const;
-export const OPENCODE_V2_PASSWORD_PATH_ENV_VAR = 'GBRAIN_RELAY_V2_OPENCODE_PASSWORD_PATH' as const;
+export const OPENCODE_V2_URL_ENV_VAR = 'TENX_RELAY_V2_OPENCODE_URL' as const;
+export const OPENCODE_V2_PASSWORD_ENV_VAR = 'TENX_RELAY_V2_OPENCODE_PASSWORD' as const;
+export const OPENCODE_V2_PASSWORD_PATH_ENV_VAR = 'TENX_RELAY_V2_OPENCODE_PASSWORD_PATH' as const;
 
 const SEMVER_MAJOR_RE = /^[vV]?(\d+)(?:\.(\d+))?(?:\.(\d+))?/;
 

@@ -38,7 +38,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   await engine.setConfig('version', String(LATEST_VERSION));
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-5673-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-5673-'));
 });
 
 async function addSource(id: string, config: Record<string, unknown>, localPath: string | null = null): Promise<void> {
@@ -81,7 +81,7 @@ describe('#5673 connector dispatch gate', () => {
     await freshness(lines);
     await freshness(lines);
     expect((await jobs()).filter(job => job.data.sourceId === 'gmail-new')).toEqual([]);
-    const notices = lines.filter(line => line.includes('gbrain sync --source gmail-new'));
+    const notices = lines.filter(line => line.includes('tenxbrain sync --source gmail-new'));
     expect(notices.length).toBe(1);
 
     await dispatchPerSource(engine, new MinionQueue(engine), { repoPath: dir, slot: 's', timeoutMs: 60_000, fanoutMax: 10, jsonMode: true, emit: () => {}, log: () => {} });

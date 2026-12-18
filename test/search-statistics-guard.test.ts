@@ -102,8 +102,8 @@ describe('missing search planner statistics on Postgres', () => {
     const warn = await run();
     expect(warn.status).toBe('warn');
     expect(warn.details?.missing_search_statistics).toEqual(['pages.deleted_at']);
-    expect(warn.fix).toMatchObject({ argv: ['gbrain', 'repair', 'planner-stats', '--apply'], actor: 'agent', consent: [],
-      verify: { argv: ['gbrain', 'doctor', '--only', 'planner_stats_stale', '--json'] } });
+    expect(warn.fix).toMatchObject({ argv: ['tenxbrain', 'repair', 'planner-stats', '--apply'], actor: 'agent', consent: [],
+      verify: { argv: ['tenxbrain', 'doctor', '--only', 'planner_stats_stale', '--json'] } });
 
     const plan = await plannerStatsRepair.plan(engine, { brain_id: 'host', source_ids: [] }, null);
     expect(plan.items.map(i => i.slug)).toEqual(['search-statistics']);

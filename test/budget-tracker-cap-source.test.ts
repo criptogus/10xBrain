@@ -5,7 +5,7 @@
  * behaviour (an explicit cap is a user cap). Exhausting a derived cap logs
  * `derived_cap_exhausted` to the agent-contract log.
  *
- * Hermetic: tmp audit path, GBRAIN_HOME redirected per test via withEnv.
+ * Hermetic: tmp audit path, TENX_HOME redirected per test via withEnv.
  */
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -22,7 +22,7 @@ const PRICED = 'claude-haiku-4-5-20251001';
 
 let tmp: string;
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-cap-source-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-cap-source-'));
   _resetBudgetTrackerWarningsForTest();
 });
 afterEach(() => rmSync(tmp, { recursive: true, force: true }));
@@ -54,7 +54,7 @@ describe('unpriced model × cap source', () => {
     const be = err as BudgetExhausted;
     expect(be.reason).toBe('no_pricing');
     expect(be.capSource).toBe('user');
-    expect(be.message).toContain('gbrain pricing set');
+    expect(be.message).toContain('tenxbrain pricing set');
     expect(be.fix?.argv).toEqual(pricingSetArgv(UNPRICED, 'chat'));
     expect(be.fix?.actor).toBe('agent');
     expect(be.fix?.inputs?.map(i => i.name)).toEqual(['usd-per-1M-input-tokens', 'usd-per-1M-output-tokens', 'pricing-page-url']);
@@ -100,9 +100,9 @@ describe('priced model × cap source', () => {
   });
 
   test('derived-cap exhaustion logs derived_cap_exhausted to E11; a user cap does not', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-cap-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-cap-home-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const derived = tracker({ maxCostUsd: 0.000001, capSource: 'derived' });
         expect(() => derived.record({ modelId: PRICED, kind: 'chat', inputTokens: 100_000, outputTokens: 10_000 })).toThrow(BudgetExhausted);
         const user = tracker({ maxCostUsd: 0.000001, capSource: 'user', label: 'other.run' });

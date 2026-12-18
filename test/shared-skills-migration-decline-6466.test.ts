@@ -34,7 +34,7 @@ const KEY = 'shared_skills.migration.enabled';
 const { migrationLedgerSummary } = ledger;
 const MIGRATION_OPT_OUT_KEYS = ledger.MIGRATION_OPT_OUT_KEYS;
 const optOut = ledger as Pick<typeof ledger, 'isMigrationDeclinedValue' | 'declinedMigrations'>;
-const work = mkdtempSync(join(tmpdir(), 'gbrain-decline-6466-'));
+const work = mkdtempSync(join(tmpdir(), 'tenxbrain-decline-6466-'));
 const TEMPLATE = join(work, 'template.pglite');
 const homes: string[] = [];
 
@@ -119,8 +119,8 @@ describe('#6466 shared-skills migration opt-out', () => {
     expect(doc.code).toBe('migration_declined');
     expect(doc.class).toBe('consent');
     expect(doc.fix.next).toBe('ask_user');
-    expect(doc.fix.argv).toEqual(['gbrain', 'config', 'set', KEY, 'true']);
-    expect(doc.fix.verify.argv).toEqual(['gbrain', 'apply-migrations', '--list', '--json']);
+    expect(doc.fix.argv).toEqual(['tenxbrain', 'config', 'set', KEY, 'true']);
+    expect(doc.fix.verify.argv).toEqual(['tenxbrain', 'apply-migrations', '--list', '--json']);
     expect(doc.message).toContain(KEY);
     const dry = await run(home, { migrations: ['declinable'], args: ['--migration', '0.53.0', '--dry-run'] });
     expect(dry.code, dry.out).toBe(0);

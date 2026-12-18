@@ -1,12 +1,12 @@
 /**
- * GBRA-346: new installs follow the stable channel. A fresh `gbrain init`
- * persists `self_upgrade.channel: stable`, so the update check, `gbrain
+ * GBRA-346: new installs follow the stable channel. A fresh `tenxbrain init`
+ * persists `self_upgrade.channel: stable`, so the update check, `tenxbrain
  * upgrade` and the autopilot channel offer only releases promoted after the
  * production soak. An existing brain that never chose a channel keeps its
  * config untouched on re-init (its move to stable comes with a one-time notice,
  * not silently), and an explicit channel always wins.
  *
- * Subprocess-driven with a hermetic per-test GBRAIN_HOME, same pattern as
+ * Subprocess-driven with a hermetic per-test TENX_HOME, same pattern as
  * test/init-force-engine-preservation.test.ts.
  */
 
@@ -21,11 +21,11 @@ function test(name: string, fn: () => void | Promise<unknown>): void {
 
 const REPO_ROOT = join(import.meta.dir, '..');
 
-async function runInit(gbrainHome: string, cwd: string): Promise<{ stderr: string; exitCode: number }> {
+async function runInit(tenxbrainHome: string, cwd: string): Promise<{ stderr: string; exitCode: number }> {
   const { spawn } = await import('child_process');
   return new Promise((resolve) => {
     const child = spawn('bun', ['run', join(REPO_ROOT, 'src', 'cli.ts'), 'init', '--pglite', '--no-embedding', '--json'], {
-      env: { PATH: process.env.PATH, HOME: process.env.HOME, GBRAIN_HOME: gbrainHome },
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, TENX_HOME: tenxbrainHome },
       stdio: ['ignore', 'pipe', 'pipe'],
       cwd,
     });
@@ -37,14 +37,14 @@ async function runInit(gbrainHome: string, cwd: string): Promise<{ stderr: strin
 }
 
 function makeHome(): { home: string; cwd: string; config: () => any; write: (c: unknown) => void; cleanup: () => void } {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-init-channel-home-'));
-  const cwd = mkdtempSync(join(tmpdir(), 'gbrain-init-channel-cwd-'));
-  const file = join(home, '.gbrain', 'config.json');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-init-channel-home-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'tenxbrain-init-channel-cwd-'));
+  const file = join(home, '.tenxbrain', 'config.json');
   return {
     home,
     cwd,
     config: () => JSON.parse(readFileSync(file, 'utf-8')),
-    write: (c) => { mkdirSync(join(home, '.gbrain'), { recursive: true }); writeFileSync(file, JSON.stringify(c, null, 2)); },
+    write: (c) => { mkdirSync(join(home, '.tenxbrain'), { recursive: true }); writeFileSync(file, JSON.stringify(c, null, 2)); },
     cleanup: () => { rmSync(home, { recursive: true, force: true }); rmSync(cwd, { recursive: true, force: true }); },
   };
 }

@@ -75,7 +75,7 @@ func loopbackSocket() -> (fd: Int32, port: UInt16) {
         #expect(hold?.entered.wait(timeout: .now() + 10) == .success)
         let offResult = world.setup.off()
         #expect(offResult.code == 0)
-        #expect(offResult.out.last == "GBrain Helper confirmed sending is off. " + SendSetup.afterStop)
+        #expect(offResult.out.last == "TenxBrain Helper confirmed sending is off. " + SendSetup.afterStop)
         hold?.gate.signal()
         #expect(group.wait(timeout: .now() + 10) == .success)
         #expect(setupResult.code != 0)
@@ -121,7 +121,7 @@ func loopbackSocket() -> (fd: Int32, port: UInt16) {
         #expect(result.code == code)
         #expect(world.config.send?.enabled == false)
         if reply == .notRunning {
-            #expect(result.out.last == "GBrain Helper isn't running, and the config switch stops every send.")
+            #expect(result.out.last == "TenxBrain Helper isn't running, and the config switch stops every send.")
             #expect(result.err == nil)
         } else {
             #expect(result.err?.contains("didn't confirm within 40 seconds") == true)
@@ -131,7 +131,7 @@ func loopbackSocket() -> (fd: Int32, port: UInt16) {
     @Test func offReportsABusyHelperAsBusy() {
         let world = SetupWorld()
         world.replies["off"] = .answered(status: 503, body: Data(#"{"code":"overloaded"}"#.utf8))
-        #expect(world.setup.off().err?.hasPrefix("GBrain Helper was busy (overloaded)") == true)
+        #expect(world.setup.off().err?.hasPrefix("TenxBrain Helper was busy (overloaded)") == true)
     }
 
     @Test func aRefusedConnectionReadsAsNotRunning() {

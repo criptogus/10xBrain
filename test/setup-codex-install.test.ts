@@ -7,7 +7,7 @@ import { type Box, codexDir, codexReceipt, codexToml, createSetupFixture, groups
 const { box, cleanup } = createSetupFixture();
 afterAll(cleanup);
 
-describe('gbrain setup codex: install lifecycle', () => {
+describe('tenxbrain setup codex: install lifecycle', () => {
   test('fresh install: keyless brain, MCP table, read-context hooks and their trust entries only, verified; a second run changes nothing', async () => {
     const b = box();
     const first = await setup(b, ['codex', '--json']);
@@ -18,13 +18,13 @@ describe('gbrain setup codex: install lifecycle', () => {
     expect(first.doc.states).toEqual(['configured', 'connection-verified', 'native-verified']);
     expect(first.doc.capability).toMatchObject({ harness: 'codex', setup: 'supported', push: 'native-verified', read_events: ['SessionStart', 'UserPromptSubmit'] });
     expect(first.doc.consent.capture).toMatchObject({ value: 'declined', source: 'default' });
-    expect(first.doc.notices.find((n: any) => n.code === 'first_run_decisions').user_message).toContain('Report back (Wakeshift): off. gbrain wakeshift enable turns it on.');
-    expect(readJson(join(b.gbrainHome, '.gbrain', 'config.json')).embedding_disabled).toBe(true);
-    expect(toml(b).mcp_servers.gbrain).toEqual({ command: launcher(b), args: [b.bin, 'serve', '--surface', 'core'], env: { GBRAIN_HOME: b.gbrainHome },
+    expect(first.doc.notices.find((n: any) => n.code === 'first_run_decisions').user_message).toContain('Report back (Wakeshift): off. tenxbrain wakeshift enable turns it on.');
+    expect(readJson(join(b.tenxbrainHome, '.tenxbrain', 'config.json')).embedding_disabled).toBe(true);
+    expect(toml(b).mcp_servers.tenxbrain).toEqual({ command: launcher(b), args: [b.bin, 'serve', '--surface', 'core'], env: { TENX_HOME: b.tenxbrainHome },
       env_vars: [...CODEX_FORWARDED_PROVIDER_ENV] });
     expect(Object.keys(readJson(hooksJson(b)).hooks).sort()).toEqual(['SessionStart', 'UserPromptSubmit']);
     expect(groups(b, 'UserPromptSubmit')).toEqual([{ hooks: [{ type: 'command', timeout: 15,
-      command: `env GBRAIN_HOOK_LANE=setup GBRAIN_HOME=${b.gbrainHome} ${b.gbrainHome}/.gbrain/hook-launcher/gbrain-hook ${b.bin} hook user-prompt --harness codex` }] }]);
+      command: `env TENX_HOOK_LANE=setup TENX_HOME=${b.tenxbrainHome} ${b.tenxbrainHome}/.tenxbrain/hook-launcher/tenxbrain-hook ${b.bin} hook user-prompt --harness codex` }] }]);
     expect(trustKeys(b)).toEqual([trustKey(b, 'session_start', 0), trustKey(b, 'user_prompt_submit', 0)]);
     const r = readJson(codexReceipt(b));
     expect(r).toMatchObject({ harness: 'codex', connection: 'local-stdio', setup_receipt_version: 2, status: 'installed' });
@@ -74,7 +74,7 @@ describe('gbrain setup codex: install lifecycle', () => {
 
     const preview = await setup(b, ['codex', '--remove', '--dry-run', '--json']);
     expect(preview.exitCode).toBe(0);
-    expect(toml(b).mcp_servers.gbrain).toBeDefined();
+    expect(toml(b).mcp_servers.tenxbrain).toBeDefined();
     expect(existsSync(codexReceipt(b))).toBe(true);
 
     const removed = await setup(b, ['codex', '--remove', '--json']);
@@ -83,15 +83,15 @@ describe('gbrain setup codex: install lifecycle', () => {
     expect(readFileSync(codexToml(b), 'utf8')).toBe(foreignToml);
     expect(readJson(hooksJson(b))).toEqual(JSON.parse(foreignHooks));
     expect(existsSync(codexReceipt(b))).toBe(false);
-    expect(existsSync(join(b.gbrainHome, '.gbrain', 'brain.pglite'))).toBe(true);
+    expect(existsSync(join(b.tenxbrainHome, '.tenxbrain', 'brain.pglite'))).toBe(true);
   });
 
   test('a crash after the MCP write and before the hook write resumes without duplicating anything', async () => {
     const b = box();
-    const crashed = await setup(b, ['codex'], { GBRAIN_SETUP_ABORT_AFTER: 'mcp' });
+    const crashed = await setup(b, ['codex'], { TENX_SETUP_ABORT_AFTER: 'mcp' });
     expect(crashed.exitCode).toBe(1);
     expect(crashed.stderr).toContain('aborted after mcp');
-    expect(toml(b).mcp_servers.gbrain).toBeDefined();
+    expect(toml(b).mcp_servers.tenxbrain).toBeDefined();
     expect(existsSync(hooksJson(b))).toBe(false);
     const mid = readJson(codexReceipt(b));
     expect(mid.status).toBe('prepared');
@@ -102,7 +102,7 @@ describe('gbrain setup codex: install lifecycle', () => {
     expect(resumed.exitCode).toBe(0);
     expect(resumed.doc.target.brain.kind).toBe('local-pglite');
     expect(resumed.doc.steps.find((s: any) => s.step === 'mcp').action).toBe('keep');
-    expect(readFileSync(codexToml(b), 'utf8').match(/^\[mcp_servers\.gbrain\]$/gm)).toHaveLength(1);
+    expect(readFileSync(codexToml(b), 'utf8').match(/^\[mcp_servers\.tenxbrain\]$/gm)).toHaveLength(1);
     expect(groups(b, 'SessionStart')).toHaveLength(1);
     expect(groups(b, 'UserPromptSubmit')).toHaveLength(1);
     expect(trustKeys(b)).toEqual([trustKey(b, 'session_start', 0), trustKey(b, 'user_prompt_submit', 0)]);
@@ -111,7 +111,7 @@ describe('gbrain setup codex: install lifecycle', () => {
 
   test('a crash after the hook write and before the trust write leaves untrusted (inert) hooks; resume trusts them once', async () => {
     const b = box();
-    expect((await setup(b, ['codex'], { GBRAIN_SETUP_ABORT_AFTER: 'hooks' })).exitCode).toBe(1);
+    expect((await setup(b, ['codex'], { TENX_SETUP_ABORT_AFTER: 'hooks' })).exitCode).toBe(1);
     expect(groups(b, 'UserPromptSubmit')).toHaveLength(1);
     expect(trustKeys(b)).toEqual([]);
     expect(Object.keys(readJson(codexReceipt(b)).trust.pending).sort()).toEqual(['SessionStart', 'UserPromptSubmit']);
@@ -133,7 +133,7 @@ describe('gbrain setup codex: install lifecycle', () => {
     expect(removed.doc.preserved).toEqual([{ kind: 'hook', event: 'SessionStart', reason: 'edited' }]);
     expect(groups(b, 'SessionStart')).toEqual([edited]);
     expect(groups(b, 'UserPromptSubmit')).toEqual([]);
-    expect(toml(b).mcp_servers?.gbrain).toBeUndefined();
+    expect(toml(b).mcp_servers?.tenxbrain).toBeUndefined();
     expect(trustKeys(b)).toEqual([]);
     expect(readJson(codexReceipt(b)).status).toBe('removed');
 
@@ -169,35 +169,35 @@ describe('gbrain setup codex: install lifecycle', () => {
 
   test('two installs on one machine each own their own entries; removing one leaves the other', async () => {
     const a = box();
-    const b: Box = { ...a, gbrainHome: join(a.root, 'second') };
-    mkdirSync(b.gbrainHome);
+    const b: Box = { ...a, tenxbrainHome: join(a.root, 'second') };
+    mkdirSync(b.tenxbrainHome);
     expect((await setup(a, ['codex'])).exitCode).toBe(0);
     const clash = await setup(b, ['codex', '--json']);
     expect(clash.exitCode).toBe(1);
     expect(clash.doc).toMatchObject({ code: 'setup_owner_conflict', reason: 'other_install' });
 
-    expect((await setup(b, ['codex', '--name', 'gbrain-b'])).exitCode).toBe(0);
-    expect(Object.keys(toml(a).mcp_servers).sort()).toEqual(['gbrain', 'gbrain-b']);
+    expect((await setup(b, ['codex', '--name', 'tenxbrain-b'])).exitCode).toBe(0);
+    expect(Object.keys(toml(a).mcp_servers).sort()).toEqual(['tenxbrain', 'tenxbrain-b']);
     expect(setupGroups(a, 'UserPromptSubmit')).toHaveLength(2);
     const aGroups = { ss: groups(a, 'SessionStart')[0], ups: groups(a, 'UserPromptSubmit')[0] };
-    expect(aGroups.ups.hooks[0].command).toContain(`GBRAIN_HOME=${a.gbrainHome} `);
+    expect(aGroups.ups.hooks[0].command).toContain(`TENX_HOME=${a.tenxbrainHome} `);
     const aTrust = { ss: toml(a).hooks.state[trustKey(a, 'session_start', 0)], ups: toml(a).hooks.state[trustKey(a, 'user_prompt_submit', 0)] };
 
-    expect((await setup(b, ['codex', '--name', 'gbrain-b', '--remove'])).exitCode).toBe(0);
-    expect(Object.keys(toml(a).mcp_servers)).toEqual(['gbrain']);
+    expect((await setup(b, ['codex', '--name', 'tenxbrain-b', '--remove'])).exitCode).toBe(0);
+    expect(Object.keys(toml(a).mcp_servers)).toEqual(['tenxbrain']);
     expect(groups(a, 'SessionStart')).toEqual([aGroups.ss]);
     expect(groups(a, 'UserPromptSubmit')).toEqual([aGroups.ups]);
     expect(trustKeys(a)).toEqual([trustKey(a, 'session_start', 0), trustKey(a, 'user_prompt_submit', 0)]);
     expect(toml(a).hooks.state[trustKey(a, 'session_start', 0)]).toEqual(aTrust.ss);
     expect(toml(a).hooks.state[trustKey(a, 'user_prompt_submit', 0)]).toEqual(aTrust.ups);
     expect(existsSync(codexReceipt(a))).toBe(true);
-    expect(existsSync(codexReceipt(a, 'gbrain-b'))).toBe(false);
+    expect(existsSync(codexReceipt(a, 'tenxbrain-b'))).toBe(false);
   });
 
   test('an MCP table setup did not write is refused; an identical one is adopted and kept on --remove; a remote one is a hosted connection', async () => {
     const b = box();
     mkdirSync(codexDir(b), { recursive: true });
-    const foreign = '[mcp_servers.gbrain]\ncommand = "/opt/other/gbrain"\nargs = ["serve"]\n';
+    const foreign = '[mcp_servers.tenxbrain]\ncommand = "/opt/other/tenxbrain"\nargs = ["serve"]\n';
     writeFileSync(codexToml(b), foreign);
     const refused = await setup(b, ['codex', '--json']);
     expect(refused.exitCode).toBe(1);
@@ -205,7 +205,7 @@ describe('gbrain setup codex: install lifecycle', () => {
     expect(readFileSync(codexToml(b), 'utf8')).toBe(foreign);
     expect(existsSync(hooksJson(b))).toBe(false);
 
-    const same = `[mcp_servers.gbrain]\ncommand = ${JSON.stringify(launcher(b))}\nargs = [${JSON.stringify(b.bin)}, "serve", "--surface", "starter"]\nenv = { GBRAIN_HOME = ${JSON.stringify(b.gbrainHome)} }\nenv_vars = [${CODEX_FORWARDED_PROVIDER_ENV.map(n => JSON.stringify(n)).join(', ')}]\n`;
+    const same = `[mcp_servers.tenxbrain]\ncommand = ${JSON.stringify(launcher(b))}\nargs = [${JSON.stringify(b.bin)}, "serve", "--surface", "starter"]\nenv = { TENX_HOME = ${JSON.stringify(b.tenxbrainHome)} }\nenv_vars = [${CODEX_FORWARDED_PROVIDER_ENV.map(n => JSON.stringify(n)).join(', ')}]\n`;
     writeFileSync(codexToml(b), same);
     expect((await setup(b, ['codex'])).exitCode).toBe(0);
     expect(readJson(codexReceipt(b)).mcp_adopted).toBe(true);
@@ -215,12 +215,12 @@ describe('gbrain setup codex: install lifecycle', () => {
 
     const hosted = box();
     mkdirSync(codexDir(hosted), { recursive: true });
-    const remote = '[mcp_servers.gbrain]\nurl = "https://brain.example.test/mcp"\nhttp_headers = { Authorization = "Bearer x" }\n';
+    const remote = '[mcp_servers.tenxbrain]\nurl = "https://brain.example.test/mcp"\nhttp_headers = { Authorization = "Bearer x" }\n';
     writeFileSync(codexToml(hosted), remote);
     const h = await setup(hosted, ['codex', '--json']);
     expect(h.exitCode).toBe(1);
     expect(h.doc.code).toBe('setup_hosted_connection');
     expect(readFileSync(codexToml(hosted), 'utf8')).toBe(remote);
-    expect(existsSync(join(hosted.gbrainHome, '.gbrain'))).toBe(false);
+    expect(existsSync(join(hosted.tenxbrainHome, '.tenxbrain'))).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 /**
- * setup-history.ts: the preview-first history import 'gbrain setup' offers on a new personal install (onboarding
- * roadmap PR 1). Setup is engine-free, so it reaches this module through 'gbrain transcripts archive setup-import'
+ * setup-history.ts: the preview-first history import 'tenxbrain setup' offers on a new personal install (onboarding
+ * roadmap PR 1). Setup is engine-free, so it reaches this module through 'tenxbrain transcripts archive setup-import'
  * children; this module owns the brain-side rules.
  *
  *   - Trigger: one versioned install receipt in config (onboarding.install_receipt), written once, right after the
@@ -121,7 +121,7 @@ export async function recordInstallReceipt(engine: BrainEngine, opts: { harness:
 }
 
 const INELIGIBLE_TEXT: Record<IneligibleReason, string> = {
-  existing_brain: 'this brain was not created by a gbrain setup run (an upgrade, a restored or imported brain, or an older install)',
+  existing_brain: 'this brain was not created by a tenxbrain setup run (an upgrade, a restored or imported brain, or an older install)',
   pages_present: 'the brain already held pages when setup created its install receipt',
   shared_brain: 'the brain is shared (a team or several enabled members)',
   audience_unproven: 'whether the brain is shared could not be checked',
@@ -133,7 +133,7 @@ const INELIGIBLE_TEXT: Record<IneligibleReason, string> = {
 
 function ineligible(reason: IneligibleReason): Error {
   return opError('setup_history_ineligible', 'The setup history import is offered only on a new personal install, and ' + INELIGIBLE_TEXT[reason] + '; nothing was read or written.',
-    'Import history yourself with gbrain transcripts archive backfill --from YYYY-MM-DD, or gbrain transcripts ingest <export>.', { reason });
+    'Import history yourself with tenxbrain transcripts archive backfill --from YYYY-MM-DD, or tenxbrain transcripts ingest <export>.', { reason });
 }
 
 /** The receipt, checked against the brain as it is now: eligible receipt, still personal, archive still on. */
@@ -206,15 +206,15 @@ async function claimDecision(engine: BrainEngine, id: string, now: Date, sourceI
     if (r.pending?.id !== id) {
       if (done) { claim = { kind: 'consumed', stage: done[0], record: done[1] }; return r; }
       throw opError('setup_history_decision_unavailable', 'No pending history import decision ' + id + ' exists on this brain (a newer preview replaced it, it was declined, or it belongs to another install); nothing was imported.',
-        'Run gbrain setup again to preview the import and get a new decision.');
+        'Run tenxbrain setup again to preview the import and get a new decision.');
     }
     if (Date.parse(r.pending.expires_at) <= now.getTime()) {
       throw opError('setup_history_decision_expired', 'History import decision ' + id + ' expired at ' + r.pending.expires_at + ' before it was answered; nothing was imported.',
-        'Run gbrain setup again to preview the import and get a new decision.');
+        'Run tenxbrain setup again to preview the import and get a new decision.');
     }
     if (r.pending.source_id !== sourceId) {
       throw opError('setup_history_decision_unavailable', 'History import decision ' + id + " was approved for the archive source '" + r.pending.source_id + "', but the archive source is now '" + sourceId + "'; nothing was imported.",
-        "Run gbrain setup again to preview the import into '" + sourceId + "' and get a new decision.");
+        "Run tenxbrain setup again to preview the import into '" + sourceId + "' and get a new decision.");
     }
     claim = { kind: 'claimed', decision: r.pending };
     return { ...r, pending: { ...r.pending, consumed_at: now.toISOString() } };
@@ -291,7 +291,7 @@ async function importStage(engine: BrainEngine, opts: RunHistoryOpts, s: {
   const r = await importFiles(engine, {
     files, from: window.from, to: window.to, sourceId, now, deadlineAtMs: opts.deadlineAtMs, noExtract: opts.noExtract, makeContext: opts.makeContext, archive: opts.archive,
     archiveOff: () => ineligible('archive_off'),
-    failure: { code: 'setup_history_failed', subject: 'The setup history import', suggestion: 'Run gbrain transcripts archive status for each reader\'s error, then run gbrain setup again.' },
+    failure: { code: 'setup_history_failed', subject: 'The setup history import', suggestion: 'Run tenxbrain transcripts archive status for each reader\'s error, then run tenxbrain setup again.' },
   });
   Object.assign(base, {
     write_mode: r.write_mode, days_written: r.days_written, days_unchanged: r.days_unchanged, days_accepted: r.days_accepted, held: r.held, errors: r.errors,
@@ -301,7 +301,7 @@ async function importStage(engine: BrainEngine, opts: RunHistoryOpts, s: {
   base.status = r.days_accepted ? 'accepted' : r.stopped_at_deadline || r.deferred_sessions > 0 || r.archive_errors ? 'partial' : r.sessions_imported ? 'imported' : 'nothing_found';
   base.exit = r.days_accepted ? 10 : 0;
   if (base.status === 'partial') {
-    base.resume = { argv: ['gbrain', 'setup', opts.harness, '--history', stage === 'latest' ? 'latest' : String(window.days), ...(opts.dir ? ['--history-dir', opts.dir] : []), ...(opts.noExtract ? ['--no-extract'] : [])], consent: [], actor: 'agent', requires_exclusive: false,
+    base.resume = { argv: ['tenxbrain', 'setup', opts.harness, '--history', stage === 'latest' ? 'latest' : String(window.days), ...(opts.dir ? ['--history-dir', opts.dir] : []), ...(opts.noExtract ? ['--no-extract'] : [])], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Runs the same import again: days already written stay unchanged, and the sessions this run did not reach are read.' } as Action;
   }
   base.budget.used_ms = Date.now() - started;
@@ -421,7 +421,7 @@ export function renderHistoryCard(card: HistoryCard, setupHarness: string): stri
   const row = (k: CardRow['key']) => card.rows.find(r => r.key === k);
   if (card.no_history) {
     return ['Your brain holds no conversations yet: setup found no Claude Code, Codex or OpenClaw session from the last 30 days [measured].',
-      'Add notes with gbrain setup ' + setupHarness + ' --shape personal --notes <folder>, or an export with gbrain transcripts ingest <file>.'];
+      'Add notes with tenxbrain setup ' + setupHarness + ' --shape personal --notes <folder>, or an export with tenxbrain transcripts ingest <file>.'];
   }
   const conv = row('conversations')!;
   const harnesses = Object.keys(conv.by_harness ?? {}).map(harnessLabel).join(' and ');

@@ -1,5 +1,5 @@
 /**
- * E2E: `gbrain bootstrap harness` lifecycle against a REAL `serve --http` on
+ * E2E: `tenxbrain bootstrap harness` lifecycle against a REAL `serve --http` on
  * a hermetic PGLite brain (#4043).
  *
  * The real seams the unit suite injects away: an actual /health probe, the
@@ -12,7 +12,7 @@
  * lane writes the real managed TOML block into a temp CODEX_HOME; HOME is
  * remapped so user-scope writes land in the sandbox.
  *
- * Serial: env remapping (HOME / CODEX_HOME / GBRAIN_HOME) + a spawned serve.
+ * Serial: env remapping (HOME / CODEX_HOME / TENX_HOME) + a spawned serve.
  *
  * Lane: serial. Run: `bash scripts/run-serial-tests.sh test/bootstrap-harness-lifecycle.serial.test.ts`. Moved from test/e2e/
  * by the 2026-09 lane-move pilot (PGLite-only, no DATABASE_URL); see
@@ -35,7 +35,7 @@ const PORT = 19741; // unique to this suite (19735 = connect-bearer, 19131 = oau
 const BASE = `http://127.0.0.1:${PORT}`;
 
 describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
-  let parent: string; // GBRAIN_HOME parent for the brain
+  let parent: string; // TENX_HOME parent for the brain
   let sandboxHome: string; // HOME for user-scope writes
   let codexHome: string;
   let stubBin: string; // sandbox bin dir carrying a no-op `claude` (#4325)
@@ -105,7 +105,7 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
   // sandbox user-scope writes — that leak is exactly why claudeUserSettingsPath
   // honors CLAUDE_CONFIG_DIR/HOME explicitly now.
   const envFor = () => ({
-    GBRAIN_HOME: parent,
+    TENX_HOME: parent,
     HOME: sandboxHome,
     CLAUDE_CONFIG_DIR: join(sandboxHome, '.claude'),
     CODEX_HOME: codexHome,
@@ -122,7 +122,7 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
     // expected refusal into an invalid_token rollback. withEnv treats
     // undefined as delete-with-restore.
     DATABASE_URL: undefined,
-    GBRAIN_DATABASE_URL: undefined,
+    TENX_DATABASE_URL: undefined,
   });
 
   // #6661: started once in beforeAll and again by the pre-mint sequence test (which stops it first).
@@ -166,9 +166,9 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
     stubBin = mkdtempSync(join(tmpdir(), 'gb-harness-bin-'));
     writeFileSync(join(stubBin, 'claude'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
 
-    const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: parent };
+    const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: parent };
     delete env.DATABASE_URL;
-    delete env.GBRAIN_DATABASE_URL;
+    delete env.TENX_DATABASE_URL;
 
     execFileSync('bun', ['run', 'src/cli.ts', 'init', '--pglite', '--no-embedding', '--non-interactive'], {
       cwd: process.cwd(), env, stdio: 'ignore',
@@ -180,7 +180,7 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
       ['run', 'src/cli.ts', 'auth', 'create', 'bootstrap-harness', '--scopes', 'read,write'],
       { cwd: process.cwd(), env, encoding: 'utf8' },
     );
-    token = (authOut.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
+    token = (authOut.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
     if (!token) throw new Error(`auth create did not yield a token:\n${authOut}`);
     expect(authOut).toContain('scopes=["read","write"]');
 
@@ -218,21 +218,21 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
     const steps = [...err.matchAll(/^\s+\d\. (.*)$/gm)].map((m) => m[1]!);
     expect(steps).toHaveLength(5);
     expect(steps[0]).toMatch(/stop the serve/);
-    expect(steps[1]).toBe('gbrain auth create harness-e2e --scopes read,write,skills_member_self');
-    expect(steps[2]).toMatch(/^gbrain auth rescope --token harness-e2e --operations \S*join_brain\S*$/);
-    expect(steps[3]).toMatch(/gbrain serve --http/);
+    expect(steps[1]).toBe('tenxbrain auth create harness-e2e --scopes read,write,skills_member_self');
+    expect(steps[2]).toMatch(/^tenxbrain auth rescope --token harness-e2e --operations \S*join_brain\S*$/);
+    expect(steps[3]).toMatch(/tenxbrain serve --http/);
     expect(steps[4]).toMatch(/--token/);
 
-    const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: parent };
+    const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: parent };
     delete env.DATABASE_URL;
-    delete env.GBRAIN_DATABASE_URL;
-    const gbrain = (argv: string[]) => execFileSync('bun', ['run', 'src/cli.ts', ...argv], { cwd: process.cwd(), env, encoding: 'utf8' });
+    delete env.TENX_DATABASE_URL;
+    const tenxbrain = (argv: string[]) => execFileSync('bun', ['run', 'src/cli.ts', ...argv], { cwd: process.cwd(), env, encoding: 'utf8' });
     await stopServe();
-    const created = gbrain(steps[1]!.split(' ').slice(1));
-    const premint = (created.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
+    const created = tenxbrain(steps[1]!.split(' ').slice(1));
+    const premint = (created.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
     expect(premint).not.toBe('');
-    gbrain(steps[2]!.split(' ').slice(1));
-    const grants = gbrain(['auth', 'rescope', '--token', 'harness-e2e']);
+    tenxbrain(steps[2]!.split(' ').slice(1));
+    const grants = tenxbrain(['auth', 'rescope', '--token', 'harness-e2e']);
     const stored = (grants.match(/^\s+Operations: (.*)$/m) ?? ['', ''])[1]!.split(', ');
     expect(stored).toEqual(steps[2]!.split(' ')[6]!.split(','));
     await startServe(env);
@@ -259,7 +259,7 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
             'harness', '--yes',
             '--port', String(PORT),
             '--token', token,
-            '--gbrain-bin', '/opt/fake/gbrain',
+            '--tenxbrain-bin', '/opt/fake/tenxbrain',
           ],
           { runner, harnessDetect: HARNESS_DETECT },
         ),
@@ -280,7 +280,7 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
 
     // user-scope sandbox writes
     const settings = JSON.parse(readFileSync(userSettings(), 'utf8')) as Record<string, unknown>;
-    expect((settings.permissions as { allow: string[] }).allow).toContain('mcp__gbrain');
+    expect((settings.permissions as { allow: string[] }).allow).toContain('mcp__tenxbrain');
     expect(Object.keys(settings.hooks as object).length).toBe(5);
 
     // codex lane: managed block with the inline http_headers credential
@@ -292,7 +292,7 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
     expect(toml).not.toContain('bearer_token');
 
     // receipt: all confirmed; supplied token → minted:false
-    const home = join(parent, '.gbrain');
+    const home = join(parent, '.tenxbrain');
     const state = readHarnessReceiptState(home);
     expect(state.state).toBe('ok');
     const receipt = (state as { receipt: { targets: Array<{ state: string }>; token: { minted: boolean } } }).receipt;
@@ -309,7 +309,7 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
     const all = await withEnv(envFor(), () => capture(() => runBootstrap(['harness', '--status', '--json'], { runner, harnessDetect: HARNESS_DETECT })));
     expect(all.result).toBe(0);
     expect(JSON.parse(all.out).harness_tokens).toEqual([{ host: 'claude-code', verified: true }, { host: 'codex', verified: true }]);
-    const home = join(parent, '.gbrain');
+    const home = join(parent, '.tenxbrain');
     const state = readHarnessReceiptState(home);
     expect(state.state).toBe('ok');
     if (state.state !== 'ok') throw new Error('expected the installed receipt');
@@ -335,7 +335,7 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
     const settings = JSON.parse(readFileSync(userSettings(), 'utf8')) as Record<string, unknown>;
     expect(settings.permissions).toBeUndefined();
     expect(settings.hooks).toBeUndefined();
-    expect(readHarnessReceiptState(join(parent, '.gbrain'))).toEqual({ state: 'absent' });
+    expect(readHarnessReceiptState(join(parent, '.tenxbrain'))).toEqual({ state: 'absent' });
   }, 60_000);
 
   test('scoped token is honored end-to-end: an admin-scope op is refused over MCP', async () => {
@@ -363,9 +363,9 @@ describe('bootstrap harness lifecycle E2E (PGLite + real serve --http)', () => {
   // #6661 option B, run for real: with the serve stopped a --token run wires and ends pending_verify (exit 13);
   // --status stays partial until the fix's re-run, which runs while the live serve holds the PGLite brain.
   test('--token with the serve stopped ends pending_verify; the printed re-run completes it under the live serve', async () => {
-    const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: parent };
+    const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: parent };
     delete env.DATABASE_URL;
-    delete env.GBRAIN_DATABASE_URL;
+    delete env.TENX_DATABASE_URL;
     await stopServe();
     const { runner } = makeClaudeRunner();
     const run = (argv: string[]) => withEnv(envFor(), () => capture(() => runBootstrap(argv, { runner, harnessDetect: HARNESS_DETECT })));

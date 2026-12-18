@@ -7,13 +7,13 @@
  *
  * Three states, kept apart on purpose:
  *   - `detected`: the project config defines the server; nothing proves it works → `partial`;
- *   - `adopted`:  `gbrain bootstrap wire --adopt --harness codex` recorded it after a
+ *   - `adopted`:  `tenxbrain bootstrap wire --adopt --harness codex` recorded it after a
  *                 passing `bootstrap verify`, with a redacted fingerprint → `done`;
  *   - `drifted`:  the recorded fingerprint no longer matches the effective config
  *                 (URL, header names, or the table is gone) → `partial`, re-adopt.
  *
  * The evidence lives in its own versioned sidecar beside the install receipt
- * (`<gbrain-home>/bootstrap/adopted-connections.json`), never inside the
+ * (`<tenxbrain-home>/bootstrap/adopted-connections.json`), never inside the
  * receipt: uninstall tears down what bootstrap wrote, and this config is not
  * that. The fingerprint is sha256 over the canonical JSON of the server's type,
  * URL and header *names* (the shape `src/core/setup/claude-code.ts` uses for its
@@ -27,7 +27,7 @@ import { atomicWriteTextFile } from './atomic-write.ts';
 
 export const ADOPTED_CONNECTIONS_VERSION = 1;
 export const CODEX_PROJECT_CONFIG = join('.codex', 'config.toml');
-export const DEFAULT_CODEX_SERVER_NAME = 'gbrain';
+export const DEFAULT_CODEX_SERVER_NAME = 'tenxbrain';
 
 export interface DetectedCodexProjectServer {
   harness: 'codex';
@@ -65,7 +65,7 @@ const canonical = (v: unknown): unknown => Array.isArray(v) ? v.map(canonical)
   : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v as object).sort().map(k => [k, canonical((v as Record<string, unknown>)[k])])) : v;
 /**
  * THE harness-entry fingerprint: sha256 hex over the canonical JSON (keys
- * sorted recursively) of exactly the value given. `gbrain setup` stores one
+ * sorted recursively) of exactly the value given. `tenxbrain setup` stores one
  * per owned entry (an MCP table or JSON entry, a hook entry or group, a Codex
  * trust table) in its connection receipt and compare-and-swaps on it; this
  * sidecar hashes a redacted projection of an adopted server through it.
@@ -74,8 +74,8 @@ export const ownedEntryFingerprint = (value: unknown): string => createHash('sha
 /** sha256 over canonical JSON of what identifies the connection; header values are excluded by construction. */
 export const connectionFingerprint = (parts: { type: string; target: string; header_names: string[] }): string => ownedEntryFingerprint(parts);
 
-export function adoptedConnectionsPath(gbrainHomeDir: string): string {
-  return join(gbrainHomeDir, 'bootstrap', 'adopted-connections.json');
+export function adoptedConnectionsPath(tenxbrainHomeDir: string): string {
+  return join(tenxbrainHomeDir, 'bootstrap', 'adopted-connections.json');
 }
 
 /**
@@ -104,8 +104,8 @@ export function detectCodexProjectServer(ws: string, name = DEFAULT_CODEX_SERVER
   return null;
 }
 
-export function readAdoptedConnections(gbrainHomeDir: string): AdoptedConnectionsFile {
-  const path = adoptedConnectionsPath(gbrainHomeDir);
+export function readAdoptedConnections(tenxbrainHomeDir: string): AdoptedConnectionsFile {
+  const path = adoptedConnectionsPath(tenxbrainHomeDir);
   if (!existsSync(path)) return { version: ADOPTED_CONNECTIONS_VERSION, connections: [] };
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8')) as Partial<AdoptedConnectionsFile>;
@@ -115,18 +115,18 @@ export function readAdoptedConnections(gbrainHomeDir: string): AdoptedConnection
 }
 
 /** Record (or replace, per workspace + harness + name) one adopted connection. */
-export function recordAdoptedConnection(gbrainHomeDir: string, connection: AdoptedConnection): AdoptedConnectionsFile {
-  const current = readAdoptedConnections(gbrainHomeDir);
+export function recordAdoptedConnection(tenxbrainHomeDir: string, connection: AdoptedConnection): AdoptedConnectionsFile {
+  const current = readAdoptedConnections(tenxbrainHomeDir);
   const connections = [...current.connections.filter(entry => !(entry.workspace === connection.workspace && entry.harness === connection.harness && entry.name === connection.name)), connection];
   const next: AdoptedConnectionsFile = { version: ADOPTED_CONNECTIONS_VERSION, connections };
-  mkdirSync(join(gbrainHomeDir, 'bootstrap'), { recursive: true });
-  atomicWriteTextFile(adoptedConnectionsPath(gbrainHomeDir), `${JSON.stringify(next, null, 2)}\n`);
+  mkdirSync(join(tenxbrainHomeDir, 'bootstrap'), { recursive: true });
+  atomicWriteTextFile(adoptedConnectionsPath(tenxbrainHomeDir), `${JSON.stringify(next, null, 2)}\n`);
   return next;
 }
 
 /** The workspace's Codex connection state from the sidecar and the effective project config. */
-export function adoptedConnectionState(ws: string, gbrainHomeDir: string, name = DEFAULT_CODEX_SERVER_NAME): AdoptedConnectionState {
-  const connection = readAdoptedConnections(gbrainHomeDir).connections.find(entry => entry.workspace === ws && entry.harness === 'codex' && entry.name === name) ?? null;
+export function adoptedConnectionState(ws: string, tenxbrainHomeDir: string, name = DEFAULT_CODEX_SERVER_NAME): AdoptedConnectionState {
+  const connection = readAdoptedConnections(tenxbrainHomeDir).connections.find(entry => entry.workspace === ws && entry.harness === 'codex' && entry.name === name) ?? null;
   let detected: DetectedCodexProjectServer | null;
   try { detected = detectCodexProjectServer(ws, name); }
   catch (error) {

@@ -1,12 +1,12 @@
 /**
- * gbrain transcripts archive — the day-sliced conversation archive (GST-2768). On by default on a personal brain, offered on a shared one.
+ * tenxbrain transcripts archive — the day-sliced conversation archive (GST-2768). On by default on a personal brain, offered on a shared one.
  *
  *   run                          archive the last few local days from every readable harness
  *   backfill --from D [--to D]   archive a date range, newest first, capped per run; embedding held for approval
  *   status                       readers as of the last run, pinned timezone, archived and held days (reads no session)
  *   adopt-legacy --dir <folder>  list the days an old archive folder covers (--apply records them so backfill skips them)
  *   on | off                     turn the archive on or off for this brain
- *   setup-import ...             the history import gbrain setup offers on a new personal install (transcripts-archive-setup-import.ts)
+ *   setup-import ...             the history import tenxbrain setup offers on a new personal install (transcripts-archive-setup-import.ts)
  *
  * Core: src/core/transcripts/archive.ts. Trusted local CLI only; no MCP operation.
  */
@@ -16,17 +16,17 @@ import type { CliDispatchContext } from '../cli/command-table.ts';
 import { setCliExitVerdict } from '../core/cli-force-exit.ts';
 
 const HELP = `Usage:
-  gbrain transcripts archive run [--dry-run] [--embed] [--quiet-minutes N] [--max-bytes N] [--source S] [--json]
-  gbrain transcripts archive backfill --from YYYY-MM-DD [--to YYYY-MM-DD] [--dry-run] [--max-bytes N] [--source S] [--json]
-  gbrain transcripts archive status [--source S] [--json]
-  gbrain transcripts archive adopt-legacy --dir <folder> [--dry-run | --apply] [--source S] [--json]
-  gbrain transcripts archive on | off [--json]
-  gbrain transcripts archive setup-import receipt|preview|run|decline|card ...   (the history import gbrain setup offers; --help)
+  tenxbrain transcripts archive run [--dry-run] [--embed] [--quiet-minutes N] [--max-bytes N] [--source S] [--json]
+  tenxbrain transcripts archive backfill --from YYYY-MM-DD [--to YYYY-MM-DD] [--dry-run] [--max-bytes N] [--source S] [--json]
+  tenxbrain transcripts archive status [--source S] [--json]
+  tenxbrain transcripts archive adopt-legacy --dir <folder> [--dry-run | --apply] [--source S] [--json]
+  tenxbrain transcripts archive on | off [--json]
+  tenxbrain transcripts archive setup-import receipt|preview|run|decline|card ...   (the history import tenxbrain setup offers; --help)
 
 Writes one redacted page per conversation per local day (conversations/<harness>/<day>/...) plus a day index
 (conversations/days/<day>) into the archive source (default "conversations"). On by default on a personal brain,
-where the maintenance pass runs it; "gbrain transcripts archive off" stops it, and a shared brain turns it on with
-"gbrain transcripts archive on". Backfilled pages are keyword-only until "gbrain embed --held" approves their cost.
+where the maintenance pass runs it; "tenxbrain transcripts archive off" stops it, and a shared brain turns it on with
+"tenxbrain transcripts archive on". Backfilled pages are keyword-only until "tenxbrain embed --held" approves their cost.
 Pass --max-bytes N (e.g. 1gb, 2gb, up to 16gb) or set transcripts.archive.max_bytes to raise the Hermes SQLite store cap (single-file JSONL transcripts stay capped at 50 MiB).
 Guide: docs/guides/conversation-archive.md`;
 
@@ -57,7 +57,7 @@ export async function runTranscriptsArchive(engine: BrainEngine, args: string[],
   if (sub === 'on' || sub === 'off') {
     await archive.setArchiveEnabled(engine, sub === 'on');
     out({ enabled: sub === 'on' }, () => console.log(sub === 'on'
-      ? 'conversation archive: on. Run "gbrain transcripts archive run" now, or "gbrain transcripts archive backfill --from <day>" for history.'
+      ? 'conversation archive: on. Run "tenxbrain transcripts archive run" now, or "tenxbrain transcripts archive backfill --from <day>" for history.'
       : 'conversation archive: off. Pages already written stay; nothing new is archived.'));
     return;
   }
@@ -79,7 +79,7 @@ export async function runTranscriptsArchive(engine: BrainEngine, args: string[],
       for (const h of status.held) console.log('  held: ' + h.harness + ' ' + h.day + ' (' + h.code + ')');
       for (const e of status.errors) console.log('  error on the last run' + (e.at ? ' (' + e.at + ')' : '') + ': ' + e.reader + ' ' + e.code + ': ' + e.message);
       if (status.rescope) console.log('  not kept to the owner yet (' + status.rescope.code + '): ' + status.rescope.message);
-      if (upkeepOff) console.log('  maintenance.auto is false, so free upkeep does not archive by itself (an installed autopilot still does); archive now with "gbrain transcripts archive run"');
+      if (upkeepOff) console.log('  maintenance.auto is false, so free upkeep does not archive by itself (an installed autopilot still does); archive now with "tenxbrain transcripts archive run"');
     });
     if (status.errors.length) setCliExitVerdict(1);
     return;
@@ -89,14 +89,14 @@ export async function runTranscriptsArchive(engine: BrainEngine, args: string[],
     const dir = flag(rest, '--dir');
     if (!dir) {
       const { exitCliError, usageError } = await import('../cli/cli-error.ts');
-      exitCliError(usageError('adopt-legacy needs --dir <folder>.', 'Run gbrain transcripts archive adopt-legacy --dir <old archive folder> --dry-run.'), 'transcripts', { json });
+      exitCliError(usageError('adopt-legacy needs --dir <folder>.', 'Run tenxbrain transcripts archive adopt-legacy --dir <old archive folder> --dry-run.'), 'transcripts', { json });
       return;
     }
     const result = await archive.adoptLegacyArchive(engine, { dir, apply: rest.includes('--apply'), sourceId });
     out(result, () => {
       console.log((result.applied ? 'adopted' : 'would adopt (dry run; pass --apply to record)') + ' ' + result.covered.length + ' day(s) from ' + result.dir);
       for (const [h, n] of Object.entries(result.by_harness)) console.log('  ' + (h === '*' ? 'every harness' : h).padEnd(14) + ' ' + n + ' day(s)');
-      console.log('The old files are left as they are. Remove the old scheduled script yourself, then run "gbrain transcripts archive backfill --from <day>" for the gap.');
+      console.log('The old files are left as they are. Remove the old scheduled script yourself, then run "tenxbrain transcripts archive backfill --from <day>" for the gap.');
     });
     return;
   }
@@ -110,7 +110,7 @@ export async function runTranscriptsArchive(engine: BrainEngine, args: string[],
   const embed = rest.includes('--embed');
   if (embed && sub === 'backfill') {
     const { exitCliError, usageError } = await import('../cli/cli-error.ts');
-    exitCliError(usageError('--embed is only supported on "gbrain transcripts archive run", not backfill.', 'Run "gbrain transcripts archive backfill" first, then approve cost with "gbrain embed --held --dry-run".'), 'transcripts', { json });
+    exitCliError(usageError('--embed is only supported on "tenxbrain transcripts archive run", not backfill.', 'Run "tenxbrain transcripts archive backfill" first, then approve cost with "tenxbrain embed --held --dry-run".'), 'transcripts', { json });
     return;
   }
   const hasQuietFlag = rest.includes('--quiet-minutes');
@@ -168,7 +168,7 @@ export async function runTranscriptsArchive(engine: BrainEngine, args: string[],
         ? '  embedding skipped (' + result.embedded.skipped + ')'
         : '  embedded ' + result.embedded.pages + ' page(s), ' + result.embedded.chunks + ' chunk(s)' + suffix);
     }
-    if (sub === 'backfill' && result.written) console.log('  backfilled pages are keyword-only; preview their embedding cost with: gbrain embed --held --dry-run');
+    if (sub === 'backfill' && result.written) console.log('  backfilled pages are keyword-only; preview their embedding cost with: tenxbrain embed --held --dry-run');
   });
   if (result.errors.length) setCliExitVerdict(1);
 }

@@ -64,7 +64,7 @@ describePostgres('projection readiness probe plan on Postgres (GBRA-156)', () =>
       readProjectionReadinessGeneration: () => readProjectionReadinessGeneration(raw),
       readProjectionReadiness: (probeScope: ProjectionReadinessScope) => readProjectionReadiness(raw, probeScope),
     } as unknown as BrainEngine;
-    const result = await withEnv({ GBRAIN_PROJECTION_READINESS_CACHE: '0' }, () => probeProjectionReadiness(recording, scope));
+    const result = await withEnv({ TENX_PROJECTION_READINESS_CACHE: '0' }, () => probeProjectionReadiness(recording, scope));
     const probe = captured.find(call => call.sql.includes('IS DISTINCT FROM'));
     expect(probe).toBeDefined();
     return { result, probe: probe! };
@@ -118,7 +118,7 @@ describePostgres('projection readiness probe plan on Postgres (GBRA-156)', () =>
       const recording = {
         readProjectionReadiness: (probeScope: ProjectionReadinessScope) => readProjectionReadiness(raw, probeScope),
       } as unknown as BrainEngine;
-      const result = await withEnv({ GBRAIN_PROJECTION_READINESS_CACHE: '0' }, () =>
+      const result = await withEnv({ TENX_PROJECTION_READINESS_CACHE: '0' }, () =>
         probeProjectionReadiness(recording, { sourceIds: ['source-a', 'source-b'], excludePrivate: true, requireSafeChunks: true }));
       expect(result).toEqual({ status: 'ready', ready: true });
       expect(plans).toHaveLength(1);

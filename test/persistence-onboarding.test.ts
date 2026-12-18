@@ -21,7 +21,7 @@ import { loadActivationPendingSourceIds } from '../src/core/sync-policy.ts';
 
 for (const kind of testBackends()) describe(`deliberate onboarding (${kind})`, () => {
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-onboarding-')), root = join(home, 'canonical');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-onboarding-')), root = join(home, 'canonical');
   beforeAll(async () => {
     mkdirSync(root);
     await makeGitFixture(root);
@@ -29,7 +29,7 @@ for (const kind of testBackends()) describe(`deliberate onboarding (${kind})`, (
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }
   }, 120_000);
   afterAll(async () => { await disposePersistenceConsumer(engine); if (close) await close(); else await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
-  test('read-only preflight identifies both blocked states and explicit onboarding restores writes and sync', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+  test('read-only preflight identifies both blocked states and explicit onboarding restores writes and sync', () => withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
     await engine.executeRaw('UPDATE sources SET local_path=$1 WHERE id=$2', [root, 'default']);
     const status = await runPersistenceAdministration(engine, 'writer_status', {}) as any;
     expect(status.onboarding.sources).toContainEqual(expect.objectContaining({ source_id: 'default', state: 'claim_required' }));
@@ -60,26 +60,26 @@ for (const kind of testBackends()) describe(`deliberate onboarding (${kind})`, (
     for (const [name, pid, host, age] of [
       ['live', process.pid, hostname(), '1 hour'], ['foreign', dead.pid, 'foreign-example', '1 hour'], ['young', dead.pid, hostname(), '1 second'],
     ] as const) {
-      await engine.executeRaw(`INSERT INTO gbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,acquisition_token)
+      await engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,acquisition_token)
         VALUES($1,$2,$3,now()-$4::interval,now()-interval '1 hour',$5::uuid)`, [name, pid, host, age, randomUUID()]);
       await expect(activate({ cleanup_dead_local_locks: true })).rejects.toMatchObject({ code: 'writer_not_quiesced' });
-      expect((await engine.executeRaw('SELECT id FROM gbrain_cycle_locks WHERE id=$1', [name])).length).toBe(1);
-      await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [name]);
+      expect((await engine.executeRaw('SELECT id FROM tenxbrain_cycle_locks WHERE id=$1', [name])).length).toBe(1);
+      await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [name]);
     }
     const token = randomUUID();
-    await engine.executeRaw(`INSERT INTO gbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,acquisition_token)
+    await engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,acquisition_token)
       VALUES('dead-local',$1,$2,now()-interval '1 hour',now()+interval '1 hour',$3::uuid)`, [dead.pid, hostname(), token]);
     await expect(activate()).rejects.toMatchObject({ code: 'writer_not_quiesced' });
     const preview = await runPersistenceAdministration(engine, 'writer_activate', { confirm_quiesced: true, cleanup_dead_local_locks: true, dry_run: true }) as any;
     expect(preview.legacy_locks).toContainEqual(expect.objectContaining({ id: 'dead-local', acquisition_token: token, liveness: 'dead_eligible' }));
-    expect((await engine.executeRaw('SELECT id FROM gbrain_cycle_locks')).length).toBe(1);
+    expect((await engine.executeRaw('SELECT id FROM tenxbrain_cycle_locks')).length).toBe(1);
     const stale = await reviewedWriterIntent(engine, 'writer_activate');
-    await engine.executeRaw('UPDATE gbrain_cycle_locks SET acquisition_token=$1::uuid', [randomUUID()]);
+    await engine.executeRaw('UPDATE tenxbrain_cycle_locks SET acquisition_token=$1::uuid', [randomUUID()]);
     await expect(runPersistenceAdministration(engine, 'writer_activate', { confirm_quiesced: true, cleanup_dead_local_locks: true, ...stale })).rejects.toMatchObject({ code: 'writer_admin_state_changed' });
     expect(await activate({ cleanup_dead_local_locks: true })).toMatchObject({ activated: true });
     expect(await runPersistenceAdministration(engine, 'writer_claim', { source_id: 'default', path: root, dry_run: true })).not.toHaveProperty('activation_required');
     expect(await loadActivationPendingSourceIds(engine)).toEqual(new Set());
-    expect(await engine.executeRaw('SELECT id FROM gbrain_cycle_locks')).toEqual([]);
+    expect(await engine.executeRaw('SELECT id FROM tenxbrain_cycle_locks')).toEqual([]);
     const ready = await runPersistenceAdministration(engine, 'writer_status', {}) as any;
     expect(ready.onboarding.sources).toContainEqual(expect.objectContaining({ source_id: 'default', state: 'ready' }));
     expect((await write()).isError).not.toBe(true);

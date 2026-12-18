@@ -64,7 +64,7 @@ async function extract(engine: BrainEngine, calls: { n: number }, slugs: string[
 /** A direct SQL edit of durable rows on the managed brain (seeding history), outside the writer guard. */
 async function seedRaw(engine: BrainEngine, sql: string, params: unknown[] = []): Promise<void> {
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true),set_config('gbrain.persistence_protocol','2',true),set_config('gbrain.write_sources','[\"default\"]',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true),set_config('tenxbrain.persistence_protocol','2',true),set_config('tenxbrain.write_sources','[\"default\"]',true)");
     await tx.executeRaw(sql, params);
   });
   await disposePersistenceConsumer(engine);
@@ -207,7 +207,7 @@ test('pglite: a genuinely malformed envelope replays its stored entries with zer
       expect(blocked).toMatchObject({ pages_processed: 0, pages_failed: 0, pages_blocked: 1 });
       expect((await requests(engine)).map(r => r.state)).toEqual(Array(MAX_GENERATION_ATTEMPTS).fill('failed'));
       expect(lines.join('')).toContain(`${MAX_GENERATION_ATTEMPTS} batch requests holding it failed at this page version, so no model call runs again until the page changes`);
-      expect(lines.join('')).toContain('gbrain write-request --');
+      expect(lines.join('')).toContain('tenxbrain write-request --');
       // The bound is durable: a fresh run still blocks.
       expect((await extract(engine, calls)).pages_blocked).toBe(1);
     } finally { process.stderr.write = write; }

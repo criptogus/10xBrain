@@ -183,7 +183,7 @@ for (const backend of testBackends()) {
         VALUES ('0123456789abcdef', 'default', '1', 'cand-example', 'digest-example', 'create', 'people/alice-example', 'pending', 'moves', '{}'::jsonb)`);
       const check = await peoplePromotionsPendingCheck(engine);
       expect([check.status, check.details?.pending]).toEqual(['warn', 1]);
-      expect(check.message).toContain('gbrain people undo 0123456789abcdef');
+      expect(check.message).toContain('tenxbrain people undo 0123456789abcdef');
       expect(check.message).not.toContain('alice');
       expect((await peoplePromotionsPendingCheck(engine, ['other-example'])).status).toBe('ok');
     });

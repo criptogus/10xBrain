@@ -84,7 +84,7 @@ describe('#5974 database refusal diagnostics', () => {
       expect(done.state).toBe('failed');
       expect(done.error_code).toBe('writer_coordinator_required');
       expect(done.error_message).toBe('The managed-writer database guard refused an INSERT on pages: a row in a source this publication does not own. Nothing was committed.');
-      expect(done.error_detail).toMatchObject({ origin: 'database_guard', sqlstate: 'P0001', raiser: 'gbrain_require_managed_writer',
+      expect(done.error_detail).toMatchObject({ origin: 'database_guard', sqlstate: 'P0001', raiser: 'tenxbrain_require_managed_writer',
         table: 'pages', op: 'INSERT', branch: 'allowlist', relationship: 'different_source', stage: 'publication',
         sources: { target: otherSource, old: null, allowed: [sourceId] }, attempt: { consumer_version: VERSION } });
       expect(await engine.readPageSnapshot(slug, { sourceId })).toBeNull();
@@ -92,7 +92,7 @@ describe('#5974 database refusal diagnostics', () => {
 
       const receipt = receiptFor(done) as Record<string, unknown>;
       expect(receipt.write_error).toBe('writer_coordinator_required');
-      expect(receipt.write_error_detail).toEqual({ origin: 'database_guard', sqlstate: 'P0001', raiser: 'gbrain_require_managed_writer',
+      expect(receipt.write_error_detail).toEqual({ origin: 'database_guard', sqlstate: 'P0001', raiser: 'tenxbrain_require_managed_writer',
         table: 'pages', op: 'INSERT', branch: 'allowlist', relationship: 'different_source', stage: 'publication' });
       expect(JSON.stringify(receipt)).not.toContain(otherSource);
       try { writeResponse(done); throw new Error('expected a refusal'); }
@@ -120,7 +120,7 @@ describe('#5974 database refusal diagnostics', () => {
 
   test('a refusal after the canonical file was replaced restores it and records the stage', async () => {
     for (const engine of engines) {
-      const root = mkdtempSync(join(tmpdir(), 'gbrain-refusal-root-')); roots.push(root);
+      const root = mkdtempSync(join(tmpdir(), 'tenxbrain-refusal-root-')); roots.push(root);
       const fileSource = `refusal-file-${randomUUID().slice(0, 8)}`;
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [fileSource, root]);
       const binding = await claimWorktree(engine, fileSource, root, hostId);

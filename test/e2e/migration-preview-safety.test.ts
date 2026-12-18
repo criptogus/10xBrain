@@ -35,8 +35,8 @@ for (const kind of ['pglite', 'postgres'] as const) {
     }
 
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), `gbrain-preview-${kind}-`));
-      mkdirSync(join(home, '.gbrain/migrations'), { recursive: true });
+      home = mkdtempSync(join(tmpdir(), `tenxbrain-preview-${kind}-`));
+      mkdirSync(join(home, '.tenxbrain/migrations'), { recursive: true });
       if (kind === 'postgres') assertSafeE2eDatabaseUrl(process.env.DATABASE_URL!);
       config = kind === 'pglite'
         ? { engine: 'pglite', database_path: join(home, 'brain') }
@@ -51,9 +51,9 @@ for (const kind of ['pglite', 'postgres'] as const) {
       } finally {
         await engine.disconnect();
       }
-      configFile = join(home, '.gbrain/config.json');
+      configFile = join(home, '.tenxbrain/config.json');
       writeFileSync(configFile, JSON.stringify(config));
-      ledger = join(home, '.gbrain/migrations/completed.jsonl');
+      ledger = join(home, '.tenxbrain/migrations/completed.jsonl');
       baseline = await snapshot();
     });
 
@@ -81,7 +81,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
         writeFileSync(ledger, wedged);
         const originalConfig = readFileSync(configFile, 'utf8');
         const result = await runCli(['apply-migrations', ...flags, '--dry-run', '--yes'], {
-          home, cwd: home, env: { GBRAIN_NO_AUTOPILOT_INSTALL: '1' },
+          home, cwd: home, env: { TENX_NO_AUTOPILOT_INSTALL: '1' },
         });
         expect(result.exitCode).toBe(0);
         expect(readFileSync(ledger, 'utf8')).toBe(wedged);

@@ -4,14 +4,14 @@
 additive changes add optional fields; removals are breaking-schema-v2.
 
 **Audience:** downstream consumers (primarily the sibling
-[gbrain-evals](https://github.com/garrytan/gbrain-evals) repo) that
+[10xbrain-evals](https://github.com/garrytan/10xbrain-evals) repo) that
 replay captured real-world queries as a BrainBench-Real fixture.
 
 ## The pipeline
 
-HTTP MCP servers (`gbrain serve --http`, both the OAuth and the legacy bearer
+HTTP MCP servers (`10xbrain serve --http`, both the OAuth and the legacy bearer
 transport) honor DB-plane settings such as `eval.capture` and `eval.scrub_pii`
-from `gbrain config set`, with file and environment settings taking
+from `10xbrain config set`, with file and environment settings taking
 precedence, as the CLI does. The server reads that effective config once at
 startup, so restart serve after a DB-plane change (#6589). A server whose
 database is degraded at startup uses the file and environment settings only.
@@ -48,10 +48,10 @@ return to caller                                   ▼
                                                                   scrubber_exception | other)
 ```
 
-## `gbrain eval export` — the consumer contract
+## `10xbrain eval export` — the consumer contract
 
 ```sh
-gbrain eval export [--since DUR] [--limit N] [--tool query|search]
+10xbrain eval export [--since DUR] [--limit N] [--tool query|search]
 ```
 
 Emits NDJSON to **stdout**. One JSON object per `\n`-terminated line.
@@ -59,16 +59,16 @@ stderr receives progress heartbeats. Every line starts with
 `"schema_version": 1` so a forward-compat parser can fail loudly on
 schema v2 instead of silently misparsing.
 
-Typical usage from gbrain-evals:
+Typical usage from 10xbrain-evals:
 
 ```sh
 # Snapshot the last week of real traffic for replay
-gbrain eval export --since 7d > brainbench-real.ndjson
+10xbrain eval export --since 7d > brainbench-real.ndjson
 ```
 
 ```sh
 # Stream through jq for ad-hoc analysis
-gbrain eval export --tool query | jq -c 'select(.latency_ms > 500)'
+10xbrain eval export --tool query | jq -c 'select(.latency_ms > 500)'
 ```
 
 ## Row schema (v1)
@@ -117,15 +117,15 @@ tiebreaker. Replay tools can consume rows in order and assume:
 
 ## `eval_capture_failures` — companion audit table
 
-Not exported by `gbrain eval export`. Surfaced via `gbrain doctor`:
+Not exported by `10xbrain eval export`. Surfaced via `10xbrain doctor`:
 
 ```sh
-gbrain doctor   # warns when failures in last 24h > 0
+10xbrain doctor   # warns when failures in last 24h > 0
 ```
 
 Reason enum (stable): `db_down` | `rls_reject` | `check_violation` |
 `scrubber_exception` | `other`. Cross-process visibility is the whole
-point — `gbrain doctor` runs in its own process and reads the table
+point — `10xbrain doctor` runs in its own process and reads the table
 directly, so in-process counters wouldn't work.
 
 ## Config + CONTRIBUTOR_MODE
@@ -135,10 +135,10 @@ Capture is **off by default**. Two paths to turn it on:
 **Path A — env var (contributor opt-in, the common case):**
 
 ```bash
-export GBRAIN_CONTRIBUTOR_MODE=1     # in ~/.zshrc or ~/.bashrc
+export TENX_CONTRIBUTOR_MODE=1     # in ~/.zshrc or ~/.bashrc
 ```
 
-**Path B — explicit config (`~/.gbrain/config.json`, file-plane only):**
+**Path B — explicit config (`~/.tenxbrain/config.json`, file-plane only):**
 
 ```json
 {
@@ -155,22 +155,22 @@ Resolution order (most explicit wins):
 
 1. `eval.capture: true` in config → on
 2. `eval.capture: false` in config → off (overrides CONTRIBUTOR_MODE=1)
-3. `GBRAIN_CONTRIBUTOR_MODE === '1'` → on
+3. `TENX_CONTRIBUTOR_MODE === '1'` → on
 4. otherwise → off
 
 `scrub_pii` defaults to `true` independent of capture. Set
 `eval.scrub_pii: false` to preserve raw query text (only if you control
 the brain's distribution).
 
-`gbrain config set eval.capture <true|false>` applies to **CLI commands**
-(`gbrain query`, `gbrain recall`, …): the CLI merges the DB plane into the
+`10xbrain config set eval.capture <true|false>` applies to **CLI commands**
+(`10xbrain query`, `10xbrain recall`, …): the CLI merges the DB plane into the
 operation context it hands the capture gate.
 
-It does **not** apply to the **MCP server, `gbrain call`, or background
+It does **not** apply to the **MCP server, `10xbrain call`, or background
 subagents** — those build their context from the file plane only, so a
-DB-plane value is stored, echoed back by `gbrain config get`, and ignored.
-For those, edit `~/.gbrain/config.json` directly or export
-`GBRAIN_CONTRIBUTOR_MODE=1` in the service environment.
+DB-plane value is stored, echoed back by `10xbrain config get`, and ignored.
+For those, edit `~/.tenxbrain/config.json` directly or export
+`TENX_CONTRIBUTOR_MODE=1` in the service environment.
 
 Only the exact strings `true` and `false` are recognised on the DB plane.
 Anything else (`TRUE`, `1`, `yes`, a typo) is treated as unset and the

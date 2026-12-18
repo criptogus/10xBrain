@@ -3,7 +3,7 @@
  * (derived-state-maintainers.ts requireLedgerPoliciesSql). Migration v318 installs those bodies and every migration run
  * re-checks them, so a guard the migrating role could not re-create (another role owns it: CREATE OR REPLACE needs the
  * owner, #7659 question 8) never aborts the upgrade, is named, and is re-created by the first migration run of a role
- * that owns it (hardenFunctionSearchPaths, which every run calls). An older gbrain that replays its schema blob over the
+ * that owns it (hardenFunctionSearchPaths, which every run calls). An older tenxbrain that replays its schema blob over the
  * derivation guards is put right the same way. Each guard stays
  * SECURITY INVOKER; nothing but the seven function bodies changes.
  */
@@ -23,13 +23,13 @@ const SCOPE_PAGE_MARKER = "source_markdown_slug, '') = 'memory/scope'";
  * their scope-page arm), so the migration run of a role that owns it re-creates it too.
  */
 const LEDGER_GUARDS: ReadonlyArray<{ name: string; ledger: string; sql: string; marker?: string }> = [
-  { name: 'gbrain_refuse_purged_fact', ledger: 'fact_purges', sql: REFUSE_PURGED_FACT_FUNCTION_SQL, marker: 'unbacked_page' },
-  { name: 'gbrain_refuse_purged_take', ledger: 'take_purges', sql: REFUSE_PURGED_TAKE_FUNCTION_SQL },
-  { name: 'gbrain_refuse_purged_page', ledger: 'page_purges', sql: REFUSE_PURGED_PAGE_FUNCTION_SQL },
-  { name: 'gbrain_preserve_fact_withdrawal', ledger: 'fact_withdrawals', sql: FACT_WITHDRAWAL_PRESERVE_FUNCTION_SQL, marker: SCOPE_PAGE_MARKER },
-  { name: 'gbrain_guard_inserted_facts', ledger: 'fact_withdrawals', sql: FACT_INSERT_GUARD_FUNCTION_SQL, marker: SCOPE_PAGE_MARKER },
-  { name: 'gbrain_mark_derivation_scope_entry', ledger: 'page_segment_derivation_purges', sql: DERIVATION_SCOPE_ENTRY_FUNCTION_SQL },
-  { name: 'gbrain_refuse_purging_derivation', ledger: 'page_segment_derivation_purges', sql: REFUSE_PURGING_DERIVATION_FUNCTION_SQL },
+  { name: 'tenxbrain_refuse_purged_fact', ledger: 'fact_purges', sql: REFUSE_PURGED_FACT_FUNCTION_SQL, marker: 'unbacked_page' },
+  { name: 'tenxbrain_refuse_purged_take', ledger: 'take_purges', sql: REFUSE_PURGED_TAKE_FUNCTION_SQL },
+  { name: 'tenxbrain_refuse_purged_page', ledger: 'page_purges', sql: REFUSE_PURGED_PAGE_FUNCTION_SQL },
+  { name: 'tenxbrain_preserve_fact_withdrawal', ledger: 'fact_withdrawals', sql: FACT_WITHDRAWAL_PRESERVE_FUNCTION_SQL, marker: SCOPE_PAGE_MARKER },
+  { name: 'tenxbrain_guard_inserted_facts', ledger: 'fact_withdrawals', sql: FACT_INSERT_GUARD_FUNCTION_SQL, marker: SCOPE_PAGE_MARKER },
+  { name: 'tenxbrain_mark_derivation_scope_entry', ledger: 'page_segment_derivation_purges', sql: DERIVATION_SCOPE_ENTRY_FUNCTION_SQL },
+  { name: 'tenxbrain_refuse_purging_derivation', ledger: 'page_segment_derivation_purges', sql: REFUSE_PURGING_DERIVATION_FUNCTION_SQL },
 ];
 
 /** A guard body without its ledger check, or without its marker. */

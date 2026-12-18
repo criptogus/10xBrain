@@ -1,5 +1,5 @@
 /**
- * Ambient recall must not widen what remote search returns (gbrain-evals
+ * Ambient recall must not widen what remote search returns (tenxbrain-evals
  * N8-1 / N8-2). volunteer_context resolved a `visibility: private` page by
  * title, alias or surname and returned its title and body synopsis to a
  * remote caller, and the per-turn hook block (assembleTurnContext, turn

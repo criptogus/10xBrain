@@ -23,16 +23,16 @@ import { companyBrainProfile, companyBrainPolicyFingerprint, companyBrainReposit
 
 export function reinspectFix(path: string): Action {
   return readFix('A fresh read-only inspection shows what the checkout holds now and produces a plan you can review and connect.',
-    { argv: ['gbrain', 'sources', 'inspect', resolve(path), '--profile', 'company-brain', '--json'] });
+    { argv: ['tenxbrain', 'sources', 'inspect', resolve(path), '--profile', 'company-brain', '--json'] });
 }
 
 export function sourceStatusFix(brainId: string, why: string): Action {
-  return readFix(why, { argv: ['gbrain', 'sources', 'status', '--brain', brainId, '--json'] });
+  return readFix(why, { argv: ['tenxbrain', 'sources', 'status', '--brain', brainId, '--json'] });
 }
 
 export function ownerStatusFix(sourceId: string): Action {
   return readFix(`Shows which host owns source ${sourceId} and whether its owner is active; the company sync runs only there.`,
-    { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+    { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 }
 
 function planNotReady(code: PlanValidationResult['code'], message: string, path: string): OperationError {
@@ -48,13 +48,13 @@ function requestIdError(): OperationError {
 
 function brainUninitialized(message: string, brainId: string): OperationError {
   return opError('destination_not_ready', message,
-    `Brain ${brainId} has no persistence identity yet. Check it with gbrain doctor; initializing or migrating a brain is a separate step the user approves, and connect never does it.`,
-    { fix: readFix(`Shows brain ${brainId}'s schema and migration state without changing it.`, { argv: ['gbrain', 'doctor', '--brain', brainId, '--json'] }) });
+    `Brain ${brainId} has no persistence identity yet. Check it with tenxbrain doctor; initializing or migrating a brain is a separate step the user approves, and connect never does it.`,
+    { fix: readFix(`Shows brain ${brainId}'s schema and migration state without changing it.`, { argv: ['tenxbrain', 'doctor', '--brain', brainId, '--json'] }) });
 }
 
 function sourceTaken(message: string, input: CompanyBrainDestination): OperationError {
   return opError('source_id_taken', message,
-    `Source ${input.sourceId} already exists in brain ${input.brainId}. If it is this company source, resume it with gbrain sync --brain ${input.brainId} --source ${input.sourceId} --no-embed --no-pull (or repeat connect with its original --request-id); otherwise choose a new --source id.`,
+    `Source ${input.sourceId} already exists in brain ${input.brainId}. If it is this company source, resume it with tenxbrain sync --brain ${input.brainId} --source ${input.sourceId} --no-embed --no-pull (or repeat connect with its original --request-id); otherwise choose a new --source id.`,
     { fix: sourceStatusFix(input.brainId, `Shows source ${input.sourceId}'s registration and ingestion receipt so you can tell whether it is the company source to resume.`) });
 }
 
@@ -72,7 +72,7 @@ export function unwrapCompanyBrainPlan(value: unknown): CompanyBrainPlan {
   if (value && typeof value === 'object' && 'plan' in value) value = (value as { plan: unknown }).plan;
   if (!value || typeof value !== 'object' || Array.isArray(value) || !('plan_digest' in value)) {
     throw opError('plan_stale', 'A raw inspection plan or inspection envelope with plan is required.',
-      'Pass the JSON that gbrain sources inspect --profile company-brain --json writes (the raw plan, or its envelope with a plan key); inspect the repository again if the file is not one.');
+      'Pass the JSON that tenxbrain sources inspect --profile company-brain --json writes (the raw plan, or its envelope with a plan key); inspect the repository again if the file is not one.');
   }
   return value as CompanyBrainPlan;
 }
@@ -97,7 +97,7 @@ export function assertCompanyBrainCaller(input: CompanyBrainDestination): void {
   if (!isCompanyBrainId(input.brainId) || !isValidSourceId(input.sourceId)) {
     throw opError('destination_not_ready', 'An explicitly selected initialized brain and source ID are required.',
       'Name the destination explicitly: --brain takes a mounted brain id of lowercase letters, digits, and hyphens, and --source a lowercase source id; ambient routing is never used.',
-      { fix: readFix('Lists the mounted brains and their ids.', { argv: ['gbrain', 'mounts', 'list', '--json'] }) });
+      { fix: readFix('Lists the mounted brains and their ids.', { argv: ['tenxbrain', 'mounts', 'list', '--json'] }) });
   }
 }
 
@@ -120,7 +120,7 @@ async function assertIngestionStorage(engine: BrainEngine): Promise<void> {
   if (!storage?.receipts || !storage.persistence || !storage.policy) {
     throw opError('destination_not_ready', 'The selected brain needs company ingestion migration 162 with immutable policy receipts.',
       'The selected brain has pending schema migrations. List them with the command in fix, ask the user to approve applying them to that brain, then preview again.',
-      { fix: { argv: ['gbrain', 'apply-migrations', '--dry-run', '--json'], consent: [], actor: 'agent', why: 'Lists the pending migrations without applying them.', requires_exclusive: false } });
+      { fix: { argv: ['tenxbrain', 'apply-migrations', '--dry-run', '--json'], consent: [], actor: 'agent', why: 'Lists the pending migrations without applying them.', requires_exclusive: false } });
   }
 }
 
@@ -234,7 +234,7 @@ export async function admitCompanyBrain(engine: BrainEngine, input: CompanyBrain
     const validation = await validateCompanyBrainPlan(input.plan, { path: input.path, mode: 'resume' });
     if (!validation.valid) {
       throw opError(validation.code as RegistryCode, 'The admitted request no longer matches its approved repository identity.',
-        `Request ${requestId} already admitted source ${input.sourceId}, but the checkout no longer matches its approved commit. Check the receipt; resume with gbrain sync --brain ${input.brainId} --source ${input.sourceId} --no-embed --no-pull once that commit is present again. gbrain never substitutes current HEAD.`,
+        `Request ${requestId} already admitted source ${input.sourceId}, but the checkout no longer matches its approved commit. Check the receipt; resume with tenxbrain sync --brain ${input.brainId} --source ${input.sourceId} --no-embed --no-pull once that commit is present again. tenxbrain never substitutes current HEAD.`,
         { fix: sourceStatusFix(input.brainId, `Shows source ${input.sourceId}'s ingestion receipt and outstanding phase.`) });
     }
     return replay;
@@ -251,8 +251,8 @@ export async function admitCompanyBrain(engine: BrainEngine, input: CompanyBrain
     const preview = await checkCompanyBrainDestination(tx, input);
     if (preview.databaseId !== profile.databaseId) {
       throw opError('source_changed', 'The selected database identity changed during admission.',
-        `Brain ${input.brainId} now resolves to a different database than the one previewed, so nothing was admitted. Check it with gbrain doctor, then preview the connect again before approving.`,
-        { fix: readFix(`Shows which database brain ${input.brainId} resolves to now.`, { argv: ['gbrain', 'doctor', '--brain', input.brainId, '--json'] }) });
+        `Brain ${input.brainId} now resolves to a different database than the one previewed, so nothing was admitted. Check it with tenxbrain doctor, then preview the connect again before approving.`,
+        { fix: readFix(`Shows which database brain ${input.brainId} resolves to now.`, { argv: ['tenxbrain', 'doctor', '--brain', input.brainId, '--json'] }) });
     }
     const validation = await validateCompanyBrainPlan(plan, { path: input.path, mode: 'apply' });
     if (!validation.valid) throw planNotReady(validation.code, 'The source changed before admission; inspect it again.', input.path);

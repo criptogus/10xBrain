@@ -1,6 +1,6 @@
 /**
  * `skill_resolver` (GBRA-377 PR B): the skill-resolver hook lane that
- * `gbrain setup <claude-code|codex|hermes> --skill-loading resolve` turns on
+ * `tenxbrain setup <claude-code|codex|hermes> --skill-loading resolve` turns on
  * (src/core/skills/resolver/hook-lane.ts). Per harness it reports the lane's
  * hook (wired, untrusted in Codex or unapproved in Hermes, outdated when it predates the SessionStart
  * compaction reset, or missing), each catalog's freshness
@@ -52,11 +52,11 @@ export interface SkillResolverView {
   recent: { turns: number; outcomes: Record<string, number>; errors: Record<string, number>; prompts?: Record<string, { turns: number; timeouts: number }> };
   /** With skills.resolver.router on: the last 24 hours of picker turns in the lane log and today's spend. */
   router?: SkillResolverRouterView;
-  /** The OpenClaw plugin (gbrain setup openclaw --skill-loading resolve|shadow), when any of it exists. */
+  /** The OpenClaw plugin (tenxbrain setup openclaw --skill-loading resolve|shadow), when any of it exists. */
   openclaw?: OpenclawSkillView;
-  /** The Pi extension (gbrain setup pi --skill-loading resolve), when any of it exists. */
+  /** The Pi extension (tenxbrain setup pi --skill-loading resolve), when any of it exists. */
   pi?: PiSkillView;
-  /** Cursor's pinned-skills rules (gbrain setup cursor --skill-loading resolve), when a project is recorded. */
+  /** Cursor's pinned-skills rules (tenxbrain setup cursor --skill-loading resolve), when a project is recorded. */
   cursor?: CursorSkillView;
 }
 
@@ -156,7 +156,7 @@ export async function skillResolverView(home = configDir()): Promise<SkillResolv
   return { config: cfg.state, harnesses, recent: recent ?? { turns: 0, outcomes: {}, errors: {} }, ...(router ? { router } : {}), ...(openclaw ? { openclaw } : {}), ...(pi ? { pi } : {}), ...(cursor ? { cursor } : {}) };
 }
 
-const setupArgv = (harness: string) => ['gbrain', 'setup', harness, '--skill-loading', 'resolve'];
+const setupArgv = (harness: string) => ['tenxbrain', 'setup', harness, '--skill-loading', 'resolve'];
 
 /** One line for harness_wiring's message. */
 export function describeSkillResolver(v: SkillResolverView): string {
@@ -181,8 +181,8 @@ export function skillResolverCheck(v: SkillResolverView | null): Check | null {
   if (v.config === 'unreadable') {
     return { name, status: 'warn', message: `${describeSkillResolver(v)} The hook lane prints nothing until it can read it.`, details: { ...details, code: 'skill_resolver_config_unreadable' },
       fix: { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(name), docs: 'docs/guides/skill-resolver.md#skill_resolver_config_unreadable',
-        why: 'gbrain never rewrites a config file it cannot parse; the lane and setup leave it alone.',
-        user_message: `gbrain's config file (${join(configDir(), 'config.json')}) is not valid JSON, so the skill resolver is paused. Fix or move it, then run: gbrain setup <claude-code|codex|hermes> --skill-loading resolve` } };
+        why: 'tenxbrain never rewrites a config file it cannot parse; the lane and setup leave it alone.',
+        user_message: `tenxbrain's config file (${join(configDir(), 'config.json')}) is not valid JSON, so the skill resolver is paused. Fix or move it, then run: tenxbrain setup <claude-code|codex|hermes> --skill-loading resolve` } };
   }
   const broken = v.harnesses.find((h) => h.on && (h.hook !== 'wired' || !h.catalogs.some((c) => isTurnCatalog(h.harness, c.name))));
   if (broken) {
@@ -199,14 +199,14 @@ export function skillResolverCheck(v: SkillResolverView | null): Check | null {
     return { name, status: 'warn', message: `${describeSkillResolver(v)} ${slow.harness}: ${what}.`, details: { ...details, code: 'skill_resolve_timeout' },
       fix: { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(name), docs: 'docs/guides/skill-resolver.md#skill_resolve_timeout',
         why: 'The lane prints nothing for a turn that runs past its deadline; doctor cannot make the machine or the catalog faster.',
-        user_message: `${slow.harness}: ${what}. Check the catalog size with gbrain skills index status and whether the machine is busy during turns; gbrain setup ${slow.harness} --skill-loading off turns the resolver off.` } };
+        user_message: `${slow.harness}: ${what}. Check the catalog size with tenxbrain skills index status and whether the machine is busy during turns; tenxbrain setup ${slow.harness} --skill-loading off turns the resolver off.` } };
   }
   const oc = v.openclaw ? describeOpenclawSkill(v.openclaw).problem : null;
   if (oc?.code === 'skill_resolver_plugin_outdated') {
     return { name, status: 'warn', message: `${describeSkillResolver(v)} OpenClaw: ${oc.what}.`, details: { ...details, code: oc.code },
       fix: { consent: ['persistent_install'], actor: 'user', requires_exclusive: false, verify: doctorVerify(name), docs: `docs/guides/skill-resolver.md#${oc.code}`,
         why: 'Setup rewrites and reinstalls the plugin only when it runs with the flags the install used (--workspace, --name, --agent), which only the user knows; a gateway restart then loads the new code. Modes, pins and settings stay as they are.',
-        user_message: `The OpenClaw skill-resolver plugin running in your gateway is older than this gbrain, so it ignores the operator rule, --brief pins and --require-owner-sender, keeps the ${WARM_DEADLINE_MS} ms deadline on catalogs over ${LARGE_CATALOG_SKILLS} skills, and its turn lines do not say whether the sender was a verified owner sender. Rerun the gbrain setup openclaw command you installed with (keep its --workspace, --name and --agent flags), then restart the OpenClaw gateway once.` } };
+        user_message: `The OpenClaw skill-resolver plugin running in your gateway is older than this tenxbrain, so it ignores the operator rule, --brief pins and --require-owner-sender, keeps the ${WARM_DEADLINE_MS} ms deadline on catalogs over ${LARGE_CATALOG_SKILLS} skills, and its turn lines do not say whether the sender was a verified owner sender. Rerun the tenxbrain setup openclaw command you installed with (keep its --workspace, --name and --agent flags), then restart the OpenClaw gateway once.` } };
   }
   if (oc?.code === 'skill_resolver_send_guard_outdated') {
     return { name, status: 'warn', message: `${describeSkillResolver(v)} OpenClaw: ${oc.what}.`, details: { ...details, code: oc.code },
@@ -217,11 +217,11 @@ export function skillResolverCheck(v: SkillResolverView | null): Check | null {
   if (oc?.code === 'skill_resolver_owner_skill_outside_owner') {
     return { name, status: 'warn', message: `${describeSkillResolver(v)} OpenClaw: ${oc.what}.`, details: { ...details, code: oc.code },
       fix: { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(name), docs: `docs/guides/skill-resolver.md#${oc.code}`,
-        why: 'Only the operator can tell whether a skill was owner-only when it was suggested; gbrain changes nothing on its own.',
+        why: 'Only the operator can tell whether a skill was owner-only when it was suggested; tenxbrain changes nothing on its own.',
         user_message: `${oc.what}. Check that the gateway runs the current plugin code (doctor reports skill_resolver_plugin_outdated otherwise) and whether the named skills were marked owner-only after they were suggested; if neither explains it, report it with the matching turn lines from skill-index/logs/openclaw-<date>.jsonl.` } };
   }
   if (oc?.code === 'skill_resolver_owner_unverified') {
-    const argv = ['gbrain', 'setup', 'openclaw', '--skills-index-only', '--agent', oc.agent ?? 'main', '--owner-sender', '<sender-id>'];
+    const argv = ['tenxbrain', 'setup', 'openclaw', '--skills-index-only', '--agent', oc.agent ?? 'main', '--owner-sender', '<sender-id>'];
     return { name, status: 'warn', message: `${describeSkillResolver(v)} OpenClaw: ${oc.what}.`, details: { ...details, code: oc.code },
       fix: { argv, consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(name), docs: `docs/guides/skill-resolver.md#${oc.code}`,
         inputs: [{ name: 'sender-id', how: "Ask the user for their own sender id on the channel they message the agent from: the bare id the channel reports (for example 123456789 on Telegram), or the <channel>:<id> form OpenClaw's commands.ownerAllowFrom uses (telegram:123456789)." }],
@@ -230,20 +230,20 @@ export function skillResolverCheck(v: SkillResolverView | null): Check | null {
   }
   if (oc) {
     return { name, status: 'warn', message: `${describeSkillResolver(v)} OpenClaw: ${oc.what}.`, details: { ...details, code: oc.code },
-      fix: { argv: ['gbrain', 'setup', 'openclaw', '--skills-index-only'], consent: [], actor: 'agent', requires_exclusive: false, verify: doctorVerify(name), docs: `docs/guides/skill-resolver.md#${oc.code}`,
-        why: "Rebuilds the OpenClaw catalogs, the library and the plugin state, re-reading OpenClaw's skill list (read-only) so skills it hides or no longer lists stop being suggested; it installs nothing and changes no OpenClaw config. gbrain setup openclaw --skill-loading resolve reinstalls the plugin itself." } };
+      fix: { argv: ['tenxbrain', 'setup', 'openclaw', '--skills-index-only'], consent: [], actor: 'agent', requires_exclusive: false, verify: doctorVerify(name), docs: `docs/guides/skill-resolver.md#${oc.code}`,
+        why: "Rebuilds the OpenClaw catalogs, the library and the plugin state, re-reading OpenClaw's skill list (read-only) so skills it hides or no longer lists stop being suggested; it installs nothing and changes no OpenClaw config. tenxbrain setup openclaw --skill-loading resolve reinstalls the plugin itself." } };
   }
   const pi = v.pi ? describePiSkillView(v.pi).problem : null;
   if (pi) {
     return { name, status: 'warn', message: `${describeSkillResolver(v)} Pi: ${pi.what}.`, details: { ...details, code: pi.code },
       fix: { argv: setupArgv('pi'), consent: ['persistent_install'], actor: 'agent', requires_exclusive: false, verify: doctorVerify(name), docs: `docs/guides/skill-resolver.md#${pi.code}`,
-        why: 'Rebuilds the pi-user catalog, the library and the state, and rewrites the Pi extension; gbrain setup pi --skill-loading off removes it instead.' } };
+        why: 'Rebuilds the pi-user catalog, the library and the state, and rewrites the Pi extension; tenxbrain setup pi --skill-loading off removes it instead.' } };
   }
   const cursor = v.cursor ? describeCursorSkillView(v.cursor).problem : null;
   if (cursor) {
     return { name, status: 'warn', message: `${describeSkillResolver(v)} Cursor: ${cursor.what}.`, details: { ...details, code: cursor.code },
       fix: { argv: setupArgv('cursor'), consent: ['persistent_install'], actor: 'agent', requires_exclusive: false, verify: doctorVerify(name), docs: `docs/guides/skill-resolver.md#${cursor.code}`,
-        why: `Run it in ${cursor.project}: it rebuilds that project's catalog and rewrites its pinned-skills rule; gbrain setup cursor --skill-loading off there removes them instead.` } };
+        why: `Run it in ${cursor.project}: it rebuilds that project's catalog and rewrites its pinned-skills rule; tenxbrain setup cursor --skill-loading off there removes them instead.` } };
   }
   const router = v.router ? routerProblem(v.router) : null;
   if (router) return { name, status: 'warn', message: `${describeSkillResolver(v)} ${router.what}`, details: { ...details, code: `skill_router_${router.code}` }, fix: router.fix };
@@ -265,14 +265,14 @@ function routerProblem(r: SkillResolverRouterView): { code: string; what: string
       ? `The model picker reached its daily cap: ${r.spent_usd.toFixed(4)} of ${r.cap_usd.toFixed(2)} USD spent on ${r.day} (UTC), so the word matcher answers until the cap resets at 00:00 UTC.`
       : `The model picker refuses its calls: one call's largest cost is more than what is left of the ${r.cap_usd.toFixed(2)} USD daily cap (${r.spent_usd.toFixed(4)} spent on ${r.day}, UTC), so the word matcher answers.`;
     return { code: 'daily_cap', what, fix: raise > r.cap_usd
-      ? { ...base, argv: ['gbrain', 'config', 'set', 'skills.resolver.router_max_usd_per_day', String(raise)], consent: ['paid'], actor: 'agent', docs: docs('daily_cap'),
+      ? { ...base, argv: ['tenxbrain', 'config', 'set', 'skills.resolver.router_max_usd_per_day', String(raise)], consent: ['paid'], actor: 'agent', docs: docs('daily_cap'),
         why: 'Raises the daily spend cap for the model picker; each turn costs about $0.0001 to $0.001.',
         user_message: `${told}${spent ? ' and resets at 00:00 UTC' : ''}. Raise the cap to ${raise} USD a day?` }
       : { ...base, consent: [], actor: 'user', docs: docs('daily_cap'), why: `The cap is already at its ${ROUTER_MAX_USD_PER_DAY_MAX} USD maximum.`,
         user_message: `${told}, the most it allows; ${spent ? 'it resets at 00:00 UTC' : 'a cheaper skills.resolver.router_model is the fix'}.` } };
   }
   if (r.last && ROUTER_SETUP_CODES.includes(r.last)) {
-    const what = { missing_key: 'has no key for its model (set an Anthropic, OpenAI or Google key, or skills.resolver.router_model)', no_pricing: 'names a model gbrain has no price for, so its daily cap cannot be enforced (set skills.resolver.router_model to a priced model)', config_invalid: 'has a bad setting under skills.resolver.router_*' }[r.last]!;
+    const what = { missing_key: 'has no key for its model (set an Anthropic, OpenAI or Google key, or skills.resolver.router_model)', no_pricing: 'names a model tenxbrain has no price for, so its daily cap cannot be enforced (set skills.resolver.router_model to a priced model)', config_invalid: 'has a bad setting under skills.resolver.router_*' }[r.last]!;
     return { code: r.last, what: `The model picker is on but ${what}, so the word matcher answers.`,
       fix: { ...base, consent: [], actor: 'user', docs: docs(r.last), why: 'The docs section for this code names the setting to change.',
         user_message: `The skill picker is on but ${what}. See ${docs(r.last)}.` } };

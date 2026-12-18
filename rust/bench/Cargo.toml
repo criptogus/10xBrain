@@ -1,9 +1,9 @@
 [package]
-name = "gbrain-bakeoff"
+name = "tenxbrain-bakeoff"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
-description = "Record-store bake-off harness for the gbrain Rust engine (redb, Fjall, LMDB under one optimistic transaction layer)"
+description = "Record-store bake-off harness for the tenxbrain Rust engine (redb, Fjall, LMDB under one optimistic transaction layer)"
 license = "MIT"
 publish = false
 
@@ -11,15 +11,15 @@ publish = false
 [workspace]
 
 [lib]
-name = "gbrain_bakeoff"
+name = "tenxbrain_bakeoff"
 path = "src/lib.rs"
 
 [[bin]]
-name = "gbrain-bakeoff"
+name = "tenxbrain-bakeoff"
 path = "src/main.rs"
 
 [dependencies]
-gbrain-sim = { path = "../crates/gbrain-sim" }
+tenxbrain-sim = { path = "../crates/tenxbrain-sim" }
 redb = "4.6"
 fjall = "3.1"
 heed = { version = "0.23", default-features = false }

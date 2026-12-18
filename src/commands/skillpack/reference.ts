@@ -1,5 +1,5 @@
 /**
- * `gbrain skillpack reference` — read-only diff lens + --apply-clean-hunks.
+ * `tenxbrain skillpack reference` — read-only diff lens + --apply-clean-hunks.
  *
  * Peeled from src/commands/skillpack.ts (module-size ratchet). Behavior is
  * unchanged from the façade version. Flag-registry note: this file is scanned
@@ -14,33 +14,33 @@ import {
   runReferenceApply,
 } from '../../core/skillpack/reference.ts';
 import { movedSkillNotices } from '../../core/skillpack/moved.ts';
-import { findGbrainOrDie, resolveWorkspace } from './shared.ts';
+import { findtenxbrainOrDie, resolveWorkspace } from './shared.ts';
 import { strictArgsRefusal } from '../../cli/strict-args.ts';
 import { exitCliError } from '../../cli/cli-error.ts';
 
 const REFERENCE_HELP =
-  'gbrain skillpack reference <name> [--workspace PATH] [--apply-clean-hunks [--dry-run]] [--json]\n' +
-  'gbrain skillpack reference --all [--workspace PATH] [--since <version>] [--json]\n' +
-  'gbrain skillpack reference <name>|--all --update-untouched [--dry-run] ...   (see --update-untouched --help)\n\n' +
-  '  <name>              Read-only diff of gbrain\'s bundle against your local copy.\n' +
-  '  --update-untouched  Replace whole skills you never edited with gbrain\'s version,\n' +
-  '                      journaled and restorable (gbrain skillpack restore <id>).\n' +
+  'tenxbrain skillpack reference <name> [--workspace PATH] [--apply-clean-hunks [--dry-run]] [--json]\n' +
+  'tenxbrain skillpack reference --all [--workspace PATH] [--since <version>] [--json]\n' +
+  'tenxbrain skillpack reference <name>|--all --update-untouched [--dry-run] ...   (see --update-untouched --help)\n\n' +
+  '  <name>              Read-only diff of tenxbrain\'s bundle against your local copy.\n' +
+  '  --update-untouched  Replace whole skills you never edited with tenxbrain\'s version,\n' +
+  '                      journaled and restorable (tenxbrain skillpack restore <id>).\n' +
   '  --apply-clean-hunks Two-way merge: align non-conflicting hunks of ONE skill to\n' +
-  '                      gbrain. Local edits in those hunks are overwritten; pass the\n' +
+  '                      tenxbrain. Local edits in those hunks are overwritten; pass the\n' +
   '                      exact --dry-run flag to preview without writing.\n' +
   '  --all               Sweep over every bundled skill (read-only; never applies).\n' +
   '  --since <version>   With --all, restrict the sweep to skills whose source\n' +
-  '                      changed in gbrain between <version> and HEAD. Useful\n' +
-  '                      after `gbrain upgrade` to see only what moved.\n\n' +
+  '                      changed in tenxbrain between <version> and HEAD. Useful\n' +
+  '                      after `tenxbrain upgrade` to see only what moved.\n\n' +
   'Any other token, or a flag in a form this command does not read (`--dry-run=true`),\n' +
   'refuses with invalid_params before anything is touched.';
 
 const ALL_APPLY_REFUSAL =
   'Error: --apply-clean-hunks is intentionally NOT supported with --all (a two-way merge over every\n' +
   'skill at once has no safe preview). Update path, one skill at a time:\n' +
-  '  1. gbrain skillpack reference --all                  (which skills drifted)\n' +
-  '  2. gbrain skillpack reference <name>                 (read the diff; keep intentional edits)\n' +
-  '  3. gbrain skillpack reference <name> --apply-clean-hunks   (add --dry-run to preview first)';
+  '  1. tenxbrain skillpack reference --all                  (which skills drifted)\n' +
+  '  2. tenxbrain skillpack reference <name>                 (read the diff; keep intentional edits)\n' +
+  '  3. tenxbrain skillpack reference <name> --apply-clean-hunks   (add --dry-run to preview first)';
 
 export async function cmdReference(args: string[]): Promise<void> {
   // Safe whole-skill update of untouched installs (its own help, flags and exit codes).
@@ -93,7 +93,7 @@ export async function cmdReference(args: string[]): Promise<void> {
     process.exit(2);
   }
 
-  const gbrainRoot = findGbrainOrDie();
+  const tenxbrainRoot = findtenxbrainOrDie();
   const targetWorkspace = resolveWorkspace({ workspace });
   for (const notice of movedSkillNotices(name && !all ? [name] : [])) console.error(notice);
 
@@ -110,14 +110,14 @@ export async function cmdReference(args: string[]): Promise<void> {
       // output's `framing` field already, and the docstring on the
       // command-help covers it.
       const twoWayWarning =
-        'WARNING: --apply-clean-hunks is a two-way diff against gbrain\'s CURRENT bundle.\n' +
-        '         gbrain does NOT have access to the version you originally scaffolded.\n' +
-        '         Hunks where your LOCAL edits differ from gbrain WILL be aligned to gbrain.\n' +
-        '         If you have intentional local edits, run `gbrain skillpack reference ' + name + '`\n' +
+        'WARNING: --apply-clean-hunks is a two-way diff against tenxbrain\'s CURRENT bundle.\n' +
+        '         tenxbrain does NOT have access to the version you originally scaffolded.\n' +
+        '         Hunks where your LOCAL edits differ from tenxbrain WILL be aligned to tenxbrain.\n' +
+        '         If you have intentional local edits, run `tenxbrain skillpack reference ' + name + '`\n' +
         '         (read-only) first to inspect, OR pass --dry-run on this command.';
       if (!dryRun && !json) console.error(twoWayWarning);
 
-      const result = runReferenceApply({ gbrainRoot, targetWorkspace, skillSlug: name!, dryRun });
+      const result = runReferenceApply({ tenxbrainRoot, targetWorkspace, skillSlug: name!, dryRun });
       if (json) console.log(JSON.stringify(result, null, 2));
       else {
         console.log(result.framing);
@@ -131,7 +131,7 @@ export async function cmdReference(args: string[]): Promise<void> {
         }
         if (result.summary.totalHunksConflicted > 0) {
           console.log(
-            '\nConflicts left in place. Run `gbrain skillpack reference ' + name + '` to inspect\nthe unified diffs and patch by hand. The conflict_missing / conflict_ambiguous\nlabels above indicate WHY the hunk could not be applied automatically.',
+            '\nConflicts left in place. Run `tenxbrain skillpack reference ' + name + '` to inspect\nthe unified diffs and patch by hand. The conflict_missing / conflict_ambiguous\nlabels above indicate WHY the hunk could not be applied automatically.',
           );
         }
       }
@@ -139,14 +139,14 @@ export async function cmdReference(args: string[]): Promise<void> {
     }
 
     if (all) {
-      const result = runReferenceAll({ gbrainRoot, targetWorkspace });
-      // --since filter: keep only skills whose source changed in gbrain
+      const result = runReferenceAll({ tenxbrainRoot, targetWorkspace });
+      // --since filter: keep only skills whose source changed in tenxbrain
       // since the given version. Falls back loudly when git can't resolve
       // the ref (tarball install, missing tag, etc).
       let sinceFilter: Set<string> | null = null;
       if (since) {
         const { changedSlugsSinceVersion } = await import('../../core/skillpack/bundle.ts');
-        const slugs = changedSlugsSinceVersion(gbrainRoot, since);
+        const slugs = changedSlugsSinceVersion(tenxbrainRoot, since);
         if (slugs === null) {
           console.error(
             `warn: --since '${since}' could not be resolved (no git checkout, missing tag, or git error). Falling back to full sweep.`,
@@ -177,7 +177,7 @@ export async function cmdReference(args: string[]): Promise<void> {
       process.exit(0);
     }
 
-    const result = runReference({ gbrainRoot, targetWorkspace, skillSlug: name! });
+    const result = runReference({ tenxbrainRoot, targetWorkspace, skillSlug: name! });
     if (json) console.log(JSON.stringify(result, null, 2));
     else {
       console.log(result.framing);
@@ -194,12 +194,12 @@ export async function cmdReference(args: string[]): Promise<void> {
         console.log('\nAgent decision policy per file:');
         if (result.summary.missing > 0) {
           console.log(
-            '  missing → gbrain has a file you don\'t. Usually safe to `gbrain skillpack scaffold ' + name + '` again to land it.',
+            '  missing → tenxbrain has a file you don\'t. Usually safe to `tenxbrain skillpack scaffold ' + name + '` again to land it.',
           );
         }
         if (result.summary.differs > 0) {
           console.log(
-            '  differs → was your local edit intentional? Keep it (gbrain is reference, not law).\n            Accidental drift? Patch by hand, or `gbrain skillpack reference ' + name + ' --apply-clean-hunks`\n            (READ the two-way merge warning in that command\'s output first).',
+            '  differs → was your local edit intentional? Keep it (tenxbrain is reference, not law).\n            Accidental drift? Patch by hand, or `tenxbrain skillpack reference ' + name + ' --apply-clean-hunks`\n            (READ the two-way merge warning in that command\'s output first).',
           );
         }
       }

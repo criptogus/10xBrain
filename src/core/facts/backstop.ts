@@ -48,7 +48,7 @@ import type { OperationContext } from '../ops/contract.ts';
 import type { WriteReceipt } from '../persistence/types.ts';
 import type { ManagedFactsRefusal, ManagedFactsSession } from '../persistence/facts-maintenance.ts';
 import type { ExtractedFact } from './extract.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { isAvailable } from '../ai/gateway.ts';
 import { withAIInvocationPreflight } from '../ai/invocation-guard.ts';
 import { decideSingleFact } from './single-prepare.ts';
@@ -112,7 +112,7 @@ function normalizeBackstopAttribution<F extends { attributed_to?: FactAttributio
 
 export interface FactsBackstopCtx {
   engine: BrainEngine;
-  config?: GBrainConfig;
+  config?: TenxBrainConfig;
   operationContext?: OperationContext;
   persistenceRequestId?: string;
   requestId?: string;
@@ -368,7 +368,7 @@ async function surfaceExtractionFailure(
   warnOnce(
     `facts-extract-fail-${reason}`,
     `[facts] extraction ${reason}${model ? ` (model=${model})` : ''}. ` +
-    `Fix: set the provider's API key, or \`gbrain config set facts.extraction_model <provider:model>\`.`,
+    `Fix: set the provider's API key, or \`tenxbrain config set facts.extraction_model <provider:model>\`.`,
   );
 }
 
@@ -410,14 +410,14 @@ export async function runFactsBackstop(
     if (mode !== 'inline') {
       const { opError } = await import('../ops/contract.ts');
       throw opError('writer_coordinator_required', 'Managed page backstops must use the durable publication outbox.',
-        `On a managed brain the publication outbox queues facts for ${parsedPage.slug ?? 'a page'}; a direct ${mode} backstop is a gbrain bug in its caller. The page write is unaffected. Report it with gbrain --version.`);
+        `On a managed brain the publication outbox queues facts for ${parsedPage.slug ?? 'a page'}; a direct ${mode} backstop is a tenxbrain bug in its caller. The page write is unaffected. Report it with tenxbrain --version.`);
     }
     return { mode: 'inline', ...await runPipeline(parsedPage, ctx, ctx.abortSignal) };
   }
 
   // --- Extraction availability gate (engine-aware, EXECUTION-process only) ---
   // Resolves the ACTUAL extraction model (facts.extraction_model /
-  // models.default / tier config / GBRAIN_MODEL / key-aware tier default) and
+  // models.default / tier config / TENX_MODEL / key-aware tier default) and
   // asks the gateway whether it's servable (the same resolution the corpus
   // harvest gates use: extraction-availability.ts). Deliberately NOT
   // detectCapabilities(): that probe is engine-blind and would permanently
@@ -487,7 +487,7 @@ export async function runFactsBackstop(
             // execution-time chat_unavailable is config drift the operator
             // fixes on a human timescale — 3 attempts in ~seconds would
             // exhaust before any fix lands. On exhaustion the job parks as a
-            // VISIBLE failure (`gbrain jobs list --status failed`,
+            // VISIBLE failure (`tenxbrain jobs list --status failed`,
             // re-runnable), never a silent consume.
             max_attempts: 5,
             backoff_delay: 60_000,
@@ -759,7 +759,7 @@ async function derivedFactWriter(ctx: FactsBackstopCtx, input: PipelineInput, de
       if (await isBoundFactWithdrawn(tx, ctx.sourceId, null, newFact.fact, newFact.entity_slug ?? null, originalSubject)) { countWithdrawnSkip(counts); return null; }
       const origDup = await findBackstopOriginalDuplicate(tx, ctx.sourceId, newFact, newFact.entity_slug ?? null, originalSubject ?? null, newFact.visibility ?? 'private', newFact.source ?? ctx.source, originalDedup);
       if (origDup !== null) { counts.duplicate += 1; counts.fact_ids.push(origDup); return null; }
-      const result = await tx.insertFact(newFact, { source_id: ctx.sourceId }); // gbrain-allow-direct-insert: the facts backstop's DB-only fallbacks (unparented / thin-client facts, stub-guard or unresolvable targets, a declined fence lane)
+      const result = await tx.insertFact(newFact, { source_id: ctx.sourceId }); // tenxbrain-allow-direct-insert: the facts backstop's DB-only fallbacks (unparented / thin-client facts, stub-guard or unresolvable targets, a declined fence lane)
       counts.fact_ids.push(result.id);
       if (result.status === 'inserted') counts.inserted += 1;
       else if ((result.status as FactInsertStatus) === 'duplicate') { counts.duplicate += 1; return null; }
@@ -1167,13 +1167,13 @@ async function runPipelineBodyInner(
     if (!writeThroughDisabled) {
       // #4489: name the REAL remedy. The sources dispatcher has no
       // "update" verb — attaching a working tree to a path-less source goes
-      // through `gbrain sources add <id> --path <dir>` (the #3903
+      // through `tenxbrain sources add <id> --path <dir>` (the #3903
       // non-destructive attach path in sources-ops.ts). Pinned by
       // test/facts-backstop-remedy-verb.test.ts.
       warnOnce(
         'facts:thin-client-fallback',
         '[facts] sources.local_path unset for source_id=' + ctx.sourceId +
-        ' — falling through to DB-only inserts. Attach a working tree via `gbrain sources add ' + ctx.sourceId +
+        ' — falling through to DB-only inserts. Attach a working tree via `tenxbrain sources add ' + ctx.sourceId +
         ' --path <dir>` to enable system-of-record fence writes.',
       );
     }

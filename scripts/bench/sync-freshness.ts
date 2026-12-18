@@ -4,7 +4,7 @@
  *
  *   bun scripts/bench/sync-freshness.ts --engine pglite|postgres --mode classic|managed --pages N
  *     --commit single|batch|backlog --trigger serve|autopilot|jobs|watch|manual --reps N [--json]
- *     [--rtt MS] [--interval S] [--timeout S] [--scenario during-sync] [--gbrain-root <checkout>]
+ *     [--rtt MS] [--interval S] [--timeout S] [--scenario during-sync] [--tenxbrain-root <checkout>]
  *     [--work-dir <dir>] [--label <name>] [--rebuild] [--probe-ms 100]
  *   bun scripts/bench/sync-freshness.ts --report <results dir>   # markdown table of every cell JSON
  *
@@ -15,12 +15,12 @@
  *   --embed keyless-stub                    keyless brain with OPENAI_BASE_URL pointed at the stub: any request is a failure
  *   --stub-fail-ms MS                       the stub answers 500 for MS after each commit (provider outage, then recovery)
  *   --scenario embed-drain                  a 1000-file commit per rep; times keyword-visible and every deferred embed drained
- *   --trigger serve-boot                    commit while no serve runs, then start gbrain serve (stdio): boot -> visible
+ *   --trigger serve-boot                    commit while no serve runs, then start tenxbrain serve (stdio): boot -> visible
  *   --sources N [--source-pages 1000]       N sources in one brain (bench plus bench2..benchN of --source-pages pages each)
  *   --scenario fairness [--residents serve,jobs,autopilot]   one commit to every source at once; per-source latency and spread
  *   --scenario idle [--residents ...] [--idle-windows 10 --window-s 30 --warmup-s 60]   idle cost per window: transactions
  *                                           (pg_stat_database), backends (pg_stat_activity, sampled each second), CPU s/min per resident
- *   --detection watch|poll                  GBRAIN_NOTIFIER_DETECTION for residents (poll forces the 3 s rev-parse poll); the
+ *   --detection watch|poll                  TENX_NOTIFIER_DETECTION for residents (poll forces the 3 s rev-parse poll); the
  *                                           observed sync_notifier_sources.detection_mode is recorded with every cell
  *   --jitter-ms MS                          adds U(0, MS) to the gap between serve commits, so commits land at random poll offsets
  *   --mode managed --activation [--max-activation-passes N] [--brain-rev REV]
@@ -31,8 +31,8 @@
  *                                           --brain-rev reuses a classic brain built at another revision as the input.
  *
  * Builds (once, then reuses) a synthetic git brain of N pages for the engine,
- * mode and gbrain checkout: classic import first, then for managed the real
- * "gbrain sources writer claim/activate" CLI (a managed brain of the same size
+ * mode and tenxbrain checkout: classic import first, then for managed the real
+ * "tenxbrain sources writer claim/activate" CLI (a managed brain of the same size
  * is cloned from the classic one). Per rep it commits a change with a fresh
  * token, fires or waits for the trigger, and polls until get_page returns the
  * new content and a keyword search returns every changed page.
@@ -44,7 +44,7 @@
  * to its completion line and verified after exit, and resident pollers are
  * derived (see the report). Every child line is timestamped on arrival, which
  * gives the phase breakdown (boot, discovery/freeze, publish, tail).
- * Postgres runs in Docker (gbrain-bench-pg) with toxiproxy for --rtt, the same
+ * Postgres runs in Docker (tenxbrain-bench-pg) with toxiproxy for --rtt, the same
  * harness as scripts/bench/managed-sync-catchup.ts. Keyless: provider keys are
  * stripped from every child.
  */
@@ -75,7 +75,7 @@ const REPS = Number(flag('reps', '10'));
 const RTT = Number(flag('rtt', '0'));
 const SCENARIO = flag('scenario', 'plain');
 const PROBE_MS = Number(flag('probe-ms', '100'));
-const GROOT = resolve(flag('gbrain-root', REPO));
+const GROOT = resolve(flag('tenxbrain-root', REPO));
 const WORK = resolve(flag('work-dir', join(REPO, '.context/bench/sync-freshness')));
 const CLI = join(GROOT, 'src/cli.ts');
 /** The product revision (last commit touching src/), so bench-only commits keep reusing the same brains. */
@@ -132,29 +132,29 @@ const directUrl = (mode = MODE) => harness!.directUrl(dbName(mode));
 
 function childEnv(extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = { ...process.env };
-  for (const k of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^GBRAIN_DATABASE_URL$|^OPENAI_BASE_URL$|^GBRAIN_HOME$/.test(k)) delete env[k];
-  return { ...env, GBRAIN_HOME: HOME, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SKILLS_DIR: join(HOME, 'skills'), NO_COLOR: '1',
+  for (const k of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^TENX_DATABASE_URL$|^OPENAI_BASE_URL$|^TENX_HOME$/.test(k)) delete env[k];
+  return { ...env, TENX_HOME: HOME, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_SKILLS_DIR: join(HOME, 'skills'), NO_COLOR: '1',
     ...(EMBED === 'stub' ? { OPENAI_API_KEY: 'sk-bench-stub-not-a-key', OPENAI_BASE_URL: stubUrl } : EMBED === 'keyless-stub' ? { OPENAI_BASE_URL: stubUrl } : {}),
-    ...(DETECTION === 'poll' ? { GBRAIN_NOTIFIER_DETECTION: 'poll' } : {}), ...extra };
+    ...(DETECTION === 'poll' ? { TENX_NOTIFIER_DETECTION: 'poll' } : {}), ...extra };
 }
 /** Async on purpose: the embedding stub answers from this process's event loop. */
 async function gb(args: string[], opts: { home?: string; allowFail?: boolean; timeoutMs?: number } = {}): Promise<{ code: number; stdout: string; stderr: string; json: any }> {
-  const p = Bun.spawn([process.execPath, CLI, ...args], { cwd: opts.home ?? HOME, env: childEnv(opts.home ? { GBRAIN_HOME: opts.home, GBRAIN_SKILLS_DIR: join(opts.home, 'skills') } : {}) as Record<string, string>,
+  const p = Bun.spawn([process.execPath, CLI, ...args], { cwd: opts.home ?? HOME, env: childEnv(opts.home ? { TENX_HOME: opts.home, TENX_SKILLS_DIR: join(opts.home, 'skills') } : {}) as Record<string, string>,
     stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', timeout: opts.timeoutMs ?? 4 * 3600_000 });
   const [stdout, stderr, exitCode] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
   const r = { exitCode };
   let json: any = null;
   try { json = JSON.parse(stdout); } catch { const last = stdout.trim().split('\n').reverse().find(l => l.startsWith('{')); try { json = last ? JSON.parse(last) : null; } catch { json = null; } }
-  if (r.exitCode !== 0 && !opts.allowFail) throw new Error('gbrain ' + args.join(' ') + ' exited ' + r.exitCode + '\n' + stdout.slice(-1500) + '\n' + stderr.slice(-1500));
+  if (r.exitCode !== 0 && !opts.allowFail) throw new Error('tenxbrain ' + args.join(' ') + ' exited ' + r.exitCode + '\n' + stdout.slice(-1500) + '\n' + stderr.slice(-1500));
   return { code: r.exitCode ?? -1, stdout, stderr, json };
 }
 function writeConfig(home: string, mode: string, url?: string): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(join(home, 'skills'), { recursive: true });
   if (!existsSync(join(home, 'skills', 'RESOLVER.md'))) writeFileSync(join(home, 'skills', 'RESOLVER.md'), '# Bench fixture skills\n');
-  const file = join(home, '.gbrain', 'config.json');
+  const file = join(home, '.tenxbrain', 'config.json');
   const prior = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-  const base = ENGINE === 'postgres' ? { engine: 'postgres', database_url: url ?? harness!.directUrl(dbName(mode)) } : { engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') };
+  const base = ENGINE === 'postgres' ? { engine: 'postgres', database_url: url ?? harness!.directUrl(dbName(mode)) } : { engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') };
   const embedding = EMBED === 'stub' ? { embedding_disabled: false, embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536 } : { embedding_disabled: true };
   writeFileSync(file, JSON.stringify({ ...prior, ...base, ...embedding, self_upgrade: { mode: 'off' } }, null, 2) + '\n');
 }
@@ -163,7 +163,7 @@ async function admin<T>(fn: (sql: ReturnType<typeof postgres>) => Promise<T>, db
   try { return await fn(sql); } finally { await sql.end(); }
 }
 async function dbExists(db: string): Promise<boolean> { return admin(async sql => (await sql.unsafe('SELECT 1 FROM pg_database WHERE datname=$1', [db])).length > 0); }
-/** A cached brain counts only while its database still exists: a recreated gbrain-bench-pg container (machine restart) loses every database. */
+/** A cached brain counts only while its database still exists: a recreated tenxbrain-bench-pg container (machine restart) loses every database. */
 async function brainBuilt(mode: 'classic' | 'managed', sources = SOURCES): Promise<boolean> {
   if (!existsSync(join(brainDir(mode, sources), 'ready.json'))) return false;
   if (ENGINE !== 'postgres' || await dbExists(dbName(mode, sources))) return true;
@@ -231,8 +231,8 @@ async function cloneBrain(fromDir: string, fromDb: string, dir: string, db: stri
     writeConfig(home, mode, harness!.directUrl(db));
     for (const id of ids) await admin(sql => sql.unsafe(repoint, [srcRoot(dir, id), id]), db);
   } else {
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    for (const f of readdirSync(join(fromDir, 'home', '.gbrain'))) if (f.startsWith('brain.pglite') && !f.includes('owner')) copyDir(join(fromDir, 'home', '.gbrain', f), join(home, '.gbrain', f));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    for (const f of readdirSync(join(fromDir, 'home', '.tenxbrain'))) if (f.startsWith('brain.pglite') && !f.includes('owner')) copyDir(join(fromDir, 'home', '.tenxbrain', f), join(home, '.tenxbrain', f));
     writeConfig(home, mode);
     await withPglite(home, async e => { for (const id of ids) await e.executeRaw(repoint, [srcRoot(dir, id), id]); });
   }
@@ -326,12 +326,12 @@ async function ensureBrain(mode: 'classic' | 'managed', sources = SOURCES): Prom
 }
 
 async function withPglite<T>(home: string, fn: (engine: any) => Promise<T>): Promise<T> {
-  const prior = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = home;
+  const prior = process.env.TENX_HOME;
+  process.env.TENX_HOME = home;
   const { PGLiteEngine } = await import(join(GROOT, 'src/core/pglite-engine.ts'));
   const engine = new PGLiteEngine();
-  await engine.connect({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
-  try { return await fn(engine); } finally { await engine.disconnect(); if (prior === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = prior; }
+  await engine.connect({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
+  try { return await fn(engine); } finally { await engine.disconnect(); if (prior === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = prior; }
 }
 async function pgliteVerify(c: Change): Promise<{ getOk: boolean; searchOk: boolean; hits: number }> {
   return withPglite(HOME, async engine => {
@@ -361,7 +361,7 @@ function phaseMarks(lines: Line[], from: number, to: number): Record<string, num
   const out: Record<string, number> = {};
   for (const l of lines) {
     if (l.t < from || l.t > to) continue;
-    const gp = /\[gbrain phase\] (\S+) done (\d+)ms/.exec(l.text);
+    const gp = /\[tenxbrain phase\] (\S+) done (\d+)ms/.exec(l.text);
     if (gp && out['gp:' + gp[1]] === undefined) out['gp:' + gp[1]] = Number(gp[2]);
     for (const [name, re] of PHASE_RES) if (out[name] === undefined && (name !== 'first_line' || l.stream === 'err') && re.test(l.text.replace(/^\[\d\d:\d\d:\d\d\] (?=\[)/, ''))) out[name] = round1(l.t - from);
   }
@@ -418,8 +418,8 @@ async function main(): Promise<void> {
     if (harness) harness.stop();
     const first = build.first_managed_sync as { ms: number; runs: number; capped?: boolean; statuses: string[] };
     const stmts = build.first_managed_sync_statements as { calls: number; calls_ex_txn: number } | undefined;
-    const result = { schema: 'gbrain-sync-activation/1', cell: cellId, label: LABEL, gbrain_rev: git(GROOT, 'log', '-1', '--format=%h', '--abbrev=8', '--', 'src', 'package.json'), brain_rev: REV,
-      gbrain_root: GROOT, at: new Date().toISOString(), params: { engine: ENGINE, pages: PAGES, max_passes: MAX_ACTIVATION_PASSES || null }, machine: machineInfo(), build,
+    const result = { schema: 'tenxbrain-sync-activation/1', cell: cellId, label: LABEL, tenxbrain_rev: git(GROOT, 'log', '-1', '--format=%h', '--abbrev=8', '--', 'src', 'package.json'), brain_rev: REV,
+      tenxbrain_root: GROOT, at: new Date().toISOString(), params: { engine: ENGINE, pages: PAGES, max_passes: MAX_ACTIVATION_PASSES || null }, machine: machineInfo(), build,
       converged: !first.capped, passes: first.runs, wall_ms: round1(first.ms), statements: stmts ? { calls: stmts.calls, calls_ex_txn: stmts.calls_ex_txn } : null };
     mkdirSync(outDir, { recursive: true });
     const file = join(outDir, 'activation-' + cellId + '.json');
@@ -480,7 +480,7 @@ async function main(): Promise<void> {
     await sleep(4000);
   } else if (TRIGGER === 'serve-boot') {
     await gb(['config', 'set', 'sync.on_commit', 'true']);
-    notes.push('serve-boot: each rep commits while no serve runs, then spawns gbrain serve (stdio); boot_to_visible_ms is spawn -> search visible (PGLite probes through that serve, so it includes MCP initialize)');
+    notes.push('serve-boot: each rep commits while no serve runs, then spawns tenxbrain serve (stdio); boot_to_visible_ms is spawn -> search visible (PGLite probes through that serve, so it includes MCP initialize)');
   } else if (TRIGGER === 'watch') {
     resident = spawnChild([process.execPath, CLI, 'sync', '--watch', '--interval', String(INTERVAL), '--source', 'bench', '--no-pull'], { cwd: HOME, env: childEnv(), logFile });
     await waitLine(resident, /Watching for changes/, 120_000);
@@ -489,7 +489,7 @@ async function main(): Promise<void> {
     resident = spawnChild([process.execPath, CLI, 'autopilot', '--repo', ROOT, '--interval', String(INTERVAL), '--json'], { cwd: HOME, env: childEnv(), logFile });
     await waitLine(resident, /cycle|Autopilot starting/, 120_000);
   } else if (TRIGGER === 'jobs') {
-    if (ENGINE !== 'postgres') { notes.push('PGLite has no resident jobs worker ("gbrain jobs work" drains the queue and exits).'); }
+    if (ENGINE !== 'postgres') { notes.push('PGLite has no resident jobs worker ("tenxbrain jobs work" drains the queue and exits).'); }
     else {
       resident = spawnChild([process.execPath, CLI, 'jobs', 'work'], { cwd: HOME, env: childEnv(), logFile });
       await sleep(5000);
@@ -511,7 +511,7 @@ async function main(): Promise<void> {
       await sleep(300);
       const trace = TRACE && ENGINE === 'postgres' ? join(outDir, 'logs', cellId + '-rep' + rep + '-sql.jsonl') : undefined;
       if (trace) rmSync(trace, { force: true });
-      const child = spawnChild([process.execPath, CLI, 'sync', '--source', 'bench', '--no-pull', '--json'], { cwd: HOME, env: childEnv(trace ? { GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: 'noop-sync' } : {}), logFile });
+      const child = spawnChild([process.execPath, CLI, 'sync', '--source', 'bench', '--no-pull', '--json'], { cwd: HOME, env: childEnv(trace ? { TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: 'noop-sync' } : {}), logFile });
       const code = await child.exited;
       const r: Rep = { rep, sha: git(ROOT, 'rev-parse', '--short=12', 'HEAD'), token: '', files: 0, get_ms: null, search_ms: null, first_hit_ms: null, commit_git_ms: 0, source: 'exit', phases: {} };
       r.exit_ms = round1(child.exitAt! - child.startedAt);
@@ -704,7 +704,7 @@ async function main(): Promise<void> {
   if (SCENARIO === 'fairness') extra.per_source = Object.fromEntries(ALL_IDS.map(id => [id, stats(reps.map(r => r.per_source?.[id]).filter((x): x is number => typeof x === 'number'))]));
   const kind = SCENARIO === 'idle' ? 'idle' : SCENARIO === 'fairness' ? 'fairness' : SCENARIO === 'embed-drain' ? 'embed-drain' : 'latency';
   const result = {
-    schema: 'gbrain-sync-freshness/1', kind, cell: cellId, label: LABEL, gbrain_rev: REV, gbrain_root: GROOT, at: new Date().toISOString(),
+    schema: 'tenxbrain-sync-freshness/1', kind, cell: cellId, label: LABEL, tenxbrain_rev: REV, tenxbrain_root: GROOT, at: new Date().toISOString(),
     params: { engine: ENGINE, mode: MODE, pages: PAGES, commit: SCENARIO === 'embed-drain' ? 'backlog' : COMMIT, trigger: MULTI ? RESIDENTS.join('+') : TRIGGER, reps: REPS, rtt_ms: RTT, measured_rtt_ms: measuredRtt,
       interval_s: ['watch', 'autopilot'].includes(TRIGGER) || RESIDENTS.includes('autopilot') ? INTERVAL : null, scenario: SCENARIO, probe_ms: PROBE_MS, timeout_s: TIMEOUT_S, keyless: EMBED !== 'stub',
       embed: EMBED === 'stub' ? { provider: 'loopback OpenAI stub', latency_ms: EMBED_LATENCY_MS, fail_ms_after_commit: STUB_FAIL_MS } : EMBED === 'keyless-stub' ? { provider: 'none (keyless; OPENAI_BASE_URL points at a counting stub)' } : null,
@@ -726,35 +726,35 @@ function sec(x: Stats | undefined): string {
 }
 
 function report(dirs: string): void {
-  const rows = dirs.split(',').flatMap(dir => readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(join(dir, f), 'utf8')))).filter(r => r.schema === 'gbrain-sync-freshness/1')
+  const rows = dirs.split(',').flatMap(dir => readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(join(dir, f), 'utf8')))).filter(r => r.schema === 'tenxbrain-sync-freshness/1')
     .sort((a, b) => a.cell.localeCompare(b.cell));
   const det = (r: any) => !r.params.detection ? '-' : r.detection_observed
     ? [...new Set(Object.values(r.detection_observed as Record<string, string | null>).map(v => v ?? 'unrecorded'))].join(', ') : r.params.detection + ' (requested; not recorded)';
   const ph = (r: any) => Object.entries(r.phases as Record<string, Stats>).filter(([k, v]) => v.n && v.p50 !== null && !['written', 'spawn_after_commit_ms', 'submit_cli_ms'].includes(k) && !k.startsWith('stub_') || k === 'stub_drained_ms').map(([k, v]) => k + ' ' + (v.p50! / 1000).toFixed(2)).join(', ');
   const lat = rows.filter(r => !r.kind || r.kind === 'latency' || r.kind === 'embed-drain');
-  console.log('| cell | engine | mode | pages | commit | trigger | detection | rtt | n | get_page p50/p95/max s | search p50/p95/max s | search cv | embedded p50/p95/max s | exit p50/p95/max s | phases (p50 s) | failures | gbrain |');
+  console.log('| cell | engine | mode | pages | commit | trigger | detection | rtt | n | get_page p50/p95/max s | search p50/p95/max s | search cv | embedded p50/p95/max s | exit p50/p95/max s | phases (p50 s) | failures | tenxbrain |');
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const r of lat) {
     const p = r.params;
     const emb = r.phases.embedded_ms ?? r.phases.stub_drained_ms;
     console.log('| ' + [r.cell, p.engine, p.mode, p.pages, p.commit + (p.scenario !== 'plain' ? ' (' + p.scenario + ')' : ''), p.trigger + (p.interval_s ? ' ' + p.interval_s + 's' : ''), det(r), p.rtt_ms ? p.rtt_ms + ' ms' : '0',
-      r.search.n + '/' + p.reps, sec(r.get_page), sec(r.search), r.search.cv ?? '-', sec(emb), sec(r.exit), ph(r), r.failures ?? 0, r.gbrain_rev].join(' | ') + ' |');
+      r.search.n + '/' + p.reps, sec(r.get_page), sec(r.search), r.search.cv ?? '-', sec(emb), sec(r.exit), ph(r), r.failures ?? 0, r.tenxbrain_rev].join(' | ') + ' |');
   }
   const fair = rows.filter(r => r.kind === 'fairness');
   if (fair.length) {
-    console.log('\n| cell | engine | mode | sources | residents | detection | n | all sources visible p50/p95/max s | spread p50/p95/max s | per-source p50 s | failures | gbrain |');
+    console.log('\n| cell | engine | mode | sources | residents | detection | n | all sources visible p50/p95/max s | spread p50/p95/max s | per-source p50 s | failures | tenxbrain |');
     console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const r of fair) console.log('| ' + [r.cell, r.params.engine, r.params.mode, r.params.sources.length, r.params.residents.join('+'), det(r), r.search.n + '/' + r.params.reps, sec(r.search), sec(r.phases.spread_ms),
-      Object.entries(r.per_source as Record<string, Stats>).map(([k, v]) => k + ' ' + (v.p50 === null ? '-' : (v.p50 / 1000).toFixed(2))).join(', '), r.failures ?? 0, r.gbrain_rev].join(' | ') + ' |');
+      Object.entries(r.per_source as Record<string, Stats>).map(([k, v]) => k + ' ' + (v.p50 === null ? '-' : (v.p50 / 1000).toFixed(2))).join(', '), r.failures ?? 0, r.tenxbrain_rev].join(' | ') + ' |');
   }
   const idle = rows.filter(r => r.kind === 'idle');
   if (idle.length) {
     const m = (x: Stats | undefined) => x && x.n ? x.p50 + ' / ' + x.max : '-';
-    console.log('\n| cell | engine | mode | sources | residents | detection | windows | tx per 30 s p50 / max | backends p50 / max | rows read per 30 s p50 | CPU s/min per resident p50 / max | gbrain |');
+    console.log('\n| cell | engine | mode | sources | residents | detection | windows | tx per 30 s p50 / max | backends p50 / max | rows read per 30 s p50 | CPU s/min per resident p50 / max | tenxbrain |');
     console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const r of idle) console.log('| ' + [r.cell, r.params.engine, r.params.mode, r.params.sources.length, r.params.residents.join('+'), det(r), r.idle.windows.length, m(r.idle.tx_per_window),
       r.idle.backends_median.n ? r.idle.backends_median.p50 + ' / ' + r.idle.backends_max.max : '-', r.idle.rows_returned_per_window.p50 ?? '-',
-      Object.entries(r.idle.cpu_s_per_min as Record<string, Stats>).map(([k, v]) => k + ' ' + m(v)).join(', '), r.gbrain_rev].join(' | ') + ' |');
+      Object.entries(r.idle.cpu_s_per_min as Record<string, Stats>).map(([k, v]) => k + ' ' + m(v)).join(', '), r.tenxbrain_rev].join(' | ') + ' |');
   }
 }
 

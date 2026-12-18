@@ -29,7 +29,7 @@ import { testBackends } from './helpers/test-backends.ts';
 const backends = testBackends();
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-derived-visibility-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-derived-visibility-'));
 
 beforeAll(async () => {
   if (backends.includes('pglite')) {
@@ -112,7 +112,7 @@ describe('#5525 extraction stamps the origin visibility on every atom (managed p
       await reset(engine);
       const dir = mkdtempSync(join(home, 'managed-'));
       try {
-        await withEnv({ GBRAIN_HOME: dir }, async () => {
+        await withEnv({ TENX_HOME: dir }, async () => {
           await seed(engine, 'notes/managed-world', 'note', {}, 'A public project record. '.repeat(20));
           await seed(engine, 'notes/managed-private', 'note', { visibility: 'private' }, 'A private project record. '.repeat(20));
           await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
@@ -166,7 +166,7 @@ describe('#5525 backfill edge cases', () => {
       await seed(engine, 'notes/public', 'note', {});
       await seed(engine, 'atoms/m1', 'atom', { visibility: 'world', source_slug: 'notes/public', concepts: ['concepts/legacy'] });
       await seed(engine, 'concepts/legacy', 'concept', { synthesized_by: 'synthesize_concepts-v0.41' });
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await runRepair(ctx(engine, false), visibilityRepair, await resolveRepairScope(engine), { apply: true });
       });
       expect(await visibilityOf(engine, 'concepts/legacy')).toBe('private');
@@ -178,7 +178,7 @@ describe('#5525 backfill edge cases', () => {
       await reset(engine);
       await seed(engine, 'notes/flips', 'note', {});
       await seed(engine, 'atoms/flipping', 'atom', { source_slug: 'notes/flips' });
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const scope = await resolveRepairScope(engine);
         const plan = await visibilityRepair.plan(engine, scope, null);
         expect(plan.items.map(i => i.change)).toEqual([{ from: null, to: 'world' }]);
@@ -245,7 +245,7 @@ describe('#5525 a later private flip of an origin page reaches derived atoms and
       const doctor = await derivedVisibilityCheck(engine);
       expect(doctor.status).toBe('warn');
       expect(doctor.details).toMatchObject({ looser_atoms: 1, count: 'exact' });
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const scope = await resolveRepairScope(engine);
         const applied = await runRepair(ctx(engine, false), visibilityRepair, scope, { apply: true });
         expect(applied.applied).toBe(2);
@@ -273,7 +273,7 @@ describe('#5525 tighten-only visibility backfill', () => {
       expect(await remoteSees(engine, 'atoms/leaked-gone-origin')).toBe(true);
       expect(await remoteSees(engine, 'atoms/unstamped-world')).toBe(false);
       expect((await derivedVisibilityCheck(engine)).details).toMatchObject({ unstamped_atoms: 2, looser_atoms: 2, count: 'exact' });
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const scope = await resolveRepairScope(engine);
         const preview = await runRepair(ctx(engine, false), visibilityRepair, scope, { apply: false });
         expect(preview.affected).toBe(4);
@@ -305,7 +305,7 @@ describe('#5525 tighten-only visibility backfill', () => {
       await seed(engine, 'concepts/world-orphan', 'concept', { synthesized_by: 'synthesize_concepts-v0.41', visibility: 'world' });
       expect(await remoteSees(engine, 'concepts/unstamped-orphan')).toBe(false);
       expect(await derivedVisibilityCheck(engine)).toMatchObject({ status: 'warn', details: { unstamped_concepts: 1 } });
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const scope = await resolveRepairScope(engine);
         const preview = await runRepair(ctx(engine, false), visibilityRepair, scope, { apply: false });
         expect(preview.affected).toBe(1);
@@ -335,7 +335,7 @@ describe('GST-2687 the backfill follows an atom origin a rename moved under a dr
       expect(await renamePageOntoSlug(engine, { sourceId: 'default', oldSlug: 'notes/secret', newSlug: 'archive/secret', to: 'archive/secret.md' })).toBe('renamed');
       expect(await renamePageOntoSlug(engine, { sourceId: 'default', oldSlug: 'notes/other', newSlug: 'notes/secret', to: 'notes/secret.md' })).toBe('renamed');
       expect((await derivedVisibilityCheck(engine)).details).toMatchObject({ unstamped_atoms: 1, unstamped_concepts: 1, looser_atoms: 1 });
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const scope = await resolveRepairScope(engine);
         const preview = await runRepair(ctx(engine, false), visibilityRepair, scope, { apply: false });
         expect(preview.affected).toBe(3);

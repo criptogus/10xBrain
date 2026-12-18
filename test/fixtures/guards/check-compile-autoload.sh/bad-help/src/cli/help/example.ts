@@ -1,1 +1,1 @@
-export const help = { summary: 'x', usage: 'gbrain example', flags: [], examples: [] };
+export const help = { summary: 'x', usage: 'tenxbrain example', flags: [], examples: [] };

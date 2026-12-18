@@ -34,9 +34,9 @@ async function runBeliefLedger(ctx: DoctorContext): Promise<Check[]> {
     const sources = (await coveredSources(engine)).filter(id => !scope || scope.includes(id));
     if (!sources.length) {
       checks.push(infoCheck('belief_ledger_coverage', 'The belief ledger is off: no source records what this brain had recorded, and when.', 'disabled_by_choice',
-        { argv: ['gbrain', 'beliefs', 'enable', '--source', scope?.[0] ?? 'default'], consent: [], actor: 'agent', ask_user: true, requires_exclusive: false, docs: DOCS,
+        { argv: ['tenxbrain', 'beliefs', 'enable', '--source', scope?.[0] ?? 'default'], consent: [], actor: 'agent', ask_user: true, requires_exclusive: false, docs: DOCS,
           why: 'Enabling baselines every page of the source and records each later change; only a managed source is certified.',
-          user_message: 'Do you want gbrain to keep a belief ledger (a recorded history of facts, takes and links) for this source?',
+          user_message: 'Do you want tenxbrain to keep a belief ledger (a recorded history of facts, takes and links) for this source?',
           verify: doctorVerify('belief_ledger_coverage') }));
       return checks;
     }
@@ -64,7 +64,7 @@ async function runBeliefLedger(ctx: DoctorContext): Promise<Check[]> {
       checks.push({ name: 'belief_ledger_coverage', status: 'warn', details,
         message: `A backup restore of ${restore.source_id} at ${r.at} could not replay every purge made after the archive (${r.archived_at ?? 'unknown time'}): purge replay ${r.purge_replay}`
           + `${unreplayed.length ? ` for ${unreplayed.join(', ')}` : ''}. Content purged after the backup may be readable again.`,
-        fix: { argv: ['gbrain', 'beliefs', 'status', '--source', restore.source_id, '--json'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false, docs: DOCS,
+        fix: { argv: ['tenxbrain', 'beliefs', 'status', '--source', restore.source_id, '--json'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false, docs: DOCS,
           why: 'The replay reads the purge events of the original brain; only the user can say where it is, or whether to run those purges again.',
           user_message: `Your restored brain may contain content you purged after the backup was made (${restore.source_id}). Do you have the original brain available so the purges can be replayed, or should they be run again?`,
           verify: doctorVerify('belief_ledger_coverage') } });
@@ -77,7 +77,7 @@ async function runBeliefLedger(ctx: DoctorContext): Promise<Check[]> {
         message: drifted.map(s => `${s.source_id}: ${s.drift.count}${s.drift.exact ? '' : '+'} drifted slug(s)${s.drift.count ? ` (e.g. ${s.drift.slugs.slice(0, 3).join(', ')})` : ''}, `
           + `${s.orphans.count} orphan lifetime(s), ${s.unmarked} publication(s) without a commit mark`).join('; ')
           + '. A writer changed beliefs without appending; reconcile appends reconcile events and the drifted interval stays uncertified on a managed source.',
-        fix: agentFix(['gbrain', 'beliefs', 'reconcile', '--source', first.source_id, '--json'],
+        fix: agentFix(['tenxbrain', 'beliefs', 'reconcile', '--source', first.source_id, '--json'],
           'Appends reconcile events (origin reconcile, honest recorded time) for the drifted slugs and fills missing commit marks; it changes no belief.', 'belief_ledger_coverage', { docs: DOCS }) });
       return checks;
     }
@@ -87,7 +87,7 @@ async function runBeliefLedger(ctx: DoctorContext): Promise<Check[]> {
         message: gapped.map(s => `${s.source_id}: ${s.preimage_gaps.length}${s.preimage_gaps.length === 10 ? '+' : ''} page transition(s) left no version of the revision they moved off`
           + ` (e.g. ${s.preimage_gaps.slice(0, 3).map(g => `${g.slug} at event ${g.event_id}`).join(', ')})`).join('; ')
           + '. A writer advanced a page\'s revision without versioning the page first, so page-at-time (known_as_of) discloses those bodies as version_missing; the body is not recoverable.',
-        fix: agentFix(['gbrain', 'doctor', '--only', 'belief_ledger_coverage', '--tier', 'deep', '--json'],
+        fix: agentFix(['tenxbrain', 'doctor', '--only', 'belief_ledger_coverage', '--tier', 'deep', '--json'],
           'Read-only: lists every such transition (slug, event id, revision) without the recency window, to report the writer.', 'belief_ledger_coverage', { docs: DOCS }) });
       return checks;
     }
@@ -95,7 +95,7 @@ async function runBeliefLedger(ctx: DoctorContext): Promise<Check[]> {
     if (pending) {
       checks.push({ name: 'belief_ledger_coverage', status: 'warn', details,
         message: `The belief ledger baseline of ${pending.source_id} is incomplete (${pending.baseline.pages_done} page(s) done, ${pending.baseline.pending ?? '?'} pending), so it has no watermark yet.`,
-        fix: agentFix(['gbrain', 'beliefs', 'enable', '--source', pending.source_id, '--json'], 'Resumes the interrupted baseline; pages already baselined are skipped.',
+        fix: agentFix(['tenxbrain', 'beliefs', 'enable', '--source', pending.source_id, '--json'], 'Resumes the interrupted baseline; pages already baselined are skipped.',
           'belief_ledger_coverage', { docs: DOCS }) });
       return checks;
     }

@@ -10,12 +10,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dir, '..');
-const SCRUBBED = /^(OPENAI|ANTHROPIC|VOYAGE|GEMINI|GOOGLE_GENERATIVE_AI|TYPESAFE|JEV_TYPESAFE|GROQ|MISTRAL|DEEPSEEK|TOGETHER|OPENROUTER)_|^(GBRAIN_|DATABASE_URL$|HOME$)/;
+const SCRUBBED = /^(OPENAI|ANTHROPIC|VOYAGE|GEMINI|GOOGLE_GENERATIVE_AI|TYPESAFE|JEV_TYPESAFE|GROQ|MISTRAL|DEEPSEEK|TOGETHER|OPENROUTER)_|^(TENX_|DATABASE_URL$|HOME$)/;
 
 describe('examples/embedded-two-brains.ts', () => {
   test('two brains with distinct fake providers never cross keys or pages', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-example-two-brains-'));
-    const env = { ...Object.fromEntries(Object.entries(Bun.env).filter(([name]) => !SCRUBBED.test(name))), HOME: home, GBRAIN_HOME: home };
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-example-two-brains-'));
+    const env = { ...Object.fromEntries(Object.entries(Bun.env).filter(([name]) => !SCRUBBED.test(name))), HOME: home, TENX_HOME: home };
     const run = Bun.spawn(['bun', 'examples/embedded-two-brains.ts'], { cwd: ROOT, env, stdout: 'pipe', stderr: 'pipe' });
     const [stdout, stderr, code] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text(), run.exited]);
     expect({ code, failed: stderr.includes('FAILED') ? stderr : null }).toEqual({ code: 0, failed: null });

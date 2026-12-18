@@ -22,7 +22,7 @@ const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root
 const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
 
 function fixture() {
-  const base = mkdtempSync(join(tmpdir(), 'gbrain-6665-'));
+  const base = mkdtempSync(join(tmpdir(), 'tenxbrain-6665-'));
   const root = join(base, 'repo'); mkdirSync(root);
   git(root, 'init', '-q');
   git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');

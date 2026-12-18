@@ -1,7 +1,7 @@
 // v0.42 Type Unification (T28) — inferTypeAndSubtypeFromPack tests.
 //
 // Coverage: prefix match wins; subtype rule fires from frontmatter +
-// path_pattern; back-compat with empty pack falls back to gbrain-base
+// path_pattern; back-compat with empty pack falls back to tenxbrain-base
 // hardcoded behavior; legacy inferTypeFromPack signature unchanged.
 
 import { describe, expect, it } from 'bun:test';

@@ -2,7 +2,7 @@
  * Shadow replay (docs/guides/shadow-replay.md): replays a sealed capture epoch on PGLite and Rust copies seeded from
  * one snapshot of the brain when the epoch began, and compares the arms with each other, never with the live brain.
  *
- * The parent (`gbrain engine shadow replay`) holds a lock, checks the purge log, seals the current epoch, starts the
+ * The parent (`tenxbrain engine shadow replay`) holds a lock, checks the purge log, seals the current epoch, starts the
  * next one, replays the sealed one in a child, deletes the sealed epoch's recording and copies, and seeds the new
  * epoch's copies. The child (`__replay-child <run dir>`) gets an allowlisted environment with a throwaway home and no
  * provider keys, blocks every network connection except Unix sockets in its run
@@ -579,10 +579,10 @@ export async function runReplayChild(runDir: string, deps: ChildDeps, now: () =>
 // ---- parent helpers ---------------------------------------------------------------------------------------------
 
 /** The environment the child gets: nothing but these names, with a throwaway home. Never a provider key. */
-export const CHILD_ENV_ALLOW = ['PATH', 'TZ', 'LANG', 'LC_ALL', 'TMPDIR', 'GBRAIN_RUST_ENGINE_ADDON'] as const;
+export const CHILD_ENV_ALLOW = ['PATH', 'TZ', 'LANG', 'LC_ALL', 'TMPDIR', 'TENX_RUST_ENGINE_ADDON'] as const;
 
 export function childEnv(parentEnv: Record<string, string | undefined>, runHome: string): Record<string, string> {
-  const env: Record<string, string> = { HOME: runHome, GBRAIN_HOME: runHome, GBRAIN_SHADOW_CHILD: '1', GBRAIN_SHADOW_CAPTURE: 'off' };
+  const env: Record<string, string> = { HOME: runHome, TENX_HOME: runHome, TENX_SHADOW_CHILD: '1', TENX_SHADOW_CAPTURE: 'off' };
   for (const name of CHILD_ENV_ALLOW) { const v = parentEnv[name]; if (v) env[name] = v; }
   return env;
 }

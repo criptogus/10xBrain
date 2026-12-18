@@ -22,7 +22,7 @@ async function page(engine: BrainEngine) { await engine.putPage(PAGE, note); }
 async function fact(engine: BrainEngine, overrides: Record<string, unknown> = {}) {
   const { trust_tier, ...values } = overrides;
   return engine.transaction(async tx => {
-    if (trust_tier) await tx.applyTransactionSettings(['gbrain.write_trust_tier'], [String(trust_tier)]);
+    if (trust_tier) await tx.applyTransactionSettings(['tenxbrain.write_trust_tier'], [String(trust_tier)]);
     const input = { fact: CLAIM, source: 'chat', entity_slug: ENTITY, visibility: 'world' as const, ...values };
     if (values.source_markdown_slug) {
       const result = await tx.insertFacts([{ ...input, row_num: 1 } as never], { source_id: 'default' });

@@ -6,7 +6,7 @@
  *
  * 1. Protects: when the facts, conversation facts or synopsis step stops (or books its reservation) because the
  *    model has no price, its derivation receipt says reason `unpriced_model` with the model id, and doctor
- *    derivation_unpriced_model warns with a fix naming pricing.overrides (gbrain pricing set <model> ...); once the price
+ *    derivation_unpriced_model warns with a fix naming pricing.overrides (tenxbrain pricing set <model> ...); once the price
  *    is registered the warning clears.
  * 2. Fails when: an unpriced stop reads as a plain cap stop (cap_reached) with no model, or doctor stays silent.
  */
@@ -24,7 +24,7 @@ import type { DoctorContext } from '../../src/commands/doctor/context.ts';
 import type { Check } from '../../src/commands/doctor.ts';
 import { chatDays, chatPage, derivations, SOURCE } from './conversation-facts-incremental-cases.ts';
 
-/** A model id gbrain ships no price for. */
+/** A model id tenxbrain ships no price for. */
 export const UNPRICED = 'anthropic:claude-unpriced-example';
 
 const doctor = async (engine: BrainEngine) => (await derivationUnpricedModelEntry.run({ engine } as unknown as DoctorContext) as Check[])
@@ -58,7 +58,7 @@ export function defineDerivationUnpricedCases(opts: { getBrain: () => AppendBrai
       const check = await doctor(brain.engine);
       const models = (check.details as { models: Array<{ model: string; pipelines: string[] }> }).models;
       expect({ status: check.status, models: models.map(m => [m.model, m.pipelines]), fix: check.fix?.argv?.slice(0, 4), names: check.message.includes('pricing.overrides') })
-        .toEqual({ status: 'warn', models: [[UNPRICED, ['conversation_facts']]], fix: ['gbrain', 'pricing', 'set', UNPRICED], names: true });
+        .toEqual({ status: 'warn', models: [[UNPRICED, ['conversation_facts']]], fix: ['tenxbrain', 'pricing', 'set', UNPRICED], names: true });
       await brain.engine.setConfig('pricing.overrides', JSON.stringify({ [UNPRICED]: { input: 0.5, output: 0.5 } }));
       expect((await doctor(brain.engine)).status).toBe('ok');
     } finally {

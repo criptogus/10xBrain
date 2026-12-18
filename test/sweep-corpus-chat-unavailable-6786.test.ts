@@ -63,8 +63,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await engine.executeRaw('DELETE FROM facts').catch(() => {});
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-6786-corpus-'));
-  home = mkdtempSync(join(tmpdir(), 'gbrain-6786-home-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6786-corpus-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-6786-home-'));
   tmpDirs.push(dir, home);
   await engine.setConfig('dream.synthesize.session_corpus_dir', dir);
   // Writeback turn files extract only while ambient writeback is on.
@@ -102,7 +102,7 @@ function servable(): void {
 }
 
 const sweep = (extra: Partial<Parameters<typeof runMaintenanceSweep>[1]> = {}): Promise<SweepReport> =>
-  withEnv({ ...noKeys, GBRAIN_HOME: home }, () =>
+  withEnv({ ...noKeys, TENX_HOME: home }, () =>
     runMaintenanceSweep(engine, { sourceId: 'default', capabilities: KEYED, budgetMs: 120_000, batchLimit: 20, ...extra }));
 
 const body = (tag: string, n = 5000): string => {
@@ -187,7 +187,7 @@ describe('#6786: an unservable extraction model leaves corpus files pending', ()
   });
 
   test('the compact harvest writes no receipt and records no window under an unservable model', async () => {
-    await withEnv({ ...noKeys, GBRAIN_HOME: home }, async () => {
+    await withEnv({ ...noKeys, TENX_HOME: home }, async () => {
       const w = writeSegment(dir, 'sess-harvest', corpus(2));
       appendSegmentLedger(dir, 'sess-harvest', w.hash);
       const name = segmentFileName('sess-harvest', w.hash);
@@ -307,7 +307,7 @@ describe('#6786: retention GC keeps a chat_unavailable file until it is extracte
     expect(existsSync(file)).toBe(true);
 
     servable();
-    await withEnv({ GBRAIN_CORPUS_WINDOWS_PER_SWEEP: '1' }, async () => {
+    await withEnv({ TENX_CORPUS_WINDOWS_PER_SWEEP: '1' }, async () => {
       const partial = await sweep();
       expect(partial.corpus_files).toEqual([{ file: 'aged-sweep-first.txt', windows_done: 1, windows_remaining: 2 }]);
     });

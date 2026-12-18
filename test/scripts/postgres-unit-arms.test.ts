@@ -27,10 +27,10 @@ describe('postgres-unit-arms list', () => {
     expect(list.files.length).toBeGreaterThan(50);
   });
 
-  test('armWeights falls back cleanly on cold cache and honors GBRAIN_SHARD_WEIGHTS_DIR', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-arm-weights-'));
+  test('armWeights falls back cleanly on cold cache and honors TENX_SHARD_WEIGHTS_DIR', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-arm-weights-'));
     try {
-      await withEnv({ GBRAIN_SHARD_WEIGHTS_DIR: undefined }, () => {
+      await withEnv({ TENX_SHARD_WEIGHTS_DIR: undefined }, () => {
         expect(armWeights(dir, false).size).toBe(0);
         mkdirSync(join(dir, '.context', 'shard-weights'), { recursive: true });
         writeFileSync(join(dir, '.context', 'shard-weights', 'postgres-arm-weights.json'), JSON.stringify({ 'test/a.test.ts': 5000 }));
@@ -41,7 +41,7 @@ describe('postgres-unit-arms list', () => {
       mkdirSync(override, { recursive: true });
       writeFileSync(join(override, 'postgres-arm-weights.json'), JSON.stringify({ 'test/a.test.ts': 7000 }));
       writeFileSync(join(override, 'postgres-arm-weights-postgres-only.json'), JSON.stringify({ 'test/a.test.ts': 2500 }));
-      await withEnv({ GBRAIN_SHARD_WEIGHTS_DIR: override }, () => {
+      await withEnv({ TENX_SHARD_WEIGHTS_DIR: override }, () => {
         expect(armWeights(dir, false).get('test/a.test.ts')).toBe(7000);
         expect(armWeights(dir, true).get('test/a.test.ts')).toBe(2500);
       });
@@ -67,7 +67,7 @@ describe('postgres-unit-arms list', () => {
     expect(job).toContain(`run: bun scripts/postgres-unit-arms.ts run \${{ matrix.shard }} ${ARM_SHARDS}\n`);
     expect(job).toMatch(new RegExp(`- name: Require PostgreSQL arms of unit-lane suites\\n\\s+timeout-minutes: ${ARM_STEP_TIMEOUT_MS / 60_000}\\n`));
     const ports = [...job.matchAll(/ports: \['(\d+):5432'\]/g)].map(m => m[1]);
-    const urls = [...job.matchAll(/postgres:\/\/gbrain_test:gbrain_test@127\.0\.0\.1:(\d+)\/gbrain_test/g)].map(m => m[1]);
+    const urls = [...job.matchAll(/postgres:\/\/tenxbrain_test:tenxbrain_test@127\.0\.0\.1:(\d+)\/tenxbrain_test/g)].map(m => m[1]);
     expect(ports.length).toBe(ARM_WORKERS);
     expect(new Set(ports).size).toBe(ARM_WORKERS);
     expect(urls).toEqual(ports);
@@ -111,8 +111,8 @@ describe('postgres-unit-arms list', () => {
     const item = readFileSync(join(REPO, 'scripts', 'ubicloud', 'ci-item.sh'), 'utf8');
     const lane = item.slice(item.indexOf('    pg-arms)'), item.indexOf(';;', item.indexOf('    pg-arms)')));
     expect(lane).toContain(`${command} "$1"`);
-    expect(lane).toContain('GBRAIN_TEST_ALLOW_DATABASE_URL=1');
-    expect(lane).toContain('-u GBRAIN_TEST_TIMEOUT_MULTIPLIER');
+    expect(lane).toContain('TENX_TEST_ALLOW_DATABASE_URL=1');
+    expect(lane).toContain('-u TENX_TEST_TIMEOUT_MULTIPLIER');
   });
 
   test('comments and blank lines are ignored; a new path is a one-line edit', () => {
@@ -162,7 +162,7 @@ describe('postgres-unit-arms list', () => {
 describe('postgres-unit-arms run', () => {
   /** A copy of the runner in a scratch repo whose listed files only report what they saw and sleep. */
   function scratchRepo(files: Record<string, string>): string {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-arms-run-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-arms-run-'));
     mkdirSync(join(root, 'scripts'), { recursive: true });
     for (const name of ['postgres-unit-arms.ts', 'sharding.ts']) copyFileSync(join(REPO, 'scripts', name), join(root, 'scripts', name));
     mkdirSync(join(root, '.context', 'shard-weights'), { recursive: true });
@@ -174,7 +174,7 @@ describe('postgres-unit-arms run', () => {
   }
   const probe = (name: string, extra = '') => `import { test, expect } from 'bun:test';
 test('${name}', async () => {
-  console.log('saw ' + JSON.stringify({ url: process.env.DATABASE_URL, backend: process.env.GBRAIN_TEST_BACKEND ?? '', receipts: process.env.GBRAIN_TEST_RECEIPT_DIR ?? '' }));
+  console.log('saw ' + JSON.stringify({ url: process.env.DATABASE_URL, backend: process.env.TENX_TEST_BACKEND ?? '', receipts: process.env.TENX_TEST_RECEIPT_DIR ?? '' }));
   await Bun.sleep(1500);
   ${extra}
 });
@@ -191,7 +191,7 @@ test('${name}', async () => {
       const t0 = Date.now();
       const r = spawnSync(process.execPath, [join(root, 'scripts', 'postgres-unit-arms.ts'), 'run', '1', '1', '--postgres-only'], {
         cwd: root, encoding: 'utf8',
-        env: { ...process.env, GBRAIN_ARM_DATABASE_URLS: 'postgres://one/db postgres://two/db', GBRAIN_TEST_RECEIPT_DIR: receipts, GBRAIN_TEST_RECEIPT_LANE: 'pg-arms-bun-test', GITHUB_SHA: 'abc' },
+        env: { ...process.env, TENX_ARM_DATABASE_URLS: 'postgres://one/db postgres://two/db', TENX_TEST_RECEIPT_DIR: receipts, TENX_TEST_RECEIPT_LANE: 'pg-arms-bun-test', GITHUB_SHA: 'abc' },
       });
       const wall = Date.now() - t0;
       expect(r.status).toBe(1);
@@ -204,7 +204,7 @@ test('${name}', async () => {
       expect(saw.map(s => s.url)).toEqual(groups.map(g => (g[4] === '0' ? 'postgres://one/db' : 'postgres://two/db')));
       expect(saw.every(s => s.backend === 'postgres' && s.receipts === '')).toBe(true);
       expect(wall).toBeLessThan(groups.reduce((ms, g) => ms + Number(g[5]), 0));
-      expect(r.stdout).toContain('::error file=test/c.serial.test.ts::PostgreSQL arm failed. Reproduce: DATABASE_URL=<pgvector test database> GBRAIN_TEST_ALLOW_DATABASE_URL=1 GBRAIN_TEST_BACKEND=postgres bun --no-env-file test --timeout=120000 test/c.serial.test.ts');
+      expect(r.stdout).toContain('::error file=test/c.serial.test.ts::PostgreSQL arm failed. Reproduce: DATABASE_URL=<pgvector test database> TENX_TEST_ALLOW_DATABASE_URL=1 TENX_TEST_BACKEND=postgres bun --no-env-file test --timeout=120000 test/c.serial.test.ts');
       const ids = readdirSync(receipts).filter(n => n.endsWith('.receipt')).map(n => n.slice(0, -'.receipt'.length)).sort();
       expect(ids).toEqual(['pg-arms-bun-test--s1-a.test--primary', 'pg-arms-bun-test--s1-b.test--primary', 'pg-arms-bun-test--s1-c.serial.test--primary']);
       for (const id of ids) {
@@ -223,22 +223,22 @@ test('${name}', async () => {
   test('without --postgres-only the files keep both arms, and no URL is a usage error', () => {
     const root = scratchRepo({ 'test/a.test.ts': probe('a') });
     try {
-      const run = (urls: string) => spawnSync(process.execPath, [join(root, 'scripts', 'postgres-unit-arms.ts'), 'run', '1', '1'], { cwd: root, encoding: 'utf8', env: { ...process.env, GBRAIN_ARM_DATABASE_URLS: urls, GBRAIN_TEST_BACKEND: '' } });
+      const run = (urls: string) => spawnSync(process.execPath, [join(root, 'scripts', 'postgres-unit-arms.ts'), 'run', '1', '1'], { cwd: root, encoding: 'utf8', env: { ...process.env, TENX_ARM_DATABASE_URLS: urls, TENX_TEST_BACKEND: '' } });
       const ok = run('postgres://one/db');
       expect(ok.status).toBe(0);
       expect(JSON.parse(/saw (\{.*\})/.exec(ok.stdout)![1]!).backend).toBe('');
       const none = run('');
       expect(none.status).toBe(2);
-      expect(none.stderr).toContain('GBRAIN_ARM_DATABASE_URLS is empty');
+      expect(none.stderr).toContain('TENX_ARM_DATABASE_URLS is empty');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   }, 60_000);
 
-  test('GBRAIN_ARM_TIMINGS_OUT writes sorted per-file timings on green shards, omits on failure, and scrubs env vars from child tests', () => {
+  test('TENX_ARM_TIMINGS_OUT writes sorted per-file timings on green shards, omits on failure, and scrubs env vars from child tests', () => {
     const envProbe = (extra = '') => `import { test, expect } from 'bun:test';
 test('env', () => {
-  console.log('env ' + JSON.stringify({ timingsOut: process.env.GBRAIN_ARM_TIMINGS_OUT ?? null, weightsDir: process.env.GBRAIN_SHARD_WEIGHTS_DIR ?? null }));
+  console.log('env ' + JSON.stringify({ timingsOut: process.env.TENX_ARM_TIMINGS_OUT ?? null, weightsDir: process.env.TENX_SHARD_WEIGHTS_DIR ?? null }));
   ${extra}
 });
 `;
@@ -249,7 +249,7 @@ test('env', () => {
       const passRes = spawnSync(process.execPath, [join(passRoot, 'scripts', 'postgres-unit-arms.ts'), 'run', '1', '1'], {
         cwd: passRoot,
         encoding: 'utf8',
-        env: { ...process.env, GBRAIN_ARM_DATABASE_URLS: 'postgres://one/db', GBRAIN_ARM_TIMINGS_OUT: passOut, GBRAIN_SHARD_WEIGHTS_DIR: join(passRoot, '.context', 'shard-weights') },
+        env: { ...process.env, TENX_ARM_DATABASE_URLS: 'postgres://one/db', TENX_ARM_TIMINGS_OUT: passOut, TENX_SHARD_WEIGHTS_DIR: join(passRoot, '.context', 'shard-weights') },
       });
       expect(passRes.status, passRes.stderr).toBe(0);
       const parsed = JSON.parse(readFileSync(passOut, 'utf8')) as Record<string, number>;
@@ -263,7 +263,7 @@ test('env', () => {
       const failRes = spawnSync(process.execPath, [join(failRoot, 'scripts', 'postgres-unit-arms.ts'), 'run', '1', '1'], {
         cwd: failRoot,
         encoding: 'utf8',
-        env: { ...process.env, GBRAIN_ARM_DATABASE_URLS: 'postgres://one/db', GBRAIN_ARM_TIMINGS_OUT: failOut },
+        env: { ...process.env, TENX_ARM_DATABASE_URLS: 'postgres://one/db', TENX_ARM_TIMINGS_OUT: failOut },
       });
       expect(failRes.status).toBe(1);
       expect(existsSync(failOut)).toBe(false);

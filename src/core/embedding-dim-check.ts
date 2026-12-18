@@ -1,25 +1,25 @@
 /**
  * Detect existing-brain embedding-dimension mismatch (v0.28.5 — A4).
  *
- * `gbrain init --embedding-dimensions N` on an existing brain whose
+ * `tenxbrain init --embedding-dimensions N` on an existing brain whose
  * `content_chunks.embedding` column is a different `vector(M)` would
  * silently create a config/column drift: the config gets templated to N
  * but the column stays at M. The first sync write blows up with
  * "expected M, got N" — the silent-corruption pattern v0.28.5 is shipped
  * to kill.
  *
- * Loud-failure path: `gbrain init` AND `gbrain doctor` both consult this
+ * Loud-failure path: `tenxbrain init` AND `tenxbrain doctor` both consult this
  * helper. On mismatch they emit the same inline ALTER recipe (see
  * `embeddingMismatchMessage`) plus a pointer to `docs/embedding-migrations.md`.
  */
 
 import type { BrainEngine } from './engine.ts';
-import type { GBrainConfig } from './config.ts';
+import type { TenxBrainConfig } from './config.ts';
 import { shellQuote, type Action } from './agent-output.ts';
 import { embeddingEnablement } from './readiness.ts';
 import { OperationError } from './ops/contract.ts';
 import { PGVECTOR_HNSW_VECTOR_MAX_DIMS, hnswMaxDimsForType } from './vector-index.ts';
-import { gbrainPath, loadConfig } from './config.ts';
+import { tenxbrainPath, loadConfig } from './config.ts';
 import { resolveRecipe } from './ai/model-resolver.ts';
 import type { Recipe } from './ai/types.ts';
 import { AIConfigError } from './ai/errors.ts';
@@ -54,7 +54,7 @@ export const PGVECTOR_COLUMN_MAX_DIMS = 16000;
  * v0.37 (D9): runtime guard for the deferred-setup mode.
  *
  * Init's `--no-embedding` opt-in writes `embedding_disabled: true` to
- * config.json. Every embed callsite (CLI: `gbrain embed`, `gbrain import`;
+ * config.json. Every embed callsite (CLI: `tenxbrain embed`, `tenxbrain import`;
  * library: `runEmbedCore`) consults this guard so the user gets a clear
  * "configure embedding first" message rather than an opaque gateway error
  * at first vector write.
@@ -74,7 +74,7 @@ export class EmbeddingDisabledError extends Error {
 /**
  * Keyless-by-choice guard. The enable step comes from readiness's one
  * `embeddingEnablement` (resolved datastore path, a provider whose key is
- * present, effects credentials + paid), never `gbrain config set
+ * present, effects credentials + paid), never `tenxbrain config set
  * embedding_model`, which the config command refuses.
  */
 /**
@@ -84,24 +84,24 @@ export class EmbeddingDisabledError extends Error {
  * or the brain's own row), with the same enable-command error as
  * assertEmbeddingEnabled. Nothing is sent to a provider.
  */
-export async function assertBrainEmbeddingEnabled(engine: BrainEngine, cfg?: GBrainConfig | null): Promise<void> {
+export async function assertBrainEmbeddingEnabled(engine: BrainEngine, cfg?: TenxBrainConfig | null): Promise<void> {
   const { factEmbeddingDisabled } = await import('./embedding-disabled.ts');
   if (!await factEmbeddingDisabled(engine, cfg)) return;
   assertEmbeddingEnabled({ engine: engine.kind, ...(cfg ?? loadConfig() ?? {}), embedding_disabled: true });
 }
 
 /**
- * Refuse `gbrain embed` on a brain whose config file (`cfg`, the caller's) or own `embedding_disabled` row opts out (a failed row read
+ * Refuse `tenxbrain embed` on a brain whose config file (`cfg`, the caller's) or own `embedding_disabled` row opts out (a failed row read
  * counts as disabled), the planes the cycle's embed phase reads. A write consumer's config governs that consumer's fact
  * writes only, so it is not consulted here.
  */
-export async function assertBrainRowEmbeddingEnabled(engine: BrainEngine, cfg: GBrainConfig | null): Promise<void> {
+export async function assertBrainRowEmbeddingEnabled(engine: BrainEngine, cfg: TenxBrainConfig | null): Promise<void> {
   assertEmbeddingEnabled(cfg);
   const { embeddingSendBlocked } = await import('./embedding-disabled.ts');
   if (await embeddingSendBlocked(engine)) assertEmbeddingEnabled({ engine: engine.kind, ...(cfg ?? {}), embedding_disabled: true });
 }
 
-export function assertEmbeddingEnabled(cfg: GBrainConfig | null): void {
+export function assertEmbeddingEnabled(cfg: TenxBrainConfig | null): void {
   if (!cfg?.embedding_disabled) return;
   const fix = embeddingEnablement(cfg);
   const step = fix.argv ? shellQuote(fix.argv) : undefined;
@@ -158,12 +158,12 @@ export async function readContentChunksEmbeddingDim(engine: Pick<BrainEngine, 'r
  * - **PGLite** has no native pgvector extension (the WASM build can't
  *   `ALTER COLUMN TYPE vector(N)`). The recipe offers, in order: keeping the
  *   existing width when the model supports it (in-place `init --force` on
- *   the active database path), a previewed `gbrain migrate embeddings` that
- *   keeps pages and DB-only facts, and `gbrain reinit-pglite` as the labelled
+ *   the active database path), a previewed `tenxbrain migrate embeddings` that
+ *   keeps pages and DB-only facts, and `tenxbrain reinit-pglite` as the labelled
  *   last resort. It never prints a hand-run wipe.
  * - **Postgres** keeps the existing four-step SQL recipe.
  *
- * The old recipe pointed at `gbrain config set embedding_model X` which
+ * The old recipe pointed at `tenxbrain config set embedding_model X` which
  * is a no-op for the embed pipeline (the embed gateway reads file plane,
  * not DB plane). After Lane C.2 that command refuses; the recipe now
  * points at the actual fix path.
@@ -182,9 +182,9 @@ export interface EmbeddingMismatchOpts {
   engineKind: 'pglite' | 'postgres';
   /**
    * Active PGLite database path. Used only for the PGLite branch; if
-   * omitted, falls back to the default `gbrainPath('brain.pglite')`.
+   * omitted, falls back to the default `tenxbrainPath('brain.pglite')`.
    * Resolving at the call site is preferred because the caller knows
-   * about `--path` flags and `GBRAIN_HOME` overrides.
+   * about `--path` flags and `TENX_HOME` overrides.
    */
   databasePath?: string;
 }
@@ -196,7 +196,7 @@ export function embeddingMismatchMessage(opts: EmbeddingMismatchOpts): string {
     : `Refusing to silently re-template existing brain.`;
 
   if (engineKind === 'pglite') {
-    const activePath = databasePath ?? gbrainPath('brain.pglite');
+    const activePath = databasePath ?? tenxbrainPath('brain.pglite');
     const modelArg = requestedModel ? ` --embedding-model ${requestedModel}` : '';
     const keepWidth = requestedModel && resolveSchemaEmbeddingDim({ embedding_model: requestedModel, embedding_dimensions: currentDims }).ok;
     const lines = [
@@ -211,16 +211,16 @@ export function embeddingMismatchMessage(opts: EmbeddingMismatchOpts): string {
       ...(keepWidth ? [
         `Keep this brain's width (no rebuild; pages and facts kept):`,
         ``,
-        `  gbrain init --force${modelArg} --embedding-dimensions ${currentDims} --path ${activePath}`,
+        `  tenxbrain init --force${modelArg} --embedding-dimensions ${currentDims} --path ${activePath}`,
         ``,
       ] : []),
       `Change the width (re-embeds; pages and DB-only facts kept; preview first):`,
       ``,
-      `  gbrain migrate embeddings --to ${requestedModel ?? '<provider:model>'} --dim ${requestedDims} --dry-run`,
+      `  tenxbrain migrate embeddings --to ${requestedModel ?? '<provider:model>'} --dim ${requestedDims} --dry-run`,
       ``,
       `Last resort (moves the datastore aside; DB-only pages and facts are NOT carried over):`,
       ``,
-      `  gbrain reinit-pglite${modelArg} --embedding-dimensions ${requestedDims}`,
+      `  tenxbrain reinit-pglite${modelArg} --embedding-dimensions ${requestedDims}`,
       ``,
       `Full guide: docs/embedding-migrations.md`,
     ];
@@ -255,8 +255,8 @@ export function embeddingMismatchMessage(opts: EmbeddingMismatchOpts): string {
     `  COMMIT;`,
     ``,
     `Then re-init config (file plane is canonical post-v0.37):`,
-    `  gbrain init --supabase${modelArg} --embedding-dimensions ${requestedDims}`,
-    `  gbrain embed --stale`,
+    `  tenxbrain init --supabase${modelArg} --embedding-dimensions ${requestedDims}`,
+    `  tenxbrain embed --stale`,
     ``,
     `Full guide: docs/embedding-migrations.md`,
   ];
@@ -311,7 +311,7 @@ export function resolveSchemaEmbeddingDim(opts: ResolveSchemaEmbeddingDimOpts): 
         ok: false,
         error:
           `Provider "${recipe.id}" does not offer embedding models. ` +
-          `Pick a recipe with an embedding touchpoint (gbrain providers list).`,
+          `Pick a recipe with an embedding touchpoint (tenxbrain providers list).`,
       };
     }
     return validateDimAgainstTouchpoint(parsed.modelId, recipe, tp.default_dims, tp.dims_options, opts.embedding_dimensions);
@@ -353,7 +353,7 @@ export function resolveSchemaMultimodalDim(opts: ResolveSchemaMultimodalDimOpts)
         error:
           `Provider "${recipe.id}" does not support multimodal embeddings. ` +
           `Configured recipes that do: voyage (voyage-multimodal-3). ` +
-          `Run \`gbrain providers list\` to see touchpoint coverage.`,
+          `Run \`tenxbrain providers list\` to see touchpoint coverage.`,
       };
     }
     if (tp.multimodal_models && !tp.multimodal_models.includes(parsed.modelId)) {
@@ -505,7 +505,7 @@ function isCustomDimValidForProvider(
 // dies with an opaque pgvector error. Two surfaces close the gap:
 //
 //   1. `readFactsEmbeddingDim(engine)` — column-type probe used by the
-//      `gbrain doctor` `embedding_dim_mismatch` check to surface drift.
+//      `tenxbrain doctor` `embedding_dim_mismatch` check to surface drift.
 //   2. `assertFactsEmbeddingDimMatchesConfig(engine)` — preflight thrown
 //      at the top of every fact-writing path (extract-conversation-facts
 //      startup, the cycle extract_facts phase, facts:absorb op). Result
@@ -730,7 +730,7 @@ export async function assertFactsEmbeddingDimMatchesConfig(engine: BrainEngine):
     ``,
     recipe,
     ``,
-    `Or run \`gbrain doctor --json\` for the full diagnostic + fix surface.`,
+    `Or run \`tenxbrain doctor --json\` for the full diagnostic + fix surface.`,
   ].join('\n');
   const err = new FactsEmbeddingDimMismatchError(
     message,
@@ -772,6 +772,6 @@ export function decorateEmbeddingDimError(err: unknown, slug: string, columnName
   return new OperationError(
     'embedding_plane_split',
     `page '${slug}' was NOT written: the runtime embedder emitted ${m[2]}d vectors but the ${colLabel} is ${m[1]}d (${msg}). Every embedding write fails until the planes agree.`,
-    `Diagnose with \`gbrain migrate embeddings --status\`; fix with \`gbrain migrate embeddings --to <provider:model> --dim ${m[2]}\` (or correct embedding_model/embedding_dimensions to match the column).`,
+    `Diagnose with \`tenxbrain migrate embeddings --status\`; fix with \`tenxbrain migrate embeddings --to <provider:model> --dim ${m[2]}\` (or correct embedding_model/embedding_dimensions to match the column).`,
   );
 }

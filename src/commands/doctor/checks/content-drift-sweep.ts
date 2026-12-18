@@ -29,7 +29,7 @@ async function runContentDriftSweepCheck(ctx: DoctorContext): Promise<Check[]> {
         message: `The content-drift sweep's latest batch failed: ${failing.map(s => `${s.scope} at chunk id ${s.cursor} (${s.last_error!.at}): ${s.last_error!.message}`).join('; ')}. `
           + 'Vectors whose chunk text changed stay in place until a pass reaches them; the next embed run retries from the saved cursor. '
           + `Nothing was changed by this check. See ${DOCS}.`,
-        fix: agentFix(['gbrain', 'embed', '--stale'], 'Retries the sweep from its saved cursor and re-embeds what it invalidates; embedding spends tokens, so ask the user first.',
+        fix: agentFix(['tenxbrain', 'embed', '--stale'], 'Retries the sweep from its saved cursor and re-embeds what it invalidates; embedding spends tokens, so ask the user first.',
           'content_drift_sweep', { consent: ['paid'], docs: DOCS }),
       });
       return checks;

@@ -1,32 +1,32 @@
 /**
  * GBRA-133: the session-lane census behind doctor `session_lane_budget`. A Supabase-style pooler gives each database role a
- * fixed number of session-mode server connections (Supavisor `pool_size`), and every gbrain process on a host opens its own
+ * fixed number of session-mode server connections (Supavisor `pool_size`), and every tenxbrain process on a host opens its own
  * pools: serve's ordinary pool, each process's direct pool, a sync's import workers. Nothing counted them together, so one
  * host could exhaust the lane (`EMAXCONNSESSION`) with no warning before the first refusal.
  *
  * One read-only statement over `pg_stat_activity` (no query text) counts this role's client backends in this database by
- * `application_name`. Every gbrain pool names its connections `gbrain <kind>:<pid>:<nonce8>` (db.ts), so those backends
+ * `application_name`. Every tenxbrain pool names its connections `tenxbrain <kind>:<pid>:<nonce8>` (db.ts), so those backends
  * are attributed to a process kind and, through the live `persistence_consumers` row of the same pid and nonce, to a host.
  * A transaction-mode pooler's server connections carry the pooler's own name, so they are counted apart (`pooler`), never
- * attributed. The limit is `GBRAIN_SESSION_LANE_LIMIT` (the pooler's per-role session limit, which Postgres cannot read)
+ * attributed. The limit is `TENX_SESSION_LANE_LIMIT` (the pooler's per-role session limit, which Postgres cannot read)
  * or, with no pooler in front, the server's `max_connections` minus its reserved slots. Behind a pooler the count is an
  * upper bound: this role's connections that bypass the pooler (a direct `db.<ref>` host) are counted too.
  */
 import type { BrainEngine } from './engine.ts';
 import { isSupabasePoolerUrl } from './connection-manager.ts';
 
-export const SESSION_LANE_LIMIT_ENV = 'GBRAIN_SESSION_LANE_LIMIT';
+export const SESSION_LANE_LIMIT_ENV = 'TENX_SESSION_LANE_LIMIT';
 /** At or above this share of the limit the check warns: one more process of the usual size passes it. */
 export const SESSION_LANE_WARN_RATIO = 0.8;
 const POOLER_NAMES = /^(supavisor|pgbouncer|odyssey|pgcat)\b/i;
-const GBRAIN_NAME = /^gbrain ([^:]+):(\d+):([0-9a-f]{0,8})$/i;
+const TENX_NAME = /^tenxbrain ([^:]+):(\d+):([0-9a-f]{0,8})$/i;
 
 export interface SessionLaneProcess { application_name: string; kind: string; pid: number; host_id: string | null; connections: number }
 export interface SessionLaneCensus {
   /** This role's client backends in this database. */
   total: number;
-  /** Named by a gbrain pool, a pooler, or anything else. */
-  gbrain: number; pooler: number; other: number;
+  /** Named by a tenxbrain pool, a pooler, or anything else. */
+  tenxbrain: number; pooler: number; other: number;
   by_kind: Record<string, number>;
   by_host: Array<{ host_id: string | null; connections: number }>;
   processes: SessionLaneProcess[];
@@ -47,14 +47,14 @@ export function sessionLaneLimitFromEnv(env: Record<string, string | undefined>)
 /** The census from the read rows (pure: the doctor test drives it with fixed rows). */
 export function summarizeSessionLane(input: { rows: Array<{ application_name: string | null; connections: number }>; owners: Array<{ pid: number; nonce: string; host_id: string }>;
   serverClients: number; serverLimit: number | null; envLimit: number | null; pooledUrl: boolean }): SessionLaneCensus {
-  let gbrain = 0, pooler = 0, other = 0;
+  let tenxbrain = 0, pooler = 0, other = 0;
   const byKind: Record<string, number> = {};
   const processes: SessionLaneProcess[] = [];
   for (const row of input.rows) {
     const name = row.application_name ?? '';
-    const match = GBRAIN_NAME.exec(name);
+    const match = TENX_NAME.exec(name);
     if (match) {
-      gbrain += row.connections;
+      tenxbrain += row.connections;
       const kind = match[1]!, pid = Number(match[2]);
       byKind[kind] = (byKind[kind] ?? 0) + row.connections;
       const owner = input.owners.find(o => o.pid === pid && o.nonce.slice(0, 8).toLowerCase() === match[3]!.toLowerCase());
@@ -65,10 +65,10 @@ export function summarizeSessionLane(input: { rows: Array<{ application_name: st
   processes.sort((a, b) => b.connections - a.connections || a.application_name.localeCompare(b.application_name));
   const hosts = new Map<string | null, number>();
   for (const p of processes) hosts.set(p.host_id, (hosts.get(p.host_id) ?? 0) + p.connections);
-  const total = gbrain + pooler + other;
+  const total = tenxbrain + pooler + other;
   const behindPooler = input.pooledUrl || pooler > 0;
   const limit = input.envLimit ?? (behindPooler ? null : input.serverLimit);
-  return { total, gbrain, pooler, other, by_kind: byKind,
+  return { total, tenxbrain, pooler, other, by_kind: byKind,
     by_host: [...hosts].map(([host_id, connections]) => ({ host_id, connections })).sort((a, b) => b.connections - a.connections),
     processes, limit, limit_source: input.envLimit !== null ? 'env' : limit !== null ? 'max_connections' : null,
     used: behindPooler || input.envLimit !== null ? total : input.serverClients, behind_pooler: behindPooler };

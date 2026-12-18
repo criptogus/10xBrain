@@ -1,5 +1,5 @@
 /**
- * F2 (agent operator contract v1): `gbrain://capabilities` carries readiness
+ * F2 (agent operator contract v1): `tenxbrain://capabilities` carries readiness
  * and the real worker status on stdio; whoami returns config-plane readiness
  * and the verified stdio scopes; the HTTP view drops host posture and paths.
  */
@@ -8,7 +8,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { operations, type OperationContext } from '../src/core/operations.ts';
 import { stdioCapabilityReadiness } from '../src/mcp/initialize-context.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
@@ -21,7 +21,7 @@ afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => { await resetPgliteState(engine); });
 
 const whoami = operations.find(o => o.name === 'whoami')!;
-const config = { engine: 'pglite', database_path: '/home/someone/.gbrain/brain.pglite' } as unknown as GBrainConfig;
+const config = { engine: 'pglite', database_path: '/home/someone/.tenxbrain/brain.pglite' } as unknown as TenxBrainConfig;
 const NO_KEYS = { OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined };
 
 function ctx(over: Partial<OperationContext>): OperationContext {

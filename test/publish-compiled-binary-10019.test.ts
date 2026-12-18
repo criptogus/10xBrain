@@ -1,5 +1,5 @@
 /**
- * #10019: `gbrain publish` failed in the release binary with "Cannot find module 'marked'", because the inlined
+ * #10019: `tenxbrain publish` failed in the release binary with "Cannot find module 'marked'", because the inlined
  * marked.umd.js was read from node_modules at runtime and a `bun build --compile` binary has none. The script is now
  * embedded at build time from vendor/marked/, so this compiles a small harness around generateHtml and runs it from a
  * directory with no node_modules.
@@ -17,7 +17,7 @@ const SOURCE_MODULE = resolve(import.meta.dir, '..', 'vendor', 'marked', 'marked
 
 describe('#10019: publish in a compiled binary', () => {
   test('generateHtml inlines marked from a compiled binary run outside the repo', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-publish-10019-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-publish-10019-'));
     try {
       const harness = join(dir, 'harness.ts');
       writeFileSync(harness, `import { generateHtml } from ${JSON.stringify(PUBLISH)};

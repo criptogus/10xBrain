@@ -1,5 +1,5 @@
 /**
- * db-repair receipts — the shared seam between `gbrain db-repair` (writer)
+ * db-repair receipts — the shared seam between `tenxbrain db-repair` (writer)
  * and doctor's `db_repair_recurrence` check (reader). ENGINE-FREE by
  * design: the reader must run in doctor's dead-DB filesystem lane, which is
  * exactly when repairs are repeating.
@@ -13,7 +13,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import type { PgAccessReason } from './pg-access-classify.ts';
 
 export const RECEIPTS_CAP = 200;
@@ -28,7 +28,7 @@ export interface RepairReceipt {
 }
 
 export function receiptsPath(): string {
-  return gbrainPath('db-repair-receipts.jsonl');
+  return tenxbrainPath('db-repair-receipts.jsonl');
 }
 
 export function readReceipts(): RepairReceipt[] {

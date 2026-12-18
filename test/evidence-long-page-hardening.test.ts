@@ -117,7 +117,7 @@ describe('a second ranked passage on the same long page under a tight budget', (
 });
 
 describe('the long-page deadline covers the fence-overlay reads', () => {
-  const facts = '<!--- gbrain:facts:begin -->\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | The renewal fee is fixed. | fact | 1.0 | world | high | | | | |\n<!--- gbrain:facts:end -->';
+  const facts = '<!--- tenxbrain:facts:begin -->\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | The renewal fee is fixed. | fact | 1.0 | world | high | | | | |\n<!--- tenxbrain:facts:end -->';
   const body = `## Fees\n\nThe renewal fee is listed below.\n\n${facts}\n`;
 
   test('an overlay read that never answers ends at the deadline: the hit keeps its ranked chunk (long_page_deadline)', async () => {

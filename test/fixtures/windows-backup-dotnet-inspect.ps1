@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$path = $env:GBRAIN_TEST_ACL_PATH
+$path = $env:TENX_TEST_ACL_PATH
 $attributes = [IO.File]::GetAttributes($path)
 if (($attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'Unexpected reparse point' }
 $a = if (($attributes -band [IO.FileAttributes]::Directory) -ne 0) { [IO.Directory]::GetAccessControl($path) } else { [IO.File]::GetAccessControl($path) }

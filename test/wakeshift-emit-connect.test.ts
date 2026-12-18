@@ -1,5 +1,5 @@
 /**
- * `gbrain wakeshift emit cron.finished` is the last line of a user's cron script, so a brain it cannot open (a live
+ * `tenxbrain wakeshift emit cron.finished` is the last line of a user's cron script, so a brain it cannot open (a live
  * serve holding the PGLite lock, a Postgres outage) must not fail that script: one stderr line, exit 0. A bad
  * argument list still exits 2. Spawns the real CLI against an unreachable Postgres, so the connect itself fails.
  *
@@ -15,7 +15,7 @@ const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 let home: string;
 
 async function emit(args: string[]): Promise<{ exitCode: number; stderr: string }> {
-  const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home, WAKESHIFT_API_KEY: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined };
+  const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home, WAKESHIFT_API_KEY: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined };
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, 'wakeshift', 'emit', ...args], { cwd: REPO, env, stdout: 'pipe', stderr: 'pipe' });
   const killer = setTimeout(() => { try { proc.kill('SIGKILL'); } catch { /* already dead */ } }, 50_000);
   try {
@@ -27,9 +27,9 @@ async function emit(args: string[]): Promise<{ exitCode: number; stderr: string 
 }
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-wakeshift-emit-connect-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://gbrain:gbrain@127.0.0.1:1/gbrain' }), { mode: 0o600 });
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-wakeshift-emit-connect-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://tenxbrain:tenxbrain@127.0.0.1:1/tenxbrain' }), { mode: 0o600 });
 });
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
@@ -43,6 +43,6 @@ describe('wakeshift emit when the brain cannot be opened', () => {
   test('a malformed emit still exits 2 with the usage line', async () => {
     const r = await emit(['cron.finished', '--name', 'nightly-example']);
     expect(r.exitCode).toBe(2);
-    expect(r.stderr).toContain('Usage: gbrain wakeshift emit cron.finished');
+    expect(r.stderr).toContain('Usage: tenxbrain wakeshift emit cron.finished');
   }, 60_000);
 });

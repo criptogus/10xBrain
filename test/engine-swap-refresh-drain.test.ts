@@ -3,7 +3,7 @@
  *
  * Authoring gate (docs/TESTING.md): (1) protects every brain an opt-in swap to Rust would carry: the Rust engine resumes
  * no worktree refresh, so a carried draining, fenced, merged, syncing or recovery_required row would fence its sources
- * for good with no resume, refusal or log. (2) Fails when `gbrain engine swap --to rust --plan` reads a readiness
+ * for good with no resume, refusal or log. (2) Fails when `tenxbrain engine swap --to rust --plan` reads a readiness
  * criterion, or shows a plan, while such a row exists, or when the refusal loses its reason, row list or fix. (3) No
  * existing test covers the swap (S5a adds the command). (4) No seam: a real PGLite brain (Postgres too when
  * DATABASE_URL is set) and the real command; only the shadow status reader is injected, to prove it is never called.
@@ -67,9 +67,9 @@ describe(`engine swap refuses a brain with an unfinished worktree refresh (L7-1,
     expect(env.reason).toBe('refresh_unsettled');
     expect(env.message).toBe(`The swap is refused: 1 worktree refresh row(s) are unfinished (${id} (fenced; sources default)).`);
     expect(env.why).toBe(`1 worktree refresh row(s) are not finished: ${id} (fenced; sources default). The Rust engine does not resume a worktree refresh, so a row carried into a Rust store would fence its sources with no resume and no log. Finish or abandon each refresh first, as the write journal is drained first.`);
-    expect(env.docs).toBe('https://github.com/garrytan/gbrain/blob/master/docs/guides/engine-swap.md#refresh_unsettled');
-    expect(env.fix.argv).toEqual(['gbrain', 'sources', 'refresh', 'default', '--resume']);
-    expect(env.fix.verify.argv).toEqual(['gbrain', 'engine', 'swap', '--to', 'rust', '--plan', '--json']);
+    expect(env.docs).toBe('https://github.com/garrytan/tenxbrain/blob/master/docs/guides/engine-swap.md#refresh_unsettled');
+    expect(env.fix.argv).toEqual(['tenxbrain', 'sources', 'refresh', 'default', '--resume']);
+    expect(env.fix.verify.argv).toEqual(['tenxbrain', 'engine', 'swap', '--to', 'rust', '--plan', '--json']);
   });
 
   test('the human-readable refusal says what to do', async () => {
@@ -82,8 +82,8 @@ describe(`engine swap refuses a brain with an unfinished worktree refresh (L7-1,
     });
     expect(code).toBe(1);
     expect(text).toContain(`Error [engine_swap_refused]: The swap is refused: 1 worktree refresh row(s) are unfinished (${id} (recovery_required; sources default)).`);
-    expect(text).toContain('Fix: gbrain sources refresh default --resume');
-    expect(text).toContain('Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/engine-swap.md#refresh_unsettled');
+    expect(text).toContain('Fix: tenxbrain sources refresh default --resume');
+    expect(text).toContain('Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/engine-swap.md#refresh_unsettled');
   });
 
   test.each([...ACTIVE_REFRESH_STATES])('a %s refresh refuses', async state => {

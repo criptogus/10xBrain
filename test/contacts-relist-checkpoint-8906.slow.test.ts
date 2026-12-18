@@ -72,7 +72,7 @@ function peopleApi(pages: number, o: { stale?: (pageToken: string) => Response; 
 
 async function googleSource(services = 'contacts') {
   const dir = mkdtempSync(join(tmpdir(), 'gsrc-relist-8906-'));
-  const config = { kind: 'google', g_account: 'owner@example.invalid', g_services: services, g_history_days: 90, g_dir: dir, g_access: 'env', g_token_env: 'GBRAIN_TEST_8906_TOKEN' };
+  const config = { kind: 'google', g_account: 'owner@example.invalid', g_services: services, g_history_days: 90, g_dir: dir, g_access: 'env', g_token_env: 'TENX_TEST_8906_TOKEN' };
   await engine.executeRaw('INSERT INTO sources (id, name, local_path, config) VALUES ($1, $2, $3, $4::text::jsonb)', ['gsrc', 'google', dir, JSON.stringify(config)]);
   return { dir, cfg: parseGoogleSourceConfig(config, dir) };
 }
@@ -87,7 +87,7 @@ const personPages = async () => (await engine.executeRaw<{ n: number }>(
   "SELECT count(*)::int AS n FROM pages WHERE source_id = 'gsrc' AND deleted_at IS NULL AND frontmatter->>'google_contact_id' IS NOT NULL"))[0]!.n;
 
 const sync = (cfg: ReturnType<typeof parseGoogleSourceConfig>, fetchImpl: Fetch, signal?: AbortSignal) =>
-  withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-home-8906-')), GBRAIN_TEST_8906_TOKEN: 'synthetic-fixture-token' }, () =>
+  withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-home-8906-')), TENX_TEST_8906_TOKEN: 'synthetic-fixture-token' }, () =>
     runGoogleSync(engine, 'gsrc', cfg, { sourceId: 'gsrc', noEmbed: true, noExtract: true, noSchemaPack: true, ...(signal ? { signal } : {}) }, fetchImpl));
 
 describe('contacts full re-list checkpoints (#8906)', () => {
@@ -243,7 +243,7 @@ test('a --full re-list that passes a failing contact drops its old sync token, s
     try {
       seedState(dir, { contacts_sync_token: 'ppl-old', contacts_person_fields: CONTACT_PERSON_FIELDS });
       const api = peopleApi(11);
-      await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-home-8906-')), GBRAIN_TEST_8906_TOKEN: 'synthetic-fixture-token' }, () =>
+      await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-home-8906-')), TENX_TEST_8906_TOKEN: 'synthetic-fixture-token' }, () =>
         runGoogleSync(engine, 'gsrc', cfg, { sourceId: 'gsrc', full: true, noEmbed: true, noExtract: true, noSchemaPack: true }, api.fetchImpl));
       expect(api.served).toEqual(Array.from({ length: 11 }, (_, i) => 'p' + (i + 1)));
       expect(await personPages()).toBe(2_199);
@@ -264,7 +264,7 @@ test('--full ignores a saved re-list checkpoint and the page budget: it lists fr
     try {
       seedState(dir, { contacts_sync_token: null, contacts_person_fields: CONTACT_PERSON_FIELDS, contacts_relist: { page_token: 'p3', person_fields: CONTACT_PERSON_FIELDS } });
       const api = peopleApi(11);
-      await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-home-8906-')), GBRAIN_TEST_8906_TOKEN: 'synthetic-fixture-token' }, () =>
+      await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-home-8906-')), TENX_TEST_8906_TOKEN: 'synthetic-fixture-token' }, () =>
         runGoogleSync(engine, 'gsrc', cfg, { sourceId: 'gsrc', full: true, noEmbed: true, noExtract: true, noSchemaPack: true }, api.fetchImpl));
       expect(api.served).toEqual(Array.from({ length: 11 }, (_, i) => 'p' + (i + 1)));
       const state = readGoogleState(dir);
@@ -282,7 +282,7 @@ test('--full drops a saved re-list checkpoint even when it stops before writing 
       seedState(dir, { contacts_sync_token: null, contacts_person_fields: CONTACT_PERSON_FIELDS, contacts_relist: { page_token: 'p3', person_fields: CONTACT_PERSON_FIELDS } });
       const controller = new AbortController();
       const api = peopleApi(4, { onList: () => controller.abort() });
-      await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-home-8906-')), GBRAIN_TEST_8906_TOKEN: 'synthetic-fixture-token' }, () =>
+      await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-home-8906-')), TENX_TEST_8906_TOKEN: 'synthetic-fixture-token' }, () =>
         runGoogleSync(engine, 'gsrc', cfg, { sourceId: 'gsrc', full: true, noEmbed: true, noExtract: true, noSchemaPack: true, signal: controller.signal }, api.fetchImpl)).catch(() => {});
       expect(api.requests.map((r) => r.pageToken)).toEqual([null]);
       expect(relistOf(dir)).toBeNull();

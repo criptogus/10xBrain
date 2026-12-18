@@ -1,5 +1,5 @@
 /**
- * #9737 `gbrain pages prune-history`: the owner removes chosen saved versions from pages' history, preview first.
+ * #9737 `tenxbrain pages prune-history`: the owner removes chosen saved versions from pages' history, preview first.
  *
  * 1. Protects: text taken out of a page stops being readable in get_versions once the owner prunes the versions that
  *    hold it; --keep / --older-than bound history that jobs rewrite; the live page never changes; the preview changes
@@ -73,7 +73,7 @@ for (const kind of testBackends()) {
       expect(pages).toEqual([expect.objectContaining({ slug, versions_pruned: 1, versions_kept: 1 })]);
       const hash = String(preview.doc.plan_hash);
       expect(hash).toMatch(/^ph_[0-9a-f]{24}$/);
-      expect(preview.doc.apply).toEqual(['gbrain', 'pages', 'prune-history', slug, '--keep', '1', '--yes', '--expect', hash]);
+      expect(preview.doc.apply).toEqual(['tenxbrain', 'pages', 'prune-history', slug, '--keep', '1', '--yes', '--expect', hash]);
       expect(await count(slug)).toBe(2);
 
       expect((await cli([slug, '--keep', '1', '--yes'])).exit).toBe(2);
@@ -81,7 +81,7 @@ for (const kind of testBackends()) {
       expect((await cli([slug, '--keep', '1', '--yes', '--expect', hash, '--dry-run'])).doc.dry_run).toBe(true);
       const stale = await cli([slug, '--keep', '1', '--yes', '--expect', 'ph_000000000000000000000000']);
       expect(stale.exit).toBe(1);
-      expect(stale.doc).toMatchObject({ error: 'preview_changed', fix: { argv: ['gbrain', 'pages', 'prune-history', slug, '--keep', '1', '--json'] } });
+      expect(stale.doc).toMatchObject({ error: 'preview_changed', fix: { argv: ['tenxbrain', 'pages', 'prune-history', slug, '--keep', '1', '--json'] } });
       expect(await count(slug)).toBe(2);
 
       const applied = await cli([slug, '--keep', '1', '--yes', '--expect', hash]);
@@ -212,7 +212,7 @@ for (const kind of testBackends()) {
       _resetCliExitVerdictForTests();
       process.exitCode = 0;
       const hash = /plan_hash: (ph_[0-9a-f]+)/.exec(out.join(''))?.[1];
-      expect(out.join('')).toContain(`Apply, only after the user agrees: gbrain pages prune-history --type 'meeting notes' --keep 1 --yes --expect ${hash}`);
+      expect(out.join('')).toContain(`Apply, only after the user agrees: tenxbrain pages prune-history --type 'meeting notes' --keep 1 --yes --expect ${hash}`);
     });
 
     test('a holding-page prune on the engine itself is one transaction: a failure marking the history gap deletes no version', async () => {

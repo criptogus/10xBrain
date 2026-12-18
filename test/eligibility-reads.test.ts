@@ -32,8 +32,8 @@ import { withEnv } from './helpers/with-env.ts';
 import { enableTrustProtections } from './helpers/trust-protections.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-elig-'));
-const env = { GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-elig-'));
+const env = { TENX_HOME: home, TENX_AUDIT_DIR: home };
 // These probe the opt-in protections (external quarantine, proactive suppression); see helpers/trust-protections.ts.
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); await enableTrustProtections(engine); });
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
@@ -181,7 +181,7 @@ describe('activation control (CEO-20, DX-10)', () => {
   test('the hook turn context labels what it injects and reports what it withheld', () => withEnv(env, async () => {
     const res = await assembleTurnContext(engine, { sourceId: 'default', window: [{ role: 'user', text: 'What does Acme Example need from Alice Example?' }] });
     expect(res.text).not.toContain('account is closed');
-    expect(res.suppressed).toEqual({ withheld: 1, review: 'gbrain trust review' });
+    expect(res.suppressed).toEqual({ withheld: 1, review: 'tenxbrain trust review' });
     if (res.pointers.length) expect(res.text).toMatch(/\[(your notes|unverified origin|written by an agent|tool data|confirmed by you) · /);
   }));
 });

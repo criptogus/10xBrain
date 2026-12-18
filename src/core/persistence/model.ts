@@ -6,7 +6,7 @@ export type Principal = { kind: 'oauth_client' | 'legacy_token' | 'local_cli' | 
 /** `deferred` (PR B, docs/designs/REFRESH_WRITE_BARRIER.md): admitted during a worktree refresh, unclaimable until it is released. */
 export type RequestState = 'queued' | 'deferred' | 'running' | 'recovering' | 'committed' | 'conflict' | 'failed' | 'cancelled';
 export interface WriteAuthority {
-  /** The caller's self-declared agent label (X-Gbrain-Agent-Label). Unverified text: nothing authorizes on it. */
+  /** The caller's self-declared agent label (X-tenxbrain-Agent-Label). Unverified text: nothing authorizes on it. */
   agentLabel?: string;
   version: 1;
   principal: Principal;
@@ -24,7 +24,7 @@ export interface WriteAuthority {
    */
   actingFor?: string[] | { system: string; external_id: string; member: string };
   /**
-   * GST-363: the member a local_stdio writer's serve was started with (`gbrain serve --stdio-member`). Preparation and
+   * GST-363: the member a local_stdio writer's serve was started with (`tenxbrain serve --stdio-member`). Preparation and
    * publication re-resolve it live (a disabled member reads as nobody); absent, they read config mcp.stdio_member.
    */
   stdioMember?: string;
@@ -35,7 +35,7 @@ export interface WriteAuthority {
   /**
    * GST-2492: the entity a remember held on memory/unattributed is for (a strict source, the entity has no page). The
    * write is authorized as a write to that entity (its slug fences, grant prefixes and visibility), never to the
-   * holding page, which is gbrain's own companion to it.
+   * holding page, which is tenxbrain's own companion to it.
    */
   heldFor?: string;
   /**

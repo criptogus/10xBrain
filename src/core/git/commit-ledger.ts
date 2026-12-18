@@ -1,6 +1,6 @@
 /**
- * PR B Part 3 (docs/designs/REFRESH_WRITE_BARRIER.md): the commit ledger. Every commit gbrain makes in a repository is
- * appended as one JSON line to `<git common dir>/gbrain/commit-ledger.jsonl`, which lives inside `.git` (never tracked,
+ * PR B Part 3 (docs/designs/REFRESH_WRITE_BARRIER.md): the commit ledger. Every commit tenxbrain makes in a repository is
+ * appended as one JSON line to `<git common dir>/tenxbrain/commit-ledger.jsonl`, which lives inside `.git` (never tracked,
  * shared by every worktree, readable without a database). doctor's `foreign_writers` names every locally created commit
  * that is not in it.
  *
@@ -24,7 +24,7 @@ import { existingLocalHostId } from '../persistence/identity.ts';
 
 export type LedgerWriter = 'commit_push' | 'door' | 'merge' | 'replay' | 'effect' | 'sync_init' | 'workspace_push' | 'bootstrap' | 'hosted_repo' | 'redact_rebuild';
 
-export const LEDGER_DIR = 'gbrain';
+export const LEDGER_DIR = 'tenxbrain';
 export const LEDGER_FILE = 'commit-ledger.jsonl';
 export const LEDGER_ROTATED_FILE = 'commit-ledger.1.jsonl';
 export const LEDGER_LOCK_FILE = 'commit-ledger.lock';
@@ -88,7 +88,7 @@ let warned = false;
 function warnOnce(root: string, error: unknown): void {
   if (warned) return;
   warned = true;
-  process.stderr.write(`[gbrain notice] commit ledger: could not record a commit in ${root} (${error instanceof Error ? error.message : String(error)}); doctor foreign_writers will report it as foreign.\n`);
+  process.stderr.write(`[tenxbrain notice] commit ledger: could not record a commit in ${root} (${error instanceof Error ? error.message : String(error)}); doctor foreign_writers will report it as foreign.\n`);
 }
 
 function hostId(): string | null {
@@ -159,7 +159,7 @@ async function writeLockedAsync(root: string, build: (loc: Location) => LedgerRe
   } catch (error) { warnOnce(root, error); }
 }
 
-/** Ledger a commit gbrain made in the repository holding `root` (any directory inside it). Never throws. */
+/** Ledger a commit tenxbrain made in the repository holding `root` (any directory inside it). Never throws. */
 export function recordCommit(root: string, entry: LedgerCommit): void {
   if (entry.sha) writeLocked(root, loc => commitRecord(loc, entry));
 }

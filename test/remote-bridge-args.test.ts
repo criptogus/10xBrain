@@ -1,6 +1,6 @@
 /**
- * #8543: which thin-client `gbrain serve` argument lists start the stdio
- * bridge. The argv gbrain's own plugin manifests register must bridge (T20),
+ * #8543: which thin-client `tenxbrain serve` argument lists start the stdio
+ * bridge. The argv tenxbrain's own plugin manifests register must bridge (T20),
  * and a refused form's fix keeps its flags, so it is never "fixed" into a
  * bare serve, which on a thin client is the bridge.
  */
@@ -12,8 +12,8 @@ import { parseBridgeServeArgs, serveThinClientRefusal } from '../src/mcp/remote-
 
 const ROOT = join(import.meta.dir, '..');
 const MANIFESTS = ['.claude-plugin/plugin.json', '.codex-plugin/mcp.json',
-  'plugin-variants/gbrain-coding/.claude-plugin/plugin.json', 'plugin-variants/gbrain-coding/.codex-plugin/mcp.json',
-  'plugin-variants/gbrain-daily/.claude-plugin/plugin.json', 'plugin-variants/gbrain-daily/.codex-plugin/mcp.json'];
+  'plugin-variants/tenxbrain-coding/.claude-plugin/plugin.json', 'plugin-variants/tenxbrain-coding/.codex-plugin/mcp.json',
+  'plugin-variants/tenxbrain-daily/.claude-plugin/plugin.json', 'plugin-variants/tenxbrain-daily/.codex-plugin/mcp.json'];
 
 function serveArgv(node: unknown): string[] | null {
   if (Array.isArray(node) && node.every(x => typeof x === 'string') && node.includes('serve')) return node as string[];
@@ -52,7 +52,7 @@ describe('parseBridgeServeArgs', () => {
     const refusal = serveThinClientRefusal((parsed as { refused: string[] }).refused, 'http://127.0.0.1:1/mcp');
     expect(refusal.code).toBe('requires_local_engine');
     const argv = (refusal as unknown as { fix?: { argv?: string[] } }).fix?.argv ?? [];
-    expect(argv).toEqual(['gbrain', 'serve', '--http', '--port', '3131', '--bind', '<value>']);
+    expect(argv).toEqual(['tenxbrain', 'serve', '--http', '--port', '3131', '--bind', '<value>']);
   });
 
   test('--access never suggests widening: its fix registers a narrow read-only client', () => {

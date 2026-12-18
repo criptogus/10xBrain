@@ -2,7 +2,7 @@
  * #7644: a conversion apply says where it stands. \`applyGitConversion\` reports each phase in order with the door groups it
  * committed and the items the phase went through; the CLI prints them on stderr (a JSON line with --json), and a SIGTERM
  * during the strict pass prints a partial report on stdout naming the phase, the groups committed, the paths scanned and
- * the source's canonical state, then exits 143. GBRAIN_MEMORY_TRACE adds a periodic memory line.
+ * the source's canonical state, then exits 143. TENX_MEMORY_TRACE adds a periodic memory line.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -122,14 +122,14 @@ for (const backend of testBackends()) describe('[' + backend + '] #7644: a conve
 });
 
 describe('#7644: SIGTERM during the strict pass', () => {
-  const work = mkdtempSync(join(tmpdir(), 'gbrain-conversion-sigterm-'));
+  const work = mkdtempSync(join(tmpdir(), 'tenxbrain-conversion-sigterm-'));
   afterAll(() => rmSync(work, { recursive: true, force: true }));
   const env: Record<string, string> = Object.fromEntries(Object.entries(process.env)
-    .filter(([key, value]) => value !== undefined && !['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE', 'GBRAIN_BRAIN_ID', 'GBRAIN_MEMORY_TRACE'].includes(key))) as Record<string, string>;
-  env.GBRAIN_HOME = join(work, 'home');
+    .filter(([key, value]) => value !== undefined && !['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE', 'TENX_BRAIN_ID', 'TENX_MEMORY_TRACE'].includes(key))) as Record<string, string>;
+  env.TENX_HOME = join(work, 'home');
   const cli = (...args: string[]) => {
     const result = spawnSync(process.execPath, ['--no-env-file', join(REPO, 'src', 'cli.ts'), ...args], { cwd: REPO, env, encoding: 'utf8', timeout: 180_000 });
-    if (result.status !== 0) throw new Error('gbrain ' + args.join(' ') + ' exited ' + result.status + ':\n' + result.stdout + result.stderr);
+    if (result.status !== 0) throw new Error('tenxbrain ' + args.join(' ') + ' exited ' + result.status + ':\n' + result.stdout + result.stderr);
     return result.stdout;
   };
 
@@ -168,17 +168,17 @@ describe('#7644: SIGTERM during the strict pass', () => {
   }, 300_000);
 });
 
-describe('#7644: GBRAIN_MEMORY_TRACE', () => {
+describe('#7644: TENX_MEMORY_TRACE', () => {
   test('is off unless set to 1..3600 seconds', () => {
     expect(memoryTraceIntervalMs({})).toBeNull();
-    for (const value of ['', '0', '-5', 'x', '1.5', '3601']) expect(memoryTraceIntervalMs({ GBRAIN_MEMORY_TRACE: value })).toBeNull();
-    expect(memoryTraceIntervalMs({ GBRAIN_MEMORY_TRACE: '10' })).toBe(10_000);
+    for (const value of ['', '0', '-5', 'x', '1.5', '3601']) expect(memoryTraceIntervalMs({ TENX_MEMORY_TRACE: value })).toBeNull();
+    expect(memoryTraceIntervalMs({ TENX_MEMORY_TRACE: '10' })).toBe(10_000);
   });
 
   test('writes the label, memory in MB, the caller state and the most numerous heap object types', async () => {
     const line = await memoryTraceLine('sources canonical --apply', Date.now(), { phase: 'strict_pass_1', scanned: 3, total: 9 });
-    expect(line.startsWith('[gbrain memory] ')).toBe(true);
-    const value = JSON.parse(line.slice('[gbrain memory] '.length));
+    expect(line.startsWith('[tenxbrain memory] ')).toBe(true);
+    const value = JSON.parse(line.slice('[tenxbrain memory] '.length));
     expect(value).toMatchObject({ label: 'sources canonical --apply', state: { phase: 'strict_pass_1', scanned: 3, total: 9 } });
     for (const key of ['rss_mb', 'heap_used_mb', 'external_mb', 'array_buffers_mb']) expect(typeof value[key]).toBe('number');
     expect(Object.keys(value.types).length).toBeGreaterThan(0);
@@ -187,7 +187,7 @@ describe('#7644: GBRAIN_MEMORY_TRACE', () => {
   test('emits on its interval only while it runs', async () => {
     const lines: string[] = [];
     expect(startMemoryTrace('off', undefined, {}, line => lines.push(line))()).toBeUndefined();
-    const stop = startMemoryTrace('sync', () => ({ round: 1 }), { GBRAIN_MEMORY_TRACE: '1' }, line => lines.push(line));
+    const stop = startMemoryTrace('sync', () => ({ round: 1 }), { TENX_MEMORY_TRACE: '1' }, line => lines.push(line));
     for (const deadline = Date.now() + 10_000; lines.length === 0 && Date.now() < deadline;) await Bun.sleep(50);
     stop();
     const seen = lines.length;

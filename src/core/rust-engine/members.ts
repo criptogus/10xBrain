@@ -380,7 +380,7 @@ export const RUST_ENGINE_MEMBERS = {
   readSegmentedVersionBodyBytes: 'raw_sql',
   listVersionReasonWriters: 'raw_sql',
   readWithdrawalDiscovery: 'raw_sql',
-  // Queue health reads (engine-sql/jobs-health.ts), answered from the store's job rows (rust/crates/gbrain-store/src/jobs/health.rs).
+  // Queue health reads (engine-sql/jobs-health.ts), answered from the store's job rows (rust/crates/tenxbrain-store/src/jobs/health.rs).
   listPrivateQueueHealth: 'minion_queue',
   listQueueWedgeCounts: 'minion_queue',
   listStuckActiveJobsByName: 'minion_queue',

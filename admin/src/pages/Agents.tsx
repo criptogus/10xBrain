@@ -147,7 +147,7 @@ function RegisterModal({ sources, sourcesReady, onClose, onRegistered }: { sourc
         <p className="grant-help">Choose the method required by your MCP client. Browser sign-in requires the owner’s approval. Public clients use PKCE without a client secret.</p>
         {connection.kind !== 'machine' && <><label htmlFor="oauth-redirect-uris">Exact redirect URIs (one per line)</label>
           <textarea id="oauth-redirect-uris" rows={3} value={connection.redirectUris} onChange={event => changeConnection({ ...connection, redirectUris: event.target.value })} placeholder="https://client.example.com/oauth/callback" />
-          <p className="grant-help">Copy these from the client’s OAuth settings. Keep the complete path and query. GBrain uses S256 PKCE.</p></>}
+          <p className="grant-help">Copy these from the client’s OAuth settings. Keep the complete path and query. TenxBrain uses S256 PKCE.</p></>}
         {connection.kind === 'confidential-pkce' && <><label htmlFor="oauth-client-auth">Client secret authentication</label>
           <select id="oauth-client-auth" value={connection.confidentialMethod} onChange={event => changeConnection({ ...connection, confidentialMethod: event.target.value as OAuthRegistrationDraft['confidentialMethod'] })}>
             <option value="client_secret_post">client_secret_post (request body)</option><option value="client_secret_basic">client_secret_basic (HTTP Basic)</option>

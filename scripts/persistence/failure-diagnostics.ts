@@ -73,7 +73,7 @@ export async function ownerDatabaseDiagnostic(engine: Pick<BrainEngine, 'execute
 export async function connectionDiagnostic(admin: { unsafe(query: string): Promise<Iterable<Record<string, unknown>>> }) {
   const rows = [...await admin.unsafe(`
     SELECT current_setting('max_connections') AS max_connections,
-      CASE WHEN datname LIKE 'gbrain_persistence_test_%' THEN 'fixture' ELSE 'other' END AS databases,
+      CASE WHEN datname LIKE 'tenxbrain_persistence_test_%' THEN 'fixture' ELSE 'other' END AS databases,
       count(DISTINCT datname)::text AS database_count, coalesce(state, 'none') AS state,
       coalesce(wait_event_type, 'none') AS wait_event_type, count(*)::text AS backends
     FROM pg_stat_activity WHERE backend_type = 'client backend'
@@ -86,7 +86,7 @@ export async function connectionDiagnostic(admin: { unsafe(query: string): Promi
 
 export function retentionMetadata(scratch: string, databases: string[]) {
   // Only names created by this harness can appear in an executable cleanup command.
-  if (!databases.every(name => /^gbrain_persistence_test_[0-9a-f]{32}$/.test(name))) throw new Error('Invalid retained fixture database name');
+  if (!databases.every(name => /^tenxbrain_persistence_test_[0-9a-f]{32}$/.test(name))) throw new Error('Invalid retained fixture database name');
   return { version: 1, scratch_root: scratch, databases,
     cleanup: { instruction: 'After inspection and after all listed worker processes have stopped, remove only these retained synthetic fixtures. Keep config.json private; it contains the test connection URL.',
       database_commands: databases.map(name => `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'DROP DATABASE IF EXISTS "${name}" WITH (FORCE)'`),

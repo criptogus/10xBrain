@@ -13,7 +13,7 @@ A probe on the Cat 40 dev set, world M, 84 paired episodes, Claude Opus 5.5 and 
 
 ## Results
 
-Reported by the gbrain-evals team; not re-derived here.
+Reported by the 10xbrain-evals team; not re-derived here.
 
 | Measure | Without | With |
 |---|---|---|
@@ -33,7 +33,7 @@ No change to the default surface. The gain was borderline and doubled Opus's cos
 
 ## Cost
 
-The probe's paid spend sits on the gbrain-evals ledger and isn't stated in the sources we could open.
+The probe's paid spend sits on the 10xbrain-evals ledger and isn't stated in the sources we could open.
 
 ## What would reopen it
 

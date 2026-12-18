@@ -5,7 +5,7 @@
  * those vectors and the drain only restamps their page. The PGLite arm is
  * test/migrate-embeddings-dry-run-split-5226.serial.test.ts.
  *
- *   Run: DATABASE_URL=postgres://...gbrain_test bun test test/e2e/migration-restamp-estimate-postgres.test.ts
+ *   Run: DATABASE_URL=postgres://...tenxbrain_test bun test test/e2e/migration-restamp-estimate-postgres.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { installFixtureChunks } from '../helpers/page-projection.ts';

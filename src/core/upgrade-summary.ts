@@ -1,5 +1,5 @@
 /**
- * The short "what changed for you" header shown by `gbrain post-upgrade` and
+ * The short "what changed for you" header shown by `tenxbrain post-upgrade` and
  * on stable release notes: the behavior changes between two releases, grouped
  * by the `kind:` each behavior-changes.d row declares (behavior-changes.d/README.md).
  * Rows from before kinds existed count as not yet classified.
@@ -9,7 +9,7 @@ import { BEHAVIOR_CHANGES, compareReleases } from './behavior-change-notice.ts';
 export interface SummaryRow { since: string; kind?: string; text: string }
 
 const ENTRY_MAX = 240;
-const DOCTOR = 'gbrain doctor --only behavior_changes';
+const DOCTOR = 'tenxbrain doctor --only behavior_changes';
 
 function firstSentence(text: string): string {
   const sentence = text.split(/(?<=[.!?])\s+(?=[A-Z`(])/)[0]!;

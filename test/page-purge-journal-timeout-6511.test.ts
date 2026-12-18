@@ -65,11 +65,11 @@ import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
 const CLAIM = 'Deploy key lives in vault-a';
-const page = (title: string, claim = CLAIM) => `---\ntitle: ${title}\ntype: note\n---\n# ${title}\n\nBody of ${title}.\n\n## Facts\n\n<!--- gbrain:facts:begin -->
+const page = (title: string, claim = CLAIM) => `---\ntitle: ${title}\ntype: note\n---\n# ${title}\n\nBody of ${title}.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->\n`;
+<!--- tenxbrain:facts:end -->\n`;
 const op = (name: string) => operations.find(o => o.name === name)!;
 const timeout57014 = () => Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
 type Row = { state: string; error_code: string | null; error_message: string | null; blocked_reason: string | null; preparation_attempts: number; has_recovery: boolean; intent: unknown; outcome: unknown; compacted: boolean };
@@ -77,11 +77,11 @@ type Row = { state: string; error_code: string | null; error_message: string | n
 for (const backend of backends) describe(`[${backend}] #6511 page purge journal lookups`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-6511-${backend}-`));
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-6511-${backend}-`));
   let n = 0;
   const context = (): OperationContext => ({ engine, config: { engine: backend, embedding_disabled: true } as never,
     logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: 'default' });
-  const call = (name: string, params: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home }, () => op(name).handler(context(), params)) as Promise<Record<string, any>>;
+  const call = (name: string, params: Record<string, unknown>) => withEnv({ TENX_HOME: home }, () => op(name).handler(context(), params)) as Promise<Record<string, any>>;
   const row = async (requestId: string): Promise<Row> => (await engine.executeRaw<Row>(`SELECT state,error_code,error_message,blocked_reason,preparation_attempts,
     recovery IS NOT NULL AS has_recovery,intent,outcome,compacted FROM persistence_requests WHERE request_id=$1::uuid`, [requestId]))[0]!;
   const count = async (sql: string, params: unknown[] = []) => Number((await engine.executeRaw<{ n: string }>(`SELECT count(*)::text AS n FROM ${sql}`, params))[0]!.n);
@@ -393,14 +393,14 @@ for (const backend of backends) describe(`[${backend}] #6511 page purge journal 
     let brainDir: string;
     const sourceId = `wt-${randomUUID().slice(0, 8)}`;
     const wt = (): OperationContext => ({ ...context(), sourceId });
-    const callWt = (name: string, params: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home }, () => op(name).handler(wt(), params)) as Promise<Record<string, any>>;
+    const callWt = (name: string, params: Record<string, unknown>) => withEnv({ TENX_HOME: home }, () => op(name).handler(wt(), params)) as Promise<Record<string, any>>;
     beforeAll(async () => {
       brainDir = mkdtempSync(join(home, 'brain-'));
       await disposePersistenceConsumer(engine);
       // A source this host owns explicitly (the automatic first-write claim is PGLite's single-host convenience).
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, brainDir]);
-      await withEnv({ GBRAIN_HOME: home }, () => claimWorktree(engine, sourceId, brainDir));
+      await withEnv({ TENX_HOME: home }, () => claimWorktree(engine, sourceId, brainDir));
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       _resetWriteThroughCacheForTest();
     });

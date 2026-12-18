@@ -1,7 +1,7 @@
 # P7 multi-relation query planner: held-out verdict
 
 The custodian (P0) ran the sealed multi-hop set (`multi-hop-paraphrase`, N9 v1)
-once on the frozen planner build, under the preregistration in gbrain-evals
+once on the frozen planner build, under the preregistration in 10xbrain-evals
 (`docs/benchmarks/2026-10-04-p7-multi-hop-planner-preregistration.md`, scored by
 `docs/benchmarks/2026-10-04-p7-multi-hop-planner/heldout-verdict.ts`). The
 sealed receipts stay with the custodian. Verdict: **pass**, so

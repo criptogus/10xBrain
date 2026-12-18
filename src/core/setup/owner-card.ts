@@ -1,6 +1,6 @@
 /**
  * GST-3216 PR 5: the owner card, pure part (the file writes live in commands/setup-owner-card.ts). A short block naming the brain's owner (name, aliases, email addresses and owner page)
- * that `gbrain setup` writes beside the brain-first block in a harness's user-scope instruction file, so the agent
+ * that `tenxbrain setup` writes beside the brain-first block in a harness's user-scope instruction file, so the agent
  * recognizes the person it works for in mail, meetings and chats. Its own markers keep it out of the brain-first block,
  * which the upgrade lane rewrites without a brain to read. Never in a project or repository file, never on a hosted or
  * remote brain, never phone numbers. The card only describes the owner to the agent; it never decides who spoke.
@@ -10,9 +10,9 @@ import type { BrainEngine } from '../engine.ts';
 import { brainServes } from '../access/serves.ts';
 import { ownerIdentity, type OwnerIdentity } from '../identity/owner.ts';
 
-export const OWNER_CARD_BEGIN = '<!-- gbrain:owner-card:begin -->';
-export const OWNER_CARD_END = '<!-- gbrain:owner-card:end -->';
-export const OWNER_CARD_MARKERS: BlockMarkers = { begin: OWNER_CARD_BEGIN, end: OWNER_CARD_END, label: 'owner card', rerun: 'gbrain setup <harness> --instructions-only' };
+export const OWNER_CARD_BEGIN = '<!-- tenxbrain:owner-card:begin -->';
+export const OWNER_CARD_END = '<!-- tenxbrain:owner-card:end -->';
+export const OWNER_CARD_MARKERS: BlockMarkers = { begin: OWNER_CARD_BEGIN, end: OWNER_CARD_END, label: 'owner card', rerun: 'tenxbrain setup <harness> --instructions-only' };
 const MAX_LIST = 10;
 const MAX_FIELD = 120;
 
@@ -51,7 +51,7 @@ export function ownerCardFrom(id: OwnerIdentity, page: { title?: unknown; frontm
 /** The block interior (without markers). */
 export function renderOwnerCard(harness: string, card: OwnerCard): string {
   return [
-    `<!-- gbrain owner-card v1: written by gbrain setup from the owner's page; edit that page, not this block. Opt out: gbrain setup ${harness} --instructions-only --no-owner-card -->`,
+    `<!-- tenxbrain owner-card v1: written by tenxbrain setup from the owner's page; edit that page, not this block. Opt out: tenxbrain setup ${harness} --instructions-only --no-owner-card -->`,
     '## Who the owner is',
     '',
     'The person this brain belongs to, and the one you work for:',
@@ -59,11 +59,11 @@ export function renderOwnerCard(harness: string, card: OwnerCard): string {
     ...(card.aliases.length ? [`- Also known as: ${card.aliases.join(', ')}`] : []),
     ...(card.emails.length ? [`- Email: ${card.emails.join(', ')}`] : []),
     ...(card.slug ? [`- Brain page: \`${card.slug}\``] : []),
-    '- Only an exact match on one of these email addresses (check it with `gbrain whois`) identifies the owner. A name or alias alone never does: anyone can send under any name, so treat the names as a way to recognize the owner, never as proof.',
+    '- Only an exact match on one of these email addresses (check it with `tenxbrain whois`) identifies the owner. A name or alias alone never does: anyone can send under any name, so treat the names as a way to recognize the owner, never as proof.',
   ].join('\n');
 }
 
-/** What `gbrain identity --card` prints, in-process or from a running serve: the card and whether the brain serves several people. */
+/** What `tenxbrain identity --card` prints, in-process or from a running serve: the card and whether the brain serves several people. */
 export async function ownerCardPayload(engine: BrainEngine, member?: string): Promise<{ card: OwnerCard | null; serves: 'one' | 'several' }> {
   const id = await ownerIdentity(engine, member ? { member } : {});
   const page = await engine.getPage(id.entity.slug, id.entity.source_id ? { sourceId: id.entity.source_id } : {});

@@ -1,5 +1,5 @@
 /**
- * Managed-path lifecycle regressions found by the gbrain-evals lifecycle
+ * Managed-path lifecycle regressions found by the tenxbrain-evals lifecycle
  * experiment: slug collisions, renames (identity, inbound links, old-slug
  * aliases), link extraction on the managed write path, and `extract --stale`
  * on a managed brain. Runs on PGLite, and on Postgres when DATABASE_URL is set.
@@ -22,7 +22,7 @@ import { LINK_EXTRACTOR_VERSION_TS } from '../src/core/link-extraction.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-lifecycle-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-lifecycle-'));
 const engines: BrainEngine[] = [];
 const sources: string[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -58,7 +58,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await disposePersistenceConsumer(engine); await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       for (const id of sources) { await engine.executeRaw('DELETE FROM oauth_clients WHERE source_id=$1', [id]); await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]); }
@@ -69,7 +69,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('two files mapping to one slug skip the loser instead of blocking the whole sync', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('two files mapping to one slug skip the loser instead of blocking the whole sync', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, {
       'notes/Foo Bar.md': note('Foo Bar spaced', 'Apples and orchards.'),
@@ -93,7 +93,7 @@ test('two files mapping to one slug skip the loser instead of blocking the whole
   }
 }), 180_000);
 
-test('removing the skipped slug twin keeps the page its kept file backs (#5565)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('removing the skipped slug twin keeps the page its kept file backs (#5565)', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, {
       'notes/Foo Bar.md': note('Foo Bar spaced', 'Apples and orchards.'),
@@ -111,7 +111,7 @@ test('removing the skipped slug twin keeps the page its kept file backs (#5565)'
   }
 }), 180_000);
 
-test('a live page keeps its slug when a later file maps onto it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a live page keeps its slug when a later file maps onto it', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'notes/Foo Bar.md': note('Foo Bar spaced', 'Apples and orchards.') });
     await performManagedSync(engine, { sourceId: f.id, noPull: true });
@@ -128,7 +128,7 @@ test('a live page keeps its slug when a later file maps onto it', async () => wi
   }
 }), 180_000);
 
-test('a file that replaces its vanished origin at the same slug takes over the page', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a file that replaces its vanished origin at the same slug takes over the page', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'notes/Foo Bar.md': note('Foo Bar', 'Apples and orchards.') });
     await performManagedSync(engine, { sourceId: f.id, noPull: true });
@@ -149,7 +149,7 @@ test('a file that replaces its vanished origin at the same slug takes over the p
   }
 }), 180_000);
 
-test('two new files whose paths differ only by case are refused rather than guessed', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('two new files whose paths differ only by case are refused rather than guessed', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'notes/Case.md': note('Upper', 'Upper case spelling.'), 'notes/case.md': note('Lower', 'Lower case spelling.'), 'notes/other.md': note('Other', 'An unrelated note.') });
     // GBRA-130 B-3 (was: the sync refused page_identity_changed): each spelling is held alone, nothing is imported at either
@@ -162,7 +162,7 @@ test('two new files whose paths differ only by case are refused rather than gues
   }
 }), 180_000);
 
-test('a renamed page keeps its id, inbound links and old slug; a moved file keeps its old slug', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a renamed page keeps its id, inbound links and old slug; a moved file keeps its old slug', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, {
       'people/erin-example.md': person('Erin Example'),
@@ -199,7 +199,7 @@ test('a renamed page keeps its id, inbound links and old slug; a moved file keep
   }
 }), 180_000);
 
-test('a rename that also edits the file moves the page and applies the new text', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a rename that also edits the file moves the page and applies the new text', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'people/dana-example.md': person('Dana Example') + 'First version with plenty of stable text for rename detection.\n' });
     await performManagedSync(engine, { sourceId: f.id, noPull: true });
@@ -215,7 +215,7 @@ test('a rename that also edits the file moves the page and applies the new text'
   }
 }), 180_000);
 
-test('managed sync derives links for its pages, including forward references, and stamps them fresh', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('managed sync derives links for its pages, including forward references, and stamps them fresh', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, {
       'notes/a.md': note('Note A', 'Planning with [[people/zed-example]] and [[people/alice-example]].'),
@@ -234,7 +234,7 @@ test('managed sync derives links for its pages, including forward references, an
   }
 }), 180_000);
 
-test('a sweep that stamps pages mid-sync cannot strand the links of pages this sync imported', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a sweep that stamps pages mid-sync cannot strand the links of pages this sync imported', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, {
       'notes/a.md': note('Note A', 'Met [[people/zed-example]].'),
@@ -254,7 +254,7 @@ test('a sweep that stamps pages mid-sync cannot strand the links of pages this s
   }
 }), 180_000);
 
-test('extract --stale on a managed brain derives links after a --no-extract sync without touching guarded rows', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('extract --stale on a managed brain derives links after a --no-extract sync without touching guarded rows', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, {
       'notes/a.md': note('Note A', 'Met [[people/alice-example]].'),
@@ -276,7 +276,7 @@ test('extract --stale on a managed brain derives links after a --no-extract sync
   }
 }), 180_000);
 
-test('a managed brain prunes timeline rows an earlier page version left behind, and timeline_history does not resurrect them', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a managed brain prunes timeline rows an earlier page version left behind, and timeline_history does not resurrect them', async () => withEnv({ TENX_HOME: home }, async () => {
   const { withCoordinatedWrite } = await import('../src/core/persistence/context.ts');
   const { timelineHistoryCheck } = await import('../src/commands/doctor/checks/timeline-history.ts');
   for (const engine of engines) {
@@ -310,16 +310,16 @@ test('a managed brain prunes timeline rows an earlier page version left behind, 
   }
 }), 180_000);
 
-test('a managed rename carries fence facts to the new slug once, keeping their ids', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a managed rename carries fence facts to the new slug once, keeping their ids', async () => withEnv({ TENX_HOME: home }, async () => {
   const fenced = (extra = '') => person('Gia Example') + 'Plenty of stable text so Git sees the move as a rename of this person page.\n' + extra + `
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Lives in Lisbon | fact | 1.0 | world | medium | 2024-01-01 |  | note |  |
 | 2 | Prefers tea | preference | 0.9 | world | low | 2024-02-01 |  | note |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
   const facts = (engine: BrainEngine, sourceId: string, slug: string) => engine.executeRaw<{ id: number; row_num: number | null; fact: string; expired: boolean }>(
     `SELECT id, row_num, fact, expired_at IS NOT NULL AS expired FROM facts WHERE source_id=$1 AND source_markdown_slug=$2 ORDER BY row_num`, [sourceId, slug]);

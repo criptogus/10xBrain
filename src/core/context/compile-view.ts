@@ -331,7 +331,7 @@ async function entryLead(engine: CompileViewEngine, page: Page): Promise<string 
 
 function headerLine(digestHex16: string, target: string, budget: number, core?: CompileViewInput['core']): string {
   const coreAttrs = core ? ` core_revision=${core.revision} refresh="${core.command}"` : '';
-  return `<!-- gbrain:compiled-context digest=sha256:${digestHex16} target=${target} budget=${budget}${coreAttrs} -->`;
+  return `<!-- tenxbrain:compiled-context digest=sha256:${digestHex16} target=${target} budget=${budget}${coreAttrs} -->`;
 }
 
 function sha256Hex16(text: string): string {
@@ -390,7 +390,7 @@ export async function compileView(input: CompileViewInput): Promise<CompileViewR
     : await (async () => {
       // Savepoint-guarded so a failed relationship-notes query never aborts an
       // enclosing repeatable-read snapshot transaction (25P02) on Postgres/PGLite.
-      const sp = 'gbrain_compile_relnotes';
+      const sp = 'tenxbrain_compile_relnotes';
       let savepointOpen = false;
       try {
         await raw(`SAVEPOINT ${sp}`);

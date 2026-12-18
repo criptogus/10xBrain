@@ -12,7 +12,7 @@ import type { TopologyCloneRecovery } from '../src/core/persistence/topology-clo
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-topology-fairness-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-topology-fairness-'));
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
@@ -20,7 +20,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await engine?.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-test('bounded topology recovery rotates past a persistent conflict, wraps, and releases only settled reservations', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('bounded topology recovery rotates past a persistent conflict, wraps, and releases only settled reservations', async () => withEnv({ TENX_HOME: home }, async () => {
   await registerLocalWriter(engine, 'cli');
   await engine.setConfig('persistence.limits.worktree_recovery_bytes', '262144');
   await engine.setConfig('persistence.limits.brain_recovery_bytes', '1048576');

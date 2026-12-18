@@ -5,7 +5,7 @@ reproduce byte for byte. Each file is written by `test/helpers/golden.ts` as
 `{ "normalizer": <name>, "golden": <normalized value> }` with sorted object keys.
 
 - Compare: run the owning test normally (`bun test <file>`).
-- Regenerate (deliberate, reviewer-visible): `GBRAIN_TEST_UPDATE_GOLDENS=1 bun test <file>`.
+- Regenerate (deliberate, reviewer-visible): `TENX_TEST_UPDATE_GOLDENS=1 bun test <file>`.
   A regenerated golden needs a reason in the PR body; a refactor commit never
   regenerates one.
 - Every golden names its normalizer. Each normalizer was proven by capturing the
@@ -29,7 +29,7 @@ reproduce byte for byte. Each file is written by `test/helpers/golden.ts` as
   out-of-scope bucket.
 - `rls-scope-inventory.json` (`test/postgres-rls-scope-inventory.test.ts`): AST
   `withScopedReadTransaction` call sites (22 in 21 methods) plus runtime scoping per
-  case with `GBRAIN_RLS_SCOPE_BINDING` on and off.
+  case with `TENX_RLS_SCOPE_BINDING` on and off.
 - `postgres-engine-gauge/*.json` (`test/postgres-engine-gauge-golden.test.ts`):
   checkoutGauge snapshots over a fixed in-flight op sequence, and gauge acquires per
   W1 domain case.
@@ -43,7 +43,7 @@ reproduce byte for byte. Each file is written by `test/helpers/golden.ts` as
   cross-checks that every runtime doctor golden below emits registry names in registry
   order.
 - `doctor/json-*.json` (`test/doctor-json-golden.test.ts`, `doctor-json-v1`; Postgres:
-  `test/e2e/doctor-json-golden.test.ts`, `doctor-json-pg-v1`): real `gbrain doctor --json`
+  `test/e2e/doctor-json-golden.test.ts`, `doctor-json-pg-v1`): real `10xbrain doctor --json`
   CLI children in a hermetic temp home (`test/helpers/doctor-json-golden.ts`: fixture
   skills dir, reduced PATH, keyless, `fetch` refused and logged by
   `test/helpers/no-network-preload.ts`). Variants: PGLite fresh / `--fast` / degraded
@@ -136,7 +136,7 @@ reproduce byte for byte. Each file is written by `test/helpers/golden.ts` as
 ## Setup migration ledger
 
 - `setup/fresh-setup-migration-ledger.json` (`test/setup-migrations.test.ts`, `setup-migration-ledger-v1`):
-  the files a fresh `gbrain setup claude-code` leaves in `migrations/` (`completed.jsonl`,
+  the files a fresh `10xbrain setup claude-code` leaves in `migrations/` (`completed.jsonl`,
   `pending-host-work.jsonl`, `v0.22.4-audit.json`), line by line, with timestamps, the temp
   home, the brain id and the release stamp scrubbed. Captured on master `95b1ad61c`
   (v0.60.220.0) before the setup migration child shared one PGLite engine across

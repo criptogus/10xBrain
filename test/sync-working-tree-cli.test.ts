@@ -27,7 +27,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
 let repoPath: string;
-let gbrainHome: string;
+let tenxbrainHome: string;
 const SOURCE_ID = 'wtree-cli';
 
 function commitAll(msg: string): void {
@@ -66,7 +66,7 @@ async function runSyncCaptured(args: string[]): Promise<string> {
     throw new Error('__exit__');
   }) as typeof process.exit;
   try {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, () => runSync(engine, args));
+    await withEnv({ TENX_HOME: tenxbrainHome }, () => runSync(engine, args));
   } catch (e) {
     if ((e as Error).message !== '__exit__') throw e;
   } finally {
@@ -83,8 +83,8 @@ describe('sync working-tree CLI wiring (drift NOTE + --working-tree flag)', () =
     await engine.connect({});
     await engine.initSchema();
 
-    gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-wtree-cli-home-'));
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-wtree-cli-'));
+    tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-wtree-cli-home-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-wtree-cli-'));
     execSync('git init', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.email "t@t.com"', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: repoPath, stdio: 'pipe' });
@@ -104,7 +104,7 @@ describe('sync working-tree CLI wiring (drift NOTE + --working-tree flag)', () =
   afterAll(async () => {
     if (engine) await engine.disconnect();
     if (repoPath) rmSync(repoPath, { recursive: true, force: true });
-    if (gbrainHome) rmSync(gbrainHome, { recursive: true, force: true });
+    if (tenxbrainHome) rmSync(tenxbrainHome, { recursive: true, force: true });
   }, 60_000);
 
   test('absent flag: up_to_date prints the drift NOTE and drift is NOT imported (config fallback engages)', async () => {

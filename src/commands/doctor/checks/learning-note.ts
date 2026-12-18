@@ -41,7 +41,7 @@ async function runLearningNote(ctx: DoctorContext): Promise<Check[]> {
     checks.push({
       name: 'learning_note',
       status: 'ok',
-      message: `last run ${newest.at} recorded ${items} item${items === 1 ? '' : 's'} (${byKind}); last ${SHARE_DAYS} days: ${shown} change item${shown === 1 ? '' : 's'} shown, ${kept} kept${pct(kept)}, ${undone} undone${pct(undone)}. See them with gbrain learned.`,
+      message: `last run ${newest.at} recorded ${items} item${items === 1 ? '' : 's'} (${byKind}); last ${SHARE_DAYS} days: ${shown} change item${shown === 1 ? '' : 's'} shown, ${kept} kept${pct(kept)}, ${undone} undone${pct(undone)}. See them with tenxbrain learned.`,
       details: { last_run_id: newest.run_id, last_run_at: newest.at, last_run_items: items, by_kind: Object.fromEntries(kinds.map(k => [k.kind, Number(k.n)])), days: SHARE_DAYS, shown, kept, undone },
     });
   } catch (err) {

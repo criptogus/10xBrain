@@ -15,12 +15,12 @@ beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); a
 afterAll(async () => { await engine.disconnect(); });
 
 test('a nested lock held inside the sync work is not wrapped as this source\'s sync lock being busy', async () => {
-  const inner = spyOn(incremental, 'performSyncInner').mockImplementation(async () => { throw new LockUnavailableError('gbrain-cycle'); });
+  const inner = spyOn(incremental, 'performSyncInner').mockImplementation(async () => { throw new LockUnavailableError('tenxbrain-cycle'); });
   try {
     const err = await performSync(engine, { sourceId: 'default', noEmbed: true } as never).then(() => null, e => e);
     expect(err).toBeInstanceOf(LockUnavailableError);
     expect(err).not.toBeInstanceOf(SyncLockBusyError);
-    expect((err as LockUnavailableError).lockId).toBe('gbrain-cycle');
+    expect((err as LockUnavailableError).lockId).toBe('tenxbrain-cycle');
   } finally { inner.mockRestore(); }
 });
 

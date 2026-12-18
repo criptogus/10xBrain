@@ -1,5 +1,5 @@
 /**
- * GBRAIN_EMBED_MAX_BATCH_TOKENS — operator-declared batch cap for
+ * TENX_EMBED_MAX_BATCH_TOKENS — operator-declared batch cap for
  * no_batch_cap recipes (ollama, llama-server, litellm). Reimplemented from
  * PR #3622 (drdeebtech).
  *
@@ -11,13 +11,13 @@
  * congestion collapse (observed 2026-07-29/30: 6,900+ timeouts, ~4 cores
  * pinned). The recipes deliberately declare `no_batch_cap: true` because
  * real capacity depends on the operator's hardware — so the cap is an
- * operator env knob, mirroring GBRAIN_EMBED_CONCURRENCY.
+ * operator env knob, mirroring TENX_EMBED_CONCURRENCY.
  *
  * The knob is read from the gateway's configure-time env snapshot
  * (`cfg.env`, Codex C3 — the gateway never reads process.env at call
  * time); production folds the whole process env into that snapshot via
  * buildGatewayConfig/mergedProviderEnv, so `export
- * GBRAIN_EMBED_MAX_BATCH_TOKENS=2048` reaches it. Tests therefore pass the
+ * TENX_EMBED_MAX_BATCH_TOKENS=2048` reaches it. Tests therefore pass the
  * knob through configureGateway({env}) — hermetic, no process.env writes.
  *
  * Coverage:
@@ -48,7 +48,7 @@ function fakeEmbeddings(values: string[], dims: number): { embeddings: number[][
   };
 }
 
-const ENV_KEY = 'GBRAIN_EMBED_MAX_BATCH_TOKENS';
+const ENV_KEY = 'TENX_EMBED_MAX_BATCH_TOKENS';
 
 function configureOllama(env: Record<string, string | undefined> = {}): void {
   configureGateway({
@@ -58,7 +58,7 @@ function configureOllama(env: Record<string, string | undefined> = {}): void {
   });
 }
 
-describe('GBRAIN_EMBED_MAX_BATCH_TOKENS env cap for no_batch_cap recipes', () => {
+describe('TENX_EMBED_MAX_BATCH_TOKENS env cap for no_batch_cap recipes', () => {
   beforeEach(() => resetGateway());
   afterEach(() => __setEmbedTransportForTests(null));
 

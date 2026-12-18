@@ -57,7 +57,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let home: string;
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), 'gbrain-idle-skips-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-idle-skips-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -89,14 +89,14 @@ for (const kind of testBackends()) {
     const check = (name: string, fn: (engine: BrainEngine) => Promise<void>) => test(name, async () => {
       const engine = await factory.fresh();
       try {
-        await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined,
-          GBRAIN_SYNC_IDLE_FAST_PATH: undefined }, () => fn(engine));
-      } finally { await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine)); }
+        await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined,
+          TENX_SYNC_IDLE_FAST_PATH: undefined }, () => fn(engine));
+      } finally { await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine)); }
     }, 180_000);
 
     check('an idle tick skips the settles its pin read nothing for, and its result and JSON envelope are the full settles\' result', async engine => {
       const { id } = await idleSource(engine);
-      const full = await withEnv({ GBRAIN_SYNC_IDLE_FAST_PATH: '0' }, () => recordStatements(engine, () => performSync(engine, cliOpts(id))));
+      const full = await withEnv({ TENX_SYNC_IDLE_FAST_PATH: '0' }, () => recordStatements(engine, () => performSync(engine, cliOpts(id))));
       const fast = await recordStatements(engine, () => performSync(engine, cliOpts(id)));
       expect(settles(full.sent, id)).toEqual({ holdReads: 4, holdReport: 1, failureRows: 1, needsHuman: 1, tailReads: 2 });
       expect(settles(fast.sent, id)).toEqual({ holdReads: 1, holdReport: 0, failureRows: 0, needsHuman: 0, tailReads: 1 });
@@ -151,11 +151,11 @@ for (const kind of testBackends()) {
 describe('GBRA-133 idle-clear facts', () => {
   const clear: IdleFacts = { tail: false, holds: 0, holdSummary: 0, failures: false };
   const blocked: Record<keyof IdleFacts, Partial<IdleFacts>> = { tail: { tail: true }, holds: { holds: 1 }, holdSummary: { holdSummary: 2 }, failures: { failures: true } };
-  test('every fact the pin reads blocks the skips on its own, and GBRAIN_SYNC_IDLE_FAST_PATH=0 blocks them all', async () => {
-    await withEnv({ GBRAIN_SYNC_IDLE_FAST_PATH: undefined }, async () => {
+  test('every fact the pin reads blocks the skips on its own, and TENX_SYNC_IDLE_FAST_PATH=0 blocks them all', async () => {
+    await withEnv({ TENX_SYNC_IDLE_FAST_PATH: undefined }, async () => {
       expect(idleClear(clear)).toBe(true);
       for (const [fact, value] of Object.entries(blocked)) expect([fact, idleClear({ ...clear, ...value })]).toEqual([fact, false]);
     });
-    await withEnv({ GBRAIN_SYNC_IDLE_FAST_PATH: '0' }, async () => { expect(idleClear(clear)).toBe(false); });
+    await withEnv({ TENX_SYNC_IDLE_FAST_PATH: '0' }, async () => { expect(idleClear(clear)).toBe(false); });
   });
 });

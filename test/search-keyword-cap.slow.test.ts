@@ -26,8 +26,8 @@ beforeAll(async () => {
 
 afterAll(async () => { await engine?.disconnect(); });
 
-const countLine = (res: ToolResult) => res.content.map(c => c.text).find(t => t.startsWith('[gbrain search] ')) ?? '';
-const mcp = (args: Record<string, unknown>) => withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', args, REMOTE));
+const countLine = (res: ToolResult) => res.content.map(c => c.text).find(t => t.startsWith('[tenxbrain search] ')) ?? '';
+const mcp = (args: Record<string, unknown>) => withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', args, REMOTE));
 
 describe('a remote caller paging to the cap', () => {
   test('counts stop at 10,000 ("10000+"), offset 10,000 is the deepest offset, a cursor goes further', async () => {

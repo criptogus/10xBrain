@@ -17,11 +17,11 @@
  *   export (its estimate is `body_bytes`, not NULL); a streamed page extends the
  *   snapshot deadline by its bytes.
  * - Backup: a PGLite backup restores a segmented page that exports the same bytes.
- * - 128 MiB (GBRAIN_TEST_LARGE_EXPORT=1, PGLite): the export of a 128 MiB page
+ * - 128 MiB (TENX_TEST_LARGE_EXPORT=1, PGLite): the export of a 128 MiB page
  *   has F's body and its peak memory (VmHWM) stays under 80 MiB above exporting a
  *   2 MiB page. Run it under a cgroup limit as well (the 20 MiB arms import a
  *   fence-heavy page on the string path, which peaks far above 1G on its own):
- *     GBRAIN_TEST_LARGE_EXPORT=1 sudo -E systemd-run --scope -p MemoryMax=1G -p MemorySwapMax=0 \
+ *     TENX_TEST_LARGE_EXPORT=1 sudo -E systemd-run --scope -p MemoryMax=1G -p MemorySwapMax=0 \
  *       "$(command -v bun)" test --timeout=1800000 -t '128 MiB' test/e2e/large-pages-export.test.ts
  * Fails when: export reads a segmented body through the throwing getters
  * (page_body_segmented), joins its segments into one string or Buffer, publishes
@@ -85,7 +85,7 @@ async function exportPage(engine: BrainEngine, args: string[] = []): Promise<Buf
   const out = join(dir, `out-${++exports}`);
   Object.assign(exportStreamWork, { files: 0, pieces: 0, bytes: 0, largestPiece: 0 });
   await quietly(() => runExport(engine, ['--dir', out, ...args]));
-  expect(readFileSync(join(out, '.gbrain-export-status'), 'utf8')).toEndWith('COMPLETE\n');
+  expect(readFileSync(join(out, '.tenxbrain-export-status'), 'utf8')).toEndWith('COMPLETE\n');
   return readFileSync(join(out, `${SLUG}.md`));
 }
 
@@ -138,7 +138,7 @@ for (const backend of testBackends()) describe(`large-page export: ${backend}`, 
     expect(await importAs(engine, 'off', file)).toBe('inline');
     expect(sha(await exportPage(engine))).toBe(sha(canonical));
 
-    await engine.executeRaw("INSERT INTO fact_withdrawals (source_id, visibility, fact_hash) VALUES ('default', 'world', gbrain_fact_fingerprint('likes tea'))");
+    await engine.executeRaw("INSERT INTO fact_withdrawals (source_id, visibility, fact_hash) VALUES ('default', 'world', tenxbrain_fact_fingerprint('likes tea'))");
     try {
       const struck = await exportPage(engine);
       expect(struck.equals(canonical)).toBe(false);
@@ -190,9 +190,9 @@ for (const backend of testBackends()) describe(`large-page export: ${backend}`, 
 describe.skipIf(testBackends().includes('postgres') && !testBackends().includes('pglite'))('PGLite backup of a segmented page', () => {
   test('restores the page so it exports the same bytes', async () => {
     const root = join(dir, 'backup-root');
-    mkdirSync(join(root, '.gbrain'), { recursive: true });
-    const database = join(root, '.gbrain', 'brain.pglite');
-    writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: database }));
+    mkdirSync(join(root, '.tenxbrain'), { recursive: true });
+    const database = join(root, '.tenxbrain', 'brain.pglite');
+    writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: database }));
     const file = join(dir, 'backup-page.md');
     writeFileSync(file, pageFile(2 * MiB, 11));
     const withBrain = async <T>(path: string, fn: (engine: PGLiteEngine) => Promise<T>): Promise<T> => {
@@ -207,11 +207,11 @@ describe.skipIf(testBackends().includes('postgres') && !testBackends().includes(
       expectStreamed(exported);
       return exported;
     });
-    const archive = join(dir, 'segmented.gbrain-backup');
+    const archive = join(dir, 'segmented.tenxbrain-backup');
     await createPgliteBackup({ root, output: archive });
     const restored = join(dir, 'restored-root');
     await restorePgliteBackup({ archive, into: restored });
-    const after = await withBrain(join(restored, '.gbrain', 'brain.pglite'), async engine => {
+    const after = await withBrain(join(restored, '.tenxbrain', 'brain.pglite'), async engine => {
       const [row] = await engine.executeRaw<{ body_storage: string }>('SELECT body_storage FROM pages WHERE slug=$1', [SLUG]);
       expect(row?.body_storage).toBe('segmented');
       const exported = await exportPage(engine);
@@ -273,7 +273,7 @@ function child(mode: 'import' | 'export', brain: string, file: string, out: stri
   return JSON.parse(run.stdout.trim().split('\n').pop()!);
 }
 
-describe.skipIf(process.env.GBRAIN_TEST_LARGE_EXPORT !== '1' || process.platform !== 'linux')('128 MiB export memory (PGLite)', () => {
+describe.skipIf(process.env.TENX_TEST_LARGE_EXPORT !== '1' || process.platform !== 'linux')('128 MiB export memory (PGLite)', () => {
   test('exports a 128 MiB page with the body of F and peak memory independent of the page size', () => {
     const measure = (name: string, bytes: number) => {
       const file = join(dir, `${name}.md`);

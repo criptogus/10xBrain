@@ -1,5 +1,5 @@
 /**
- * `gbrain autopilot` daemon: boot, the managed worker, shutdown and the tick
+ * `tenxbrain autopilot` daemon: boot, the managed worker, shutdown and the tick
  * loop. runAutopilot (src/commands/autopilot.ts) dispatches here when no
  * install/uninstall/status/pause mode flag is present.
  */
@@ -8,7 +8,7 @@ import { ChildWorkerSupervisor } from '../core/minions/child-worker-supervisor.t
 import { MIGRATE_PAUSE_MARKER_PREFIX, autopilotLockPath, autopilotPaused, autopilotPausedMarkerPath, markerHolderAlive } from '../core/autopilot-paths.ts';
 import { OwnerProcessingState } from '../core/minions/processing-state.ts';
 import { mkdirSync, readFileSync, unlinkSync, utimesSync, writeFileSync } from 'fs';
-import { gbrainPath as gbrainHomePath, loadConfig, loadConfigFileOnly } from '../core/config.ts';
+import { tenxbrainPath as tenxbrainHomePath, loadConfig, loadConfigFileOnly } from '../core/config.ts';
 import { join } from 'path';
 import { loadPreferences } from '../core/preferences.ts';
 import { registerCleanup } from '../core/process-cleanup.ts';
@@ -31,7 +31,7 @@ import {
   logError,
   parseArg,
   reconcileSelfUpgradeAtBoot,
-  resolveGbrainCliPath,
+  resolvetenxbrainCliPath,
   shouldSpawnAutopilotWorker,
 } from './autopilot.ts';
 import { restartServeAfterSelfUpgrade } from './upgrade-restart.ts';
@@ -55,7 +55,7 @@ export interface AutopilotDaemonState {
   /**
    * v0.37.7.0 #1162 — counter for consecutive reconnect failures.
    * Reset on every successful health probe or reconnect. Threshold
-   * controlled by GBRAIN_AUTOPILOT_MAX_RECONNECT_FAILS env (default 30).
+   * controlled by TENX_AUTOPILOT_MAX_RECONNECT_FAILS env (default 30).
    */
   autopilotReconnectFails: number;
   /** Consecutive --no-worker ticks with no live worker signal (see NO_WORKER_WARN_TICKS). */
@@ -115,14 +115,14 @@ export async function runAutopilotDaemon(engine: BrainEngine, args: string[]): P
   const noWorker = !shouldSpawnAutopilotWorker(args);
 
   if (!repoPath) {
-    console.error('No repo path. Use --repo or run gbrain sync --repo first.');
+    console.error('No repo path. Use --repo or run tenxbrain sync --repo first.');
     process.exit(1);
   }
 
   // Lock file to prevent concurrent instances (#14).
-  // v0.37.7.0 #1226: route through gbrainPath() so the lockfile lives
-  // under GBRAIN_HOME when set, not the hardcoded ~/.gbrain. Pre-fix,
-  // two brains sharing GBRAIN_HOME=different-paths still wrote to the
+  // v0.37.7.0 #1226: route through tenxbrainPath() so the lockfile lives
+  // under TENX_HOME when set, not the hardcoded ~/.tenxbrain. Pre-fix,
+  // two brains sharing TENX_HOME=different-paths still wrote to the
   // same global lockfile and one would silently respawn the other
   // forever.
   const lockPath = autopilotLockPath();
@@ -144,7 +144,7 @@ export async function runAutopilotDaemon(engine: BrainEngine, args: string[]): P
   // (core/facts/extract.ts) and doctor owns that diagnosis.
   try {
     const { isAvailable } = await import('../core/ai/gateway.ts');
-    const warn = chatBootWarning(isAvailable('chat'), gbrainHomePath());
+    const warn = chatBootWarning(isAvailable('chat'), tenxbrainHomePath());
     if (warn) console.log(warn);
   } catch { /* diagnostic only — never blocks the loop */ }
 
@@ -271,7 +271,7 @@ export async function runAutopilotDaemon(engine: BrainEngine, args: string[]): P
 
   const AUTOPILOT_MAX_RECONNECT_FAILS = Math.max(
     1,
-    Number(process.env.GBRAIN_AUTOPILOT_MAX_RECONNECT_FAILS) || 30,
+    Number(process.env.TENX_AUTOPILOT_MAX_RECONNECT_FAILS) || 30,
   );
   let heartbeatTarget = await resolveHeartbeatTarget(engine, cfg);
 
@@ -406,17 +406,17 @@ export async function runAutopilotDaemon(engine: BrainEngine, args: string[]): P
 /** Take the single-instance lock file (#14): exit when a live holder owns it, take over a stale one. Best-effort. */
 function acquireAutopilotLock(lockPath: string): void {
   try {
-    mkdirSync(gbrainHomePath(), { recursive: true });
+    mkdirSync(tenxbrainHomePath(), { recursive: true });
     const decision = decideLockAcquisition(lockPath, process.pid);
     if (decision.action === 'exit') {
       // #4300: say WHY we refused, loudly, so a bricked daemon is diagnosable
       // from launchd/systemd logs without strace-ing the lock probe.
       const detail =
         decision.holderState === 'alive-autopilot'
-          ? 'a live gbrain autopilot process'
+          ? 'a live tenxbrain autopilot process'
           : decision.holderState === 'alive-unknown'
             ? 'a live process whose command line could not be inspected (fresh lock — will become stealable once stale)'
-            : 'a live non-gbrain process holding a fresh lock (will become stealable once stale)';
+            : 'a live non-tenxbrain process holding a fresh lock (will become stealable once stale)';
       console.error(
         `[autopilot] refusing to start: lock ${lockPath} is held by pid ${decision.holderPid} — ${detail}. Exiting.`,
       );
@@ -429,18 +429,18 @@ function acquireAutopilotLock(lockPath: string): void {
   } catch { /* best-effort */ }
 }
 
-/** Spawn the managed `gbrain jobs work` child under ChildWorkerSupervisor (Minions dispatch mode). */
+/** Spawn the managed `tenxbrain jobs work` child under ChildWorkerSupervisor (Minions dispatch mode). */
 async function startAutopilotWorker(
   processingState: OwnerProcessingState | null,
   state: AutopilotDaemonState,
   shutdown: (sig: string) => Promise<void>,
 ): Promise<ChildWorkerSupervisor> {
-  const invocation = resolveChildCliInvocation({}, process.execPath, process.argv[1], resolveGbrainCliPath);
-  if (!invocation) throw new Error('Could not resolve the worker CLI. Repair the current GBrain installation.');
+  const invocation = resolveChildCliInvocation({}, process.execPath, process.argv[1], resolvetenxbrainCliPath);
+  if (!invocation) throw new Error('Could not resolve the worker CLI. Repair the current TenxBrain installation.');
   // Cgroup-aware auto-sized RSS watchdog cap (issue #1678). The old flat
   // 2048MB killed legit embed work (~10GB) on every cycle → silent
   // ~400×/24h respawn loop. resolveDefaultMaxRssMb clamps 0.5×min(cgroup,
-  // RAM) to [4096,16384]. Bare `gbrain jobs work` resolves the same default;
+  // RAM) to [4096,16384]. Bare `tenxbrain jobs work` resolves the same default;
   // we pass it explicitly so the spawn log + child agree.
   const { resolveDefaultMaxRssMb } = await import('../core/minions/rss-default.ts');
   const autopilotMaxRssMb = resolveDefaultMaxRssMb();
@@ -451,7 +451,7 @@ async function startAutopilotWorker(
     },
     cliPath: invocation.cmd,
     args: [...invocation.argsPrefix, 'jobs', 'work', '--max-rss', String(autopilotMaxRssMb)],
-    env: { ...process.env, GBRAIN_SUPERVISED: undefined } as Record<string, string | undefined>,
+    env: { ...process.env, TENX_SUPERVISED: undefined } as Record<string, string | undefined>,
     maxCrashes: 5,
     isStopping: () => state.stopping,
     onMaxCrashesExceeded: (count, max) => {
@@ -516,8 +516,8 @@ async function warnNoChatProviderOnce(state: AutopilotDaemonState): Promise<void
           `[autopilot] WARN: no chat provider is available to this daemon — LLM-dependent ` +
           `phases (chronicle event extraction, propose_takes, synthesize, …) will skip. ` +
           `Shell-profile exports often do not reach launchd/systemd: put KEY=value lines in ` +
-          `${join(gbrainHomePath(), 'env')} (sourced by the wrapper), then re-run ` +
-          '`gbrain autopilot --install` to reload the daemon.',
+          `${join(tenxbrainHomePath(), 'env')} (sourced by the wrapper), then re-run ` +
+          '`tenxbrain autopilot --install` to reload the daemon.',
         );
       }
     } catch { /* gateway unconfigured — the cycle surfaces its own errors */ }
@@ -543,7 +543,7 @@ async function probeDatabaseOrReconnect(
   // was unset/malformed the loop spammed `config.database_url
   // undefined` until launchd was killed manually. Now:
   //   - Recoverable transient (network blip, pool saturated, 503) →
-  //     log + retry next tick. Up to GBRAIN_AUTOPILOT_MAX_RECONNECT_FAILS
+  //     log + retry next tick. Up to TENX_AUTOPILOT_MAX_RECONNECT_FAILS
   //     consecutive failures before exit (default 30 = ~5min at
   //     10s ticks).
   //   - Unrecoverable (database_url unset, malformed URL, auth
@@ -571,13 +571,13 @@ async function probeDatabaseOrReconnect(
       state.autopilotReconnectFails++;
       const klass = classifyReconnectError(e);
       if (klass === 'crash') {
-        // A gbrain BUG, not an operator misconfiguration. Say so plainly
+        // A tenxbrain BUG, not an operator misconfiguration. Say so plainly
         // instead of blaming the config, and keep retrying: a code defect must
         // not permanently disable the daemon. The consecutive-failure cap below
         // still bounds it.
         console.error(
           `[autopilot] BUG: internal error during reconnect (${(e as Error).message ?? 'unknown'}). ` +
-          `This is a gbrain defect, not a configuration problem — please report it. ` +
+          `This is a tenxbrain defect, not a configuration problem — please report it. ` +
           `Retrying (${state.autopilotReconnectFails}/${AUTOPILOT_MAX_RECONNECT_FAILS}).`,
         );
       } else if (klass === 'unrecoverable') {

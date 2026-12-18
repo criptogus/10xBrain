@@ -43,23 +43,23 @@ describe('sources ops', () => {
     expect(env.suggestion).toContain('url: "https://github.com/owner/repo"');
     expect(env.suggestion).not.toMatch(/--url/);
     // The HTTP view never carries host paths (redactForTransport).
-    expect(env.fix).toMatchObject({ argv: ['gbrain', 'sources', 'add', 'notes', '--path', '<path>'], actor: 'host_admin', next: 'tell_user_to_run' });
+    expect(env.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'add', 'notes', '--path', '<path>'], actor: 'host_admin', next: 'tell_user_to_run' });
     const stdio = await envelopeOf('sources_add', ctx('stdio'), { id: 'notes', path: '/srv/notes' });
-    expect(stdio.fix).toMatchObject({ argv: ['gbrain', 'sources', 'add', 'notes', '--path', '/srv/notes'], actor: 'user', next: 'tell_user_to_run' });
+    expect(stdio.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'add', 'notes', '--path', '/srv/notes'], actor: 'user', next: 'tell_user_to_run' });
   });
 
   test('managed lifecycle refusal names the owner CLI command (B6)', async () => {
     const env = await envelopeOf('sources_remove', ctx('stdio', { engine: engine(true) }), { id: 'notes' });
     expect(env).toMatchObject({
       error: 'writer_coordinator_required',
-      fix: { argv: ['gbrain', 'sources', 'remove', 'notes', '--dry-run'], actor: 'user', next: 'tell_user_to_run' },
+      fix: { argv: ['tenxbrain', 'sources', 'remove', 'notes', '--dry-run'], actor: 'user', next: 'tell_user_to_run' },
     });
     expect(env.fix?.user_message).toContain('terminal on this machine');
   });
 
   test('an unsafe source id is never interpolated', async () => {
     const env = await envelopeOf('sources_add', ctx('http', { engine: engine(true) }), { id: '--yes', url: 'https://example.com/x.git' });
-    expect(env.fix?.argv).toEqual(['gbrain', 'sources', 'add', '--url', 'https://example.com/x.git']);
+    expect(env.fix?.argv).toEqual(['tenxbrain', 'sources', 'add', '--url', 'https://example.com/x.git']);
   });
 });
 
@@ -67,7 +67,7 @@ describe('sync_brain', () => {
   test("'__all__' refusal lists sources and renders the flag per surface", async () => {
     const cli = await envelopeOf('sync_brain', ctx('cli'), { source_id: '__all__' });
     expect(cli.suggestion).toContain('--source default');
-    expect(cli.fix).toMatchObject({ argv: ['gbrain', 'sources', 'list'], next: 'run' });
+    expect(cli.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'list'], next: 'run' });
     const mcp = await envelopeOf('sync_brain', ctx('stdio'), { source_id: '__all__' }, ['sources_list']);
     expect(mcp.suggestion).toContain('source_id: "default"');
     expect(mcp.fix).toMatchObject({ mcp: { tool: 'sources_list' }, next: 'run' });
@@ -81,8 +81,8 @@ describe('request_tools', () => {
   });
 
   test('above the ceiling: the host restart command, not a bare --surface', async () => {
-    const env = await envelopeOf('request_tools', ctx('http', { surfaceCeiling: 'starter', auth: { clientId: 'gbrain_cl_a', scopes: ['read'], token: 't' } }), { surface: 'full' });
-    expect(env).toMatchObject({ error: 'permission_denied', fix: { argv: ['gbrain', 'serve', '--surface', 'full'], actor: 'host_admin' } });
+    const env = await envelopeOf('request_tools', ctx('http', { surfaceCeiling: 'starter', auth: { clientId: 'tenxbrain_cl_a', scopes: ['read'], token: 't' } }), { surface: 'full' });
+    expect(env).toMatchObject({ error: 'permission_denied', fix: { argv: ['tenxbrain', 'serve', '--surface', 'full'], actor: 'host_admin' } });
   });
 });
 
@@ -96,7 +96,7 @@ describe('skillopt / connectors / receipts / files', () => {
 
   test('connector_sync over MCP names the host command with the provider filled', async () => {
     const env = await envelopeOf('connector_sync', ctx('stdio'), { provider: 'claude' });
-    expect(env.fix).toMatchObject({ argv: ['gbrain', 'connectors', 'sync', 'claude', '--dry-run'], actor: 'user', next: 'tell_user_to_run' });
+    expect(env.fix).toMatchObject({ argv: ['tenxbrain', 'connectors', 'sync', 'claude', '--dry-run'], actor: 'user', next: 'tell_user_to_run' });
   });
 
   test('get_write_request not_found points at the caller\'s own receipts', async () => {
@@ -107,6 +107,6 @@ describe('skillopt / connectors / receipts / files', () => {
 
   test('file_url not found lists stored files', async () => {
     const env = await envelopeOf('file_url', ctx('cli'), { storage_path: 'x/y.png' });
-    expect(env.fix).toMatchObject({ argv: ['gbrain', 'files', 'list'], next: 'run' });
+    expect(env.fix).toMatchObject({ argv: ['tenxbrain', 'files', 'list'], next: 'run' });
   });
 });

@@ -1,6 +1,6 @@
-//! Store tier: N writers on one brain through the public `gbrain_store::Store` API.
+//! Store tier: N writers on one brain through the public `tenxbrain_store::Store` API.
 //!
-//! One operation is put-shaped, the way gbrain writes a page: `submit_page_mutation` (page row,
+//! One operation is put-shaped, the way tenxbrain writes a page: `submit_page_mutation` (page row,
 //! page version and write-journal entry in one transaction), then `upsert_chunks` (4 chunks), then
 //! `add_links_batch` (3 links). Each call is one durable commit. Two workloads:
 //!
@@ -16,10 +16,10 @@
 //! Usage: store-bench [--concurrent] [--fjall] [--label NAME] [--writers 1,4,16,64] [--secs 3] [--dir DIR]
 //! Prints one JSON object per (workload, writers) on stdout.
 
-use gbrain_store::chunks::{ChunkInput, UpsertChunksOptions};
-use gbrain_store::journal::PageMutation;
-use gbrain_store::links::LinkBatchInput;
-use gbrain_store::{OpenOptions, Store};
+use tenxbrain_store::chunks::{ChunkInput, UpsertChunksOptions};
+use tenxbrain_store::journal::PageMutation;
+use tenxbrain_store::links::LinkBatchInput;
+use tenxbrain_store::{OpenOptions, Store};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -243,7 +243,7 @@ fn main() {
             "--fjall needs a build with --features fjall"
         );
         // SAFETY: set once at start, before any thread exists.
-        unsafe { std::env::set_var("GBRAIN_RUST_BAKEOFF_STORE", "fjall") };
+        unsafe { std::env::set_var("TENX_RUST_BAKEOFF_STORE", "fjall") };
     }
     let label = flag("--label").unwrap_or_else(|| {
         match (concurrent, fjall) {
@@ -260,7 +260,7 @@ fn main() {
         .map(|s| s.parse().expect("--writers"))
         .collect();
     let secs: f64 = flag("--secs").map_or(3.0, |s| s.parse().expect("--secs"));
-    let root = PathBuf::from(flag("--dir").unwrap_or_else(|| "/var/tmp/gbrain-cbench".into()));
+    let root = PathBuf::from(flag("--dir").unwrap_or_else(|| "/var/tmp/tenxbrain-cbench".into()));
     let workloads = flag("--workloads").unwrap_or_else(|| "disjoint,hot".into());
     for workload in workloads.split(',') {
         for &w in &writers {

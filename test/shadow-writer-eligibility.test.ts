@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { drainBackgroundWorkBeforeDisconnect } from '../src/core/background-work.ts';
-import { gbrainApplicationName } from '../src/core/db.ts';
+import { tenxbrainApplicationName } from '../src/core/db.ts';
 import { detectAddonTarget } from '../src/core/rust-engine/addon-target.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { wrapShadowEngine, type ShadowSink } from '../src/shadow/wrapper.ts';
@@ -62,7 +62,7 @@ afterEach(() => {
 });
 
 function tempDir(): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-writer-elig-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-writer-elig-'));
   dirs.push(d);
   return d;
 }
@@ -74,7 +74,7 @@ function sink(active: boolean): ShadowSink {
 function observer(dir: string, opts: { host?: string; app?: string; now?: () => number; on?: BrainEngine } = {}): WriterObserver {
   const o = new WriterObserver({
     primary: opts.on ?? primary, dir, now: opts.now,
-    identity: () => ({ hostId: opts.host ?? HOST_A, applicationName: opts.app ?? 'gbrain cli:1:abcdef01', processKind: 'cli', gbrainVersion: 'test' }),
+    identity: () => ({ hostId: opts.host ?? HOST_A, applicationName: opts.app ?? 'tenxbrain cli:1:abcdef01', processKind: 'cli', tenxbrainVersion: 'test' }),
   });
   observers.push(o);
   return o;
@@ -115,7 +115,7 @@ describe('writer observations', () => {
     expect(await rows()).toEqual([]);
     for (let i = 0; i < 10; i++) await putPage(engine, `notes/w${i}`);
     await settle(o);
-    expect(await rows()).toEqual([{ host_id: HOST_A, application_name: 'gbrain cli:1:abcdef01' }]);
+    expect(await rows()).toEqual([{ host_id: HOST_A, application_name: 'tenxbrain cli:1:abcdef01' }]);
   });
 
   test('a committed transaction notes once; reads never note', async () => {
@@ -186,7 +186,7 @@ describe('writer observations', () => {
     let repairs = 0;
     const o = new WriterObserver({
       primary, dir: tempDir(), now: () => 5_000_000,
-      identity: () => ({ hostId: HOST_A, applicationName: 'gbrain cli:1:abcdef01', processKind: 'cli', gbrainVersion: 'test' }),
+      identity: () => ({ hostId: HOST_A, applicationName: 'tenxbrain cli:1:abcdef01', processKind: 'cli', tenxbrainVersion: 'test' }),
       enabled: () => on, beforeFirstNote: async () => { repairs++; },
     });
     observers.push(o);
@@ -196,7 +196,7 @@ describe('writer observations', () => {
     on = true;
     // The throttle interval has not passed for the stopped attempt, so the process notes at its next interval.
     const later = new WriterObserver({
-      primary, dir: tempDir(), identity: () => ({ hostId: HOST_A, applicationName: 'gbrain cli:2:abcdef02', processKind: 'cli', gbrainVersion: 'test' }),
+      primary, dir: tempDir(), identity: () => ({ hostId: HOST_A, applicationName: 'tenxbrain cli:2:abcdef02', processKind: 'cli', tenxbrainVersion: 'test' }),
       enabled: () => on, beforeFirstNote: async () => { repairs++; },
     });
     observers.push(later);
@@ -204,7 +204,7 @@ describe('writer observations', () => {
     await settle(later);
     expect([repairs, (await rows()).length]).toEqual([1, 1]);
     // An unreadable state file reads as off.
-    const broken = new WriterObserver({ primary, dir: tempDir(), identity: () => ({ hostId: HOST_B, applicationName: 'x', processKind: 'cli', gbrainVersion: 'test' }), enabled: () => { throw new Error('torn'); } });
+    const broken = new WriterObserver({ primary, dir: tempDir(), identity: () => ({ hostId: HOST_B, applicationName: 'x', processKind: 'cli', tenxbrainVersion: 'test' }), enabled: () => { throw new Error('torn'); } });
     observers.push(broken);
     broken.note();
     await settle(broken);
@@ -222,7 +222,7 @@ describe('writer observations', () => {
     const faults: string[] = [];
     const o = new WriterObserver({
       primary: flaky, dir, recordFailure: (c) => faults.push(c),
-      identity: () => ({ hostId: HOST_A, applicationName: 'gbrain cli:3:abcdef03', processKind: 'cli', gbrainVersion: 'test' }),
+      identity: () => ({ hostId: HOST_A, applicationName: 'tenxbrain cli:3:abcdef03', processKind: 'cli', tenxbrainVersion: 'test' }),
       beforeFirstNote: async () => { throw Object.assign(new Error('no rights'), { code: '42501' }); },
     });
     observers.push(o);
@@ -275,7 +275,7 @@ describe('writer observations', () => {
   });
 
   test('the observer identity names connections the way the pools do', () => {
-    expect(writerIdentity(primary).applicationName).toBe(gbrainApplicationName());
+    expect(writerIdentity(primary).applicationName).toBe(tenxbrainApplicationName());
   });
 });
 
@@ -347,7 +347,7 @@ describe('eligibility builder', () => {
     await settle(observers[0]!);
     const one = await buildEligibilityStatus({ dir, state: state(new Date(Date.now() - 86_400_000).toISOString()), engine: primary, source: noUnknown, brainId: () => 'host', addonTarget: () => 'linux-x64-glibc' });
     expect(one).toEqual({ eligibility: { writer_hosts_7d: 1, unknown_writer_paths: 0, legacy_write_writers: 0, team_brain: false, preview_target: true } }); // was without legacy_write_writers
-    observer(dir, { host: HOST_B, app: 'gbrain serve:2:abcdef02' }).note();
+    observer(dir, { host: HOST_B, app: 'tenxbrain serve:2:abcdef02' }).note();
     await settle(observers[1]!);
     const two = await buildEligibilityStatus({ dir, state: null, engine: primary, source: noUnknown, brainId: () => 'host', addonTarget: () => 'linux-x64-glibc' });
     expect(two.eligibility.writer_hosts_7d).toBe(2);
@@ -436,7 +436,7 @@ describe('status --json', () => {
   test('never opens the database: it exits 0 with team_brain and preview_target and no writer fields', async () => {
     const home = tempDir();
     const out: string[] = [];
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       // The brain file does not exist: a status that tried to open it would fail.
       const config = { engine: 'pglite' as const, database_path: join(home, 'missing', 'brain.pglite') };
       const dir = shadowDirFor(shadowBrainKey(config)!);

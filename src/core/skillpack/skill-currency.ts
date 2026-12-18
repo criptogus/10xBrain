@@ -75,15 +75,15 @@ const STATUS_RANK: Record<SkillCurrency['status'], number> = {
  * already on disk isn't mistaken for a drifted one.
  */
 export function computeSkillCurrency(opts: {
-  gbrainRoot: string;
+  tenxbrainRoot: string;
   targetWorkspace: string;
 }): CurrencyReport {
-  const manifest = loadBundleManifest(opts.gbrainRoot);
+  const manifest = loadBundleManifest(opts.tenxbrainRoot);
   const slugs = bundledSkillSlugs(manifest);
 
   const skills: SkillCurrency[] = slugs.map(slug => {
     const ref = runReference({
-      gbrainRoot: opts.gbrainRoot,
+      tenxbrainRoot: opts.tenxbrainRoot,
       targetWorkspace: opts.targetWorkspace,
       skillSlug: slug,
     });

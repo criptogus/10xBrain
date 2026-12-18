@@ -5,7 +5,7 @@
  *   - file_upload with NO storage backend inserted a files row and returned
  *     status:'uploaded' — the row claimed bytes stored nowhere;
  *   - already_exists trusted the DB row alone — vanished backend bytes lied;
- *   - file_url returned a `gbrain:files/<path>` placeholder pointing at
+ *   - file_url returned a `tenxbrain:files/<path>` placeholder pointing at
  *     nothing, without ever consulting a backend.
  *
  * Runs the op handlers directly with a crafted ctx (config controlled per
@@ -115,7 +115,7 @@ describe('file_upload fail-closed (#4302)', () => {
   });
 
   // A #2339-era row holds metadata as the jsonb STRING scalar `"{}"` (the
-  // shape `gbrain repair-jsonb` heals via `jsonb_typeof = 'string'`). jsonb
+  // shape `tenxbrain repair-jsonb` heals via `jsonb_typeof = 'string'`). jsonb
   // `||` merges only object||object and ARRAY-WRAPS any other left operand,
   // so a bare `files.metadata || EXCLUDED.metadata` would turn the row into
   // `["{}", {...}]` — invisible to repair-jsonb and unreadable by every
@@ -197,7 +197,7 @@ describe('file_url fail-closed (#4302)', () => {
     expect(String((threw as OperationError).message)).toContain('re-upload');
   });
 
-  test('no backend configured: storage_error, never the gbrain:files placeholder', async () => {
+  test('no backend configured: storage_error, never the tenxbrain:files placeholder', async () => {
     const upload = operationsByName['file_upload'];
     const src = join(fixtureDir, 'nourl.txt');
     writeFileSync(src, 'no url backend');

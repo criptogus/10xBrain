@@ -1,6 +1,6 @@
 /**
- * setup-history.ts: gbrain setup's side of the history import it offers on a new personal install (onboarding roadmap
- * PR 1). Setup is engine-free, so every brain read and write here is a 'gbrain transcripts archive setup-import' child
+ * setup-history.ts: tenxbrain setup's side of the history import it offers on a new personal install (onboarding roadmap
+ * PR 1). Setup is engine-free, so every brain read and write here is a 'tenxbrain transcripts archive setup-import' child
  * (src/commands/transcripts-archive-setup-import.ts; core in src/core/onboard/setup-history.ts) under one 20 s work budget;
  * time spent waiting for a person's answer does not count against it. Each child runs with --brain host, the brain setup
  * itself reads and creates, so a mounted project's routing never sends the receipt or the sessions elsewhere.
@@ -9,7 +9,7 @@
  * them, a run that created the brain offers the newest session first: at a terminal Q1 [Y/n] (Enter is yes; end of
  * input or 60 s of silence is no), then the rest of the last 30 days with Q2 [y/N], which only an explicit y
  * authorizes. With --notes the newest-session question is skipped and only the range is offered. Off a terminal, and
- * with --json, the offer is a setup_history decision whose accept command is 'gbrain setup <h> --history-decision <id>'.
+ * with --json, the offer is a setup_history decision whose accept command is 'tenxbrain setup <h> --history-decision <id>'.
  */
 import { shellQuote, type Decision, type Notice } from '../core/agent-output.ts';
 import { isInteractive, readLine, type LineRead } from '../core/interaction.ts';
@@ -29,10 +29,10 @@ export interface HistoryOutcome {
   version: 1; status: HistoryStatus; reason?: string; stages: HistoryStageSummary[]; sessions_found: number | null; sessions_imported: number; no_history: boolean;
   decision: { id: string; stage: 'latest' | 'range'; sessions: number; expires_at: string; accept_argv: string[]; decline_argv: string[] } | null;
   card: unknown; recall?: HistoryRecall; error?: { code: string; message: string }; exit: 0 | 1 | 10; lines: string[];
-  /** After an import: how many jobs gbrain propose ranks now, and the top one's sentence (null when the read failed). */
+  /** After an import: how many jobs tenxbrain propose ranks now, and the top one's sentence (null when the read failed). */
   proposals?: { jobs: number; top: string | null } | null;
 }
-/** A6: whether one imported session came back for a card question's search (`gbrain query`), the read a new session makes. */
+/** A6: whether one imported session came back for a card question's search (`tenxbrain query`), the read a new session makes. */
 export interface HistoryRecall { status: 'passed' | 'not_found' | 'failed'; query: string; slug?: string }
 
 /** Parses the history flags; a string is the exit-2 refusal, returned before anything is written. */
@@ -50,10 +50,10 @@ export function parseHistoryFlags(args: string[], value: (flag: string) => strin
   if (decision !== undefined && !/^[A-Za-z0-9-]{6,64}$/.test(decision)) return "invalid --history-decision '" + decision + "'; pass the id setup printed; nothing was written";
   if ((history === 'none' || history === 'decline') && (dir !== undefined || noExtract)) return '--history ' + history + ' imports nothing, so --history-dir and --no-extract do not apply; nothing was written';
   if (dir !== undefined && !dir.startsWith('/')) return '--history-dir needs an absolute path; nothing was written';
-  const blocker = harness !== 'claude-code' && harness !== 'codex' ? 'gbrain setup ' + (harness ?? '') + ' (only claude-code and codex)'
+  const blocker = harness !== 'claude-code' && harness !== 'codex' ? 'tenxbrain setup ' + (harness ?? '') + ' (only claude-code and codex)'
     : args.includes('--remove') ? '--remove' : args.includes('--instructions-only') ? '--instructions-only' : value('--serves') === 'several' || args.includes('--members') || args.includes('--members-file') ? '--serves several or --members'
     : stdioMember !== undefined ? '--stdio-member' : args.includes('--team') ? '--team' : null;
-  if (blocker) return 'the history import runs in gbrain setup claude-code or codex for a personal brain one person uses, so ' + blocker + ' does not take the history flags; nothing was written';
+  if (blocker) return 'the history import runs in tenxbrain setup claude-code or codex for a personal brain one person uses, so ' + blocker + ' does not take the history flags; nothing was written';
   return { ...(history !== undefined ? { history } : {}), ...(dir !== undefined ? { historyDir: dir } : {}), ...(decision !== undefined ? { historyDecision: decision } : {}), ...(noExtract ? { noExtract } : {}) };
 }
 
@@ -79,9 +79,9 @@ function child(launcher: string, sub: string, args: string[], deadline: number):
   return { ok: false, code: String(doc?.code ?? doc?.error ?? 'setup_history_failed'), message: String(doc?.message ?? (run.stderr?.toString() ?? '').trim().split('\n').at(-1) ?? 'setup-import ' + sub + ' failed') };
 }
 
-/** Writes the install receipt right after setup's own gbrain init; a pinned, team or member-bound setup is recorded as not eligible. */
+/** Writes the install receipt right after setup's own tenxbrain init; a pinned, team or member-bound setup is recorded as not eligible. */
 export function recordHistoryReceipt(launcher: string, harness: string, flags: { source?: string; team?: boolean; stdioMember?: string; serves?: string }): Child {
-  const blocker = flags.source || process.env.GBRAIN_SOURCE ? 'pinned_source' : flags.team ? 'team_brain' : flags.stdioMember || flags.serves === 'several' ? 'member_bound' : null;
+  const blocker = flags.source || process.env.TENX_SOURCE ? 'pinned_source' : flags.team ? 'team_brain' : flags.stdioMember || flags.serves === 'several' ? 'member_bound' : null;
   return child(launcher, 'receipt', ['--harness', harness, '--created-by-setup', ...(blocker ? ['--blocker', blocker] : [])], Date.now() + HISTORY_BUDGET_MS);
 }
 
@@ -108,7 +108,7 @@ export async function historyFor(ctx: { harness: string; launcher: string; flags
   if (ctx.liveServe) {
     const resume = [...ctx.setupArgv, ...(flags.historyDecision ? ['--history-decision', flags.historyDecision] : ['--history', String(flags.history ?? 'latest')]),
       ...(flags.historyDir ? ['--history-dir', flags.historyDir] : []), ...(flags.noExtract ? ['--no-extract'] : []), ...choices];
-    return { ...o, status: 'deferred', reason: 'live_serve', lines: ['History import: deferred, because a running gbrain server holds this brain. Once it stops, run ' + shellQuote(resume)] };
+    return { ...o, status: 'deferred', reason: 'live_serve', lines: ['History import: deferred, because a running tenxbrain server holds this brain. Once it stops, run ' + shellQuote(resume)] };
   }
   let deadline = Date.now() + (ctx.budgetMs ?? HISTORY_BUDGET_MS);
   const importedSlugs = new Set<string>();
@@ -189,19 +189,19 @@ export async function historyFor(ctx: { harness: string; launcher: string; flags
       const verified = o.recall?.status === 'passed';
       o.card = verified || !questions.length ? card.doc : { ...card.doc, questions: [], lines: lines.slice(0, 1) };
       o.lines.unshift(...(!o.recall ? (questions.length ? lines.slice(0, 1) : lines) : verified
-        ? [lines[0]!, 'Recall check: passed: ' + shellQuote(['gbrain', 'search', '--match', 'keyword', query!]) + ' returned ' + o.recall.slug + ', a session from this import.', ...lines.slice(1)]
-        : [lines[0]!, 'Recall check: ' + shellQuote(['gbrain', 'search', '--match', 'keyword', query!]) + (o.recall.status === 'failed' ? ' failed' : ' returned none of the imported sessions')
+        ? [lines[0]!, 'Recall check: passed: ' + shellQuote(['tenxbrain', 'search', '--match', 'keyword', query!]) + ' returned ' + o.recall.slug + ', a session from this import.', ...lines.slice(1)]
+        : [lines[0]!, 'Recall check: ' + shellQuote(['tenxbrain', 'search', '--match', 'keyword', query!]) + (o.recall.status === 'failed' ? ' failed' : ' returned none of the imported sessions')
           + ', so setup does not claim a new session can recall them yet.']));
     }
   }
   if (o.sessions_imported > 0) {
     o.proposals = proposeAfterImport(ctx.launcher, deadline);
-    if (o.proposals?.top) o.lines.push('A job this brain could take over: ' + o.proposals.top + ' See every job, priced in minutes saved: gbrain onboard --propose');
+    if (o.proposals?.top) o.lines.push('A job this brain could take over: ' + o.proposals.top + ' See every job, priced in minutes saved: tenxbrain onboard --propose');
   }
   return o;
 }
 
-/** The jobs the brain ranks now that the sessions landed: one keyless 'gbrain propose --json' child (database reads only). */
+/** The jobs the brain ranks now that the sessions landed: one keyless 'tenxbrain propose --json' child (database reads only). */
 function proposeAfterImport(launcher: string, deadline: number): HistoryOutcome['proposals'] {
   const run = bunSpawnSync([launcher, '--brain', 'host', 'propose', '--json'], { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: Math.max(0, deadline - Date.now()) + CHILD_GRACE_MS });
   if (run.exitCode !== 0) return null;
@@ -233,7 +233,7 @@ export function withHistoryDecision(notices: Notice[], o: HistoryOutcome | null)
   };
   const line = ' Your recent coding sessions can be imported so the brain remembers them; want that?';
   const i = notices.findIndex(n => n.code === 'first_run_decisions');
-  if (i < 0) return [...notices, { code: 'first_run_decisions', kind: 'ask', why: 'Setup is complete and memory works now. One optional choice remains; nothing is written until the user answers.', user_message: 'gbrain is set up, so memory works now.' + line, decisions: [decision] }];
+  if (i < 0) return [...notices, { code: 'first_run_decisions', kind: 'ask', why: 'Setup is complete and memory works now. One optional choice remains; nothing is written until the user answers.', user_message: 'tenxbrain is set up, so memory works now.' + line, decisions: [decision] }];
   const next = [...notices];
   next[i] = { ...next[i]!, user_message: (next[i]!.user_message ?? '') + line, decisions: [...(next[i]!.decisions ?? []), decision] };
   return next;

@@ -104,7 +104,7 @@ describe('transcript provider provenance', () => {
   async function ingest(...args: string[]) {
     const log = spyOn(console, 'log').mockImplementation(() => {});
     try {
-      await withEnv({ GBRAIN_HOME: tmp, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () =>
+      await withEnv({ TENX_HOME: tmp, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () =>
         runTranscripts(engine, ['ingest', CLAUDE_EXPORT_FIXTURE, '--format', 'claude-export', '--source-id', 'default', '--quiet', '--json', ...args]));
       return JSON.parse(log.mock.calls.at(-1)?.[0] as string) as Awaited<ReturnType<typeof runTranscriptsIngest>>;
     } finally {

@@ -1,5 +1,5 @@
 {
-  "schema": "gbrain-sync-freshness-baseline/1",
+  "schema": "tenxbrain-sync-freshness-baseline/1",
   "machine_class": "ubicloud-standard-4",
   "measured_at": "2026-10-23",
   "machine": {

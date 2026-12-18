@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build gbrain-bench-corpus/1 directories from a public set of real embeddings.
+"""Build tenxbrain-bench-corpus/1 directories from a public set of real embeddings.
 
 Source: the Hugging Face dataset Qdrant/dbpedia-entities-openai3-text-embedding-3-large-1536-1M
 (DBpedia abstracts embedded with OpenAI text-embedding-3-large at 1,536 dimensions).
@@ -120,7 +120,7 @@ def main() -> None:
     for f in (pages_f, chunks_f, vec_f, q_f, qv_f):
         f.close()
     manifest = {
-        "format": "gbrain-bench-corpus/1", "dims": a.dims, "pages": n_pages, "chunks": n_pages * CHUNKS_PER_PAGE,
+        "format": "tenxbrain-bench-corpus/1", "dims": a.dims, "pages": n_pages, "chunks": n_pages * CHUNKS_PER_PAGE,
         "queries": n_queries, "sources": ["default", "scale-b"],
         "origin": "Qdrant/dbpedia-entities-openai3-text-embedding-3-large-1536-1M, first "
                   f"{a.dims} dims renormalized; queries from rows {a.query_offset}+",

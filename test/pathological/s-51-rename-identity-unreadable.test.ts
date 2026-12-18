@@ -106,8 +106,8 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         hold: held && { code: held.code, origin: held.meta.rename_from?.pageId ?? null }, ledger: loadSyncFailures().filter(f => f.source_id === r.sourceId).length })
         .toEqual({ cursor: true, healthy: true, a, b: null, d: c, c: null, hold: { code: 'rename_identity_unreadable', origin: a }, ledger: 0 });
       const fix = gitHoldItem(held!).fix;
-      expect({ actor: fix.actor, argv: fix.argv, then: fix.then?.argv }).toEqual({ actor: 'user', argv: ['gbrain', 'sources', 'status', r.sourceId, '--json'],
-        then: ['gbrain', 'sync', '--source', r.sourceId, '--no-pull'] });
+      expect({ actor: fix.actor, argv: fix.argv, then: fix.then?.argv }).toEqual({ actor: 'user', argv: ['tenxbrain', 'sources', 'status', r.sourceId, '--json'],
+        then: ['tenxbrain', 'sync', '--source', r.sourceId, '--no-pull'] });
       expect(fix.user_message).toContain('notes/b.md');
       // Untouched, the hold waits (no re-decision, nothing imported).
       r.write('ok/healthy-2.md', md('healthy two')); r.commitAll('healthy two');

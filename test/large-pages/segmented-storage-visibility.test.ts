@@ -122,7 +122,7 @@ for (const kind of testBackends()) {
       let locked!: () => void;
       const holding = new Promise<void>(resolve => { locked = resolve; });
       const batch = engine.transaction(async tx => {
-        await tx.executeRaw("SELECT pg_advisory_xact_lock(hashtextextended('gbrain:page-body-chunks:' || $1::text, 0))", [id]);
+        await tx.executeRaw("SELECT pg_advisory_xact_lock(hashtextextended('tenxbrain:page-body-chunks:' || $1::text, 0))", [id]);
         await tx.executeRaw(`INSERT INTO content_chunks (page_id, chunk_index, chunk_text, chunk_source, occurrence_id, local_ordinal, body_generation)
           VALUES ($1, 100000, 'in-flight lollapalooza staged text', 'compiled_truth', $2, 0, $3)`, [id, occurrence, staged.prepared.newGeneration]);
         locked();

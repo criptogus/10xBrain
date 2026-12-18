@@ -1,10 +1,10 @@
 /**
  * skillpack/bundle.ts — read the bundled-skills manifest.
  *
- * gbrain ships a curated set of skills (plus shared rule/convention
+ * tenxbrain ships a curated set of skills (plus shared rule/convention
  * files they depend on) that agents install into their OpenClaw
- * workspace via `gbrain skillpack install`. The source of truth is
- * `openclaw.plugin.json` at the gbrain repo root.
+ * workspace via `tenxbrain skillpack install`. The source of truth is
+ * `openclaw.plugin.json` at the tenxbrain repo root.
  */
 
 import { existsSync, readFileSync, statSync, readdirSync } from 'fs';
@@ -18,7 +18,7 @@ export interface BundleManifest {
   name: string;
   version: string;
   description?: string;
-  skills: string[]; // e.g. "skills/brain-ops" (relative to gbrain root)
+  skills: string[]; // e.g. "skills/brain-ops" (relative to tenxbrain root)
   shared_deps: string[]; // files + dirs every skill depends on
   excluded_from_install?: string[];
 }
@@ -30,7 +30,7 @@ export class BundleError extends Error {
       | 'manifest_not_found'
       | 'manifest_malformed'
       | 'skill_not_found'
-      | 'gbrain_root_not_found',
+      | 'tenxbrain_root_not_found',
   ) {
     super(message);
     this.name = 'BundleError';
@@ -39,16 +39,16 @@ export class BundleError extends Error {
 
 /**
  * Walk up from `start` (default cwd) looking for an `openclaw.plugin.json`
- * sibling to `src/cli.ts`. That pair identifies a gbrain repo root.
+ * sibling to `src/cli.ts`. That pair identifies a tenxbrain repo root.
  *
- * When no explicit `start` is given and the cwd walk fails (e.g. gbrain was
+ * When no explicit `start` is given and the cwd walk fails (e.g. tenxbrain was
  * installed globally via `bun install -g` and the user is in an unrelated
  * directory, #1917), fall back to walking up from this module's own location
  * and from the running entrypoint (`process.argv[1]`). Both resolve the
- * bun-global layout (~/.bun/install/global/node_modules/gbrain/) and the
- * in-repo compiled binary (bin/gbrain).
+ * bun-global layout (~/.bun/install/global/node_modules/tenxbrain/) and the
+ * in-repo compiled binary (bin/tenxbrain).
  */
-export function findGbrainRoot(start?: string): string | null {
+export function findtenxbrainRoot(start?: string): string | null {
   const walkUp = (from: string): string | null => {
     let dir = resolve(from);
     for (let i = 0; i < 10; i++) {
@@ -84,11 +84,11 @@ export function findGbrainRoot(start?: string): string | null {
 }
 
 /**
- * Parse `openclaw.plugin.json` from the supplied gbrain root (absolute).
+ * Parse `openclaw.plugin.json` from the supplied tenxbrain root (absolute).
  * Throws BundleError on missing file or malformed JSON.
  */
-export function loadBundleManifest(gbrainRoot: string): BundleManifest {
-  const manifestPath = join(gbrainRoot, 'openclaw.plugin.json');
+export function loadBundleManifest(tenxbrainRoot: string): BundleManifest {
+  const manifestPath = join(tenxbrainRoot, 'openclaw.plugin.json');
   if (!existsSync(manifestPath)) {
     throw new BundleError(
       `openclaw.plugin.json not found at ${manifestPath}`,
@@ -146,7 +146,7 @@ export function loadBundleManifest(gbrainRoot: string): BundleManifest {
  *     if it's a directory.
  */
 export interface BundleEntry {
-  /** Absolute source path under gbrainRoot. */
+  /** Absolute source path under tenxbrainRoot. */
   source: string;
   /** Path under the skill bundle, joined with target skills dir. */
   relTarget: string;
@@ -178,8 +178,8 @@ function walkFiles(absDir: string, prefix: string, out: BundleEntry[], sharedDep
 }
 
 export interface EnumerateOptions {
-  /** Absolute path to gbrain repo root (source). */
-  gbrainRoot: string;
+  /** Absolute path to tenxbrain repo root (source). */
+  tenxbrainRoot: string;
   /** If set, scope enumeration to just this skill by its slug (last
    *  segment of `skills/<slug>`). Undefined enumerates everything. */
   skillSlug?: string;
@@ -206,14 +206,14 @@ export interface EnumerateOptions {
  * universe. Entries carry `path` relative to skills/ (e.g. `query/SKILL.md`);
  * the slug is the leading directory segment.
  */
-function manifestUniverseSkillPaths(gbrainRoot: string): string[] {
-  // gbrainRoot is the detected gbrain repo root (findGbrainRoot) joined with
+function manifestUniverseSkillPaths(tenxbrainRoot: string): string[] {
+  // tenxbrainRoot is the detected tenxbrain repo root (findtenxbrainRoot) joined with
   // literals, on the local CLI plane — no untrusted input.
   // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-  const manifestPath = join(gbrainRoot, 'skills', 'manifest.json');
+  const manifestPath = join(tenxbrainRoot, 'skills', 'manifest.json');
   if (!existsSync(manifestPath)) {
     throw new BundleError(
-      `skills/manifest.json not found in ${gbrainRoot}`,
+      `skills/manifest.json not found in ${tenxbrainRoot}`,
       'manifest_not_found',
     );
   }
@@ -239,7 +239,7 @@ function manifestUniverseSkillPaths(gbrainRoot: string): string[] {
     if (typeof p !== 'string' || p.length === 0) continue;
     const slug = p.split('/')[0];
     // Relative path label built from the repo's own committed manifest —
-    // consumed under gbrainRoot only, no untrusted input.
+    // consumed under tenxbrainRoot only, no untrusted input.
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     if (slug) paths.push(join('skills', slug));
   }
@@ -260,7 +260,7 @@ function selectSkillPaths(opts: EnumerateOptions): string[] {
   }
   const universe = opts.universe ?? 'openclaw';
   const universePaths =
-    universe === 'manifest' ? manifestUniverseSkillPaths(opts.gbrainRoot) : opts.manifest.skills;
+    universe === 'manifest' ? manifestUniverseSkillPaths(opts.tenxbrainRoot) : opts.manifest.skills;
   const universeName =
     universe === 'manifest' ? 'skills/manifest.json' : 'openclaw.plugin.json#skills';
   if (opts.skillSlugs) {
@@ -293,16 +293,16 @@ function selectSkillPaths(opts: EnumerateOptions): string[] {
  * target-relative path.
  */
 export function enumerateBundle(opts: EnumerateOptions): BundleEntry[] {
-  const { gbrainRoot, manifest } = opts;
+  const { tenxbrainRoot, manifest } = opts;
   const entries: BundleEntry[] = [];
 
   const skillsToIncludePaths = selectSkillPaths(opts);
 
   for (const rel of skillsToIncludePaths) {
-    const abs = join(gbrainRoot, rel);
+    const abs = join(tenxbrainRoot, rel);
     if (!existsSync(abs)) {
       throw new BundleError(
-        `Bundle lists '${rel}' but the path does not exist in ${gbrainRoot}`,
+        `Bundle lists '${rel}' but the path does not exist in ${tenxbrainRoot}`,
         'skill_not_found',
       );
     }
@@ -314,7 +314,7 @@ export function enumerateBundle(opts: EnumerateOptions): BundleEntry[] {
   // convention/rules bundle so the skill's references don't break
   // (D-CX-10 dependency closure).
   for (const dep of manifest.shared_deps) {
-    const abs = join(gbrainRoot, dep);
+    const abs = join(tenxbrainRoot, dep);
     if (!existsSync(abs)) continue; // missing shared dep is a warning, not fatal
     const prefix = dep.replace(/^skills\//, '');
     let stat;
@@ -339,12 +339,12 @@ export function enumerateBundle(opts: EnumerateOptions): BundleEntry[] {
 
 /**
  * Return the set of skill slugs whose files under `skills/<slug>/` changed
- * between `version` and HEAD in the gbrain source tree. Used by
- * `gbrain skillpack reference --since <version>` so an agent can sweep
+ * between `version` and HEAD in the tenxbrain source tree. Used by
+ * `tenxbrain skillpack reference --since <version>` so an agent can sweep
  * only the skills that actually moved since the last time it looked.
  *
  * Returns `null` (not an empty array) when:
- *   - the gbrain root is not a git checkout (tarball install)
+ *   - the tenxbrain root is not a git checkout (tarball install)
  *   - the version tag doesn't resolve in this repo
  *   - any other git error
  *
@@ -356,7 +356,7 @@ export function enumerateBundle(opts: EnumerateOptions): BundleEntry[] {
  * a commit SHA, or a branch name.
  */
 export function changedSlugsSinceVersion(
-  gbrainRoot: string,
+  tenxbrainRoot: string,
   version: string,
 ): string[] | null {
   // Synchronously execute git via Bun.spawnSync to avoid the async overhead
@@ -365,7 +365,7 @@ export function changedSlugsSinceVersion(
 
   // Probe git availability + repo state. `.git` may be a directory OR a file
   // (worktrees). Either is fine for `git log`.
-  if (!existsSync(join(gbrainRoot, '.git'))) return null;
+  if (!existsSync(join(tenxbrainRoot, '.git'))) return null;
 
   // Try the literal version first, then with a `v` prefix.
   const candidates: string[] = [version];
@@ -374,7 +374,7 @@ export function changedSlugsSinceVersion(
   for (const ref of candidates) {
     const probe = spawnSync(
       'git',
-      ['-C', gbrainRoot, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`],
+      ['-C', tenxbrainRoot, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`],
       { env: gitChildEnv(), encoding: 'utf-8' },
     );
     if (probe.status !== 0) continue;
@@ -383,7 +383,7 @@ export function changedSlugsSinceVersion(
       'git',
       [
         '-C',
-        gbrainRoot,
+        tenxbrainRoot,
         'log',
         '--name-only',
         '--format=',
@@ -447,20 +447,20 @@ export interface SkillSources {
 }
 
 /**
- * Read `<gbrainRoot>/<skillRel>/SKILL.md` and return its `sources:`
+ * Read `<tenxbrainRoot>/<skillRel>/SKILL.md` and return its `sources:`
  * frontmatter array. Empty array when absent or empty.
  *
  * Fail-loud validation (throws `BundleError` with `manifest_malformed`):
  *   - every entry must be a string
  *   - relative path only (no leading `/`, no `../` traversal)
- *   - every referenced file must exist under `<gbrainRoot>`
+ *   - every referenced file must exist under `<tenxbrainRoot>`
  *
  * Skills without `sources:` declared, or with `sources: []`, return an
  * empty array (no validation work performed).
  */
-export function loadSkillSources(gbrainRoot: string, skillRel: string): SkillSources {
+export function loadSkillSources(tenxbrainRoot: string, skillRel: string): SkillSources {
   const slug = pathSlug(skillRel);
-  const skillMd = join(gbrainRoot, skillRel, 'SKILL.md');
+  const skillMd = join(tenxbrainRoot, skillRel, 'SKILL.md');
   if (!existsSync(skillMd)) {
     // Some bundled "skills" are markdown-only without a SKILL.md (rare,
     // e.g. shared-conventions directories). Treat as no sources.
@@ -520,10 +520,10 @@ export function loadSkillSources(gbrainRoot: string, skillRel: string): SkillSou
         'manifest_malformed',
       );
     }
-    const abs = join(gbrainRoot, entry);
+    const abs = join(tenxbrainRoot, entry);
     if (!existsSync(abs)) {
       throw new BundleError(
-        `${skillMd}: frontmatter \`sources:\` declares "${entry}" but the file is missing from ${gbrainRoot}`,
+        `${skillMd}: frontmatter \`sources:\` declares "${entry}" but the file is missing from ${tenxbrainRoot}`,
         'manifest_malformed',
       );
     }
@@ -560,18 +560,18 @@ export interface ScaffoldEntry {
  * Fail-loud on missing declared paired sources via `loadSkillSources`.
  */
 export function enumerateScaffoldEntries(opts: EnumerateOptions): ScaffoldEntry[] {
-  const { gbrainRoot, manifest } = opts;
+  const { tenxbrainRoot, manifest } = opts;
   const entries: ScaffoldEntry[] = [];
 
   const skillsToIncludePaths = selectSkillPaths(opts);
 
-  // 1. Skill files — every file under `<gbrainRoot>/skills/<slug>/`.
+  // 1. Skill files — every file under `<tenxbrainRoot>/skills/<slug>/`.
   //    relWorkspaceTarget = `skills/<slug>/<rest>` (workspace-rooted).
   for (const rel of skillsToIncludePaths) {
-    const abs = join(gbrainRoot, rel);
+    const abs = join(tenxbrainRoot, rel);
     if (!existsSync(abs)) {
       throw new BundleError(
-        `Bundle lists '${rel}' but the path does not exist in ${gbrainRoot}`,
+        `Bundle lists '${rel}' but the path does not exist in ${tenxbrainRoot}`,
         'skill_not_found',
       );
     }
@@ -581,10 +581,10 @@ export function enumerateScaffoldEntries(opts: EnumerateOptions): ScaffoldEntry[
   // 2. Paired sources — declared via each skill's frontmatter `sources:`.
   //    relWorkspaceTarget = `<source>` (already workspace-relative).
   for (const rel of skillsToIncludePaths) {
-    const { sources } = loadSkillSources(gbrainRoot, rel);
+    const { sources } = loadSkillSources(tenxbrainRoot, rel);
     for (const src of sources) {
       entries.push({
-        source: join(gbrainRoot, src),
+        source: join(tenxbrainRoot, src),
         relWorkspaceTarget: src,
         sharedDep: false,
         pairedSource: true,
@@ -594,7 +594,7 @@ export function enumerateScaffoldEntries(opts: EnumerateOptions): ScaffoldEntry[
 
   // 3. Shared deps — convention files etc. relWorkspaceTarget = `skills/<rest>`.
   for (const dep of manifest.shared_deps) {
-    const abs = join(gbrainRoot, dep);
+    const abs = join(tenxbrainRoot, dep);
     if (!existsSync(abs)) continue; // missing shared dep is a warning, not fatal
     let stat;
     try {

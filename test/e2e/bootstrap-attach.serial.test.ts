@@ -1,19 +1,19 @@
 /**
  * attach-mode e2e [ENG-tests-2, CX-P1.5, CX2-1, CX2-12]: machine-1 fixture
  * (scripted interview → confirm → render → git init + commit + local bare
- * 'origin') cloned to a machine-2 dir with a SECOND sandboxed GBRAIN_HOME:
+ * 'origin') cloned to a machine-2 dir with a SECOND sandboxed TENX_HOME:
  *
  *   - `runBootstrap(['attach'])` on the clone: exit 0, machine-2 receipt
  *     written with brain_created_by_bootstrap: false, ordered todo steps
  *     returned (register_source → hooks_repair → mcp_add → verify).
  *   - hooks repair on machine 2 (env-pinned fake ExecRunner): MCP argv
- *     recorded, settings.local.json written with the _gbrain marker entries,
+ *     recorded, settings.local.json written with the _tenxbrain marker entries,
  *     receipt registration appended.
  *   - template clone (initialized: false via `render --minimal`) REFUSED
  *     with the agent-readable message pointing at `bootstrap render`.
  *   - absent agent.json REFUSED as not-a-workspace.
  *
- * Serial: sandboxed GBRAIN_HOME env mutation across the whole file.
+ * Serial: sandboxed TENX_HOME env mutation across the whole file.
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -46,7 +46,7 @@ import { CORPUS_DIR } from '../helpers/bootstrap-corpus.ts';
 
 // Cold-path opt-out (conservative): bootstrap-arc file — attach semantics on
 // a brain whose init path should stay the genuine cold build.
-delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+delete process.env.TENX_PGLITE_SNAPSHOT;
 
 /** Keyless capability report — machine 2 re-ingests + verifies with ZERO keys. */
 const KEYLESS: CapabilityReport = {
@@ -63,8 +63,8 @@ const MACHINE1_MARKER = 'The flagship warehouse pilot runs at the Rivermouth ful
 
 const SAVED_ENV: Record<string, string | undefined> = {};
 const ENV_KEYS = [
-  'GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID',
-  'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_BOOTSTRAP_ABORT_AFTER',
+  'TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID',
+  'TENX_SOURCE', 'TENX_HOOKS', 'TENX_BOOTSTRAP_ABORT_AFTER',
   'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_HOME', 'CODEX_SANDBOX', 'CODEX_CI',
 ];
 
@@ -77,8 +77,8 @@ const ANSWERS: Record<string, string> = {
   VOICE_REGISTER: 'Direct: three options, the second one wins.',
 };
 
-let machine1Home: string; // GBRAIN_HOME parent for machine 1
-let machine2Home: string; // GBRAIN_HOME parent for machine 2
+let machine1Home: string; // TENX_HOME parent for machine 1
+let machine2Home: string; // TENX_HOME parent for machine 2
 let ws1: string; // machine-1 workspace (bootstrap-created fixture)
 let ws2: string; // machine-2 clone
 let bareOrigin: string; // local bare 'origin'
@@ -89,7 +89,7 @@ const recorded: string[][] = [];
 const fakeRunner: ExecRunner = async (argv: string[]) => {
   recorded.push([...argv]);
   if (argv[0] === 'claude' && argv[1] === 'mcp' && argv[2] === 'list') {
-    return { code: 0, stdout: 'gbrain: stdio serve', stderr: '' };
+    return { code: 0, stdout: 'tenxbrain: stdio serve', stderr: '' };
   }
   if (argv[0] === 'claude' || argv[0] === 'codex') {
     return { code: 0, stdout: '', stderr: '' };
@@ -133,7 +133,7 @@ beforeAll(async () => {
   bareOrigin = join(cloneParent, 'origin.git');
 
   // ── Machine 1: the committed lifecycle flow (interview → confirm → render).
-  process.env.GBRAIN_HOME = machine1Home;
+  process.env.TENX_HOME = machine1Home;
   expect(initState(ws1).ok).toBe(true);
   for (const [key, value] of Object.entries(ANSWERS)) {
     const r = setAnswer(ws1, key, value);
@@ -180,8 +180,8 @@ beforeAll(async () => {
   git(ws1, ['push', '-q', 'origin', 'main']);
   execFileSync('git', ['clone', '-q', bareOrigin, ws2]);
 
-  // ── Machine 2 from here on: a SECOND sandboxed GBRAIN_HOME.
-  process.env.GBRAIN_HOME = machine2Home;
+  // ── Machine 2 from here on: a SECOND sandboxed TENX_HOME.
+  process.env.TENX_HOME = machine2Home;
 }, 120_000);
 
 afterAll(() => {
@@ -207,11 +207,11 @@ describe('bootstrap attach (machine-2 adoption, serial e2e)', () => {
     expect(out).toContain('attached workspace for agent "Beacon"');
     expect(out).toContain("source 'workspace'");
     // The ordered todo-list the dispatcher relays.
-    expect(out).toContain('gbrain sources add');
+    expect(out).toContain('tenxbrain sources add');
     expect(out).toContain('bootstrap hooks --harness claude-code --repair');
-    expect(out).toContain('gbrain bootstrap verify');
+    expect(out).toContain('tenxbrain bootstrap verify');
 
-    const receipt = readReceipt(join(machine2Home, '.gbrain'));
+    const receipt = readReceipt(join(machine2Home, '.tenxbrain'));
     expect(receipt).not.toBeNull();
     expect(receipt!.workspace_dir).toBe(realpathOrResolve(ws2));
     expect(receipt!.agent_name).toBe('Beacon');
@@ -227,31 +227,31 @@ describe('bootstrap attach (machine-2 adoption, serial e2e)', () => {
   }, 60_000);
 
   test('attach steps are the ordered machine-2 todo list; re-attach preserves the same-workspace receipt', () => {
-    const before = readReceipt(join(machine2Home, '.gbrain'));
+    const before = readReceipt(join(machine2Home, '.tenxbrain'));
     expect(before).not.toBeNull();
     const res = attachWorkspace(ws2, {
       harness: 'claude-code',
-      gbrainHomeDir: join(machine2Home, '.gbrain'),
+      tenxbrainHomeDir: join(machine2Home, '.tenxbrain'),
       createdBy: 'test-reattach',
     });
     expect(res.steps.map((s) => s.kind)).toEqual(['register_source', 'hooks_repair', 'mcp_add', 'verify']);
     // Same-workspace re-attach preserves ownership fields (no laundering).
-    const after = readReceipt(join(machine2Home, '.gbrain'));
+    const after = readReceipt(join(machine2Home, '.tenxbrain'));
     expect(after!.created_at).toBe(before!.created_at);
     expect(after!.brain_created_by_bootstrap).toBe(false);
   }, 30_000);
 
   test('hooks repair on machine 2: MCP argv recorded via the fake runner, settings.local.json carries the marker entries, receipt updated', async () => {
-    // Absolute fake gbrain binary for registration/hook command strings —
+    // Absolute fake tenxbrain binary for registration/hook command strings —
     // never executed by this test.
-    const fakeBin = join(machine2Home, 'gbrain');
+    const fakeBin = join(machine2Home, 'tenxbrain');
     writeFileSync(fakeBin, '#!/bin/sh\nexit 0\n');
     chmodSync(fakeBin, 0o755);
 
     recorded.length = 0;
     const { result: code } = await captureStd(() =>
       runBootstrap(
-        ['hooks', '--workspace', ws2, '--harness', 'claude-code', '--repair', '--gbrain-bin', fakeBin],
+        ['hooks', '--workspace', ws2, '--harness', 'claude-code', '--repair', '--tenxbrain-bin', fakeBin],
         { runner: fakeRunner },
       ),
     );
@@ -260,21 +260,21 @@ describe('bootstrap attach (machine-2 adoption, serial e2e)', () => {
     // MCP registration went through the env-pinned fake runner with the
     // source binding [G1].
     const flat = recorded.map((argv) => argv.join(' '));
-    expect(flat.some((c) => c.startsWith('claude mcp add gbrain') && c.includes('GBRAIN_SOURCE=workspace'))).toBe(true);
+    expect(flat.some((c) => c.startsWith('claude mcp add tenxbrain') && c.includes('TENX_SOURCE=workspace'))).toBe(true);
     expect(flat).toContain('claude mcp list');
 
     // Machine-local hook wiring re-rendered with the marker entries.
     const settingsPath = join(ws2, '.claude', 'settings.local.json');
     expect(existsSync(settingsPath)).toBe(true);
     const raw = readFileSync(settingsPath, 'utf8');
-    expect(raw).toContain('"_gbrain"');
+    expect(raw).toContain('"_tenxbrain"');
     expect(raw).toContain('"bootstrap-v1"');
     const settings = JSON.parse(raw) as { hooks: Record<string, unknown> };
     expect(Object.keys(settings.hooks)).toEqual(
       expect.arrayContaining(['SessionStart', 'UserPromptSubmit', 'Stop', 'SessionEnd']),
     );
 
-    const receipt = readReceipt(join(machine2Home, '.gbrain'));
+    const receipt = readReceipt(join(machine2Home, '.tenxbrain'));
     expect(receipt!.registrations).toEqual([
       { host: 'claude-code', scope: 'project', detail: 'mcp+hooks' },
     ]);
@@ -289,7 +289,7 @@ describe('bootstrap attach (machine-2 adoption, serial e2e)', () => {
     await engine.initSchema();
     try {
       // Register the cloned brain/ as the workspace source (what `bootstrap
-      // attach` → `gbrain sources add` does on machine 2).
+      // attach` → `tenxbrain sources add` does on machine 2).
       await addSource(engine, { id: 'workspace', localPath: join(ws2, 'brain'), force: true });
 
       // Precondition: the machine-1-authored page is NOT in the fresh DB — it
@@ -299,7 +299,7 @@ describe('bootstrap attach (machine-2 adoption, serial e2e)', () => {
       expect(existsSync(clonedFile)).toBe(true);
       expect(readFileSync(clonedFile, 'utf8')).toContain(MACHINE1_MARKER);
 
-      // Re-ingest through the REAL per-file import path (the primitive `gbrain
+      // Re-ingest through the REAL per-file import path (the primitive `tenxbrain
       // sync` runs on each changed file), scoped to the workspace source.
       const rel = join('companies', 'summit-robotics.md');
       const imp = await importFromFile(engine, clonedFile, rel, { sourceId: 'workspace', noEmbed: true });
@@ -320,7 +320,7 @@ describe('bootstrap attach (machine-2 adoption, serial e2e)', () => {
       // `bootstrap verify` core runs GREEN on machine 2, keyless.
       const res = await verifyWorkspace(engine, ws2, {
         sourceId: 'workspace',
-        gbrainHomeDir: join(machine2Home, '.gbrain'),
+        tenxbrainHomeDir: join(machine2Home, '.tenxbrain'),
         capabilities: KEYLESS,
         skipHooksSmoke: true,
       });
@@ -367,10 +367,10 @@ describe('bootstrap attach (machine-2 adoption, serial e2e)', () => {
       const { result: code, err } = await captureStd(() => runBootstrap(['attach', '--workspace', ws3]));
       expect(code).toBe(1);
       expect(err).toContain('uninitialized template');
-      expect(err).toContain('gbrain bootstrap render');
+      expect(err).toContain('tenxbrain bootstrap render');
       // No receipt overwrite from the refused attach: the machine-2 receipt
       // still points at ws2.
-      expect(readReceipt(join(machine2Home, '.gbrain'))!.workspace_dir).toBe(realpathOrResolve(ws2));
+      expect(readReceipt(join(machine2Home, '.tenxbrain'))!.workspace_dir).toBe(realpathOrResolve(ws2));
     } finally {
       rmSync(ws3, { recursive: true, force: true });
     }

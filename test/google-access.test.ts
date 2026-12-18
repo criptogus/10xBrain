@@ -186,7 +186,7 @@ describe('CommandAccessProvider', () => {
 
 // ── EnvAccessProvider ────────────────────────────────────────────────────────
 
-const ENV_KEY = 'GBRAIN_TEST_GOOGLE_ACCESS_TOKEN';
+const ENV_KEY = 'TENX_TEST_GOOGLE_ACCESS_TOKEN';
 
 describe('EnvAccessProvider', () => {
   test('round-trips the env value', async () => {

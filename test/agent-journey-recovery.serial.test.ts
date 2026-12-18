@@ -1,7 +1,7 @@
 /**
  * Lane H1b (Tier 2), surfaces and recovery rows (split from
  * test/agent-journey-tier2.serial.test.ts to keep each serial file well under
- * the pool's per-file wall clock). Rows 5–8 of the H1b list there. Real CLI subprocesses, real `gbrain serve`
+ * the pool's per-file wall clock). Rows 5–8 of the H1b list there. Real CLI subprocesses, real `tenxbrain serve`
  * sessions (stdio and HTTP), keyless PGLite in temp homes, hard timeouts.
  *
  *   1. Every `--json` stdout parses: the journey's commands, the doctor family,
@@ -12,17 +12,17 @@
  *      doctor WARN/FAIL carries fix.argv; fixes the agent may run itself
  *      (consent [], actor agent, no inputs) are executed, and each fix.verify.
  *   3. Every remediation-plan command executes (plan steps, repair steps,
- *      explicit-repair previews, the combined command) through a `gbrain` on
+ *      explicit-repair previews, the combined command) through a `tenxbrain` on
  *      PATH, the way an agent pastes them.
  *   4. One embedding-enable command on every surface: init's hint, doctor's
- *      checks, `embed --all`, `whoami`, MCP whoami and gbrain://capabilities
+ *      checks, `embed --all`, `whoami`, MCP whoami and tenxbrain://capabilities
  *      (behind the lock owner's two-step plan there).
  *   5. `--surface starter`: a subset of full, instructions name only listed
  *      tools, a listed tool answers, an unlisted one is a one-block error.
  *   6. Read-only grant over HTTP: only read tools listed; a write is refused
  *      with insufficient_scope as one block naming the host-side fix.
  *   7. Recovery from another directory with conflicting ambient brain/source
- *      (GBRAIN_BRAIN_ID, GBRAIN_SOURCE, .gbrain-mount, .gbrain-source) acts
+ *      (TENX_BRAIN_ID, TENX_SOURCE, .tenxbrain-mount, .tenxbrain-source) acts
  *      on the intended brain and source.
  *   8. Each exclusive fix while a live stdio serve holds the lock: the
  *      refusal is the two-step plan (stop the owner, then the same command),
@@ -62,7 +62,7 @@ function writeNotes(dir: string, n: number, prefix = 'tier2-note'): string {
 
 async function withBrain<T>(home: string, fn: (engine: PGLiteEngine) => Promise<T>): Promise<T> {
   const engine = new PGLiteEngine();
-  await engine.connect({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+  await engine.connect({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
   try { return await fn(engine); } finally { await engine.disconnect(); }
 }
 
@@ -88,12 +88,12 @@ function expectJsonContract(r: GbResult, label: string): Record<string, any> {
   return doc;
 }
 
-/** A directory with a `gbrain` that runs this checkout, so plan/fix command strings run as pasted. */
-function gbrainShim(root: string): string {
+/** A directory with a `tenxbrain` that runs this checkout, so plan/fix command strings run as pasted. */
+function tenxbrainShim(root: string): string {
   const bin = join(root, 'bin');
   mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nexec bun --no-env-file run ${JSON.stringify(join(REPO, 'src', 'cli.ts'))} "$@"\n`);
-  chmodSync(join(bin, 'gbrain'), 0o755);
+  writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nexec bun --no-env-file run ${JSON.stringify(join(REPO, 'src', 'cli.ts'))} "$@"\n`);
+  chmodSync(join(bin, 'tenxbrain'), 0o755);
   return bin;
 }
 
@@ -116,7 +116,7 @@ interface Fix { argv?: string[]; command?: string; consent: string[]; actor: str
 describe('H1b: --surface starter', () => {
   let home = '';
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-tier2-starter-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-tier2-starter-'));
     expect((await gb(home, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     expect((await gb(home, ['import', writeNotes(join(home, 'notes'), 2), '--no-embed', '--json'])).exitCode).toBe(0);
   }, 300_000);
@@ -152,7 +152,7 @@ describe('H1b: read-only grant over HTTP', () => {
   let home = '';
   let http: ServeHttp | null = null;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-tier2-ro-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-tier2-ro-'));
     expect((await gb(home, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     expect((await gb(home, ['import', writeNotes(join(home, 'notes'), 2), '--no-embed', '--json'])).exitCode).toBe(0);
   }, 300_000);
@@ -164,7 +164,7 @@ describe('H1b: read-only grant over HTTP', () => {
   test('only read tools are listed and callable; a write is one insufficient_scope block with the host-side fix', async () => {
     const minted = await gb(home, ['auth', 'create', 'ro-harness', '--scopes', 'read']);
     expect(minted.exitCode, minted.stderr).toBe(0);
-    const token = (minted.stdout.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
+    const token = (minted.stdout.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
     expect(token).toBeTruthy();
     http = await startServeHttp({ cwd: home, env: journeyEnv(home) });
     const client = new Client({ name: 'ro-harness', version: '1' }, { capabilities: {} });
@@ -184,7 +184,7 @@ describe('H1b: read-only grant over HTTP', () => {
       expect(env.code).toBe('insufficient_scope');
       expect(env.fix.actor).toBe('host_admin');
       expect(env.fix.next).toBe('tell_user_to_run');
-      expect(env.fix.argv.slice(0, 3)).toEqual(['gbrain', 'auth', 'rescope-token']);
+      expect(env.fix.argv.slice(0, 3)).toEqual(['tenxbrain', 'auth', 'rescope-token']);
       expect(JSON.stringify(env)).not.toContain(home);
     } finally { await client.close(); }
   }, 300_000);
@@ -195,9 +195,9 @@ describe('H1b: recovery from another directory with conflicting ambient brain/so
   let host = '';
   let team = '';
   let work = '';
-  const ambient = () => ({ GBRAIN_BRAIN_ID: 'teambrain', GBRAIN_SOURCE: 'other' });
+  const ambient = () => ({ TENX_BRAIN_ID: 'teambrain', TENX_SOURCE: 'other' });
   beforeAll(async () => {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-tier2-route-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-tier2-route-'));
     host = join(root, 'host'); team = join(root, 'team'); work = join(root, 'elsewhere');
     for (const d of [host, team, work]) mkdirSync(d, { recursive: true });
     expect((await gb(host, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
@@ -207,10 +207,10 @@ describe('H1b: recovery from another directory with conflicting ambient brain/so
       const added = await gb(host, ['sources', 'add', id, '--path', join(root, id), '--force']);
       expect(added.exitCode, added.stderr).toBe(0);
     }
-    const mounted = await gb(host, ['mounts', 'add', 'teambrain', '--path', team, '--engine', 'pglite', '--db-path', join(team, '.gbrain', 'brain.pglite')]);
+    const mounted = await gb(host, ['mounts', 'add', 'teambrain', '--path', team, '--engine', 'pglite', '--db-path', join(team, '.tenxbrain', 'brain.pglite')]);
     expect(mounted.exitCode, mounted.stderr).toBe(0);
-    writeFileSync(join(work, '.gbrain-mount'), 'teambrain\n');
-    writeFileSync(join(work, '.gbrain-source'), 'other\n');
+    writeFileSync(join(work, '.tenxbrain-mount'), 'teambrain\n');
+    writeFileSync(join(work, '.tenxbrain-source'), 'other\n');
   }, 300_000);
   afterAll(() => { rmSync(root, { recursive: true, force: true }); });
 
@@ -249,13 +249,13 @@ describe('H1b: recovery from another directory with conflicting ambient brain/so
     expect((await gb(host, ['import', notes, '--no-embed', '--json'])).exitCode).toBe(0);
     await withBrain(host, engine => engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => tx.executeRaw(
       "UPDATE pages SET deleted_at = now() WHERE source_id = 'default' AND slug = 'route-gone-1'"), TEST_WRITE_ATTRIBUTION)));
-    // The op handler's fix is `gbrain get <slug> --include-deleted`; the brain and source come only from the render-time pin.
+    // The op handler's fix is `tenxbrain get <slug> --include-deleted`; the brain and source come only from the render-time pin.
     const missing = await gb(host, ['get', 'route-gone-1', '--json']);
     expect(missing.exitCode).toBe(1);
     const doc = expectJsonContract(missing, 'get on a soft-deleted page');
     expect(doc.code).toBe('page_not_found');
     const fix = doc.fix as Fix;
-    expect(fix.argv).toEqual(['gbrain', 'get', 'route-gone-1', '--include-deleted', '--brain', 'host', '--source', 'default']);
+    expect(fix.argv).toEqual(['tenxbrain', 'get', 'route-gone-1', '--include-deleted', '--brain', 'host', '--source', 'default']);
     expect(fix.command).toBe(shellQuote(fix.argv!));
     expect(doc.suggestion).toContain(fix.command!);
     const ran = await gb(host, fix.argv!.slice(1), { cwd: work, env: ambient() });
@@ -271,7 +271,7 @@ describe('H1b: recovery from another directory with conflicting ambient brain/so
 describe('H1b: exclusive fixes while a live stdio serve holds the lock', () => {
   let home = '';
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-tier2-excl-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-tier2-excl-'));
     expect((await gb(home, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
   }, 120_000);
   afterAll(() => { rmSync(home, { recursive: true, force: true }); });
@@ -300,7 +300,7 @@ describe('H1b: exclusive fixes while a live stdio serve holds the lock', () => {
         expect(fix.argv).toEqual(['kill', String(owner.pid)]);
         expect(fix.actor).toBe('user');
         expect(fix.next).toBe('tell_user_to_run');
-        expect(fix.then?.argv).toEqual(['gbrain', ...args, ...row.pin]);
+        expect(fix.then?.argv).toEqual(['tenxbrain', ...args, ...row.pin]);
         expect(fix.then?.next).toBe('run');
         // Step one: the user stops the owning session. Step two: the agent runs `then` as given.
         await owner.close();
@@ -321,7 +321,7 @@ describe('H1b: exclusive fixes while a live stdio serve holds the lock', () => {
       expect((report.checks as Check[]).filter(c => c.status === 'fail').map(c => c.name)).toEqual([]);
       const connection = (report.checks as Check[]).find(c => c.name === 'connection')!;
       expect(connection.fix?.argv).toEqual(['kill', String(owner.pid)]);
-      expect(connection.fix?.then?.argv).toEqual(['gbrain', 'doctor', '--json', '--brain', 'host']);
+      expect(connection.fix?.then?.argv).toEqual(['tenxbrain', 'doctor', '--json', '--brain', 'host']);
       expect((report.checks as Check[]).filter(c => c.status === 'warn' && !c.fix?.argv).map(c => c.name)).toEqual([]);
     } finally { await owner.close(); }
   }, 300_000);

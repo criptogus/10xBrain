@@ -44,7 +44,7 @@ function makeCtx(overrides: Partial<OperationContext> = {}): OperationContext {
 function boundAuth(prefixes: string[] | undefined): AuthInfo {
   return {
     token: 'test-token',
-    clientId: 'gbrain_cl_fence_test',
+    clientId: 'tenxbrain_cl_fence_test',
     scopes: ['read', 'write'],
     sourceId: 'shared',
     ...(prefixes !== undefined ? { boundSlugPrefixes: prefixes } : {}),

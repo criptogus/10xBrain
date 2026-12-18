@@ -1,17 +1,17 @@
 # Multi-user prior art for the Rust engine
 
-> This record is not yet refreshed. It describes gbrain as of 2026-11-16 (master `8bbfd0b5e8`), not current master `d97ddd139c`.
+> This record is not yet refreshed. It describes 10xbrain as of 2026-11-16 (master `8bbfd0b5e8`), not current master `d97ddd139c`.
 
 Research record, 2026-11-16 (America/Los_Angeles). Read-only research: no code changed.
 This page answers two questions from the maintainer for the Rust engine plan
 (`docs/designs/RUST_ENGINE.md`, PR #9593):
 
-1. There is a Rust reimplementation of Postgres. What can gbrain take from it for multi-user use?
-2. What are the most bulletproof multi-user implementations for gbrain's workload?
+1. There is a Rust reimplementation of Postgres. What can 10xbrain take from it for multi-user use?
+2. What are the most bulletproof multi-user implementations for 10xbrain's workload?
 
 The bar comes from the plan's decisions:
 
-- **D17**: equal or better than TypeScript gbrain on Postgres and on PGLite on every axis; the target is 10x.
+- **D17**: equal or better than TypeScript 10xbrain on Postgres and on PGLite on every axis; the target is 10x.
 - **D18**: no SQL dialect. Typed `BrainEngine` methods only; raw SQL is refused with `engine_capability_missing`.
 - **D19**: single machine first, a server-ready core, and a multi-user Rust server as the end state (phases M1 to M5).
 - **D20**: no PGLite-style locking. The maintainer's words: "pglite sucks! there are so many locks and problems
@@ -29,23 +29,23 @@ reached; those cells say "not checked".
 Top 10 findings:
 
 1. **pgrust is a faithful Rust port of Postgres, locks included.** It ports Postgres's lock manager, `SKIP LOCKED`, advisory locks and WAL. It is AGPL-3.0, beta, and its README says not to run it in production. It speaks SQL, so D18 rules it out. Avoid it as a dependency; it would bring back the lock model D20 removes.
-2. **No embedded Rust store gives everything at once.** None has many writers, no busy errors, snapshot readers, proven crash safety, multi-process access and a follower log together. gbrain has to own its transaction layer and put it on top of a small, proven store.
+2. **No embedded Rust store gives everything at once.** None has many writers, no busy errors, snapshot readers, proven crash safety, multi-process access and a follower log together. 10xbrain has to own its transaction layer and put it on top of a small, proven store.
 3. **FoundationDB is the design to copy.** Clients take no locks. At commit, a resolver checks each transaction's read ranges against newer writes. The result is strict serializability, and nightly deterministic simulation stands behind it. Copy optimistic transactions with conflict ranges, and copy simulation testing from the first PR.
 4. **redb is the strongest storage base for the bake-off.** It is stable, its file format is stable, it has checksummed dual commit slots (a one-phase commit with a checksum and one fsync by default, two-phase as an option), and its fuzzing injects I/O errors. Its single writer is fine underneath an optimistic layer: callers never hold the redb writer; one ordered commit pipeline validates write sets and applies them in batches.
 5. **Turso's `BEGIN CONCURRENT` is the closest Rust multi-writer engine, but it is not ready.** It gives snapshot isolation, not serializability. A conflict returns `SQLITE_BUSY`. MVCC mode has no multi-process access, and correctness issues are still open. Watch it; do not adopt it.
-6. **Snapshot isolation is not enough for gbrain.** Quotas, caps and single claims break under write skew. Jepsen found anomalies in PostgreSQL 12.3 at `SERIALIZABLE` and lost updates in TiDB 2.1.7. Use serializable validation, or make each invariant a write to one conflict key.
+6. **Snapshot isolation is not enough for 10xbrain.** Quotas, caps and single claims break under write skew. Jepsen found anomalies in PostgreSQL 12.3 at `SERIALIZABLE` and lost updates in TiDB 2.1.7. Use serializable validation, or make each invariant a write to one conflict key.
 7. **Every lock and queue call site has a counterpart in a proven system without PGLite-style whole-brain locking.** `SKIP LOCKED` claims become claim operations on a ready index with fencing tokens. TTL leases become epoch-fenced leases (SlateDB, FoundationDB). Advisory locks become conflict keys. `LISTEN/NOTIFY` becomes a commit-log subscription (Convex).
 8. **RLS becomes a typed scope capability plus physical partitioning.** Only the authentication boundary can build the scope object, and every method takes it. Indexes are partitioned per source or tenant, and BM25 statistics are kept per tenant. Cedar (Rust, Apache-2.0, proofs in Lean) can make the policy decision. A SpiceDB-style token gives read-your-writes. Avoid Oso (archived) and OpenFGA (no consistency token).
 9. **Search indexes need their own concurrency rules.** tantivy allows one writer per index, so one engine task must own it. Concurrent HNSW insert and search is unsafe by default (usearch #735, a YugabyteDB fix). Use an immutable base, a delta that readers never see half-built, and tombstones, and pin every index to the same version as the records (Lance manifests, ParadeDB's MVCC directory).
 10. **Replication can wait, but the format cannot.** Write a commit log now so a follower can read it later. openraft is the best Rust Raft library for M3/M4; avoid raft-rs (its last release was 2023, with open safety issues). Copy Neon's PITR design: a restore point is a log position, not a copy.
 
 **We learned that the bulletproof systems avoid whole-brain locks; they validate at one ordered commit step and test in simulation.
-You should build gbrain's own optimistic, serializable transaction layer (FoundationDB's design) over a
+You should build 10xbrain's own optimistic, serializable transaction layer (FoundationDB's design) over a
 proven embedded store (redb is the front-runner), with deterministic simulation from day one.**
 
 ## Recommendation
 
-1. **Concurrency control.** Build optimistic serializable transactions in `gbrain-store`, following
+1. **Concurrency control.** Build optimistic serializable transactions in `10xbrain-store`, following
    FoundationDB's design. A transaction reads at a snapshot version and records the keys and key ranges it
    read and wrote. A transaction with no conflict commits; a transaction with a conflict gets a typed
    `conflict` result. The engine re-runs it from a new snapshot inside the typed operation, with a bounded
@@ -105,7 +105,7 @@ project's own unit tests.
 | Cedar | n/a (stateless) | n/a | n/a | strong | n/a | n/a | strong: Lean proofs, differential tests | adopt for policy |
 | SpiceDB | snapshot reads at a revision | n/a | n/a | strong | n/a | n/a | not checked: no Jepsen found | copy consistency token |
 
-How the axes rank the designs, best first, for gbrain's case:
+How the axes rank the designs, best first, for 10xbrain's case:
 
 - **Concurrency control:** FoundationDB (optimistic, conflict ranges, strict serializable) > CockroachDB
   (serializable) > TigerBeetle (one thread, ordered batches) > TiKV (snapshot isolation plus pessimistic
@@ -118,7 +118,7 @@ How the axes rank the designs, best first, for gbrain's case:
   Postgres RLS (pitfalls listed below) > OpenFGA (stale checks) > Oso (archived).
 - **Backup / PITR:** Neon (restore point = log position) > Lance (version travel) > per-node snapshots (Qdrant). FoundationDB,
   TiKV and TigerBeetle backup were not checked, so they are not ranked.
-- **Multi-process on one machine:** a server or owner process (FoundationDB, pgrust, gbrain's owner) > LMDB
+- **Multi-process on one machine:** a server or owner process (FoundationDB, pgrust, 10xbrain's owner) > LMDB
   and SQLite WAL (shared memory) > redb (file range locks) > Fjall and Turso MVCC (not supported).
 - **Proven correctness:** TigerBeetle (Jepsen plus simulation) and FoundationDB (nightly simulation) > SQLite
   (MC/DC) > Cedar (Lean proofs, but only for the policy engine) > CockroachDB, TiKV (Jepsen, fixed) >
@@ -126,7 +126,7 @@ How the axes rank the designs, best first, for gbrain's case:
 
 ## Per-candidate notes
 
-Each entry: what it is, the facts that matter for gbrain, and the verdict with the reason. "Copy" always
+Each entry: what it is, the facts that matter for 10xbrain, and the verdict with the reason. "Copy" always
 means: read the design, write our own code. Code under AGPL is never copied, only read.
 
 ### The Rust Postgres: pgrust
@@ -152,9 +152,9 @@ means: read the design, write our own code. Code under AGPL is never copied, onl
   exists. The code was written mostly by coding agents, and the project keeps no record of which code an
   agent or a person wrote (issue #39). Its benchmark claims are about analytics (ClickBench) and were
   disputed on Hacker News.
-- **Verdict: avoid as a dependency; copy two ideas.** AGPL would force gbrain's license, the README says it
+- **Verdict: avoid as a dependency; copy two ideas.** AGPL would force 10xbrain's license, the README says it
   is not for production yet, and it speaks SQL (D18). The deciding reason is D20: pgrust keeps the Postgres
-  lock model, the model gbrain is leaving. It does not carry the move away from locks. Ideas to copy, from
+  lock model, the model 10xbrain is leaving. It does not carry the move away from locks. Ideas to copy, from
   its design notes (D17): one memory budget for the whole process that covers buffers, caches and running
   queries, and cancels the statement that holds the most memory; and a scheduler that lowers the priority of
   long-running queries so short ones stay fast.
@@ -167,7 +167,7 @@ means: read the design, write our own code. Code under AGPL is never copied, onl
 - **Small rewrites** (for example rupg, Apache-2.0, created 2026-10-07, 4 stars). Verdict: avoid; too new
   to judge.
 - **pgrx** (MIT, 0.20.0, active): the framework for writing Postgres extensions in Rust. Verdict: adopt only
-  if gbrain ships a Postgres extension for its Postgres engine. It does not apply to the Rust engine. pgrust
+  if 10xbrain ships a Postgres extension for its Postgres engine. It does not apply to the Rust engine. pgrust
   has no stable extension ABI, so pgrx extensions do not run on it.
 - **pgvecto.rs**: deprecated in favor of VectorChord. Verdict: avoid.
 - **VectorChord** (AGPL-3.0 or ELv2): RaBitQ quantization with an IVF index (`vchordrq`) and a graph index
@@ -184,8 +184,8 @@ means: read the design, write our own code. Code under AGPL is never copied, onl
   and per-user branches. Do not adopt it; it needs a Postgres fork.
 - **Connection poolers** (PgBouncer ISC, PgCat MIT, PgDog AGPL, Supavisor Apache-2.0). In transaction mode
   they drop session state: session advisory locks, `SET`, and `LISTEN` break, and transaction-scoped locks
-  survive. gbrain already works around this: `db-lock.ts` keeps its long locks as TTL rows in
-  `gbrain_cycle_locks` instead of session advisory locks, and other sites use transaction-scoped
+  survive. 10xbrain already works around this: `db-lock.ts` keeps its long locks as TTL rows in
+  `10xbrain_cycle_locks` instead of session advisory locks, and other sites use transaction-scoped
   advisory locks. PgBouncer 1.26.1 (2026-10-14) fixed three CVEs, one a SCRAM authentication bypass.
   Verdict: copy the lesson only; nothing to adopt for the Rust engine. The lesson for the M1 server: connection state must belong to the engine's connection object, not
   to a pooled socket, and change notification needs its own channel (PgDog builds its own pub/sub for this).
@@ -213,7 +213,7 @@ means: read the design, write our own code. Code under AGPL is never copied, onl
   in one process and required in multi-process mode. The design notes advise two-phase commit for
   untrusted input, because XXH3 is not a cryptographic checksum. The bake-off measures both modes. It has a fuzz crate with I/O-error injection. It supports several processes, with one
   or several writer processes, through file range locks, and documents which features multi-process mode
-  does not support. Verdict: adopt as the leading base store for the Phase 2 bake-off, under gbrain's own
+  does not support. Verdict: adopt as the leading base store for the Phase 2 bake-off, under 10xbrain's own
   optimistic layer. Its single writer is acceptable only because callers never hold it: the commit step
   holds it for one batch. Do not use its multi-process mode; that is a file lock (D20).
 - **Fjall.** Apache-2.0, v3.1.13 (2026-10-25). An LSM store with `OptimisticTxDatabase` (many writers,
@@ -247,19 +247,19 @@ means: read the design, write our own code. Code under AGPL is never copied, onl
   serializability. Roles (sequencer, proxies, resolvers, log servers, storage servers) are separate. The
   team runs tens of thousands of deterministic simulations each night with injected faults (SIGMOD 2021
   paper). There is no Jepsen analysis on jepsen.io. Verdict: copy this design first; it is the model for
-  gbrain's transaction layer. Take three things: conflict ranges checked at commit, no locks held by
+  10xbrain's transaction layer. Take three things: conflict ranges checked at commit, no locks held by
   clients, and simulation testing from the first line of code. Do not adopt the server; it is a cluster
   product with its own operations.
 - **TiKV.** Apache-2.0, about 17,000 stars. Percolator transactions: a `lock` column family holds
   uncommitted locks and a `write` column family holds commit records. Optimistic and pessimistic modes
   (`for_update_ts`), async commit and one-phase commit, multi-Raft. Snapshot isolation by default. Jepsen
   (TiDB 2.1.7, 2019) found that automatic retries re-applied writes and caused lost updates and read skew;
-  with retries off, snapshot isolation held. Verdict: copy the Percolator layout only if gbrain needs
+  with retries off, snapshot isolation held. Verdict: copy the Percolator layout only if 10xbrain needs
   pessimistic locks across hosts in M3. Copy the warning too: an automatic retry must re-run the whole
   transaction against a new snapshot, never re-apply old writes.
 - **CockroachDB.** Go, CockroachDB Software License since 24.3. Serializable by default, hybrid logical
   clocks, parallel commits with a TLA+ specification. Jepsen tested a 2016 beta; the bugs found were fixed.
-  Verdict: avoid as a dependency (license); copy the TLA+ practice for the commit protocol. gbrain already
+  Verdict: avoid as a dependency (license); copy the TLA+ practice for the commit protocol. 10xbrain already
   has TLA+ properties in `spec/tla/` that the plan keeps as tests.
 - **TigerBeetle.** Zig, Apache-2.0. One thread applies ordered batches, so there is no lock contention by
   design; VSR replication. Jepsen (0.16.11, 2025-06-06) found 2 safety issues and 7 crashes; all were fixed
@@ -276,7 +276,7 @@ means: read the design, write our own code. Code under AGPL is never copied, onl
 - **SlateDB.** Apache-2.0, about 3,700 stars. An LSM on object storage with one writer and many readers.
   A new writer takes a higher epoch, and the protocol guarantees that no older writer can write to the
   manifest or WAL after that. The project says the fencing protocol is formally verified (method and scope
-  not checked). Verdict: copy epoch fencing for gbrain's leases. A TTL alone does not stop a paused old
+  not checked). Verdict: copy epoch fencing for 10xbrain's leases. A TTL alone does not stop a paused old
   holder from writing; an epoch checked at commit does.
 - **Convex.** FSL-1.1-Apache-2.0. Optimistic transactions with read sets; a query re-runs when a write
   touches its read set, and clients get pushed updates. Verdict: copy reactive subscriptions as the
@@ -286,7 +286,7 @@ means: read the design, write our own code. Code under AGPL is never copied, onl
   **RisingWave, GreptimeDB, Materialize (BSL)**: avoid; they are streaming or analytics systems.
 - **Jepsen results to remember.** PostgreSQL 12.3 (2020): a G2-item anomaly at `SERIALIZABLE`. NATS 2.12.1
   (2025-12-08): acknowledgement before fsync lost writes. ParticleDB 1.1.4 (2026-10-31): the default `occ`
-  mode lost committed writes. The lesson for gbrain: test the default configuration, acknowledge only after
+  mode lost committed writes. The lesson for 10xbrain: test the default configuration, acknowledge only after
   the data is durable, and check serializability with a history checker, not with assertions.
 
 ### Search indexes under concurrency
@@ -320,7 +320,7 @@ means: read the design, write our own code. Code under AGPL is never copied, onl
   (`is_tenant`), and give large tenants their own shards while small tenants share.
 - **turbopuffer** (closed source; vendor documentation only). A namespace per tenant, a synchronous WAL
   append before a write returns, and an asynchronous indexer with backpressure. Data that is not indexed
-  yet can be invisible to queries. Verdict: copy the namespace per tenant. gbrain needs read-your-writes,
+  yet can be invisible to queries. Verdict: copy the namespace per tenant. 10xbrain needs read-your-writes,
   so the engine must index synchronously or search the unindexed tail by brute force.
 
 ### Access control (the RLS replacement)
@@ -333,7 +333,7 @@ means: read the design, write our own code. Code under AGPL is never copied, onl
   principal read this source?"). It is not a row filter.
 - **SpiceDB** (Go, Apache-2.0). Zanzibar-style relationships. A write returns a token, and a later check
   can ask to be at least as fresh as that token. This solves the "new enemy" problem: a revoked user must
-  not see data written after the revocation. Verdict: copy the token idea. gbrain's commit version is
+  not see data written after the revocation. Verdict: copy the token idea. 10xbrain's commit version is
   already that token; pass it from a write to the next read. Do not run SpiceDB itself (a network hop and a
   second store).
 - **OpenFGA** (Go, Apache-2.0). There is no consistency token, and a cache can serve stale checks (issue
@@ -351,13 +351,13 @@ means: read the design, write our own code. Code under AGPL is never copied, onl
   `security_barrier` does not change whose rights apply; it only stops the planner from running a
   user's filter before the view's own conditions. Each pitfall has a Rust equivalent to test for:
   a maintenance path that skips the scope, a filter applied after the index scan, and a helper that runs
-  with more rights than its caller. gbrain today enables RLS on 37+ tables with no `CREATE POLICY`, so it
+  with more rights than its caller. 10xbrain today enables RLS on 37+ tables with no `CREATE POLICY`, so it
   denies by default to any role without `BYPASSRLS`. Real isolation lives in application code and in GUC
-  write guards (`gbrain.write_sources`, `gbrain.write_trust_tier`).
+  write guards (`10xbrain.write_sources`, `10xbrain.write_trust_tier`).
 
 ## Lock and queue mapping
 
-This table maps each Postgres concurrency pattern that gbrain uses today to its replacement in the Rust
+This table maps each Postgres concurrency pattern that 10xbrain uses today to its replacement in the Rust
 engine. The right column uses the typed operations from the plan's section "Concurrency without
 PGLite-style locks" (D20). The base for all of them is one rule: a transaction reads at a snapshot, records
 what it read and what it wants to write, and the commit step checks those sets. Nothing is locked while
@@ -375,9 +375,9 @@ the caller works.
 | `FOR UPDATE` read-modify-write (config, OAuth codes) | about 225 sites | A plain transaction: the read goes into the read set, and the commit fails if that row changed. OAuth codes are single-use: a delete-if-present that only one caller can win. | SSI / FoundationDB |
 | `FOR KEY SHARE` on pages while links and timeline rows are written | links and timeline writers | Validate at commit that the parent page still exists at the same revision (a read-set entry). A purge that races a link write fails one of the two. | Foreign-key checks as read sets (Turso #5955 shows the failure when this is missing) |
 | Advisory lock 42 around schema init and migrations (transaction-scoped, with a session-lock fallback; a polled `pg_try_advisory_lock` with a deadline) | `postgres-engine/init-schema-lock.ts`, `schema-migration-lock.ts`, `migrate.ts` | `upgrade_format`: CAS on `format_version` in the store header. One process wins; others reopen at the new version. | Lance manifest commit |
-| `gbrain_cycle_locks` TTL lease (`ON CONFLICT ... WHERE ttl < now()`, `acquisition_token`) | cycle and maintenance code | `acquire_lease(id, ttl)` returns a token with an epoch; `renew_lease(token)`; `assert_lease(token)` runs inside every commit the holder makes, so a holder that paused past its TTL cannot write. | SlateDB `WriterInit` epochs; FoundationDB |
+| `10xbrain_cycle_locks` TTL lease (`ON CONFLICT ... WHERE ttl < now()`, `acquisition_token`) | cycle and maintenance code | `acquire_lease(id, ttl)` returns a token with an epoch; `renew_lease(token)`; `assert_lease(token)` runs inside every commit the holder makes, so a holder that paused past its TTL cannot write. | SlateDB `WriterInit` epochs; FoundationDB |
 | `LISTEN/NOTIFY` trigger `notify_minion_job_change` (Postgres only). Without a notification the worker's idle loop polls every 5 s by default; the sync wake polls every 1 s and falls back to polling when a LISTEN probe gets no answer in 3 s; PGLite gets no sync wake | `schema.sql`, `minions/worker.ts`, `minions/sync-queue-wake.ts` | Subscriptions on the commit log: a waiter registers a key range and the version it has seen; the commit step wakes it when a later commit touches the range. Across processes, the owner pushes over the client connection. | Convex reactive queries; Turso CDC |
-| RLS on 37+ tables (no policies) plus GUC write guards `gbrain.write_sources` and `gbrain.write_trust_tier` | `schema.sql`, write paths | A `ReadScope` / `WriteScope` value with a private constructor that every engine method takes; the scope is pushed into index scans, never applied after top-k. Cedar decides who gets which scope. The commit version is the freshness token after a grant changes. The same error is returned for "not found" and "not yours". | Cedar; SpiceDB ZedToken; Qdrant `is_tenant` |
+| RLS on 37+ tables (no policies) plus GUC write guards `10xbrain.write_sources` and `10xbrain.write_trust_tier` | `schema.sql`, write paths | A `ReadScope` / `WriteScope` value with a private constructor that every engine method takes; the scope is pushed into index scans, never applied after top-k. Cedar decides who gets which scope. The commit version is the freshness token after a grant changes. The same error is returned for "not found" and "not yours". | Cedar; SpiceDB ZedToken; Qdrant `is_tenant` |
 | Keyword ranking with `ts_rank` / `ts_rank_cd` (no corpus-wide statistics today) | full-text search | A new requirement for the Rust full-text index: if it uses BM25, keep term statistics per source (or per scope), so one tenant's documents cannot change another tenant's scores or reveal word counts. | Qdrant guidance on `idf` with a tenant filter (an inference, not a documented attack) |
 | About 25 plpgsql triggers | `schema.sql` | Explicit steps in the write path, run in the same commit, each with a parity test against the trigger it replaces. | D18 typed methods |
 | PGLite process lock (`pglite-lock.ts`), `pglite_busy` in 11 files | PGLite engine | `open_brain`: the first process becomes the owner; a second process connects as the owner's client, with handoff and retry by request id (plan PR 18). No process ever gets a busy error from opening the brain. | FoundationDB clients; pgrust thread per connection |
@@ -398,7 +398,7 @@ measures both (lock wait, conflict retries, p99 at 1, 4, 16 and 64 writers).
 ## How to prove it
 
 The systems with the best records (FoundationDB, TigerBeetle, SQLite) share one habit: the test harness came
-first. A plan for gbrain's store layer, in the order to build it:
+first. A plan for 10xbrain's store layer, in the order to build it:
 
 1. **Deterministic simulation from the first commit.** Run the engine, its clock, its disk and its network
    under one seeded scheduler. Rust tools: `turmoil` (network and time), `madsim` (a deterministic runtime),
@@ -408,7 +408,7 @@ first. A plan for gbrain's store layer, in the order to build it:
    history for serializability with an Elle-style checker. Jepsen found G2-item in PostgreSQL 12.3 at
    `SERIALIZABLE` this way, and found lost writes in ParticleDB's default mode.
 3. **Test the defaults.** The ParticleDB 1.1.4 and NATS 2.12.1 reports both found loss in the default
-   configuration. gbrain's default must be the fully durable, serializable mode, and that mode is the one
+   configuration. 10xbrain's default must be the fully durable, serializable mode, and that mode is the one
    under test.
 4. **Keep and extend the TLA+ specifications** in `spec/tla/` for the claim, lease and commit protocols, as
    the plan already requires. CockroachDB's parallel-commit TLA+ is a model.

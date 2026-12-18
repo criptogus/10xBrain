@@ -1,5 +1,5 @@
 /**
- * `gbrain engine swap` (PR S5a): the read-only plan's CLI contract and the `engine_swap_refused` recovery table.
+ * `tenxbrain engine swap` (PR S5a): the read-only plan's CLI contract and the `engine_swap_refused` recovery table.
  *
  * Authoring gate (docs/TESTING.md): (1) protects what an agent reads before a swap: one JSON plan document, a stable plan
  * hash, engine-selecting variables and service definitions by name only, and a complete recovery row for every
@@ -31,9 +31,9 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-swap-home-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-swap-home-'));
   mkdirSync(join(home, 'Library', 'LaunchAgents'), { recursive: true });
-  writeFileSync(join(home, 'Library', 'LaunchAgents', 'com.gbrain.serve.plist'), '<key>GBRAIN_DATABASE_URL</key><string>postgresql://h/db?app=VALUECANARY</string>');
+  writeFileSync(join(home, 'Library', 'LaunchAgents', 'com.tenxbrain.serve.plist'), '<key>TENX_DATABASE_URL</key><string>postgresql://h/db?app=VALUECANARY</string>');
   writeFileSync(join(home, 'Library', 'LaunchAgents', 'com.other.app.plist'), 'DATABASE_URL');
 }, 120_000);
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
@@ -43,7 +43,7 @@ async function run(args: string[], extra: Partial<EngineSwapCliDeps> = {}) {
   let error = '';
   const code = await runEngineSwap(args, {
     openEngine: async () => Object.assign(Object.create(engine), { disconnect: async () => undefined }) as BrainEngine,
-    env: { GBRAIN_DATABASE_URL: 'postgresql://db.example/brain?app=VALUECANARY', HOME: home },
+    env: { TENX_DATABASE_URL: 'postgresql://db.example/brain?app=VALUECANARY', HOME: home },
     home, dataDir: home, resolveBrain: () => 'host', cliBrain: null,
     out: t => { stdout += t; },
     writeError: (e, o) => { const r = renderCliError(e, { json: o.json, command: 'engine swap', tty: false }); error = r.stdout ?? r.stderr ?? ''; return r.exitCode; },
@@ -54,20 +54,20 @@ async function run(args: string[], extra: Partial<EngineSwapCliDeps> = {}) {
 
 describe('engine swap --plan', () => {
   test('a service definition that cannot be read is marked unread, not listed as setting nothing', async () => {
-    const fakeHome = mkdtempSync(join(tmpdir(), 'gbrain-swap-svc-'));
+    const fakeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-swap-svc-'));
     try {
       const dir = join(fakeHome, '.config', 'systemd', 'user');
       mkdirSync(dir, { recursive: true });
       // A directory where a unit file is expected: readFileSync throws EISDIR, the same as an unreadable file.
-      mkdirSync(join(dir, 'gbrain-serve.service'));
-      writeFileSync(join(dir, 'gbrain-sync.service'), 'Environment=GBRAIN_DATABASE_URL=postgresql://x/y\n');
+      mkdirSync(join(dir, 'tenxbrain-serve.service'));
+      writeFileSync(join(dir, 'tenxbrain-sync.service'), 'Environment=TENX_DATABASE_URL=postgresql://x/y\n');
       expect(serviceDefinitions(fakeHome)).toEqual([
-        { name: 'gbrain-serve.service', kind: 'systemd', sets: [], unread: 'read_failed' },
-        { name: 'gbrain-sync.service', kind: 'systemd', sets: ['GBRAIN_DATABASE_URL'] },
+        { name: 'tenxbrain-serve.service', kind: 'systemd', sets: [], unread: 'read_failed' },
+        { name: 'tenxbrain-sync.service', kind: 'systemd', sets: ['TENX_DATABASE_URL'] },
       ]);
       const human = await run(['--to', 'rust', '--dry-run'], { home: fakeHome, env: { HOME: fakeHome } });
-      expect(human.stdout).toContain('gbrain-serve.service (systemd; unreadable, names unknown)');
-      expect(human.stdout).toContain('gbrain-sync.service (systemd; sets GBRAIN_DATABASE_URL)');
+      expect(human.stdout).toContain('tenxbrain-serve.service (systemd; unreadable, names unknown)');
+      expect(human.stdout).toContain('tenxbrain-sync.service (systemd; sets TENX_DATABASE_URL)');
     } finally {
       rmSync(fakeHome, { recursive: true, force: true });
     }
@@ -83,8 +83,8 @@ describe('engine swap --plan', () => {
     expect(plan.verdict).toBe('NOT READY');
     expect(plan.shadow).toBe(false);
     expect(plan.criteria).toHaveLength(11);
-    expect(plan.routes.env).toEqual(['GBRAIN_DATABASE_URL']);
-    expect(plan.routes.services).toEqual([{ name: 'com.gbrain.serve.plist', kind: 'launchd', sets: ['GBRAIN_DATABASE_URL'] }]);
+    expect(plan.routes.env).toEqual(['TENX_DATABASE_URL']);
+    expect(plan.routes.services).toEqual([{ name: 'com.tenxbrain.serve.plist', kind: 'launchd', sets: ['TENX_DATABASE_URL'] }]);
     expect(typeof plan.disk.free_bytes).toBe('number');
     expect(Object.keys(plan.deferred).sort()).toEqual(['capability_report', 'expected_write_pause']);
     expect(plan.plan_hash).toMatch(/^[0-9a-f]{16}$/);
@@ -166,14 +166,14 @@ describe('engine swap --plan opens only the host brain, and only if it exists', 
   });
 
   test('an existing empty directory is not a brain: refused, and nothing is created in it', async () => {
-    const gh = mkdtempSync(join(tmpdir(), 'gbrain-swap-cfg-'));
+    const gh = mkdtempSync(join(tmpdir(), 'tenxbrain-swap-cfg-'));
     const empty = join(gh, 'empty-brain');
     mkdirSync(empty);
-    mkdirSync(join(gh, '.gbrain'), { recursive: true });
-    writeFileSync(join(gh, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: empty }));
+    mkdirSync(join(gh, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(gh, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: empty }));
     try {
       let error = '';
-      const code = await withEnv({ GBRAIN_HOME: gh, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_BRAIN_ID: undefined }, () => runEngineSwap(['--to', 'rust', '--plan', '--json'], {
+      const code = await withEnv({ TENX_HOME: gh, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_BRAIN_ID: undefined }, () => runEngineSwap(['--to', 'rust', '--plan', '--json'], {
         resolveBrain: () => 'host', env: {}, home: '', out: () => undefined,
         writeError: (e, o) => { const r = renderCliError(e, { json: o.json, command: 'engine swap', tty: false }); error = r.stdout ?? ''; return r.exitCode; },
       }));
@@ -184,13 +184,13 @@ describe('engine swap --plan opens only the host brain, and only if it exists', 
   }, 60_000);
 
   test('a configured PGLite path that does not exist is refused and never created', async () => {
-    const gh = mkdtempSync(join(tmpdir(), 'gbrain-swap-cfg-'));
+    const gh = mkdtempSync(join(tmpdir(), 'tenxbrain-swap-cfg-'));
     const missing = join(gh, 'no-such-brain');
-    mkdirSync(join(gh, '.gbrain'), { recursive: true });
-    writeFileSync(join(gh, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: missing }));
+    mkdirSync(join(gh, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(gh, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: missing }));
     try {
       let error = '';
-      const code = await withEnv({ GBRAIN_HOME: gh, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_BRAIN_ID: undefined }, () => runEngineSwap(['--to', 'rust', '--plan', '--json'], {
+      const code = await withEnv({ TENX_HOME: gh, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_BRAIN_ID: undefined }, () => runEngineSwap(['--to', 'rust', '--plan', '--json'], {
         resolveBrain: () => 'host', env: {}, home: '', out: () => undefined,
         writeError: (e, o) => { const r = renderCliError(e, { json: o.json, command: 'engine swap', tty: false }); error = r.stdout ?? ''; return r.exitCode; },
       }));
@@ -264,7 +264,7 @@ describe('the swap report names each write type criterion 5 does not compare', (
 
   test('forget\'s raw fact withdrawal insert lands in fact_withdrawals, and the fact withdrawals line reads that family', async () => {
     // The statement src/core/facts/withdrawal.ts runs for forget, as the shadow samples it.
-    expect(writeFamily('executeRaw', ['INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash,withdrawn_at) VALUES ($1,$2,$4,gbrain_fact_fingerprint($3),now()) ON CONFLICT DO NOTHING RETURNING fact_hash'])).toBe('fact_withdrawals');
+    expect(writeFamily('executeRaw', ['INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash,withdrawn_at) VALUES ($1,$2,$4,tenxbrain_fact_fingerprint($3),now()) ON CONFLICT DO NOTHING RETURNING fact_hash'])).toBe('fact_withdrawals');
     const row = ((await plan(sampled({ fact_withdrawals: 2, 'pages:updateSlug': 4 }), true)) as { criteria: Array<Record<string, unknown>> }).criteria.find(c => c.n === 5)!;
     const lines = row.lines as string[];
     expect(lines).toContain('fact withdrawals: sampled 2 (fact_withdrawals 2)'); // was "not sampled separately (counted under pages:updateSlug 4)"
@@ -384,7 +384,7 @@ describe('the swap report names each write type criterion 5 does not compare', (
   // member), so the tally caps the families no line names at 128. A family a line above names keeps its own key past that cap: folded
   // into other, its line would read "not sampled" for writes that were sampled.
   test.each([1, 2])('after 129 unnamed families, a fact_withdrawals sample prints on its own line (saved in %i batches)', async (batches) => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-swap-families-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-swap-families-'));
     try {
       const { tally, counts } = tallyOn(dir);
       for (let i = 0; i < 129; i++) tally.note('capability_missing', `unnamed_${i}`, 1);
@@ -412,7 +412,7 @@ describe('the swap report names each write type criterion 5 does not compare', (
   });
 
   test.each([1, 2])('after 129 unnamed families, every key a report line names keeps its own count (saved in %i batches)', async (batches) => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-swap-families-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-swap-families-'));
     try {
       const { tally, counts } = tallyOn(dir);
       for (let i = 0; i < 129; i++) tally.note('capability_missing', `unnamed_${i}`, 1);

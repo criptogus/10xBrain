@@ -5,7 +5,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { loadConfigFileOnly, type GBrainConfig } from '../config.ts';
+import { loadConfigFileOnly, type TenxBrainConfig } from '../config.ts';
 import { currentWithdrawalVersion } from './withdrawal-version.ts';
 import { formatEphemeralTurnTail } from './model-request-tail.ts';
 
@@ -13,7 +13,7 @@ export type PromptCacheMode = 'legacy' | 'tail_ephemeral';
 export type EphemeralDeliveryMode = 'model_request' | 'prompt_build' | 'legacy';
 
 export const PROMPT_CACHE_MODE_CONFIG_KEY = 'context.prompt_cache_mode';
-export const PROMPT_CACHE_MODE_ENV = 'GBRAIN_PROMPT_CACHE_MODE';
+export const PROMPT_CACHE_MODE_ENV = 'TENX_PROMPT_CACHE_MODE';
 
 export function parsePromptCacheMode(raw: unknown): PromptCacheMode | null {
   if (typeof raw !== 'string') return null;
@@ -28,7 +28,7 @@ export function parsePromptCacheMode(raw: unknown): PromptCacheMode | null {
  */
 export function resolvePromptCacheModeWithSource(opts?: {
   pluginMode?: unknown;
-  config?: GBrainConfig | null;
+  config?: TenxBrainConfig | null;
   env?: NodeJS.ProcessEnv;
 }): { mode: PromptCacheMode; explicit: boolean } {
   const env = opts?.env ?? process.env;
@@ -43,12 +43,12 @@ export function resolvePromptCacheModeWithSource(opts?: {
 }
 
 /**
- * Resolve prompt cache mode. Precedence: GBRAIN_PROMPT_CACHE_MODE env >
+ * Resolve prompt cache mode. Precedence: TENX_PROMPT_CACHE_MODE env >
  * pluginConfig.promptCacheMode > file-plane context.prompt_cache_mode > tail_ephemeral.
  */
 export function resolvePromptCacheMode(opts?: {
   pluginMode?: unknown;
-  config?: GBrainConfig | null;
+  config?: TenxBrainConfig | null;
   env?: NodeJS.ProcessEnv;
 }): PromptCacheMode {
   return resolvePromptCacheModeWithSource(opts).mode;
@@ -56,9 +56,9 @@ export function resolvePromptCacheMode(opts?: {
 
 /** Validate and persist context.prompt_cache_mode on the file plane. */
 export function setFilePromptCacheMode(
-  cfg: GBrainConfig,
+  cfg: TenxBrainConfig,
   value: string,
-  saveConfig: (c: GBrainConfig) => void,
+  saveConfig: (c: TenxBrainConfig) => void,
 ): { ok: true; message: string } | { ok: false; error: string } {
   if (value !== 'legacy' && value !== 'tail_ephemeral') {
     return {
@@ -68,7 +68,7 @@ export function setFilePromptCacheMode(
   }
   cfg.context = { ...(cfg.context ?? {}), prompt_cache_mode: value };
   saveConfig(cfg);
-  return { ok: true, message: `Set ${PROMPT_CACHE_MODE_CONFIG_KEY} = ${value} (file plane: ~/.gbrain/config.json)` };
+  return { ok: true, message: `Set ${PROMPT_CACHE_MODE_CONFIG_KEY} = ${value} (file plane: ~/.tenxbrain/config.json)` };
 }
 
 export interface TurnMemoryPartition {
@@ -180,7 +180,7 @@ export class TurnMemory<T> {
 export function deriveTurnMemoryBrainPartition(params: {
   workspaceDir: string;
   coreIdentity?: string | null;
-  config?: GBrainConfig | null;
+  config?: TenxBrainConfig | null;
 }): { brainId: string; sourceIncarnation: string } {
   const cfg = params.config;
   const engineTag = typeof cfg?.engine === 'string' && cfg.engine ? cfg.engine : 'auto';

@@ -10,7 +10,7 @@
  * newer ones) and chat pages under a `conversations/` folder, parsed by core/conversation-parser without any model
  * (iMessage, WhatsApp and the other export layouts it knows). An export page counts as one-to-one only when it has
  * exactly two speakers and one is its `speaker_owner` label. Agent session transcripts (`transcript_import`) and the
- * archive's day indexes are not chats and are skipped. gbrain has no Signal reader, so Signal adds nothing.
+ * archive's day indexes are not chats and are skipped. tenxbrain has no Signal reader, so Signal adds nothing.
  *
  * A label that reads as an email address or a phone number is a handle (people.ts handleOf); any other label except
  * "Me" and "Unknown" is a name. A one-to-one chat binds every handle and name it shows to one person; a group chat of at

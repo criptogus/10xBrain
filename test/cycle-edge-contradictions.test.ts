@@ -59,7 +59,7 @@ describe('edge_contradictions', () => {
     expect(await applyEdgeProposal(engine, p.id)).toEqual({ status: 'applied' });
     expect(await liveWorksAt()).toEqual(['companies/widget-co']);
     const page = await engine.getPage('people/alice-example', { sourceId: 'default' });
-    expect(page?.timeline).toContain('gbrain-dream (inferred) — Ended works_at [[companies/acme-example]] (superseded by works_at companies/widget-co)');
+    expect(page?.timeline).toContain('tenxbrain-dream (inferred) — Ended works_at [[companies/acme-example]] (superseded by works_at companies/widget-co)');
     expect(await applyEdgeProposal(engine, p.id)).toEqual({ status: 'applied', reason: 'already applied' });
 
     expect((await undoEdgeProposal(engine, p.id)).status).toBe('undone');

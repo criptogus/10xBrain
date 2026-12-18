@@ -57,18 +57,18 @@ function fixtureRoot(): string {
 }
 
 function install(root: string, dest: string, statePath: string, mode: 'full' | 'stub'): void {
-  const plan = planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode });
+  const plan = planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode });
   applyHarnessBridge(plan, {
     harness: 'claude-code',
     persona: null,
-    gbrainVersion: '0.0.0-test',
+    tenxbrainVersion: '0.0.0-test',
     statePath,
     nowIso: '2026-08-16T00:00:00Z',
   });
 }
 
 const REF = (root: string, dest: string, statePath?: string) =>
-  runHarnessReference({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
+  runHarnessReference({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
 
 describe('trichotomy', () => {
   test('fresh full install → all identical', () => {
@@ -96,7 +96,7 @@ describe('trichotomy', () => {
     const dest = tmp('gb-ref-dest-');
     const statePath = join(tmp('gb-ref-st-'), 's.json');
     install(root, dest, statePath, 'full');
-    // gbrain moves on; the installed file is untouched.
+    // tenxbrain moves on; the installed file is untouched.
     writeFileSync(join(root, 'skills', 'alpha', 'SKILL.md'), SKILL_MD('alpha').replace('line three', 'line three UPSTREAM'));
     const d = REF(root, dest, statePath).files.find(f => f.status === 'differs')!;
     expect(d.differsKind).toBe('upstream_drift');
@@ -153,7 +153,7 @@ describe('apply-clean-hunks [CX10]', () => {
     install(root, dest, statePath, 'full');
     const moved = SKILL_MD('alpha').replace('line three', 'line three UPSTREAM');
     writeFileSync(join(root, 'skills', 'alpha', 'SKILL.md'), moved);
-    const r = runHarnessReferenceApply({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
+    const r = runHarnessReferenceApply({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
     expect(r.summary.totalHunksApplied).toBeGreaterThan(0);
     expect(r.summary.totalHunksConflicted).toBe(0);
     expect(readFileSync(join(dest, 'alpha', 'SKILL.md'), 'utf-8')).toBe(moved);
@@ -178,7 +178,7 @@ describe('apply-clean-hunks [CX10]', () => {
     const stubPath = join(dest, 'alpha', 'SKILL.md');
     writeFileSync(stubPath, readFileSync(stubPath, 'utf-8') + '\nhand edit\n');
     const before = readFileSync(stubPath, 'utf-8');
-    const r = runHarnessReferenceApply({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
+    const r = runHarnessReferenceApply({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
     expect(r.summary.refusedStub).toBe(1);
     expect(readFileSync(stubPath, 'utf-8')).toBe(before);
     expect(before).toContain(STUB_MARKER);
@@ -192,7 +192,7 @@ describe('apply-clean-hunks [CX10]', () => {
     const before = readFileSync(join(dest, 'alpha', 'SKILL.md'), 'utf-8');
     writeFileSync(join(root, 'skills', 'alpha', 'SKILL.md'), SKILL_MD('alpha') + 'moved\n');
     const r = runHarnessReferenceApply({
-      gbrainRoot: root,
+      tenxbrainRoot: root,
       destDir: dest,
       slugs: ['alpha'],
       harness: 'claude-code',
@@ -223,7 +223,7 @@ describe('apply-clean-hunks [CX10]', () => {
     mkdirSync(join(dest, 'alpha'), { recursive: true });
     writeFileSync(join(dest, 'alpha', 'SKILL.md'), SKILL_MD('alpha') + 'mine, before the bridge\n');
     install(root, dest, statePath, 'full');
-    const r = runHarnessReferenceApply({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
+    const r = runHarnessReferenceApply({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
     expect(r.summary.refusedUnknown).toBe(1);
     expect(r.summary.totalHunksApplied).toBe(0);
     expect(readFileSync(join(dest, 'alpha', 'SKILL.md'), 'utf-8')).toContain('mine, before the bridge');
@@ -236,13 +236,13 @@ describe('apply-clean-hunks [CX10]', () => {
     install(root, dest, statePath, 'full');
     // First upstream move + clean apply.
     writeFileSync(join(root, 'skills', 'alpha', 'SKILL.md'), SKILL_MD('alpha').replace('line two', 'line two V2'));
-    const r1 = runHarnessReferenceApply({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
+    const r1 = runHarnessReferenceApply({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
     expect(r1.summary.totalHunksApplied).toBeGreaterThan(0);
     // Second upstream move: without the refresh this would be local_edit.
     writeFileSync(join(root, 'skills', 'alpha', 'SKILL.md'), SKILL_MD('alpha').replace('line two', 'line two V3'));
     const d = REF(root, dest, statePath).files.find(f => f.status === 'differs')!;
     expect(d.differsKind).toBe('upstream_drift');
-    const r2 = runHarnessReferenceApply({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
+    const r2 = runHarnessReferenceApply({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
     expect(r2.summary.totalHunksApplied).toBeGreaterThan(0);
     expect(readFileSync(join(dest, 'alpha', 'SKILL.md'), 'utf-8')).toContain('line two V3');
   });

@@ -35,7 +35,7 @@ export async function isEmptyPublicSchema(db: Pick<PGlite, 'query'>): Promise<bo
 /** Above 4096d, v45/v55 used 1536d for facts and query_cache but not chunks or takes; replay that layout. */
 export async function tryApplyFreshPgliteSchema(db: Pick<PGlite, 'query' | 'exec'>, engine: object,
   dims: number, model: string, latestVersion: number, env: NodeJS.ProcessEnv = {}): Promise<boolean> {
-  if (dims > 4096 || env.GBRAIN_MIGRATE_VERBOSE === '1' || env.GBRAIN_PGLITE_NO_FRESH_SNAPSHOT === '1'
+  if (dims > 4096 || env.TENX_MIGRATE_VERBOSE === '1' || env.TENX_PGLITE_NO_FRESH_SNAPSHOT === '1'
     || latestVersion !== PGLITE_FRESH_SCHEMA_VERSION || !await isEmptyPublicSchema(db)) return false;
   process.stderr.write(`  Setting up brain schema (v${latestVersion})...\n`);
   await db.exec(getPGLiteFreshSchema(dims, model));

@@ -98,7 +98,7 @@ describe('conversation_facts_backlog durable outcomes', () => {
   });
 
   test('a sidecar-only edit invalidates doctor completion', async () => {
-    const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-doctor-sidecar-'));
+    const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-sidecar-'));
     try {
       const relativePath = 'meetings/sidecar.raw/transcript.txt';
       const transcriptPath = join(repoDir, relativePath);

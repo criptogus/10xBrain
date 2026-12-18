@@ -21,7 +21,7 @@ import '../src/core/ai/gateway.ts';
 import { ClaudeCliLanguageModel } from '../src/core/ai/providers/claude-cli-language-model.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const stubDir = join(tmpdir(), `gbrain-ai-sdk-warnings-${process.pid}`);
+const stubDir = join(tmpdir(), `tenxbrain-ai-sdk-warnings-${process.pid}`);
 const stubBin = join(stubDir, 'claude');
 
 beforeAll(() => {
@@ -59,7 +59,7 @@ describe('AI SDK warnings (#5892)', () => {
   });
 
   test('claude-cli: the v2 compatibility warning goes to stderr, no stdout banner', async () => {
-    const { stdout, stderr } = await withEnv({ GBRAIN_CLAUDE_CLI_BIN: stubBin }, () =>
+    const { stdout, stderr } = await withEnv({ TENX_CLAUDE_CLI_BIN: stubBin }, () =>
       captureOutput(() => generateText({ model: new ClaudeCliLanguageModel('claude-opus-5-5') as never, prompt: 'hi' })));
     expect(stdout).toBe('');
     expect(stderr).toContain('AI SDK Warning (claude-cli / claude-opus-5-5): The feature "specificationVersion" is used in a compatibility mode. Using v2 specification compatibility mode.');

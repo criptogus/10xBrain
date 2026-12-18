@@ -11,16 +11,16 @@
  *
  * Concurrency: reuses the v0.28 page-lock primitive
  * (`src/core/page-lock.ts`), an FS-level lockfile under
- * `~/.gbrain/page-locks/<sha256-of-slug>.lock` with heartbeat-recency
+ * `~/.tenxbrain/page-locks/<sha256-of-slug>.lock` with heartbeat-recency
  * staleness (5-minute TTL; namespace-agnostic — no PID-liveness, #2840).
- * Multi-process safe — two `gbrain` invocations writing
+ * Multi-process safe — two `tenxbrain` invocations writing
  * to the same entity page serialize through the same kernel-visible
  * lockfile. 5-second timeout per the plan's "5s retry" failure mode.
  *
  * Atomicity: write the fence to `<file>.tmp`, re-parse the .tmp body,
  * THEN `renameSync` to the canonical file. If parse fails the .tmp
  * stays in place as quarantine evidence and the JSONL surface
- * (`facts.write_failures.jsonl`) records the failure for `gbrain
+ * (`facts.write_failures.jsonl`) records the failure for `tenxbrain
  * doctor` to surface. The on-disk markdown file is never corrupted
  * mid-write (renameSync is atomic on POSIX) and the DB is never
  * inserted when the fence isn't valid (Codex Q7 atomic-write
@@ -45,7 +45,7 @@ import { yamlScalar } from '../frontmatter-inference.ts';
 import { loadActivePackBestEffort } from '../schema-pack/best-effort.ts';
 import { withPageLock } from '../page-lock.ts';
 import { assertSourceFilesystemActive, hasSourceFilesystemLock, withSourceFilesystemLock } from '../minions/source-filesystem.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { isWriteThroughDisabled, resolvePageWriteTarget } from '../write-through.ts';
 import { isDurabilityHardened, commitWriteThroughFile } from '../brain-repo-durability.ts';
 import { upsertFactRow, parseAllFactsFencesFor, formatFenceDate, hasRepeatedSectionFactsFence } from '../facts-fence.ts';
@@ -130,7 +130,7 @@ export interface FenceWriteResult {
   ids: number[];
   /** True when the path fell through to DB-only: local_path unset, `sync.write_through` off, or a read-only checkout (`databaseOnlyReason`). */
   legacyFallback?: true;
-  /** Why a `legacyFallback` is expected: `mirror_read_only` (#7098) or `url_clone` (#6946, a clone gbrain owns and pulls), so the checkout is never written. */
+  /** Why a `legacyFallback` is expected: `mirror_read_only` (#7098) or `url_clone` (#6946, a clone tenxbrain owns and pulls), so the checkout is never written. */
   databaseOnlyReason?: 'mirror_read_only' | 'url_clone' | 'file_database_drift';
   /** A held file mirror's typed diagnostic and repair instructions; facts take the DB-only fallback. */
   warning?: string;
@@ -176,11 +176,11 @@ export interface FenceWriteResult {
   targetUnresolvable?: true;
 }
 
-const FAILURE_LOG_PATH = (): string => gbrainPath('facts.write_failures.jsonl');
+const FAILURE_LOG_PATH = (): string => tenxbrainPath('facts.write_failures.jsonl');
 
 function recordWriteFailure(slug: string, sourceId: string, warnings: string[], filePath: string): void {
   // Best-effort JSONL append — never throws back into the caller. The
-  // log is the operator-visibility surface; `gbrain doctor` reads it
+  // log is the operator-visibility surface; `tenxbrain doctor` reads it
   // to surface facts.write_failures.
   try {
     const dir = dirname(FAILURE_LOG_PATH());
@@ -226,7 +226,7 @@ export function gitPathState(repoPath: string, filePath: string): FactFenceGitPa
     const lines = status.split('\n').filter((l) => l.length > 0);
     if (lines.length === 0) return 'clean';
     // Distinguish dirt that IS the target fence file (safe for the
-    // path-limited commit to sweep — a prior gbrain fence-commit that failed
+    // path-limited commit to sweep — a prior tenxbrain fence-commit that failed
     // leaves exactly this shape) from genuinely foreign dirt: unmerged
     // conflict states, rename entries naming a second path, or any entry the
     // parse can't positively attribute to `rel` (git quotes special chars).
@@ -287,7 +287,7 @@ async function bodyFactDate(engine: BrainEngine, slug: string, body: string): Pr
 
 /**
  * Stub-create body for a new entity page. Minimum frontmatter so the
- * page validates as gbrain-canonical markdown and survives an
+ * page validates as tenxbrain-canonical markdown and survives an
  * `importFromFile` round-trip. Type inferred from slug prefix
  * (e.g. `people/alice` → 'person'); unknown prefixes fall back to
  * 'concept' which is the most permissive PageType.
@@ -307,7 +307,7 @@ export function stubEntityPage(
   //
   // A null pack means the load failed. Per best-effort.ts's contract we do
   // NOT substitute an ad-hoc table here; passing an empty pack routes
-  // inferTypeFromPack to its own documented GBRAIN_BASE_PATH_PREFIXES
+  // inferTypeFromPack to its own documented TENX_BASE_PATH_PREFIXES
   // fallback, the same base behaviour every other ingest path degrades to.
   const type = inferTypeFromPack(slug, pack ?? { page_types: [] });
   const tail = slug.split('/').slice(1).join('/');
@@ -367,7 +367,7 @@ async function partitionFenceFacts(
  *
  * Returns `legacyFallback: true` when `target.localPath` is null (also
  * under `sync.write_through` off and, with `databaseOnlyReason`, for a
- * read-only mirror (#7098) or a clone gbrain owns, #6946) —
+ * read-only mirror (#7098) or a clone tenxbrain owns, #6946) —
  * the caller is responsible for falling through to the legacy
  * DB-only `engine.insertFact` path. We don't do the legacy fallback
  * here because the caller has the FactsBackstopCtx (visibility,
@@ -499,7 +499,7 @@ export async function writeFactsToFence(
         // entity page on disk.
         //
         // Sunset target: v0.36, for arm 1 ONLY (the 'unprefixed' reason in
-        // the audit log). Once `stub_guard_24h` (the gbrain doctor surface
+        // the audit log). Once `stub_guard_24h` (the tenxbrain doctor surface
         // backed by the audit log written here) reads <5 unprefixed
         // hits/week for 3 consecutive weeks on production brains, the
         // prefix-expansion in resolveEntitySlug is sufficient and arm 1 can
@@ -507,7 +507,7 @@ export async function writeFactsToFence(
         // resolver-invented slugs and canonical page creation, and no
         // resolver improvement can retire it (the fallback floor is by
         // design). The audit log under
-        // `~/.gbrain/audit/stub-guard-YYYY-Www.jsonl` is the operator
+        // `~/.tenxbrain/audit/stub-guard-YYYY-Www.jsonl` is the operator
         // visibility surface, with per-arm `reason` fields.
         const fallbackResolved =
           target.resolutionSource === 'fallback_slugify' || target.resolutionSource == null;
@@ -711,7 +711,7 @@ async function commitFenceWriteTransaction(
       },
       err => {
         mirrored = false;
-        console.warn(`[facts.fence] FACTS_PAGE_MIRROR_FAILED: ${target.slug} (source ${target.sourceId}): ${err instanceof Error ? err.message : String(err)}; page cache stale until gbrain sync --source ${target.sourceId}`);
+        console.warn(`[facts.fence] FACTS_PAGE_MIRROR_FAILED: ${target.slug} (source ${target.sourceId}): ${err instanceof Error ? err.message : String(err)}; page cache stale until tenxbrain sync --source ${target.sourceId}`);
       })) return null;
     if (!stored && await readStoredBody(tx, target.sourceId, target.slug, true)) return null;
     const inserted = await insertFenceRows(tx, target.sourceId, enriched, facts, derivation);
@@ -734,7 +734,7 @@ async function commitFenceWriteTransaction(
 async function insertFenceRows(engine: BrainEngine, sourceId: string, rows: Parameters<BrainEngine['insertFacts']>[0], facts: FenceInputFact[],
   derivation?: { trust: WriteTrust; inputs: readonly TaintInput[] }) {
   return maintenanceTransaction(engine, async tx => {
-    const inserted = await tx.insertFacts(rows, { source_id: sourceId }); // gbrain-allow-direct-insert: writeFactsToFence is the markdown-first reconcile path; runs only after the atomic fence write commits
+    const inserted = await tx.insertFacts(rows, { source_id: sourceId }); // tenxbrain-allow-direct-insert: writeFactsToFence is the markdown-first reconcile path; runs only after the atomic fence write commits
     for (const [i, id] of inserted.ids.entries()) {
       if (derivation) await recordTaintEdges(tx, { table: 'facts', id, sourceId }, derivation.inputs);
       if (facts[i]?.gate && inserted.ids.length === facts.length) await recordFlaggedRow(tx, facts[i].gate!, { table: 'facts', id, sourceId });

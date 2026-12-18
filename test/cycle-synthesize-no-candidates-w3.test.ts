@@ -35,8 +35,8 @@ afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
   await engine.setConfig('version', schemaVersion);
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-w3-nocand-brain-'));
-  corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-w3-nocand-corpus-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-w3-nocand-brain-'));
+  corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-w3-nocand-corpus-'));
   await engine.setConfig('dream.synthesize.enabled', 'true');
   await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
   providerCalls = [];

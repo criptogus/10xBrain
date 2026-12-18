@@ -5,10 +5,10 @@
  * the hybrid path (OR fallback + one total deadline with a capped retry).
  * Opt-in, never run in CI, not shipped in the CLI. No network.
  *
- *   DATABASE_URL=postgresql://postgres:postgres@localhost:5434/gbrain_test \
+ *   DATABASE_URL=postgresql://postgres:postgres@localhost:5434/tenxbrain_test \
  *     bun scripts/bench/cjk-keyword-deadline.ts [--pages 50000] [--deadline 3000] [--runs 3] [--keep]
  *
- * Creates `gbrain_bench_cjk_<hex>` on the DATABASE_URL server, seeds
+ * Creates `tenxbrain_bench_cjk_<hex>` on the DATABASE_URL server, seeds
  * `--pages` pages x 8 chunks of ~530-character Korean text drawn from a
  * fixed vocabulary in which the 2-term query's words are common (about 90%
  * of chunks match both), so the 2-term query matches most of the table and
@@ -35,7 +35,7 @@ const adminUrl = process.env.DATABASE_URL;
 if (!adminUrl) throw new Error('Set DATABASE_URL to a Postgres server where this role may CREATE DATABASE.');
 const log = (m: string) => console.error(`[bench ${new Date().toISOString().slice(11, 19)}] ${m}`);
 
-const dbName = `gbrain_bench_cjk_${randomBytes(6).toString('hex')}`;
+const dbName = `tenxbrain_bench_cjk_${randomBytes(6).toString('hex')}`;
 const admin = postgres(adminUrl, { max: 1, prepare: false });
 await admin.unsafe(`CREATE DATABASE ${dbName}`);
 const url = new URL(adminUrl);

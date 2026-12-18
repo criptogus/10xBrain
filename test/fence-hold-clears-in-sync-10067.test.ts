@@ -22,11 +22,11 @@ const FENCED = `# Alice Example
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Alice Example founded acme-example. | fact | 1.0 | world | medium | 2026-01-01 |  | test |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 for (const kind of testBackends()) {
@@ -118,7 +118,7 @@ for (const kind of testBackends()) {
 
     test('unmanaged writeFactsToFence recreating a dropped facts fence clears its fence_absent hold immediately', async () => {
       const slug = 'people/alice-example-5';
-      const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-fence-clear-unmanaged-'));
+      const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-fence-clear-unmanaged-'));
       try {
         await engine.executeRaw(`UPDATE sources SET local_path = $1 WHERE id = 'default'`, [brainDir]);
         await put(FENCED, slug);

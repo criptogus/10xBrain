@@ -6,7 +6,7 @@
  *     aborts the multipart upload when a part fails;
  *   - Supabase TUS reads each 6 MiB chunk from disk;
  *   - local copies the file.
- * The callers (file_upload, gbrain files upload | upload-raw | sync | mirror)
+ * The callers (file_upload, tenxbrain files upload | upload-raw | sync | mirror)
  * hash and upload from the path, never via a whole-file read.
  *
  * The memory bound is asserted without allocating gigabytes: no request body
@@ -327,11 +327,11 @@ describe('upload callers hash and upload from disk (#7427)', () => {
     rmSync(storageDir, { recursive: true, force: true });
   });
 
-  test('gbrain files upload, upload-raw, sync and mirror never read the whole original', async () => {
+  test('tenxbrain files upload, upload-raw, sync and mirror never read the whole original', async () => {
     const home = mkdtempSync(join(tmpdir(), 'gb-7427-home-'));
     const storageDir = mkdtempSync(join(tmpdir(), 'gb-7427-cli-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'pglite',
       storage: { backend: 'local', bucket: 'b', localPath: storageDir },
     }));
@@ -348,7 +348,7 @@ describe('upload callers hash and upload from disk (#7427)', () => {
 
     const watch = watchWholeFileReads([single, synced, mirrored]);
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await runFiles(engine, ['upload', single, '--page', 'media/cli-example']);
         await runFiles(engine, ['upload-raw', single, '--page', 'media/raw-example', '--no-pointer']);
         await runFiles(engine, ['sync', syncDir]);

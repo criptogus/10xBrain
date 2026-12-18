@@ -36,7 +36,7 @@ import {
 } from '../src/shadow/replay.ts';
 
 const dirs: string[] = [];
-const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'gbrain-replay-')); dirs.push(d); return d; };
+const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-')); dirs.push(d); return d; };
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 /** A small in-memory brain. `dropWrites` returns the right receipt but stores nothing (the negative control). */
@@ -402,13 +402,13 @@ describe('the replay copy keeps the owner-only held flag', () => {
   });
 
   test('the fan-out target holds the Rust store and each SQL copy, and the copy answers held', async () => {
-    expect((await copy.executeRaw<{ held: boolean }>('SELECT gbrain_owner_only_held() AS held'))[0]?.held).toBe(false);
+    expect((await copy.executeRaw<{ held: boolean }>('SELECT tenxbrain_owner_only_held() AS held'))[0]?.held).toBe(false);
     const held: string[] = [];
     const rust = { seedPlan: async () => ({}) as never, async holdOwnerOnly(seedId: string) { held.push(seedId); return true; } };
     const fan = new FanOutSeedTarget(rust as never, { pglite: new SqlSeedTarget(copy, {} as never) });
     expect(await fan.holdOwnerOnly('seed-1')).toBe(true);
     expect(held).toEqual(['seed-1']);
-    expect((await copy.executeRaw<{ held: boolean }>('SELECT gbrain_owner_only_held() AS held'))[0]?.held).toBe(true);
+    expect((await copy.executeRaw<{ held: boolean }>('SELECT tenxbrain_owner_only_held() AS held'))[0]?.held).toBe(true);
   });
 });
 
@@ -469,15 +469,15 @@ describe('read-back sweep', () => {
 
 describe('isolation', () => {
   test('the child environment carries no provider key, database URL or brain path, only the allowlist and a throwaway home', () => {
-    const env = childEnv({ PATH: '/bin', OPENAI_API_KEY: 'k1', ANTHROPIC_API_KEY: 'k2', VOYAGE_API_KEY: 'k3', GBRAIN_HOME: '/live', DATABASE_URL: 'postgres://db.example/x', GBRAIN_SHADOW_REPLAY_POSTGRES_URL: 'postgres://localhost/s' }, '/run/home');
-    expect(Object.keys(env).sort()).toEqual(['GBRAIN_HOME', 'GBRAIN_SHADOW_CAPTURE', 'GBRAIN_SHADOW_CHILD', 'HOME', 'PATH']);
-    expect(env.GBRAIN_HOME).toBe('/run/home');
+    const env = childEnv({ PATH: '/bin', OPENAI_API_KEY: 'k1', ANTHROPIC_API_KEY: 'k2', VOYAGE_API_KEY: 'k3', TENX_HOME: '/live', DATABASE_URL: 'postgres://db.example/x', TENX_SHADOW_REPLAY_POSTGRES_URL: 'postgres://localhost/s' }, '/run/home');
+    expect(Object.keys(env).sort()).toEqual(['TENX_HOME', 'TENX_SHADOW_CAPTURE', 'TENX_SHADOW_CHILD', 'HOME', 'PATH']);
+    expect(env.TENX_HOME).toBe('/run/home');
   });
 
   test('the Postgres replay arm is refused by name before anything runs, never skipped silently', async () => {
     const { cap, shadowDir, home } = recordingCapture();
     const before = readEpoch(cap);
-    const deps = { shadowDir, brainKey: 'pglite-abc', primaryEngine: 'pglite', home, env: { GBRAIN_SHADOW_REPLAY_POSTGRES_URL: 'postgresql://localhost/replay' },
+    const deps = { shadowDir, brainKey: 'pglite-abc', primaryEngine: 'pglite', home, env: { TENX_SHADOW_REPLAY_POSTGRES_URL: 'postgresql://localhost/replay' },
       openPrimary: async () => { throw new Error('must not open'); } } as unknown as Parameters<typeof runNightlyReplay>[0];
     await expect(runNightlyReplay(deps)).rejects.toThrow(/shadow_replay_postgres_unavailable.*postgres replay arm not in this release/);
     expect(readEpoch(cap)).toEqual(before);

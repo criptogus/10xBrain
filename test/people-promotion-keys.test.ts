@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
-const keys = readFileSync(new URL('../rust/crates/gbrain-store/src/keys.rs', import.meta.url), 'utf8');
+const keys = readFileSync(new URL('../rust/crates/tenxbrain-store/src/keys.rs', import.meta.url), 'utf8');
 // This pins only the one-byte family registry. Native receipt tests separately
 // exercise representative builders and their complete key bytes.
 const oneBytePrefixes = Object.fromEntries(

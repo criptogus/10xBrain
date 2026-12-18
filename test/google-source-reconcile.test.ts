@@ -3,13 +3,13 @@
  * test/google-source-materialize.test.ts (same real-PGLite + mutable
  * fake-Google + in-memory-vault harness), covering the paths that file does
  * not: `--full` reconcile deletes (incl. the >200 mass-delete guard and its
- * GBRAIN_ALLOW_MASS_RECONCILE escape hatch), the backfill floor freeze on a
+ * TENX_ALLOW_MASS_RECONCILE escape hatch), the backfill floor freeze on a
  * mid-backfill failure, 404-vanished threads in both lanes, calendar +
  * contacts syncToken 410 recovery, and the loops_extract enqueue cap.
  *
  * NOTE on funnel/heartbeat rows (coverage item 1e): runGoogleSync writes NO
  * heartbeat.jsonl rows — the funnel (`appendGoogleHeartbeat`) belongs to the
- * COMMANDS layer (gbrain google connect), asserted in
+ * COMMANDS layer (tenxbrain google connect), asserted in
  * test/google-connect-cmd.serial.test.ts. The sweep-side observable here is
  * the enqueue-cap drop log on stderr, asserted below.
  *
@@ -361,7 +361,7 @@ function gmsg(id: string, threadId: string, ms: number, over: Partial<FakeMessag
 }
 
 async function withHome<T>(fn: () => Promise<T>): Promise<T> {
-  return withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-home-')) }, fn);
+  return withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-home-')) }, fn);
 }
 
 /** Capture stderr for the duration of `fn` (progress + sweep logs land there). */
@@ -474,7 +474,7 @@ describe('gmail --full reconcile', () => {
     }
   });
 
-  test('>200 stale threads: the mass-delete guard refuses; GBRAIN_ALLOW_MASS_RECONCILE=1 proceeds', async () => {
+  test('>200 stale threads: the mass-delete guard refuses; TENX_ALLOW_MASS_RECONCILE=1 proceeds', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gsrc-massguard-'));
     const fx = emptyFx(); // live listing is EMPTY → every seeded page is stale
     const vault = makeVault();
@@ -506,7 +506,7 @@ describe('gmail --full reconcile', () => {
         expect(await emailSlugs()).toHaveLength(201);
 
         // With it: the deletions proceed.
-        await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, async () => {
+        await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, async () => {
           const res2 = await sweep(dir, fx, vault, { full: true });
           expect(res2.deleted).toBe(201);
         });
@@ -1034,7 +1034,7 @@ async function seedMeetingPage(slug: string, eventId: string | null, startOffset
   await engine.executeRaw(`UPDATE pages SET source_path = slug || '.md' WHERE source_id = 'gsrc' AND slug = $1`, [slug]);
 }
 
-/** Runs `body` against a fresh google source directory with an isolated GBRAIN_HOME. */
+/** Runs `body` against a fresh google source directory with an isolated TENX_HOME. */
 async function withCalendarSource(body: (h: { dir: string; fx: FakeGoogle; vault: FakeVault }) => Promise<void>): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'gsrc-calwindow-'));
   try {
@@ -1332,7 +1332,7 @@ describe('calendar window (#5442)', () => {
     });
   });
 
-  test('--full refuses more than 200 calendar deletions without GBRAIN_ALLOW_MASS_RECONCILE and reports partial', async () => {
+  test('--full refuses more than 200 calendar deletions without TENX_ALLOW_MASS_RECONCILE and reports partial', async () => {
     await withCalendarSource(async ({ dir, fx, vault }) => {
       for (let i = 0; i < 205; i++) await seedMeetingPage(`calendar/seeded/bulk-${i}`, `bulk_${i}`, 1 + (i % 40));
 
@@ -1342,7 +1342,7 @@ describe('calendar window (#5442)', () => {
       expect(err).toContain('mass-delete guard refused 205 deletes for source gsrc');
       expect((await calendarPages()).size).toBe(205);
 
-      const allowed = await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, () => sweep(dir, fx, vault, { full: true }, 'calendar'));
+      const allowed = await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, () => sweep(dir, fx, vault, { full: true }, 'calendar'));
       expect(allowed.deleted).toBe(205);
       expect((await calendarPages()).size).toBe(0);
     });

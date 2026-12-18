@@ -1,5 +1,5 @@
 /**
- * `gbrain questions` CLI: the human and --json renderings of the pinned-question
+ * `tenxbrain questions` CLI: the human and --json renderings of the pinned-question
  * receipts, the exit verdict (1 when the answer is blocked), and engine-free
  * --help. Protects the CLI contract the docs and agents rely on (verbs, flags,
  * the next-step line). Keyless, so a pin answers awaiting_refresh /
@@ -27,19 +27,19 @@ async function cli(args: string[]): Promise<{ out: string; exit: number }> {
   const write = process.stdout.write;
   process.stdout.write = ((c: string | Uint8Array) => { chunks.push(String(c)); return true; }) as typeof write;
   try {
-    await withEnv({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, () => runQuestions(engine, args));
+    await withEnv({ ANTHROPIC_API_KEY: undefined, TENX_HOME: emptyHome() }, () => runQuestions(engine, args));
   } finally { process.stdout.write = write; }
   return { out: chunks.join(''), exit: currentExitCode() };
 }
 
-describe('gbrain questions', () => {
+describe('tenxbrain questions', () => {
   test('pin on a keyless brain keeps the pin, prints the key next step and exits 1', async () => {
     const r = await cli(['pin', 'Who leads acme-example?', '--entity', 'companies/acme-example']);
     expect(r.exit).toBe(1);
     expect(r.out).toContain('Pinned: default:questions/who-leads-acme-example-');
     expect(r.out).toContain('[awaiting_refresh]');
     expect(r.out).toContain('blocked: no_model_key');
-    expect(r.out).toContain('next: gbrain providers list');
+    expect(r.out).toContain('next: tenxbrain providers list');
   });
 
   test('--json carries the receipt; list counts it; pin again is idempotent; unpin archives', async () => {

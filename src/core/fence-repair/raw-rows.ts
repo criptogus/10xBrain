@@ -26,7 +26,7 @@ export const MARKERS: Record<FenceKind, { begin: string; end: string }> = {
   takes: { begin: TAKES_FENCE_BEGIN, end: TAKES_FENCE_END },
 };
 /** The two-dash takes markers authors write from memory (#3769). */
-const NEAR_MISS = { begin: /^<!--\s*gbrain:takes:begin\s*-->$/, end: /^<!--\s*gbrain:takes:end\s*-->$/ };
+const NEAR_MISS = { begin: /^<!--\s*tenxbrain:takes:begin\s*-->$/, end: /^<!--\s*tenxbrain:takes:end\s*-->$/ };
 
 export interface RawCell {
   /** Cell text as `parseRowCells` reads it: trimmed, `\|` unescaped, `<br>` decoded. */
@@ -103,7 +103,7 @@ export interface RawSection {
 /** Extract every facts and takes fence of one section. */
 export function extractRawRows(text: string, section: FenceSection = 'body'): RawSection {
   const out: RawSection = { section, text, fences: [], issues: [] };
-  if (!text.includes('gbrain:facts:') && !text.includes('gbrain:takes:')) return out;
+  if (!text.includes('tenxbrain:facts:') && !text.includes('tenxbrain:takes:')) return out;
   const code = scanMarkdownCode(text);
   const lines = new LineIndex(text);
   for (const kind of ['facts', 'takes'] as const) extractKind(out, kind, code, lines);
@@ -180,8 +180,8 @@ function marker(at: number, length: number, lines: LineIndex, nearMiss: boolean)
 
 /** A two-dash takes begin marker standing alone on its line, when no canonical begin exists. */
 function nearMissBegin(out: RawSection, code: MarkdownCodeMap, lines: LineIndex): RawMarker | null {
-  if (!out.text.includes('gbrain:takes:begin')) return null;
-  const at = indexOfOutsideCode(out.text, 'gbrain:takes:begin', 0, code);
+  if (!out.text.includes('tenxbrain:takes:begin')) return null;
+  const at = indexOfOutsideCode(out.text, 'tenxbrain:takes:begin', 0, code);
   if (at === -1) return null;
   const bounds = lines.trimmedLine(at);
   if (NEAR_MISS.begin.test(out.text.slice(bounds.start, bounds.end))) {
@@ -196,7 +196,7 @@ function findEnd(text: string, kind: FenceKind, from: number, code: MarkdownCode
   const at = indexOfOutsideCode(text, end, from, code);
   if (at !== -1) return marker(at, end.length, lines, false);
   if (kind !== 'takes') return null;
-  for (let i = indexOfOutsideCode(text, 'gbrain:takes:end', from, code); i !== -1; i = indexOfOutsideCode(text, 'gbrain:takes:end', i + 1, code)) {
+  for (let i = indexOfOutsideCode(text, 'tenxbrain:takes:end', from, code); i !== -1; i = indexOfOutsideCode(text, 'tenxbrain:takes:end', i + 1, code)) {
     const bounds = lines.trimmedLine(i);
     if (NEAR_MISS.end.test(text.slice(bounds.start, bounds.end))) return { ...bounds, line: lines.lineOf(i), nearMiss: true };
   }

@@ -24,7 +24,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-links-yield-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-links-yield-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   if (backends.includes('pglite')) {

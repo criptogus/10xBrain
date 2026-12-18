@@ -2,7 +2,7 @@
   "benchmark": "world-v1 relational (template + paraphrase)",
   "labels": "gold 5 / non-gold 1",
   "split": "dev-only halves by base question",
-  "gbrain": "ce8092562a0fc53e0b2a5c4c74ac48dc54d34021",
+  "tenxbrain": "ce8092562a0fc53e0b2a5c4c74ac48dc54d34021",
   "seed": 42,
   "lambdas": [
     0.05,

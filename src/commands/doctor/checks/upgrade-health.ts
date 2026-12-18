@@ -8,14 +8,14 @@
 
 import { existsSync, readFileSync } from 'fs';
 import type { BrainEngine } from '../../../core/engine.ts';
-import { gbrainPath } from '../../../core/config.ts';
+import { tenxbrainPath } from '../../../core/config.ts';
 import { LATEST_VERSION } from '../../../core/migrate.ts';
 import { MINIMUM_BUN_VERSION, SECURE_BUN_VERSION, bunVersionMeets, unsupportedBunMessage } from '../../../core/runtime-version.ts';
 import { isNewerVersion, isValidVersionString } from '../../../core/semver.ts';
 import type { SelfUpgradeAction } from '../../../core/self-upgrade.ts';
 import type { SelfUpgradeAuditEvent } from '../../../core/audit/self-upgrade-audit.ts';
 import { launcherName, type RestartPlan } from '../../../core/upgrade-restart.ts';
-import { VERSION as GBRAIN_BINARY_VERSION } from '../../../version.ts';
+import { VERSION as TENX_BINARY_VERSION } from '../../../version.ts';
 import type { Check } from '../../doctor.ts';
 import { agentFix, doctorVerify } from '../check-fix.ts';
 
@@ -75,11 +75,11 @@ function heldAutoUpgrade(recent: SelfUpgradeAuditEvent[], runningVersion: string
  * runs on thin clients. Warn on a held auto-upgrade or recent failures,
  * otherwise ok.
  *
- * #8776: `restart` is the plan the next `gbrain upgrade` makes before it installs
+ * #8776: `restart` is the plan the next `tenxbrain upgrade` makes before it installs
  * (commands/upgrade-restart.ts upgradeRestartReadiness), passed by the local
  * doctor only, so a remote report never carries host processes. A manual step in
  * it means that upgrade refuses: warn, naming each blocker (an autopilot started
- * outside gbrain's service, a process from another install). A hand-off to an
+ * outside tenxbrain's service, a process from another install). A hand-off to an
  * autopilot launcher and a second Bun global install the upgrade replaces are
  * named in the message.
  */
@@ -98,7 +98,7 @@ export function checkSelfUpgradeHealth(restart?: RestartPlan | null): Check {
       return {
         name: 'self_upgrade_health',
         status: 'ok',
-        message: 'Self-upgrade disabled (mode=off). Enable: gbrain config set self_upgrade.mode notify',
+        message: 'Self-upgrade disabled (mode=off). Enable: tenxbrain config set self_upgrade.mode notify',
       };
     }
 
@@ -110,19 +110,19 @@ export function checkSelfUpgradeHealth(restart?: RestartPlan | null): Check {
         name: 'self_upgrade_health',
         status: 'warn',
         message: `${invalidChannelMessage(resolution)} Update checks are off until it is fixed (mode=${mode}).`,
-        fix: agentFix(['gbrain', 'config', 'get', 'self_upgrade.channel'], 'Read-only: shows the configured channel; set stable or alpha with gbrain config set self_upgrade.channel <name>.', 'self_upgrade_health'),
+        fix: agentFix(['tenxbrain', 'config', 'get', 'self_upgrade.channel'], 'Read-only: shows the configured channel; set stable or alpha with tenxbrain config set self_upgrade.channel <name>.', 'self_upgrade_health'),
       };
     }
     const parts: string[] = [`mode=${mode}`];
     if (resolution.source !== 'default') parts.push(`channel=${resolution.channel} (${resolution.source})`);
     for (const step of restart?.steps ?? []) {
       if (step.kind === 'handoff') parts.push(`upgrades restart ${step.role} pid ${step.pid} through ${launcherName(step.launcher, step.role)}`);
-      if (step.kind === 'service' && step.role === 'serve' && step.argv[0] === 'systemctl' && step.argv.at(-1) !== 'gbrain-serve.service') parts.push(`upgrades restart serve pid ${step.pids.join(', ')} with \`${step.argv.join(' ')}\``);
+      if (step.kind === 'service' && step.role === 'serve' && step.argv[0] === 'systemctl' && step.argv.at(-1) !== 'tenxbrain-serve.service') parts.push(`upgrades restart serve pid ${step.pids.join(', ')} with \`${step.argv.join(' ')}\``);
       if (step.kind === 'replace_copy') parts.push(`pid ${step.pids.join(', ')} run${step.pids.length === 1 ? 's' : ''} from a second install at ${step.root} (${step.from ? `v${step.from}` : 'version unknown'}), which upgrades replace too`);
     }
     // Shared stale/foreign-cache guard: only report an upgrade strictly newer
     // than the RUNNING binary (pendingUpgradeVersion owns the rule).
-    const pendingLatest = pendingUpgradeVersion(GBRAIN_BINARY_VERSION, Date.now(), resolution.channel);
+    const pendingLatest = pendingUpgradeVersion(TENX_BINARY_VERSION, Date.now(), resolution.channel);
     const stableError = readUpdateCache(resolution.channel)?.error;
     if (stableError) {
       const { stableFailureMessage, stableFailureFix } = require('../../../core/stable-channel.ts');
@@ -130,11 +130,11 @@ export function checkSelfUpgradeHealth(restart?: RestartPlan | null): Check {
         name: 'self_upgrade_health',
         status: 'warn',
         message: `${stableError.code}: ${stableFailureMessage(stableError)} ${stableFailureFix(stableError, resolution)} (${parts.join('; ')}).`,
-        fix: agentFix(['gbrain', 'self-upgrade', '--check-only', '--json'], 'Read-only: looks up the stable channel again and reports the channel, its source and any error code.', 'self_upgrade_health', { docs: 'docs/guides/upgrades-auto-update.md#stable-channel-errors' }),
+        fix: agentFix(['tenxbrain', 'self-upgrade', '--check-only', '--json'], 'Read-only: looks up the stable channel again and reports the channel, its source and any error code.', 'self_upgrade_health', { docs: 'docs/guides/upgrades-auto-update.md#stable-channel-errors' }),
       };
     }
     if (pendingLatest) {
-      parts.push(`update available: ${GBRAIN_BINARY_VERSION} -> ${pendingLatest} (run: gbrain self-upgrade)`);
+      parts.push(`update available: ${TENX_BINARY_VERSION} -> ${pendingLatest} (run: tenxbrain self-upgrade)`);
     }
     const failedVersions: string[] = cfg?.self_upgrade?.failed_versions ?? [];
     if (failedVersions.length > 0) {
@@ -157,7 +157,7 @@ export function checkSelfUpgradeHealth(restart?: RestartPlan | null): Check {
             'self_upgrade_health', {
               docs: 'docs/guides/upgrades-auto-update.md#known-bad-never-installed',
               then: agentFix([...CLEAR_NEVER_INSTALLED_APPLY],
-                'Removes exactly the entries the preview proved were never installed; gbrain config set self_upgrade.failed_versions puts one back.',
+                'Removes exactly the entries the preview proved were never installed; tenxbrain config set self_upgrade.failed_versions puts one back.',
                 'self_upgrade_health'),
             }),
         };
@@ -167,7 +167,7 @@ export function checkSelfUpgradeHealth(restart?: RestartPlan | null): Check {
     // readRecent lists the current week before the previous one; order by ts.
     const recent = (readRecentSelfUpgrades(7) as SelfUpgradeAuditEvent[])
       .toSorted((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0));
-    const held = heldAutoUpgrade(recent, GBRAIN_BINARY_VERSION);
+    const held = heldAutoUpgrade(recent, TENX_BINARY_VERSION);
     if (held) {
       return {
         name: 'self_upgrade_health',
@@ -184,23 +184,23 @@ export function checkSelfUpgradeHealth(restart?: RestartPlan | null): Check {
         message:
           `${failures.length} self-upgrade failure(s) in 7d (${parts.join('; ')}). ` +
           `Last: ${last.latest ?? '?'}${last.error ? ` — ${last.error}` : ''}. ` +
-          `Check ~/.gbrain/upgrade-errors.jsonl; apply manually with gbrain self-upgrade.`,
+          `Check ~/.tenxbrain/upgrade-errors.jsonl; apply manually with tenxbrain self-upgrade.`,
       };
     }
 
     const blockers = (restart?.manual ?? []).filter((m) => !(m.role === 'mcp' && m.argv[0] === 'kill'));
     if (blockers.length) {
-      const autopilot = blockers.find((m) => m.role === 'autopilot' && m.argv[0] === 'gbrain');
+      const autopilot = blockers.find((m) => m.role === 'autopilot' && m.argv[0] === 'tenxbrain');
       return {
         name: 'self_upgrade_health',
         status: 'warn',
-        message: `gbrain upgrade refuses on this host: ${blockers.map((m) => m.instruction).join(' ')} (${parts.join('; ')}).`,
+        message: `tenxbrain upgrade refuses on this host: ${blockers.map((m) => m.instruction).join(' ')} (${parts.join('; ')}).`,
         fix: autopilot
-          ? agentFix(['gbrain', 'autopilot', '--install'], 'Runs autopilot under launchd, systemd or a gbrain cron line, which every upgrade restarts; the launcher that starts it now has to be retired first.', 'self_upgrade_health', {
+          ? agentFix(['tenxbrain', 'autopilot', '--install'], 'Runs autopilot under launchd, systemd or a tenxbrain cron line, which every upgrade restarts; the launcher that starts it now has to be retired first.', 'self_upgrade_health', {
             ask_user: true, docs: 'docs/guides/upgrades-auto-update.md#restart',
-            user_message: `autopilot pid ${autopilot.pid} was started outside gbrain's autopilot service, so gbrain upgrade refuses on this host. May I run gbrain autopilot --install, which runs autopilot under launchd, systemd or a gbrain cron line so upgrades restart it, after you retire whatever starts it now? If that launcher starts autopilot again within 5 minutes of it exiting, gbrain config set self_upgrade.autopilot_launcher external keeps it and lets upgrades hand autopilot to it instead.`,
+            user_message: `autopilot pid ${autopilot.pid} was started outside tenxbrain's autopilot service, so tenxbrain upgrade refuses on this host. May I run tenxbrain autopilot --install, which runs autopilot under launchd, systemd or a tenxbrain cron line so upgrades restart it, after you retire whatever starts it now? If that launcher starts autopilot again within 5 minutes of it exiting, tenxbrain config set self_upgrade.autopilot_launcher external keeps it and lets upgrades hand autopilot to it instead.`,
           })
-          : agentFix(['gbrain', 'upgrade', '--restart-only', '--dry-run', '--json'], 'Read-only: lists every gbrain process on this host with the restart each one needs and the steps the upgrade cannot take.', 'self_upgrade_health', { docs: 'docs/guides/upgrades-auto-update.md#restart' }),
+          : agentFix(['tenxbrain', 'upgrade', '--restart-only', '--dry-run', '--json'], 'Read-only: lists every tenxbrain process on this host with the restart each one needs and the steps the upgrade cannot take.', 'self_upgrade_health', { docs: 'docs/guides/upgrades-auto-update.md#restart' }),
       };
     }
     return { name: 'self_upgrade_health', status: 'ok', message: parts.join('; ') };
@@ -214,9 +214,9 @@ export function checkSelfUpgradeHealth(restart?: RestartPlan | null): Check {
 }
 
 /**
- * Upgrade-error trail (v0.13+). `gbrain upgrade` silently swallows
- * best-effort failures in `gbrain post-upgrade`; the failure record is
- * appended to `~/.gbrain/upgrade-errors.jsonl` so we can surface it here
+ * Upgrade-error trail (v0.13+). `tenxbrain upgrade` silently swallows
+ * best-effort failures in `tenxbrain post-upgrade`; the failure record is
+ * appended to `~/.tenxbrain/upgrade-errors.jsonl` so we can surface it here
  * with a paste-ready recovery hint. Without this, users end up with
  * half-upgraded brains and no signal.
  *
@@ -238,7 +238,7 @@ export async function checkUpgradeErrors(
   engine: Pick<BrainEngine, 'getConfig'> | null,
 ): Promise<Check | null> {
   try {
-    const errPath = gbrainPath('upgrade-errors.jsonl');
+    const errPath = tenxbrainPath('upgrade-errors.jsonl');
     if (!existsSync(errPath)) return null;
     const lines = readFileSync(errPath, 'utf-8').split('\n').filter(l => l.trim());
     if (lines.length === 0) return null;
@@ -253,11 +253,11 @@ export async function checkUpgradeErrors(
         schemaCurrent = v >= LATEST_VERSION;
       } catch { /* unverifiable → keep warning */ }
     }
-    if (upgradeErrorResolved(latest.to_version, GBRAIN_BINARY_VERSION, schemaCurrent, latest.from_version)) {
+    if (upgradeErrorResolved(latest.to_version, TENX_BINARY_VERSION, schemaCurrent, latest.from_version)) {
       return {
         name: 'upgrade_errors',
         status: 'ok',
-        message: `Past post-upgrade failure on ${date} (${latest.from_version} → ${latest.to_version}) superseded: binary now ${GBRAIN_BINARY_VERSION}, schema current.`,
+        message: `Past post-upgrade failure on ${date} (${latest.from_version} → ${latest.to_version}) superseded: binary now ${TENX_BINARY_VERSION}, schema current.`,
       };
     }
     return {
@@ -277,7 +277,7 @@ export async function checkUpgradeErrors(
  * command for any caller that reaches doctor on an older runtime. A supported
  * runtime below SECURE_BUN_VERSION warns (#7373; none today, as the floor is
  * not below it, until a later Bun fix raises SECURE_BUN_VERSION): a standalone binary embeds
- * the Bun it was built with, so its fix is a new gbrain binary, while a bun
+ * the Bun it was built with, so its fix is a new tenxbrain binary, while a bun
  * install runs on the user's Bun and `bun upgrade` fixes it.
  */
 export function checkBunRuntime(version = typeof Bun === 'undefined' ? '' : Bun.version, executable = process.execPath): Check {
@@ -290,13 +290,13 @@ export function checkBunRuntime(version = typeof Bun === 'undefined' ? '' : Bun.
     status: 'warn',
     message: `Bun ${version} carries the Brotli decoder flaw CVE-2026-111497, fixed in Bun ${SECURE_BUN_VERSION} (reachable through fetch() with Content-Encoding: br and the decompression APIs). `
       + (standalone
-        ? 'This gbrain binary embeds that Bun: install the latest gbrain binary (`gbrain upgrade`), then restart GBrain services. Upgrading a separately installed bun does not change it.'
-        : 'Run `bun upgrade`, then restart GBrain services.'),
+        ? 'This tenxbrain binary embeds that Bun: install the latest tenxbrain binary (`tenxbrain upgrade`), then restart TenxBrain services. Upgrading a separately installed bun does not change it.'
+        : 'Run `bun upgrade`, then restart TenxBrain services.'),
     fix: {
-      argv: standalone ? ['gbrain', 'upgrade'] : ['bun', 'upgrade'],
+      argv: standalone ? ['tenxbrain', 'upgrade'] : ['bun', 'upgrade'],
       consent: [],
       actor: 'user',
-      why: `Bun ${SECURE_BUN_VERSION} carries the Brotli fix for CVE-2026-111497; GBrain services pick it up on restart.`,
+      why: `Bun ${SECURE_BUN_VERSION} carries the Brotli fix for CVE-2026-111497; TenxBrain services pick it up on restart.`,
       verify: doctorVerify('bun_runtime'),
       requires_exclusive: false,
     },

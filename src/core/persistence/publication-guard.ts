@@ -3,7 +3,7 @@
  * take while they re-read a page, re-check its eligibility and publish the decision. Two decisions on one
  * source never interleave between the check and the write. The write itself still carries its expected revision; the guard orders the decisions.
  *
- * Built on the gbrain_cycle_locks lease (tryAcquireDbLock), so it holds across processes on both engines.
+ * Built on the tenxbrain_cycle_locks lease (tryAcquireDbLock), so it holds across processes on both engines.
  * The wait is bounded and the lease is short: a holder that dies frees it when its TTL lapses.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -21,7 +21,7 @@ export function publicationGuardId(sourceId: string): string {
 function guardBusy(sourceId: string, waitMs: number): OperationError {
   return opError('lock_busy', `Another review decision or undo on source ${sourceId} held the publication guard for the whole wait.`,
     `Nothing was written. Another review decision on this source held the guard for ${Math.round(waitMs / 1000)}s; retry the same command once it finishes.`,
-    { fix: readFix('Shows the gbrain_cycle_locks rows, the review-publication guard included, with holder and expiry, read-only.', { argv: ['gbrain', 'status', '--section', 'locks', '--json'] }) });
+    { fix: readFix('Shows the tenxbrain_cycle_locks rows, the review-publication guard included, with holder and expiry, read-only.', { argv: ['tenxbrain', 'status', '--section', 'locks', '--json'] }) });
 }
 
 /** Runs `work` holding the source's publication guard; throws `lock_busy` when another holder keeps it past `waitMs`. */

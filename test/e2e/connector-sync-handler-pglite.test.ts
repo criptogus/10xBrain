@@ -24,17 +24,17 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
 });
 beforeEach(async () => {
   await resetPgliteState(engine);
   tmp = mkdtempSync(join(tmpdir(), 'gb-conn-handler-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmp; // no credential on disk → runConnectorSync returns auth_required
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmp; // no credential on disk → runConnectorSync returns auth_required
   // clean any connector env creds from the ambient environment
-  delete process.env.GBRAIN_CONNECTOR_CHATGPT_COOKIE;
-  delete process.env.GBRAIN_CONNECTOR_CHATGPT_TOKEN;
+  delete process.env.TENX_CONNECTOR_CHATGPT_COOKIE;
+  delete process.env.TENX_CONNECTOR_CHATGPT_TOKEN;
 });
 
 function fakeJob(data: Record<string, unknown>): MinionJobContext {

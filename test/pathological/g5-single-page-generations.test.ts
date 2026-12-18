@@ -2,7 +2,7 @@
  * GBRA-161 PR 5 (S-2, S-10, S-11): the dream summary, the think synthesis page and the drift report are single-item page
  * generations. Each writer binds its write to the page revision it read before composing, so a page that changed while it
  * composed is fenced and keeps its content; each overwrite is versioned (page_versions, the ledger preimage) and
- * restorable through gbrain repair generations. Real writers on PGLite and Postgres; model calls are the existing stubs.
+ * restorable through tenxbrain repair generations. Real writers on PGLite and Postgres; model calls are the existing stubs.
  */
 import { describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -32,9 +32,9 @@ const quiet = { info: () => {}, warn: () => {}, error: () => {} };
 const codeOf = (error: unknown) => error instanceof OperationError ? error.code : String(error);
 
 async function withBrain(databaseUrl: string | undefined, run: (engine: BrainEngine, dir: string) => Promise<void>): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-g5-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g5-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, ANTHROPIC_API_KEY: 'sk-test-g5' }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, ANTHROPIC_API_KEY: 'sk-test-g5' }, async () => {
       _resetWriteThroughCacheForTest();
       _resetBudgetMeterWarningsForTest();
       configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -51,7 +51,7 @@ const versions = async (engine: BrainEngine, slug: string, sourceId = 'default')
 const handEdit = (engine: BrainEngine, slug: string, text: string, sourceId = 'default') =>
   engine.putPage(slug, { type: 'note', title: 'Edited by hand', compiled_truth: text }, { sourceId });
 
-/** Previews and applies gbrain repair generations --mode restore for one kind; returns the applied outcome items. */
+/** Previews and applies tenxbrain repair generations --mode restore for one kind; returns the applied outcome items. */
 async function restore(engine: BrainEngine, kind: string, sourceId = 'default') {
   const scope = await resolveRepairScope(engine, sourceId);
   const generations = { kind, mode: 'restore' as const, since: new Date(Date.now() - 86_400_000).toISOString() };

@@ -37,7 +37,7 @@ beforeEach(async () => {
 afterEach(async () => { await disposePersistenceConsumer(engine); rmSync(fixture, { recursive: true, force: true }); });
 
 function test(name: string, run: () => Promise<void>, timeout = 30_000) {
-  bunTest(name, () => withEnv({ GBRAIN_HOME: join(fixture, 'home') }, async () => {
+  bunTest(name, () => withEnv({ TENX_HOME: join(fixture, 'home') }, async () => {
     remoteRegistration = await registerLocalWriter(engine, 'stdio', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: null });
     cliRegistration = await registerLocalWriter(engine, 'cli');
     try { await run(); } finally { await disposePersistenceConsumer(engine); }
@@ -72,7 +72,7 @@ describe('owner-only marking', () => {
 
     const add = await put('notes/remote', page('Remote', 'x', { always_load: true }), true);
     expect(add.body).toMatchObject({ error: 'core_mark_owner_only' });
-    expect(add.body.message).toContain('gbrain core add --source default notes/remote');
+    expect(add.body.message).toContain('tenxbrain core add --source default notes/remote');
 
     const rev = await revision('people/alice-example');
     const flip = await put('people/alice-example', page('Alice Example', 'Prefers tea.', { always_load: false }), true, { expected_revision: rev });
@@ -115,7 +115,7 @@ describe('budget', () => {
     const big = await put('notes/big', page('Big', 'b'.repeat(400), { always_load: true }), false);
     expect(big.body).toMatchObject({ error: 'core_budget_exceeded' });
     expect(big.body.message).toContain('over the 600-char budget');
-    expect(big.body.fix?.argv.slice(0, 4)).toEqual(['gbrain', 'core', 'status', '--json']);
+    expect(big.body.fix?.argv.slice(0, 4)).toEqual(['tenxbrain', 'core', 'status', '--json']);
     expect(await corePages()).toEqual(['people/alice-example']);
 
     // Lower the limit below current usage: growth refused, shrinking passes.

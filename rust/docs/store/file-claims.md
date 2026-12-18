@@ -2,8 +2,8 @@
 
 The recorded-origin census a managed page removal or move runs before it touches a file
 (`findLiveFileClaimants` in `src/core/persistence/file-claims.ts`): which other live pages of the source record the
-same file. SQL once in `src/core/engine-sql/file-claims.ts`, served by `gbrain_store::file_claims`
-(`rust/crates/gbrain-store/src/file_claims.rs`; TypeScript member in `src/core/rust-engine/store-members/file-claims.ts`).
+same file. SQL once in `src/core/engine-sql/file-claims.ts`, served by `10xbrain_store::file_claims`
+(`rust/crates/10xbrain-store/src/file_claims.rs`; TypeScript member in `src/core/rust-engine/store-members/file-claims.ts`).
 Both members are preparation reads (`TYPED_PREPARATION_READS`), so Postgres keeps the preparation deadline on them.
 
 | Member | Answer | SQL |

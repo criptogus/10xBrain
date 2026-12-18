@@ -9,8 +9,8 @@ let home: string;
 let dir: string;
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-dream-nodb-home-'));
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-dream-nodb-dir-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-nodb-home-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-nodb-dir-'));
   writeFileSync(join(dir, 'transcript.txt'), 'a transcript long enough to matter\n'.repeat(50));
 });
 afterAll(() => {
@@ -18,7 +18,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-test('dream --input without a database exits non-zero', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('dream --input without a database exits non-zero', () => withEnv({ TENX_HOME: home }, async () => {
   const exit = spyOn(process, 'exit').mockImplementation(((code?: number) => { throw new Error(`EXIT ${code}`); }) as never);
   const log = spyOn(console, 'log').mockImplementation(() => {});
   const err = spyOn(console, 'error').mockImplementation(() => {});

@@ -1,6 +1,6 @@
 /**
  * Owned folders (GST-3022): a source of a kind in OWNED_FOLDER_KINDS keeps its pages as files under
- * `.gbrain-owned/<source-id>/` inside the default source's own Git checkout. Only that source's writer
+ * `.tenxbrain-owned/<source-id>/` inside the default source's own Git checkout. Only that source's writer
  * (owned-folder/writer.ts) reads or writes there: the default source's sync, import, repairs and every
  * commit door treat the folder as reserved (isPathPruned, commit-push admission), whatever --include-hidden says.
  * Dependency-light: sync.ts and the commit door import it.
@@ -33,7 +33,7 @@ export function isOwnedRelPath(path: string): boolean {
 export function ownedPathRefused(paths: readonly string[], what: string): OperationError {
   return new OperationError('owned_folder_conflict',
     `${what} ${paths.slice(0, 3).join(', ')}${paths.length > 3 ? ` and ${paths.length - 3} more` : ''}: ${OWNED_FOLDER_ROOT}/ belongs to the sources that own it, and nothing else reads or writes it.`,
-    `Leave ${OWNED_FOLDER_ROOT}/ to its source: gbrain sources status shows which source keeps its pages there, and removing that source stops them.`,
+    `Leave ${OWNED_FOLDER_ROOT}/ to its source: tenxbrain sources status shows which source keeps its pages there, and removing that source stops them.`,
     'docs/guides/apple-setup.md#where-the-pages-live');
 }
 

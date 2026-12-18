@@ -1,6 +1,6 @@
 /**
  * Engine graduation filesystem custody for a PGLite data dir: the sibling
- * intent marker `<dataDir>.gbrain-graduation.json`, the regular-file
+ * intent marker `<dataDir>.tenxbrain-graduation.json`, the regular-file
  * tombstone left at the old path after the move-aside, the lock-free path
  * inspection every opener runs, the held-lock move-aside, and the refusal
  * builders shared by the connect path and writer admission.
@@ -47,7 +47,7 @@ export function graduationDataDir(dataDir: string): string {
   return join(canonical(dirname(absolute)), basename(absolute));
 }
 export function intentMarkerPath(dataDir: string): string {
-  return `${graduationDataDir(dataDir)}.gbrain-graduation.json`;
+  return `${graduationDataDir(dataDir)}.tenxbrain-graduation.json`;
 }
 export function graduatedPath(dataDir: string, runId: string): string {
   return `${graduationDataDir(dataDir)}.graduated-${runId}`;
@@ -173,7 +173,7 @@ export function readTombstone(dataDir: string): Tombstone | null {
   try {
     if (!lstatSync(path).isFile()) return null;
     const parsed = JSON.parse(readFileSync(path, 'utf8')) as Tombstone;
-    return parsed?.kind === 'gbrain-engine-graduated' && typeof parsed.runId === 'string' ? parsed : null;
+    return parsed?.kind === 'tenxbrain-engine-graduated' && typeof parsed.runId === 'string' ? parsed : null;
   } catch { return null; }
 }
 
@@ -323,13 +323,13 @@ export async function moveHeldDatastore(fromDir: string, toDir: string, lock: Lo
 // ── database connect and admission checks ──────────────────────────────────
 
 function exemptRun(runId: string, env: NodeJS.ProcessEnv): boolean {
-  return env.GBRAIN_GRADUATION_RUN === runId || isGraduationRunInProcess(runId);
+  return env.TENX_GRADUATION_RUN === runId || isGraduationRunInProcess(runId);
 }
 
 /**
  * Connect-path check for any engine: a target that is not yet (or no longer)
  * authoritative refuses every connect except the graduation run's own
- * (in-process, or `GBRAIN_GRADUATION_RUN` naming the row's run); a source that
+ * (in-process, or `TENX_GRADUATION_RUN` naming the row's run); a source that
  * recorded `cutover` refuses with `engine_graduated` once its tombstone exists,
  * otherwise `graduation_interrupted`.
  */
@@ -358,7 +358,7 @@ function cutoverSourceRefusal(runId: string, sourceDataDir: string | null): Oper
 
 /**
  * Writer-admission check (`admitWrite*`): the same rules inside the admitting
- * transaction, where the run's identity is the `gbrain.graduation_run` setting
+ * transaction, where the run's identity is the `tenxbrain.graduation_run` setting
  * (the verify-step replay probe sets it).
  */
 export async function assertGraduationAdmission(tx: BrainEngine): Promise<void> {

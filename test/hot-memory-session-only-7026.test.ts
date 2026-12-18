@@ -14,7 +14,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 import type { OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { KNOWN_CONFIG_KEYS } from '../src/core/config.ts';
 import { getBrainHotMemoryMeta, __resetHotMemoryCacheForTests } from '../src/core/facts/meta-hook.ts';
 import { turnContextWithBrief } from '../src/mcp/resolve-ipc-binding.ts';
@@ -68,7 +68,7 @@ async function seedFact(engine: BrainEngine, fact: string, session: string): Pro
 
 function metaCtx(engine: BrainEngine, sessionId: string): OperationContext {
   return {
-    engine, config: {} as GBrainConfig, logger: noop, dryRun: false, remote: true,
+    engine, config: {} as TenxBrainConfig, logger: noop, dryRun: false, remote: true,
     sourceId: 'default', sessionId, takesHoldersAllowList: ['world'],
   } as OperationContext;
 }
@@ -153,6 +153,6 @@ describe('IPC handlers read context.hot_memory.session_only', () => {
   });
 });
 
-test('the key is registered, so gbrain config set accepts it', () => {
+test('the key is registered, so tenxbrain config set accepts it', () => {
   expect(KNOWN_CONFIG_KEYS).toContain(KEY);
 });

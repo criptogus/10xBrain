@@ -69,10 +69,10 @@ interface Fixture { sourceId: string; job: { id: number; data: Record<string, un
 
 /** A managed source whose committed page write queued one facts-absorb job; `run` gets the job before it runs. */
 async function fixture(name: string, run: (f: Fixture) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-6778-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6778-'));
   const sourceId = `wait-${name}`;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       configureGateway({ chat_model: 'anthropic:claude-sonnet-4-6', embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536,
         env: { ANTHROPIC_API_KEY: 'sk-ant-test', OPENAI_API_KEY: 'sk-test' } });
       __setChatTransportForTests(async (): Promise<ChatResult> => {

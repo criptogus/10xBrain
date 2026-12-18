@@ -1,5 +1,5 @@
 /**
- * #5629 residual + #5734: `gbrain repair embedding-effects` settles stale
+ * #5629 residual + #5734: `tenxbrain repair embedding-effects` settles stale
  * queued and failed embedding effects of committed writes, which block
  * receipt compaction and activation. Each effect ends reconciled (current
  * vectors pass the effect projection verifier), superseded (page deleted, or
@@ -14,7 +14,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { OperationContext } from '../src/core/ops/contract.ts';
 import { runPersistenceAdministration } from '../src/core/persistence/administration.ts';
@@ -43,10 +43,10 @@ for (const kind of testBackends()) {
   describe(`repair embedding-effects ${kind}`, () => {
     let engine: BrainEngine;
     let scratch: string;
-    let config: GBrainConfig;
+    let config: TenxBrainConfig;
     let close: (() => Promise<void>) | undefined;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-embedding-effects-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-embedding-effects-'));
       config = { engine: kind, embedding_model: model, embedding_dimensions: 1536 };
       if (kind === 'postgres') {
         ({ engine, close } = await isolatedPersistencePostgres(databaseUrl!));
@@ -56,17 +56,17 @@ for (const kind of testBackends()) {
         config.database_path = join(scratch, 'brain');
         engine = new PGLiteEngine(); await engine.connect(config); await engine.initSchema();
       }
-      mkdirSync(join(scratch, '.gbrain'));
-      writeFileSync(join(scratch, '.gbrain', 'config.json'), JSON.stringify(config));
+      mkdirSync(join(scratch, '.tenxbrain'));
+      writeFileSync(join(scratch, '.tenxbrain', 'config.json'), JSON.stringify(config));
     }, 120_000);
     afterAll(async () => {
       await disposePersistenceConsumer(engine);
       await engine?.disconnect(); if (close) await close();
       if (scratch) rmSync(scratch, { recursive: true, force: true });
     });
-    const check = (name: string, fn: () => Promise<void>) => test(name, () => withEnv({ GBRAIN_HOME: scratch, GBRAIN_BRAIN_ID: 'host',
-      GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_EMBEDDING_MODEL: undefined,
-      GBRAIN_EMBEDDING_DIMENSIONS: undefined, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' }, fn), 120_000);
+    const check = (name: string, fn: () => Promise<void>) => test(name, () => withEnv({ TENX_HOME: scratch, TENX_BRAIN_ID: 'host',
+      TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_EMBEDDING_MODEL: undefined,
+      TENX_EMBEDDING_DIMENSIONS: undefined, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' }, fn), 120_000);
 
     async function publish(sourceId: string, incarnation: string, body: string) {
       const authority = await submissionAuthority({ engine, config, remote: false, sourceId } as OperationContext, 'put_page', sourceId, incarnation, 'page');
@@ -112,7 +112,7 @@ for (const kind of testBackends()) {
       const f = await fixture('stale');
       await embedVectors(f.sourceId);
       expect((await staleEmbeddingEffectsCheck(engine, [f.sourceId])).details).toMatchObject({ stale_effects: 1, resolution: 'repairable',
-        command: `gbrain repair embedding-effects --source ${f.sourceId}` });
+        command: `tenxbrain repair embedding-effects --source ${f.sourceId}` });
       expect((await listBlockingEffects(engine, { sourceId: f.sourceId })).map(e => e.effect_id)).toEqual([f.effectId]);
       await engine.executeRaw("UPDATE persistence_requests SET completed_at=now()-interval '30 days' WHERE id=$1::uuid", [f.row.id]);
       const compactedBefore = await compactWriteReceipts(engine, 0);
@@ -184,7 +184,7 @@ for (const kind of testBackends()) {
       await engine.putPage('page', { type: 'note', title: 'Changed', compiled_truth: 'Current' }, { sourceId: f.sourceId });
       await classicUpdate(f.sourceId);
       const candidate = { effect_id: f.effectId, state: 'failed' as const, attempts: 5 };
-      const settle = (dryRun: boolean, selectedConfig: GBrainConfig | null = config) => settleEmbeddingEffect(engine, candidate,
+      const settle = (dryRun: boolean, selectedConfig: TenxBrainConfig | null = config) => settleEmbeddingEffect(engine, candidate,
         { dryRun, config: selectedConfig, hostId: localHostId() });
       const before = await effect(f.effectId);
       expect(await settle(false)).toMatchObject({ outcome: 'blocked', reason: 'no_replacement_obligation' });
@@ -305,7 +305,7 @@ for (const kind of testBackends()) {
 
     check('blocked: embedding disabled, embedding unconfigured, and an effect owned by another host', async () => {
       const f = await fixture('failed');
-      const byConfig = async (c: GBrainConfig | null) => settleEmbeddingEffect(engine, { effect_id: f.effectId, state: 'failed', attempts: 5 }, { dryRun: true, config: c, hostId: localHostId() });
+      const byConfig = async (c: TenxBrainConfig | null) => settleEmbeddingEffect(engine, { effect_id: f.effectId, state: 'failed', attempts: 5 }, { dryRun: true, config: c, hostId: localHostId() });
       expect(await byConfig({ ...config, embedding_disabled: true })).toEqual({ outcome: 'blocked', reason: 'embedding_disabled' });
       expect(await byConfig({ engine: kind })).toEqual({ outcome: 'blocked', reason: 'embedding_unconfigured' });
       const [worktree] = await engine.executeRaw<{ id: string }>('INSERT INTO persistence_worktrees(owner_host_id) VALUES(gen_random_uuid()) RETURNING id');
@@ -320,7 +320,7 @@ for (const kind of testBackends()) {
       const f = await fixture('exhausted');
       const refused = await runPersistenceAdministration(engine, 'writer_retry_effects', { source_id: f.sourceId, request_id: f.row.request_id });
       expect(refused).toMatchObject({ action: 'blocked', reason: 'embedding_retry_exhausted' });
-      expect(refused.next_action).toContain(`gbrain repair embedding-effects --source ${f.sourceId}`);
+      expect(refused.next_action).toContain(`tenxbrain repair embedding-effects --source ${f.sourceId}`);
       const preview = await repair(f.sourceId, false);
       expect(preview.cost.embedding_pages).toBe(1);
       const applied = await repair(f.sourceId, true);

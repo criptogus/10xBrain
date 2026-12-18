@@ -114,10 +114,10 @@ async function capture(engine: PGLiteEngine, dims: number) {
 }
 
 for (const [dims, language] of [[1536, 'english'], [1024, 'english'], [3072, 'english'], [4096, 'english'], [1536, 'portuguese']] as const) {
-  test(`full catalog and seed parity: ${dims}d, ${language}`, () => withEnv({ GBRAIN_FTS_LANGUAGE: language, GBRAIN_MIGRATE_VERBOSE: undefined }, async () => {
+  test(`full catalog and seed parity: ${dims}d, ${language}`, () => withEnv({ TENX_FTS_LANGUAGE: language, TENX_MIGRATE_VERBOSE: undefined }, async () => {
     resetFtsLanguageCache();
     try {
-      const boot = (legacy: boolean) => withEnv({ GBRAIN_PGLITE_NO_FRESH_SNAPSHOT: legacy ? '1' : undefined }, () => withEngine(async engine => {
+      const boot = (legacy: boolean) => withEnv({ TENX_PGLITE_NO_FRESH_SNAPSHOT: legacy ? '1' : undefined }, () => withEngine(async engine => {
         const writes = spyOn(engine, 'setConfig');
         try {
           await engine.initSchema({ embedding: { dimensions: dims, model: 'test:parity' } });
@@ -137,7 +137,7 @@ for (const [dims, language] of [[1536, 'english'], [1024, 'english'], [3072, 'en
 }
 
 test('two independent installs generate distinct secrets and identities; model text is opaque', () => withEnv({
-  GBRAIN_PGLITE_NO_FRESH_SNAPSHOT: undefined, GBRAIN_MIGRATE_VERBOSE: undefined,
+  TENX_PGLITE_NO_FRESH_SNAPSHOT: undefined, TENX_MIGRATE_VERBOSE: undefined,
 }, async () => {
   const model = "vendor:o'reilly$2026$&__EMBEDDING_DIMS__";
   const boot = () => withEngine(async engine => {
@@ -159,7 +159,7 @@ test('generated SQL contains no captured UUID or secret; invalid runtime paramet
 });
 
 test('one failed snapshot statement rolls back the entire public schema and does not stamp the engine', () => withEnv({
-  GBRAIN_PGLITE_NO_FRESH_SNAPSHOT: undefined, GBRAIN_MIGRATE_VERBOSE: undefined,
+  TENX_PGLITE_NO_FRESH_SNAPSHOT: undefined, TENX_MIGRATE_VERBOSE: undefined,
 }, () => withEngine(async engine => {
   let calls = 0;
   const inject = { query: engine.db.query.bind(engine.db), exec: async (sql: string) => {
@@ -175,7 +175,7 @@ test('one failed snapshot statement rolls back the entire public schema and does
 })));
 
 test('unrelated relations, functions or types decline the snapshot, as does a stale snapshot', () => withEnv({
-  GBRAIN_PGLITE_NO_FRESH_SNAPSHOT: undefined, GBRAIN_MIGRATE_VERBOSE: undefined,
+  TENX_PGLITE_NO_FRESH_SNAPSHOT: undefined, TENX_MIGRATE_VERBOSE: undefined,
 }, () => withEngine(async engine => {
   const attempt = (version = LATEST_SCHEMA_VERSION) => tryApplyFreshPgliteSchema(engine.db, engine, 1024, 'test:fallback', version);
   expect(await isEmptyPublicSchema(engine.db)).toBe(true);

@@ -20,7 +20,7 @@ export const listPageAccessKeys: Member<'listPageAccessKeys'> = (brain, pageIds)
 };
 
 // Exact-21 7.4 repair members (the napi layer decodes the camelCase arg structs of
-// rust/crates/gbrain-store/src/facts/repair_applies.rs; the claim-date rows keep the
+// rust/crates/tenxbrain-store/src/facts/repair_applies.rs; the claim-date rows keep the
 // donor's snake_case `valid_from` field, which carries no rename). Each write refuses a
 // cancelled request right before the native call, as the SQL arms' executor refuses
 // each statement: a repair cancelled while it waited for the writer changes no fact.

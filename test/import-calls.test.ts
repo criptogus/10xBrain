@@ -1,5 +1,5 @@
 /**
- * GST-2731 (GBRA-529 PR 3): `gbrain import <dir> --calls` (src/commands/import-calls.ts), the opt-in text mode for
+ * GST-2731 (GBRA-529 PR 3): `tenxbrain import <dir> --calls` (src/commands/import-calls.ts), the opt-in text mode for
  * exported call and meeting transcripts.
  *
  * Authoring gate:
@@ -8,7 +8,7 @@
  *     own, keyword-only and out of the facts backstop; a rerun writes nothing again.
  *  2. Fails on: a planted credential in a stored page, a call imported twice, a changed file overwriting its page,
  *     a --prefix value read as the import folder, a page written under conversations/.
- *  3. A new mode on an existing command; test/setup-brain-layout-transcripts*.test.ts cover it through gbrain setup.
+ *  3. A new mode on an existing command; test/setup-brain-layout-transcripts*.test.ts cover it through tenxbrain setup.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -81,7 +81,7 @@ describe('call pages', () => {
   });
 
   test('only .txt and .md files are listed; dot entries and symlinks are skipped', () => {
-    const dir = temp('gbrain-calls-list-');
+    const dir = temp('tenxbrain-calls-list-');
     mkdirSync(join(dir, 'sub'));
     mkdirSync(join(dir, '.hidden'));
     for (const f of ['a.txt', 'sub/b.md', '.hidden/c.txt', '.d.txt', 'e.pdf']) writeFileSync(join(dir, f), 'x\n');
@@ -98,12 +98,12 @@ describe('operations filter guard', () => {
   });
 });
 
-describe('gbrain import --calls', () => {
+describe('tenxbrain import --calls', () => {
   test('imports each call once, never overwrites a changed one, and reads --prefix before the folder', async () => {
-    const root = temp('gbrain-calls-cli-');
+    const root = temp('tenxbrain-calls-cli-');
     const home = join(root, 'home');
     mkdirSync(home);
-    const env = { HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+    const env = { HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined, TENX_SKIP_STARTUP_HOOKS: '1' };
     expect((await runCli(['init', '--pglite', '--no-embedding', '--json'], { env })).exitCode).toBe(0);
     const calls = join(root, 'calls');
     mkdirSync(calls);
@@ -138,10 +138,10 @@ describe('gbrain import --calls', () => {
   }, 240_000);
 
   test('a rerun finds each file by its path: a new modified day or a mixed-case prefix imports nothing twice', async () => {
-    const root = temp('gbrain-calls-rerun-');
+    const root = temp('tenxbrain-calls-rerun-');
     const home = join(root, 'home');
     mkdirSync(home);
-    const env = { HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+    const env = { HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined, TENX_SKIP_STARTUP_HOOKS: '1' };
     expect((await runCli(['init', '--pglite', '--no-embedding', '--json'], { env })).exitCode).toBe(0);
     const calls = join(root, 'calls');
     mkdirSync(calls);
@@ -167,10 +167,10 @@ describe('gbrain import --calls', () => {
   }, 240_000);
 
   test('a credential in a file name is never stored or printed, and two folders with the same file name both import', async () => {
-    const root = temp('gbrain-calls-paths-');
+    const root = temp('tenxbrain-calls-paths-');
     const home = join(root, 'home');
     mkdirSync(home);
-    const env = { HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+    const env = { HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined, TENX_SKIP_STARTUP_HOOKS: '1' };
     expect((await runCli(['init', '--pglite', '--no-embedding', '--json'], { env })).exitCode).toBe(0);
     const token = plantedToken();
     const a = join(root, 'a');
@@ -193,12 +193,12 @@ describe('gbrain import --calls', () => {
   }, 240_000);
 
   test('two files a redaction pattern names alike both import, and neither name is stored or printed', async () => {
-    const root = temp('gbrain-calls-alike-');
+    const root = temp('tenxbrain-calls-alike-');
     const home = join(root, 'home');
     mkdirSync(home);
-    const env = { HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+    const env = { HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined, TENX_SKIP_STARTUP_HOOKS: '1' };
     expect((await runCli(['init', '--pglite', '--no-embedding', '--json'], { env })).exitCode).toBe(0);
-    writeFileSync(join(home, '.gbrain', 'harvest-private-patterns.txt'), 'acme-example-[0-9]+\n');
+    writeFileSync(join(home, '.tenxbrain', 'harvest-private-patterns.txt'), 'acme-example-[0-9]+\n');
     const calls = join(root, 'calls');
     mkdirSync(calls);
     writeFileSync(join(calls, 'acme-example-1.txt'), 'Kickoff 2026-04-01\nAlice: one.\n');
@@ -219,10 +219,10 @@ describe('gbrain import --calls', () => {
   }, 240_000);
 
   test('a single call file imports, a later folder import finds it, and a file of another kind is an error', async () => {
-    const root = temp('gbrain-calls-single-');
+    const root = temp('tenxbrain-calls-single-');
     const home = join(root, 'home');
     mkdirSync(home);
-    const env = { HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+    const env = { HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined, TENX_SKIP_STARTUP_HOOKS: '1' };
     expect((await runCli(['init', '--pglite', '--no-embedding', '--json'], { env })).exitCode).toBe(0);
     const calls = join(root, 'calls');
     mkdirSync(calls);
@@ -268,7 +268,7 @@ describe('call import, in process', () => {
   afterEach(() => mock.restore());
 
   test('a page imported before call_import.path was stored is still found by its file after its modified day moved', async () => {
-    const dir = realpathSync(temp('gbrain-calls-legacy-'));
+    const dir = realpathSync(temp('tenxbrain-calls-legacy-'));
     writeFileSync(join(dir, 'legacy.txt'), 'Legacy sync\nAlice: legacy.\n');
     const page = callPageFor('legacy.txt', 'Legacy sync\nAlice: legacy.\n', MTIME, 'legacy', [], callRootId(dir));
     expect(page.content).not.toContain('  path:');
@@ -279,7 +279,7 @@ describe('call import, in process', () => {
   });
 
   test('a write still pending is reported pending, not as an error, and exits 10', async () => {
-    const dir = realpathSync(temp('gbrain-calls-pending-'));
+    const dir = realpathSync(temp('tenxbrain-calls-pending-'));
     writeFileSync(join(dir, '2026-05-02 pending.txt'), 'Alice: pending.\n');
     const requestId = '7a1c0d2e-0000-4000-8000-00000000ca11';
     spyOn(operations.find(op => op.name === 'put_page')!, 'handler').mockImplementation((async () => {
@@ -293,7 +293,7 @@ describe('call import, in process', () => {
     expect(result).toMatchObject({ imported: 0, errors: 0, failures: [] });
     expect(currentExitCode()).toBe(10);
     expect(lines.join('\n')).toContain('1 pending');
-    expect(lines.join('\n')).toContain(`gbrain write-request -- ${requestId}`);
+    expect(lines.join('\n')).toContain(`tenxbrain write-request -- ${requestId}`);
   });
 });
 
@@ -308,7 +308,7 @@ describe('call import finds the same file across import roots and pending writes
     "SELECT slug FROM pages WHERE source_id='default' AND deleted_at IS NULL AND starts_with(slug, $1) ORDER BY slug", [`${prefix}/`]);
 
   test('a file in a subfolder of an imported folder is found by a single-file import, and the other way round', async () => {
-    const calls = realpathSync(temp('gbrain-calls-nested-'));
+    const calls = realpathSync(temp('tenxbrain-calls-nested-'));
     mkdirSync(join(calls, 'team-a'));
     mkdirSync(join(calls, 'team-b'));
     writeFileSync(join(calls, 'team-a', 'Kickoff call.txt'), 'Kickoff call\nAlice: kickoff.\n');
@@ -323,7 +323,7 @@ describe('call import finds the same file across import roots and pending writes
   });
 
   test('a rerun while the first write is still pending finds the pending request and writes nothing', async () => {
-    const fixture = realpathSync(temp('gbrain-calls-pending-rerun-'));
+    const fixture = realpathSync(temp('tenxbrain-calls-pending-rerun-'));
     const calls = join(fixture, 'calls');
     mkdirSync(join(fixture, 'brain'));
     mkdirSync(calls);
@@ -331,7 +331,7 @@ describe('call import finds the same file across import roots and pending writes
     await managed.connect({});
     await managed.initSchema();
     await managed.setConfig('sync.repo_path', join(fixture, 'brain'));
-    await withEnv({ GBRAIN_HOME: join(fixture, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(fixture, 'home') }, async () => {
       spyOn(console, 'log').mockImplementation(() => {});
       startPersistenceConsumer(managed, { engine: 'pglite' });
       writeFileSync(join(calls, 'Seed call.txt'), 'Seed call\nAlice: seed.\n');
@@ -357,8 +357,8 @@ describe('call import finds the same file across import roots and pending writes
         expect(await runCallImport(managed, calls, ['--calls', '--prefix', 'held'], { json: false })).toMatchObject({ imported: 0, errors: 0 });
         expect(currentExitCode()).toBe(10);
         expect(await requests()).toEqual([pending!]);
-        expect(lines.join('\n')).toContain(`gbrain write-request -- ${pending!.request_id}`);
-        await withEnv({ GBRAIN_ACCEPT_PENDING: '1' }, async () => {
+        expect(lines.join('\n')).toContain(`tenxbrain write-request -- ${pending!.request_id}`);
+        await withEnv({ TENX_ACCEPT_PENDING: '1' }, async () => {
           _resetCliExitVerdictForTests();
           expect(await runCallImport(managed, calls, ['--calls', '--prefix', 'held'], { json: false })).toMatchObject({ imported: 0, errors: 0 });
           expect(currentExitCode()).toBe(0);

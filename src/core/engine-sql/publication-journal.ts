@@ -149,7 +149,7 @@ export function sqlPublicationJournalStore(exec: RawSql): PublicationJournalStor
       await exec.executeRaw(`UPDATE persistence_requests SET state='recovering',blocked_reason=$3,updated_at=now(),
         error_code=COALESCE(error_code,$4),error_message=COALESCE(error_message,$5),
         error_detail=CASE WHEN error_code IS NULL THEN $6::text::jsonb ELSE error_detail END
-        WHERE id=$1::uuid AND execution_token=$2::uuid AND state IN ('running','recovering') AND set_config('gbrain.persistence_protocol','2',true)='2'`,
+        WHERE id=$1::uuid AND execution_token=$2::uuid AND state IN ('running','recovering') AND set_config('tenxbrain.persistence_protocol','2',true)='2'`,
       [id, executionToken, reason, failure?.code ?? null, failure?.message ?? null, failure?.detail ? JSON.stringify(failure.detail) : null]);
     },
     async markPublicationStarted(id) {
@@ -158,7 +158,7 @@ export function sqlPublicationJournalStore(exec: RawSql): PublicationJournalStor
     },
     async blockCapacity(id) {
       const [row] = await exec.executeRaw<WriteRequest>(`UPDATE persistence_requests SET blocked_reason='writer_pool_capacity',updated_at=now()
-        WHERE id=$1::uuid AND recovery IS NOT NULL AND state IN ('running','recovering') AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING *`, [id]);
+        WHERE id=$1::uuid AND recovery IS NOT NULL AND state IN ('running','recovering') AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING *`, [id]);
       return row ?? null;
     },
     async blockRecovery(id, reason) {

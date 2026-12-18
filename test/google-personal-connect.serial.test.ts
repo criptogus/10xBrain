@@ -2,7 +2,7 @@
  * GST-3849 PR 1: Personal-mode connect, refresh custody and identity proof.
  *
  * Every Google response here comes from a fake behind globalThis.fetch; the
- * vault is a real FileVaultBackend in a temp GBRAIN_HOME. All accounts and
+ * vault is a real FileVaultBackend in a temp TENX_HOME. All accounts and
  * clients are synthetic.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -46,7 +46,7 @@ function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
 
-/** A Google-shaped (unsigned) ID token; gbrain checks claims, not signatures, for tokens it got from the token endpoint. */
+/** A Google-shaped (unsigned) ID token; tenxbrain checks claims, not signatures, for tokens it got from the token endpoint. */
 function idToken(email: string, aud: string, extra: Record<string, unknown> = {}): string {
   const b = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
   return `${b({ alg: 'RS256' })}.${b({ iss: 'https://accounts.google.com', aud, email, email_verified: true, exp: Math.floor(Date.now() / 1000) + 3600, ...extra })}.sig`;
@@ -85,10 +85,10 @@ afterEach(() => {
 });
 
 function home(): string {
-  return mkdtempSync(join(tmpdir(), 'gbrain-personal-'));
+  return mkdtempSync(join(tmpdir(), 'tenxbrain-personal-'));
 }
-const env = (h: string) => ({ GBRAIN_HOME: h, GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined, GBRAIN_OAUTH_RELAY_URL: undefined });
-const vaultFile = (h: string) => join(h, '.gbrain', 'credentials.json');
+const env = (h: string) => ({ TENX_HOME: h, GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined, TENX_OAUTH_RELAY_URL: undefined });
+const vaultFile = (h: string) => join(h, '.tenxbrain', 'credentials.json');
 const readVault = (h: string): VaultFileShape => JSON.parse(readFileSync(vaultFile(h), 'utf-8')) as VaultFileShape;
 const vaultText = (h: string) => (existsSync(vaultFile(h)) ? readFileSync(vaultFile(h), 'utf-8') : '');
 
@@ -125,7 +125,7 @@ function expectNoSecrets(text: string): void {
 
 async function pasteTwoStep(h: string, args: string[]): Promise<{ step1: string; step2: { out: string; exit?: number } }> {
   const s1 = await run(() => runGoogleConnect([...args, '--paste', '--json']));
-  const pending = JSON.parse(readFileSync(join(h, '.gbrain', 'google-connect-pending.json'), 'utf-8')) as { state: string };
+  const pending = JSON.parse(readFileSync(join(h, '.tenxbrain', 'google-connect-pending.json'), 'utf-8')) as { state: string };
   const step2 = await run(() => runGoogleConnect(['--code', `http://127.0.0.1:1/?code=4%2Fsynthetic&state=${pending.state}`, '--json']));
   return { step1: s1.out, step2 };
 }
@@ -175,7 +175,7 @@ describe('Personal-mode connect', () => {
       expect(e.meta.client_id).toBe(CLIENT_A);
       expect(e.meta.grant_generation).toBe(1);
       // The consent asked for exactly the read-only set and merged no earlier grant.
-      expect(existsSync(join(h, '.gbrain', 'google-connect-pending.json'))).toBe(false);
+      expect(existsSync(join(h, '.tenxbrain', 'google-connect-pending.json'))).toBe(false);
       const tokenCall = calls.find((c) => c.url.endsWith('/token'))!;
       expect(tokenCall.body.get('client_id')).toBe(CLIENT_A);
     });
@@ -184,7 +184,7 @@ describe('Personal-mode connect', () => {
   test('a consent by another account is refused and the prior working grant and client stay exactly as they were', async () => {
     const h = home();
     await withEnv(env(h), async () => {
-      mkdirSync(join(h, '.gbrain'), { recursive: true });
+      mkdirSync(join(h, '.tenxbrain'), { recursive: true });
       const prior: CredentialEntry = { id: 'google:alice@example.com', provider: 'google', kind: 'oauth2', client_ref: 'byo',
         secret: { refresh_token: '1//prior', access_token: 'ya29.prior' }, meta: { account: 'alice@example.com', client_id: SHARED, connected_at: '2026-01-01T00:00:00.000Z' } };
       writeFileSync(vaultFile(h), JSON.stringify({ version: 1, clients: [{ provider: 'google', client_id: SHARED, client_secret: 'GOCSPX-shared', created_at: '2026-01-01T00:00:00.000Z' }], credentials: { [prior.id]: prior } }));
@@ -266,7 +266,7 @@ describe('connect --import -', () => {
 
 describe('refresh custody', () => {
   function seed(h: string, entries: CredentialEntry[], clients: VaultFileShape['clients']): FileVaultBackend {
-    mkdirSync(join(h, '.gbrain'), { recursive: true });
+    mkdirSync(join(h, '.tenxbrain'), { recursive: true });
     writeFileSync(vaultFile(h), JSON.stringify({ version: 2, clients, credentials: Object.fromEntries(entries.map((e) => [e.id, e])) }));
     return new FileVaultBackend(vaultFile(h));
   }
@@ -330,8 +330,8 @@ describe('refresh custody', () => {
     const h = home();
     seed(h, [ent('alice@example.com', { client_id: CLIENT_B, client_mode: 'personal', consent_publish_state: 'production' })], [rec('alice@example.com', CLIENT_B, SECRET_B)]);
     const out = join(h, 'bundle.json');
-    await withEnv({ ...env(h), GBRAIN_TEST_PASSPHRASE: 'correct-horse-battery-test' }, async () => {
-      await run(() => runCreds(['export', '--out', out, '--passphrase-env', 'GBRAIN_TEST_PASSPHRASE', '--json']));
+    await withEnv({ ...env(h), TENX_TEST_PASSPHRASE: 'correct-horse-battery-test' }, async () => {
+      await run(() => runCreds(['export', '--out', out, '--passphrase-env', 'TENX_TEST_PASSPHRASE', '--json']));
     });
     const payload = importBundle(JSON.parse(readFileSync(out, 'utf-8')), 'correct-horse-battery-test');
     expect(payload.clients).toEqual([rec('alice@example.com', CLIENT_B, SECRET_B)]);
@@ -371,8 +371,8 @@ describe('refresh custody', () => {
     const bundle = exportBundle({ credentials: [ent('alice@example.com', { client_id: CLIENT_A, grant_generation: 1 })], clients: [rec('alice@example.com', CLIENT_A, SECRET_A)] }, 'correct-horse-battery-test');
     const file = join(h, 'in.json');
     writeFileSync(file, JSON.stringify(bundle));
-    await withEnv({ ...env(h), GBRAIN_TEST_PASSPHRASE: 'correct-horse-battery-test' }, async () => {
-      await run(() => runCreds(['import', file, '--passphrase-env', 'GBRAIN_TEST_PASSPHRASE', '--json']));
+    await withEnv({ ...env(h), TENX_TEST_PASSPHRASE: 'correct-horse-battery-test' }, async () => {
+      await run(() => runCreds(['import', file, '--passphrase-env', 'TENX_TEST_PASSPHRASE', '--json']));
     });
     expect(readVault(h).credentials['google:alice@example.com']!.meta.grant_generation).toBe(6);
   });

@@ -37,8 +37,8 @@ beforeEach(async () => {
   await resetPgliteState(engine);
   _resetPackCacheForTests();
   _resetPackLocatorForTests();
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-ops-schema-test-'));
-  auditDir = mkdtempSync(join(tmpdir(), 'gbrain-ops-schema-audit-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-ops-schema-test-'));
+  auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-ops-schema-audit-'));
 });
 
 afterEach(() => {
@@ -60,14 +60,14 @@ function ctxOf(opts: { remote?: boolean; clientId?: string; sourceId?: string } 
 }
 
 function seedPack(packName: string): string {
-  const dir = join(tmpDir, '.gbrain', 'schema-packs', packName);
+  const dir = join(tmpDir, '.tenxbrain', 'schema-packs', packName);
   mkdirSync(dir, { recursive: true });
   const path = join(dir, 'pack.yaml');
-  writeFileSync(path, `api_version: gbrain-schema-pack-v1
+  writeFileSync(path, `api_version: tenxbrain-schema-pack-v1
 name: ${packName}
 version: 1.0.0
 description: ""
-gbrain_min_version: 0.38.0
+tenxbrain_min_version: 0.38.0
 extends: null
 borrow_from: []
 page_types:
@@ -129,10 +129,10 @@ describe('operation declarations', () => {
 // ── get_active_schema_pack ──────────────────────────────────────────────
 
 describe('get_active_schema_pack', () => {
-  it('returns identity packet for the bundled gbrain-base pack', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+  it('returns identity packet for the bundled tenxbrain-base pack', async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await operationsByName.get_active_schema_pack!.handler(ctxOf(), {}) as Record<string, unknown>;
-      expect(result.pack_name).toBe('gbrain-base');
+      expect(result.pack_name).toBe('tenxbrain-base');
       expect(result.page_types_count).toBeGreaterThan(0);
       expect(typeof result.sha8).toBe('string');
       expect(typeof result.source_tier).toBe('string');
@@ -145,13 +145,13 @@ describe('get_active_schema_pack', () => {
 
 describe('list_schema_packs', () => {
   it('returns bundled + installed', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir }, async () => {
       seedPack('mine');
       const result = await operationsByName.list_schema_packs!.handler(ctxOf(), {}) as { bundled: string[]; installed: string[] };
-      expect(result.bundled).toContain('gbrain-base');
-      expect(result.bundled).toContain('gbrain-recommended');
-      expect(result.bundled).toContain('gbrain-base-v2');
-      expect(result.bundled).toContain('gbrain-investor');
+      expect(result.bundled).toContain('tenxbrain-base');
+      expect(result.bundled).toContain('tenxbrain-recommended');
+      expect(result.bundled).toContain('tenxbrain-base-v2');
+      expect(result.bundled).toContain('tenxbrain-investor');
       expect(result.installed).toContain('mine');
     });
   });
@@ -161,7 +161,7 @@ describe('list_schema_packs', () => {
 
 describe('schema_stats', () => {
   it('returns coverage + per-source breakdown', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       await engine.executeRaw(
         `INSERT INTO pages (slug, source_id, source_path, type, title, compiled_truth, timeline, content_hash)
          VALUES ('a', 'default', 'people/alice.md', 'person', 'a', '', '', '')`,
@@ -177,7 +177,7 @@ describe('schema_stats', () => {
 
 describe('schema_lint', () => {
   it('lints the active pack and returns ok=true for clean pack', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await operationsByName.schema_lint!.handler(ctxOf(), {}) as Record<string, unknown>;
       expect(result.ok).toBe(true);
       expect(Array.isArray(result.errors)).toBe(true);
@@ -186,7 +186,7 @@ describe('schema_lint', () => {
   });
 
   it('returns pack_not_found for unknown pack', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir }, async () => {
       const result = await operationsByName.schema_lint!.handler(ctxOf(), { pack: 'nonexistent' }) as Record<string, unknown>;
       expect(result.error).toBe('pack_not_found');
     });
@@ -197,7 +197,7 @@ describe('schema_lint', () => {
 
 describe('schema_graph', () => {
   it('returns nodes + edges from link_types', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await operationsByName.schema_graph!.handler(ctxOf(), {}) as Record<string, unknown>;
       expect(Array.isArray(result.nodes)).toBe(true);
       expect(Array.isArray(result.edges)).toBe(true);
@@ -209,14 +209,14 @@ describe('schema_graph', () => {
 
 describe('schema_explain_type', () => {
   it('returns settings for a known type', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await operationsByName.schema_explain_type!.handler(ctxOf(), { type: 'person' }) as Record<string, unknown>;
       expect((result.type as { name?: string }).name).toBe('person');
     });
   });
 
   it('returns type_not_found for unknown type', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await operationsByName.schema_explain_type!.handler(ctxOf(), { type: 'ghost' }) as Record<string, unknown>;
       expect(result.error).toBe('type_not_found');
     });
@@ -255,7 +255,7 @@ describe('schema_review_orphans', () => {
 
 describe('schema_apply_mutations', () => {
   it('applies a single add_type mutation', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine');
       const result = await operationsByName.schema_apply_mutations!.handler(ctxOf(), {
         pack: 'mine',
@@ -269,7 +269,7 @@ describe('schema_apply_mutations', () => {
   });
 
   it('applies multiple mutations atomically (one batch_id across all)', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine');
       const result = await operationsByName.schema_apply_mutations!.handler(ctxOf(), {
         pack: 'mine',
@@ -287,7 +287,7 @@ describe('schema_apply_mutations', () => {
   });
 
   it('mid-batch failure reports nothing applied — no partial_results implying a landed write (#2581)', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const packPath = seedPack('mine');
       const before = readFileSync(packPath, 'utf-8');
       const result = await operationsByName.schema_apply_mutations!.handler(ctxOf(), {
@@ -321,7 +321,7 @@ describe('schema_apply_mutations', () => {
   // on pre-fix code (the sha8/content changes) and passes once the batch
   // validates entirely in-memory before a single write.
   it('#2581: a batch that fails partway leaves the pack file byte-identical to its pre-batch state', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const packPath = seedPack('mine');
       const beforeContent = readFileSync(packPath, 'utf-8');
 
@@ -363,7 +363,7 @@ describe('schema_apply_mutations', () => {
   });
 
   it('rejects unknown op with INVALID_RESULT', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine');
       const result = await operationsByName.schema_apply_mutations!.handler(ctxOf(), {
         pack: 'mine',
@@ -374,7 +374,7 @@ describe('schema_apply_mutations', () => {
   });
 
   it('rejects empty mutations array', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine');
       const result = await operationsByName.schema_apply_mutations!.handler(ctxOf(), {
         pack: 'mine',
@@ -385,7 +385,7 @@ describe('schema_apply_mutations', () => {
   });
 
   it('captures MCP client_id in audit log actor field (D2 + D20)', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine');
       await operationsByName.schema_apply_mutations!.handler(
         ctxOf({ clientId: 'remoteAgentClient12345678' }),
@@ -424,28 +424,28 @@ describe('reload_schema_pack', () => {
 // ── #4653: DB-plane schema_pack (tier 4) honored by every inspection op ─
 
 describe('#4653 inspection ops honor the DB-plane schema_pack tier', () => {
-  // `tweet` is declared ONLY in gbrain-base-v2 — the discriminator between
+  // `tweet` is declared ONLY in tenxbrain-base-v2 — the discriminator between
   // "resolved through the DB tier" and "fell through to the default".
   it('schema_explain_type resolves a type declared only in the DB-configured pack', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
-      await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
+      await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
       const result = await operationsByName.schema_explain_type!.handler(ctxOf(), { type: 'tweet' }) as Record<string, unknown>;
       expect(result.error).toBeUndefined();
-      expect(result.pack).toBe('gbrain-base-v2');
+      expect(result.pack).toBe('tenxbrain-base-v2');
     });
   });
 
   it('schema_graph reports the DB-configured pack', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
-      await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
+      await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
       const result = await operationsByName.schema_graph!.handler(ctxOf(), {}) as Record<string, unknown>;
-      expect(result.pack).toBe('gbrain-base-v2');
+      expect(result.pack).toBe('tenxbrain-base-v2');
     });
   });
 
   it('get_active_schema_pack and schema_graph agree on the same ctx (no split resolution)', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
-      await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
+      await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
       const ctx = ctxOf();
       const active = await operationsByName.get_active_schema_pack!.handler(ctx, {}) as Record<string, unknown>;
       const graph = await operationsByName.schema_graph!.handler(ctx, {}) as Record<string, unknown>;
@@ -455,17 +455,17 @@ describe('#4653 inspection ops honor the DB-plane schema_pack tier', () => {
   });
 
   it('schema_lint (no pack arg) lints the DB-configured pack', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       // A user pack with a deliberate alias_shadows_type error; each LintIssue
       // names its pack, so the report itself says which pack was linted.
-      // Pre-fix: the bundled gbrain-base is linted instead → clean report.
-      const dir = join(tmpDir, '.gbrain', 'schema-packs', 'lintme');
+      // Pre-fix: the bundled tenxbrain-base is linted instead → clean report.
+      const dir = join(tmpDir, '.tenxbrain', 'schema-packs', 'lintme');
       mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, 'pack.yaml'), `api_version: gbrain-schema-pack-v1
+      writeFileSync(join(dir, 'pack.yaml'), `api_version: tenxbrain-schema-pack-v1
 name: lintme
 version: 1.0.0
 description: ""
-gbrain_min_version: 0.38.0
+tenxbrain_min_version: 0.38.0
 extends: null
 borrow_from: []
 page_types:

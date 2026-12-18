@@ -20,13 +20,13 @@ let tmpHome: string;
 let priorHome: string | undefined;
 
 beforeAll(async () => {
-  // v0.37.10.0: doctorReportRemote reads from ~/.gbrain audit files
+  // v0.37.10.0: doctorReportRemote reads from ~/.tenxbrain audit files
   // (reranker_health, sync_failures, etc.). Without isolation, host state
   // leaks into the test and makes the assertion non-deterministic. Pin
-  // GBRAIN_HOME to a tempdir so audit reads return empty.
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-doctor-remote-'));
-  priorHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmpHome;
+  // TENX_HOME to a tempdir so audit reads return empty.
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-remote-'));
+  priorHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmpHome;
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -34,8 +34,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await engine.disconnect();
-  if (priorHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = priorHome;
+  if (priorHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = priorHome;
   rmSync(tmpHome, { recursive: true, force: true });
 });
 
@@ -78,7 +78,7 @@ describe('doctorReportRemote', () => {
     expect(q!.message).toContain('PGLite');
   });
 
-  test('extract_atoms_backlog is on the remote surface: ok on a fresh brain, message never leaks GBRAIN_HOME (#4576)', async () => {
+  test('extract_atoms_backlog is on the remote surface: ok on a fresh brain, message never leaks TENX_HOME (#4576)', async () => {
     const report = await doctorReportRemote(engine);
     const check = report.checks.find(c => c.name === 'extract_atoms_backlog');
     expect(check).toBeDefined();
@@ -221,7 +221,7 @@ describe('doctorReportRemote — source scope (#4592)', () => {
 
 describe('doctorReportRemote — managed drift advice (#5477)', () => {
   test('a managed brain is told --no-pull without --include-gitignored; unmanaged wording is unchanged', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-doctor-drift-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-drift-'));
     const sourceId = 'doctor-drift-advice-test';
     try {
       mkdirSync(join(root, 'notes'), { recursive: true });
@@ -234,12 +234,12 @@ describe('doctorReportRemote — managed drift advice (#5477)', () => {
       expect(unmanaged.message).toBe(
         "1 page slug(s) appear at 'default' but NOT at the intended source " +
         '(e.g., notes/misrouted (intended=doctor-drift-advice-test)). Likely pre-v0.30.3 misroutes OR an incomplete initial sync. ' +
-        'Verify on the brain host: `gbrain sources status` then `gbrain sync --source <id> --full`.',
+        'Verify on the brain host: `tenxbrain sources status` then `tenxbrain sync --source <id> --full`.',
       );
 
       await engine.executeRaw('UPDATE persistence_brain SET enabled = true WHERE singleton = 1');
       const managed = await drift();
-      expect(managed.message).toContain('then `gbrain sync --source <id> --no-pull --full`.');
+      expect(managed.message).toContain('then `tenxbrain sync --source <id> --no-pull --full`.');
       expect(managed.message).not.toContain('--include-gitignored');
     } finally {
       await engine.executeRaw('UPDATE persistence_brain SET enabled = false WHERE singleton = 1');

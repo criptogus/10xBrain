@@ -3,13 +3,13 @@
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every
 method here.
 
-These are the statements the `gbrain doctor` persistence checks ran through `executeRaw` (capacity, request growth,
+These are the statements the `10xbrain doctor` persistence checks ran through `executeRaw` (capacity, request growth,
 write stalls, compaction, counter drift, maintenance drift, publication refusals, local edit adoptions, parked and stale
 effects, orphan bindings, unbound sources, purge mirror, derivation sweeps, writer versions, lost caller writes, and the
 helpers under `src/core/persistence/` they call). PGLite and Postgres run the same SQL as before
 (`src/core/engine-sql/doctor-persistence.ts`; the text is pinned by `test/doctor-persistence-sql.test.ts` and the
 parity cases in `test/engine-parity/doctor-persistence.test.ts`). The store answers from the request journal and the
-counters it keeps (`crates/gbrain-store/src/cli_reads/doctor_persistence.rs`). The TypeScript side is
+counters it keeps (`crates/10xbrain-store/src/cli_reads/doctor_persistence.rs`). The TypeScript side is
 `src/core/rust-engine/store-members/doctor-persistence.ts`.
 
 Time arithmetic (`now() - interval`, `EXTRACT(EPOCH ...)`) stays in SQL on Postgres and PGLite and uses the store clock
@@ -77,7 +77,7 @@ refusal read in `src/core/persistence/refusal-breaker.ts` (the admission path), 
 `src/core/persistence/sync-movement.ts` still go through `executeRaw`; on a Rust brain they refuse with the typed
 capability error. They are listed in `TODOS.md`.
 
-## Binding reads (`crates/gbrain-store/src/persistence/binding_reads.rs`)
+## Binding reads (`crates/10xbrain-store/src/persistence/binding_reads.rs`)
 
 These read the worktree, host binding and source binding rows the writer claim keeps (`persistence/worktrees.rs`).
 
@@ -94,4 +94,4 @@ These read the worktree, host binding and source binding rows the writer claim k
 | `brain.readStaleEmbeddingCounts(sourceIds \| null)` | `{ count, failed, requeued }` over the embedding effects of committed requests with no recovery and no claim that failed (with a code other than `targets_parked` or `embedding_zero_norm`), or are queued over an hour or re-queued by a repair; `sourceIds` narrows by the request's source |
 | `brain.listStaleEmbeddingEffects(sourceIds \| null)` | the first 10 of them by effect id: `{ effect_id, source_id, slug, request_id, state, updated_at }`, `updated_at` as `timestamptz::text` |
 
-Both live in `rust/crates/gbrain-store/src/persistence/embedding_candidates.rs` next to `listEmbeddingCandidates`, which applies the same stale rule with the repair's source scope.
+Both live in `rust/crates/10xbrain-store/src/persistence/embedding_candidates.rs` next to `listEmbeddingCandidates`, which applies the same stale rule with the repair's source scope.

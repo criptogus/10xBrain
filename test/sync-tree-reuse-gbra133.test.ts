@@ -4,7 +4,7 @@
  * tree again.
  *   - Equivalence oracle: every reused listing equals a whole `readTreeLevel` of the same commit, across adds, edits,
  *     deletions, a mode change, a symlink, a gitlink, odd path names, a scope, unrelated history and a commit no longer
- *     in the repository; with GBRAIN_SYNC_LEVEL_REUSE_VERIFY=1 a listing that differs throws (forced probe: a corrupted
+ *     in the repository; with TENX_SYNC_LEVEL_REUSE_VERIFY=1 a listing that differs throws (forced probe: a corrupted
  *     kept listing).
  *   - Fail closed: switched off, another key, an entry a pass did not finish walking, an entry past its age, a diff
  *     larger than the bound, a scope with pathspec magic and a missing commit all read whole.
@@ -161,8 +161,8 @@ describe('readTreeLevelReusing: T across passes', () => {
     clearTimeout(timer);
   });
 
-  test('the oracle: GBRAIN_SYNC_LEVEL_REUSE_VERIFY=1 throws when a kept listing differs from a whole read (forced probe)', async () => {
-    await withEnv({ GBRAIN_SYNC_LEVEL_REUSE_VERIFY: '1' }, async () => {
+  test('the oracle: TENX_SYNC_LEVEL_REUSE_VERIFY=1 throws when a kept listing differs from a whole read (forced probe)', async () => {
+    await withEnv({ TENX_SYNC_LEVEL_REUSE_VERIFY: '1' }, async () => {
       const first = await pass('brain');
       writeFileSync(join(root, 'brain/notes/n9.md'), 'edited for the oracle');
       commit(root, 'oracle edit');
@@ -195,7 +195,7 @@ for (const backend of testBackends()) describe(`[${backend}] GBRA-133: a managed
   const live = async (engine: BrainEngine) => (await engine.executeRaw<{ slug: string; body: string }>(
     "SELECT slug, compiled_truth AS body FROM pages WHERE source_id='default' AND deleted_at IS NULL AND slug LIKE 'notes/%' ORDER BY slug")).map(row => [row.slug, row.body.trim()]);
 
-  test('the next commit patches the last pass\'s listing; sync.level_reuse false reads it whole; pages match either way', () => withEnv({ GBRAIN_SYNC_LEVEL_REUSE_VERIFY: '1' }, () => managedBrain(async ({ engine, root }) => {
+  test('the next commit patches the last pass\'s listing; sync.level_reuse false reads it whole; pages match either way', () => withEnv({ TENX_SYNC_LEVEL_REUSE_VERIFY: '1' }, () => managedBrain(async ({ engine, root }) => {
     const reuse: string[] = [];
     installFaultHook((point, detail) => {
       if (point !== 'sync:level_read' || detail.round !== 1) return;

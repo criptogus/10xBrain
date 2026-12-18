@@ -5,7 +5,7 @@
  * (`claude -p`, `codex exec`) — perfect for pass/fail door proofs, blind to
  * everything a human actually experiences: pickers, spinners, silence windows,
  * permission dialogs, interview prompts, rendered copy. This harness spawns any
- * CLI (gbrain itself, `claude`, `codex`) under a REAL pseudo-terminal via Bun's
+ * CLI (tenxbrain itself, `claude`, `codex`) under a REAL pseudo-terminal via Bun's
  * built-in `terminal:` spawn option (Bun >= 1.3.10, pinned in package.json
  * engines + CI), so the child renders exactly what a user's terminal shows —
  * and records WHEN every byte arrived, so "the user stared at a frozen screen
@@ -22,7 +22,7 @@
  *
  * Hermeticity matches agent-harness.ts: every spawn goes through
  * hermeticChildEnv, so a DX run can NEVER see (or mutate) the operator's real
- * ~/.claude, ~/.codex, or ~/.gbrain unless the caller explicitly wires a
+ * ~/.claude, ~/.codex, or ~/.tenxbrain unless the caller explicitly wires a
  * temp-dir override in.
  *
  * Pure helpers (stripAnsi, computeStalls, parseDriveCommand,
@@ -275,7 +275,7 @@ export interface TtyLaunchOpts {
   /** Terminal size. 120x40 default — TUIs lay out cleanly at this size. */
   cols?: number;
   rows?: number;
-  /** Env overrides layered LAST onto the hermetic base (HOME, GBRAIN_HOME,
+  /** Env overrides layered LAST onto the hermetic base (HOME, TENX_HOME,
    *  CLAUDE_CONFIG_DIR, CODEX_HOME, API keys the scenario needs...). */
   env?: Record<string, string | undefined>;
   /** Extra allowlist entries for hermeticChildEnv (e.g. ['OPENAI_API_KEY',

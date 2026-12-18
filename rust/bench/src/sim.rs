@@ -1,5 +1,5 @@
 //! Tests for the optimistic layer: targeted conflict-detection cases, then seeded simulations on
-//! the `gbrain-sim` scheduler (see `simload.rs`): many simulated transactions over a few keys,
+//! the `tenxbrain-sim` scheduler (see `simload.rs`): many simulated transactions over a few keys,
 //! the committed history checked for serializability and torn reads. A failing seed prints a
 //! one-line repro. Crash and fsync-fault simulations are in `simrun.rs`. Thread-interleaving
 //! tests under shuttle or loom are a follow-up.
@@ -301,14 +301,14 @@ fn typed_run_retries_to_success_and_never_returns_busy() {
 
 use crate::simload::run_mem;
 use crate::simrun::{layer_seed, redb_seed, Kind, TXNS};
-use gbrain_sim::check::{self, Committed, ReadObs};
-use gbrain_sim::seed::run_seeds;
+use tenxbrain_sim::check::{self, Committed, ReadObs};
+use tenxbrain_sim::seed::run_seeds;
 
 #[test]
 fn simulation_histories_are_serializable_across_many_seeds() {
     let totals = std::cell::RefCell::new((0usize, 0usize, 0usize));
     run_seeds(
-        "cargo test --release -p gbrain-bakeoff simulation_histories_are_serializable_across_many_seeds",
+        "cargo test --release -p tenxbrain-bakeoff simulation_histories_are_serializable_across_many_seeds",
         300,
         |seed| {
             let o = run_mem(seed, 60);
@@ -373,7 +373,7 @@ fn redb_survives_seeded_crash_points_and_fsync_faults() {
     for (kind, name) in [(Kind::Crash, "crash"), (Kind::FsyncFault, "fault")] {
         let cell = std::cell::RefCell::new((0u64, 0u64));
         run_seeds(
-            &format!("cargo test --release -p gbrain-bakeoff redb_survives_seeded_crash_points_and_fsync_faults  # kind {name}"),
+            &format!("cargo test --release -p tenxbrain-bakeoff redb_survives_seeded_crash_points_and_fsync_faults  # kind {name}"),
             150,
             |seed| {
                 let r = redb_seed(seed, kind, TXNS);

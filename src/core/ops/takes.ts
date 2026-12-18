@@ -178,7 +178,7 @@ const takes_scorecard: Operation = {
     const grouped = p.group_by !== undefined || p.min_n !== undefined;
     if (grouped && ctx.remote !== false) {
       throw opError('scorecard_group_by_local_only', 'takes_scorecard: group_by and min_n read the private forecast journal and run only from the trusted local CLI.',
-        'Omit group_by and min_n, or ask the brain owner to run gbrain takes scorecard --group-by on the brain host.');
+        'Omit group_by and min_n, or ask the brain owner to run tenxbrain takes scorecard --group-by on the brain host.');
     }
     if (grouped && p.group_by !== 'holder' && p.group_by !== 'source') {
       throw opError('invalid_params', 'takes_scorecard: group_by must be holder or source.', 'Pass group_by: "holder" or "source".');
@@ -338,7 +338,7 @@ const think: Operation = {
     rounds: { type: 'number', description: 'Multi-pass: 1 (default). Round-loop scaffolding is in place; gap-driven retrieval ships in v0.29.' },
     save: { type: 'boolean', description: 'Persist a synthesis page (local-CLI only; ignored for MCP)' },
     take: { type: 'boolean', description: 'Append a take row to the anchor page (requires anchor)' },
-    model: { type: 'string', description: 'Model override (alias or full id). Falls through models.think → models.default → GBRAIN_MODEL → opus. Remote callers get the host think model unless the host lists this one in think.remote_models.' },
+    model: { type: 'string', description: 'Model override (alias or full id). Falls through models.think → models.default → TENX_MODEL → opus. Remote callers get the host think model unless the host lists this one in think.remote_models.' },
     since: { type: 'string', description: 'Start of temporal window (YYYY-MM-DD or YYYY-MM). Omit both bounds and a question naming one explicit date (2026-09-15, 2026-09, September 2026) is bounded to it; the result says window_source.' },
     until: { type: 'string', description: 'End of temporal window' },
     reference_date: { type: 'string', description: 'YYYY-MM-DD the question\'s relative time words resolve against (default: today in brain.timezone).' },
@@ -642,8 +642,8 @@ const takes_remove: Operation = {
   description:
     'Remove one take row from a page\'s takes fence and the takes table together. Local-only. ' +
     'Other rows keep their numbers. Refuses a resolved row, a row another row cites as "superseded by" it, ' +
-    'and a row whose database copy disagrees with the fence (run `gbrain takes rebuild <slug>` first). ' +
-    'CLI: `gbrain takes remove <slug> --row N`.',
+    'and a row whose database copy disagrees with the fence (run `tenxbrain takes rebuild <slug>` first). ' +
+    'CLI: `tenxbrain takes remove <slug> --row N`.',
   params: {
     request_id: WRITE_REQUEST_PARAM,
     ...MERGE_PRECONDITION_PARAMS,
@@ -664,8 +664,8 @@ const takes_remove: Operation = {
 };
 
 /**
- * W9F item 8: `gbrain takes rebuild <slug>` as an operation, so the CLI can
- * delegate it to a resident owner (`gbrain serve` holding PGLite) instead of
+ * W9F item 8: `tenxbrain takes rebuild <slug>` as an operation, so the CLI can
+ * delegate it to a resident owner (`tenxbrain serve` holding PGLite) instead of
  * waiting on the owner's lock. Same work as the local rebuild: the page's
  * takes index is rebuilt from its canonical fence (`extractTakes` rebuild;
  * on a managed brain `reextractCoordinated` publishes it, the integration
@@ -678,7 +678,7 @@ const takes_rebuild: Operation = {
   description:
     'Rebuild one page\'s takes index from the takes fence the page holds. Local-only. ' +
     'Rows whose number and claim still match keep their resolution; rows the index and the fence disagree on are re-inserted from the fence. ' +
-    'CLI: `gbrain takes rebuild <slug>`.',
+    'CLI: `tenxbrain takes rebuild <slug>`.',
   params: {
     request_id: WRITE_REQUEST_PARAM,
     slug: { type: 'string', required: true, description: 'Page slug.' },

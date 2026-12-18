@@ -1,11 +1,11 @@
 /**
  * GBRA-230 lane G: the commit-push door.
  * Protects:
- *   - #7752: `gbrain git commit-push --dry-run` runs the real run's path checks. On a non-cone sparse checkout a path
+ *   - #7752: `tenxbrain git commit-push --dry-run` runs the real run's path checks. On a non-cone sparse checkout a path
  *     outside the sparse-checkout definition refuses `commit_paths_invalid` with the real run's fix text, takes no lock
  *     and writes nothing (red before: the dry run exited 0 and listed the path the real run refuses). Cone mode and a
  *     checkout without sparse checkout keep answering what their real run does. The dry run also refuses what the real
- *     run refuses before staging: a path outside gbrain.sourceRoot (red before: exit 0), another writer's staged file
+ *     run refuses before staging: a path outside tenxbrain.sourceRoot (red before: exit 0), another writer's staged file
  *     under a named directory, a staged rename's other side outside the root; its envelope equals the real run's.
  *   - #7984: a tracked file deleted or modified under a wildcard ignore (`*`), the deletion on disk only or already
  *     staged, commits and pushes through the door (master's staging since 68da83db4f), and the dry run agrees: a named
@@ -29,7 +29,7 @@ import { runCli } from './helpers/cli-spawn.ts';
 const env = gitChildEnv();
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env }).trim();
 const dirs: string[] = [];
-const scratch = (name: string) => { const dir = realpathSync(mkdtempSync(join(tmpdir(), `gbrain-door2-${name}-`))); dirs.push(dir); return dir; };
+const scratch = (name: string) => { const dir = realpathSync(mkdtempSync(join(tmpdir(), `tenxbrain-door2-${name}-`))); dirs.push(dir); return dir; };
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function put(root: string, path: string, body: string): void {
@@ -56,7 +56,7 @@ function checkout(files: Record<string, string>, remote = true): { root: string;
 }
 
 const cli = (root: string, args: string[], extra: Record<string, string> = {}) =>
-  runCli(['git', 'commit-push', '--path', root, '--json', ...args], { home: scratch('home'), env: { GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1', ...extra } });
+  runCli(['git', 'commit-push', '--path', root, '--json', ...args], { home: scratch('home'), env: { TENX_GIT_ALLOW_FILE_TRANSPORT: '1', ...extra } });
 const status = (root: string) => execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8', env }).split('\n').filter(Boolean).sort();
 const changed = (root: string, rev = 'HEAD') => git(root, 'diff-tree', '-r', '--no-commit-id', '--no-renames', '--name-status', '-z', rev).split('\0').filter(Boolean);
 const refusalOf = (fn: () => unknown): { code?: string; message?: string; fix?: { argv: string[] } } => {
@@ -118,10 +118,10 @@ describe('#7752: --dry-run runs the real run\'s path checks', () => {
 });
 
 describe('#7752: the dry run refuses what the real run refuses before staging (source roots, staged files, rename partners)', () => {
-  /** A checkout whose source root (git config gbrain.sourceRoot) is brain/, with x.md outside it. */
+  /** A checkout whose source root (git config tenxbrain.sourceRoot) is brain/, with x.md outside it. */
   function rooted(): { root: string; bare: string } {
     const { root, bare } = checkout({ 'x.md': 'outside v1\n', 'brain/page.md': 'page v1\n' });
-    git(root, 'config', '--add', 'gbrain.sourceRoot', 'brain');
+    git(root, 'config', '--add', 'tenxbrain.sourceRoot', 'brain');
     return { root, bare: bare! };
   }
   const envelope = async (root: string, args: string[]) => { const r = await cli(root, args); return { exit: r.exitCode, body: JSON.parse(r.stdout) as Record<string, unknown> }; };

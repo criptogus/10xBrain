@@ -29,7 +29,7 @@ async function child(engine: BrainEngine, f: { id: string; dir: string }, crash?
   let pid: number | undefined;
   try {
     const proc = Bun.spawn([process.execPath, 'run', join(import.meta.dir, 'helpers/google-attachment-restart.ts')], {
-      env: { ...process.env, ...env, GBRAIN_TEST_GMAIL_RESTART: JSON.stringify({ database, sourceId: f.id, root: f.dir, sourceConfig: config, crash, unavailable }) }, stdout: 'pipe', stderr: 'pipe',
+      env: { ...process.env, ...env, TENX_TEST_GMAIL_RESTART: JSON.stringify({ database, sourceId: f.id, root: f.dir, sourceConfig: config, crash, unavailable }) }, stdout: 'pipe', stderr: 'pipe',
     });
     pid = proc.pid;
     const timer = setTimeout(() => proc.kill('SIGKILL'), 30_000);
@@ -39,7 +39,7 @@ async function child(engine: BrainEngine, f: { id: string; dir: string }, crash?
     } finally { clearTimeout(timer); if (proc.exitCode === null) proc.kill('SIGKILL'); await proc.exited; }
   } finally {
     await engine.connect(database);
-    if (crash && pid) await engine.executeRaw(`UPDATE gbrain_cycle_locks SET acquired_at=now()-interval '2 minutes',last_refreshed_at=now()-interval '1 hour',ttl_expires_at=now()-interval '1 hour' WHERE id=$1 AND holder_pid=$2`, [syncLockId(f.id), pid]);
+    if (crash && pid) await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET acquired_at=now()-interval '2 minutes',last_refreshed_at=now()-interval '1 hour',ttl_expires_at=now()-interval '1 hour' WHERE id=$1 AND holder_pid=$2`, [syncLockId(f.id), pid]);
   }
 }
 

@@ -58,7 +58,7 @@ describe('structuralExactLookup (#1663)', () => {
   });
 
   test('injected excerpts strip protected sections before truncating', async () => {
-    await engine.putPage('notes/body-example', { type: 'note', title: 'Public', compiled_truth: '<!--- gbrain:takes:begin -->\nSECRET_EXACT_TAKE\n<!--- gbrain:takes:end -->\nPUBLIC_EXCERPT' });
+    await engine.putPage('notes/body-example', { type: 'note', title: 'Public', compiled_truth: '<!--- tenxbrain:takes:begin -->\nSECRET_EXACT_TAKE\n<!--- tenxbrain:takes:end -->\nPUBLIC_EXCERPT' });
     const hits = await structuralExactLookup(engine, 'notes/body-example', { sourceId: 'default', excludePrivate: true });
     expect(hits[0].chunk_text).toContain('PUBLIC_EXCERPT');
     expect(hits[0].chunk_text).not.toContain('SECRET_EXACT_TAKE');

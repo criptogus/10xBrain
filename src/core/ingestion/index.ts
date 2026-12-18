@@ -1,19 +1,19 @@
 /**
- * Public barrel for the gbrain/ingestion subpath.
+ * Public barrel for the tenxbrain/ingestion subpath.
  *
  * Skillpack publishers import from here:
  *
- *   import { IngestionSource, IngestionEvent, computeContentHash } from 'gbrain/ingestion';
+ *   import { IngestionSource, IngestionEvent, computeContentHash } from 'tenxbrain/ingestion';
  *
  * Treat this surface as a versioned public API. Adding exports is a minor
  * release; removing or breaking-changing them is a major. Pinned by
  * test/public-exports.test.ts.
  *
- * The daemon itself is intentionally NOT exported — it's gbrain-internal.
+ * The daemon itself is intentionally NOT exported — it's tenxbrain-internal.
  * Publishers run their sources via either:
- *   - the test harness (gbrain/ingestion/test-harness, for unit tests)
- *   - the CLI (`gbrain ingest test`, for hot-iteration dry-run)
- *   - the production daemon (`gbrain ingest`, which composes everything)
+ *   - the test harness (tenxbrain/ingestion/test-harness, for unit tests)
+ *   - the CLI (`tenxbrain ingest test`, for hot-iteration dry-run)
+ *   - the production daemon (`tenxbrain ingest`, which composes everything)
  */
 
 export type {

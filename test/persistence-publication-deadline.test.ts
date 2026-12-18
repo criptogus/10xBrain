@@ -94,14 +94,14 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let root = '';
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-pub-deadline-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pub-deadline-home-'));
     beforeAll(async () => {
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engine = lite; close = () => lite.disconnect(); }
     }, 120_000);
-    afterAll(async () => { await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine)); await close?.(); rmSync(home, { recursive: true, force: true }); });
+    afterAll(async () => { await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine)); await close?.(); rmSync(home, { recursive: true, force: true }); });
     beforeEach(async () => {
-      await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+      await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
       if (kind === 'pglite') await resetPgliteState(engine as PGLiteEngine);
       _resetWriteThroughCacheForTest();
       if (kind === 'postgres' && root) return;
@@ -111,7 +111,7 @@ for (const kind of testBackends()) {
         // Postgres binds no worktree on first write; claim it once for this file (a second claim would need a transfer).
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [root]);
-        await withEnv({ GBRAIN_HOME: home }, () => claimWorktree(engine, 'default', root));
+        await withEnv({ TENX_HOME: home }, () => claimWorktree(engine, 'default', root));
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       }
     });
@@ -132,7 +132,7 @@ for (const kind of testBackends()) {
       return { row, binding, prepared: await preparePageMutation(engine, row, context().config) };
     }
     for (const boundary of ['before_publication', 'after_publication', 'before_commit'] as const) {
-      test(`a publish held at ${boundary} past the ceiling is reported overdue and stuck, never settled early; released, it commits once (on Postgres after the aborted attempt is requeued)`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+      test(`a publish held at ${boundary} past the ceiling is reported overdue and stuck, never settled early; released, it commits once (on Postgres after the aborted attempt is requeued)`, async () => withEnv({ TENX_HOME: home }, async () => {
         const slug = `notes/held-${boundary.replaceAll('_', '-')}`;
         const { row, prepared } = await claimedPut(slug);
         let open!: () => void;
@@ -175,7 +175,7 @@ for (const kind of testBackends()) {
       }), 120_000);
     }
 
-    test('the publish transaction opens with the idle bound (Postgres) and receives the publication signal', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('the publish transaction opens with the idle bound (Postgres) and receives the publication signal', async () => withEnv({ TENX_HOME: home }, async () => {
       const { row, prepared } = await claimedPut('notes/bound-wiring');
       const first: string[] = [], signals: Array<AbortSignal | undefined> = [];
       const recording = new Proxy(engine, { get(target, key) {
@@ -197,7 +197,7 @@ for (const kind of testBackends()) {
     }), 120_000);
 
     for (const path of kind === 'postgres' ? ['publishMutation', 'publishSingleWrite'] as const : ['publishMutation'] as const)
-    test(`a refused timeout bind fails the publication inside its own transaction, with no unhandled rejection, and leaves no page (${path})`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test(`a refused timeout bind fails the publication inside its own transaction, with no unhandled rejection, and leaves no page (${path})`, async () => withEnv({ TENX_HOME: home }, async () => {
       const slug = `notes/bind-refused-${path.toLowerCase()}`;
       const { row, prepared } = await claimedPut(slug);
       const unhandled: unknown[] = [];

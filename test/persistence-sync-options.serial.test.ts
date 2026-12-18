@@ -27,7 +27,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { makeGitFixture } from './helpers/git-fixture.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-options-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-options-'));
 const stores: Array<{ engine: BrainEngine; close: () => Promise<void> }> = [];
 const body = '---\ntitle: Example record\n---\nA synthetic record about durable processing consent.\n';
 const options = { noPull: true, noEmbed: true, noExtract: true, noSchemaPack: true };
@@ -42,7 +42,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 const check = (name: string, run: (engine: BrainEngine) => Promise<void>) => test(name, () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined }, async () => {
     const fetch = globalThis.fetch;
     let networkCalls = 0;
     globalThis.fetch = Object.assign(async () => { networkCalls++; throw new Error('Provider and connector network calls are forbidden in this fixture'); }, { preconnect: fetch.preconnect });
@@ -105,8 +105,8 @@ check('noEmbed prevents effects, transport calls and vectors while the opt-in co
 
 check('noSchemaPack bypasses the configured pack and noExtract queues no optional extraction', async engine => {
   const pack = join(home, 'fixture-pack.yaml');
-  writeFileSync(pack, `api_version: gbrain-schema-pack-v1\nname: processing-fixture\nversion: 1.0.0\ndescription: ""\ngbrain_min_version: 0.38.0\nextends: null\nborrow_from: []\npage_types:\n  - name: custom-record\n    primitive: entity\n    path_prefixes: [records/]\n    aliases: []\n    extractable: false\n    expert_routing: false\nlink_types: []\nfrontmatter_links: []\ntakes_kinds: [fact, take, bet, hunch]\nenrichable_types: []\nfiling_rules: []\n`);
-  await withEnv({ GBRAIN_SCHEMA_PACK: 'processing-fixture' }, async () => {
+  writeFileSync(pack, `api_version: tenxbrain-schema-pack-v1\nname: processing-fixture\nversion: 1.0.0\ndescription: ""\ntenxbrain_min_version: 0.38.0\nextends: null\nborrow_from: []\npage_types:\n  - name: custom-record\n    primitive: entity\n    path_prefixes: [records/]\n    aliases: []\n    extractable: false\n    expert_routing: false\nlink_types: []\nfrontmatter_links: []\ntakes_kinds: [fact, take, bet, hunch]\nenrichable_types: []\nfiling_rules: []\n`);
+  await withEnv({ TENX_SCHEMA_PACK: 'processing-fixture' }, async () => {
     for (const noSchemaPack of [true, false]) {
       _resetPackCacheForTests();
       let loads = 0;
@@ -232,7 +232,7 @@ check('old inactive sync intents and managed bypass options remain refused', asy
     await expect(performManagedSync(engine, { ...f.opts, ...change })).rejects.toMatchObject({ code: 'managed_sync_flag_refused', detail: flag });
   }
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw('UPDATE sources SET local_path=$2 WHERE id=$1', [f.id, home]);
   });
   await expect(performManagedSync(engine, { ...f.opts, repoPath: undefined })).rejects.toMatchObject({ code: 'source_changed' });
@@ -260,7 +260,7 @@ check('first and full nested source-root discovery ignore unrelated root files',
 });
 
 test('fresh processes resume persisted pending opt-outs under the original request and persist synthetic vectors only for opt-in', () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const kind of ['pglite', ...(process.env.DATABASE_URL ? ['postgres'] : [])] as const) for (const noEmbed of [true, false]) {
       const databasePath = join(home, `restart-${kind}-${noEmbed}`);
       let engine: BrainEngine, close: () => Promise<void>, database: string;
@@ -297,7 +297,7 @@ test('fresh processes resume persisted pending opt-outs under the original reque
         writeFileSync(inputPath, JSON.stringify({ kind, database, sourceId: f.id, root: f.root, noEmbed }), { mode: 0o600 });
         const child = async (mode: string) => {
           const process = Bun.spawn([globalThis.process.execPath, '--no-env-file', join(import.meta.dir, 'fixtures/persistence-sync-options-child.ts'), inputPath, mode], {
-            cwd: home, env: { ...globalThis.process.env, GBRAIN_HOME: home, DATABASE_URL: '', GBRAIN_DATABASE_URL: '', GBRAIN_MODEL_DISCOVERY: 'off' },
+            cwd: home, env: { ...globalThis.process.env, TENX_HOME: home, DATABASE_URL: '', TENX_DATABASE_URL: '', TENX_MODEL_DISCOVERY: 'off' },
             stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
           });
           const [stdout, stderr, code] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited]);
@@ -359,7 +359,7 @@ async function changeBoundary(engine: BrainEngine, f: Awaited<ReturnType<typeof 
   }
   const [source] = await engine.executeRaw<{ incarnation: string; archived: boolean }>('SELECT incarnation,archived FROM sources WHERE id=$1', [f.id]);
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     if (change === 'archived') await tx.executeRaw('UPDATE sources SET archived=true WHERE id=$1', [f.id]);
     else {
       await tx.executeRaw('DELETE FROM page_write_guards WHERE source_incarnation=$1::uuid', [source.incarnation]);
@@ -368,7 +368,7 @@ async function changeBoundary(engine: BrainEngine, f: Awaited<ReturnType<typeof 
   });
   return async () => {
     await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
       await tx.executeRaw('UPDATE sources SET incarnation=$2::uuid,archived=$3 WHERE id=$1', [f.id, source.incarnation, source.archived]);
     });
   };
@@ -516,7 +516,7 @@ for (const change of ['unchanged', 'archived', 'recreated', 'wrong-owner-epoch',
 }
 
 for (const boundary of ['mode', 'company-profile'] as const) for (const interrupted of ['caller-abort', 'explicit-abort', 'job-abort', 'lease-loss', 'released-context'] as const) check(`active dispatch rechecks ${interrupted} after an observed ${boundary} await`, async engine => {
-  const parent = mkdtempSync(join(tmpdir(), 'gbrain-sync-barrier-'));
+  const parent = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-barrier-'));
   const f = await fixture(engine, 1, false, parent), abort = new AbortController();
   const checkpoints = await engine.executeRaw('SELECT op,fingerprint,completed_keys FROM op_checkpoints ORDER BY op,fingerprint');
   let entered!: () => void, resume!: () => void;
@@ -553,9 +553,9 @@ for (const boundary of ['mode', 'company-profile'] as const) for (const interrup
     if (interrupted === 'released-context') { callbackReached = true; return; }
     if (interrupted === 'caller-abort' || interrupted === 'explicit-abort' || interrupted === 'job-abort') abort.abort();
     else {
-      const [lease] = await execute.call(engine, "SELECT id,acquisition_token FROM gbrain_cycle_locks WHERE id LIKE 'gbrain-fs:%'") as Array<{ id: string; acquisition_token: string }>;
+      const [lease] = await execute.call(engine, "SELECT id,acquisition_token FROM tenxbrain_cycle_locks WHERE id LIKE 'tenxbrain-fs:%'") as Array<{ id: string; acquisition_token: string }>;
       expect(lease).toBeDefined(); leasedKey = String(lease.id);
-      await execute.call(engine, 'UPDATE gbrain_cycle_locks SET acquisition_token=$2::uuid WHERE id=$1', [leasedKey, randomUUID()]);
+      await execute.call(engine, 'UPDATE tenxbrain_cycle_locks SET acquisition_token=$2::uuid WHERE id=$1', [leasedKey, randomUUID()]);
       await lost;
       expect(signal.aborted).toBe(true);
       expect(signal.reason).toMatchObject({ name: 'LockStolenError', lockId: leasedKey });
@@ -581,7 +581,7 @@ for (const boundary of ['mode', 'company-profile'] as const) for (const interrup
     console.info(`SYNC_AFTER_AWAIT engine=${engine.kind} boundary=${boundary} case=${interrupted} barrier_observed=true checkpoints=0 published=0`);
   } finally {
     resume(); timer?.mockRestore(); engine.executeRaw = execute; engine.readSourceIncarnation = readIncarnation;
-    if (leasedKey) await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [leasedKey]);
+    if (leasedKey) await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [leasedKey]);
     await outer.catch(() => {}); await pending?.catch(() => {});
     rmSync(parent, { recursive: true, force: true });
   }
@@ -619,7 +619,7 @@ async function syncState(engine: BrainEngine, sourceId: string) {
 // round's classify read of the level (pass-classify) and the batch freeze's lease-fenced step (pass-freeze-commit, the
 // in-memory batch's compare-and-swap).
 type SyncBarrier = 'pass-pin-commit' | 'pass-classify' | 'foreground' | 'freeze' | 'pass-freeze-commit' | 'request-lookup' | 'admission-commit';
-const isLeaseCheck = (sql: string) => sql.startsWith('SELECT 1 FROM gbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid');
+const isLeaseCheck = (sql: string) => sql.startsWith('SELECT 1 FROM tenxbrain_cycle_locks WHERE id=$1 AND acquisition_token=$2::uuid');
 function matchesSyncBarrier(boundary: SyncBarrier, sql: string, params: unknown[] | undefined, transactional: boolean): boolean {
   if (boundary === 'pass-pin-commit') return transactional && sql.startsWith('INSERT INTO op_checkpoints(op,fingerprint,completed_keys,updated_at)') && params?.[0] === 'managed-sync-pass' && params?.[3] === true;
   if (boundary === 'pass-classify') return sql.replace(/^DECLARE sync_pass_pages NO SCROLL CURSOR FOR /, '').startsWith('SELECT p.id, p.slug, p.source_path, p.knowledge_revision::text AS revision');
@@ -649,7 +649,7 @@ for (const boundary of ['pass-pin-commit', 'pass-classify', 'foreground', 'freez
     if (interrupted === 'lease-loss' && boundary.endsWith('-commit')) continue;
     for (const kind of ['pglite', ...(process.env.DATABASE_URL ? ['postgres'] : [])]) check(`managed cancellation fences ${interrupted} at ${boundary} (${kind})`, async engine => {
       if (engine.kind !== kind) return;
-      const parent = mkdtempSync(join(tmpdir(), 'gbrain-sync-admission-'));
+      const parent = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-admission-'));
       const f = await fixture(engine, 1, false, parent), abort = new AbortController();
       let entered!: () => void, resume!: () => void;
       const reached = new Promise<void>(resolve => { entered = resolve; });
@@ -691,9 +691,9 @@ for (const boundary of ['pass-pin-commit', 'pass-classify', 'foreground', 'freez
         await Promise.race([reached, pending.then(() => { throw new Error(`Missing ${boundary} barrier`); })]);
         if (interrupted === 'released-context') { setImmediate(exited); return; }
         if (interrupted === 'lease-loss') {
-          const [lease] = await execute.call(engine, "SELECT id FROM gbrain_cycle_locks WHERE id LIKE 'gbrain-fs:%'") as Array<{ id: string }>;
+          const [lease] = await execute.call(engine, "SELECT id FROM tenxbrain_cycle_locks WHERE id LIKE 'tenxbrain-fs:%'") as Array<{ id: string }>;
           leasedKey = lease.id;
-          await execute.call(engine, 'UPDATE gbrain_cycle_locks SET acquisition_token=$2::uuid WHERE id=$1', [leasedKey, randomUUID()]);
+          await execute.call(engine, 'UPDATE tenxbrain_cycle_locks SET acquisition_token=$2::uuid WHERE id=$1', [leasedKey, randomUUID()]);
           await lost;
           abort.abort();
           expect(signal.reason).toMatchObject({ name: 'LockStolenError', lockId: leasedKey });
@@ -729,7 +729,7 @@ for (const boundary of ['pass-pin-commit', 'pass-classify', 'foreground', 'freez
         await outer.catch(() => {}); await pending?.catch(() => {});
         await disposePersistenceConsumer(engine);
         engine.executeRaw = execute; engine.transaction = transaction;
-        if (leasedKey) await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [leasedKey]);
+        if (leasedKey) await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [leasedKey]);
         rmSync(parent, { recursive: true, force: true });
       }
     });

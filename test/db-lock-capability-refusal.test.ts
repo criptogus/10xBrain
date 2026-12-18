@@ -23,7 +23,7 @@ afterAll(async () => {
   await engine.disconnect();
 });
 beforeEach(async () => {
-  await engine.executeRaw(`DELETE FROM gbrain_cycle_locks WHERE id LIKE 'test-refusal-%'`);
+  await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks WHERE id LIKE 'test-refusal-%'`);
 });
 
 const refusalByCode = () => Object.assign(new Error('engine_capability_missing: raw_sql'), { code: 'engine_capability_missing' });

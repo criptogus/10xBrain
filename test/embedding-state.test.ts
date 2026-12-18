@@ -6,7 +6,7 @@
  * unstamped fields follow the contract in src/core/embedding-state.ts.
  *
  * Protects: the state counts doctor `embedding_state`, `get_brain_health` and
- * `gbrain pages unsearchable` report. Regression it catches: a classifier that
+ * `tenxbrain pages unsearchable` report. Regression it catches: a classifier that
  * reads the legacy `embedding` column on a registry-routed brain, drifts from the
  * embed job's predicate, or scans in ops mode. No existing owner: the classifier
  * is new. PGLite in-memory; the SQL is shared by both engines.
@@ -207,16 +207,16 @@ describe('embedding state rows and fixes', () => {
       const fix = embeddingStateFix(state, { sourceId: 'default', slug: 'notes/alice-example', markerBytes: 600_000, embeddingsEnabled: true });
       if (state === 'embedded') { expect(fix).toBeNull(); continue; }
       expect(fix, state).not.toBeNull();
-      expect(fix!.argv?.[0]).toBe('gbrain');
+      expect(fix!.argv?.[0]).toBe('tenxbrain');
       expect(Array.isArray(fix!.consent)).toBe(true);
       expect(typeof fix!.why).toBe('string');
       expect(fix!.requires_exclusive).toBe(false);
       expect(fix!.docs).toBe('docs/guides/troubleshooting.md#embedding-state');
-      expect(fix!.verify?.argv).toEqual(['gbrain', 'pages', 'unsearchable', '--source', 'default', '--state', state, '--json']);
+      expect(fix!.verify?.argv).toEqual(['tenxbrain', 'pages', 'unsearchable', '--source', 'default', '--state', state, '--json']);
     }
     expect(embeddingStateFix('keyword_only', { sourceId: 'default', markerBytes: 600_000, embeddingsEnabled: true })).toMatchObject({
-      ask_user: true, argv: ['gbrain', 'config', 'set', 'content_sanity.bytes_block', '600001'], then: { argv: ['gbrain', 'sync', '--source', 'default', '--full'] } });
+      ask_user: true, argv: ['tenxbrain', 'config', 'set', 'content_sanity.bytes_block', '600001'], then: { argv: ['tenxbrain', 'sync', '--source', 'default', '--full'] } });
     expect(embeddingStateFix('deleted_page_chunks', { sourceId: 'default', embeddingsEnabled: true })).toMatchObject({
-      argv: ['gbrain', 'pages', 'purge-deleted', '--yes'], preview_argv: ['gbrain', 'pages', 'purge-deleted', '--dry-run', '--json'], consent: ['destructive'] });
+      argv: ['tenxbrain', 'pages', 'purge-deleted', '--yes'], preview_argv: ['tenxbrain', 'pages', 'purge-deleted', '--dry-run', '--json'], consent: ['destructive'] });
   });
 });

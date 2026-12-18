@@ -43,7 +43,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 const SLUG = 'people/alice-example';
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-facts-large-fence-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-large-fence-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
@@ -63,11 +63,11 @@ afterAll(async () => {
 });
 
 const claim = (tag: string, i: number) => `Claim ${tag}-${i} about the widget-co supply chain and its quarterly planning cadence, long enough to look real`;
-const fence = (rows: number) => `## Facts\n\n<!--- gbrain:facts:begin -->
+const fence = (rows: number) => `## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${Array.from({ length: rows }, (_, i) => `| ${i + 1} | ${claim('seed', i)} | fact | 1.0 | private | medium | 2020-01-01 |  | chat |  |`).join('\n')}
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 const person = (title: string, body = '') => `---\ntitle: ${title}\ntype: person\n---\n# ${title}\n\n${body}`;
 
@@ -78,12 +78,12 @@ interface Fixture { engine: BrainEngine; sourceId: string; root: string; otherSo
 /** A managed brain whose entity page carries a `rows`-row fence (seeded unmanaged), plus a second claimed source. */
 async function largeEntity(rows: number, run: (f: Fixture) => Promise<void>): Promise<void> {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-facts-large-fence-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-large-fence-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const otherRoot = join(dir, 'other'); mkdirSync(otherRoot);
     const sourceId = `large-${randomUUID().slice(0, 8)}`, otherSource = `other-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         for (const [id, path] of [[sourceId, root], [otherSource, otherRoot]]) {
           await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [id, path]);

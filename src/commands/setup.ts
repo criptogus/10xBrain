@@ -1,10 +1,10 @@
 /**
- * `gbrain setup <harness>` (D8): one command from an installed CLI to a
+ * `tenxbrain setup <harness>` (D8): one command from an installed CLI to a
  * harness with memory. An orchestrator over the existing pieces, never a new
  * installation system:
  *
  *   - target first: resolve the brain (existing local, hosted, or a new
- *     keyless PGLite brain through `gbrain init --pglite --no-embedding`), the
+ *     keyless PGLite brain through `tenxbrain init --pglite --no-embedding`), the
  *     source, the transport, the absolute launcher and the registration owner,
  *     print them, and refuse (coded) before any write when another owner holds
  *     the target: a live PGLite server, an unowned entry, another install, the
@@ -46,8 +46,8 @@ import { requireConsent } from '../core/consent.ts';
 import { writeCliError } from '../cli/cli-error.ts';
 import { hostedOptionMuted, hostedOptionNotice, writeHostedOption } from '../core/onboard/hosted-option.ts';
 import { writeJsonDocument } from '../core/cli-force-exit.ts';
-import { configDir, gbrainPath, isThinClient, loadConfig, loadConfigFileOnly, type GBrainConfig } from '../core/config.ts';
-import { absoluteGbrainBin, resolveGbrainBin } from '../core/gbrain-bin.ts';
+import { configDir, tenxbrainPath, isThinClient, loadConfig, loadConfigFileOnly, type TenxBrainConfig } from '../core/config.ts';
+import { absolutetenxbrainBin, resolvetenxbrainBin } from '../core/tenxbrain-bin.ts';
 import { exitCodeForCode } from '../core/error-catalogue.ts';
 import { parseStdioMemberFlag } from '../core/stdio-member-flag.ts';
 import { isRegistrationSurface, isValidName, PLUGIN_SURFACE, profileFlags, registeredAdvertise, registeredSurface, registrationAdvertise, registrationProfile, sameProfile, shellQuote, STARTER_PROFILE, stdioServeArgv, type RegistrationProfile } from '../core/mcp-registration.ts';
@@ -165,14 +165,14 @@ interface SetupFlags {
   advertise?: McpSurface;
   name: string;
   source?: string;
-  gbrainBin?: string;
+  tenxbrainBin?: string;
   instructions?: boolean;
   /** GST-3216 A1: --owner-card / --no-owner-card, the owner card beside the brain-first block. */
   ownerCard?: boolean;
   voiceHint?: boolean;
   instructionsOnly: boolean;
   skillsIndexOnly: boolean;
-  /** GST-4377: gbrain setup openclaw --status [--json], read-only (setup-openclaw-status.ts). */
+  /** GST-4377: tenxbrain setup openclaw --status [--json], read-only (setup-openclaw-status.ts). */
   openclawStatus?: boolean;
   wakeshift: boolean;
   workspace?: string;
@@ -216,7 +216,7 @@ interface SetupFlags {
   noSuggestion: boolean;
 }
 
-export const VALUE_FLAGS = new Set(['--shape', '--notes', '--docs', '--transcripts', '--surface', '--advertise', '--scope', '--name', '--source', '--gbrain-bin', '--workspace', '--skill-loading', '--agent', '--live-fraction', '--pins-route', '--owner-sender', '--owner-skill', '--no-owner-skill', '--suggest-in', '--operator-rule', '--conversation-operator-rule', '--send-guard', '--send-guard-allow', '--serves', '--members', '--members-file', '--stdio-member', '--owner', '--household-members', '--receipt', '--resume', '--template', '--groups', ...HISTORY_VALUE_FLAGS]);
+export const VALUE_FLAGS = new Set(['--shape', '--notes', '--docs', '--transcripts', '--surface', '--advertise', '--scope', '--name', '--source', '--tenxbrain-bin', '--workspace', '--skill-loading', '--agent', '--live-fraction', '--pins-route', '--owner-sender', '--owner-skill', '--no-owner-skill', '--suggest-in', '--operator-rule', '--conversation-operator-rule', '--send-guard', '--send-guard-allow', '--serves', '--members', '--members-file', '--stdio-member', '--owner', '--household-members', '--receipt', '--resume', '--template', '--groups', ...HISTORY_VALUE_FLAGS]);
 
 /** O1 v1: what --template team refuses: guests, call imports, history, conversions and shapes are not part of the first version. */
 export const TEAM_REFUSED_FLAGS = ['--guests', '--transcripts', '--shape', '--serves', '--members-file', '--labelled-only', '--open-history', '--household-members', '--status', '--resume', '--receipt',
@@ -239,7 +239,7 @@ function parseFlags(args: string[]): SetupFlags | string {
     if ((surface === 'verbs' || surface === 'core') && advertise !== surface) return `--surface ${surface} omits request_tools and cannot narrow with --advertise ${advertise}`;
   }
   const scope = value('--scope'); if (scope !== undefined && scope !== 'user' && scope !== 'project') return `unknown --scope '${scope}'; pass user or project`;
-  const name = value('--name') ?? 'gbrain';
+  const name = value('--name') ?? 'tenxbrain';
   if (!isValidName(name)) return `invalid --name '${name}'; use lowercase letters, digits, '-' or '_'`;
   const source = value('--source');
   if (source !== undefined && !isValidSourceId(source)) return `invalid --source '${source}'`;
@@ -253,7 +253,7 @@ function parseFlags(args: string[]): SetupFlags | string {
   const team = template === 'team';
   if (team) {
     for (const f of TEAM_REFUSED_FLAGS) if (args.some(a => a.split('=')[0] === f)) return `${f} is not part of --template team, which sets up a brand-new brain for a team (--members, --groups, --owner, --source); nothing was written`;
-    if (!['claude-code', 'codex'].includes(positionals[0] ?? '')) return '--template team sets up the brain behind gbrain setup claude-code or codex; nothing was written';
+    if (!['claude-code', 'codex'].includes(positionals[0] ?? '')) return '--template team sets up the brain behind tenxbrain setup claude-code or codex; nothing was written';
     if (!value('--members')?.trim()) return '--template team needs --members <id,...>, the people on the team besides the owner; nothing was written';
     try { teamRules(parseTeamRoster(value('--members'), value('--groups'), value('--owner') ?? loginOwnerId() ?? 'owner')); } catch (e) { return `${(e as Error).message} Nothing was written.`; }
   }
@@ -276,7 +276,7 @@ function parseFlags(args: string[]): SetupFlags | string {
   if (args.includes('--receipt') && !args.includes('--status')) return '--receipt names the receipt --status reads; --resume takes the receipt id itself';
   if (owner !== undefined && !ACCESS_ID_RE.test(owner)) return `invalid --owner '${owner}'; a member id is lower-case letters, digits, '.', '_' and '-' (1-64 characters, starting with a letter or digit)`;
   if (named && (!['claude-code', 'codex'].includes(positionals[0] ?? '') || ['--instructions-only', '--remove', '--skills-index-only', '--wakeshift'].some((f) => args.includes(f)))) {
-    return `--members sets up per-member access only in gbrain setup claude-code or codex (not --instructions-only, --remove, --skills-index-only or --wakeshift); nothing was written. Run this setup again without --members. To label the people, preview gbrain access serves several --members <ids> with --source set to the source this harness reads, choose --labelled-only (members read only pages labelled for them) or not (they also read the pages no rule restricts), then run it again with --yes`;
+    return `--members sets up per-member access only in tenxbrain setup claude-code or codex (not --instructions-only, --remove, --skills-index-only or --wakeshift); nothing was written. Run this setup again without --members. To label the people, preview tenxbrain access serves several --members <ids> with --source set to the source this harness reads, choose --labelled-only (members read only pages labelled for them) or not (they also read the pages no rule restricts), then run it again with --yes`;
   }
   let stdioMember: string | undefined;
   try { stdioMember = parseStdioMemberFlag(args); } catch (e) { return `${(e as Error).message}; nothing was written`; }
@@ -285,14 +285,14 @@ function parseFlags(args: string[]): SetupFlags | string {
   const memberFlag = stdioMember !== undefined ? '--stdio-member' : noStdioMember ? '--no-stdio-member' : null;
   if (memberFlag && (!['claude-code', 'codex'].includes(positionals[0] ?? '') || args.includes('--instructions-only') || args.includes('--remove'))) return `${memberFlag} changes the stdio MCP entry setup writes for claude-code or codex (not --instructions-only or --remove); nothing was written`;
   const shared = stdioMember === undefined ? null : sharedStdioHarness();
-  if (shared) return `--stdio-member refused: ${shared} is installed on this host, and its sessions serve several people, so a stdio entry bound to one member is not something setup writes here; give each person their own key over HTTP instead (gbrain serve --http with gbrain auth create <name> --member <id> per person); nothing was written`;
+  if (shared) return `--stdio-member refused: ${shared} is installed on this host, and its sessions serve several people, so a stdio entry bound to one member is not something setup writes here; give each person their own key over HTTP instead (tenxbrain serve --http with tenxbrain auth create <name> --member <id> per person); nothing was written`;
   const layout = parseLayoutFlags(value, (f) => args.includes(f), positionals[0]);
   if (typeof layout === 'string') return layout;
   const historyImport = parseHistoryFlags(args, value, positionals[0], stdioMember);
   if (typeof historyImport === 'string') return historyImport;
   const noSuggestion = parseSuggestionFlag(args, positionals[0]);
   if (typeof noSuggestion === 'string') return noSuggestion;
-  if (layout.brain && (!['claude-code', 'codex'].includes(positionals[0] ?? '') || args.includes('--instructions-only') || args.includes('--remove'))) return '--shape shapes the brain behind gbrain setup claude-code or codex (not --instructions-only or --remove); nothing was written';
+  if (layout.brain && (!['claude-code', 'codex'].includes(positionals[0] ?? '') || args.includes('--instructions-only') || args.includes('--remove'))) return '--shape shapes the brain behind tenxbrain setup claude-code or codex (not --instructions-only or --remove); nothing was written';
   const workspace = value('--workspace');
   if (workspace !== undefined && !workspace.startsWith('/') && !workspace.startsWith('~')) return '--workspace needs an absolute path';
   const flagLoading = value('--skill-loading');
@@ -301,7 +301,7 @@ function parseFlags(args: string[]): SetupFlags | string {
   if (flagLoading === undefined && envLoading && envLoading !== 'resolve' && !isSkillLoading(envLoading)) return new InvalidSkillLoadingEnv(envLoading).message;
   const openclaw = positionals[0] === 'openclaw';
   const resolverHarness = positionals[0] === 'claude-code' || positionals[0] === 'codex' || positionals[0] === 'hermes' || positionals[0] === 'pi' || positionals[0] === 'cursor' || openclaw;
-  if (flagLoading === 'resolve' && !resolverHarness) return '--skill-loading resolve wires Claude Code, Codex, Hermes, OpenClaw and Pi, and pinned skills for Cursor (claude-code, codex, cursor, hermes, openclaw, pi); other harnesses call gbrain skills resolve from their own adapter (docs/guides/skill-resolver.md)';
+  if (flagLoading === 'resolve' && !resolverHarness) return '--skill-loading resolve wires Claude Code, Codex, Hermes, OpenClaw and Pi, and pinned skills for Cursor (claude-code, codex, cursor, hermes, openclaw, pi); other harnesses call tenxbrain skills resolve from their own adapter (docs/guides/skill-resolver.md)';
   if (flagLoading === 'shadow' && !openclaw) return '--skill-loading shadow is for openclaw only (it resolves and logs each turn without showing the model anything)';
   const agentFlags = args.flatMap((a, i) => (a === '--agent' ? [args[i + 1] ?? ''] : []));
   if (agentFlags.some((a) => !/^[\w.@:-]{1,128}$/.test(a))) return '--agent needs an OpenClaw agent id';
@@ -354,7 +354,7 @@ function parseFlags(args: string[]): SetupFlags | string {
   if (openclaw) { const allowErr = validateSendGuardAllow(guard, { agents: agentFlags.length ? agentFlags : args.includes('--all-agents') ? 'all' : null, stateAgents: openclawStateAgents, defaultToMain: chosenLoading === 'resolve' || chosenLoading === 'shadow' }); if (allowErr) return allowErr; }
   const cursor = positionals[0] === 'cursor';
   const skillResolver = !resolverHarness || chosenLoading === undefined || (cursor && chosenLoading === 'spring') ? undefined : chosenLoading === 'resolve' ? 'on' as const : chosenLoading === 'shadow' ? 'shadow' as const : 'off' as const;
-  // resolve replaces the spring index (on Cursor the pins sit beside it, so neither run removes the other): the skills block is decided as off, explicitly, so GBRAIN_SKILL_LOADING=resolve is never read as a block mode.
+  // resolve replaces the spring index (on Cursor the pins sit beside it, so neither run removes the other): the skills block is decided as off, explicitly, so TENX_SKILL_LOADING=resolve is never read as a block mode.
   const skillLoading = skillResolver === 'on' || skillResolver === 'shadow' ? (cursor ? undefined : 'off') : flagLoading;
   return {
     harness: positionals[0],
@@ -369,7 +369,7 @@ function parseFlags(args: string[]): SetupFlags | string {
     ...(advertise !== undefined ? { advertise: advertise as McpSurface } : {}),
     name,
     source,
-    gbrainBin: value('--gbrain-bin'),
+    tenxbrainBin: value('--tenxbrain-bin'),
     instructions: args.includes('--instructions') ? true : args.includes('--no-instructions') ? false : undefined,
     ...(args.includes('--owner-card') ? { ownerCard: true } : args.includes('--no-owner-card') ? { ownerCard: false } : {}),
     ...(args.includes('--voice-hint') ? { voiceHint: true } : args.includes('--no-voice-hint') ? { voiceHint: false } : {}),
@@ -412,7 +412,7 @@ async function refuse(e: OperationError, out: Out): Promise<number> {
   return r.exitCode;
 }
 
-const verifyDryRun = (harness: string, name: string): Action['verify'] => ({ argv: ['gbrain', 'setup', harness, '--dry-run', '--json', ...(name === 'gbrain' ? [] : ['--name', name])] });
+const verifyDryRun = (harness: string, name: string): Action['verify'] => ({ argv: ['tenxbrain', 'setup', harness, '--dry-run', '--json', ...(name === 'tenxbrain' ? [] : ['--name', name])] });
 
 function ownerConflict(reason: string, message: string, fix: Pick<Action, 'actor' | 'why'> & Partial<Action>): OperationError {
   return opError('setup_owner_conflict', message, fix.user_message ?? fix.why, {
@@ -422,7 +422,7 @@ function ownerConflict(reason: string, message: string, fix: Pick<Action, 'actor
 }
 
 interface Target {
-  /** id: GST-4069, the brain the registration pins (GBRAIN_BRAIN_ID); absent, the session's directory picks it. */
+  /** id: GST-4069, the brain the registration pins (TENX_BRAIN_ID); absent, the session's directory picks it. */
   brain: { kind: 'local-pglite' | 'local-postgres' | 'new-local-pglite'; path?: string; config_dir: string; id?: string };
   source: { id: string | null; pinned: boolean; from: 'flag' | 'env' | 'receipt' | 'brain-default' };
   transport: 'local-stdio';
@@ -443,18 +443,18 @@ interface Target {
   receipt_path: string;
 }
 
-function resolveConsent(flags: SetupFlags, prior: { consent: SetupConsent } | null, cfg: GBrainConfig | null, scope: WiringScope, notes: string[]): SetupConsent {
-  const hooksOff = flags.noHooks || process.env.GBRAIN_HOOKS === '0';
-  if (!flags.noHooks && process.env.GBRAIN_HOOKS === '0') notes.push('GBRAIN_HOOKS=0 is set: treated as an opt-out, so no hooks are installed.');
+function resolveConsent(flags: SetupFlags, prior: { consent: SetupConsent } | null, cfg: TenxBrainConfig | null, scope: WiringScope, notes: string[]): SetupConsent {
+  const hooksOff = flags.noHooks || process.env.TENX_HOOKS === '0';
+  if (!flags.noHooks && process.env.TENX_HOOKS === '0') notes.push('TENX_HOOKS=0 is set: treated as an opt-out, so no hooks are installed.');
   const wiring: SetupConsent['wiring_scope'] = {
     value: { scope, hooks: hooksOff ? 'none' : 'read-context' },
-    source: flags.noHooks || flags.scope ? 'flag' : process.env.GBRAIN_HOOKS === '0' ? 'opt_out' : prior ? 'prior' : 'default',
+    source: flags.noHooks || flags.scope ? 'flag' : process.env.TENX_HOOKS === '0' ? 'opt_out' : prior ? 'prior' : 'default',
   };
   const writebackOff = String((cfg as { memory?: { auto_writeback?: unknown } } | null)?.memory?.auto_writeback ?? '').toLowerCase() === 'off';
   let capture: SetupConsent['capture'];
   if (writebackOff && flags.capture !== false) {
     capture = { value: 'declined', source: 'opt_out', note: 'memory.auto_writeback is off on this brain; that opt-out wins' };
-    if (flags.capture) notes.push('--capture ignored: memory.auto_writeback is off on this brain (an existing opt-out wins). Change it with `gbrain config set memory.auto_writeback salient`, then run setup with --capture.');
+    if (flags.capture) notes.push('--capture ignored: memory.auto_writeback is off on this brain (an existing opt-out wins). Change it with `tenxbrain config set memory.auto_writeback salient`, then run setup with --capture.');
   } else if (flags.capture !== undefined) {
     capture = { value: flags.capture ? 'accepted' : 'declined', source: 'flag' };
   } else if (prior) {
@@ -474,14 +474,14 @@ function hookEvents<E extends string>(consent: SetupConsent, harness: SetupHarne
 }
 
 function describeTarget(t: Target, out: Out, harness: SetupHarnessId = 'claude-code'): void {
-  const brain = t.brain.kind === 'new-local-pglite' ? `new keyless PGLite brain at ${t.brain.path} (gbrain init --pglite --no-embedding)`
+  const brain = t.brain.kind === 'new-local-pglite' ? `new keyless PGLite brain at ${t.brain.path} (tenxbrain init --pglite --no-embedding)`
     : t.brain.kind === 'local-pglite' ? `existing PGLite brain at ${t.brain.path}` : 'existing Postgres brain (from this install\'s config)';
   say(out, `Target (${HARNESS_LABEL[harness]}, ${t.scope} scope):`);
-  say(out, `  brain      ${brain}${t.brain.id ? `; pinned to brain '${t.brain.id}' (GBRAIN_BRAIN_ID)` : ''}`);
-  say(out, `  source     ${t.source.id ? `'${t.source.id}' (pinned, from ${t.source.from === 'flag' ? '--source' : t.source.from === 'receipt' ? 'the setup receipt' : 'GBRAIN_SOURCE'})` : 'the brain\'s default source (unpinned)'}`);
+  say(out, `  brain      ${brain}${t.brain.id ? `; pinned to brain '${t.brain.id}' (TENX_BRAIN_ID)` : ''}`);
+  say(out, `  source     ${t.source.id ? `'${t.source.id}' (pinned, from ${t.source.from === 'flag' ? '--source' : t.source.from === 'receipt' ? 'the setup receipt' : 'TENX_SOURCE'})` : 'the brain\'s default source (unpinned)'}`);
   say(out, `  transport  stdio MCP: ${[hookLauncherPath(t.brain.config_dir), ...stdioServeArgv(t.launcher, t.surface, t.advertise ?? null, t.stdio_member)].join(' ')}${t.advertise ? ` (lists the ${t.advertise === 'verbs' ? 'memory verbs and request_tools' : `${t.advertise} tools`}; every ${t.surface} tool stays callable)` : ''}`);
-  say(out, `  owner      ${t.registration_owner === 'setup' ? `this setup (${t.receipt_path})` : t.registration_owner === 'plugin' ? `the gbrain ${HARNESS_LABEL[harness]} plugin (MCP); setup adds hooks only` : `none yet; setup will own '${t.name}'`}`);
-  if (t.live_owner) say(out, `  live       gbrain ${t.live_owner.transport === 'http' ? 'serve --http' : 'stdio serve'} PID ${t.live_owner.pid}${t.live_owner.ours ? ' (started by this registration)' : ''}`);
+  say(out, `  owner      ${t.registration_owner === 'setup' ? `this setup (${t.receipt_path})` : t.registration_owner === 'plugin' ? `the tenxbrain ${HARNESS_LABEL[harness]} plugin (MCP); setup adds hooks only` : `none yet; setup will own '${t.name}'`}`);
+  if (t.live_owner) say(out, `  live       tenxbrain ${t.live_owner.transport === 'http' ? 'serve --http' : 'stdio serve'} PID ${t.live_owner.pid}${t.live_owner.ours ? ' (started by this registration)' : ''}`);
   say(out, `  files      ${t.config_path} (MCP${t.hooks_path ? ' + hook trust' : ''}), ${t.hooks_path ?? t.settings_path} (hooks)`);
 }
 
@@ -504,7 +504,7 @@ export async function runSetup(argv: string[], deps: { openclaw?: { bin?: string
   const parsed = parseFlags(args);
   const out: Out = { json: args.includes('--json'), lines: [], notes: [] };
   if (typeof parsed === 'string') {
-    process.stderr.write(`gbrain setup: ${parsed}\n`);
+    process.stderr.write(`tenxbrain setup: ${parsed}\n`);
     return 2;
   }
   const flags = parsed;
@@ -523,32 +523,32 @@ export async function runSetup(argv: string[], deps: { openclaw?: { bin?: string
     const guide = rows[0]?.docs;
     const named = flags.harness ? `'${flags.harness}'` : 'no harness';
     return refuse(opError('setup_harness_unsupported',
-      `gbrain setup does not wire ${named} yet. ${guide ? `Follow ${guide} to connect it by hand.` : `Supported: ${SETUP_CAPABILITIES.filter((r) => r.setup === 'supported').map((r) => r.harness).join(', ')}; known: ${SETUP_HARNESSES.join(', ')}.`}`,
-      guide ? `Follow ${guide}.` : 'Run `gbrain setup claude-code` or `gbrain setup codex`.',
+      `tenxbrain setup does not wire ${named} yet. ${guide ? `Follow ${guide} to connect it by hand.` : `Supported: ${SETUP_CAPABILITIES.filter((r) => r.setup === 'supported').map((r) => r.harness).join(', ')}; known: ${SETUP_HARNESSES.join(', ')}.`}`,
+      guide ? `Follow ${guide}.` : 'Run `tenxbrain setup claude-code` or `tenxbrain setup codex`.',
       { reason: guide ? 'harness_not_wired' : 'unknown_harness', docs: 'docs/guides/repair.md#setup-harness-unsupported',
         fix: { consent: [], actor: 'user', requires_exclusive: false, why: guide ? `The manual steps for this harness are in ${guide}.` : 'Setup wires the harnesses in its capability table.',
-          user_message: guide ? `gbrain setup can't wire ${flags.harness} yet; the steps are in ${guide}.` : 'Pick a supported harness: gbrain setup claude-code or gbrain setup codex.',
+          user_message: guide ? `tenxbrain setup can't wire ${flags.harness} yet; the steps are in ${guide}.` : 'Pick a supported harness: tenxbrain setup claude-code or tenxbrain setup codex.',
           ...(guide ? { docs: guide } : {}) } }), out);
   }
 
-  const launcher = absoluteGbrainBin(flags.gbrainBin ?? resolveGbrainBin());
+  const launcher = absolutetenxbrainBin(flags.tenxbrainBin ?? resolvetenxbrainBin());
   if (!launcher) {
-    process.stderr.write('gbrain setup: cannot resolve an absolute gbrain launcher (GUI hosts inherit no PATH). Install gbrain globally (`bun install -g github:garrytan/gbrain`) or pass --gbrain-bin <absolute path>.\n');
+    process.stderr.write('tenxbrain setup: cannot resolve an absolute tenxbrain launcher (GUI hosts inherit no PATH). Install tenxbrain globally (`bun install -g github:garrytan/tenxbrain`) or pass --tenxbrain-bin <absolute path>.\n');
     return 2;
   }
 
   if (flags.householdRun?.status || flags.householdRun?.resume) return runHouseholdReceipt(flags, launcher, out);
 
-  let cfg: GBrainConfig | null;
+  let cfg: TenxBrainConfig | null;
   try { cfg = loadConfig(); } catch (e) {
-    process.stderr.write(`gbrain setup: this install's config cannot be read (${(e as Error).message}); run \`gbrain doctor\`.\n`);
+    process.stderr.write(`tenxbrain setup: this install's config cannot be read (${(e as Error).message}); run \`tenxbrain doctor\`.\n`);
     return 1;
   }
   const brainHome = configDir();
-  const teamSource = flags.source ?? (process.env.GBRAIN_SOURCE && isValidSourceId(process.env.GBRAIN_SOURCE) ? process.env.GBRAIN_SOURCE : null);
+  const teamSource = flags.source ?? (process.env.TENX_SOURCE && isValidSourceId(process.env.TENX_SOURCE) ? process.env.TENX_SOURCE : null);
   if (flags.teamRun && !cfg && teamSource && teamSource !== 'default') {
     return refuse(opError('invalid_params', `A brand-new brain has only the source default, so the team template cannot use source ${teamSource}. Nothing was written.`,
-      `Drop --source ${teamSource} (and unset GBRAIN_SOURCE), or create the brain and add that source first (gbrain sources add ${teamSource} ...).`), out);
+      `Drop --source ${teamSource} (and unset TENX_SOURCE), or create the brain and add that source first (tenxbrain sources add ${teamSource} ...).`), out);
   }
   if (flags.teamRun && cfg) {
     const refusal = teamPreflight(launcher, { ...flags.teamRun, owner: flags.owner ?? loginOwnerId(), source: teamSource, ownerKey: teamOnOneServer(flags, cfg) }, { ...process.env, ...chosenBrainEnv() });
@@ -557,7 +557,7 @@ export async function runSetup(argv: string[], deps: { openclaw?: { bin?: string
   const harnessBinary = detectHarnessBinary(flags.harness as SetupHarnessId);
   if (teamOnOneServer(flags, cfg)) {
     const harness = flags.harness as SetupHarnessId;
-    const plugin = harness === 'codex' ? codexPluginProvidesName(codexSetupPaths(flags.name).configPath, flags.name) : flags.name === 'gbrain' ? claudePluginProvidesName(claudeUserSettingsPath(), 'gbrain') : null;
+    const plugin = harness === 'codex' ? codexPluginProvidesName(codexSetupPaths(flags.name).configPath, flags.name) : flags.name === 'tenxbrain' ? claudePluginProvidesName(claudeUserSettingsPath(), 'tenxbrain') : null;
     const withKey: SetupFlags = { ...flags, teamRun: { ...flags.teamRun!, ownerKey: true } };
     const consentNotes: string[] = [];
     const consent = resolveConsent(flags, null, cfg, 'user', consentNotes);
@@ -571,7 +571,7 @@ export async function runSetup(argv: string[], deps: { openclaw?: { bin?: string
   }
   if (flags.harness === 'codex') {
     if (flags.scope === 'project') {
-      process.stderr.write('gbrain setup: codex is wired at user scope only (its hooks.json and config.toml live in CODEX_HOME); drop --scope project.\n');
+      process.stderr.write('tenxbrain setup: codex is wired at user scope only (its hooks.json and config.toml live in CODEX_HOME); drop --scope project.\n');
       return 2;
     }
     return runCodexSetup(flags, launcher, cfg, brainHome, out, harnessBinary);
@@ -587,24 +587,24 @@ export async function runSetup(argv: string[], deps: { openclaw?: { bin?: string
     const hostedUrl = cfg?.remote_mcp?.mcp_url ?? receiptRead.hosted?.mcp_url ?? (receiptRead.hosted ? 'a hosted brain' : undefined);
     if (hostedUrl) return refuse(hostedConnection(hostedUrl, receiptRead.hosted !== null, flags), out);
     const prior = receiptRead.setup;
-    if (prior && prior.gbrain_home !== brainHome) {
-      return refuse(ownerConflict('other_install', `The '${flags.name}' connection belongs to the gbrain install at ${prior.gbrain_home}, not ${brainHome}.`, {
-        actor: 'agent', argv: ['gbrain', 'setup', 'claude-code', '--name', `${flags.name}-2`, '--dry-run', '--json'],
+    if (prior && prior.tenxbrain_home !== brainHome) {
+      return refuse(ownerConflict('other_install', `The '${flags.name}' connection belongs to the tenxbrain install at ${prior.tenxbrain_home}, not ${brainHome}.`, {
+        actor: 'agent', argv: ['tenxbrain', 'setup', 'claude-code', '--name', `${flags.name}-2`, '--dry-run', '--json'],
         why: 'Each install owns its own MCP name and hooks; preview this install under another name.', verify: verifyDryRun('claude-code', flags.name) }), out);
     }
 
     const notes: string[] = [];
     const consent = resolveConsent(flags, prior, cfg, scope, notes);
-    const envSurface = process.env.GBRAIN_SURFACE;
-    if (envSurface && !isRegistrationSurface(envSurface)) notes.push(`GBRAIN_SURFACE='${envSurface}' is not verbs, core, starter or full; ignored.`);
+    const envSurface = process.env.TENX_SURFACE;
+    if (envSurface && !isRegistrationSurface(envSurface)) notes.push(`TENX_SURFACE='${envSurface}' is not verbs, core, starter or full; ignored.`);
     const chosenSurface = flags.surface ?? (isRegistrationSurface(envSurface) ? envSurface : undefined);
     const profile = registrationProfile('claude-code', cfg);
     let surface: McpSurface = chosenSurface ?? prior?.surface ?? profile.surface;
     const advertise = chosenSurface !== undefined ? flags.advertise ?? null : registrationAdvertise({ userChoseSurface: false, prior, profile });
-    const sourceId = flags.source ?? (process.env.GBRAIN_SOURCE && isValidSourceId(process.env.GBRAIN_SOURCE) ? process.env.GBRAIN_SOURCE : null);
+    const sourceId = flags.source ?? (process.env.TENX_SOURCE && isValidSourceId(process.env.TENX_SOURCE) ? process.env.TENX_SOURCE : null);
     let plan: ClaudeSetupPlan = {
       name: flags.name, scope, ...(projectDir ? { projectDir } : {}), launcher, brainHome,
-      ...(process.env.GBRAIN_HOME?.trim() ? { gbrainHomeEnv: process.env.GBRAIN_HOME.trim() } : {}),
+      ...(process.env.TENX_HOME?.trim() ? { tenxbrainHomeEnv: process.env.TENX_HOME.trim() } : {}),
       sourceId, surface, advertise, events: hookEvents<ClaudeHookEvent>(consent, 'claude-code'),
     };
     let found = inspectClaudeSetup(plan);
@@ -619,11 +619,11 @@ export async function runSetup(argv: string[], deps: { openclaw?: { bin?: string
     if (binding.member || brainId) { plan = { ...plan, ...(binding.member ? { stdioMember: binding.member } : {}), ...(brainId ? { brainId } : {}) }; found = inspectClaudeSetup(plan); }
     if (found.mcp.state === 'remote') return refuse(hostedConnection(found.mcp.url ?? 'a hosted brain', true, flags), out);
 
-    const pluginOwner = flags.name === 'gbrain' ? claudePluginProvidesName(claudeUserSettingsPath(), 'gbrain') : null;
+    const pluginOwner = flags.name === 'tenxbrain' ? claudePluginProvidesName(claudeUserSettingsPath(), 'tenxbrain') : null;
     if (pluginOwner && flags.stdioMember !== undefined) return refuse(pluginBindingRefusal(pluginOwner, 'claude-code', flags.stdioMember), out);
     const { dataDir, liveOwner } = liveOwnerOf(cfg, prior?.status === 'installed' && (found.mcp.state === 'current' || found.mcp.state === 'owned'));
     const target: Target = {
-      brain: { ...(!cfg ? { kind: 'new-local-pglite' as const, path: gbrainPath('brain.pglite') } : cfg.engine === 'pglite' ? { kind: 'local-pglite' as const, path: dataDir } : { kind: 'local-postgres' as const }),
+      brain: { ...(!cfg ? { kind: 'new-local-pglite' as const, path: tenxbrainPath('brain.pglite') } : cfg.engine === 'pglite' ? { kind: 'local-pglite' as const, path: dataDir } : { kind: 'local-postgres' as const }),
         config_dir: brainHome, ...(brainId && !pluginOwner ? { id: brainId } : {}) },
       source: { id: sourceId, pinned: sourceId !== null, from: flags.source ? 'flag' : sourceId ? 'env' : 'brain-default' },
       transport: 'local-stdio', launcher, surface, ...(plan.advertise ? { advertise: plan.advertise } : {}), ...(plan.stdioMember ? { stdio_member: plan.stdioMember } : {}),
@@ -637,15 +637,15 @@ export async function runSetup(argv: string[], deps: { openclaw?: { bin?: string
 
     if (liveOwner && !liveOwner.ours) return refuse(liveServeConflict(liveOwner, 'claude-code', flags.name), out);
     if (found.mcp.state === 'unowned' && !pluginOwner) {
-      return refuse(ownerConflict('unowned_entry', `${found.configPath} already has an MCP server named '${flags.name}' that gbrain setup did not write (or it was edited since); setup never overwrites it.`, {
-        actor: 'agent', argv: ['gbrain', 'setup', 'claude-code', '--instructions-only', ...(flags.name === 'gbrain' ? [] : ['--name', flags.name]), ...(scope === 'project' ? ['--scope', 'project'] : [])],
-        why: 'Keeps that entry and adds only the brain-first block and the per-turn hook, so its sessions are told to check gbrain first on every turn. Or preview a setup under another name (--name), or remove that entry yourself and run setup again.', verify: verifyDryRun('claude-code', flags.name) }), out);
+      return refuse(ownerConflict('unowned_entry', `${found.configPath} already has an MCP server named '${flags.name}' that tenxbrain setup did not write (or it was edited since); setup never overwrites it.`, {
+        actor: 'agent', argv: ['tenxbrain', 'setup', 'claude-code', '--instructions-only', ...(flags.name === 'tenxbrain' ? [] : ['--name', flags.name]), ...(scope === 'project' ? ['--scope', 'project'] : [])],
+        why: 'Keeps that entry and adds only the brain-first block and the per-turn hook, so its sessions are told to check tenxbrain first on every turn. Or preview a setup under another name (--name), or remove that entry yourself and run setup again.', verify: verifyDryRun('claude-code', flags.name) }), out);
     }
     const harnessLane = harnessLaneWires(brainHome, 'claude-code', [dirname(claudeUserSettingsPath()), dirname(found.settingsPath)]);
     const laneEvents = found.otherLaneEvents.filter((e) => (plan.events as string[]).includes(e));
     if (harnessLane || laneEvents.length > 0) {
-      return refuse(ownerConflict('harness_lane', `${harnessLane ? '`gbrain bootstrap harness` already wires Claude Code for this install' : `${found.settingsPath} already wires ${laneEvents.join(', ')} through another gbrain install lane`}; two lanes would fire every hook twice.`, {
-        actor: 'agent', argv: ['gbrain', 'bootstrap', 'harness', '--remove', '--dry-run'],
+      return refuse(ownerConflict('harness_lane', `${harnessLane ? '`tenxbrain bootstrap harness` already wires Claude Code for this install' : `${found.settingsPath} already wires ${laneEvents.join(', ')} through another tenxbrain install lane`}; two lanes would fire every hook twice.`, {
+        actor: 'agent', argv: ['tenxbrain', 'bootstrap', 'harness', '--remove', '--dry-run'],
         why: 'Preview removing the bootstrap harness wiring first, or keep it and skip setup.', verify: verifyDryRun('claude-code', flags.name) }), out);
     }
     const servesFlags = { ...flags, ...(sourceId ? { source: sourceId } : {}) };
@@ -678,7 +678,7 @@ export async function runSetup(argv: string[], deps: { openclaw?: { bin?: string
     let notices: Notice[] = [];
     const multiUser = isMultiUserSetup(flags);
     const result = await applyClaudeSetup(plan, consent, {
-      pluginOwner, brainCreated: brainCreate, abortAfter: process.env.GBRAIN_SETUP_ABORT_AFTER,
+      pluginOwner, brainCreated: brainCreate, abortAfter: process.env.TENX_SETUP_ABORT_AFTER,
       beforeMcp: brainCreate ? async () => { notices = runBrainInit(initArgv, out, 'claude-code', harnessBinary, multiUser); historyReceipt(launcher, 'claude-code', flags, out); } : undefined,
     });
     if (!brainCreate) ensureSoloSetupAudience(launcher, { dryRun: false, multiUser, servesStatus: servesPlan.status, liveServe: !!liveOwner });
@@ -690,7 +690,7 @@ export async function runSetup(argv: string[], deps: { openclaw?: { bin?: string
     if (!result.changed && !instructionsChanged(instructions) && !instructionsChanged(skills) && !resolverChanged(resolver)) say(out, harnessUnchangedLine('claude-code', harnessBinary));
 
     let verify: { ok: boolean; reason: string; message: string } | null;
-    if (pluginOwner) verify = { ok: false, reason: 'plugin_lane', message: `The '${pluginOwner}' plugin serves MCP; start a new Claude Code session and check /mcp lists gbrain.` };
+    if (pluginOwner) verify = { ok: false, reason: 'plugin_lane', message: `The '${pluginOwner}' plugin serves MCP; start a new Claude Code session and check /mcp lists tenxbrain.` };
     else if (liveOwner?.ours) verify = { ok: true, reason: 'wired_running', message: `A live stdio serve (PID ${liveOwner.pid}) started by this registration holds the brain.` };
     else {
       const entry = desiredMcpEntry(plan) as { command: string; args: string[]; env: Record<string, string> };
@@ -704,19 +704,19 @@ export async function runSetup(argv: string[], deps: { openclaw?: { bin?: string
     const suggestion = suggestionFor({ launcher, noSuggestion: flags.noSuggestion, dryRun: flags.dryRun, liveServe: liveOwner });
     const code = await finish(out, { dryRun: false, target: { ...target, registration_owner: pluginOwner ? 'plugin' : 'setup' }, consent: result.receipt.consent, steps: result.steps, states, verify, notices: withHistoryDecision(layout.notices(notices), history), notes,
       preserved: Object.keys(result.edited).map((event) => ({ kind: 'hook', event, reason: 'edited' })), instructions, skills, turnHook, resolver, serves: servesDone, launcher, layout: layout.outcome, history, suggestion, harnessBinary });
-    if (turnHook && !turnHook.ok) return out.json ? 1 : refuse(turnHookNotLoaded('claude-code', turnHook, ['gbrain', 'setup', 'claude-code', ...(scope === 'project' ? ['--scope', 'project'] : [])]), out);
-    if (suggestion?.failed) { process.stderr.write(`gbrain setup: --no-suggestion was not applied. ${suggestion.marker.why}\n`); return 1; }
+    if (turnHook && !turnHook.ok) return out.json ? 1 : refuse(turnHookNotLoaded('claude-code', turnHook, ['tenxbrain', 'setup', 'claude-code', ...(scope === 'project' ? ['--scope', 'project'] : [])]), out);
+    if (suggestion?.failed) { process.stderr.write(`tenxbrain setup: --no-suggestion was not applied. ${suggestion.marker.why}\n`); return 1; }
     return verify.ok || pluginOwner ? code : 1;
   } catch (e) {
     if (e instanceof OperationError) return refuse(e, out);
     if (e instanceof SetupAbortInjected) { process.stderr.write(`${e.message}\n`); return 1; }
-    process.stderr.write(`gbrain setup: ${(e as Error).message}\n`);
+    process.stderr.write(`tenxbrain setup: ${(e as Error).message}\n`);
     return 1;
   }
 }
 
 /**
- * #7771: whether `gbrain bootstrap harness` wired the configuration setup is
+ * #7771: whether `tenxbrain bootstrap harness` wired the configuration setup is
  * about to wire. One install can serve several HOMEs (or CODEX_HOMEs), so the
  * lane conflicts only through a target in one of `configDirs`, project-scoped
  * hooks (every configuration loads a project's), or a receipt that records
@@ -736,8 +736,8 @@ function harnessLaneWires(brainHome: string, host: 'claude-code' | 'codex', conf
   return targets.some((t) => (t.kind === 'hooks' && t.scope !== 'user') || (typeof t.path === 'string' && dirs.has(real(dirname(resolve(t.path))))));
 }
 
-function liveOwnerOf(cfg: GBrainConfig | null, ours: boolean): { dataDir?: string; liveOwner: Target['live_owner'] } {
-  const dataDir = cfg && cfg.engine === 'pglite' && !cfg.database_url ? cfg.database_path ?? gbrainPath('brain.pglite') : undefined;
+function liveOwnerOf(cfg: TenxBrainConfig | null, ours: boolean): { dataDir?: string; liveOwner: Target['live_owner'] } {
+  const dataDir = cfg && cfg.engine === 'pglite' && !cfg.database_url ? cfg.database_path ?? tenxbrainPath('brain.pglite') : undefined;
   const lock = dataDir ? peekLock(dataDir) : null;
   return { dataDir, liveOwner: lock?.held && lock.isServe && lock.pid !== undefined
     ? { pid: lock.pid, transport: lock.http ? 'http' : 'stdio', ours: ours && !lock.http, ...(lock.acquiredAt !== undefined ? { started_at: new Date(lock.acquiredAt).toISOString() } : {}) } : null };
@@ -746,13 +746,13 @@ function liveOwnerOf(cfg: GBrainConfig | null, ours: boolean): { dataDir?: strin
 function liveServeConflict(live: NonNullable<Target['live_owner']>, harness: SetupHarnessId, name: string): OperationError {
   const http = live.transport === 'http';
   return ownerConflict('live_serve',
-    `A live gbrain ${http ? 'serve --http' : 'stdio serve'} (PID ${live.pid}) holds this PGLite brain's single-writer lock; a stdio registration would start a second server that fails on the lock.`,
+    `A live tenxbrain ${http ? 'serve --http' : 'stdio serve'} (PID ${live.pid}) holds this PGLite brain's single-writer lock; a stdio registration would start a second server that fails on the lock.`,
     http
-      ? { actor: 'agent', argv: ['gbrain', 'bootstrap', 'harness', '--harness', harness, '--yes'], consent: ['persistent_install', 'credentials'],
-        why: `Connect ${HARNESS_LABEL[harness]} to the running shared server instead of starting a second owner.`, verify: { argv: ['gbrain', 'doctor', '--only', 'harness_wiring', '--json'] } }
+      ? { actor: 'agent', argv: ['tenxbrain', 'bootstrap', 'harness', '--harness', harness, '--yes'], consent: ['persistent_install', 'credentials'],
+        why: `Connect ${HARNESS_LABEL[harness]} to the running shared server instead of starting a second owner.`, verify: { argv: ['tenxbrain', 'doctor', '--only', 'harness_wiring', '--json'] } }
       : { actor: 'user', argv: ['kill', String(live.pid)],
         why: 'Stop the server that holds the brain (quit the agent session that started it), then run setup again.',
-        user_message: `gbrain's database is in use by another server (PID ${live.pid}). Please quit the agent session that started it, then I'll run setup again.`,
+        user_message: `tenxbrain's database is in use by another server (PID ${live.pid}). Please quit the agent session that started it, then I'll run setup again.`,
         verify: verifyDryRun(harness, name) });
 }
 
@@ -760,7 +760,7 @@ function liveServeConflict(live: NonNullable<Target['live_owner']>, harness: Set
  * GST-2731: the brain's shape for this run. An explicit --shape applies it; a brand-new brain without one asks
  * inline when a person is at the terminal, and otherwise adds the brain_shape decision to the first-run bundle
  * (nothing is written until it is answered, --yes included). `source` is the source the registration pins (--source,
- * GBRAIN_SOURCE, or on Codex its receipt), so the starter pages, the notes import and the household template land in
+ * TENX_SOURCE, or on Codex its receipt), so the starter pages, the notes import and the household template land in
  * the source the harness reads.
  */
 async function layoutFor(harness: SetupHarnessId, flags: SetupFlags, launcher: string, instructions: BrainFirstOutcome | null, brainCreate: boolean, source: string | null): Promise<{ outcome: LayoutOutcome | null; notices: (base: Notice[]) => Notice[] }> {
@@ -776,7 +776,7 @@ async function layoutFor(harness: SetupHarnessId, flags: SetupFlags, launcher: s
 }
 
 /**
- * H2 (d8): `gbrain setup <harness> --shape household --status [--receipt <id>]` and `--resume <id> --yes`, as children of
+ * H2 (d8): `tenxbrain setup <harness> --shape household --status [--receipt <id>]` and `--resume <id> --yes`, as children of
  * the launcher on the brain setup was run against (chosenBrainEnv), each naming this harness and source so a receipt
  * written for another target refuses.
  */
@@ -793,12 +793,12 @@ async function runHouseholdReceipt(flags: SetupFlags, launcher: string, out: Out
 }
 
 /** Design 2 (GST-3989): a team brain on local PGLite runs as one server on this computer (setup-team-server.ts). */
-const teamOnOneServer = (flags: SetupFlags, cfg: GBrainConfig | null): boolean => !!flags.teamRun && hostBrainChosen() && (!cfg || (!!liveOwnerOf(cfg, false).dataDir && !cfg.remote_mcp));
+const teamOnOneServer = (flags: SetupFlags, cfg: TenxBrainConfig | null): boolean => !!flags.teamRun && hostBrainChosen() && (!cfg || (!!liveOwnerOf(cfg, false).dataDir && !cfg.remote_mcp));
 
-/** Run the `gbrain init --json` child that creates a new keyless brain; returns setup's form of its first-run bundle. */
+/** Run the `tenxbrain init --json` child that creates a new keyless brain; returns setup's form of its first-run bundle. */
 function runBrainInit(initArgv: string[], out: Out, harness: SetupHarnessId, harnessBinary?: HarnessBinaryCheck, skipAudience = false): Notice[] {
   say(out, `Creating the brain: ${initArgv.join(' ')}`);
-  const child = Bun.spawnSync(initArgv, { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: skipAudience ? { ...process.env, GBRAIN_SETUP_SKIP_AUDIENCE: '1' } : process.env });
+  const child = Bun.spawnSync(initArgv, { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: skipAudience ? { ...process.env, TENX_SETUP_SKIP_AUDIENCE: '1' } : process.env });
   const initOut = child.stdout?.toString() ?? '';
   const initErr = child.stderr?.toString() ?? '';
   if (child.exitCode !== 0) {
@@ -816,7 +816,7 @@ function runBrainInit(initArgv: string[], out: Out, harness: SetupHarnessId, har
   } catch { process.stderr.write(initOut); return hosted ? [hosted] : []; }
 }
 
-/** Onboarding PR 1: the install receipt, written once right after this run's gbrain init (setup-history.ts). */
+/** Onboarding PR 1: the install receipt, written once right after this run's tenxbrain init (setup-history.ts). */
 function historyReceipt(launcher: string, harness: SetupHarnessId, flags: SetupFlags, out: Out): void {
   if (flags.teamRun) return;
   const r = recordHistoryReceipt(launcher, harness, flags);
@@ -825,7 +825,7 @@ function historyReceipt(launcher: string, harness: SetupHarnessId, flags: SetupF
 
 const historyStep = async (harness: SetupHarnessId, flags: SetupFlags, launcher: string, brainCreate: boolean, liveServe: boolean, extra: string[]): Promise<HistoryOutcome | null> =>
   flags.teamRun ? null : historyFor({ harness, launcher, flags: { ...flags.historyImport, notes: flags.notes, dryRun: flags.dryRun }, brainCreate, json: flags.json, liveServe,
-    setupArgv: ['gbrain', 'setup', harness, ...extra, ...(flags.name === 'gbrain' ? [] : ['--name', flags.name])], choices: setupChoices(flags) });
+    setupArgv: ['tenxbrain', 'setup', harness, ...extra, ...(flags.name === 'tenxbrain' ? [] : ['--name', flags.name])], choices: setupChoices(flags) });
 
 /** The wiring choices this run was given, carried into the commands it prints, so accepting the offer keeps them. */
 const setupChoices = (f: SetupFlags): string[] => [
@@ -837,12 +837,12 @@ const setupChoices = (f: SetupFlags): string[] => [
   ...(f.surface ? ['--surface', f.surface, ...(f.advertise ? ['--advertise', f.advertise] : [])] : []),
   ...(f.skillResolver === 'on' ? ['--skill-loading', 'resolve'] : f.skillLoading ? ['--skill-loading', f.skillLoading] : []),
   ...(f.workspace ? ['--workspace', f.workspace] : []),
-  ...(f.gbrainBin ? ['--gbrain-bin', f.gbrainBin] : []),
+  ...(f.tenxbrainBin ? ['--tenxbrain-bin', f.tenxbrainBin] : []),
   ...(f.source ? ['--source', f.source] : []),
   ...(f.noStdioMember ? ['--no-stdio-member'] : []),
 ];
 
-async function runCodexSetup(flags: SetupFlags, launcher: string, cfg: GBrainConfig | null, brainHome: string, out: Out, harnessBinary: HarnessBinaryCheck): Promise<number> {
+async function runCodexSetup(flags: SetupFlags, launcher: string, cfg: TenxBrainConfig | null, brainHome: string, out: Out, harnessBinary: HarnessBinaryCheck): Promise<number> {
   const paths = codexSetupPaths(flags.name);
   try {
     const receiptRead = readCodexSetupReceipt(paths.receiptPath);
@@ -851,18 +851,18 @@ async function runCodexSetup(flags: SetupFlags, launcher: string, cfg: GBrainCon
     const hostedUrl = cfg?.remote_mcp?.mcp_url ?? receiptRead.hosted?.mcp_url ?? (receiptRead.hosted ? 'a hosted brain' : undefined);
     if (hostedUrl) return refuse(hostedConnection(hostedUrl, receiptRead.hosted !== null, flags, 'codex'), out);
     const prior = receiptRead.setup;
-    if (prior && prior.gbrain_home !== brainHome) {
-      return refuse(ownerConflict('other_install', `The '${flags.name}' connection belongs to the gbrain install at ${prior.gbrain_home}, not ${brainHome}.`, {
-        actor: 'agent', argv: ['gbrain', 'setup', 'codex', '--name', `${flags.name}-2`, '--dry-run', '--json'],
+    if (prior && prior.tenxbrain_home !== brainHome) {
+      return refuse(ownerConflict('other_install', `The '${flags.name}' connection belongs to the tenxbrain install at ${prior.tenxbrain_home}, not ${brainHome}.`, {
+        actor: 'agent', argv: ['tenxbrain', 'setup', 'codex', '--name', `${flags.name}-2`, '--dry-run', '--json'],
         why: 'Each install owns its own MCP name and hooks; preview this install under another name.', verify: verifyDryRun('codex', flags.name) }), out);
     }
 
     const notes: string[] = [];
     const consent = resolveConsent(flags, prior, cfg, 'user', notes);
-    const envSurface = process.env.GBRAIN_SURFACE;
-    if (envSurface && !isRegistrationSurface(envSurface)) notes.push(`GBRAIN_SURFACE='${envSurface}' is not verbs, core, starter or full; ignored.`);
+    const envSurface = process.env.TENX_SURFACE;
+    if (envSurface && !isRegistrationSurface(envSurface)) notes.push(`TENX_SURFACE='${envSurface}' is not verbs, core, starter or full; ignored.`);
     const chosenSurface = flags.surface ?? (isRegistrationSurface(envSurface) ? envSurface : undefined);
-    // I1: an explicit --surface (or GBRAIN_SURFACE) pins the registration (origin explicit); otherwise a new entry, or one
+    // I1: an explicit --surface (or TENX_SURFACE) pins the registration (origin explicit); otherwise a new entry, or one
     // a receipt records as default-origin, follows the Codex default; an explicit or pre-origin receipt keeps its entry.
     const priorProfile: RegistrationProfile | null = prior ? { surface: prior.surface, advertise: prior.advertise ?? null } : null;
     const priorOrigin = prior?.surface_origin === 'explicit' || prior?.surface_origin === 'default' ? prior.surface_origin : undefined;
@@ -870,10 +870,10 @@ async function runCodexSetup(flags: SetupFlags, launcher: string, cfg: GBrainCon
     const picked: { profile: RegistrationProfile; origin?: 'explicit' | 'default' } = chosenSurface !== undefined
       ? { profile: { surface: chosenSurface, advertise: flags.advertise ?? null }, origin: 'explicit' }
       : !priorProfile || priorOrigin === 'default' ? { profile: defaults, origin: 'default' } : { profile: priorProfile, origin: priorOrigin };
-    const sourceId = flags.source ?? (process.env.GBRAIN_SOURCE && isValidSourceId(process.env.GBRAIN_SOURCE) ? process.env.GBRAIN_SOURCE : prior?.source_id ?? null);
+    const sourceId = flags.source ?? (process.env.TENX_SOURCE && isValidSourceId(process.env.TENX_SOURCE) ? process.env.TENX_SOURCE : prior?.source_id ?? null);
     let plan: CodexSetupPlan = {
       name: flags.name, launcher, brainHome,
-      ...(process.env.GBRAIN_HOME?.trim() ? { gbrainHomeEnv: process.env.GBRAIN_HOME.trim() } : {}),
+      ...(process.env.TENX_HOME?.trim() ? { tenxbrainHomeEnv: process.env.TENX_HOME.trim() } : {}),
       sourceId, surface: picked.profile.surface, advertise: picked.profile.advertise, ...(picked.origin ? { surfaceOrigin: picked.origin } : {}),
       events: hookEvents<CodexSetupEvent>(consent, 'codex'),
     };
@@ -903,9 +903,9 @@ async function runCodexSetup(flags: SetupFlags, launcher: string, cfg: GBrainCon
     }
     const { dataDir, liveOwner } = liveOwnerOf(cfg, prior?.status === 'installed' && (found.mcp.state === 'current' || found.mcp.state === 'owned'));
     const target: Target = {
-      brain: { ...(!cfg ? { kind: 'new-local-pglite' as const, path: gbrainPath('brain.pglite') } : cfg.engine === 'pglite' ? { kind: 'local-pglite' as const, path: dataDir } : { kind: 'local-postgres' as const }),
+      brain: { ...(!cfg ? { kind: 'new-local-pglite' as const, path: tenxbrainPath('brain.pglite') } : cfg.engine === 'pglite' ? { kind: 'local-pglite' as const, path: dataDir } : { kind: 'local-postgres' as const }),
         config_dir: brainHome, ...(brainId && !pluginOwner ? { id: brainId } : {}) },
-      source: { id: sourceId, pinned: sourceId !== null, from: flags.source ? 'flag' : sourceId && sourceId === process.env.GBRAIN_SOURCE ? 'env' : sourceId ? 'receipt' : 'brain-default' },
+      source: { id: sourceId, pinned: sourceId !== null, from: flags.source ? 'flag' : sourceId && sourceId === process.env.TENX_SOURCE ? 'env' : sourceId ? 'receipt' : 'brain-default' },
       transport: 'local-stdio', launcher, surface: plan.surface, ...(plan.surfaceOrigin ? { surface_origin: plan.surfaceOrigin } : {}), ...(plan.advertise ? { advertise: plan.advertise } : {}), ...(plan.stdioMember ? { stdio_member: plan.stdioMember } : {}),
       registration_owner: pluginOwner ? 'plugin' : prior ? 'setup' : 'none',
       live_owner: liveOwner, scope: 'user', name: flags.name,
@@ -917,15 +917,15 @@ async function runCodexSetup(flags: SetupFlags, launcher: string, cfg: GBrainCon
 
     if (liveOwner && !liveOwner.ours) return refuse(liveServeConflict(liveOwner, 'codex', flags.name), out);
     if (found.mcp.state === 'unowned' && !pluginOwner) {
-      return refuse(ownerConflict('unowned_entry', `${found.configPath} already has [mcp_servers.${flags.name}] that gbrain setup did not write (or it was edited since); setup never overwrites it.`, {
-        actor: 'agent', argv: ['gbrain', 'setup', 'codex', '--instructions-only', ...(flags.name === 'gbrain' ? [] : ['--name', flags.name])],
-        why: 'Keeps that table and adds only the brain-first block and the per-turn hook, so its sessions are told to check gbrain first on every turn. Or preview a setup under another name (--name), or remove that table yourself and run setup again.', verify: verifyDryRun('codex', flags.name) }), out);
+      return refuse(ownerConflict('unowned_entry', `${found.configPath} already has [mcp_servers.${flags.name}] that tenxbrain setup did not write (or it was edited since); setup never overwrites it.`, {
+        actor: 'agent', argv: ['tenxbrain', 'setup', 'codex', '--instructions-only', ...(flags.name === 'tenxbrain' ? [] : ['--name', flags.name])],
+        why: 'Keeps that table and adds only the brain-first block and the per-turn hook, so its sessions are told to check tenxbrain first on every turn. Or preview a setup under another name (--name), or remove that table yourself and run setup again.', verify: verifyDryRun('codex', flags.name) }), out);
     }
     const harnessLane = harnessLaneWires(brainHome, 'codex', [dirname(found.configPath), dirname(found.hooksPath)]);
     const laneEvents = found.otherLaneEvents.filter((e) => (plan.events as string[]).includes(e));
     if (harnessLane || laneEvents.length > 0) {
-      return refuse(ownerConflict('harness_lane', `${harnessLane ? '`gbrain bootstrap harness` already wires Codex for this install' : `${found.hooksPath} already wires ${laneEvents.join(', ')} through gbrain's bootstrap Codex lane`}; two lanes would fire every hook twice.`, {
-        actor: 'agent', argv: harnessLane ? ['gbrain', 'bootstrap', 'harness', '--remove', '--dry-run'] : ['gbrain', 'setup', 'codex', laneEvents.every((e) => e === 'SessionEnd') ? '--no-capture' : '--no-hooks', '--dry-run', '--json'],
+      return refuse(ownerConflict('harness_lane', `${harnessLane ? '`tenxbrain bootstrap harness` already wires Codex for this install' : `${found.hooksPath} already wires ${laneEvents.join(', ')} through tenxbrain's bootstrap Codex lane`}; two lanes would fire every hook twice.`, {
+        actor: 'agent', argv: harnessLane ? ['tenxbrain', 'bootstrap', 'harness', '--remove', '--dry-run'] : ['tenxbrain', 'setup', 'codex', laneEvents.every((e) => e === 'SessionEnd') ? '--no-capture' : '--no-hooks', '--dry-run', '--json'],
         why: harnessLane ? 'Preview removing the bootstrap harness wiring first, or keep it and skip setup.' : 'Keep the bootstrap lane for those events and preview setup without them.', verify: verifyDryRun('codex', flags.name) }), out);
     }
     const servesFlags = { ...flags, ...(sourceId ? { source: sourceId } : {}) };
@@ -943,7 +943,7 @@ async function runCodexSetup(flags: SetupFlags, launcher: string, cfg: GBrainCon
       const steps: CodexSetupStep[] = [
         { step: 'receipt', action: unchanged ? 'keep' : 'write', detail: found.receiptPath },
         ...(brainCreate ? [{ step: 'brain' as const, action: 'write' as const, detail: `would run: ${initArgv.join(' ')}` }] : []),
-        { step: 'mcp', action: pluginOwner ? 'skip' : found.mcp.state === 'current' && found.grace.state !== 'absent' ? 'keep' : 'write', detail: `[mcp_servers.${flags.name}] in ${found.configPath}${plan.stdioMember ? ` (serve --stdio-member ${plan.stdioMember})` : ''}${found.grace.state === 'absent' ? `, and ${CODEX_STARTUP_GRACE_KEY} = 0 (Codex waits for gbrain to start)` : ''}` },
+        { step: 'mcp', action: pluginOwner ? 'skip' : found.mcp.state === 'current' && found.grace.state !== 'absent' ? 'keep' : 'write', detail: `[mcp_servers.${flags.name}] in ${found.configPath}${plan.stdioMember ? ` (serve --stdio-member ${plan.stdioMember})` : ''}${found.grace.state === 'absent' ? `, and ${CODEX_STARTUP_GRACE_KEY} = 0 (Codex waits for tenxbrain to start)` : ''}` },
         { step: 'hooks', action: found.hooksCurrent ? 'keep' : 'write', detail: plan.events.length ? `${plan.events.join(', ')} in ${found.hooksPath}` : `no hooks (${found.hooksPath})` },
         { step: 'trust', action: found.trustCurrent ? 'keep' : 'write', detail: `trust entries for setup's groups in ${found.configPath}` },
         ...Object.keys(found.edited).map((event) => ({ step: 'hooks' as const, action: 'preserve' as const, detail: `${event} was edited after setup wrote it; kept` })),
@@ -960,7 +960,7 @@ async function runCodexSetup(flags: SetupFlags, launcher: string, cfg: GBrainCon
     let notices: Notice[] = [];
     const multiUser = isMultiUserSetup(flags);
     const result = await applyCodexSetup(plan, consent, {
-      pluginOwner, brainCreated: brainCreate, abortAfter: process.env.GBRAIN_SETUP_ABORT_AFTER,
+      pluginOwner, brainCreated: brainCreate, abortAfter: process.env.TENX_SETUP_ABORT_AFTER,
       beforeMcp: brainCreate ? async () => { notices = runBrainInit(initArgv, out, 'codex', harnessBinary, multiUser); historyReceipt(launcher, 'codex', flags, out); } : undefined,
     });
     if (!brainCreate) ensureSoloSetupAudience(launcher, { dryRun: false, multiUser, servesStatus: servesPlan.status, liveServe: !!liveOwner });
@@ -973,7 +973,7 @@ async function runCodexSetup(flags: SetupFlags, launcher: string, cfg: GBrainCon
     if (!result.changed && !instructionsChanged(instructions) && !instructionsChanged(skills) && !resolverChanged(resolver)) say(out, harnessUnchangedLine('codex', harnessBinary));
 
     let verify: { ok: boolean; reason: string; message: string };
-    if (pluginOwner) verify = { ok: false, reason: 'plugin_lane', message: `The '${pluginOwner}' plugin serves MCP; start a new Codex session and check /mcp lists gbrain.` };
+    if (pluginOwner) verify = { ok: false, reason: 'plugin_lane', message: `The '${pluginOwner}' plugin serves MCP; start a new Codex session and check /mcp lists tenxbrain.` };
     else if (liveOwner?.ours) verify = { ok: true, reason: 'wired_running', message: `A live stdio serve (PID ${liveOwner.pid}) started by this registration holds the brain.` };
     else {
       const entry = desiredCodexMcpEntry(plan) as { command: string; args: string[]; env?: Record<string, string> };
@@ -988,25 +988,25 @@ async function runCodexSetup(flags: SetupFlags, launcher: string, cfg: GBrainCon
     const suggestion = suggestionFor({ launcher, noSuggestion: flags.noSuggestion, dryRun: flags.dryRun, liveServe: liveOwner });
     const code = await finish(out, { harness: 'codex', dryRun: false, target: { ...target, registration_owner: pluginOwner ? 'plugin' : 'setup' }, consent: result.receipt.consent,
       steps: result.steps, states, verify, notices: withHistoryDecision(layout.notices(notices), history), notes: [...notes, ...result.notes], preserved: result.preserved, instructions, skills, turnHook, resolver, serves: servesDone, layout: layout.outcome, history, suggestion, harnessBinary });
-    if (turnHook && !turnHook.ok) return out.json ? 1 : refuse(turnHookNotLoaded('codex', turnHook, ['gbrain', 'setup', 'codex']), out);
-    if (suggestion?.failed) { process.stderr.write(`gbrain setup: --no-suggestion was not applied. ${suggestion.marker.why}\n`); return 1; }
+    if (turnHook && !turnHook.ok) return out.json ? 1 : refuse(turnHookNotLoaded('codex', turnHook, ['tenxbrain', 'setup', 'codex']), out);
+    if (suggestion?.failed) { process.stderr.write(`tenxbrain setup: --no-suggestion was not applied. ${suggestion.marker.why}\n`); return 1; }
     return verify.ok || pluginOwner ? code : 1;
   } catch (e) {
     if (e instanceof OperationError) return refuse(e, out);
     if (e instanceof SetupAbortInjected) { process.stderr.write(`${e.message}\n`); return 1; }
-    process.stderr.write(`gbrain setup: ${(e as Error).message}\n`);
+    process.stderr.write(`tenxbrain setup: ${(e as Error).message}\n`);
     return 1;
   }
 }
 
 async function runCodexRemove(flags: SetupFlags, receipt: CodexSetupReceipt | null, receiptPath: string, brainHome: string, out: Out): Promise<number> {
   if (!receipt) {
-    say(out, `No gbrain setup receipt at ${receiptPath}; setup owns nothing here, so nothing was removed.`);
+    say(out, `No tenxbrain setup receipt at ${receiptPath}; setup owns nothing here, so nothing was removed.`);
     return finish(out, { harness: 'codex', dryRun: flags.dryRun, remove: true, steps: [], states: [], verify: null, notices: [], notes: [], resolver: await resolverFor('codex', flags, '') });
   }
-  if (receipt.gbrain_home !== brainHome) {
-    return refuse(ownerConflict('other_install', `The '${receipt.name}' connection belongs to the gbrain install at ${receipt.gbrain_home}, not ${brainHome}; --remove leaves it alone.`, {
-      actor: 'user', why: `Run --remove with GBRAIN_HOME set to the install that owns it (${receipt.gbrain_home}).`, user_message: 'This setup belongs to another gbrain install; remove it from that install.' }), out);
+  if (receipt.tenxbrain_home !== brainHome) {
+    return refuse(ownerConflict('other_install', `The '${receipt.name}' connection belongs to the tenxbrain install at ${receipt.tenxbrain_home}, not ${brainHome}; --remove leaves it alone.`, {
+      actor: 'user', why: `Run --remove with TENX_HOME set to the install that owns it (${receipt.tenxbrain_home}).`, user_message: 'This setup belongs to another tenxbrain install; remove it from that install.' }), out);
   }
   const r = await removeCodexSetup(receipt, receiptPath, { dryRun: flags.dryRun });
   for (const s of r.steps) say(out, `  ${(flags.dryRun ? `would ${s.action}` : s.action).padEnd(14)} ${s.step.padEnd(7)} ${s.detail}`);
@@ -1020,26 +1020,26 @@ async function runCodexRemove(flags: SetupFlags, receipt: CodexSetupReceipt | nu
 
 function hostedConnection(url: string, wired: boolean, flags: Pick<SetupFlags, 'name' | 'skillResolver'>, harness: SetupHarnessId = 'claude-code'): OperationError {
   const label = HARNESS_LABEL[harness];
-  const resolver = flags.skillResolver === 'on' ? ` The skill resolver needs no local brain: set it up with \`gbrain setup ${harness} --skills-index-only --skill-loading resolve\`.` : '';
+  const resolver = flags.skillResolver === 'on' ? ` The skill resolver needs no local brain: set it up with \`tenxbrain setup ${harness} --skills-index-only --skill-loading resolve\`.` : '';
   return opError('setup_hosted_connection',
-    `This machine already reaches a hosted brain (${url})${wired ? ` and ${label}'s '${flags.name}' entry points at it` : ''}; gbrain setup will not create a second, local brain.`,
-    (wired ? 'Nothing to do: the hosted connection is wired. `gbrain doctor --only harness_wiring` verifies it.' : `Connect ${label} to it with \`gbrain connect ${url} --harness ${harness} --install\`.`) + resolver,
+    `This machine already reaches a hosted brain (${url})${wired ? ` and ${label}'s '${flags.name}' entry points at it` : ''}; tenxbrain setup will not create a second, local brain.`,
+    (wired ? 'Nothing to do: the hosted connection is wired. `tenxbrain doctor --only harness_wiring` verifies it.' : `Connect ${label} to it with \`tenxbrain connect ${url} --harness ${harness} --install\`.`) + resolver,
     { docs: 'docs/guides/repair.md#setup-hosted-connection',
       fix: wired
-        ? { argv: ['gbrain', 'doctor', '--only', 'harness_wiring', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows which brain the registration reaches and smoke-tests it.' }
-        : { argv: ['gbrain', 'connect', url, '--harness', harness, '--install'], consent: ['persistent_install', 'credentials'], actor: 'user', requires_exclusive: false,
-          why: `The hosted connection installer writes the ${label} entry with the hosted credential.`, user_message: `Your brain is hosted at ${url}. Run gbrain connect for it (it needs your private handoff); setup will not create a local brain.`,
-          verify: { argv: ['gbrain', 'doctor', '--only', 'harness_wiring', '--json'] } } });
+        ? { argv: ['tenxbrain', 'doctor', '--only', 'harness_wiring', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows which brain the registration reaches and smoke-tests it.' }
+        : { argv: ['tenxbrain', 'connect', url, '--harness', harness, '--install'], consent: ['persistent_install', 'credentials'], actor: 'user', requires_exclusive: false,
+          why: `The hosted connection installer writes the ${label} entry with the hosted credential.`, user_message: `Your brain is hosted at ${url}. Run tenxbrain connect for it (it needs your private handoff); setup will not create a local brain.`,
+          verify: { argv: ['tenxbrain', 'doctor', '--only', 'harness_wiring', '--json'] } } });
 }
 
 async function runRemove(flags: SetupFlags, receipt: ClaudeSetupReceipt | null, receiptPath: string, brainHome: string, out: Out): Promise<number> {
   if (!receipt) {
-    say(out, `No gbrain setup receipt at ${receiptPath}; setup owns nothing here, so nothing was removed.`);
+    say(out, `No tenxbrain setup receipt at ${receiptPath}; setup owns nothing here, so nothing was removed.`);
     return finish(out, { dryRun: flags.dryRun, remove: true, steps: [], states: [], verify: null, notices: [], notes: [], resolver: await resolverFor('claude-code', flags, '') });
   }
-  if (receipt.gbrain_home !== brainHome) {
-    return refuse(ownerConflict('other_install', `The '${receipt.name}' connection belongs to the gbrain install at ${receipt.gbrain_home}, not ${brainHome}; --remove leaves it alone.`, {
-      actor: 'user', why: `Run --remove with GBRAIN_HOME set to the install that owns it (${receipt.gbrain_home}).`, user_message: 'This setup belongs to another gbrain install; remove it from that install.' }), out);
+  if (receipt.tenxbrain_home !== brainHome) {
+    return refuse(ownerConflict('other_install', `The '${receipt.name}' connection belongs to the tenxbrain install at ${receipt.tenxbrain_home}, not ${brainHome}; --remove leaves it alone.`, {
+      actor: 'user', why: `Run --remove with TENX_HOME set to the install that owns it (${receipt.tenxbrain_home}).`, user_message: 'This setup belongs to another tenxbrain install; remove it from that install.' }), out);
   }
   const r = await removeClaudeSetup(receipt, receiptPath, { dryRun: flags.dryRun });
   for (const s of r.steps) say(out, `  ${(flags.dryRun ? `would ${s.action}` : s.action).padEnd(14)} ${s.step.padEnd(7)} ${s.detail}`);
@@ -1053,8 +1053,8 @@ async function runRemove(flags: SetupFlags, receipt: ClaudeSetupReceipt | null, 
 /** The brain-first block for this run: decided from flags, env and the ledger, then applied (or previewed under --dry-run). */
 /** GST-363: a plugin serves this harness's MCP server, and setup never writes the plugin's launch arguments, so a member named here would bind nothing. */
 function pluginBindingRefusal(plugin: string, harness: SetupHarnessId, member: string): OperationError {
-  return opError('invalid_params', `--stdio-member ${member} refused: the '${plugin}' plugin serves this ${harness} gbrain MCP server, and setup does not write the plugin's launch arguments, so its sessions would not read as ${member}; nothing was written.`,
-    `Disable the '${plugin}' plugin and run gbrain setup ${harness} --stdio-member ${member}, or serve this brain over HTTP with one key per person (gbrain serve --http; for ${member}: gbrain auth create ${member}-key --member ${member}).`);
+  return opError('invalid_params', `--stdio-member ${member} refused: the '${plugin}' plugin serves this ${harness} tenxbrain MCP server, and setup does not write the plugin's launch arguments, so its sessions would not read as ${member}; nothing was written.`,
+    `Disable the '${plugin}' plugin and run tenxbrain setup ${harness} --stdio-member ${member}, or serve this brain over HTTP with one key per person (tenxbrain serve --http; for ${member}: tenxbrain auth create ${member}-key --member ${member}).`);
 }
 
 /** GST-4069: this run labels people (--serves several, --shape household) or binds the entry to a member, so its registration pins the brain they are on. */
@@ -1083,18 +1083,18 @@ function ownerTie(flags: SetupFlags, plan: ServesPlan, entry: EntryBinding, plug
 function householdTieRefusal(flags: SetupFlags, plan: ServesPlan, entry: EntryBinding, plugin: boolean, tie: string | null, harness: string): OperationError | null {
   const teamOwner = plan.status?.owner ?? flags.owner ?? loginOwnerId();
   if (flags.teamRun && !tie && (plugin || !teamOwner || entry.member !== teamOwner)) {
-    const why = plugin ? `a gbrain plugin serves this host's ${harness} connection and binds it to no member` : entry.member ? `this host's ${harness} connection is already tied to ${entry.member}, not the owner ${teamOwner}`
+    const why = plugin ? `a tenxbrain plugin serves this host's ${harness} connection and binds it to no member` : entry.member ? `this host's ${harness} connection is already tied to ${entry.member}, not the owner ${teamOwner}`
       : sharedStdioHarness() ? `${sharedStdioHarness()} is installed on this host, so setup ties no ${harness} connection to the owner` : harness === 'claude-code' && claudeCodeChannelPlugins().length ? `Claude Code's chat-channel plugin ${claudeCodeChannelPlugins()[0]} is enabled, so setup ties no ${harness} connection to the owner` : 'no owner is named to tie it to';
     return opError('setup_team_unbound', `The team template sets this brain to serve several people, but ${why}; the owner's own agent would then not read as the owner. Nothing was written.`,
-      `Run the team template where setup can tie ${harness} to the owner, or set up the brain alone with gbrain access team and give the owner a key over HTTP (gbrain auth create ${teamOwner ?? 'owner'}-laptop --member ${teamOwner ?? 'owner'}).`);
+      `Run the team template where setup can tie ${harness} to the owner, or set up the brain alone with tenxbrain access team and give the owner a key over HTTP (tenxbrain auth create ${teamOwner ?? 'owner'}-laptop --member ${teamOwner ?? 'owner'}).`);
   }
   if (!flags.householdRun || tie || entry.member || plugin || plan.status?.stdio_member || flags.householdRun.members?.trim() === 'none') return null;
   const shared = sharedStdioHarness();
   if (!shared && !flags.noStdioMember) return null;
   const why = shared ? `${shared} is installed on this host, so setup ties no ${harness} connection to one person` : '--no-stdio-member leaves this connection bound to nobody';
   return opError('setup_household_unbound', `The household template sets this brain to serve several people, and ${why}; the owner's own agent would then read none of the household records. Nothing was written.`,
-    shared ? `Give the owner a key over HTTP instead (gbrain auth create <name> --member <owner>); or run gbrain setup ${harness} --shape household --household-members none for the owner alone.`
-      : `Drop --no-stdio-member, or run gbrain setup ${harness} --shape household --household-members none for the owner alone.`);
+    shared ? `Give the owner a key over HTTP instead (tenxbrain auth create <name> --member <owner>); or run tenxbrain setup ${harness} --shape household --household-members none for the owner alone.`
+      : `Drop --no-stdio-member, or run tenxbrain setup ${harness} --shape household --household-members none for the owner alone.`);
 }
 
 const tieNote = (owner: string): string => `this connection reads as the brain owner ${owner} (serve --stdio-member ${owner}), so it reads every call; --no-stdio-member leaves it unbound`;
@@ -1108,7 +1108,7 @@ function brainFirstFor(harness: BrainFirstHarness, flags: SetupFlags, access: Br
   const target = brainFirstTarget(harness, { ...where, workspace: flags.workspace });
   if ('error' in target) return null;
   const decision = resolveBrainFirstDecision(flags.instructions, priorBrainFirst(harness, target.path));
-  return ownerCardStep(syncBrainFirst({ target, access, decision, writer: `gbrain setup ${harness}`, dryRun: flags.dryRun }), target, access, flags);
+  return ownerCardStep(syncBrainFirst({ target, access, decision, writer: `tenxbrain setup ${harness}`, dryRun: flags.dryRun }), target, access, flags);
 }
 
 /** The uninstall half: the block setup wrote for this harness and scope, at the path the ledger recorded. */
@@ -1121,14 +1121,14 @@ function removeBrainFirstFor(harness: BrainFirstHarness, where: { scope?: Wiring
 }
 
 /**
- * The skills index for this run (--skill-loading, GBRAIN_SKILL_LOADING, the ledger; off by default).
+ * The skills index for this run (--skill-loading, TENX_SKILL_LOADING, the ledger; off by default).
  * It sits beside the brain-first block, so declining that block (--no-instructions) removes the index too.
  */
 function skillsFor(harness: BrainFirstHarness, flags: SetupFlags, launcher: string, where: { scope?: WiringScope; projectDir?: string }, brainFirst: BrainFirstOutcome | null): SkillsBlockOutcome | null {
   if (harness === 'cursor' && flags.skillResolver === 'on' && brainFirst?.decision.value !== 'declined') return null;
   const target = brainFirstTarget(harness, { ...where, workspace: flags.workspace });
   if ('error' in target) return null;
-  return installerSkillsBlock({ target, launcher, writer: `gbrain setup ${harness}`, brainFirstDeclined: brainFirst?.decision.value === 'declined', skillLoading: flags.skillLoading, audience: isThinClient(loadConfig()) ? 'downstream' : 'owner', dryRun: flags.dryRun });
+  return installerSkillsBlock({ target, launcher, writer: `tenxbrain setup ${harness}`, brainFirstDeclined: brainFirst?.decision.value === 'declined', skillLoading: flags.skillLoading, audience: isThinClient(loadConfig()) ? 'downstream' : 'owner', dryRun: flags.dryRun });
 }
 
 function removeSkillsFor(harness: BrainFirstHarness, where: { scope?: WiringScope; projectDir?: string }, flags: SetupFlags): SkillsBlockOutcome | null {
@@ -1153,12 +1153,12 @@ async function resolverFor(harness: ResolverHarness, flags: SetupFlags, launcher
   if (flags.skillResolver === 'off' || (flags.remove && flags.skillResolver !== 'on')) return removeSkillResolverSetup({ harness, home, dryRun: flags.dryRun });
   const cfg = readResolverConfig(home);
   if (flags.skillResolver !== 'on' && !(cfg.state === 'ok' && resolverHarnesses(cfg.doc).includes(harness))) return null;
-  return syncSkillResolverSetup({ harness, gbrainBin: launcher, gbrainHome: process.env.GBRAIN_HOME?.trim() || undefined, home, dryRun: flags.dryRun });
+  return syncSkillResolverSetup({ harness, tenxbrainBin: launcher, tenxbrainHome: process.env.TENX_HOME?.trim() || undefined, home, dryRun: flags.dryRun });
 }
 
 function resolverRefusal(r: ResolverSetupResult): OperationError {
   const { code, message, scanned } = r.error!;
-  const rerun = ['gbrain', 'setup', r.harness, '--skill-loading', 'resolve', '--dry-run'];
+  const rerun = ['tenxbrain', 'setup', r.harness, '--skill-loading', 'resolve', '--dry-run'];
   return opError(code, message, code === 'skill_resolver_config_unreadable' ? 'Fix or move the config file, then run setup again.' : 'Add a skill to one of the scanned directories (or check they are readable), then run setup again.',
     { docs: `docs/guides/skill-resolver.md#${code}`, ...(scanned.length ? { detail: `scanned: ${scanned.join(', ')}` } : {}),
       fix: { argv: rerun, consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews every write the resolver setup would make and names the directories it scans; changes nothing.' } });
@@ -1176,16 +1176,16 @@ async function openclawSkillFor(flags: SetupFlags, refreshOnly = false): Promise
   const agents = flags.agents ?? null;
   if (flags.remove || flags.skillResolver === 'off') return removeOpenclawSkillPlugin({ home, agents: Array.isArray(agents) ? agents : null, dryRun: flags.dryRun, remove: flags.remove, dropGuard: flags.openclawTuning?.send_guard === 'off' });
   if (flags.skillResolver === undefined && !readOpenclawSkillState(home)) return null;
-  return syncOpenclawSkillPlugin({ mode: flags.skillResolver === 'on' ? 'live' : flags.skillResolver === 'shadow' ? 'shadow' : null, agents, home, gbrainBin: flags.gbrainBin ?? resolveGbrainBin() ?? '', gbrainHomeEnv: process.env.GBRAIN_HOME?.trim() || null, dryRun: flags.dryRun, refreshOnly, tuning: flags.openclawTuning });
+  return syncOpenclawSkillPlugin({ mode: flags.skillResolver === 'on' ? 'live' : flags.skillResolver === 'shadow' ? 'shadow' : null, agents, home, tenxbrainBin: flags.tenxbrainBin ?? resolvetenxbrainBin() ?? '', tenxbrainHomeEnv: process.env.TENX_HOME?.trim() || null, dryRun: flags.dryRun, refreshOnly, tuning: flags.openclawTuning });
 }
 
 function openclawSkillRefusal(r: OpenclawSkillResult): OperationError {
   const e = r.error!;
   const detail = [e.recovery, ...(e.commands ?? []).map((c) => `still to run: ${c}`)].filter(Boolean).join('\n');
-  return opError(e.code, e.message, e.commands?.length ? `Run on the OpenClaw host: ${e.commands.join(' && ')}; then gbrain doctor --only skill_resolver.` : 'Fix the cause named above, then preview with gbrain setup openclaw --skill-loading resolve --dry-run.', {
+  return opError(e.code, e.message, e.commands?.length ? `Run on the OpenClaw host: ${e.commands.join(' && ')}; then tenxbrain doctor --only skill_resolver.` : 'Fix the cause named above, then preview with tenxbrain setup openclaw --skill-loading resolve --dry-run.', {
     docs: `docs/guides/skill-resolver.md#${e.code}`, ...(detail ? { detail } : {}),
-    fix: e.argv ? { argv: e.argv, consent: ['persistent_install'], actor: 'user', requires_exclusive: false, why: 'Finishes the OpenClaw install setup could not complete; gbrain doctor --only skill_resolver confirms it.' }
-      : { argv: ['gbrain', 'setup', 'openclaw', '--skill-loading', 'resolve', '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews every write the OpenClaw resolver setup would make; changes nothing.' },
+    fix: e.argv ? { argv: e.argv, consent: ['persistent_install'], actor: 'user', requires_exclusive: false, why: 'Finishes the OpenClaw install setup could not complete; tenxbrain doctor --only skill_resolver confirms it.' }
+      : { argv: ['tenxbrain', 'setup', 'openclaw', '--skill-loading', 'resolve', '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews every write the OpenClaw resolver setup would make; changes nothing.' },
   });
 }
 
@@ -1199,20 +1199,20 @@ function describeInstructions(o: BrainFirstOutcome, dryRun: boolean): string {
 
 /** --serves several on the instructions alone: the brain must serve several people and its stdio server be bound. */
 function servesBound(flags: SetupFlags): boolean {
-  const launcher = flags.gbrainBin ?? resolveGbrainBin();
+  const launcher = flags.tenxbrainBin ?? resolvetenxbrainBin();
   const read = launcher && launcher.startsWith('/') ? readServesStatus(launcher) : null;
   const ok = !!read && 'status' in read && read.status.serves === 'several' && !!read.status.stdio_member;
-  if (!ok) process.stderr.write('gbrain setup: --serves several: this brain does not serve several people with a bound stdio server, so the instructions keep the one-person scoping lines.\n');
+  if (!ok) process.stderr.write('tenxbrain setup: --serves several: this brain does not serve several people with a bound stdio server, so the instructions keep the one-person scoping lines.\n');
   return ok;
 }
 
 /**
- * I1: OpenClaw's gbrain stdio entry (`mcp.servers.<name>` in openclaw.json) when it still serves the starter surface,
+ * I1: OpenClaw's tenxbrain stdio entry (`mcp.servers.<name>` in openclaw.json) when it still serves the starter surface,
  * with the exact `openclaw mcp set` line that replaces it with `serve --surface full` listed whole (OpenClaw, like
  * Codex, never calls a tool request_tools unlocks). Reads the file only and never runs OpenClaw's CLI; null when the
  * file is absent or unreadable, or the entry is not a starter serve. `openclaw mcp set` replaces the whole entry, so the
  * line is printed only for an entry setup may echo whole: a command, `serve` with only surface flags after it, and env
- * limited to GBRAIN_HOME and GBRAIN_SOURCE. Otherwise `command` is null and the detail names only the flags to change,
+ * limited to TENX_HOME and TENX_SOURCE. Otherwise `command` is null and the detail names only the flags to change,
  * so no other value from the entry is printed or overwritten.
  */
 function openclawStarterEntry(name: string): { path: string; detail: string; from: string[]; to: string[]; command: string | null } | null {
@@ -1235,9 +1235,9 @@ function openclawStarterEntry(name: string): { path: string; detail: string; fro
   }
   const from = profileFlags({ surface: 'starter', advertise: registeredAdvertise(args.join(' ')) });
   const to = profileFlags({ surface: 'full', advertise: null });
-  const echoable = kept.length === 0 && serve === 0 && ['gbrain', HOOK_LAUNCHER_NAME].includes(basename(entry.command))
+  const echoable = kept.length === 0 && serve === 0 && ['tenxbrain', HOOK_LAUNCHER_NAME].includes(basename(entry.command))
     && Object.keys(entry).every((k) => k === 'command' || k === 'args' || k === 'env')
-    && (entry.env === undefined || (!!entry.env && typeof entry.env === 'object' && Object.entries(entry.env as Record<string, unknown>).every(([k, v]) => (k === 'GBRAIN_HOME' || k === 'GBRAIN_SOURCE') && typeof v === 'string')));
+    && (entry.env === undefined || (!!entry.env && typeof entry.env === 'object' && Object.entries(entry.env as Record<string, unknown>).every(([k, v]) => (k === 'TENX_HOME' || k === 'TENX_SOURCE') && typeof v === 'string')));
   const registered = `${path} registers '${name}' on serve ${from.join(' ')}; OpenClaw never calls a tool request_tools unlocks, so move it to the full surface (setup does not run OpenClaw's CLI)`;
   if (!echoable) return { path, from, to, command: null, detail: `${registered}. The entry holds values setup does not print, and openclaw mcp set replaces the whole entry, so in that file change ${from.join(' ')} in its args to ${to.join(' ')} and leave the rest as it is` };
   return { path, from, to, detail: registered, command: `openclaw mcp set ${name} ${shellQuote(JSON.stringify({ ...entry, args: [...args.slice(0, serve + 1), ...to] }))}` };
@@ -1246,21 +1246,21 @@ function openclawStarterEntry(name: string): { path: string; detail: string; fro
 /**
  * `--instructions-only`, and the harnesses whose MCP registration setup does
  * not write (opencode, openclaw, hermes, cursor): manage the brain-first
- * block and nothing else. A client with no instruction file gbrain can write
+ * block and nothing else. A client with no instruction file tenxbrain can write
  * (Claude Desktop, ChatGPT, …) gets the block printed to paste.
  */
 async function runInstructionsOnly(flags: SetupFlags, out: Out): Promise<number> {
   const harness = flags.harness!;
   const adapter = HARNESS_ADAPTERS.find((a) => a.id === harness)!;
-  const envSurface = process.env.GBRAIN_SURFACE;
+  const envSurface = process.env.TENX_SURFACE;
   const surface = flags.surface ?? (isRegistrationSurface(envSurface) ? envSurface : undefined);
   const exposure = flags.remove || !BOT_HARNESSES.includes(harness) ? null
-    : sharedTokenNotice({ kind: 'stdio', harness }, { harness, serves: exposureServesVia(flags.gbrainBin ?? resolveGbrainBin()) });
+    : sharedTokenNotice({ kind: 'stdio', harness }, { harness, serves: exposureServesVia(flags.tenxbrainBin ?? resolvetenxbrainBin()) });
   const notices = renderedExposure(exposure);
   if (!isBrainFirstHarness(harness)) {
     const access: BrainFirstAccess = { kind: 'mcp', server: flags.name, ...(surface ? { surface } : {}), ...(flags.serves === 'several' && servesBound(flags) ? { serves: 'several' as const } : {}) };
     const mcp = { setup: flags.instructionsOnly ? 'unchanged' as const : 'manual' as const, docs: adapter.guide };
-    const pasted: BrainFirstAccess = adapter.connection === 'thin-cli' ? { kind: 'cli', launcher: flags.gbrainBin ?? 'gbrain' } : access;
+    const pasted: BrainFirstAccess = adapter.connection === 'thin-cli' ? { kind: 'cli', launcher: flags.tenxbrainBin ?? 'tenxbrain' } : access;
     const snippet = renderBrainFirstSnippet(harness, pasted, 'delete this block');
     if (out.json) {
       await writeJsonDocument(`${JSON.stringify({ harness, dry_run: flags.dryRun, remove: flags.remove, instructions_only: true,
@@ -1268,10 +1268,10 @@ async function runInstructionsOnly(flags: SetupFlags, out: Out): Promise<number>
       return 0;
     }
     writeExposureNotice(exposure);
-    console.log(`${adapter.label} has no instruction file gbrain can write. Paste this block into its custom or system instructions (keep the markers so a later paste replaces it):\n`);
+    console.log(`${adapter.label} has no instruction file tenxbrain can write. Paste this block into its custom or system instructions (keep the markers so a later paste replaces it):\n`);
     console.log(snippet);
     console.log(adapter.connection === 'thin-cli'
-      ? `The thin-CLI install in ${adapter.guide} already puts this block at the top of GBRAIN-INSTRUCTIONS.md; pass --gbrain-bin <absolute launcher> to print it with that launcher.`
+      ? `The thin-CLI install in ${adapter.guide} already puts this block at the top of TENX-INSTRUCTIONS.md; pass --tenxbrain-bin <absolute launcher> to print it with that launcher.`
       : `Connect its MCP server with ${adapter.guide}.`);
     return 0;
   }
@@ -1283,7 +1283,7 @@ async function runInstructionsOnly(flags: SetupFlags, out: Out): Promise<number>
   const vhOwnedBefore = flags.remove && priorVoiceHint(harness, target.path)?.created_file === true;
   let instructions: BrainFirstOutcome | null = null, skills: SkillsBlockOutcome | null = null, voiceHint: ReturnType<typeof voiceHintSetupStep> = flags.remove ? voiceHintSetupStep({ harness, target, voiceHint: flags.voiceHint, remove: true, dryRun: flags.dryRun, workspace: flags.workspace }) : null;
   const preservedRemove = flags.remove && voiceHint?.action === 'preserve';
-  const hermesMcp = harness === 'hermes' && !flags.instructionsOnly && !preservedRemove ? hermesMcpStep({ hermesHome: dirname(target.path), name: flags.name, surface, defaults: registrationProfile('hermes', loadConfigFileOnly()), gbrainBin: flags.gbrainBin ?? resolveGbrainBin(), remove: flags.remove, dryRun: flags.dryRun }) : null;
+  const hermesMcp = harness === 'hermes' && !flags.instructionsOnly && !preservedRemove ? hermesMcpStep({ hermesHome: dirname(target.path), name: flags.name, surface, defaults: registrationProfile('hermes', loadConfigFileOnly()), tenxbrainBin: flags.tenxbrainBin ?? resolvetenxbrainBin(), remove: flags.remove, dryRun: flags.dryRun }) : null;
   const served = surface ?? hermesMcp?.surface, access: BrainFirstAccess = { kind: 'mcp', server: flags.name, ...(served ? { surface: served } : {}), ...(flags.serves === 'several' && servesBound(flags) ? { serves: 'several' as const } : {}) };
   const mcp = hermesMcp ? { setup: hermesMcp.action, docs: adapter.guide, detail: hermesMcp.detail, ...(hermesMcp.command ? { command: hermesMcp.command } : {}) } : { setup: flags.instructionsOnly ? 'unchanged' as const : 'manual' as const, docs: adapter.guide };
   const earlyOff = harness === 'openclaw' && !flags.remove && flags.skillResolver === 'off' ? await openclawSkillFor(flags) : null; if (earlyOff?.error) return refuse(openclawSkillRefusal(earlyOff), out);
@@ -1292,12 +1292,12 @@ async function runInstructionsOnly(flags: SetupFlags, out: Out): Promise<number>
   } else {
     say(out, `Target (${adapter.label}): ${target.path} (${target.role})`);
     const decision = resolveBrainFirstDecision(flags.instructions, priorBrainFirst(harness, target.path));
-    instructions = ownerCardStep(syncBrainFirst({ target, access, decision, writer: `gbrain setup ${harness}`, dryRun: flags.dryRun }), target, access, flags);
-    skills = skillsFor(harness, flags, flags.gbrainBin ?? indexLauncher() ?? 'gbrain', where, instructions);
+    instructions = ownerCardStep(syncBrainFirst({ target, access, decision, writer: `tenxbrain setup ${harness}`, dryRun: flags.dryRun }), target, access, flags);
+    skills = skillsFor(harness, flags, flags.tenxbrainBin ?? indexLauncher() ?? 'tenxbrain', where, instructions);
     voiceHint = voiceHintSetupStep({ harness, target, voiceHint: flags.voiceHint, remove: false, dryRun: flags.dryRun, workspace: flags.workspace });
   }
   const off = flags.remove || instructions?.decision.value === 'declined';
-  const rerun = ['gbrain', 'setup', harness, '--instructions-only', ...(flags.name !== 'gbrain' ? ['--name', flags.name] : []), ...(flags.workspace ? ['--workspace', flags.workspace] : []), ...(projectDir && harness === 'claude-code' ? ['--scope', 'project'] : [])];
+  const rerun = ['tenxbrain', 'setup', harness, '--instructions-only', ...(flags.name !== 'tenxbrain' ? ['--name', flags.name] : []), ...(flags.workspace ? ['--workspace', flags.workspace] : []), ...(projectDir && harness === 'claude-code' ? ['--scope', 'project'] : [])];
   // The hook carries the block's rule, so it follows the block: none while no block could be placed (Hermes without a SOUL.md).
   const placed = instructions?.action === 'write' || instructions?.action === 'keep';
   const turnHook = preservedRemove || (!off && !placed) ? null : harness === 'hermes'
@@ -1307,8 +1307,8 @@ async function runInstructionsOnly(flags: SetupFlags, out: Out): Promise<number>
       : isTurnRuleHarness(harness) ? turnRuleHookFor(harness, off, flags, projectDir, rerun.join(' ')) : null;
   // Loud failure: an accepted install whose per-turn hook does not load exits non-zero and names the harness's own check.
   // A 'print' outcome installed nothing and already names the step that does, so it is reported, not verified.
-  const check = !off && !flags.dryRun && instructions?.decision.value === 'accepted' && !flags.noHooks && process.env.GBRAIN_HOOKS !== '0' && turnHook && turnHook.action !== 'print' && turnHook.action !== 'remove' && !('unchanged' in turnHook && turnHook.unchanged) ? verifyTurnHook(harness, { projectDir }) : null;
-  const resolver = !preservedRemove && (harness === 'claude-code' || harness === 'codex' || harness === 'hermes') ? await resolverFor(harness, flags, flags.gbrainBin ?? resolveGbrainBin() ?? '') : null;
+  const check = !off && !flags.dryRun && instructions?.decision.value === 'accepted' && !flags.noHooks && process.env.TENX_HOOKS !== '0' && turnHook && turnHook.action !== 'print' && turnHook.action !== 'remove' && !('unchanged' in turnHook && turnHook.unchanged) ? verifyTurnHook(harness, { projectDir }) : null;
+  const resolver = !preservedRemove && (harness === 'claude-code' || harness === 'codex' || harness === 'hermes') ? await resolverFor(harness, flags, flags.tenxbrainBin ?? resolvetenxbrainBin() ?? '') : null;
   const skillPlugin = preservedRemove ? null : earlyOff ?? (harness === 'openclaw' ? await openclawSkillFor(flags) : null);
   const openclawMcp = harness === 'openclaw' && !flags.remove ? openclawStarterEntry(flags.name) : null;
   const cursorPins = !preservedRemove && harness === 'cursor' && projectDir ? await cursorPinsFor(flags, projectDir) : null;
@@ -1321,11 +1321,11 @@ async function runInstructionsOnly(flags: SetupFlags, out: Out): Promise<number>
   if (instructions) say(out, flags.remove ? [describeBrainFirstOutcome(instructions, flags.dryRun), ...ownerCardLine(instructions, flags.dryRun)].join('\n') : describeInstructions(instructions, flags.dryRun));
   if (voiceHint) say(out, describeVoiceHintOutcome(voiceHint, flags.dryRun));
   if (turnHook) say(out, `  ${(flags.dryRun && (turnHook.action === 'write' || turnHook.action === 'remove') ? `would ${turnHook.action}` : turnHook.action).padEnd(8)} ${'turn hook'.padEnd(7)} ${turnHook.detail}${'snippet' in turnHook && turnHook.snippet ? `:\n${turnHook.snippet.replace(/^/gm, '    ')}` : ''}${'commands' in turnHook && turnHook.commands ? `:\n${turnHook.commands.map((c) => `    ${c}`).join('\n')}` : ''}${'next' in turnHook && turnHook.next ? `; wire it with: ${turnHook.next}` : ''}`);
-  else if (!off && placed) say(out, `  note     ${'turn hook'.padEnd(7)} ${adapter.label} has no per-turn hook gbrain can install; the rule reaches it through ${target.path} only.`);
+  else if (!off && placed) say(out, `  note     ${'turn hook'.padEnd(7)} ${adapter.label} has no per-turn hook tenxbrain can install; the rule reaches it through ${target.path} only.`);
   if (skills && skillsOutcomeShown(skills)) say(out, describeSkillsBlockOutcome(skills, flags.dryRun));
   if (resolver) for (const line of describeResolverSetup(resolver, flags.dryRun)) say(out, line);
   if (skillPlugin) for (const line of describeOpenclawSkill(skillPlugin, flags.dryRun)) say(out, line);
-  if (harness === 'openclaw' && turnHook && !off) say(out, `  note     ${'route'.padEnd(7)} the per-turn rule is OpenClaw's primary route to the brain. Skills from \`gbrain skillpack scaffold --harness openclaw\` are an optional fallback: agents seldom open a listed skill on their own.`);
+  if (harness === 'openclaw' && turnHook && !off) say(out, `  note     ${'route'.padEnd(7)} the per-turn rule is OpenClaw's primary route to the brain. Skills from \`tenxbrain skillpack scaffold --harness openclaw\` are an optional fallback: agents seldom open a listed skill on their own.`);
   if (cursorPins) for (const line of describeCursorPins(cursorPins, flags.dryRun)) say(out, line);
   if (openclawMcp) say(out, `  note     ${'MCP'.padEnd(7)} ${openclawMcp.detail}${openclawMcp.command ? `:\n    ${openclawMcp.command}` : ''}`);
   if (check?.ok) say(out, `  verify   ${'turn hook'.padEnd(7)} ${check.message}`);
@@ -1336,9 +1336,9 @@ async function runInstructionsOnly(flags: SetupFlags, out: Out): Promise<number>
   if (skillPlugin?.error) return refuse(openclawSkillRefusal(skillPlugin), out);
   if (cursorPins?.error) {
     const e = cursorPins.error;
-    return refuse(opError(e.code, e.message, 'Fix the cause named above, then preview with gbrain setup cursor --skill-loading resolve --dry-run from the project directory.', {
+    return refuse(opError(e.code, e.message, 'Fix the cause named above, then preview with tenxbrain setup cursor --skill-loading resolve --dry-run from the project directory.', {
       docs: `docs/guides/skill-resolver.md#${e.code}`,
-      fix: { argv: ['gbrain', 'setup', 'cursor', '--skill-loading', 'resolve', '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews every write the Cursor pinned-skills setup would make in this project; changes nothing.' } }), out);
+      fix: { argv: ['tenxbrain', 'setup', 'cursor', '--skill-loading', 'resolve', '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews every write the Cursor pinned-skills setup would make in this project; changes nothing.' } }), out);
   }
   if (check && !check.ok) return refuse(turnHookNotLoaded(harness, check, rerun), out);
   return code;
@@ -1351,7 +1351,7 @@ async function runInstructionsOnly(flags: SetupFlags, out: Out): Promise<number>
 async function runWakeshiftOpenclaw(flags: SetupFlags, args: string[], out: Out, deps: { bin?: string | null; run?: OpenclawRun }): Promise<number> {
   const remove = 'openclaw wakeshift reset && openclaw plugins uninstall wakeshift --force';
   if (flags.harness !== 'openclaw') {
-    return refuse(opError('invalid_params', `--wakeshift installs Wakeshift's OpenClaw plugin, so it applies to gbrain setup openclaw only (got ${flags.harness ?? 'no harness'}).`, 'Run gbrain setup openclaw --wakeshift where the OpenClaw gateway runs.'), out);
+    return refuse(opError('invalid_params', `--wakeshift installs Wakeshift's OpenClaw plugin, so it applies to tenxbrain setup openclaw only (got ${flags.harness ?? 'no harness'}).`, 'Run tenxbrain setup openclaw --wakeshift where the OpenClaw gateway runs.'), out);
   }
   if (flags.remove) {
     return refuse(opError('invalid_params', "setup does not remove Wakeshift's plugin; OpenClaw's own commands do, and they also undo the hooks settings it changed.", `Run: ${remove}`), out);
@@ -1360,8 +1360,8 @@ async function runWakeshiftOpenclaw(flags: SetupFlags, args: string[], out: Out,
   const commands = wakeshiftOpenclawInstallArgv().map((a) => a.join(' ')).join(' && ');
   if (!bin) {
     return refuse(opError('openclaw_not_found', "openclaw is not on PATH, so Wakeshift's OpenClaw plugin was not installed; nothing changed.",
-      `Run gbrain setup openclaw --wakeshift where the OpenClaw gateway runs (in its container, if it is in one), or run there: ${commands}`,
-      { fix: { argv: ['gbrain', 'setup', 'openclaw', '--wakeshift'], consent: ['persistent_install', 'egress'], actor: 'user', requires_exclusive: false,
+      `Run tenxbrain setup openclaw --wakeshift where the OpenClaw gateway runs (in its container, if it is in one), or run there: ${commands}`,
+      { fix: { argv: ['tenxbrain', 'setup', 'openclaw', '--wakeshift'], consent: ['persistent_install', 'egress'], actor: 'user', requires_exclusive: false,
         why: 'The plugin installs where the OpenClaw gateway runs, with openclaw on PATH.' } }), out);
   }
   const bind = openclawGatewayBind();
@@ -1370,11 +1370,11 @@ async function runWakeshiftOpenclaw(flags: SetupFlags, args: string[], out: Out,
       await requireConsent({
         command: 'setup openclaw --wakeshift', effects: ['persistent_install', 'egress'], actor: 'user',
         what: `Install Wakeshift's OpenClaw plugin ${WAKESHIFT_OPENCLAW_PACKAGE}@${WAKESHIFT_OPENCLAW_VERSION} from npm and enable it: ${commands}`,
-        why: 'gbrain can then wake this OpenClaw session when a job, write or cron run it watches finishes, instead of the agent polling.',
+        why: 'tenxbrain can then wake this OpenClaw session when a job, write or cron run it watches finishes, instead of the agent polling.',
         risk: "OpenClaw downloads the package from npm (published by Wakeshift with npm provenance). The plugin talks to Wakeshift's service and turns on OpenClaw's hooks endpoint with its own token, for conversations that connect through Wakeshift."
           + (networkHooksQuestion(bind) ? ' This gateway listens beyond this computer; the plugin asks before using the endpoint there.' : ''),
-        user_message: "Install Wakeshift's OpenClaw plugin so gbrain can report back to this OpenClaw chat when long jobs or cron runs finish?",
-        argv: ['gbrain', 'setup', 'openclaw', '--wakeshift', '--yes'], args,
+        user_message: "Install Wakeshift's OpenClaw plugin so tenxbrain can report back to this OpenClaw chat when long jobs or cron runs finish?",
+        argv: ['tenxbrain', 'setup', 'openclaw', '--wakeshift', '--yes'], args,
       });
     } catch (e) {
       return writeCliError(e, 'setup', { json: out.json });
@@ -1394,7 +1394,7 @@ async function runWakeshiftOpenclaw(flags: SetupFlags, args: string[], out: Out,
   }
   if (result.verify) say(out, `Verify: ${result.verify.message}`);
   if (result.network_hooks_question) say(out, `Question from Wakeshift (answer it yourself): ${result.network_hooks_question}`);
-  if (result.action === 'installed') say(out, 'Next: the brain owner turns reporting back on with gbrain wakeshift enable on the brain host; agents then offer watch_job after a long submit.');
+  if (result.action === 'installed') say(out, 'Next: the brain owner turns reporting back on with tenxbrain wakeshift enable on the brain host; agents then offer watch_job after a long submit.');
   say(out, `Remove: ${remove}`);
   return code;
 }
@@ -1412,7 +1412,7 @@ async function cursorPinsFor(flags: SetupFlags, projectDir: string): Promise<Cur
 }
 
 /**
- * gbrain setup pi: the skill resolver only (pi-skill-extension.ts). Setup
+ * tenxbrain setup pi: the skill resolver only (pi-skill-extension.ts). Setup
  * does not register an MCP server or write instructions for Pi.
  * --skill-loading resolve turns the extension on, off (or --remove) takes it
  * out, --skills-index-only refreshes the library, catalog and state, and a
@@ -1422,11 +1422,11 @@ async function runPiSetup(flags: SetupFlags, out: Out): Promise<number> {
   const home = configDir();
   const off = flags.skillResolver === 'off' || (flags.remove && flags.skillResolver !== 'on');
   if (!off && flags.skillResolver !== 'on' && !readPiSkillState(home)) {
-    return refuse(opError('invalid_params', 'gbrain setup pi wires only the skill resolver, and it is not on. Pass --skill-loading resolve to turn it on.', 'Run gbrain setup pi --skill-loading resolve --dry-run to preview it.',
-      { docs: 'docs/guides/skill-resolver.md#pi-extension', fix: { argv: ['gbrain', 'setup', 'pi', '--skill-loading', 'resolve', '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews every write the Pi resolver setup would make; changes nothing.' } }), out);
+    return refuse(opError('invalid_params', 'tenxbrain setup pi wires only the skill resolver, and it is not on. Pass --skill-loading resolve to turn it on.', 'Run tenxbrain setup pi --skill-loading resolve --dry-run to preview it.',
+      { docs: 'docs/guides/skill-resolver.md#pi-extension', fix: { argv: ['tenxbrain', 'setup', 'pi', '--skill-loading', 'resolve', '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews every write the Pi resolver setup would make; changes nothing.' } }), out);
   }
   const result = off ? removePiSkillExtension({ home, dryRun: flags.dryRun })
-    : await syncPiSkillExtension({ home, gbrainBin: flags.gbrainBin ?? resolveGbrainBin() ?? '', gbrainHomeEnv: process.env.GBRAIN_HOME?.trim() || null, dryRun: flags.dryRun, refreshOnly: flags.skillsIndexOnly });
+    : await syncPiSkillExtension({ home, tenxbrainBin: flags.tenxbrainBin ?? resolvetenxbrainBin() ?? '', tenxbrainHomeEnv: process.env.TENX_HOME?.trim() || null, dryRun: flags.dryRun, refreshOnly: flags.skillsIndexOnly });
   if (out.json) {
     await writeJsonDocument(`${JSON.stringify({ harness: 'pi', dry_run: flags.dryRun, remove: off, skill_resolver: result }, null, 2)}\n`, (t) => process.stdout.write(t));
     return result?.error ? exitCodeForCode(result.error.code) : 0;
@@ -1435,9 +1435,9 @@ async function runPiSetup(flags: SetupFlags, out: Out): Promise<number> {
   else for (const line of describePiSkill(result, flags.dryRun)) say(out, line);
   if (result?.error) {
     const e = result.error;
-    return refuse(opError(e.code, e.message, 'Fix the cause named above, then preview with gbrain setup pi --skill-loading resolve --dry-run.', {
+    return refuse(opError(e.code, e.message, 'Fix the cause named above, then preview with tenxbrain setup pi --skill-loading resolve --dry-run.', {
       docs: `docs/guides/skill-resolver.md#${e.code}`,
-      fix: { argv: ['gbrain', 'setup', 'pi', '--skill-loading', 'resolve', '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews every write the Pi resolver setup would make; changes nothing.' } }), out);
+      fix: { argv: ['tenxbrain', 'setup', 'pi', '--skill-loading', 'resolve', '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Previews every write the Pi resolver setup would make; changes nothing.' } }), out);
   }
   if (result && !off) say(out, 'Next: start a new Pi session; Pi loads extensions when it starts.');
   return 0;
@@ -1447,18 +1447,18 @@ async function runPiSetup(flags: SetupFlags, out: Out): Promise<number> {
 async function runSkillsIndexOnly(flags: SetupFlags, out: Out): Promise<number> {
   const harness = flags.harness;
   if (!isBrainFirstHarness(harness)) {
-    return refuse(opError('invalid_params', `--skills-index-only needs a harness with an instruction file: ${BRAIN_FIRST_HARNESSES.join(', ')}`, 'Pass the harness whose skills index to refresh, e.g. gbrain setup claude-code --skills-index-only.'), out);
+    return refuse(opError('invalid_params', `--skills-index-only needs a harness with an instruction file: ${BRAIN_FIRST_HARNESSES.join(', ')}`, 'Pass the harness whose skills index to refresh, e.g. tenxbrain setup claude-code --skills-index-only.'), out);
   }
   const earlyOff = harness === 'openclaw' && !flags.remove && flags.skillResolver === 'off' ? await openclawSkillFor(flags, true) : null; if (earlyOff?.error) return refuse(openclawSkillRefusal(earlyOff), out);
-  const outcomes = refreshSkillsIndexes(harness, { mode: flags.skillLoading, launcher: flags.gbrainBin, dryRun: flags.dryRun });
-  const resolver = harness === 'claude-code' || harness === 'codex' || harness === 'hermes' ? await resolverFor(harness, flags, flags.gbrainBin ?? resolveGbrainBin() ?? '') : null;
+  const outcomes = refreshSkillsIndexes(harness, { mode: flags.skillLoading, launcher: flags.tenxbrainBin, dryRun: flags.dryRun });
+  const resolver = harness === 'claude-code' || harness === 'codex' || harness === 'hermes' ? await resolverFor(harness, flags, flags.tenxbrainBin ?? resolvetenxbrainBin() ?? '') : null;
   const skillPlugin = earlyOff ?? (harness === 'openclaw' ? await openclawSkillFor(flags, true) : null);
   const code = outcomes.some((o) => o.action === 'preserve') || resolver?.error ? 1 : 0;
   if (out.json) {
     await writeJsonDocument(`${JSON.stringify({ harness, dry_run: flags.dryRun, skills_index_only: true, skills: outcomes, ...(resolver ? { skill_resolver: resolver } : {}), ...(skillPlugin ? { skill_resolver: skillPlugin } : {}) }, null, 2)}\n`, (t) => process.stdout.write(t));
     return skillPlugin?.error ? exitCodeForCode(skillPlugin.error.code) : code;
   }
-  if (outcomes.length === 0 && !resolver && !skillPlugin) say(out, `No skills index is recorded for ${harness}. Add one with: gbrain setup ${harness} --skill-loading spring`);
+  if (outcomes.length === 0 && !resolver && !skillPlugin) say(out, `No skills index is recorded for ${harness}. Add one with: tenxbrain setup ${harness} --skill-loading spring`);
   for (const o of outcomes) say(out, describeSkillsBlockOutcome(o, flags.dryRun));
   if (resolver) for (const line of describeResolverSetup(resolver, flags.dryRun)) say(out, line);
   if (skillPlugin) for (const line of describeOpenclawSkill(skillPlugin, flags.dryRun)) say(out, line);
@@ -1470,21 +1470,21 @@ async function runSkillsIndexOnly(flags: SetupFlags, out: Out): Promise<number> 
 /**
  * Claude Code and Codex under --instructions-only (a plugin or a bare `mcp add`
  * serves MCP): the per-turn rule hook, unless setup's own hooks, a bootstrap
- * lane or a gbrain plugin already carry the rule.
+ * lane or a tenxbrain plugin already carry the rule.
  */
 function turnRuleHookFor(harness: TurnRuleHarness, off: boolean, flags: SetupFlags, projectDir: string | undefined, rerun: string): TurnHookOutcome {
   const paths = projectDir ? { claudeSettings: join(projectDir, '.claude', 'settings.local.json') } : {};
   if (off || flags.noHooks) return removeTurnRuleHook({ harness, paths, dryRun: flags.dryRun });
-  if (process.env.GBRAIN_HOOKS === '0') return { harness, action: 'skip', path: '', detail: 'GBRAIN_HOOKS=0 is set: no per-turn hook installed' };
+  if (process.env.TENX_HOOKS === '0') return { harness, action: 'skip', path: '', detail: 'TENX_HOOKS=0 is set: no per-turn hook installed' };
   const carried = inspectTurnHook(harness, { projectDir });
-  // An entry of this lane beside another carrier still runs gbrain on every turn (it yields after starting), so it is refreshed, never left on an old launcher.
+  // An entry of this lane beside another carrier still runs tenxbrain on every turn (it yields after starting), so it is refreshed, never left on an old launcher.
   if (carried.state !== 'missing' && carried.via !== 'turn-rule' && !hasTurnRuleHook(harness, paths)) return { harness, action: 'skip', path: '', detail: `per-turn rule already carried: ${carried.detail}` };
-  return syncTurnRuleHook({ harness, gbrainBin: flags.gbrainBin ?? resolveGbrainBin(), gbrainHome: process.env.GBRAIN_HOME?.trim() || undefined, paths, dryRun: flags.dryRun, rerun });
+  return syncTurnRuleHook({ harness, tenxbrainBin: flags.tenxbrainBin ?? resolvetenxbrainBin(), tenxbrainHome: process.env.TENX_HOME?.trim() || undefined, paths, dryRun: flags.dryRun, rerun });
 }
 
 function turnHookNotLoaded(harness: string, check: TurnHookVerdict, rerun: string[]): OperationError {
   const fix = turnHookFix(harness, rerun);
-  return opError('turn_hook_not_loaded', `The per-turn gbrain hook for ${harness} is not active: ${check.message}.${TURN_HOOK_NATIVE_INSPECT[harness] ? ` The harness's own check: ${TURN_HOOK_NATIVE_INSPECT[harness]}.` : ''}`, fix.why, { reason: check.reason, docs: 'docs/guides/repair.md#turn-hook-not-loaded', fix });
+  return opError('turn_hook_not_loaded', `The per-turn tenxbrain hook for ${harness} is not active: ${check.message}.${TURN_HOOK_NATIVE_INSPECT[harness] ? ` The harness's own check: ${TURN_HOOK_NATIVE_INSPECT[harness]}.` : ''}`, fix.why, { reason: check.reason, docs: 'docs/guides/repair.md#turn-hook-not-loaded', fix });
 }
 
 async function finish(out: Out, doc: {
@@ -1505,7 +1505,7 @@ async function finish(out: Out, doc: {
   const importsFailed = doc.layout ? (['notes', 'docs', 'transcripts'] as const).filter((k) => doc.layout![k]?.action === 'failed') : [];
   for (const k of importsFailed) {
     const i = doc.layout![k]!;
-    process.stderr.write(`gbrain setup: the ${k} import of ${i.dir} failed (${i.detail ?? 'unknown error'}). The rest of setup finished; fix that, then run: ${shellQuoteArgv(i.argv)}
+    process.stderr.write(`tenxbrain setup: the ${k} import of ${i.dir} failed (${i.detail ?? 'unknown error'}). The rest of setup finished; fix that, then run: ${shellQuoteArgv(i.argv)}
 `);
   }
   const hh = doc.dryRun ? undefined : doc.layout?.household;
@@ -1539,7 +1539,7 @@ async function finish(out: Out, doc: {
   if (doc.turnHook?.ok) say(out, `Turn hook: ok (${doc.turnHook.reason}): ${doc.turnHook.message}`);
   if (state) say(out, `State: ${state} (${doc.states.join(' -> ')}).${state === 'native-verified' ? '' : ' Native push is not claimed until an observed event reaches a fresh session.'}`);
   for (const line of harnessFinishLines(harness, doc.harnessBinary, { state: !!state, remove: !!doc.remove, dryRun: doc.dryRun, name: doc.target?.name })) say(out, line);
-  if (state && !doc.remove) say(out, 'Memory: save what the user asks you to remember as a fact with gbrain remember "<fact>", naming its entity and provenance (MCP tool: remember). '
+  if (state && !doc.remove) say(out, 'Memory: save what the user asks you to remember as a fact with tenxbrain remember "<fact>", naming its entity and provenance (MCP tool: remember). '
     + 'World-visible facts (the default) are pushed into new sessions; a private fact is not (local CLI recall only). capture writes a page, not a fact.');
   if (state && !doc.remove) say(out, `Opt-ins (nothing is on until you turn it on): keys and embeddings, autopilot, dream schedule, connectors, auto-upgrade, release channel: ${docsUrl('INSTALL_FOR_AGENTS.md#opt-ins')}`);
   for (const line of doc.history?.lines ?? []) say(out, line);

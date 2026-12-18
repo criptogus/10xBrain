@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 /**
- * Export an existing gbrain brain to the `gbrain-bench-corpus/1` directory format, so the bake-off
+ * Export an existing tenxbrain brain to the `tenxbrain-bench-corpus/1` directory format, so the bake-off
  * (rust/bench/baseline for PGLite/Postgres, rust/bench for the Rust stores) can run on a real brain's shape.
  *
- *   bun rust/scripts/export-corpus.ts --out ~/private/my-brain-corpus                 # the brain from your gbrain config
+ *   bun rust/scripts/export-corpus.ts --out ~/private/my-brain-corpus                 # the brain from your tenxbrain config
  *   bun rust/scripts/export-corpus.ts --out <dir> --database-url postgresql://...     # a Postgres brain
- *   bun rust/scripts/export-corpus.ts --out <dir> --pglite-dir <path-to-pglite-dir>   # a PGLite brain (closes nothing: stop other gbrain processes first)
+ *   bun rust/scripts/export-corpus.ts --out <dir> --pglite-dir <path-to-pglite-dir>   # a PGLite brain (closes nothing: stop other tenxbrain processes first)
  *
  * PRIVACY: the export holds the full text of your pages and chunks. It is private data. Never commit it, share it,
  * attach it to an issue or upload it. Only aggregate numbers from a benchmark run may be published. Files are written
@@ -100,7 +100,7 @@ if (args.has('database-url')) config = { engine: 'postgres', database_url: args.
 else if (args.has('pglite-dir')) config = { engine: 'pglite', database_path: resolve(args.get('pglite-dir') as string) };
 else {
   const loaded = loadConfig();
-  if (!loaded) fail('no gbrain config found; pass --database-url or --pglite-dir');
+  if (!loaded) fail('no tenxbrain config found; pass --database-url or --pglite-dir');
   config = toEngineConfig(loaded);
 }
 
@@ -205,8 +205,8 @@ try {
   closeSync(queriesFd); closeSync(queriesJsonl);
 
   const manifest = {
-    format: 'gbrain-bench-corpus/1', dims, pages: pageIndex, chunks: chunkRow, queries: queryReservoir.length,
-    sources: usedSources, origin: `export of a ${engine.kind} gbrain brain (private; never commit or share)`,
+    format: 'tenxbrain-bench-corpus/1', dims, pages: pageIndex, chunks: chunkRow, queries: queryReservoir.length,
+    sources: usedSources, origin: `export of a ${engine.kind} tenxbrain brain (private; never commit or share)`,
     queries_in_corpus: true, skipped_chunks_without_embedding: skippedChunks, skipped_pages_unreadable: skippedPages,
     skipped_pages_segmented: skippedSegmented,
     max_abs_norm_deviation: Number(maxNormDeviation.toFixed(6)),

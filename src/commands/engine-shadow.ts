@@ -1,10 +1,10 @@
 /**
- * `gbrain engine shadow start|status|stop|report|seed|reseed` (plan PR S1, the read half of S2 and the seed of S3).
+ * `tenxbrain engine shadow start|status|stop|report|seed|reseed` (plan PR S1, the read half of S2 and the seed of S3).
  *
  * Shadow mode mirrors a sample of the host brain's reads to the Rust engine in a supervised child process and
  * records whether the answers agree. It is off by default. Its only writes to the brain database are the swap-eligibility
  * writer evidence (engine_writer_observations, and on Postgres the hooks and engine_writer_sessions / _coverage_gaps);
- * it never writes brain content, the config table or the brain repo, and every other file lives in `<gbrain home>/shadow/<brain>/`. `start` previews a plan with a hash
+ * it never writes brain content, the config table or the brain repo, and every other file lives in `<tenxbrain home>/shadow/<brain>/`. `start` previews a plan with a hash
  * and needs `--yes --expect <hash>`; the installed addon is loaded then, in the foreground. Shadow mode gathers evidence on
  * managed-storage brains too; only the swap refuses them. `start` opens the brain once, best-effort, to read its storage
  * mode, reports a brain that cannot swap, records the mode in state.json, and never refuses over it. The
@@ -45,7 +45,7 @@ import {
 } from '../shadow/state.ts';
 
 export interface EngineShadowDeps {
-  /** The brain this command selects (`--brain`, GBRAIN_BRAIN_ID, a mount); default resolved the way every command does. */
+  /** The brain this command selects (`--brain`, TENX_BRAIN_ID, a mount); default resolved the way every command does. */
   brainId?: () => string;
   /** The brain config; default loadConfig() (the host brain). */
   config?: () => Pick<EngineConfig, 'engine' | 'database_path' | 'database_url'> | null;
@@ -68,7 +68,7 @@ export interface EngineShadowDeps {
   holdToRetire?: (addon: object, storePath: string) => Promise<{ seedId?: string | null; close(): Promise<void> }>;
   /** Test seams of `seed`: the free space of a path, the Ctrl-C subscription, the exit, and the piece options. */
   seed?: Partial<Pick<import('./engine-shadow-seed.ts').SeedCommandDeps, 'freeBytes' | 'onSignal' | 'exit' | 'pieceOptions'>>;
-  /** The environment `seed` reads GBRAIN_SHADOW_SEED_BUDGET_MINUTES from; default process.env. */
+  /** The environment `seed` reads TENX_SHADOW_SEED_BUDGET_MINUTES from; default process.env. */
   env?: Record<string, string | undefined>;
   /** Test seams for `reseed`: the free-space reading of the shadow directory's volume, and the wait between store probes after `stop`. */
   statfs?: (path: string) => { bavail: number | bigint; bsize: number | bigint };
@@ -80,22 +80,22 @@ export interface EngineShadowDeps {
   fetchEvals?: Partial<FetchDeps>;
 }
 
-const HELP = `gbrain engine shadow — compare the Rust engine against this brain's reads, off the request path
+const HELP = `tenxbrain engine shadow — compare the Rust engine against this brain's reads, off the request path
 
 Usage:
-  gbrain engine shadow start [--plan] [--sample-rate <0..1>] [--write-sample-rate <0..1>] [--queue-bound <n>]
-  gbrain engine shadow start --yes --expect <plan_hash> [--sample-rate <0..1>] [--write-sample-rate <0..1>] [--queue-bound <n>]
-  gbrain engine shadow status [--json]
-  gbrain engine shadow stop [--delete]
-  gbrain engine shadow report [--json]
-  gbrain engine shadow seed [--json] [--budget-minutes <n|none>] [--batch-rows <n>] [--skip-disk-check] [--restart | --reseed [--yes]]
-  gbrain engine shadow reseed --plan [--json]
-  gbrain engine shadow reseed --yes --expect <plan_hash> [--json] [--budget-minutes <n|none>] [--batch-rows <n>]
-  gbrain engine shadow reconcile [--full] [--json]
-  gbrain engine shadow capture on --yes | off | status [--json] | delete --yes
-  gbrain engine shadow replay [--json] [--budget-minutes <n>]
-  gbrain engine shadow bench --import <receipt.json> [--json]
-  gbrain engine shadow drill [--backup] [--evals] [--json]
+  tenxbrain engine shadow start [--plan] [--sample-rate <0..1>] [--write-sample-rate <0..1>] [--queue-bound <n>]
+  tenxbrain engine shadow start --yes --expect <plan_hash> [--sample-rate <0..1>] [--write-sample-rate <0..1>] [--queue-bound <n>]
+  tenxbrain engine shadow status [--json]
+  tenxbrain engine shadow stop [--delete]
+  tenxbrain engine shadow report [--json]
+  tenxbrain engine shadow seed [--json] [--budget-minutes <n|none>] [--batch-rows <n>] [--skip-disk-check] [--restart | --reseed [--yes]]
+  tenxbrain engine shadow reseed --plan [--json]
+  tenxbrain engine shadow reseed --yes --expect <plan_hash> [--json] [--budget-minutes <n|none>] [--batch-rows <n>]
+  tenxbrain engine shadow reconcile [--full] [--json]
+  tenxbrain engine shadow capture on --yes | off | status [--json] | delete --yes
+  tenxbrain engine shadow replay [--json] [--budget-minutes <n>]
+  tenxbrain engine shadow bench --import <receipt.json> [--json]
+  tenxbrain engine shadow drill [--backup] [--evals] [--json]
 
 Shadow mode is off by default. When on, a sample of reads this brain answers is sent, after the answer, to a
 supervised child process that runs the same read on the Rust engine and records match, diff or why it could not
@@ -104,7 +104,7 @@ process in engine_writer_observations (host id, connection name, command kind, v
 most every 10 minutes, which the swap's eligibility check reads. On a Postgres brain, start also adds one trigger to
 every brain table that notes which connections write (engine_writer_sessions; it never fails a write and waits at most 50 ms on its own tables), and
 stop removes them. It writes nothing to the brain config or the brain repo; everything else lives in
-<gbrain home>/shadow/<brain>/. stop --delete removes that directory.
+<tenxbrain home>/shadow/<brain>/. stop --delete removes that directory.
 
 start runs on a brain that uses managed storage too; only the swap refuses such a brain. start opens the brain
 database once to read its storage mode, even with --plan, prints a line when the brain cannot swap, and records the mode
@@ -121,7 +121,7 @@ takes its process lock, and PGLite rewrites its own control and log files. A bra
 opened. Before it opens the store, seed estimates the store's size and refuses when the volume has too little free
 space; --skip-disk-check skips that estimate (a 1 GiB floor between pieces still applies).
 seed stops after 30 minutes by default; run it again to go on. --budget-minutes <n> (or
-GBRAIN_SHADOW_SEED_BUDGET_MINUTES) sets the limit; 0 or none means no limit (on a large brain keep a budget and run
+TENX_SHADOW_SEED_BUDGET_MINUTES) sets the limit; 0 or none means no limit (on a large brain keep a budget and run
 seed again instead). The budget is the whole run; the 60 s cap is per piece. --batch-rows <n> (1 to 10000) sets the
 exact rows per import call, separate from the rows a piece reads; without it a call holds up to 10000 rows or 16 MiB.
 --restart deletes a partial store that a stopped seed left and its progress, then seeds from the start; it refuses a
@@ -135,7 +135,7 @@ holds a PGLite brain, and nothing is written. A stopped seed prints a typed code
 prints one object with the code, reason, progress and fix.
 
 reseed seeds a brain again: --plan prints the steps and a plan_hash and writes nothing; --yes --expect <plan_hash> stops shadow
-mode when it is on, moves the old store and seed.json under <gbrain home>/shadow/<brain>/retired/<date-time>/ (nothing is
+mode when it is on, moves the old store and seed.json under <tenxbrain home>/shadow/<brain>/retired/<date-time>/ (nothing is
 deleted; the ledger, reports and drills stay), runs the same seed, and starts shadow mode again with the recorded rates. It
 refuses an authoritative Rust brain, a brain with no finished seed, free disk under the new seed's own floor or twice the old store, and a store another
 process holds, all before any change. A seed that stops (its time budget) is run again with the same command and hash.
@@ -228,10 +228,10 @@ export function shadowPlan(brain: string, primaryEngine: string, dir: string, o:
     writes: [`${dir}/state.json`, `${dir}/store (the Rust engine's own store)`, `${dir}/ledger, summaries, faults.jsonl, reports, child.log`,
       'the brain database: one row per writing process in engine_writer_observations, at most every 10 minutes (swap eligibility)',
       ...(primaryTakesWriterHooks(primaryEngine) ? [
-        'the brain database: one statement-level trigger (gbrain_writer_note) on every brain table while shadow mode is on, removed by stop; each records the writing connection in engine_writer_sessions at most every 10 minutes per connection, never fails the write and waits at most 50 ms on its own tables (an error becomes a row in engine_writer_coverage_gaps), and takes a short lock on each table when it is added or removed',
+        'the brain database: one statement-level trigger (tenxbrain_writer_note) on every brain table while shadow mode is on, removed by stop; each records the writing connection in engine_writer_sessions at most every 10 minutes per connection, never fails the write and waits at most 50 ms on its own tables (an error becomes a row in engine_writer_coverage_gaps), and takes a short lock on each table when it is added or removed',
         `${dir}/writer-hooks.json (which tables were hooked, written before the first trigger)`,
         ...((o.writeSampleRate ?? DEFAULT_SHADOW_WRITE_SAMPLE_RATE) > 0 ? [
-          'the brain database: write-capture triggers (gbrain_shadow_capture) on pages, links, sources, page_projection_jobs, fact_withdrawals and fact_purges while shadow mode is on, removed by stop; on every save by every writer they copy the changed rows, old page bodies included, into engine_shadow_row_images (UNLOGGED, row-level security on with an insert-only policy, rows kept about 10 minutes, and removed with a purged page), with engine_shadow_capture_state and engine_shadow_capture_gaps; a capture never fails a save and waits at most 50 ms on its own tables (a failure becomes a gap row)',
+          'the brain database: write-capture triggers (tenxbrain_shadow_capture) on pages, links, sources, page_projection_jobs, fact_withdrawals and fact_purges while shadow mode is on, removed by stop; on every save by every writer they copy the changed rows, old page bodies included, into engine_shadow_row_images (UNLOGGED, row-level security on with an insert-only policy, rows kept about 10 minutes, and removed with a purged page), with engine_shadow_capture_state and engine_shadow_capture_gaps; a capture never fails a save and waits at most 50 ms on its own tables (a failure becomes a gap row)',
           `${dir}/capture-hooks.json (which tables are captured, written before the first capture trigger)`,
         ] : []),
       ] : [])],
@@ -241,7 +241,7 @@ export function shadowPlan(brain: string, primaryEngine: string, dir: string, o:
   return { plan, hash };
 }
 
-/** The brain this process resolved (--brain, GBRAIN_BRAIN_ID, .gbrain-mount, a mount path); 'unresolved' when resolution fails, so the command refuses. */
+/** The brain this process resolved (--brain, TENX_BRAIN_ID, .tenxbrain-mount, a mount path); 'unresolved' when resolution fails, so the command refuses. */
 async function defaultBrainId(): Promise<() => string> {
   const { brainRoutingArgs } = await import('../core/brain-resolver.ts');
   return () => brainRoutingArgs()[1] ?? 'unresolved';
@@ -255,12 +255,12 @@ async function resolveBrain(deps: EngineShadowDeps): Promise<ResolvedBrain> {
   const { HOST_BRAIN_ID } = await import('../core/brain-registry.ts');
   const selected = (deps.brainId ?? (await defaultBrainId()))();
   if (selected !== HOST_BRAIN_ID) {
-    throw new UsageError(`Shadow mode covers the host brain only, and this command selects the brain ${selected}, so nothing was changed. Run it without --brain (and with GBRAIN_BRAIN_ID unset) to use the host brain.`);
+    throw new UsageError(`Shadow mode covers the host brain only, and this command selects the brain ${selected}, so nothing was changed. Run it without --brain (and with TENX_BRAIN_ID unset) to use the host brain.`);
   }
   const config = (deps.config ?? (() => loadConfig()))();
   const id = config ? brainIdentity(config) : null;
   const key = config ? shadowBrainKey(config) : null;
-  if (!config || !id || !key) throw new UsageError('No brain is configured here (gbrain init sets one up); shadow mode needs a brain to compare against.');
+  if (!config || !id || !key) throw new UsageError('No brain is configured here (tenxbrain init sets one up); shadow mode needs a brain to compare against.');
   return { key, dir: shadowDirFor(key), engine: id.engine, config };
 }
 
@@ -303,7 +303,7 @@ export async function runEngineShadow(args: string[], deps: EngineShadowDeps = {
     if (sub === 'seed') return await seedWithLock(brain, rest, deps, out, err, now);
     if (sub === 'drill') return await drillCommand(brain, flags(rest, ['--json', '--backup', '--evals'], 'drill'), deps, out, err);
     if (sub === 'reconcile') return await reconcileCommand(brain, flags(rest, ['--json', '--full'], 'reconcile').has('--json'), deps, out, err);
-    throw new UsageError('unknown engine shadow subcommand (it is not shown); run gbrain engine shadow --help');
+    throw new UsageError('unknown engine shadow subcommand (it is not shown); run tenxbrain engine shadow --help');
   } catch (e) {
     if (e instanceof UsageError) {
       err(`engine shadow: ${e.message}`);
@@ -406,14 +406,14 @@ async function openStartPrimary(config: ResolvedBrain['config']): Promise<BrainE
   if (readRepairSidecar(engineConfig.database_path!).episodeStartedAt !== null) {
     throw Object.assign(new Error('a repair episode is open on this brain; opening it would close the episode and prune its backups'), { code: 'repair_episode_open' });
   }
-  const savedRepair = process.env.GBRAIN_PGLITE_WAL_REPAIR;
-  process.env.GBRAIN_PGLITE_WAL_REPAIR = 'off';
+  const savedRepair = process.env.TENX_PGLITE_WAL_REPAIR;
+  process.env.TENX_PGLITE_WAL_REPAIR = 'off';
   try {
     // The check above runs before the open takes the datastore lock; an episode recorded while it waits is still kept.
     await quiet(engineConfig, { keepRepairEpisode: true });
   } finally {
-    if (savedRepair === undefined) delete process.env.GBRAIN_PGLITE_WAL_REPAIR;
-    else process.env.GBRAIN_PGLITE_WAL_REPAIR = savedRepair;
+    if (savedRepair === undefined) delete process.env.TENX_PGLITE_WAL_REPAIR;
+    else process.env.TENX_PGLITE_WAL_REPAIR = savedRepair;
   }
   return engine;
 }
@@ -472,12 +472,12 @@ async function start(
     if (line) out(`  storage: ${line}`);
     out(`  the installed Rust engine addon is loaded and verified now`);
     out(`plan_hash: ${hash}`);
-    out(`To turn it on: gbrain engine shadow start --yes --expect ${hash}${o.sampleRate !== DEFAULT_SHADOW_SAMPLE_RATE ? ` --sample-rate ${o.sampleRate}` : ''}${o.writeSampleRate !== DEFAULT_SHADOW_WRITE_SAMPLE_RATE ? ` --write-sample-rate ${o.writeSampleRate}` : ''}${o.queueBound !== DEFAULT_SHADOW_QUEUE_BOUND ? ` --queue-bound ${o.queueBound}` : ''}`);
+    out(`To turn it on: tenxbrain engine shadow start --yes --expect ${hash}${o.sampleRate !== DEFAULT_SHADOW_SAMPLE_RATE ? ` --sample-rate ${o.sampleRate}` : ''}${o.writeSampleRate !== DEFAULT_SHADOW_WRITE_SAMPLE_RATE ? ` --write-sample-rate ${o.writeSampleRate}` : ''}${o.queueBound !== DEFAULT_SHADOW_QUEUE_BOUND ? ` --queue-bound ${o.queueBound}` : ''}`);
     return o.plan ? 0 : 3;
   }
   if (o.expect !== hash) {
     const given = o.expect === null ? '(none)' : /^[0-9a-f]{16}$/.test(o.expect) ? o.expect : 'the value given';
-    err(`engine shadow: preview_changed: the plan hash is ${hash}, not ${given}. Run gbrain engine shadow start --plan and confirm again.`);
+    err(`engine shadow: preview_changed: the plan hash is ${hash}, not ${given}. Run tenxbrain engine shadow start --plan and confirm again.`);
     return 3;
   }
   return withLifecycleLock(brain, 'start', err, now, async () => (await refusePartialSeed(brain.dir, err)) ? 1 : startLocked(brain, o, hash, deps, out, err, now));
@@ -553,7 +553,7 @@ async function startLocked(
     } catch (e) {
       const code = (e as { code?: unknown })?.code;
       err(`engine shadow: writer_hooks_failed (${typeof code === 'string' ? code : 'unknown'}): could not hook the brain tables, so shadow mode stays off.`);
-      err('Fix: run it again when no long transaction holds a brain table, as the database role that owns the brain tables. gbrain engine shadow stop removes any hook a failed start left.');
+      err('Fix: run it again when no long transaction holds a brain table, as the database role that owns the brain tables. tenxbrain engine shadow stop removes any hook a failed start left.');
       return 3;
     } finally {
       await primary?.disconnect().catch(() => undefined);
@@ -571,8 +571,8 @@ async function startLocked(
   out(`Shadow mode is on for brain ${brain.key}. Processes that open this brain from now on mirror reads.`);
   const line = storageLine(storage);
   if (line) out(`storage: ${line}`);
-  if (!readSeedRecord(brain.dir)) err('engine shadow: warning: the Rust store is not seeded, so most comparisons will differ. Stop shadow mode and run gbrain engine shadow seed first.');
-  out('gbrain engine shadow status shows the counts; gbrain engine shadow stop turns it off.');
+  if (!readSeedRecord(brain.dir)) err('engine shadow: warning: the Rust store is not seeded, so most comparisons will differ. Stop shadow mode and run tenxbrain engine shadow seed first.');
+  out('tenxbrain engine shadow status shows the counts; tenxbrain engine shadow stop turns it off.');
   return 0;
 }
 
@@ -598,16 +598,16 @@ async function status(brain: { key: string; dir: string }, json: boolean, out: (
   const partial = doc.seed.partial;
   if (partial?.summary) {
     const s = partial.summary;
-    out(`  seed: partial (${s.tables_done}/${s.tables} tables, ${s.rows_copied} rows copied, last progress ${s.last_progress}); next: gbrain engine shadow seed`);
+    out(`  seed: partial (${s.tables_done}/${s.tables} tables, ${s.rows_copied} rows copied, last progress ${s.last_progress}); next: tenxbrain engine shadow seed`);
   } else if (partial) {
     const next = partial.state === 'damaged_final'
-      ? 'gbrain engine shadow seed --reseed'
+      ? 'tenxbrain engine shadow seed --reseed'
       : partial.state === 'orphaned' && isInterruptedRetirement(brain.dir)
-        ? 'gbrain engine shadow seed --reseed --yes'
-        : 'gbrain engine shadow seed';
+        ? 'tenxbrain engine shadow seed --reseed --yes'
+        : 'tenxbrain engine shadow seed';
     out(`  seed: ${partial.state.replace('_', ' ')} (${partial.reason}); next: ${next}`);
   } else {
-    out(seeded ? `  seed ${seeded.seed_id} finished ${seeded.finished_at}; unseeded gap rows ${seeded.unseeded_gap_rows_total}` : '  seed: none (gbrain engine shadow seed)');
+    out(seeded ? `  seed ${seeded.seed_id} finished ${seeded.finished_at}; unseeded gap rows ${seeded.unseeded_gap_rows_total}` : '  seed: none (tenxbrain engine shadow seed)');
   }
   const seedStorage = storageLine(seeded?.storage);
   if (seedStorage) out(`  storage: ${seedStorage}`);
@@ -793,7 +793,7 @@ async function storeHoldsSeed(handle: object, seedId: string): Promise<boolean> 
   }
 }
 
-const BENCH_IMPORT_FIX = 'gbrain engine shadow bench --import <receipt.json> [--json]';
+const BENCH_IMPORT_FIX = 'tenxbrain engine shadow bench --import <receipt.json> [--json]';
 
 function benchRefusal(code: 'invalid_params' | 'not_found' | 'internal_error', message: string, fix: string): OperationError {
   return new OperationError(code, message, fix, BENCH_DOCS);
@@ -827,17 +827,17 @@ async function bench(args: string[], deps: EngineShadowDeps, out: (l: string) =>
       i++;
     }
     if (!path) {
-      return await refuseBench(benchRefusal('invalid_params', 'nothing to import: the owner-brain bench (gbrain engine shadow bench replaying paired samples on this brain) is not built, and --import loads an engine-bench speed receipt', BENCH_IMPORT_FIX), json, out, err);
+      return await refuseBench(benchRefusal('invalid_params', 'nothing to import: the owner-brain bench (tenxbrain engine shadow bench replaying paired samples on this brain) is not built, and --import loads an engine-bench speed receipt', BENCH_IMPORT_FIX), json, out, err);
     }
     let brain: { key: string; dir: string; engine: string };
     try {
       brain = await resolveBrain(deps);
     } catch (e) {
       if (!(e instanceof UsageError)) throw e;
-      return await refuseBench(benchRefusal('invalid_params', `${sanitizeText(e.message, 300)} Nothing was written.`, 'Run it without --brain (and with GBRAIN_BRAIN_ID unset) on a host with a configured brain.'), json, out, err);
+      return await refuseBench(benchRefusal('invalid_params', `${sanitizeText(e.message, 300)} Nothing was written.`, 'Run it without --brain (and with TENX_BRAIN_ID unset) on a host with a configured brain.'), json, out, err);
     }
     if (!existsSync(shadowStatePath(brain.dir))) {
-      return await refuseBench(benchRefusal('not_found', 'no shadow for this brain, so there is nowhere to keep bench evidence; nothing was written', 'Ask the brain owner whether to start a shadow (gbrain engine shadow start --plan shows the plan). A bench import never starts one; once the owner has one, rerun the same import.'), json, out, err);
+      return await refuseBench(benchRefusal('not_found', 'no shadow for this brain, so there is nowhere to keep bench evidence; nothing was written', 'Ask the brain owner whether to start a shadow (tenxbrain engine shadow start --plan shows the plan). A bench import never starts one; once the owner has one, rerun the same import.'), json, out, err);
     }
     const res = importBenchReceipt(brain.dir, path, { now: now() });
     if (!res.ok) return await refuseBench(res.error, json, out, err);
@@ -856,14 +856,14 @@ async function bench(args: string[], deps: EngineShadowDeps, out: (l: string) =>
 }
 
 const DRILL_FIX: Partial<Record<DrillReason, string>> = {
-  no_seed: 'Run gbrain engine shadow seed first.',
-  no_epoch: 'Start shadow mode (gbrain engine shadow start) and let its child run once, so the evidence epoch exists.',
-  no_store: 'The shadow has no Rust store; run gbrain engine shadow seed.',
-  addon_unavailable: 'The Rust engine addon is not installed; run gbrain doctor.',
+  no_seed: 'Run tenxbrain engine shadow seed first.',
+  no_epoch: 'Start shadow mode (tenxbrain engine shadow start) and let its child run once, so the evidence epoch exists.',
+  no_store: 'The shadow has no Rust store; run tenxbrain engine shadow seed.',
+  addon_unavailable: 'The Rust engine addon is not installed; run tenxbrain doctor.',
   disk_space: 'Free disk space: the drill needs twice the store file plus 2 GiB.',
   drill_running: 'Another drill is running; wait for it to end. If none is, remove drills/drill.lock (one that cannot be read) or drills/drill.lock.takeover (left by a crash).',
-  addon_mismatch: 'The addon this command loaded is not the one the evidence epoch started on; run the drill with the same addon the shadow child runs (the installed addon, or the same GBRAIN_RUST_ENGINE_ADDON).',
-  no_probe_term: 'No stored word got a keyword hit on the copy; check gbrain doctor and the shadow store, then run the drill again.',
+  addon_mismatch: 'The addon this command loaded is not the one the evidence epoch started on; run the drill with the same addon the shadow child runs (the installed addon, or the same TENX_RUST_ENGINE_ADDON).',
+  no_probe_term: 'No stored word got a keyword hit on the copy; check tenxbrain doctor and the shadow store, then run the drill again.',
   shadow_gone: 'The shadow directory was deleted or replaced while the drill ran; nothing was recorded.',
   cleanup_pending: 'A copy from an earlier drill is still ending; run the drill again in a minute.',
 };
@@ -888,7 +888,7 @@ async function drillCommand(
       const record = await runBackupDrill(brain.dir, { signal: abort.signal, ...deps.drill });
       result.backup = record;
       ok = ok && record.pass;
-      if (record.op_id === null && record.reason) err(`engine shadow: shadow_drill_failed (${record.reason}): ${DRILL_FIX[record.reason] ?? 'see gbrain doctor'}`);
+      if (record.op_id === null && record.reason) err(`engine shadow: shadow_drill_failed (${record.reason}): ${DRILL_FIX[record.reason] ?? 'see tenxbrain doctor'}`);
       else if (!json) for (const line of renderDrill(record)) out(line);
     } finally {
       process.off('SIGINT', onSignal);
@@ -911,7 +911,7 @@ async function reconcileCommand(
   brain: { key: string; dir: string }, json: boolean, deps: EngineShadowDeps, out: (l: string) => void, err: (l: string) => void,
 ): Promise<number> {
   const seeded = readSeedRecord(brain.dir);
-  if (seeded?.digests !== true) { err(seeded ? `engine shadow: this seed was written before follow existed, so reconcile cannot guard its rows. Reseed with ${RESEED_STEPS}.` : 'engine shadow: reconcile needs a seeded store. Run gbrain engine shadow seed first.'); return 1; }
+  if (seeded?.digests !== true) { err(seeded ? `engine shadow: this seed was written before follow existed, so reconcile cannot guard its rows. Reseed with ${RESEED_STEPS}.` : 'engine shadow: reconcile needs a seeded store. Run tenxbrain engine shadow seed first.'); return 1; }
   const [{ Reconciler }, { ShadowSupervisor }, { shadowChildArgv }, { openReadSource }, { sealMark, readBasis }, { primaryTakesWriterHooks }, { safePass }] = await Promise.all([
     import('../shadow/reconcile.ts'), import('../shadow/supervisor.ts'), import('../shadow/attach.ts'), import('../shadow/read-pool.ts'),
     import('../shadow/seal.ts'), import('../shadow/writer-hooks.ts'), import('../shadow/pass-error.ts'),
@@ -976,14 +976,14 @@ async function openConfiguredPrimary(expectKey?: string, sameBrain?: (cfg: NonNu
   if (readRepairSidecar(config.database_path!).episodeStartedAt !== null) {
     throw Object.assign(new Error('a repair episode is open on this brain; opening it would close the episode and prune its backups'), { code: 'repair_episode_open' });
   }
-  const savedRepair = process.env.GBRAIN_PGLITE_WAL_REPAIR;
-  process.env.GBRAIN_PGLITE_WAL_REPAIR = 'off';
+  const savedRepair = process.env.TENX_PGLITE_WAL_REPAIR;
+  process.env.TENX_PGLITE_WAL_REPAIR = 'off';
   try {
     // The check above runs before the open takes the datastore lock; an episode recorded while it waits is still kept.
     await quiet(config, { keepRepairEpisode: true });
   } finally {
-    if (savedRepair === undefined) delete process.env.GBRAIN_PGLITE_WAL_REPAIR;
-    else process.env.GBRAIN_PGLITE_WAL_REPAIR = savedRepair;
+    if (savedRepair === undefined) delete process.env.TENX_PGLITE_WAL_REPAIR;
+    else process.env.TENX_PGLITE_WAL_REPAIR = savedRepair;
   }
   return engine;
 }
@@ -1016,7 +1016,7 @@ async function stopWithDrillLock(brain: { key: string; dir: string; engine: stri
   try { done(true); } catch (e) {
     const why = (e as { code?: unknown } | null)?.code;
     err(`engine shadow: delete_incomplete: shadow mode is off and the shadow's files are deleted, but ${brain.dir} could not be fully removed (${typeof why === 'string' ? why : 'error'}: ${(e as Error).message}); a drill copy may remain in it.`);
-    err('Fix: make the directory readable and writable by this user, then run gbrain engine shadow stop --delete again.');
+    err('Fix: make the directory readable and writable by this user, then run tenxbrain engine shadow stop --delete again.');
     return 1;
   }
   out(`Shadow mode is off for brain ${brain.key}; ${brain.dir} is deleted.`);
@@ -1042,13 +1042,13 @@ async function stop(brain: { key: string; dir: string; engine: string }, del: bo
         hooksLeft = true;
         const code = (e as { code?: unknown })?.code;
         err(`engine shadow: capture_left (${typeof code === 'string' ? code : 'unknown'}): shadow mode is off, but the write capture could not be removed yet; every writer keeps copying changes into its side table until it is.`);
-        err('Fix: run gbrain engine shadow stop again when the brain database is reachable.');
+        err('Fix: run tenxbrain engine shadow stop again when the brain database is reachable.');
       }
     } catch (e) {
       hooksLeft = true;
       const code = (e as { code?: unknown })?.code;
       err(`engine shadow: writer_hooks_left (${typeof code === 'string' ? code : 'unknown'}): shadow mode is off, but the writer hooks could not be removed yet; they keep noting writers until they are.`);
-      err('Fix: run gbrain engine shadow stop again when the brain database is reachable.');
+      err('Fix: run tenxbrain engine shadow stop again when the brain database is reachable.');
     } finally {
       await primary?.disconnect().catch(() => undefined);
     }

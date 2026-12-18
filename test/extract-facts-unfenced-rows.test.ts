@@ -88,18 +88,18 @@ async function extractFactsPhase(engine: BrainEngine, root: string) {
 
 const FENCE_ROW_1 = `## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Alice example joined Acme example | fact | 1.0 | world | high | 2024-01-01 |  | linkedin |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 /** An unmanaged brain whose default source checkout holds one entity page with one indexed fence row, plus unfenced rows. */
 async function unmanagedBrain(databaseUrl: string | undefined, run: (brain: { engine: BrainEngine; root: string }) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-unfenced-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-unfenced-home-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         expect(await managedPersistenceEnabled(engine)).toBe(false);
@@ -274,7 +274,7 @@ for (const backend of testBackends()) {
          VALUES ('default', $1, '  Alice example drinks tea  ', 'fact', 'world', 'medium', '2026-03-01', 'mcp:remember', 0.8) RETURNING id`, [LEGACY_FILE_SLUG]);
       withdrawnId = Number(withdrawn.id);
       await managed.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash, withdrawn_at)
-        VALUES ('default', 'world', '*', gbrain_fact_fingerprint('Alice example drinks tea'), '2026-04-01T00:00:00Z')`);
+        VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint('Alice example drinks tea'), '2026-04-01T00:00:00Z')`);
       const page = await managed.putPage(OTHER, { type: 'person', title: 'Bob Example', compiled_truth: `# Bob Example\n\n${FENCE_ROW_1.replace('Alice example joined Acme example', 'Bob example advises Acme example')}` });
       await managed.executeRaw('UPDATE pages SET source_path=$1 WHERE id=$2', [`${OTHER}.md`, page.id]);
       const snapshot = (await managed.readPageSnapshot(OTHER, { sourceId: 'default' }))!;
@@ -398,8 +398,8 @@ for (const backend of testBackends()) {
         const doctor = await fenceIntegrityResult(engine, { sourceIds: ['default'] });
         expect(doctor.status).toBe('warn');
         expect(doctor.details).toMatchObject({ unbound_legacy_facts: { total: 2, pages: [{ source_id: 'default', slug: SLUG, rows: 2 }] } });
-        expect(doctor.message).toContain('gbrain config set persistence.unbound_write database_only');
-        expect(doctor.fix).toMatchObject({ argv: ['gbrain', 'config', 'set', 'persistence.unbound_write', 'database_only'], ask_user: true });
+        expect(doctor.message).toContain('tenxbrain config set persistence.unbound_write database_only');
+        expect(doctor.fix).toMatchObject({ argv: ['tenxbrain', 'config', 'set', 'persistence.unbound_write', 'database_only'], ask_user: true });
       });
     }, 120_000);
   }

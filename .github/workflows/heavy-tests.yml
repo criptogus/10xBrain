@@ -59,7 +59,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -92,16 +92,16 @@ jobs:
       # verifies its own key; a stale entry is rebuilt, never reused).
       - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: ~/.cache/gbrain-graduation-fixtures
+          path: ~/.cache/tenxbrain-graduation-fixtures
           key: graduation-fixtures-${{ runner.os }}-${{ hashFiles('scripts/persistence/graduation-fixture.ts', 'scripts/persistence/history-fixture.ts', 'src/core/schema-migrations/**') }}
           restore-keys: graduation-fixtures-${{ runner.os }}-
 
       - name: Run heavy tests
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_HEAVY_LOG_DIR: ${{ runner.temp }}/gbrain-heavy-logs
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_HEAVY_LOG_DIR: ${{ runner.temp }}/tenxbrain-heavy-logs
           # #3485 preload guard: this job intentionally tests against a DB.
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
         run: bun run test:heavy
 
       # Agent-bootstrap offline Docker e2e [A7]: the networkless cold-machine
@@ -111,7 +111,7 @@ jobs:
       - name: Bootstrap offline Docker e2e
         run: bash tests/docker/bootstrap-e2e.sh
 
-      # The heavy runner writes per-script logs to ~/.gbrain/audit/ on every
+      # The heavy runner writes per-script logs to ~/.tenxbrain/audit/ on every
       # run. Upload those + the rss workload JSON on failure for triage
       # without re-running locally.
       #
@@ -122,8 +122,8 @@ jobs:
         if: always()
         run: |
           mkdir -p heavy-artifacts
-          cp -R "$HOME/.gbrain/audit"/heavy-* heavy-artifacts/ 2>/dev/null || true
-          cp -R "$RUNNER_TEMP/gbrain-heavy-logs"/. heavy-artifacts/ 2>/dev/null || true
+          cp -R "$HOME/.tenxbrain/audit"/heavy-* heavy-artifacts/ 2>/dev/null || true
+          cp -R "$RUNNER_TEMP/tenxbrain-heavy-logs"/. heavy-artifacts/ 2>/dev/null || true
           cp tests/heavy/rss-baseline.json heavy-artifacts/ 2>/dev/null || true
       - name: Upload heavy-test artifacts
         if: always()
@@ -136,13 +136,13 @@ jobs:
 
   # Real-agent door e2e: drives the ACTUAL `claude` + `codex` binaries (plus
   # `hermes`/`grok`/`opencode` when a provisioned runner has them; their
-  # dedicated jobs below are the owners on stock runners) against a real gbrain
+  # dedicated jobs below are the owners on stock runners) against a real tenxbrain
   # over MCP. bootstrap-real-claude/codex run in no other job.
   #
   # Two postures, chosen by the Credential gate step:
   #   - ANTHROPIC_API_KEY and OPENAI_API_KEY secrets set: install the pinned
   #     claude-code and codex builds (same pins as plugin-doors), pass the keys
-  #     through the test preload (GBRAIN_TEST_KEEP_PROVIDER_KEYS=1, codex reads
+  #     through the test preload (TENX_TEST_KEEP_PROVIDER_KEYS=1, codex reads
   #     CODEX_API_KEY), and fail unless the live Claude and live Codex door
   #     tests each executed.
   #   - Either secret empty: a visible ::warning:: + step summary saying zero
@@ -164,9 +164,9 @@ jobs:
       # the opt-in var — is what skips (same posture as the claude/codex
       # doors). The grok door's keyless tier additionally self-skips without
       # a grok binary, which a stock runner does not have.
-      GBRAIN_REAL_HERMES_E2E: '1'
-      GBRAIN_REAL_GROK_E2E: '1'
-      GBRAIN_REAL_OPENCODE_E2E: '1'
+      TENX_REAL_HERMES_E2E: '1'
+      TENX_REAL_GROK_E2E: '1'
+      TENX_REAL_OPENCODE_E2E: '1'
       # Pin so a provisioned runner's grok version-shape test asserts against
       # the supported version (and a colliding community `grok` binary fails
       # loud instead of running the keyless tier confusingly).
@@ -242,7 +242,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ steps.keys.outputs.keyed == 'true' && secrets.ANTHROPIC_API_KEY || '' }}
           CODEX_API_KEY: ${{ steps.keys.outputs.keyed == 'true' && secrets.OPENAI_API_KEY || '' }}
-          GBRAIN_TEST_KEEP_PROVIDER_KEYS: ${{ steps.keys.outputs.keyed == 'true' && '1' || '' }}
+          TENX_TEST_KEEP_PROVIDER_KEYS: ${{ steps.keys.outputs.keyed == 'true' && '1' || '' }}
           KEYED: ${{ steps.keys.outputs.keyed }}
         run: |
           EXIT=0
@@ -295,7 +295,7 @@ jobs:
       HERMES_GIT_TAG: "v2026.8.3"
       HERMES_GIT_COMMIT: "3c27eb6234bf91b8ceee9e9071591b31e9b148cb"
       HERMES_INSTALL_SHA256: "5854b15670b51a8daae8f59ddfa917062de9f74be261eb73b4b8d719710f8968"
-      GBRAIN_REAL_HERMES_E2E: '1'
+      TENX_REAL_HERMES_E2E: '1'
     steps:
       - id: checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
@@ -328,7 +328,7 @@ jobs:
       # is what failed).
       - name: Prepare evidence dir
         run: |
-          echo "GBRAIN_E2E_EVIDENCE_DIR=$RUNNER_TEMP/hermes-door-evidence" >> "$GITHUB_ENV"
+          echo "TENX_E2E_EVIDENCE_DIR=$RUNNER_TEMP/hermes-door-evidence" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/hermes-door-evidence"
 
       # NO secrets in this step's env: the installer is downloaded from the
@@ -402,7 +402,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # #5903: the repository-wide paid-lane switch (see e2e.yml tier2).
-          GBRAIN_PAID_LANES: ${{ vars.GBRAIN_PAID_LANES }}
+          TENX_PAID_LANES: ${{ vars.TENX_PAID_LANES }}
         run: |
           if ! command -v hermes >/dev/null 2>&1; then
             echo "::error::hermes did not resolve on PATH after install" >&2
@@ -416,14 +416,14 @@ jobs:
             echo "::error::hermes version drift — expected v$HERMES_VERSION in: $version_output" >&2
             exit 1
           fi
-          if [ "${GBRAIN_PAID_LANES:-}" = "0" ]; then
+          if [ "${TENX_PAID_LANES:-}" = "0" ]; then
             # Same visible-skip shape as the missing secret below, with its own
             # line: the operator switched every paid lane off on purpose.
             echo "paid=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::hermes door PAID LEG SKIPPED — paid lanes disabled by the repository variable GBRAIN_PAID_LANES='0'. Installer digest + payload + version pins verified; no hermes turn ran." >&2
+            echo "::warning::hermes door PAID LEG SKIPPED — paid lanes disabled by the repository variable TENX_PAID_LANES='0'. Installer digest + payload + version pins verified; no hermes turn ran." >&2
             {
               echo "## Hermes door: paid leg skipped (paid lanes disabled)"
-              echo "The repository variable \`GBRAIN_PAID_LANES\` is \`0\` — installer digest, payload, and version pins verified, but no hermes turn ran. This run is not green coverage of the paid leg; unset the variable (or set it to \`1\`) to run it."
+              echo "The repository variable \`TENX_PAID_LANES\` is \`0\` — installer digest, payload, and version pins verified, but no hermes turn ran. This run is not green coverage of the paid leg; unset the variable (or set it to \`1\`) to run it."
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -479,7 +479,7 @@ jobs:
           # summary as its only trace, and bun prints failure details before
           # the summary, so the 40-line tail can drop exactly the lines a
           # paid-CI triage needs.
-          cp door.txt "$GBRAIN_E2E_EVIDENCE_DIR/" 2>/dev/null || true
+          cp door.txt "$TENX_E2E_EVIDENCE_DIR/" 2>/dev/null || true
           if [ "$EXIT" -ne 0 ]; then
             exit "$EXIT"
           fi
@@ -493,13 +493,13 @@ jobs:
             exit 1
           fi
 
-      # The door test copies its evidence into GBRAIN_E2E_EVIDENCE_DIR; the
+      # The door test copies its evidence into TENX_E2E_EVIDENCE_DIR; the
       # workflow only uploads it. The test already excludes credential files —
       # the scrub below is defensive belt-and-suspenders before upload. Both
       # steps also require the evidence-dir env (a failure before the prepare
       # step leaves it unset, and there is nothing to upload then anyway).
       - name: Scrub credentials from evidence (defensive)
-        if: failure() && env.GBRAIN_E2E_EVIDENCE_DIR != ''
+        if: failure() && env.TENX_E2E_EVIDENCE_DIR != ''
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
@@ -511,20 +511,20 @@ jobs:
           #    real credential file at upload time),
           # 3. content scrub (any file that embeds the key — auth-error dumps
           #    are most likely exactly on the failure path that uploads).
-          find "$GBRAIN_E2E_EVIDENCE_DIR" -type f \( -name '.env' -o -name '*.env' \) -exec rm -f {} + 2>/dev/null || true
-          find "$GBRAIN_E2E_EVIDENCE_DIR" -type l -delete 2>/dev/null || true
+          find "$TENX_E2E_EVIDENCE_DIR" -type f \( -name '.env' -o -name '*.env' \) -exec rm -f {} + 2>/dev/null || true
+          find "$TENX_E2E_EVIDENCE_DIR" -type l -delete 2>/dev/null || true
           if [ -n "$ANTHROPIC_API_KEY" ]; then
-            grep -rlF "$ANTHROPIC_API_KEY" "$GBRAIN_E2E_EVIDENCE_DIR" 2>/dev/null | while IFS= read -r f; do
-              echo "::warning::removing evidence file containing the API key: ${f#"$GBRAIN_E2E_EVIDENCE_DIR"/}" >&2
+            grep -rlF "$ANTHROPIC_API_KEY" "$TENX_E2E_EVIDENCE_DIR" 2>/dev/null | while IFS= read -r f; do
+              echo "::warning::removing evidence file containing the API key: ${f#"$TENX_E2E_EVIDENCE_DIR"/}" >&2
               rm -f "$f"
             done
           fi
       - name: Upload hermes door evidence
-        if: failure() && env.GBRAIN_E2E_EVIDENCE_DIR != ''
+        if: failure() && env.TENX_E2E_EVIDENCE_DIR != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: hermes-door-evidence
-          path: ${{ env.GBRAIN_E2E_EVIDENCE_DIR }}
+          path: ${{ env.TENX_E2E_EVIDENCE_DIR }}
           retention-days: 14
           if-no-files-found: ignore
 
@@ -566,7 +566,7 @@ jobs:
         inputs.run_grok_door == true)
     runs-on: ubicloud-standard-16-ubuntu-2404
     # Measured local door wall-time: keyless tier ~29s + one-time compiled
-    # gbrain build (~2-4 min) + npm install (~10s); paid SMOKE turn budget
+    # tenxbrain build (~2-4 min) + npm install (~10s); paid SMOKE turn budget
     # 2 x 240s. 20 min = measured + >50% headroom (GROK-CLI-PIN.md).
     timeout-minutes: 20
     env:
@@ -580,7 +580,7 @@ jobs:
       # wrapper tarball; the binary that EXECUTES is the platform sub-package.
       GROK_NPM_LINUX_X64_INTEGRITY: "sha512-Dan2LfKcFBiabuDGHaGgMT8Ndzibo2ljvSjh4MlpV5117JL+S/0KMbdyYpk+13d7t+4znniW1cm+rRwUGSAvtw=="
       GROK_NPM_LINUX_ARM64_INTEGRITY: "sha512-zGK42Eq3ZmIa7cSVnl6CiJ4cxTCMsNLQCmCoLJhy5eZXfAvZ1DA3K3HXmKCj4OScX8SalYlp7mx8HWl9Y6gytw=="
-      GBRAIN_REAL_GROK_E2E: '1'
+      TENX_REAL_GROK_E2E: '1'
     steps:
       - id: checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
@@ -608,16 +608,16 @@ jobs:
 
       - name: Prepare evidence dir
         run: |
-          echo "GBRAIN_E2E_EVIDENCE_DIR=$RUNNER_TEMP/grok-door-evidence" >> "$GITHUB_ENV"
+          echo "TENX_E2E_EVIDENCE_DIR=$RUNNER_TEMP/grok-door-evidence" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/grok-door-evidence"
 
-      # Compile gbrain ONCE for both bun test invocations below —
-      # ensureCompiledGbrain's cache is per-process, so without this the
+      # Compile tenxbrain ONCE for both bun test invocations below —
+      # ensureCompiledtenxbrain's cache is per-process, so without this the
       # keyless and paid runs each pay the 2-4 min compile.
-      - name: Build gbrain (compile once for both door runs)
+      - name: Build tenxbrain (compile once for both door runs)
         run: |
-          bun build --compile --no-compile-autoload-bunfig --outfile "$RUNNER_TEMP/gbrain-door-bin" src/cli.ts
-          echo "GBRAIN_COMPILED_BIN=$RUNNER_TEMP/gbrain-door-bin" >> "$GITHUB_ENV"
+          bun build --compile --no-compile-autoload-bunfig --outfile "$RUNNER_TEMP/tenxbrain-door-bin" src/cli.ts
+          echo "TENX_COMPILED_BIN=$RUNNER_TEMP/tenxbrain-door-bin" >> "$GITHUB_ENV"
 
       # SECRETLESS provisioning: the npm registry verifies the per-platform
       # payload against its integrity metadata; the pre-check pins that the
@@ -669,7 +669,7 @@ jobs:
           EXIT=0
           bun test --timeout=600000 test/e2e/install-real-grok.serial.test.ts > door-keyless.txt 2>&1 || EXIT=$?
           tail -40 door-keyless.txt
-          cp door-keyless.txt "$GBRAIN_E2E_EVIDENCE_DIR/" 2>/dev/null || true
+          cp door-keyless.txt "$TENX_E2E_EVIDENCE_DIR/" 2>/dev/null || true
           if [ "$EXIT" -ne 0 ]; then
             exit "$EXIT"
           fi
@@ -722,7 +722,7 @@ jobs:
           EXIT=0
           bun test --timeout=600000 test/e2e/install-real-grok.serial.test.ts > door.txt 2>&1 || EXIT=$?
           tail -40 door.txt
-          cp door.txt "$GBRAIN_E2E_EVIDENCE_DIR/" 2>/dev/null || true
+          cp door.txt "$TENX_E2E_EVIDENCE_DIR/" 2>/dev/null || true
           if [ "$EXIT" -ne 0 ]; then
             exit "$EXIT"
           fi
@@ -755,7 +755,7 @@ jobs:
           fi
 
       - name: Scrub credentials from evidence (defensive)
-        if: failure() && env.GBRAIN_E2E_EVIDENCE_DIR != ''
+        if: failure() && env.TENX_E2E_EVIDENCE_DIR != ''
         env:
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
         run: |
@@ -763,20 +763,20 @@ jobs:
           # env-only here (the job never writes the key to disk — stronger
           # than the hermes .env posture), so the content grep is the layer
           # that matters for grok-written logs on the failure path.
-          find "$GBRAIN_E2E_EVIDENCE_DIR" -type f \( -name '.env' -o -name '*.env' -o -name 'mcp_credentials.json' \) -exec rm -f {} + 2>/dev/null || true
-          find "$GBRAIN_E2E_EVIDENCE_DIR" -type l -delete 2>/dev/null || true
+          find "$TENX_E2E_EVIDENCE_DIR" -type f \( -name '.env' -o -name '*.env' -o -name 'mcp_credentials.json' \) -exec rm -f {} + 2>/dev/null || true
+          find "$TENX_E2E_EVIDENCE_DIR" -type l -delete 2>/dev/null || true
           if [ -n "$XAI_API_KEY" ]; then
-            grep -rlF "$XAI_API_KEY" "$GBRAIN_E2E_EVIDENCE_DIR" 2>/dev/null | while IFS= read -r f; do
-              echo "::warning::removing evidence file containing the API key: ${f#"$GBRAIN_E2E_EVIDENCE_DIR"/}" >&2
+            grep -rlF "$XAI_API_KEY" "$TENX_E2E_EVIDENCE_DIR" 2>/dev/null | while IFS= read -r f; do
+              echo "::warning::removing evidence file containing the API key: ${f#"$TENX_E2E_EVIDENCE_DIR"/}" >&2
               rm -f "$f"
             done
           fi
       - name: Upload grok door evidence
-        if: failure() && env.GBRAIN_E2E_EVIDENCE_DIR != ''
+        if: failure() && env.TENX_E2E_EVIDENCE_DIR != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: grok-door-evidence
-          path: ${{ env.GBRAIN_E2E_EVIDENCE_DIR }}
+          path: ${{ env.TENX_E2E_EVIDENCE_DIR }}
           retention-days: 14
           if-no-files-found: ignore
 
@@ -838,10 +838,10 @@ jobs:
         timeout-minutes: 8
         run: bun scripts/ci-bun-install.ts --frozen-lockfile
 
-      - name: Build gbrain (compile once for the doors)
+      - name: Build tenxbrain (compile once for the doors)
         run: |
-          bun build --compile --no-compile-autoload-bunfig --outfile "$RUNNER_TEMP/gbrain-door-bin" src/cli.ts
-          echo "GBRAIN_COMPILED_BIN=$RUNNER_TEMP/gbrain-door-bin" >> "$GITHUB_ENV"
+          bun build --compile --no-compile-autoload-bunfig --outfile "$RUNNER_TEMP/tenxbrain-door-bin" src/cli.ts
+          echo "TENX_COMPILED_BIN=$RUNNER_TEMP/tenxbrain-door-bin" >> "$GITHUB_ENV"
 
       - name: Install codex + claude (pinned npm versions, refuse on drift)
         timeout-minutes: 10
@@ -907,11 +907,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # #5903: GBRAIN_PAID_LANES='0' switches the credentialed lane off even when it is requested.
+        # #5903: TENX_PAID_LANES='0' switches the credentialed lane off even when it is requested.
         # #6049: the nightly schedule always requests it, because its paid T5 turn is the gating nonce SMOKE.
-        lane: ${{ fromJSON((github.event_name == 'schedule' || inputs.run_opencode_paid || vars.GBRAIN_OPENCODE_PAID_E2E == '1') && format('{0}', vars.GBRAIN_PAID_LANES) != '0' && '["keyless","credentialed"]' || '["keyless"]') }}
+        lane: ${{ fromJSON((github.event_name == 'schedule' || inputs.run_opencode_paid || vars.TENX_OPENCODE_PAID_E2E == '1') && format('{0}', vars.TENX_PAID_LANES) != '0' && '["keyless","credentialed"]' || '["keyless"]') }}
     # Measured local door wall-time: full 6-test run 35.8s + one-time
-    # compiled gbrain build (~2-4 min) + npm install (~15s); free-tier +
+    # compiled tenxbrain build (~2-4 min) + npm install (~15s); free-tier +
     # paid turn budgets 2 x 240s each. 20 min = measured + >50% headroom.
     timeout-minutes: 20
     env:
@@ -925,7 +925,7 @@ jobs:
       # wrapper tarball; the binary that EXECUTES is the platform sub-package.
       OPENCODE_NPM_LINUX_X64_INTEGRITY: "sha512-WmeUnhljYJ252wywKTiW4bNDzsas2njpjPUEh0jM6HKNI4vFxJtREtzaWViY4AKEAcOkLWT8Ll17ixvcHz3AnA=="
       OPENCODE_NPM_LINUX_ARM64_INTEGRITY: "sha512-e8D3g0qJEIzawEg2+ygW3vkZjAYL2ssyAx4GbihjwXwZFvlZZy5zRWWzdz5KLBoHSTl0FB73vNtnNeXONyHpVQ=="
-      GBRAIN_REAL_OPENCODE_E2E: '1'
+      TENX_REAL_OPENCODE_E2E: '1'
     steps:
       - id: checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
@@ -948,13 +948,13 @@ jobs:
 
       - name: Prepare evidence dir
         run: |
-          echo "GBRAIN_E2E_EVIDENCE_DIR=$RUNNER_TEMP/opencode-door-evidence" >> "$GITHUB_ENV"
+          echo "TENX_E2E_EVIDENCE_DIR=$RUNNER_TEMP/opencode-door-evidence" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/opencode-door-evidence"
 
-      - name: Build gbrain (compile once per lane)
+      - name: Build tenxbrain (compile once per lane)
         run: |
-          bun build --compile --no-compile-autoload-bunfig --outfile "$RUNNER_TEMP/gbrain-door-bin" src/cli.ts
-          echo "GBRAIN_COMPILED_BIN=$RUNNER_TEMP/gbrain-door-bin" >> "$GITHUB_ENV"
+          bun build --compile --no-compile-autoload-bunfig --outfile "$RUNNER_TEMP/tenxbrain-door-bin" src/cli.ts
+          echo "TENX_COMPILED_BIN=$RUNNER_TEMP/tenxbrain-door-bin" >> "$GITHUB_ENV"
 
       # SECRETLESS provisioning, pack-verify-install: `npm pack` DOWNLOADS
       # each artifact and reports the integrity of the BYTES it wrote, so the
@@ -1020,7 +1020,7 @@ jobs:
           EXIT=0
           bun test --timeout=600000 test/e2e/install-real-opencode.serial.test.ts > door-keyless.txt 2>&1 || EXIT=$?
           tail -40 door-keyless.txt
-          cp door-keyless.txt "$GBRAIN_E2E_EVIDENCE_DIR/" 2>/dev/null || true
+          cp door-keyless.txt "$TENX_E2E_EVIDENCE_DIR/" 2>/dev/null || true
           if [ "$EXIT" -ne 0 ]; then
             exit "$EXIT"
           fi
@@ -1036,14 +1036,14 @@ jobs:
       - name: Report credentialed coverage not run in keyless lane
         if: matrix.lane == 'keyless'
         env:
-          GBRAIN_PAID_LANES: ${{ vars.GBRAIN_PAID_LANES }}
+          TENX_PAID_LANES: ${{ vars.TENX_PAID_LANES }}
         run: |
           echo "## OpenCode: keyless coverage only" >> "$GITHUB_STEP_SUMMARY"
-          if [ "${GBRAIN_PAID_LANES:-}" = "0" ]; then
-            echo "::warning::opencode door: no nonce SMOKE ran. The repository variable GBRAIN_PAID_LANES='0' switches the credentialed lane off, so this run proves no gbrain MCP tool call." >&2
-            echo "No paid turn ran and no nonce SMOKE gates this run: the repository variable \`GBRAIN_PAID_LANES\` is \`0\`, which switches the credentialed lane off. Unset it (or set it to \`1\`) for the gating paid SMOKE." >> "$GITHUB_STEP_SUMMARY"
+          if [ "${TENX_PAID_LANES:-}" = "0" ]; then
+            echo "::warning::opencode door: no nonce SMOKE ran. The repository variable TENX_PAID_LANES='0' switches the credentialed lane off, so this run proves no tenxbrain MCP tool call." >&2
+            echo "No paid turn ran and no nonce SMOKE gates this run: the repository variable \`TENX_PAID_LANES\` is \`0\`, which switches the credentialed lane off. Unset it (or set it to \`1\`) for the gating paid SMOKE." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "No paid turn ran in this lane. The nightly schedule runs the separate credentialed lane, whose paid nonce SMOKE gates; on a dispatch, request run_opencode_paid or set GBRAIN_OPENCODE_PAID_E2E=1." >> "$GITHUB_STEP_SUMMARY"
+            echo "No paid turn ran in this lane. The nightly schedule runs the separate credentialed lane, whose paid nonce SMOKE gates; on a dispatch, request run_opencode_paid or set TENX_OPENCODE_PAID_E2E=1." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Preconditions (credentialed lane requires secret)
@@ -1066,15 +1066,15 @@ jobs:
         if: steps.paidgate.outputs.paid == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          GBRAIN_REAL_OPENCODE_PAID_E2E: '1'
+          TENX_REAL_OPENCODE_PAID_E2E: '1'
           # The test preload strips provider keys unless this is set; without it
           # the suite refuses the requested paid tier as keyless.
-          GBRAIN_TEST_KEEP_PROVIDER_KEYS: '1'
+          TENX_TEST_KEEP_PROVIDER_KEYS: '1'
         run: |
           EXIT=0
           bun test --timeout=600000 --test-name-pattern 'paid tier' test/e2e/install-real-opencode.serial.test.ts > door.txt 2>&1 || EXIT=$?
           tail -40 door.txt
-          cp door.txt "$GBRAIN_E2E_EVIDENCE_DIR/" 2>/dev/null || true
+          cp door.txt "$TENX_E2E_EVIDENCE_DIR/" 2>/dev/null || true
           if [ "$EXIT" -ne 0 ]; then
             exit "$EXIT"
           fi
@@ -1107,7 +1107,7 @@ jobs:
           fi
 
       - name: Scrub credentials from evidence (defensive)
-        if: failure() && env.GBRAIN_E2E_EVIDENCE_DIR != ''
+        if: failure() && env.TENX_E2E_EVIDENCE_DIR != ''
         env:
           ANTHROPIC_API_KEY: ${{ matrix.lane == 'credentialed' && secrets.ANTHROPIC_API_KEY || '' }}
         run: |
@@ -1116,20 +1116,20 @@ jobs:
           # grep sweeps ANTHROPIC_API_KEY (not XAI). Auth is env-only here —
           # the content grep is the layer that matters for opencode-written
           # logs on the failure path.
-          find "$GBRAIN_E2E_EVIDENCE_DIR" -type f \( -name '.env' -o -name '*.env' -o -name 'auth.json' \) -exec rm -f {} + 2>/dev/null || true
-          find "$GBRAIN_E2E_EVIDENCE_DIR" -type l -delete 2>/dev/null || true
+          find "$TENX_E2E_EVIDENCE_DIR" -type f \( -name '.env' -o -name '*.env' -o -name 'auth.json' \) -exec rm -f {} + 2>/dev/null || true
+          find "$TENX_E2E_EVIDENCE_DIR" -type l -delete 2>/dev/null || true
           if [ -n "$ANTHROPIC_API_KEY" ]; then
-            grep -rlF "$ANTHROPIC_API_KEY" "$GBRAIN_E2E_EVIDENCE_DIR" 2>/dev/null | while IFS= read -r f; do
-              echo "::warning::removing evidence file containing the API key: ${f#"$GBRAIN_E2E_EVIDENCE_DIR"/}" >&2
+            grep -rlF "$ANTHROPIC_API_KEY" "$TENX_E2E_EVIDENCE_DIR" 2>/dev/null | while IFS= read -r f; do
+              echo "::warning::removing evidence file containing the API key: ${f#"$TENX_E2E_EVIDENCE_DIR"/}" >&2
               rm -f "$f"
             done
           fi
       - name: Upload opencode door evidence
-        if: failure() && env.GBRAIN_E2E_EVIDENCE_DIR != ''
+        if: failure() && env.TENX_E2E_EVIDENCE_DIR != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: opencode-door-${{ matrix.lane }}-evidence
-          path: ${{ env.GBRAIN_E2E_EVIDENCE_DIR }}
+          path: ${{ env.TENX_E2E_EVIDENCE_DIR }}
           retention-days: 14
           if-no-files-found: ignore
 
@@ -1158,10 +1158,10 @@ jobs:
     timeout-minutes: 20
     continue-on-error: true
     env:
-      GBRAIN_REAL_OPENCODE_E2E: '1'
+      TENX_REAL_OPENCODE_E2E: '1'
       # The free-tier nonce SMOKE (T4) runs here, not in the gate: the free
       # tier caps usage per IP and runner IPs hit the cap (#6049).
-      GBRAIN_REAL_OPENCODE_FREE_TIER_E2E: '1'
+      TENX_REAL_OPENCODE_FREE_TIER_E2E: '1'
       # Deliberately NO OPENCODE_VERSION pin: T1 asserts the bare-semver
       # SHAPE only, and the suite runs against whatever `latest` is today.
     steps:
@@ -1183,10 +1183,10 @@ jobs:
       - name: Install dependencies (bounded, retried once)
         timeout-minutes: 8
         run: bun scripts/ci-bun-install.ts --frozen-lockfile
-      - name: Build gbrain
+      - name: Build tenxbrain
         run: |
-          bun build --compile --no-compile-autoload-bunfig --outfile "$RUNNER_TEMP/gbrain-door-bin" src/cli.ts
-          echo "GBRAIN_COMPILED_BIN=$RUNNER_TEMP/gbrain-door-bin" >> "$GITHUB_ENV"
+          bun build --compile --no-compile-autoload-bunfig --outfile "$RUNNER_TEMP/tenxbrain-door-bin" src/cli.ts
+          echo "TENX_COMPILED_BIN=$RUNNER_TEMP/tenxbrain-door-bin" >> "$GITHUB_ENV"
       - name: Install opencode@latest (unpinned — the whole point)
         timeout-minutes: 10
         run: |

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { resolveReadOnlyDispatchTimeoutMs } from '../src/cli/main.ts';
 import { parseGlobalFlags } from '../src/core/cli-options.ts';
 
-// #3013 — `gbrain sync --timeout <s>` was unreachable: the global option
+// #3013 — `tenxbrain sync --timeout <s>` was unreachable: the global option
 // parser claimed --timeout before dispatch, and the read-only timeout path
 // gated on "a timeout is present" rather than "the command is read-only".
 // Any command carrying a user --timeout was rerouted into
@@ -51,7 +51,7 @@ describe('CLI integration: sync --timeout reaches the sync handler (#3013)', () 
       env: {
         ...process.env,
         NO_COLOR: '1',
-        GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-3013-')),
+        TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-3013-')),
       },
     });
 

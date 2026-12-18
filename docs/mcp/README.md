@@ -1,4 +1,4 @@
-# Connect and administer GBrain MCP
+# Connect and administer 10xBrain MCP
 
 Choose the task first. Connecting a harness and administering the server use
 different credentials.
@@ -8,15 +8,15 @@ different credentials.
 | Run an HTTP MCP server | [Deployment](DEPLOY.md) | Access to the brain host and its service configuration |
 | Open the admin panel or manage clients | [MCP administration](ADMIN.md) | The running server's separate owner bootstrap credential |
 | Connect an existing agent | [Hosted harness setup](../guides/hosted-harness-access.md) | Native OAuth/PKCE, or a private machine-client handoff |
-| Wire Claude Code to a local brain in one command | [`gbrain setup claude-code`](../guides/setup.md) | A local GBrain installation; setup resolves the brain, writes MCP and read-context hooks, and verifies them |
-| Run a local MCP pipe | [Local stdio](DEPLOY.md#local-stdio-zero-setup) | A local GBrain installation; no HTTP admin panel is created |
+| Wire Claude Code to a local brain in one command | [`10xbrain setup claude-code`](../guides/setup.md) | A local 10xBrain installation; setup resolves the brain, writes MCP and read-context hooks, and verifies them |
+| Run a local MCP pipe | [Local stdio](DEPLOY.md#local-stdio-zero-setup) | A local 10xBrain installation; no HTTP admin panel is created |
 | Diagnose a failed connection | [Recovery table](ADMIN.md#recover-a-failed-step) | Start with the failed stage and the authority you actually hold |
 | A tool call returned an error | [A tool call returned an error](#a-tool-call-returned-an-error) | None: the error says who acts |
 
 **For agents:** read [the MCP access skill](../../skills/mcp-access/SKILL.md).
 If skill tools are unavailable, the instructions here and in
 [ADMIN.md](ADMIN.md) work directly. A connected harness can also read
-`gbrain://capabilities` for its effective permissions and administration guidance.
+`10xbrain://capabilities` for its effective permissions and administration guidance.
 
 **Owner administration is separate from MCP `admin` scope.** An OAuth access
 token, client secret, or ordinary MCP connection does not authorize dashboard
@@ -24,11 +24,11 @@ login, client creation, or client revocation. A public PKCE client has no client
 secret. Ask the server-hosting harness or a separately authorized administrator
 to perform owner actions.
 
-Say to that administrator: “Open the admin panel for my running GBrain server.
+Say to that administrator: “Open the admin panel for my running 10xBrain server.
 Use its configured endpoint and protected owner credential. Give me a fresh
 single-use login link without opening it yourself.”
 
-Say to the connecting agent: “Connect this harness to my hosted GBrain. Use its
+Say to the connecting agent: “Connect this harness to my hosted 10xBrain. Use its
 native OAuth flow if available; otherwise use a private machine handoff. Follow
 the hosted setup guide and report configuration separately from an observed
 connection in this harness.”
@@ -44,19 +44,19 @@ Client-specific details: [ChatGPT](CHATGPT.md), [Claude Code](CLAUDE_CODE.md),
 
 ## One-click client links
 
-Claude and Cursor can each add GBrain from one link. The link opens the
+Claude and Cursor can each add 10xBrain from one link. The link opens the
 client's own "add server" form with the MCP URL already filled in. You check
 it, confirm, and sign in there as usual. The link holds no password or token.
 
-**Hosted GBrain** (MCP URL `https://gbrain.io/mcp`):
+**Hosted 10xBrain** (MCP URL `https://10xbrain.io/mcp`):
 
 - Claude (claude.ai and Claude Desktop), open in a browser:
-  `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=GBrain&connectorUrl=https%3A%2F%2Fgbrain.io%2Fmcp`
+  `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=10xBrain&connectorUrl=https%3A%2F%2F10xbrain.io%2Fmcp`
 - Cursor, open in a browser or click where links work:
-  `cursor://anysphere.cursor-deeplink/mcp/install?name=gbrain&config=eyJ1cmwiOiJodHRwczovL2dicmFpbi5pby9tY3AifQ%3D%3D`
+  `cursor://anysphere.cursor-deeplink/mcp/install?name=10xbrain&config=eyJ1cmwiOiJodHRwczovL2dicmFpbi5pby9tY3AifQ%3D%3D`
 
-**Your own brain:** `gbrain mcp expose` prints these links for your URL in
-its `Next` block, `gbrain mcp expose --status` repeats them, and `--json`
+**Your own brain:** `10xbrain mcp expose` prints these links for your URL in
+its `Next` block, `10xbrain mcp expose --status` repeats them, and `--json`
 returns them as `install_links`. The Cursor link is always printed, because
 Cursor connects from your own computer (on a tailnet-only brain, that computer
 must be on your tailnet). The Claude link is printed only with `--funnel`,
@@ -70,7 +70,7 @@ and Perplexity have no such link, so follow their pages.
 
 ## A tool call returned an error
 
-Every gbrain tool error is one content block holding a JSON envelope. Read
+Every 10xbrain tool error is one content block holding a JSON envelope. Read
 `code` (an older server sends only `error`), then follow `fix.next`:
 
 - `run`: call `fix.mcp` (or run `fix.argv` where you have a shell) exactly as given.
@@ -78,13 +78,13 @@ Every gbrain tool error is one content block holding a JSON envelope. Read
 - `tell_user_to_run`: the fix needs the user or the brain host's operator
   (for example a scope grant or a CLI-only repair); give them `fix.command`.
 - `wait`: retry after the stated delay with the same request.
-- `report`: tell the user what happened; the host operator runs `gbrain doctor --json`.
+- `report`: tell the user what happened; the host operator runs `10xbrain doctor --json`.
 
 Then run `fix.verify`, which is always read-only. A mutating call with an
 unknown outcome points at its write receipt (`get_write_request`) or status read
 (`get_action` or `ledger_entries` for action-ledger calls, `list_jobs` for
 jobs), never at a blind retry. Successful results can carry extra
-`[gbrain notice …]` text blocks after `content[0]`; read them too (a `degraded`
+`[10xbrain notice …]` text blocks after `content[0]`; read them too (a `degraded`
 notice means an empty result is not proof the user has no notes). Full contract,
 including the scope-failure `error`/`code` pairs:
 [AGENT_OPERATOR_v1](../protocol/AGENT_OPERATOR_v1.md).
@@ -156,7 +156,7 @@ the recorded bodies of these pages the same way. `fetch` quotes `text` the
 same way (`metadata.quoted`). `search_exact` and `get_chunks` quote their
 text too and summarize tool calls on conversation pages; `get_timeline`
 quotes its entries. The
-trusted local CLI (`gbrain get`, `gbrain put`) reads and writes the body as
+trusted local CLI (`10xbrain get`, `10xbrain put`) reads and writes the body as
 stored.
 
 Over MCP, text is also quoted by its stored trust tier: anything below "your
@@ -170,14 +170,14 @@ fences the whole markdown),
 `chronicle_on_this_day`, `volunteer_chronicle` (its ontology values too), `ontology_get`, `ontology_conflicts`, `takes_list`, `takes_search` (claim and source),
 where a timeline row's free-text `source` is quoted with its summary and detail,
 `get_chunks`, `search_exact`, `get_versions`, `known_as_of`, `think`'s extractive
-answer, `context_pack`, hot memory and write receipts. The context gbrain's
+answer, `context_pack`, hot memory and write receipts. The context 10xbrain's
 hooks inject (the per-turn hook and the pushed context pack) quotes facts below
 the owner's tier the same way, so hook output can hold quote fences. A fact or
 timeline entry an agent copies back from a quoted read into `remember` or
 `add_timeline_entry` (its `source` too), an ontology value copied into `ontology_propose`, or a claim or source copied
-into `takes_add`, `takes_update` or `takes_supersede`, is stored without the fence. A note saved before gbrain
+into `takes_add`, `takes_update` or `takes_supersede`, is stored without the fence. A note saved before 10xbrain
 tracked trust reads as unverified, so it is quoted until the owner runs
-`gbrain trust claim-sources` or `gbrain trust backfill` (`gbrain doctor` names how
+`10xbrain trust claim-sources` or `10xbrain trust backfill` (`10xbrain doctor` names how
 many pages that is); a remote `get_page` or `fetch` of such a page carries a
 `quoted_unverified_origin` notice naming those commands, once per session. A quoted page's title is quoted on
 `get_page`, `fetch` and search and `query` rows, and its tags on `get_page`, `fetch` and `get_tags` (`add_tag` and
@@ -189,14 +189,14 @@ which kind: `date`, `published` or `filename` is a document date,
 `event_date` an event date, and `created` or `fallback` only when the page
 was created or imported. It is never a contract's effective or validity
 date; that date is in the text. Every reply with dated rows adds one line
-after the rows that says so (`[gbrain dates] ...`).
+after the rows that says so (`[10xbrain dates] ...`).
 
 ```json
 {"query": "acme-example renewal terms"}
 ```
 
 ```json
-[{"slug":"contracts/acme-example-msa","title":"MSA: Acme Example","type":"contract","chunk_text":"Payment terms: Net 45. Renewal is annual.","chunk_id":812,"score":0.91,"source_id":"default","effective_date":"2026-04-02","id":"gbrain-page:v1:WyJkZWZhdWx0IiwiY29udHJhY3RzL2FjbWUtZXhhbXBsZS1tc2EiXQ","evidence":"keyword_exact","create_safety":"probable"}]
+[{"slug":"contracts/acme-example-msa","title":"MSA: Acme Example","type":"contract","chunk_text":"Payment terms: Net 45. Renewal is annual.","chunk_id":812,"score":0.91,"source_id":"default","effective_date":"2026-04-02","id":"10xbrain-page:v1:WyJkZWZhdWx0IiwiY29udHJhY3RzL2FjbWUtZXhhbXBsZS1tc2EiXQ","evidence":"keyword_exact","create_safety":"probable"}]
 ```
 
 Pass `fields: "full"` to get every field (`page_id`, `chunk_index`,
@@ -211,14 +211,14 @@ graph signals, the full `delivered` object):
 
 | Client | Rows by default | How to get full rows |
 | --- | --- | --- |
-| Any MCP client (stdio or HTTP) | lean | `fields: "full"` per call, or the host sets `gbrain config set mcp.result_rows full` |
-| gbrain thin CLI, v0.60.44.0 or later | full (it sends `X-Gbrain-Client`) | nothing to do |
-| gbrain thin CLI, older than v0.60.44.0 | lean | upgrade the CLI, or the host sets `mcp.result_rows full` |
-| Trusted local CLI (`gbrain search`, `gbrain call`) | full | nothing to do |
+| Any MCP client (stdio or HTTP) | lean | `fields: "full"` per call, or the host sets `10xbrain config set mcp.result_rows full` |
+| 10xbrain thin CLI, v0.60.44.0 or later | full (it sends `X-10xbrain-Client`) | nothing to do |
+| 10xbrain thin CLI, older than v0.60.44.0 | lean | upgrade the CLI, or the host sets `mcp.result_rows full` |
+| Trusted local CLI (`10xbrain search`, `10xbrain call`) | full | nothing to do |
 
 The host setting is read per request over OAuth HTTP and at start-up for
-`gbrain serve` (stdio), so restart a stdio server after changing it. The
-`X-Gbrain-Client` header selects a row shape only; it is not an identity
+`10xbrain serve` (stdio), so restart a stdio server after changing it. The
+`X-10xbrain-Client` header selects a row shape only; it is not an identity
 claim and never grants access.
 
 Say to your agent: *"Search my brain for the acme-example renewal terms and
@@ -228,7 +228,7 @@ show me every ranking field for the top result."*
 
 Remote MCP `recall` responses whose JSON body exceeds 23,000 UTF-8 bytes are automatically compacted to stay inline inside agent tool-result caps (such as Claude Code's inline threshold) instead of spilling large 50-result payloads to disk. Top-ranked hits keep richer excerpts (top 5 up to 1,200 characters, lower ranks up to 500 characters) with quote fences, redaction markers, and UTF-16 surrogate pairs preserved, and both `facts` and `results` share the byte budget so neither arm starves the other.
 
-When trimmed or compacted, the response adds `truncated: true`, `total_available`, and `inline_budget` (with kept/dropped counts and a `continuation` guide naming `get_page("slug", source_id=...)` where callable, plus `around_chunk_id` on `full`). When rows are dropped, feedback handles (`answer_id`/`feedback`) are suppressed so ratings never update unseen pages, and `delivered`/`delivery` diagnostics are reconciled to the returned rows. Compacted replies reserve per-row `room_access` headroom before room marking so room counts, notices, and audit entries match the emitted rows without shortening room-scoped reads. Responses already within 23,000 bytes pass through untouched. Pass an explicit `budget_tokens` (or `limit`, `max_chars`, or `return_unit` where exposed) — or set `gbrain config set mcp.result_rows full` — to bypass inline compaction; local CLI and thin CLI (`X-Gbrain-Client`) calls are never compacted.
+When trimmed or compacted, the response adds `truncated: true`, `total_available`, and `inline_budget` (with kept/dropped counts and a `continuation` guide naming `get_page("slug", source_id=...)` where callable, plus `around_chunk_id` on `full`). When rows are dropped, feedback handles (`answer_id`/`feedback`) are suppressed so ratings never update unseen pages, and `delivered`/`delivery` diagnostics are reconciled to the returned rows. Compacted replies reserve per-row `room_access` headroom before room marking so room counts, notices, and audit entries match the emitted rows without shortening room-scoped reads. Responses already within 23,000 bytes pass through untouched. Pass an explicit `budget_tokens` (or `limit`, `max_chars`, or `return_unit` where exposed) — or set `10xbrain config set mcp.result_rows full` — to bypass inline compaction; local CLI and thin CLI (`X-10xbrain-Client`) calls are never compacted.
 
 ### Fact rows in `query`
 

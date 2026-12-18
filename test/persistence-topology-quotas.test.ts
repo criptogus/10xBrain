@@ -25,8 +25,8 @@ beforeAll(async () => {
 afterAll(async () => { for (const engine of engines) await engine.disconnect(); await closePostgres?.(); });
 async function fixture(run: (engine: BrainEngine, home: string, principal: string, worktree: string) => Promise<void>) {
   for (const engine of engines) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-topology-quota-'));
-    try { await withEnv({ GBRAIN_HOME: home }, async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-topology-quota-'));
+    try { await withEnv({ TENX_HOME: home }, async () => {
       await resetPgliteState(engine as PGLiteEngine);
       const principal = (await registerLocalWriter(engine, 'cli')).id;
       const worktree = randomUUID();
@@ -68,7 +68,7 @@ test('recovering clones share principal and brain outstanding quotas with ordina
   await expect(admitWrite(engine, { principal: authority.principal, authority, operation: 'put_page', sourceId: 'quota-source', sourceIncarnation: source.incarnation,
     slug: 'page', callerIntent: { content: 'Example' }, intent: { content: 'Example' } })).rejects.toMatchObject({ code: 'queue_capacity' });
   const otherHome = join(home, 'other-user'); mkdirSync(otherHome);
-  const other = await withEnv({ GBRAIN_HOME: otherHome }, () => registerLocalWriter(engine, 'cli'));
+  const other = await withEnv({ TENX_HOME: otherHome }, () => registerLocalWriter(engine, 'cli'));
   const second = await record(engine, other.id, worktree, { operation: 'reclone', sourceId: 'second' });
   await engine.setConfig('persistence.limits.principal_outstanding', '10');
   await expect(record(engine, other.id, worktree, { operation: 'reclone', sourceId: 'third' })).rejects.toMatchObject({ code: 'queue_capacity' });
@@ -80,7 +80,7 @@ test('recovering clones share principal and brain outstanding quotas with ordina
 test('#6696 (A6): a lifecycle receipt past a cumulative cap refuses write_quota_exhausted with the host raise', () => fixture(async (engine, _home, principal, worktree) => {
   await engine.setConfig('persistence.limits.brain_lifetime_ids', '0');
   await expect(record(engine, principal, worktree, { operation: 'reclone', sourceId: 'quota-source' })).rejects.toMatchObject({ code: 'write_quota_exhausted',
-    reason: 'lifetime_ids', detail: 'brain_lifetime_ids', fix: { actor: 'host_admin', argv: ['gbrain', 'config', 'set', 'persistence.limits.brain_lifetime_ids', expect.stringMatching(/^\d+$/)] } });
+    reason: 'lifetime_ids', detail: 'brain_lifetime_ids', fix: { actor: 'host_admin', argv: ['tenxbrain', 'config', 'set', 'persistence.limits.brain_lifetime_ids', expect.stringMatching(/^\d+$/)] } });
   await engine.setConfig('persistence.limits.brain_lifetime_ids', '10');
   await engine.setConfig('persistence.limits.principal_terminal_bytes', '100');
   await expect(record(engine, principal, worktree, { operation: 'reclone', sourceId: 'quota-source' })).rejects.toMatchObject({ code: 'write_quota_exhausted',

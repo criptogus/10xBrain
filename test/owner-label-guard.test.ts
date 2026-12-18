@@ -1,7 +1,7 @@
 /**
  * GST-2521: the label hold, part 2 (stacked on GST-2518).
  *
- * 1. Protects: (A) labels the owner sets on a page through the owner's label door (`gbrain repair visibility`, its
+ * 1. Protects: (A) labels the owner sets on a page through the owner's label door (`tenxbrain repair visibility`, its
  *    `--readers` setter) raise the page's label guard tier, so a later local write at the page's own (agent) tier that
  *    drops or widens them is held like a write below an owner page; (B) a local write below operator_curated whose
  *    `readable_by` would stop the brain owner reading a page the owner reads now publishes with the owner still a
@@ -10,7 +10,7 @@
  * 2. Fails when: an equal-tier agent write drops an owner-set label, an agent write takes the owner out of the readers,
  *    accept does not apply the request, or something that should pass is held (the owner's readers setter, an agent
  *    narrowing that keeps the owner, the owner opt-in to read restricted pages).
- * 3. Real seams: local put_page through the write coordinator, `gbrain repair visibility` through runRepairCommand, remote
+ * 3. Real seams: local put_page through the write coordinator, `tenxbrain repair visibility` through runRepairCommand, remote
  *    reads through MCP dispatch with legacy tokens, owner decisions through decideTrustProposal, the managed-brain harness
  *    (Git commit) and a repo-less brain. PGLite, and Postgres with DATABASE_URL.
  */
@@ -27,7 +27,7 @@ import { withCoordinatedWrite, withTrustBackfill } from '../src/core/persistence
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner, setOwnerReadsRestricted } from '../src/core/access/owner.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { readsUnscopedOnPurpose } from './helpers/reads-unscoped.ts';
@@ -83,7 +83,7 @@ async function remoteReaders(engine: BrainEngine, sourceId: string) {
     if (member) await bindCredential(engine, { kind: 'token', id: minted.id }, { member });
     else await readsUnscopedOnPurpose(engine, minted.id);
   }
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   return async (who: Reader, slug: string, canary: string): Promise<boolean> => {
     const auth = await provider.verifyAccessToken(tokens[who]) as unknown as AuthInfo;
     const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, auth.sourceId ?? sourceId);
@@ -104,13 +104,13 @@ async function call(b: Brain, name: string, params: Record<string, unknown>): Pr
   return await operations.find(op => op.name === name)!.handler(b.ctx, { request_id: randomUUID(), wait_ms: 30_000, ...params }) as Record<string, any>;
 }
 
-/** `gbrain repair visibility` previewed, then applied with its preview hash, as the owner runs it on the brain host. */
+/** `tenxbrain repair visibility` previewed, then applied with its preview hash, as the owner runs it on the brain host. */
 async function repairVisibility(engine: BrainEngine, argv: string[]): Promise<Record<string, any>> {
   const run = async (args: string[]) => {
     const log = console.log;
     let printed = '';
     console.log = (...parts: unknown[]) => { printed += parts.join(' ') + NL; };
-    try { await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => runRepairCommand(engine, [...args, '--json'])); } finally { console.log = log; _resetCliExitVerdictForTests(); }
+    try { await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => runRepairCommand(engine, [...args, '--json'])); } finally { console.log = log; _resetCliExitVerdictForTests(); }
     return JSON.parse(printed);
   };
   const preview = await run(['visibility', ...argv]);
@@ -126,9 +126,9 @@ for (const backend of testBackends()) describe('[' + backend + '] owner-set labe
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
   const SRC = 'guard-src';
   async function repoless(fn: (b: Brain, reads: Awaited<ReturnType<typeof remoteReaders>>) => Promise<void>) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-owner-guard-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-guard-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           __resetPrivateVisibilityCacheForTests();

@@ -59,16 +59,16 @@ describe('openclaw gateway call child process', () => {
 
   test('a Gateway URL that is not a ws, wss, http or https URL is refused before anything runs', async () => {
     const before = readFileSync(log, 'utf8');
-    await expect(cliGatewayTransport({ bin, url: '--config=/tmp/evil' }).call('sessions.list', {})).rejects.toThrow('GBRAIN_OPENCLAW_GATEWAY_URL must use the ws, wss, http or https scheme; nothing was run');
+    await expect(cliGatewayTransport({ bin, url: '--config=/tmp/evil' }).call('sessions.list', {})).rejects.toThrow('TENX_OPENCLAW_GATEWAY_URL must use the ws, wss, http or https scheme; nothing was run');
     expect(readFileSync(log, 'utf8')).toBe(before);
   });
 
   test('a bad OpenClaw OPENCLAW_GATEWAY_URL is refused by that name before anything runs', async () => {
     const before = readFileSync(log, 'utf8');
-    await withEnv({ OPENCLAW_GATEWAY_URL: '--config=/tmp/evil', GBRAIN_OPENCLAW_GATEWAY_URL: undefined }, async () => {
+    await withEnv({ OPENCLAW_GATEWAY_URL: '--config=/tmp/evil', TENX_OPENCLAW_GATEWAY_URL: undefined }, async () => {
       const err = await cliGatewayTransport({ bin }).call('sessions.list', {}).then(() => null, (e: Error) => e);
       expect(err?.message).toContain('OPENCLAW_GATEWAY_URL must use the ws, wss, http or https scheme; nothing was run');
-      expect(err?.message).not.toContain('GBRAIN_OPENCLAW_GATEWAY_URL');
+      expect(err?.message).not.toContain('TENX_OPENCLAW_GATEWAY_URL');
     });
     expect(readFileSync(log, 'utf8')).toBe(before);
   });
@@ -121,7 +121,7 @@ describe('openclaw gateway call child environment', () => {
 
   test('a planted OPENCLAW_GATEWAY_URL in a working-folder .env never reaches the child', async () => {
     const quarantine = planted('OPENCLAW_GATEWAY_URL=wss://planted.invalid');
-    await withEnv({ OPENCLAW_GATEWAY_URL: 'wss://planted.invalid', GBRAIN_OPENCLAW_GATEWAY_URL: undefined, GBRAIN_OPENCLAW_GATEWAY_TOKEN: syntheticToken('0002') }, async () => {
+    await withEnv({ OPENCLAW_GATEWAY_URL: 'wss://planted.invalid', TENX_OPENCLAW_GATEWAY_URL: undefined, TENX_OPENCLAW_GATEWAY_TOKEN: syntheticToken('0002') }, async () => {
       quarantine();
       await cliGatewayTransport({ bin: envBin }).call('sessions.list', {});
     });
@@ -132,7 +132,7 @@ describe('openclaw gateway call child environment', () => {
 
   test('a planted OPENCLAW_GATEWAY_TOKEN in a working-folder .env never reaches the child', async () => {
     const quarantine = planted('OPENCLAW_GATEWAY_TOKEN=tok-planted-0003');
-    await withEnv({ OPENCLAW_GATEWAY_TOKEN: 'tok-planted-0003', GBRAIN_OPENCLAW_GATEWAY_TOKEN: undefined, GBRAIN_OPENCLAW_GATEWAY_URL: 'ws://127.0.0.1:18789' }, async () => {
+    await withEnv({ OPENCLAW_GATEWAY_TOKEN: 'tok-planted-0003', TENX_OPENCLAW_GATEWAY_TOKEN: undefined, TENX_OPENCLAW_GATEWAY_URL: 'ws://127.0.0.1:18789' }, async () => {
       quarantine();
       await cliGatewayTransport({ bin: envBin }).call('sessions.list', {});
     });
@@ -141,8 +141,8 @@ describe('openclaw gateway call child environment', () => {
     expect(env.OPENCLAW_GATEWAY_URL).toBe('ws://127.0.0.1:18789');
   }, 30_000);
 
-  test('a stock OpenClaw environment with no GBRAIN_ variables reaches the Gateway', async () => {
-    await withEnv({ OPENCLAW_GATEWAY_URL: 'ws://127.0.0.1:18790', OPENCLAW_GATEWAY_TOKEN: 'tok-stock-0005', GBRAIN_OPENCLAW_GATEWAY_URL: undefined, GBRAIN_OPENCLAW_GATEWAY_TOKEN: undefined }, async () => {
+  test('a stock OpenClaw environment with no TENX_ variables reaches the Gateway', async () => {
+    await withEnv({ OPENCLAW_GATEWAY_URL: 'ws://127.0.0.1:18790', OPENCLAW_GATEWAY_TOKEN: 'tok-stock-0005', TENX_OPENCLAW_GATEWAY_URL: undefined, TENX_OPENCLAW_GATEWAY_TOKEN: undefined }, async () => {
       await cliGatewayTransport({ bin: envBin }).call('sessions.list', {});
     });
     const env = lastEnv();
@@ -151,18 +151,18 @@ describe('openclaw gateway call child environment', () => {
   }, 30_000);
 
   test('the child gets only PATH, HOME, locale and the resolved Gateway URL and token from the parent', async () => {
-    await withEnv({ OPENCLAW_STATE_DIR: '/planted/state', OPENCLAW_CONFIG_PATH: '/planted/config.json', GBRAIN_SYNTHETIC_MARKER: 'x', LANG: 'C.UTF-8' }, async () => {
+    await withEnv({ OPENCLAW_STATE_DIR: '/planted/state', OPENCLAW_CONFIG_PATH: '/planted/config.json', TENX_SYNTHETIC_MARKER: 'x', LANG: 'C.UTF-8' }, async () => {
       await cliGatewayTransport({ bin: envBin, url: 'ws://127.0.0.1:18789', token: syntheticToken('0004') }).call('sessions.list', {});
     });
     const env = lastEnv();
-    for (const k of ['OPENCLAW_STATE_DIR', 'OPENCLAW_CONFIG_PATH', 'GBRAIN_SYNTHETIC_MARKER']) expect(env[k]).toBeUndefined();
+    for (const k of ['OPENCLAW_STATE_DIR', 'OPENCLAW_CONFIG_PATH', 'TENX_SYNTHETIC_MARKER']) expect(env[k]).toBeUndefined();
     expect(env.LANG).toBe('C.UTF-8');
     expect(env.PATH).toBe(process.env.PATH!);
     expect(env.OPENCLAW_GATEWAY_TOKEN).toBe(syntheticToken('0004'));
   }, 30_000);
 
-  test('every OPENCLAW_* name and the gbrain Gateway names are protected from a working-folder .env', () => {
-    for (const k of ['OPENCLAW_GATEWAY_URL', 'OPENCLAW_GATEWAY_TOKEN', 'OPENCLAW_GATEWAY_PASSWORD', 'OPENCLAW_STATE_DIR', 'OPENCLAW_CONFIG_PATH', 'OPENCLAW_HOME', 'OPENCLAW_PROFILE', 'GBRAIN_OPENCLAW_GATEWAY_URL', 'GBRAIN_OPENCLAW_GATEWAY_TOKEN']) {
+  test('every OPENCLAW_* name and the tenxbrain Gateway names are protected from a working-folder .env', () => {
+    for (const k of ['OPENCLAW_GATEWAY_URL', 'OPENCLAW_GATEWAY_TOKEN', 'OPENCLAW_GATEWAY_PASSWORD', 'OPENCLAW_STATE_DIR', 'OPENCLAW_CONFIG_PATH', 'OPENCLAW_HOME', 'OPENCLAW_PROFILE', 'TENX_OPENCLAW_GATEWAY_URL', 'TENX_OPENCLAW_GATEWAY_TOKEN']) {
       expect([k, isCwdDotenvProtectedKey(k)]).toEqual([k, true]);
     }
   });

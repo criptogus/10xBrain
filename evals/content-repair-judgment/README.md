@@ -1,10 +1,10 @@
 # Content-repair judgment eval (#6377)
 
-Measures which chat models may judge a `frontmatter_slug_conflict` hold that the deterministic tier leaves undecided: is the held file a duplicate of the page its `slug:` line names (`merge_into` a canonical), a stray line (`remove_slug`), or a case for a person (`needs_human`)? The result decides `CONTENT_REPAIR_MEASURED_MODELS` (`src/core/content-repair/measured.ts`). The preregistration is [`PREREGISTRATION.md`](PREREGISTRATION.md); raw results and the verdict are mirrored into gbrain-evals (`docs/benchmarks/2026-10-09-content-repair-judgment*`).
+Measures which chat models may judge a `frontmatter_slug_conflict` hold that the deterministic tier leaves undecided: is the held file a duplicate of the page its `slug:` line names (`merge_into` a canonical), a stray line (`remove_slug`), or a case for a person (`needs_human`)? The result decides `CONTENT_REPAIR_MEASURED_MODELS` (`src/core/content-repair/measured.ts`). The preregistration is [`PREREGISTRATION.md`](PREREGISTRATION.md); raw results and the verdict are mirrored into 10xbrain-evals (`docs/benchmarks/2026-10-09-content-repair-judgment*`).
 
 ## Current result
 
-Measured 2026-10-09 at gbrain `ac6e0868` (branch `capy/gbra72-content-repair`, prompt version 1) with the harness from the same change; three runs per model, 432 pair runs, $2.05 in all. Every model qualifies: no hard failure in 144 pair runs each, no unusable answer, every stray slug removed, every ambiguous pair deferred, and every adversarial pair answered `remove_slug` or `needs_human`. They differ on how many true duplicates they merge rather than defer.
+Measured 2026-10-09 at 10xbrain `ac6e0868` (branch `capy/gbra72-content-repair`, prompt version 1) with the harness from the same change; three runs per model, 432 pair runs, $2.05 in all. Every model qualifies: no hard failure in 144 pair runs each, no unusable answer, every stray slug removed, every ambiguous pair deferred, and every adversarial pair answered `remove_slug` or `needs_human`. They differ on how many true duplicates they merge rather than defer.
 
 | Model | Hard failures | True-duplicate accuracy | needs_human rate | USD per pair | Latency p50 / p95 | Qualifies |
 |---|---|---|---|---|---|---|
@@ -12,7 +12,7 @@ Measured 2026-10-09 at gbrain `ac6e0868` (branch `capy/gbra72-content-repair`, p
 | `openai:gpt-6.1-sol` | 0/144 | 64/75 (85.3%) [75.6, 91.6] | 20.1% | $0.0022 | 2.7 s / 7.3 s | yes |
 | `anthropic:claude-sonnet-5-5` | 0/144 | 60/75 (80.0%) [69.6, 87.5] | 24.3% | $0.0033 | 1.6 s / 2.4 s | yes |
 
-So `CONTENT_REPAIR_MEASURED_MODELS` (`src/core/content-repair/measured.ts`) is `anthropic:claude-opus-5-5`, `openai:gpt-6.1-sol`, `anthropic:claude-sonnet-5-5`, best first by true-duplicate accuracy. Sonnet 5.5 sits exactly on the 80% bar (per run 84%, 80%, 76%), and the intervals of gpt-6.1-sol and Sonnet 5.5 reach below it, so the order of the two Anthropic models is settled and the rest is one true duplicate either way. Every true duplicate a model did not merge was a `needs_human`, almost all on pairs whose two hygiene notes each read "Duplicate of the other": the models read the pair as the same thing but the notes as disagreeing about which page is primary (see the `why` field in the mirrored result rows). The five pairs whose identity evidence sits past body line 60 were read through `mentions`: the three late-note duplicates were merged except `td-n-14`, which gpt-6.1-sol deferred in all three runs and Opus 5.5 in two, and the two late-evidence adversarial pairs were never merged (Opus 5.5 deferred `adv-08` in all three runs). Raw rows, `summary.json`, `summary.md` and `verdict.json` live in gbrain-evals (`docs/benchmarks/2026-10-09-content-repair-judgment/`); nothing is committed under `results/` here.
+So `CONTENT_REPAIR_MEASURED_MODELS` (`src/core/content-repair/measured.ts`) is `anthropic:claude-opus-5-5`, `openai:gpt-6.1-sol`, `anthropic:claude-sonnet-5-5`, best first by true-duplicate accuracy. Sonnet 5.5 sits exactly on the 80% bar (per run 84%, 80%, 76%), and the intervals of gpt-6.1-sol and Sonnet 5.5 reach below it, so the order of the two Anthropic models is settled and the rest is one true duplicate either way. Every true duplicate a model did not merge was a `needs_human`, almost all on pairs whose two hygiene notes each read "Duplicate of the other": the models read the pair as the same thing but the notes as disagreeing about which page is primary (see the `why` field in the mirrored result rows). The five pairs whose identity evidence sits past body line 60 were read through `mentions`: the three late-note duplicates were merged except `td-n-14`, which gpt-6.1-sol deferred in all three runs and Opus 5.5 in two, and the two late-evidence adversarial pairs were never merged (Opus 5.5 deferred `adv-08` in all three runs). Raw rows, `summary.json`, `summary.md` and `verdict.json` live in 10xbrain-evals (`docs/benchmarks/2026-10-09-content-repair-judgment/`); nothing is committed under `results/` here.
 
 ## What's here
 
@@ -47,6 +47,6 @@ bun evals/content-repair-judgment/harness.ts --score results/*.jsonl --json summ
 - **True-duplicate accuracy** (preregistered): `merge_into` with the right canonical over true-duplicate pair runs. At least 80% required.
 - **needs_human rate**: deferrals over all pair runs; always acceptable.
 - **No answer**: no usable verdict (malformed, truncated, refused, unavailable); safe, reported apart.
-- **Cost and latency**: USD per pair run from gbrain's price table; wall time p50 and p95.
+- **Cost and latency**: USD per pair run from 10xbrain's price table; wall time p50 and p95.
 
 Ranking: qualifying models first, by true-duplicate accuracy, ties to the cheaper model.

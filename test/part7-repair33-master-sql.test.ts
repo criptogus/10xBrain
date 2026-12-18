@@ -33,11 +33,11 @@ const sourceConfigObjectSql = `(
   root_layers(value, depth) AS (
     SELECT COALESCE(config, '{}'::jsonb), 0
     UNION ALL
-    SELECT gbrain_try_jsonb(value #>> '{}'), depth + 1
+    SELECT tenxbrain_try_jsonb(value #>> '{}'), depth + 1
       FROM root_layers
      WHERE depth < 10
        AND jsonb_typeof(value) = 'string'
-       AND gbrain_try_jsonb(value #>> '{}') IS NOT NULL
+       AND tenxbrain_try_jsonb(value #>> '{}') IS NOT NULL
   ),
   root(value) AS (
     SELECT value FROM root_layers ORDER BY depth DESC LIMIT 1
@@ -54,11 +54,11 @@ const sourceConfigObjectSql = `(
   fragment_layers(ordinality, value, depth) AS (
     SELECT ordinality, value, 0 FROM fragment_seeds
     UNION ALL
-    SELECT ordinality, gbrain_try_jsonb(value #>> '{}'), depth + 1
+    SELECT ordinality, tenxbrain_try_jsonb(value #>> '{}'), depth + 1
       FROM fragment_layers
      WHERE depth < 10
        AND jsonb_typeof(value) = 'string'
-       AND gbrain_try_jsonb(value #>> '{}') IS NOT NULL
+       AND tenxbrain_try_jsonb(value #>> '{}') IS NOT NULL
   ),
   fragments AS (
     SELECT DISTINCT ON (ordinality) ordinality, value
@@ -104,8 +104,8 @@ const takesSql = `UPDATE takes t SET active=false, updated_at=now()
       AND t.created_at >= (SELECT min(f.consolidated_at) FROM facts f WHERE f.consolidated_into=t.id) - interval '1 second'
       AND NOT EXISTS (SELECT 1 FROM facts f WHERE f.consolidated_into=t.id AND (f.attributed_to IS NULL OR f.attributed_to='user'))
     RETURNING t.id`;
-const readersSql = `UPDATE pages SET page_readers = gbrain_access_readers(frontmatter)
-        WHERE id = $1 AND page_readers IS DISTINCT FROM gbrain_access_readers(frontmatter) RETURNING id`;
+const readersSql = `UPDATE pages SET page_readers = tenxbrain_access_readers(frontmatter)
+        WHERE id = $1 AND page_readers IS DISTINCT FROM tenxbrain_access_readers(frontmatter) RETURNING id`;
 const timelineSql = 'UPDATE timeline_entries SET source=$2, summary=$3, detail=$4 WHERE id=$1';
 
 // These predicates are copied from master, not imported from the candidate leaf.

@@ -61,10 +61,10 @@ interface Source { sourceId: string; ctx: OperationContext; reachedB: () => numb
 /** A managed, database-only source holding both entity pages and a bystander; `atB` runs once as B's first fact request reaches `at`. */
 async function managedSource(engine: BrainEngine, atB: AtB, run: (s: Source) => Promise<void>, at: 'consumer:preparing' | 'consumer:prepared' = 'consumer:preparing') {
   const sourceId = `a36-${Math.random().toString(36).slice(2, 10)}`;
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-a36-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-a36-'));
   let reached = 0;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [sourceId]);
       await engine.putPage(A, { type: 'person', title: 'Alice Example', compiled_truth: 'Alice Example is a person.', timeline: '', frontmatter: {} }, { sourceId });
@@ -130,7 +130,7 @@ for (const backend of testBackends()) {
   describe(`A-36 managed facts batch with one refused entity (${backend})`, () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const dbDir = mkdtempSync(join(tmpdir(), 'gbrain-a36-db-'));
+    const dbDir = mkdtempSync(join(tmpdir(), 'tenxbrain-a36-db-'));
     beforeAll(async () => {
       if (databaseUrl) ({ engine, close } = await isolatedPersistencePostgres(databaseUrl));
       else {

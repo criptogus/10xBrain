@@ -1,10 +1,10 @@
 # Store snapshot and copy verification
 
-The primitive the shadow restore drill and `gbrain backup` of a Rust brain are to share; the drill
-(`gbrain engine shadow drill --backup`, `src/shadow/drill.ts`) calls it through the owner, `gbrain backup` does not yet
+The primitive the shadow restore drill and `10xbrain backup` of a Rust brain are to share; the drill
+(`10xbrain engine shadow drill --backup`, `src/shadow/drill.ts`) calls it through the owner, `10xbrain backup` does not yet
 (`docs/designs/RUST_ENGINE.md`, row 21b: "a Rust snapshot taken under the owner lock at one committed
 generation"). Code: `snapshot.rs`, `verify.rs`, `redb_kv.rs` (`RedbSink`), `seed/follow.rs`
-(`relation_digest_stream`); addon: `gbrain-napi/src/families/snapshot.rs`; owner side:
+(`relation_digest_stream`); addon: `10xbrain-napi/src/families/snapshot.rs`; owner side:
 `src/core/rust-engine/store-snapshot.ts`.
 
 ## API (stable; arguments are one object with `v: 1`)
@@ -105,6 +105,6 @@ values on read, so a flipped value byte shows as a `tag_digest` mismatch, not as
 ## What this does not do
 
 It does not copy an open `records.redb` (unsafe), prove the source is healthy, or restore anything: the
-restore step (quarantine of jobs, sources, tokens and writers) is `gbrain backup restore`'s, and runs
+restore step (quarantine of jobs, sources, tokens and writers) is `10xbrain backup restore`'s, and runs
 after this check. A snapshot holds every page of the brain whatever any source grant says; only the
 trusted local caller may ask for one.

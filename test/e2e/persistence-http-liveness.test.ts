@@ -18,7 +18,7 @@ import type { WriteRequest } from '../../src/core/persistence/model.ts';
 import { trueUpRequests } from '../../src/core/persistence/receipt-true-up.ts';
 
 const url = process.env.DATABASE_URL;
-const oldBinary = process.env.GBRAIN_TEST_OLD_BINARY;
+const oldBinary = process.env.TENX_TEST_OLD_BINARY;
 describe.skipIf(!url)('authenticated PostgreSQL HTTP accepted-write liveness', () => {
   let pg: Awaited<ReturnType<typeof isolatedPersistencePostgres>>;
   let home: string;
@@ -110,27 +110,27 @@ describe.skipIf(!url)('authenticated PostgreSQL HTTP accepted-write liveness', (
     return current;
   }
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-http-liveness-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-http-liveness-'));
     pg = await isolatedPersistencePostgres(url!);
     config = { kind: 'postgres', root: home, dataDir: join(home, 'unused'), hostId: randomUUID(), seed: 5406,
       schedules: 0, operations: 0, sourceIds: ['http-source', 'http-other'], principalIds: [randomUUID()] };
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home }, async () => {
       selectFixtureHost(config.hostId);
       await initializeFixtures(pg.engine, config);
     });
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: pg.databaseUrl, embedding_disabled: true }));
-    env = keylessBrainEnv(process.env, home, { DATABASE_URL: pg.databaseUrl, GBRAIN_DATABASE_URL: pg.databaseUrl,
-      GBRAIN_ENGINE: 'postgres', GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1',
-      GBRAIN_MCP_FORCE_SURFACE: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_REMOTE_PRIVATE_PAGES: undefined });
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: pg.databaseUrl, embedding_disabled: true }));
+    env = keylessBrainEnv(process.env, home, { DATABASE_URL: pg.databaseUrl, TENX_DATABASE_URL: pg.databaseUrl,
+      TENX_ENGINE: 'postgres', TENX_SOURCE: undefined, TENX_BRAIN_ID: undefined, TENX_SKIP_STARTUP_HOOKS: '1',
+      TENX_MCP_FORCE_SURFACE: undefined, TENX_REMOTE_CLIENT_SECRET: undefined, TENX_REMOTE_PRIVATE_PAGES: undefined });
     const legacy = cli(['auth', 'create', 'synthetic-http-writer', '--scopes', 'read,write']);
-    tokens.push(legacy.match(/gbrain_[a-f0-9]{64}/)![0]);
+    tokens.push(legacy.match(/tenxbrain_[a-f0-9]{64}/)![0]);
     // F3: grant through the editor; a raw JSONB edit on a unified token reads as drift and denies.
     cli(['auth', 'rescope', '--token', 'synthetic-http-writer', '--sources', config.sourceIds[0]]);
     const oauth = cli(['auth', 'register-client', 'synthetic-oauth-writer', '--grant-types', 'client_credentials',
       '--scopes', 'read write', '--source', config.sourceIds[0]]);
-    oauthId = oauth.match(/Client ID:\s+(gbrain_cl_\S+)/)![1];
-    oauthSecret = oauth.match(/Client Secret:\s+(gbrain_cs_\S+)/)![1];
+    oauthId = oauth.match(/Client ID:\s+(tenxbrain_cl_\S+)/)![1];
+    oauthSecret = oauth.match(/Client Secret:\s+(tenxbrain_cs_\S+)/)![1];
     const probe = createServer();
     await new Promise<void>(resolve => probe.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${(probe.address() as { port: number }).port}`;
@@ -171,7 +171,7 @@ describe.skipIf(!url)('authenticated PostgreSQL HTTP accepted-write liveness', (
       expect(await pg.engine.readPageSnapshot(put.slug, { sourceId: source.id })).toBeNull();
       expect(await pg.engine.executeRaw('SELECT id FROM facts WHERE source_id=$1 AND fact=$2', [source.id, memory.fact])).toHaveLength(0);
       await pg.engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw("UPDATE persistence_requests SET created_at=now()-interval '3 minutes' WHERE request_id=$1", [put.request_id]);
       });
       const aged = await receipt(client, put.request_id);
@@ -262,7 +262,7 @@ describe.skipIf(!url)('authenticated PostgreSQL HTTP accepted-write liveness', (
     const [page] = await pg.engine.executeRaw<{ id: number; frontmatter: unknown }>('SELECT id,frontmatter FROM pages WHERE source_id=$1 AND slug=$2', [config.sourceIds[0], own.slug]);
     const [source] = await pg.engine.executeRaw<{ incarnation: string }>('SELECT incarnation FROM sources WHERE id=$1', [config.sourceIds[0]]);
     const change = async (sql: string, params: unknown[]) => pg.engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true),set_config('gbrain.write_sources',$1,true),set_config('gbrain.persistence_protocol','2',true)", [JSON.stringify([config.sourceIds[0]])]);
+      await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true),set_config('tenxbrain.write_sources',$1,true),set_config('tenxbrain.persistence_protocol','2',true)", [JSON.stringify([config.sourceIds[0]])]);
       await tx.executeRaw(sql, params);
     });
     const hidden = async () => {
@@ -319,8 +319,8 @@ describe.skipIf(!url)('authenticated PostgreSQL HTTP accepted-write liveness', (
     try {
       expect((await call(clients[1], 'put_page', request)).body.write_request.diagnostic).toBeDefined();
       const clientHome = join(home, 'retained-client');
-      mkdirSync(join(clientHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(clientHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', remote_mcp: {
+      mkdirSync(join(clientHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(clientHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', remote_mcp: {
         issuer_url: base, mcp_url: `${base}/mcp`, oauth_client_id: oauthId,
       } }), { mode: 0o600 });
       await pg.engine.transaction(async tx => {
@@ -328,8 +328,8 @@ describe.skipIf(!url)('authenticated PostgreSQL HTTP accepted-write liveness', (
           WHERE request_id=$1::uuid AND state='queued' FOR SHARE SKIP LOCKED`, [request.request_id])).length === 1,
         { label: 'retained client queued receipt' });
         const result = spawnSync(oldBinary!, ['write-request', request.request_id, '--json'], {
-          env: keylessBrainEnv(env, clientHome, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-            GBRAIN_REMOTE_CLIENT_SECRET: oauthSecret }), encoding: 'utf8', timeout: 30000,
+          env: keylessBrainEnv(env, clientHome, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+            TENX_REMOTE_CLIENT_SECRET: oauthSecret }), encoding: 'utf8', timeout: 30000,
         });
         if (result.status !== 0) throw new Error(fixtureDiagnostic('retained HTTP client failed', result.stderr, [...tokens, oauthSecret]));
         expect(JSON.parse(result.stdout)).toMatchObject({ request_id: request.request_id, state: 'queued' });
@@ -387,7 +387,7 @@ describe.skipIf(!url)('authenticated PostgreSQL HTTP accepted-write liveness', (
       const counters = await ledger();
       await assertConservation(pg.engine);
       if (boundary === 'running') await pg.engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw("UPDATE persistence_requests SET claim_expires_at=now()-interval '1 second' WHERE id=$1::uuid", [retained.id]);
       });
       await start(oldFirst ? undefined : oldBinary);

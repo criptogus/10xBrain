@@ -22,14 +22,14 @@ describe('parseJobIsolationFlag', () => {
   });
 
   test('env fallback, flag wins over env', () => {
-    expect(parseJobIsolationFlag([], { GBRAIN_JOB_ISOLATION: 'process' })).toBe('process');
+    expect(parseJobIsolationFlag([], { TENX_JOB_ISOLATION: 'process' })).toBe('process');
     expect(
-      parseJobIsolationFlag(['--job-isolation', 'inline'], { GBRAIN_JOB_ISOLATION: 'process' }),
+      parseJobIsolationFlag(['--job-isolation', 'inline'], { TENX_JOB_ISOLATION: 'process' }),
     ).toBe('inline');
   });
 
   test('empty env value falls through to the default', () => {
-    expect(parseJobIsolationFlag([], { GBRAIN_JOB_ISOLATION: '' })).toBe('inline');
+    expect(parseJobIsolationFlag([], { TENX_JOB_ISOLATION: '' })).toBe('inline');
   });
 
   test('other flags are untouched', () => {

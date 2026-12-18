@@ -2,8 +2,8 @@ import { realpathSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { INSTALL_PIN, INSTALL_RAW_BASE, INSTALL_REF } from '../core/install-ref.ts';
 
-const BUN_STABLE_REINSTALL = `bun remove -g gbrain && bun add -g --backend=copyfile ${INSTALL_PIN}`;
-const HOMEBREW_RECOVERY_CMD = 'brew upgrade gbrain && gbrain post-upgrade';
+const BUN_STABLE_REINSTALL = `bun remove -g tenxbrain && bun add -g --backend=copyfile ${INSTALL_PIN}`;
+const HOMEBREW_RECOVERY_CMD = 'brew upgrade tenxbrain && tenxbrain post-upgrade';
 
 function shellSingleQuote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;
@@ -15,8 +15,8 @@ function shellSingleQuote(value: string): string {
  * revoked (`pq_key_revoked`). Always points at `INSTALL_RAW_BASE` (`#stable`,
  * never pinning `--version` to an unauthenticated or revoked release tag and
  * never advising a raw `mv` that bypasses the swap lock or downgrades a live
- * alpha binary). Treats only `gbrain` as canonical for `scripts/install.sh`
- * (which always writes `<prefix>/gbrain`) and offers a pinned `#stable` Bun
+ * alpha binary). Treats only `tenxbrain` as canonical for `scripts/install.sh`
+ * (which always writes `<prefix>/tenxbrain`) and offers a pinned `#stable` Bun
  * alternative.
  */
 export function binaryKeyRecoveryHint(opts: {
@@ -34,20 +34,20 @@ export function binaryKeyRecoveryHint(opts: {
   }
   const prefix = dirname(resolvedExec);
   const exeName = basename(resolvedExec);
-  const isCanonicalName = exeName === 'gbrain';
-  const canonicalBin = join(prefix, 'gbrain');
+  const isCanonicalName = exeName === 'tenxbrain';
+  const canonicalBin = join(prefix, 'tenxbrain');
   const stableInstallCmd = `( f=''; trap '[ -n "$f" ] && rm -f "$f"' EXIT; f="$(mktemp)" && curl -fsSL ${INSTALL_RAW_BASE}/scripts/install.sh -o "$f" && bash "$f" --no-init --prefix ${shellSingleQuote(prefix)} )`;
 
   if (opts.channel === 'alpha') {
     const quotedExec = shellSingleQuote(resolvedExec);
     const stableRoute = isCanonicalName
       ? stableInstallCmd
-      : `download and verify from https://github.com/garrytan/gbrain/releases to replace ${resolvedExec}, or install ${canonicalBin} with: ${stableInstallCmd}`;
-    return `Release signing key rotated or revoked. Reinstall a trusted standalone binary from #${INSTALL_REF} once the rotated key reaches #${INSTALL_REF} (${stableRoute}; scripts/install.sh keeps a newer alpha binary intact unless you manually verify and replace ${resolvedExec} from https://github.com/garrytan/gbrain/releases), then re-run ${quotedExec} upgrade --channel alpha (or reinstall with Bun on #${INSTALL_REF}: ${BUN_STABLE_REINSTALL})`;
+      : `download and verify from https://github.com/garrytan/tenxbrain/releases to replace ${resolvedExec}, or install ${canonicalBin} with: ${stableInstallCmd}`;
+    return `Release signing key rotated or revoked. Reinstall a trusted standalone binary from #${INSTALL_REF} once the rotated key reaches #${INSTALL_REF} (${stableRoute}; scripts/install.sh keeps a newer alpha binary intact unless you manually verify and replace ${resolvedExec} from https://github.com/garrytan/tenxbrain/releases), then re-run ${quotedExec} upgrade --channel alpha (or reinstall with Bun on #${INSTALL_REF}: ${BUN_STABLE_REINSTALL})`;
   }
 
   if (!isCanonicalName) {
-    return `Release signing key rotated or revoked. Your running binary is at non-standard path ${resolvedExec} (scripts/install.sh writes ${canonicalBin}, so running it directly will not replace ${exeName}). Download and verify the latest #${INSTALL_REF} release from https://github.com/garrytan/gbrain/releases to replace ${resolvedExec}, or install ${canonicalBin} with: ${stableInstallCmd} (or reinstall with Bun on #${INSTALL_REF}: ${BUN_STABLE_REINSTALL})`;
+    return `Release signing key rotated or revoked. Your running binary is at non-standard path ${resolvedExec} (scripts/install.sh writes ${canonicalBin}, so running it directly will not replace ${exeName}). Download and verify the latest #${INSTALL_REF} release from https://github.com/garrytan/tenxbrain/releases to replace ${resolvedExec}, or install ${canonicalBin} with: ${stableInstallCmd} (or reinstall with Bun on #${INSTALL_REF}: ${BUN_STABLE_REINSTALL})`;
   }
   return `Release signing key rotated or revoked. Reinstall the standalone binary from #${INSTALL_REF} into ${prefix}: ${stableInstallCmd} (or reinstall with Bun on #${INSTALL_REF}: ${BUN_STABLE_REINSTALL})`;
 }
@@ -68,7 +68,7 @@ export function printAlphaBinaryFailure(result: { reason?: string; error?: strin
       : `offline ML-DSA-65 release signature check failed (${reason}${result.error ? `: ${result.error}` : ''})`;
     const recover = keyRotated
       ? binaryKeyRecoveryHint({ channel: 'alpha', reason: reason as 'pq_key_unknown' | 'pq_key_revoked', targetVersion: result.targetVersion })
-      : 'Retry later, or download + verify manually: https://github.com/garrytan/gbrain/releases';
+      : 'Retry later, or download + verify manually: https://github.com/garrytan/tenxbrain/releases';
     console.error(`Binary self-update rejected — integrity not confirmed: ${detail}.`);
     console.error('Your existing binary is unchanged and the download was discarded.');
     console.error(recover);
@@ -77,10 +77,10 @@ export function printAlphaBinaryFailure(result: { reason?: string; error?: strin
   const brew = reason === 'managed_by_homebrew';
   console.error(`Binary self-update failed (${reason}${result.error ? `: ${result.error}` : ''}).`);
   console.error(brew ? 'Your existing binary is unchanged. Upgrade it through Homebrew with the command above.' : 'Your existing binary is unchanged. Download manually if needed:');
-  if (!brew) console.error('  https://github.com/garrytan/gbrain/releases');
+  if (!brew) console.error('  https://github.com/garrytan/tenxbrain/releases');
   return {
     error: `${reason}${result.error ? `: ${result.error}` : ''}`,
-    recover: brew ? HOMEBREW_RECOVERY_CMD : 'Download from https://github.com/garrytan/gbrain/releases',
+    recover: brew ? HOMEBREW_RECOVERY_CMD : 'Download from https://github.com/garrytan/tenxbrain/releases',
   };
 }
 
@@ -95,7 +95,7 @@ export function printStableBinaryFailure(
     ? HOMEBREW_RECOVERY_CMD
     : keyRotated
       ? binaryKeyRecoveryHint({ channel: 'stable', reason: reason as 'pq_key_unknown' | 'pq_key_revoked', targetVersion })
-      : 'Retry gbrain upgrade --channel stable, or download the release asset manually.';
+      : 'Retry tenxbrain upgrade --channel stable, or download the release asset manually.';
   console.error(`Binary self-update to the stable release ${targetVersion} failed (${reason}${result.error ? `: ${result.error}` : ''}). Your existing binary is unchanged.`);
   if (brew) console.error(`Upgrade it through Homebrew: ${recover}`);
   else if (keyRotated) console.error(recover);

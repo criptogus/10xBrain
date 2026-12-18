@@ -1,7 +1,7 @@
 /**
- * Wave B PR 2 (spec 7.4): `gbrain get` of a segmented page over PAGE_MAX_BYTES.
+ * Wave B PR 2 (spec 7.4): `tenxbrain get` of a segmented page over PAGE_MAX_BYTES.
  *
- * 1. Protects: the local `gbrain get` streams a 26 MB page in writes no larger
+ * 1. Protects: the local `tenxbrain get` streams a 26 MB page in writes no larger
  *    than a segment, and the stream hashes to the trusted markdown view's
  *    size.sha256; the thin client pages the page to its end, verified, and
  *    prints it window by window. `--json` would hold the page in one string,
@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { OperationError } from '../../src/core/ops/contract.ts';
 import { importFromFile } from '../../src/core/import-file.ts';
 import { readPageBodyPolicy, SEGMENT_MAX_BYTES } from '../../src/core/page-body/limits.ts';
@@ -29,7 +29,7 @@ const SLUG = 'logs/over-ceiling';
 let engine: PGLiteEngine;
 let dir: string;
 
-const ctx = (remote: boolean): OperationContext => ({ engine, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote,
+const ctx = (remote: boolean): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote,
   sourceId: 'default', ...(remote ? { transport: 'http', thinClient: true, auth: { token: 'fixture', clientId: 'ceiling-client', principal: { kind: 'oauth_client', id: 'ceiling-client' },
     scopes: ['read'], sourceId: 'default', allowedSources: ['default'] } } : {}) } as unknown as OperationContext);
 const get = async (params: Record<string, unknown>, remote = false) => await getPage.handler(ctx(remote), params) as Record<string, any>;
@@ -39,7 +39,7 @@ async function refusal(p: Promise<unknown>): Promise<OperationError> {
 }
 const codeOf = (e: OperationError) => (e as any).canonical ?? e.code;
 
-describe('gbrain get of a segmented page over PAGE_MAX_BYTES', () => {
+describe('tenxbrain get of a segmented page over PAGE_MAX_BYTES', () => {
   beforeAll(async () => {
     engine = new PGLiteEngine();
     await engine.connect({});
@@ -87,7 +87,7 @@ describe('gbrain get of a segmented page over PAGE_MAX_BYTES', () => {
     const writes: string[] = [];
     const json = await refusal(streamSegmentedGet(engine, { slug: SLUG, json: true }, e, async t => { writes.push(t); }));
     expect(codeOf(json)).toBe('page_too_large_for_inline');
-    expect(json.fix?.argv).toEqual(['gbrain', 'get', '--source', 'default', '--', SLUG]);
+    expect(json.fix?.argv).toEqual(['tenxbrain', 'get', '--source', 'default', '--', SLUG]);
     expect(writes).toEqual([]);
   }, 60_000);
 
@@ -109,7 +109,7 @@ describe('gbrain get of a segmented page over PAGE_MAX_BYTES', () => {
     const writesJson: string[] = [];
     const json = await refusal(printPagedPage(p => get(p, true), { slug: SLUG, json: true }, async t => { writesJson.push(t); }));
     expect(codeOf(json)).toBe('page_too_large_for_inline');
-    expect(json.fix?.argv).toEqual(['gbrain', 'get', '--', SLUG]);
+    expect(json.fix?.argv).toEqual(['tenxbrain', 'get', '--', SLUG]);
     expect(writesJson).toEqual([]);
   }, 600_000);
 });

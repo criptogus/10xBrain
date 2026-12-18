@@ -5,7 +5,7 @@
  * openclaw.plugin.json#skills minus base_exclusions plus additions — the
  * same algebra scripts/generate-plugin-tree.ts enforces). Personas drive
  * two consumers with ONE implementation:
- *   - the harness bridge (`gbrain skillpack scaffold` with a harness) picks
+ *   - the harness bridge (`tenxbrain skillpack scaffold` with a harness) picks
  *     its default install set from a persona;
  *   - scripts/generate-plugin-tree.ts emits a plugin-variants/<plugin_name>/
  *     tree per persona and validates the block in CI.
@@ -31,7 +31,7 @@ export interface PersonaDef {
   /** Human description of who this persona serves (≥10 chars). */
   description: string;
   /** Marketplace/plugin identity for the generated variant tree —
-   *  `gbrain-` prefixed, unique across personas (e.g. `gbrain-coding`). */
+   *  `tenxbrain-` prefixed, unique across personas (e.g. `tenxbrain-coding`). */
   plugin_name: string;
   /** slug → recorded publication reason (≥10 chars), same convention as
    *  plugin-lanes additions/base_exclusions. */
@@ -62,11 +62,11 @@ export class PersonaError extends Error {
   }
 }
 
-function lanesPath(gbrainRoot: string): string {
-  // gbrainRoot is the detected gbrain repo root joined with literals, on the
+function lanesPath(tenxbrainRoot: string): string {
+  // tenxbrainRoot is the detected tenxbrain repo root joined with literals, on the
   // local CLI/build plane — no untrusted input.
   // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-  return join(gbrainRoot, 'skills', 'plugin-lanes.json');
+  return join(tenxbrainRoot, 'skills', 'plugin-lanes.json');
 }
 
 interface RawLanes {
@@ -75,10 +75,10 @@ interface RawLanes {
   personas?: Record<string, unknown>;
 }
 
-function loadLanesRaw(gbrainRoot: string): RawLanes {
-  const p = lanesPath(gbrainRoot);
+function loadLanesRaw(tenxbrainRoot: string): RawLanes {
+  const p = lanesPath(tenxbrainRoot);
   if (!existsSync(p)) {
-    throw new PersonaError(`skills/plugin-lanes.json not found in ${gbrainRoot}`, 'lanes_not_found');
+    throw new PersonaError(`skills/plugin-lanes.json not found in ${tenxbrainRoot}`, 'lanes_not_found');
   }
   let parsed: unknown;
   try {
@@ -99,9 +99,9 @@ function loadLanesRaw(gbrainRoot: string): RawLanes {
  * The plugin lane set: (openclaw.plugin.json#skills slugs ∖ base_exclusions)
  * ∪ additions. Mirrors scripts/generate-plugin-tree.ts's lane algebra.
  */
-export function computeLaneSet(gbrainRoot: string): Set<string> {
-  const lanes = loadLanesRaw(gbrainRoot);
-  const manifest = loadBundleManifest(gbrainRoot);
+export function computeLaneSet(tenxbrainRoot: string): Set<string> {
+  const lanes = loadLanesRaw(tenxbrainRoot);
+  const manifest = loadBundleManifest(tenxbrainRoot);
   const lane = new Set(manifest.skills.map(p => pathSlug(p)));
   for (const slug of Object.keys(lanes.base_exclusions ?? {})) lane.delete(slug);
   for (const slug of Object.keys(lanes.additions ?? {})) lane.add(slug);
@@ -109,7 +109,7 @@ export function computeLaneSet(gbrainRoot: string): Set<string> {
 }
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const PLUGIN_NAME = /^gbrain-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const PLUGIN_NAME = /^tenxbrain-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MIN_REASON = 10;
 
 /**
@@ -120,13 +120,13 @@ const MIN_REASON = 10;
  * Rules (enforced identically for the CLI and the generator):
  *   - persona name: kebab-case, not a reserved name (`all`);
  *   - description: string, ≥10 chars;
- *   - plugin_name: `gbrain-` prefixed kebab, unique across personas;
+ *   - plugin_name: `tenxbrain-` prefixed kebab, unique across personas;
  *   - skills: non-empty object of slug → reason (≥10 chars);
  *   - every slug ∈ lane set (transitively rejects base_exclusions).
  */
-export function loadPersonas(gbrainRoot: string): PersonasLoadResult {
-  const lanes = loadLanesRaw(gbrainRoot);
-  const laneSet = computeLaneSet(gbrainRoot);
+export function loadPersonas(tenxbrainRoot: string): PersonasLoadResult {
+  const lanes = loadLanesRaw(tenxbrainRoot);
+  const laneSet = computeLaneSet(tenxbrainRoot);
   const raw = lanes.personas;
   if (raw === undefined) return { personas: {}, laneSet };
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
@@ -157,7 +157,7 @@ export function loadPersonas(gbrainRoot: string): PersonasLoadResult {
     }
     if (typeof def.plugin_name !== 'string' || !PLUGIN_NAME.test(def.plugin_name)) {
       throw new PersonaError(
-        `persona '${name}': plugin_name must match gbrain-<kebab> (got ${JSON.stringify(def.plugin_name)})`,
+        `persona '${name}': plugin_name must match tenxbrain-<kebab> (got ${JSON.stringify(def.plugin_name)})`,
         'persona_invalid',
       );
     }
@@ -209,8 +209,8 @@ export function loadPersonas(gbrainRoot: string): PersonasLoadResult {
  * Resolve a persona name (or 'all') to its sorted slug list. 'all' = the
  * full lane set. Unknown personas fail loudly naming the valid choices.
  */
-export function resolvePersonaSlugs(gbrainRoot: string, persona: string): string[] {
-  const { personas, laneSet } = loadPersonas(gbrainRoot);
+export function resolvePersonaSlugs(tenxbrainRoot: string, persona: string): string[] {
+  const { personas, laneSet } = loadPersonas(tenxbrainRoot);
   if (persona === 'all') return [...laneSet].sort();
   const def = personas[persona];
   if (!def) {
@@ -228,9 +228,9 @@ export function resolvePersonaSlugs(gbrainRoot: string, persona: string): string
  * lane set. The lane — not skills/manifest.json — is the validation
  * universe, so lane-excluded skills are refused WITH their recorded reason.
  */
-export function validateSlugsAgainstLane(gbrainRoot: string, slugs: readonly string[]): void {
-  const lanes = loadLanesRaw(gbrainRoot);
-  const laneSet = computeLaneSet(gbrainRoot);
+export function validateSlugsAgainstLane(tenxbrainRoot: string, slugs: readonly string[]): void {
+  const lanes = loadLanesRaw(tenxbrainRoot);
+  const laneSet = computeLaneSet(tenxbrainRoot);
   const exclusions = lanes.base_exclusions ?? {};
   for (const slug of slugs) {
     if (laneSet.has(slug)) continue;

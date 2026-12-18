@@ -18,8 +18,8 @@
  *   8. Locked branches refuse pre-mutation: global migration lock ⇒
  *      locked/migration; per-source embed-backfill lock ⇒ locked/embed_backfill.
  *   9. persistEmbeddingFileConfig never persists env-sourced secrets
- *      (API keys / database_url) into ~/.gbrain/config.json (round-2 #2).
- *  10. A dims-only GBRAIN_EMBEDDING_DIMENSIONS never fully pins the target;
+ *      (API keys / database_url) into ~/.tenxbrain/config.json (round-2 #2).
+ *  10. A dims-only TENX_EMBEDDING_DIMENSIONS never fully pins the target;
  *      a no-file-plane run refuses at apply instead of going env-canonical.
  *  11. Wrong-width dim-pinned companion columns (facts/query_cache) are
  *      repaired independently — pinned_repaired[], no content_chunks rebuild.
@@ -34,7 +34,7 @@
  *  17. Empty-brain run-to-completion: full migrate exits 0 with no destructive
  *      warning, stamps the completed marker, then verified-skips on re-run.
  *
- * Serial: temp GBRAIN_HOME + fake embed transport for the file's lifecycle.
+ * Serial: temp TENX_HOME + fake embed transport for the file's lifecycle.
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, renameSync, existsSync } from 'fs';
@@ -133,7 +133,7 @@ function captureStdout(): { lines: string[]; restore: () => void } {
 }
 
 function writeFileConfig(model: string, dims: number): void {
-  writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({
+  writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'pglite',
     embedding_model: model,
     embedding_dimensions: dims,
@@ -143,13 +143,13 @@ function writeFileConfig(model: string, dims: number): void {
 }
 
 beforeAll(async () => {
-  for (const k of ['GBRAIN_HOME', 'GBRAIN_EMBEDDING_MODEL', 'GBRAIN_EMBEDDING_DIMENSIONS', 'GBRAIN_EMBED_LOCK_HEARTBEAT_MS', 'OPENAI_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL']) {
+  for (const k of ['TENX_HOME', 'TENX_EMBEDDING_MODEL', 'TENX_EMBEDDING_DIMENSIONS', 'TENX_EMBED_LOCK_HEARTBEAT_MS', 'OPENAI_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL']) {
     savedEnv[k] = process.env[k];
     delete process.env[k];
   }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-migrate-hardening-'));
-  process.env.GBRAIN_HOME = tmpHome;
-  mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-hardening-'));
+  process.env.TENX_HOME = tmpHome;
+  mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
   writeFileConfig('voyage:voyage-4', FROM_DIMS);
 
   resetGateway();
@@ -224,20 +224,20 @@ describe('poisonable skip is dead', () => {
 
   test('env==target proceeds (dry-run works); env!=target refuses the live run', async () => {
     // env == target: the notice-and-proceed case (env-first deployments).
-    process.env.GBRAIN_EMBEDDING_MODEL = 'openai:text-embedding-3-small';
-    process.env.GBRAIN_EMBEDDING_DIMENSIONS = String(TO_DIMS);
+    process.env.TENX_EMBEDDING_MODEL = 'openai:text-embedding-3-small';
+    process.env.TENX_EMBEDDING_DIMENSIONS = String(TO_DIMS);
     try {
       const dryCode = await runMigrate(['--to', 'openai:text-embedding-3-small', '--dim', String(TO_DIMS), '--dry-run']);
       expect(dryCode).toBe(0); // dry-run renders the plan — not refused
 
       // env != target: the #1421 refusal, unchanged.
-      process.env.GBRAIN_EMBEDDING_MODEL = 'voyage:voyage-4';
-      process.env.GBRAIN_EMBEDDING_DIMENSIONS = String(FROM_DIMS);
+      process.env.TENX_EMBEDDING_MODEL = 'voyage:voyage-4';
+      process.env.TENX_EMBEDDING_DIMENSIONS = String(FROM_DIMS);
       const code = await runMigrate(['--to', 'openai:text-embedding-3-small', '--dim', String(TO_DIMS), '--yes', '--max-cost-usd', '1']);
       expect(code).toBe(1); // refused_env
     } finally {
-      delete process.env.GBRAIN_EMBEDDING_MODEL;
-      delete process.env.GBRAIN_EMBEDDING_DIMENSIONS;
+      delete process.env.TENX_EMBEDDING_MODEL;
+      delete process.env.TENX_EMBEDDING_DIMENSIONS;
     }
   }, 30000);
 
@@ -283,7 +283,7 @@ describe('locks + schema honesty', () => {
       release: async () => {},
       refresh: async () => false,
     };
-    process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_MS = '40';
+    process.env.TENX_EMBED_LOCK_HEARTBEAT_MS = '40';
     slowEmbedMs = 400; // hold the drain open long enough for a heartbeat tick
     try {
       const result = await runEmbedCore(engine, {
@@ -296,7 +296,7 @@ describe('locks + schema honesty', () => {
       });
       expect(result.lock_lost).toBe(true);
     } finally {
-      delete process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_MS;
+      delete process.env.TENX_EMBED_LOCK_HEARTBEAT_MS;
       slowEmbedMs = 0;
       // Recover the brain for later tests.
       await runEmbedCore(engine, { stale: true, quiet: true });
@@ -578,7 +578,7 @@ describe('status surface + completion smoke check (D6/D11)', () => {
       const live = await checkEmbeddingMigrationState(engine);
       expect(live.status).toBe('warn');
       expect(live.message).toContain('voyage:voyage-4');
-      expect(live.message).toContain('gbrain migrate embeddings --to voyage:voyage-4 --dim 1024');
+      expect(live.message).toContain('tenxbrain migrate embeddings --to voyage:voyage-4 --dim 1024');
       expect(live.message).toContain('--status');
     } finally {
       await engine.unsetConfig(MIGRATION_STATE_KEY);
@@ -680,10 +680,10 @@ describe('locked branches refuse before any mutation', () => {
 
 describe('config-plane hygiene (env leak + env-canonical gates)', () => {
   test('persistEmbeddingFileConfig writes the target to the file plane, never env-sourced secrets', async () => {
-    const cfgPath = join(tmpHome, '.gbrain', 'config.json');
+    const cfgPath = join(tmpHome, '.tenxbrain', 'config.json');
     const prevOpenRouter = process.env.OPENROUTER_API_KEY;
-    process.env.GBRAIN_EMBEDDING_MODEL = 'openai:text-embedding-3-large';
-    process.env.GBRAIN_EMBEDDING_DIMENSIONS = String(TO_DIMS);
+    process.env.TENX_EMBEDDING_MODEL = 'openai:text-embedding-3-large';
+    process.env.TENX_EMBEDDING_DIMENSIONS = String(TO_DIMS);
     process.env.OPENROUTER_API_KEY = 'pa-env-secret-canary';
     // Password-less on purpose: the assertion is that the database_url KEY
     // never lands in the file at all, and a userinfo-bearing URL literal
@@ -706,8 +706,8 @@ describe('config-plane hygiene (env leak + env-canonical gates)', () => {
       expect(parsed.openai_api_key).toBe('sk-test-fake');
       expect(parsed.voyage_api_key).toBe('voyage-test-fake');
     } finally {
-      delete process.env.GBRAIN_EMBEDDING_MODEL;
-      delete process.env.GBRAIN_EMBEDDING_DIMENSIONS;
+      delete process.env.TENX_EMBEDDING_MODEL;
+      delete process.env.TENX_EMBEDDING_DIMENSIONS;
       delete process.env.DATABASE_URL;
       if (prevOpenRouter === undefined) delete process.env.OPENROUTER_API_KEY;
       else process.env.OPENROUTER_API_KEY = prevOpenRouter;
@@ -724,7 +724,7 @@ describe('config-plane hygiene (env leak + env-canonical gates)', () => {
   }, 30000);
 
   test('#7666: the post-apply gateway keeps a DB-plane provider_base_urls override, and the file plane never gains it', async () => {
-    const cfgPath = join(tmpHome, '.gbrain', 'config.json');
+    const cfgPath = join(tmpHome, '.tenxbrain', 'config.json');
     const url = 'http://127.0.0.1:11435/v1';
     await engine.setConfig('provider_base_urls.ollama', url);
     try {
@@ -746,16 +746,16 @@ describe('config-plane hygiene (env leak + env-canonical gates)', () => {
   test('dims-only env never fully pins the target; a no-file-plane run refuses at apply', async () => {
     // Unit: the MODEL var is required — dims alone must not pin (#1421 class).
     expect(envFullyPinsTarget('openai:text-embedding-3-small', TO_DIMS, {
-      GBRAIN_EMBEDDING_DIMENSIONS: String(TO_DIMS),
+      TENX_EMBEDDING_DIMENSIONS: String(TO_DIMS),
     } as NodeJS.ProcessEnv)).toBe(false);
     expect(envFullyPinsTarget('openai:text-embedding-3-small', TO_DIMS, {
-      GBRAIN_EMBEDDING_MODEL: 'openai:text-embedding-3-small',
-      GBRAIN_EMBEDDING_DIMENSIONS: String(TO_DIMS),
+      TENX_EMBEDDING_MODEL: 'openai:text-embedding-3-small',
+      TENX_EMBEDDING_DIMENSIONS: String(TO_DIMS),
     } as NodeJS.ProcessEnv)).toBe(true);
 
-    const cfgPath = join(tmpHome, '.gbrain', 'config.json');
+    const cfgPath = join(tmpHome, '.tenxbrain', 'config.json');
     renameSync(cfgPath, `${cfgPath}.hidden`);
-    process.env.GBRAIN_EMBEDDING_DIMENSIONS = String(TO_DIMS);
+    process.env.TENX_EMBEDDING_DIMENSIONS = String(TO_DIMS);
     try {
       // Flow-level: env is NOT treated as canonical — verify stays incomplete
       // on the file-plane conjunct even though the dims env var matches.
@@ -774,11 +774,11 @@ describe('config-plane hygiene (env leak + env-canonical gates)', () => {
       expect(code).toBe(1);
       const envl = JSON.parse(cap.lines.join('\n')) as { status: string; reason: string };
       expect(envl.status).toBe('apply_failed');
-      expect(envl.reason).toContain('No ~/.gbrain/config.json');
+      expect(envl.reason).toContain('No ~/.tenxbrain/config.json');
       // Nothing pretended env was the durable plane: no config file appeared.
       expect(existsSync(cfgPath)).toBe(false);
     } finally {
-      delete process.env.GBRAIN_EMBEDDING_DIMENSIONS;
+      delete process.env.TENX_EMBEDDING_DIMENSIONS;
       renameSync(`${cfgPath}.hidden`, cfgPath);
       // apply step 1 wrote the resume marker before the persist refusal.
       await engine.unsetConfig(MIGRATION_STATE_KEY);
@@ -885,7 +885,7 @@ describe('marker integrity across surfaces', () => {
     expect(marker.state?.superseded?.[0]?.to_model).toBe('openai:text-embedding-3-large');
 
     const state = marker.state as MigrationState;
-    expect(renderResumeCommand(state)).toBe('gbrain migrate embeddings --to openai:text-embedding-3-small --dim 1536 --yes');
+    expect(renderResumeCommand(state)).toBe('tenxbrain migrate embeddings --to openai:text-embedding-3-small --dim 1536 --yes');
 
     // Converge again: resume B for real (drains the invalidated chunks).
     embeddedTexts = [];
@@ -994,7 +994,7 @@ describe('smoke-check miss + heartbeat resilience', () => {
   }, 60000);
 
   test('heartbeat: 3 consecutive refresh throws abort the drain; a mid-run success resets the counter', async () => {
-    process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_MS = '20';
+    process.env.TENX_EMBED_LOCK_HEARTBEAT_MS = '20';
     try {
       // Case 1: refresh THROWS every tick ⇒ 3 consecutive errors ⇒ lock_lost
       // (the transient-error sibling of the refresh()===false test above).
@@ -1052,7 +1052,7 @@ describe('smoke-check miss + heartbeat resilience', () => {
       expect(survived.embedded).toBeGreaterThan(0);
       expect(flakyCalls).toBeGreaterThanOrEqual(5); // the reset sequence actually ran
     } finally {
-      delete process.env.GBRAIN_EMBED_LOCK_HEARTBEAT_MS;
+      delete process.env.TENX_EMBED_LOCK_HEARTBEAT_MS;
       slowEmbedMs = 0;
       // Recover the brain (case 1 aborts mid-drain).
       await runEmbedCore(engine, { stale: true, quiet: true });
@@ -1121,7 +1121,7 @@ describe('empty-brain migration (plan pin 15)', () => {
 
 describe('concurrent-writer census', () => {
   test('an unreadable worker registry does not also drop the embed-job count', async () => {
-    const registry = join(tmpHome, '.gbrain', 'workers');
+    const registry = join(tmpHome, '.tenxbrain', 'workers');
     rmSync(registry, { recursive: true, force: true });
     writeFileSync(registry, 'not a directory');
     await engine.executeRaw(

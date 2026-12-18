@@ -1,5 +1,5 @@
 /**
- * Doctor checkpoint reads: the statements `gbrain doctor` checks (and the readers they share) ran through `executeRaw`
+ * Doctor checkpoint reads: the statements `tenxbrain doctor` checks (and the readers they share) ran through `executeRaw`
  * over `op_checkpoints` and `ingest_log`, each with the same text and parameters, on the engine's own `executeRaw`;
  * only their home moved. PGLite and Postgres run these exact statements. Nothing here is composed: the constants the
  * old sites spliced in (`TOMBSTONE`, `LIVE_TOMBSTONE`, `identityDowngradeOpen('p')`) are inlined, and

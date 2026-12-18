@@ -1,6 +1,6 @@
 /**
  * Coding-safe secret sanitizer, safe env-needle collector, workspace path
- * hygiene, and 16 KiB streaming hold-back buffer for GBrain Agent Relay v2.
+ * hygiene, and 16 KiB streaming hold-back buffer for TenxBrain Agent Relay v2.
  *
  * Uses ONLY allowlisted engine-free helpers (src/core/secret-scan.ts and
  * src/core/url-redact.ts). Zero imports from src/relay/.
@@ -9,7 +9,7 @@ import { homedir } from 'node:os';
 import { normalize, posix, resolve, sep } from 'node:path';
 import { scanText } from '../core/secret-scan.ts';
 import { stripUrlSecrets } from '../core/url-redact.ts';
-import { resolveGbrainHomeForRelayV2 } from './paths.ts';
+import { resolvetenxbrainHomeForRelayV2 } from './paths.ts';
 
 export const RELAY_V2_STREAM_HOLD_BACK_BYTES = 16 * 1024;
 export const RELAY_V2_STREAM_DEFAULT_IDLE_STALL_MS = 2_000;
@@ -24,7 +24,7 @@ export interface RelayV2SanitizeOpts {
   env?: Record<string, string | undefined>;
   extraNeedles?: readonly string[];
   allowedWorkspaceRoots?: readonly string[];
-  gbrainHome?: string;
+  tenxbrainHome?: string;
   homeDir?: string;
   detectOnly?: boolean;
 }
@@ -45,7 +45,7 @@ const URL_ENV_NAME_RE = /(?:^|_)(?:URL|DSN|URI|ENDPOINT)$/i;
 const SECRET_PATH_URL_ENV_RE = /(?:^|_)(?:WEBHOOK|SECRET|TOKEN|PRIVATE)(?:$|_)/i;
 
 /** Relay v1 + v2 + Level 1 scoped tokens (including short/partial 16+ hex tokens) and Standard Webhooks secrets. */
-const RELAY_TOKEN_RE = /gbrain_(?:rl|rs|l1)_[0-9a-f]{16,}/i;
+const RELAY_TOKEN_RE = /tenxbrain_(?:rl|rs|l1)_[0-9a-f]{16,}/i;
 const WEBHOOK_SECRET_RE = /whsec_[A-Za-z0-9+/=_-]{20,}/;
 
 /** Maximum span matched by LONG_JWT_CANDIDATE_RE (4096 + 1 + 16384 + 1 + 4096 = 24,578 bytes). */
@@ -59,7 +59,7 @@ export const RELAY_V2_MAX_JWT_SPAN_BYTES = 4096 + 1 + 16384 + 1 + 4096;
 export function computeRelayV2ScanOverlapBytes(opts: RelayV2SanitizeOpts = {}): number {
   const env = opts.env ?? process.env;
   const needles = buildEnvSecretNeedles(env, opts.extraNeedles ?? []);
-  const forbiddenDirs = buildForbiddenDirNeedles(env, opts.gbrainHome, opts.homeDir);
+  const forbiddenDirs = buildForbiddenDirNeedles(env, opts.tenxbrainHome, opts.homeDir);
   let maxNeedleBytes = 0;
   for (const n of needles) {
     maxNeedleBytes = Math.max(maxNeedleBytes, Buffer.byteLength(n, 'utf8'));
@@ -92,7 +92,7 @@ const FORBIDDEN_PATH_RES: readonly RegExp[] = [
   /(?:^|[^A-Za-z0-9_.-])\.ssh(?:[/\\]|$)/i,
   /(?:^|[^A-Za-z0-9_.-])\.aws(?:[/\\]|$)/i,
   /(?:^|[^A-Za-z0-9_.-])\.gnupg(?:[/\\]|$)/i,
-  /(?:^|[^A-Za-z0-9_.-])\.gbrain[/\\]relay(?:[/\\]|$)/i,
+  /(?:^|[^A-Za-z0-9_.-])\.tenxbrain[/\\]relay(?:[/\\]|$)/i,
   /(?:^|[^A-Za-z0-9_.-])\/etc\/(?:shadow|gshadow|master\.passwd)(?:$|[^A-Za-z0-9_.-])/i,
   /(?:^|[^A-Za-z0-9_.-])\/proc\/(?:self|\d+)\/environ(?:$|[^A-Za-z0-9_.-])/i,
   /(?:^|[^A-Za-z0-9_.-])\/run\/secrets(?:[/\\]|$|[^A-Za-z0-9_.-])/i,
@@ -198,13 +198,13 @@ export function buildEnvSecretNeedles(
 
 function buildForbiddenDirNeedles(
   env: Record<string, string | undefined>,
-  gbrainHome?: string,
+  tenxbrainHome?: string,
   homeDir?: string,
 ): string[] {
   const dirs = new Set<string>();
-  const resolvedGbrainHome = gbrainHome ?? resolveGbrainHomeForRelayV2(env);
-  if (resolvedGbrainHome && resolvedGbrainHome.length >= 2) {
-    const relayDir = normalize(`${resolvedGbrainHome}/relay`).replace(/\\/g, '/');
+  const resolvedtenxbrainHome = tenxbrainHome ?? resolvetenxbrainHomeForRelayV2(env);
+  if (resolvedtenxbrainHome && resolvedtenxbrainHome.length >= 2) {
+    const relayDir = normalize(`${resolvedtenxbrainHome}/relay`).replace(/\\/g, '/');
     dirs.add(relayDir);
   }
   let resolvedHome = homeDir;
@@ -217,7 +217,7 @@ function buildForbiddenDirNeedles(
   }
   if (resolvedHome && resolvedHome.length >= 2) {
     const normHome = normalize(resolvedHome).replace(/\\/g, '/').replace(/\/+$/, '');
-    dirs.add(`${normHome}/.gbrain/relay`);
+    dirs.add(`${normHome}/.tenxbrain/relay`);
     dirs.add(`${normHome}/.ssh`);
     dirs.add(`${normHome}/.aws`);
     dirs.add(`${normHome}/.gnupg`);
@@ -403,7 +403,7 @@ export function relayV2Sanitize<T>(value: T, opts: RelayV2SanitizeOpts = {}): Re
   try {
     const env = opts.env ?? process.env;
     const needles = buildEnvSecretNeedles(env, opts.extraNeedles ?? []);
-    const forbiddenDirs = buildForbiddenDirNeedles(env, opts.gbrainHome, opts.homeDir);
+    const forbiddenDirs = buildForbiddenDirNeedles(env, opts.tenxbrainHome, opts.homeDir);
     const workspaceRoots = normalizeWorkspaceRoots(opts.allowedWorkspaceRoots);
     let rawHome = opts.homeDir;
     if (!rawHome) {
@@ -624,7 +624,7 @@ export class RelayV2StreamSanitizer {
   constructor(opts: RelayV2StreamSanitizerOpts = {}) {
     const env = opts.env ?? process.env;
     this.needles = buildEnvSecretNeedles(env, opts.extraNeedles ?? []);
-    this.forbiddenDirs = buildForbiddenDirNeedles(env, opts.gbrainHome, opts.homeDir);
+    this.forbiddenDirs = buildForbiddenDirNeedles(env, opts.tenxbrainHome, opts.homeDir);
     let maxNeedleBytes = 0;
     for (const n of this.needles) {
       maxNeedleBytes = Math.max(maxNeedleBytes, Buffer.byteLength(n, 'utf8'));

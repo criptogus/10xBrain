@@ -12,19 +12,19 @@ import { setSharedSkillPolicy } from '../src/core/shared-skills/policy.ts';
 import { operationsByName } from '../src/core/operations.ts';
 import { privateWrite, sha256 } from '../src/core/agent-install/state.ts';
 import { withEnv } from './helpers/with-env.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
-let root: string, engine: PGLiteEngine, config: GBrainConfig, brainId: string;
-const env = () => ({ GBRAIN_HOME: root, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: 'default', DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined });
+let root: string, engine: PGLiteEngine, config: TenxBrainConfig, brainId: string;
+const env = () => ({ TENX_HOME: root, TENX_BRAIN_ID: 'host', TENX_SOURCE: 'default', DATABASE_URL: undefined, TENX_DATABASE_URL: undefined });
 const context = () => ({ engine, config, sourceId: 'default', remote: false, dryRun: false, logger: { info() {}, warn() {}, error() {} } });
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-bridge-identity-'));
-  config = { engine: 'pglite', database_path: join(root, '.gbrain', 'brain.pglite'), mcp: { publish_skills: true } };
-  privateWrite(join(root, '.gbrain', 'config.json'), JSON.stringify(config));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-bridge-identity-'));
+  config = { engine: 'pglite', database_path: join(root, '.tenxbrain', 'brain.pglite'), mcp: { publish_skills: true } };
+  privateWrite(join(root, '.tenxbrain', 'config.json'), JSON.stringify(config));
   engine = new PGLiteEngine(); await engine.connect(config); await engine.initSchema();
   await engine.executeRaw("INSERT INTO sources(id,name) VALUES('secondary','Secondary fixture')");
   await engine.transaction(async tx => {
-    await declarePersistenceProtocol(tx); await tx.executeRaw("SELECT set_config('gbrain.writer_quiesced','true',true)");
+    await declarePersistenceProtocol(tx); await tx.executeRaw("SELECT set_config('tenxbrain.writer_quiesced','true',true)");
     await tx.executeRaw('UPDATE persistence_brain SET enabled=true,skill_bundles_enabled=true,writer_protocol_floor=2 WHERE singleton=1');
   });
   const [brain] = await engine.executeRaw<{ brain_id: string }>('SELECT brain_id FROM persistence_brain WHERE singleton=1'); brainId = brain.brain_id;
@@ -36,19 +36,19 @@ beforeAll(async () => {
 afterAll(async () => { await engine?.disconnect(); if (root) rmSync(root, { recursive: true, force: true }); });
 
 async function fixture() {
-  rmSync(join(root, '.gbrain', 'skillpack-shared'), { recursive: true, force: true });
+  rmSync(join(root, '.tenxbrain', 'skillpack-shared'), { recursive: true, force: true });
   const registration = await registerLocalWriter(engine, 'cli', { sourceIds: ['default', 'secondary'], scopes: ['read', 'write'], operations: null, slugPrefixes: null }, true);
   const destination = join(root, 'native', randomUUID());
   const options = (name: string, policy: 'follow' | 'memory-only' = 'follow', harness = 'codex') => ({
     engine, config, harness, dest: join(destination, name), policy,
   });
-  const metadataRoot = (name: string, source = 'default', harness = 'codex') => join(root, '.gbrain', 'skillpack-shared',
+  const metadataRoot = (name: string, source = 'default', harness = 'codex') => join(root, '.tenxbrain', 'skillpack-shared',
     sha256(JSON.stringify([brainId, source, harness, join(destination, name)])).slice(0, 32));
   const rows = () => engine.executeRaw('SELECT * FROM shared_skill_members WHERE principal_id=$1 ORDER BY adapter', [registration.id]);
   const call: SharedSkillsToolCaller = async <T>(name: string, params: Record<string, unknown>): Promise<T> =>
     withVerifiedLocalRegistration(engine, registration, async () => await operationsByName[name].handler(context(), params) as T);
   const legacyTarget = async (first: { launcher: string }, name: string) => {
-    const target = metadataRoot(name), launcher = join(target, 'gbrain');
+    const target = metadataRoot(name), launcher = join(target, 'tenxbrain');
     const body = readFileSync(first.launcher, 'utf8');
     privateWrite(launcher, body, 0o700);
     privateWrite(join(target, 'installation.json'), JSON.stringify({ policy: 'follow', launcher_hash: sha256(body) }));
@@ -83,7 +83,7 @@ test('changing source or harness alias cannot bypass the same-principal target b
   const f = await fixture();
   const first: any = await installSharedBrainBridge(f.options('same'));
   const before = await f.rows();
-  const otherSource = await withEnv({ GBRAIN_SOURCE: 'secondary' }, () => installSharedBrainBridge(f.options('same')));
+  const otherSource = await withEnv({ TENX_SOURCE: 'secondary' }, () => installSharedBrainBridge(f.options('same')));
   expect(otherSource?.reason).toBe('independent_principal_required');
   expect(existsSync(f.metadataRoot('same', 'secondary'))).toBe(false);
   expect(await f.rows()).toEqual(before);
@@ -190,8 +190,8 @@ test('forged old installation IDs and revoked credentials never become enrollmen
 test('a valid different principal cannot adopt or leave a foreign installation through a copied UUID', () => withEnv(env(), async () => {
   const f = await fixture();
   const first: any = await installSharedBrainBridge(f.options('owner'));
-  const foreign = await withEnv({ GBRAIN_HOME: join(root, 'other-principal') }, () => registerLocalWriter(engine, 'cli'));
-  privateWrite(join(root, '.gbrain', 'persistence', `${brainId}.cli.json`), JSON.stringify(foreign));
+  const foreign = await withEnv({ TENX_HOME: join(root, 'other-principal') }, () => registerLocalWriter(engine, 'cli'));
+  privateWrite(join(root, '.tenxbrain', 'persistence', `${brainId}.cli.json`), JSON.stringify(foreign));
   const otherRoot = f.metadataRoot('copied');
   privateWrite(join(otherRoot, 'installation.json'), JSON.stringify({ policy: 'follow' }));
   privateWrite(join(otherRoot, 'shared-skills', 'receipt.json'), JSON.stringify({ format_version: 1, adapter: 'codex', brain_id: brainId, installation_id: first.installation_id, owned_files: {}, pending_files: {} }));

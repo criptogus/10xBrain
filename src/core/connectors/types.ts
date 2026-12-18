@@ -14,7 +14,7 @@
  * its output. Adding a provider is one leaf file.
  *
  * Trust: credentials are session cookies / bearer tokens — password-equivalent.
- * They live file-plane at `~/.gbrain/connectors/<provider>.json` @0600, never in
+ * They live file-plane at `~/.tenxbrain/connectors/<provider>.json` @0600, never in
  * the DB, `sources.config`, the config planes, or any op payload. See
  * `credentials.ts`.
  */
@@ -26,12 +26,12 @@ import type { ConnectorClient } from './client.ts';
 /** Providers with a live connector in v1. Perplexity stays manual-only (no adapter). */
 export type ConnectorProviderName = 'chatgpt' | 'claude';
 
-/** API-token providers that back a source kind (`meetings`, `slack`), captured with `gbrain connectors auth <p> --token -`. */
+/** API-token providers that back a source kind (`meetings`, `slack`), captured with `tenxbrain connectors auth <p> --token -`. */
 export type TokenProviderName = 'fireflies' | 'slack';
 export const TOKEN_PROVIDER_NAMES: readonly TokenProviderName[] = ['fireflies', 'slack'];
 export function isTokenProviderName(name: string): name is TokenProviderName { return (TOKEN_PROVIDER_NAMES as readonly string[]).includes(name); }
 
-/** A token that a local helper app issues (the GBrain Helper's loopback token for `imessage`): saved by setup, never through `connectors auth`. */
+/** A token that a local helper app issues (the TenxBrain Helper's loopback token for `imessage`): saved by setup, never through `connectors auth`. */
 export type HelperTokenProviderName = 'imessage';
 
 /** Every provider with a slot in the credential store. */
@@ -106,7 +106,7 @@ export interface ChatHistoryProvider {
   spoolFormat: TranscriptFormat;
   /** Ordered; first workable wins. First entry is the default lane. */
   strategies: AuthStrategyKind[];
-  /** Dated, provisional — these are host formats gbrain does not control. */
+  /** Dated, provisional — these are host formats tenxbrain does not control. */
   specTarget: HostSpecTarget;
   /** OAuth config, present iff `strategies` includes 'oauth-pkce'. */
   oauth?: OAuthPkceConfig;

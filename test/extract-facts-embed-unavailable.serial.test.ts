@@ -58,11 +58,11 @@ Body.
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Founded a widget company | fact | 1.0 | world | high | 2017-01-01 |  | notes |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 async function seedFencedPage(): Promise<void> {
@@ -90,9 +90,9 @@ describe('extract_facts embedding gateway unavailable (#2821)', () => {
 
   test('cycle wrapper folds the unavailable warning into a warn phase status', async () => {
     await seedFencedPage();
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-embed-unavail-home-'));
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-embed-unavail-home-'));
     try {
-      await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+      await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
         const report = await runCycle(engine, {
           brainDir: null,
           phases: ['extract_facts'],
@@ -105,7 +105,7 @@ describe('extract_facts embedding gateway unavailable (#2821)', () => {
         expect(warnings.some(w => w.includes('embedding gateway unavailable'))).toBe(true);
       });
     } finally {
-      rmSync(gbrainHome, { recursive: true, force: true });
+      rmSync(tenxbrainHome, { recursive: true, force: true });
     }
   });
 });

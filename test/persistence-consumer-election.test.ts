@@ -44,7 +44,7 @@ function stubConsumer() {
 
 function row(over: Partial<ListedConsumer> = {}): ListedConsumer {
   return { host_id: 'h', pid: 4242, nonce: 'owner-nonce', pid_ns: null, kind: 'serve', mode: 'full', started_at: '2026-10-08T00:00:00Z', renewed_at: '2026-10-08T00:10:00Z',
-    restart_required: false, root_barrier_age_ms: null, pool: null, host_json_path: '/owner/.gbrain/persistence/host.json', persistence_home: '/owner/.gbrain/persistence', minted_under: null,
+    restart_required: false, root_barrier_age_ms: null, pool: null, host_json_path: '/owner/.tenxbrain/persistence/host.json', persistence_home: '/owner/.tenxbrain/persistence', minted_under: null,
     version: '0.60.200.0', renewed_age_ms: 1_000, age_ms: 600_000, liveness: 'live', self: false, ...over };
 }
 

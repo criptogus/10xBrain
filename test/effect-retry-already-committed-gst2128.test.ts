@@ -24,7 +24,7 @@ import { gitAsync } from './helpers/git-publication.ts';
 import { withEnv, envForFile } from './helpers/with-env.ts';
 
 /** GST-2988: these tests pin the publish refusal, which secrets.on_push refuse keeps. */
-envForFile({ GBRAIN_SECRETS_ON_PUSH: 'refuse' });
+envForFile({ TENX_SECRETS_ON_PUSH: 'refuse' });
 
 let engine: PGLiteEngine;
 let home: string;
@@ -32,7 +32,7 @@ const config = { engine: 'pglite' as const, embedding_disabled: true };
 const page = (body: string) => ({ type: 'note', title: 'Example', compiled_truth: body, timeline: '', frontmatter: {} });
 beforeAll(async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-retry-committed-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-retry-committed-'));
 }, 120_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
@@ -79,8 +79,8 @@ async function claimedRepo(name: string, seed: (root: string) => void = () => {}
   await engine.executeRaw("UPDATE persistence_host_bindings SET git_durability='enabled' WHERE worktree_id=$1::uuid", [binding.worktree_id]);
   return { root, remote, sourceId };
 }
-const isolated = (fn: () => Promise<void>) => () => withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined,
-  GBRAIN_DATABASE_URL: undefined, GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' }, fn);
+const isolated = (fn: () => Promise<void>) => () => withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined,
+  TENX_DATABASE_URL: undefined, TENX_GIT_ALLOW_FILE_TRANSPORT: '1' }, fn);
 const runEffects = async () => {
   await engine.executeRaw("UPDATE persistence_effects SET next_attempt_at=now() WHERE kind='git'");
   await runPersistenceEffects(engine, config, { hostId: localHostId(), limit: 10 });

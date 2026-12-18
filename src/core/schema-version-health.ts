@@ -10,8 +10,8 @@ export function schemaVersionHealth(
   opts: { remote?: boolean } = {},
 ): SchemaVersionHealth {
   const migrationFix = opts.remote
-    ? 'Run `gbrain apply-migrations --yes` on the host.'
-    : 'Fix: gbrain apply-migrations --yes';
+    ? 'Run `tenxbrain apply-migrations --yes` on the host.'
+    : 'Fix: tenxbrain apply-migrations --yes';
 
   if (version === latestVersion) {
     return { status: 'ok', message: `Version ${version} (latest: ${latestVersion})` };
@@ -23,7 +23,7 @@ export function schemaVersionHealth(
       message: opts.remote
         ? `No schema version recorded. Migrations never ran. ${migrationFix}`
         : `No schema version recorded. Migrations never ran. ${migrationFix}. ` +
-          `If you installed via 'bun install -g github:...', see https://github.com/garrytan/gbrain/issues/218.`,
+          `If you installed via 'bun install -g github:...', see https://github.com/garrytan/tenxbrain/issues/218.`,
     };
   }
 

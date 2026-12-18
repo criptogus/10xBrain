@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { getFtsLanguage, resetFtsLanguageCache } from '../src/core/fts-language.ts';
 
-const ENV_KEY = 'GBRAIN_FTS_LANGUAGE';
+const ENV_KEY = 'TENX_FTS_LANGUAGE';
 
 beforeEach(() => {
   delete process.env[ENV_KEY];

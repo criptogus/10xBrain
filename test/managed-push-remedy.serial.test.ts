@@ -1,9 +1,9 @@
 /**
- * #6083 / W2.9: on a managed canonical worktree, `gbrain sources push` refuses
+ * #6083 / W2.9: on a managed canonical worktree, `tenxbrain sources push` refuses
  * by design (the persistence coordinator commits and pushes it as Git
  * effects), so nothing may keep recommending it or re-recording its refusal.
  *
- * 1. Protects: backup coverage never counts gbrain's own `.gbrain-owner.json`
+ * 1. Protects: backup coverage never counts tenxbrain's own `.tenxbrain-owner.json`
  *    as dirt, classifies a root with no origin as `no_remote` even after a
  *    recorded refusal, and gives a managed root the read-only writer-status
  *    fix; doctor `bootstrap_push_health` lets a tree that matches its real
@@ -15,7 +15,7 @@
  * 3. The hook call sites (no detached push on a managed root) are pinned in
  *    hook-command.serial.test.ts.
  *
- * SERIAL: mutates GBRAIN_HOME. Run with GIT_CONFIG_NOSYSTEM=1 on machines whose
+ * SERIAL: mutates TENX_HOME. Run with GIT_CONFIG_NOSYSTEM=1 on machines whose
  * system git config rewrites github.com URLs.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -33,16 +33,16 @@ import { withEnv } from './helpers/with-env.ts';
 let tmp: string;
 let oldHome: string | undefined;
 const now = new Date('2026-10-06T12:00:00Z');
-const WRITER_STATUS = ['gbrain', 'sources', 'writer', 'status'];
+const WRITER_STATUS = ['tenxbrain', 'sources', 'writer', 'status'];
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-managed-push-'));
-  oldHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmp;
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-push-'));
+  oldHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmp;
 });
 afterEach(() => {
-  if (oldHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = oldHome;
+  if (oldHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = oldHome;
   rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -65,10 +65,10 @@ async function repository(opts: { origin?: boolean } = {}): Promise<string> {
   }
   return root;
 }
-const manage = (root: string) => writeFileSync(join(root, '.gbrain-owner.json'), '{}\n');
+const manage = (root: string) => writeFileSync(join(root, '.tenxbrain-owner.json'), '{}\n');
 function recordRefusal(root: string): void {
   const p = pushStatusPathForRoot(root);
-  mkdirSync(join(tmp, '.gbrain', 'bootstrap'), { recursive: true });
+  mkdirSync(join(tmp, '.tenxbrain', 'bootstrap'), { recursive: true });
   writeFileSync(p, JSON.stringify({ ts: now.toISOString(), ok: false, repoRoot: root,
     reason: 'writer_coordinator_required: This path belongs to the managed canonical worktree.' }) + '\n');
 }
@@ -107,7 +107,7 @@ describe('doctor bootstrap_push_health (#6083)', () => {
   test('a recorded failure on a tree that matches its origin is superseded: ok, nothing to push', async () => {
     const root = await repository();
     recordRefusal(root);
-    const checks = await withEnv({ GBRAIN_HOME: tmp }, () => bootstrapDoctorChecks(null));
+    const checks = await withEnv({ TENX_HOME: tmp }, () => bootstrapDoctorChecks(null));
     const c = checks.find((x) => x.name === 'bootstrap_push_health');
     expect(c?.status).toBe('ok');
     expect(c?.message).toContain('nothing to push');
@@ -119,7 +119,7 @@ describe('doctor bootstrap_push_health (#6083)', () => {
     git(root, 'add', '.');
     git(root, 'commit', '-m', 'local');
     recordRefusal(root);
-    const checks = await withEnv({ GBRAIN_HOME: tmp }, () => bootstrapDoctorChecks(null));
+    const checks = await withEnv({ TENX_HOME: tmp }, () => bootstrapDoctorChecks(null));
     expect(checks.find((x) => x.name === 'bootstrap_push_health')?.status).toBe('warn');
   });
 });
@@ -140,9 +140,9 @@ describe('the managed guard refusal record (#6083)', () => {
     manage(root);
     const refusal = await workspacePush({ dir: root }).catch(error => error);
     expect(refusal).toMatchObject({ code: 'writer_coordinator_required' });
-    expect(refusal.message).toContain('gbrain sources push is not its Git writer');
-    expect(refusal.suggestion).toContain('gbrain sources writer status');
-    expect(refusal.suggestion).toContain('gbrain sources writer git-durability');
+    expect(refusal.message).toContain('tenxbrain sources push is not its Git writer');
+    expect(refusal.suggestion).toContain('tenxbrain sources writer status');
+    expect(refusal.suggestion).toContain('tenxbrain sources writer git-durability');
     expect(refusal.suggestion).toContain('--pat-file');
     expect(refusal.suggestion).toContain('plain git');
     expect(refusal.suggestion).not.toContain('Submit the change through the persistence coordinator');
@@ -151,13 +151,13 @@ describe('the managed guard refusal record (#6083)', () => {
   test('bootstrap verify push_probe never recommends sources push on a managed worktree', async () => {
     const root = await repository();
     const before = checkPushProbe(root);
-    expect(before.detail).toContain('gbrain sources push');
+    expect(before.detail).toContain('tenxbrain sources push');
     manage(root);
     const probe = checkPushProbe(root);
     expect(probe).toMatchObject({ id: 'push_probe', ok: true });
     expect(probe.warn).toBeFalsy();
     expect(probe.detail).toContain('managed canonical worktree');
-    expect(probe.detail).toContain('gbrain sources writer git-durability');
-    expect(probe.detail).not.toContain('gbrain sources push');
+    expect(probe.detail).toContain('tenxbrain sources writer git-durability');
+    expect(probe.detail).not.toContain('tenxbrain sources push');
   });
 });

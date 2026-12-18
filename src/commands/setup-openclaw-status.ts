@@ -1,5 +1,5 @@
 /**
- * setup-openclaw-status.ts — GST-4377: `gbrain setup openclaw --status [--json]`. Read-only: per OpenClaw agent, the send
+ * setup-openclaw-status.ts — GST-4377: `tenxbrain setup openclaw --status [--json]`. Read-only: per OpenClaw agent, the send
  * guard as the plugin applies it (cold state loss included), its --send-guard-allow list, the pinned action list's
  * version and digest, and the plugin code version installed and last run, so gskills status can say locked (ask),
  * locked (owner-direct) or reminder only.

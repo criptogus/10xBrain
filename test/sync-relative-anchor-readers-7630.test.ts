@@ -31,7 +31,7 @@ describe7630('no other reader resolves it', (t, backend) => {
     const { engine, home, folder } = t;
     await engine.executeRaw("UPDATE sources SET local_path='.' WHERE id='default'");
     await engine.setConfig('sync.repo_path', '.');
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const { resolvePageWriteTarget } = await import('../src/core/write-through.ts');
       expect(await resolvePageWriteTarget(engine, 'notes', 'default')).toEqual({ ok: false, skipped: 'repo_not_found' });
       await engine.executeRaw("UPDATE sources SET local_path=NULL WHERE id='default'");
@@ -56,7 +56,7 @@ describe7630('no other reader resolves it', (t, backend) => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       try { await refreshManagedFilesystemRoots(engine); }
       finally { await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1'); }
-      expect(existsSync(join(folder, '.gbrain-managed'))).toBe(false);
+      expect(existsSync(join(folder, '.tenxbrain-managed'))).toBe(false);
     });
     expect(existsSync(join(folder, '.git'))).toBe(false);
   }, 120_000);
@@ -65,7 +65,7 @@ describe7630('no other reader resolves it', (t, backend) => {
     const { engine, home, folder } = t;
     await engine.executeRaw("UPDATE sources SET local_path='.' WHERE id='default'");
     await engine.setConfig('sync.repo_path', '.');
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
       const { runDream } = await import('../src/commands/dream.ts');
       const scoped = await runDream(engine, ['--source', 'default', '--phase', 'lint', '--json']) as { brain_dir: string | null };
       expect(scoped.brain_dir).toBeNull();
@@ -91,12 +91,12 @@ describe7630('no other reader resolves it', (t, backend) => {
   //   no_claim=readers that only test whether a root is set (atom, facts and prepared maintenance refuse without an owner)
   test('the remaining readers ignore a relative root: source matching, fence repair, page and fact writes, activation, phase and global maintenance', async () => {
     const { engine, home, folder } = t;
-    const repo = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-7630-src-')));
+    const repo = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-7630-src-')));
     try {
       mkdirSync(join(repo, 'sub'));
       await engine.executeRaw("UPDATE sources SET local_path='.' WHERE id='default'");
       await engine.executeRaw("INSERT INTO sources (id, name, local_path) VALUES ('notes-a', 'notes-a', $1)", [repo]);
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
         const { resolveSourceId, resolveSourceForRepoPath } = await import('../src/core/source-resolver.ts');
         process.chdir(join(repo, 'sub'));
         try {
@@ -201,18 +201,18 @@ describe7630('no other reader resolves it', (t, backend) => {
     expect(refused?.code).toBe('sync_anchor_relative');
     expect(refused?.message).toContain('relative local_path');
     expect(refused?.message).not.toContain('"."');
-    expect((refused as { fix?: { ask_user?: boolean; argv?: string[]; user_message?: string } } | null)?.fix).toMatchObject({ ask_user: true, argv: ['gbrain', 'sources', 'set-path', 'default', '<dir>'] });
+    expect((refused as { fix?: { ask_user?: boolean; argv?: string[]; user_message?: string } } | null)?.fix).toMatchObject({ ask_user: true, argv: ['tenxbrain', 'sources', 'set-path', 'default', '<dir>'] });
     expect((refused as { fix?: { user_message?: string } } | null)?.fix?.user_message).not.toContain('"."');
     const { runFenceCensus } = await import('../src/core/fence-repair/census.ts');
     const [run] = await runFenceCensus(engine, { sourceIds: ['default'], deadline: Date.now() + 60_000 });
     expect(run?.files).toBe('none');
   }, 120_000);
 
-  // Value: protects=gbrain maintain cycles a stale source with a relative local_path without a brain directory (database phases only);
+  // Value: protects=tenxbrain maintain cycles a stale source with a relative local_path without a brain directory (database phases only);
   //   fails_when=maintain passes "." as brainDir, so the lint phase (fixes on by default) and other filesystem phases run in the cwd;
   //   why_new=the dream/autopilot/phase handlers above are separate readers; seam=runCycle spied to record its options and run orphans only;
   //   no_claim=what each filesystem phase would have written (none runs)
-  test('gbrain maintain cycles a stale relative-path source with no brain directory', async () => {
+  test('tenxbrain maintain cycles a stale relative-path source with no brain directory', async () => {
     const { engine } = t;
     const cycle = await import('../src/core/cycle.ts');
     const stale = new Date(Date.now() - 48 * 3_600_000).toISOString();
@@ -237,7 +237,7 @@ describe7630('no other reader resolves it', (t, backend) => {
   //   no_claim=the other cycle phases
   test('a cycle on a legacy "." default row refuses its sync phase from the repo and leaves every anchor untouched', async () => {
     const { engine, home, folder } = t;
-    const repo = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-7630-cycle-')));
+    const repo = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-7630-cycle-')));
     try {
       execSync('git init -q && git config user.email t@example.com && git config user.name T', { cwd: repo, stdio: 'pipe' });
       writeFileSync(join(repo, 'note.md'), '---\ntype: note\ntitle: Note\n---\n\nA note in the brain repo.\n');
@@ -246,12 +246,12 @@ describe7630('no other reader resolves it', (t, backend) => {
       await engine.setConfig('sync.repo_path', repo);
       process.chdir(repo);
       const { runCycle } = await import('../src/core/cycle.ts');
-      const report = await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, () => runCycle(engine, { brainDir: repo, phases: ['sync'], pull: false }));
+      const report = await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, () => runCycle(engine, { brainDir: repo, phases: ['sync'], pull: false }));
       const phase = report.phases.find(p => p.phase === 'sync')!;
       expect(phase.status).toBe('fail');
       expect(phase.code).toBe('sync_anchor_relative');
       expect(phase.fix?.next).toBe('ask_user');
-      expect(phase.fix?.argv).toEqual(['gbrain', 'sources', 'set-path', 'default', '<dir>']);
+      expect(phase.fix?.argv).toEqual(['tenxbrain', 'sources', 'set-path', 'default', '<dir>']);
       expect(await engine.getConfig('sync.last_commit')).toBeFalsy();
       expect(await engine.executeRaw("SELECT local_path, last_commit FROM sources WHERE id='default'")).toEqual([{ local_path: '.', last_commit: null }]);
       expect(await pageCount()).toBe(0);
@@ -261,7 +261,7 @@ describe7630('no other reader resolves it', (t, backend) => {
     }
   }, 120_000);
 
-  test('gbrain import of the cwd into a source whose local_path is "." does not stamp it fresh', async () => {
+  test('tenxbrain import of the cwd into a source whose local_path is "." does not stamp it fresh', async () => {
     const { engine, folder } = t;
     await engine.executeRaw("INSERT INTO sources (id, name, local_path) VALUES ('notes-a', 'notes-a', '.')");
     const { runImport } = await import('../src/commands/import.ts');
@@ -280,32 +280,32 @@ describe('#7630: a stalled write\'s diagnosis matches its operation', () => {
   for (const operation of ['remember', 'put_page', 'add_tag', 'add_link', 'add_timeline_entry', 'takes_add', 'forget_fact']) {
     test(`a foreground ${operation} that ended preparation_stalled inspects the writer and resubmits, never a sync`, () => {
       const verdict = receipt(operation);
-      expect(verdict.action.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json']);
+      expect(verdict.action.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json']);
       expect(verdict.action.why).toContain('new request_id');
       const rendered = renderAction(verdict.action, mcp);
-      expect(rendered.command).not.toContain('gbrain sync');
+      expect(rendered.command).not.toContain('tenxbrain sync');
     });
   }
 
   for (const operation of ['extract_facts', 'writer_deactivate']) {
     test(`a stalled ${operation} (maintenance or administration) inspects the writer, with no resubmit and no sync`, () => {
       const verdict = receipt(operation);
-      expect(verdict.action.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json']);
+      expect(verdict.action.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json']);
       expect(verdict.action.why).not.toContain('request_id');
-      expect(renderAction(verdict.action, mcp).command).not.toContain('gbrain sync');
+      expect(renderAction(verdict.action, mcp).command).not.toContain('tenxbrain sync');
     });
   }
 
   test('a recorded sync fault and a sync page receipt keep the sync retry', () => {
-    expect(classifyRecordedFault({ source_id: 'default', code: 'preparation_stalled' }).action.argv?.slice(0, 2)).toEqual(['gbrain', 'sync']);
-    expect(receipt('submit_job').action.argv?.slice(0, 2)).toEqual(['gbrain', 'sync']);
+    expect(classifyRecordedFault({ source_id: 'default', code: 'preparation_stalled' }).action.argv?.slice(0, 2)).toEqual(['tenxbrain', 'sync']);
+    expect(receipt('submit_job').action.argv?.slice(0, 2)).toEqual(['tenxbrain', 'sync']);
   });
 
   test('a stalled canonical reconcile (a sync pass keep_db admission, stored as put_page) keeps the sync retry and names the manual rerun', () => {
     const verdict = classifyTerminal({ request_id: '11111111-2222-4333-8444-555555555555', source_id: 'default', slug: 'notes/example', operation: 'put_page',
       state: 'failed', error_code: 'preparation_stalled', error_detail: null, recovery: null, blocked_reason: null, compacted: false, intent_kind: 'canonical_reconcile' })!;
-    expect(verdict.action.argv?.slice(0, 2)).toEqual(['gbrain', 'sync']);
-    expect(verdict.action.why).toContain('gbrain sources reconcile');
+    expect(verdict.action.argv?.slice(0, 2)).toEqual(['tenxbrain', 'sync']);
+    expect(verdict.action.why).toContain('tenxbrain sources reconcile');
     expect(verdict.action.why).not.toContain('new request_id');
   });
 });

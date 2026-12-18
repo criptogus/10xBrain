@@ -5,7 +5,7 @@
  * `io.spawnPush` seam (it only records that a push WOULD fire). This file
  * closes the remaining gap: it drives the session-end hook against a REAL
  * local bare git remote with the REAL push implementation — the same
- * `workspacePush` the detached `gbrain sources push` child runs — so the full
+ * `workspacePush` the detached `tenxbrain sources push` child runs — so the full
  * hook → scan → commit → push chain is exercised and its outcome verified on
  * the remote.
  *
@@ -15,8 +15,8 @@
  * sibling `workspace-push.serial.test.ts` case makes the same concession. The
  * scan/commit/push machinery under test is otherwise identical to production.
  *
- * Serial: mutates HOME/GBRAIN_HOME + spawns git subprocesses. All secrets are
- * synthetic fixtures; GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1 permits file transport.
+ * Serial: mutates HOME/TENX_HOME + spawns git subprocesses. All secrets are
+ * synthetic fixtures; TENX_GIT_ALLOW_FILE_TRANSPORT=1 permits file transport.
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
@@ -29,10 +29,10 @@ import { workspacePush, type WorkspacePushResult } from '../../src/core/workspac
 import { writeManifest, writeReceipt } from '../../src/core/bootstrap/format.ts';
 
 const OPENAI_KEY = 'sk-' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4';
-const ENV_KEYS = ['HOME', 'GBRAIN_HOME', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_HOOKS', 'GBRAIN_GIT_ALLOW_FILE_TRANSPORT'] as const;
+const ENV_KEYS = ['HOME', 'TENX_HOME', 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_HOOKS', 'TENX_GIT_ALLOW_FILE_TRANSPORT'] as const;
 
 // #2943: env: process.env is REQUIRED — Bun snapshots env at startup, so a
-// spawned git would otherwise be blind to beforeEach's HOME/GBRAIN_HOME swap.
+// spawned git would otherwise be blind to beforeEach's HOME/TENX_HOME swap.
 function git(cwd: string, ...args: string[]): string {
   return execFileSync('git', ['-C', cwd, '-c', 'protocol.file.allow=always', ...args], {
     stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf-8', env: process.env,
@@ -56,7 +56,7 @@ let bare: string;
 let work: string;
 let saved: Record<string, string | undefined>;
 
-/** Real push path, in-process: exactly what `gbrain sources push --path`
+/** Real push path, in-process: exactly what `tenxbrain sources push --path`
  * invokes. Captured so the test can await the chain the hook kicks off. */
 let pushes: Promise<WorkspacePushResult>[];
 const realSpawnPush = (r: string) => {
@@ -67,11 +67,11 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'gb-persist-'));
   saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
-  for (const k of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_HOOKS'] as const) delete process.env[k];
+  for (const k of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_HOOKS'] as const) delete process.env[k];
   process.env.HOME = mkdtempSync(join(root, 'home-'));
-  // CX2-8: GBRAIN_HOME is a PARENT dir → effective home is $HOME/.gbrain.
-  process.env.GBRAIN_HOME = process.env.HOME;
-  process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+  // CX2-8: TENX_HOME is a PARENT dir → effective home is $HOME/.tenxbrain.
+  process.env.TENX_HOME = process.env.HOME;
+  process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
 
   bare = mkdtempSync(join(root, 'origin-')) + '.git';
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare], { stdio: 'ignore', env: process.env });
@@ -91,8 +91,8 @@ beforeEach(() => {
   // origin (exact-URL binding for non-github transports) — without it the
   // no-daemon pushes defer by design (create-repo-first race protection).
   const toplevel = git(work, 'rev-parse', '--show-toplevel');
-  mkdirSync(join(process.env.HOME!, '.gbrain', 'bootstrap'), { recursive: true });
-  writeReceipt(join(process.env.HOME!, '.gbrain'), {
+  mkdirSync(join(process.env.HOME!, '.tenxbrain', 'bootstrap'), { recursive: true });
+  writeReceipt(join(process.env.HOME!, '.tenxbrain'), {
     receipt_version: 1,
     workspace_dir: toplevel,
     source_id: 'workspace',
@@ -183,12 +183,12 @@ describe('session-end → real workspace push', () => {
 //
 // SessionEnd never fires on /exit; the Stop hook fires after EVERY assistant
 // turn. This chain proves a turn's authored work physically lands on the real
-// bare remote from a single `gbrain hook stop`, and that the per-root debounce
+// bare remote from a single `tenxbrain hook stop`, and that the per-root debounce
 // holds across consecutive stops.
 
 describe('stop → real workspace push (per-turn durability)', () => {
   test('one stop banks the turn to origin; the next stop inside the window debounces', async () => {
-    process.env.GBRAIN_STOP_PUSH_DEBOUNCE_MIN = '60';
+    process.env.TENX_STOP_PUSH_DEBOUNCE_MIN = '60';
     try {
       mkdirSync(join(work, 'brain'), { recursive: true });
       writeFileSync(join(work, 'brain', 'turn-note.md'), '# turn\n\nlearned during the turn\n');
@@ -217,12 +217,12 @@ describe('stop → real workspace push (per-turn durability)', () => {
       expect(code2).toBe(0);
       expect(pushes).toHaveLength(1);
     } finally {
-      delete process.env.GBRAIN_STOP_PUSH_DEBOUNCE_MIN;
+      delete process.env.TENX_STOP_PUSH_DEBOUNCE_MIN;
     }
   }, 60_000);
 
   test('debounce 0 (the cloud-sandbox default): consecutive dirty turns both land', async () => {
-    process.env.GBRAIN_STOP_PUSH_DEBOUNCE_MIN = '0';
+    process.env.TENX_STOP_PUSH_DEBOUNCE_MIN = '0';
     try {
       mkdirSync(join(work, 'brain'), { recursive: true });
       writeFileSync(join(work, 'brain', 'a.md'), '# a\n');
@@ -248,7 +248,7 @@ describe('stop → real workspace push (per-turn durability)', () => {
       expect(shipped).toContain('brain/a.md');
       expect(shipped).toContain('brain/b.md');
     } finally {
-      delete process.env.GBRAIN_STOP_PUSH_DEBOUNCE_MIN;
+      delete process.env.TENX_STOP_PUSH_DEBOUNCE_MIN;
     }
   }, 60_000);
 });

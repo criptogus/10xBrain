@@ -1,8 +1,8 @@
 /**
- * `gbrain repair legacy-twins --source <id>` (#6885): converge the page pairs older syncs forked before #6857.
+ * `tenxbrain repair legacy-twins --source <id>` (#6885): converge the page pairs older syncs forked before #6857.
  *
  * A pair is a legacy page (live, no recorded origin, not database-only, a slug the current `slugifyPath` folds
- * differently: an older gbrain imported the file under its raw name) and its twin (live, the folded slug, recording
+ * differently: an older tenxbrain imported the file under its raw name) and its twin (live, the folded slug, recording
  * the file as its origin). Since #6727 sync imports a never-forked file into the legacy page; already forked pairs
  * stay forked, and soft-deleting the twin by hand withdraws the file because no other live page records it.
  *
@@ -16,7 +16,7 @@
  * on the twin, holding the legacy page's key too; an unmanaged brain does the same in one maintenance transaction):
  *
  *   1. the legacy page records the file as its origin, keeping its id, slug, links, timeline, versions and aliases;
- *   2. the shared twin merge (#6948, persistence/twin-merge.ts `mergeTwinInto`, the one `gbrain repair origin-twins`
+ *   2. the shared twin merge (#6948, persistence/twin-merge.ts `mergeTwinInto`, the one `tenxbrain repair origin-twins`
  *      uses) moves the twin's links in every role and their dated transitions (links between the pair stay), timeline
  *      rows, raw data, file attachments, user-added tags, slug aliases and facts other pages assert about it to the
  *      legacy page, and the twin's slug becomes a `slug_aliases` row for it. A twin row that would land on a legacy row
@@ -37,12 +37,12 @@
  * the file still agreeing with the twin) and skips a moved pair `changed_since_preview`. Refuses off the owner
  * host (`not_owner_host`), when the checkout cannot be read (`legacy_twins_storage_unknown`) and, under the sync
  * mass-delete valve, when the pairs are more than half of the source's file-backed pages
- * (`legacy_twin_mass_merge_refused` unless `GBRAIN_ALLOW_MASS_RECONCILE=1`). Trusted local CLI only.
+ * (`legacy_twin_mass_merge_refused` unless `TENX_ALLOW_MASS_RECONCILE=1`). Trusted local CLI only.
  */
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
 import type { WriteRequest } from '../persistence/model.ts';
 import { opError, OperationError, type OperationContext } from '../ops/contract.ts';
@@ -85,11 +85,11 @@ interface PairItem extends RepairItem { pair: LegacyTwinPair; owner: GhostOwner;
 interface PageRow { id: number | string; slug: string; revision: string; content_hash: string | null; source_path: string | null; source_uri: string | null }
 type OwnerContext = { ok: true; root: string; owner: GhostOwner } | { ok: false; status: 'unknown' | 'not_applicable'; reason: string };
 
-export const legacyTwinsPreviewCommand = (sourceId: string) => `gbrain repair legacy-twins --source ${sourceId}`;
+export const legacyTwinsPreviewCommand = (sourceId: string) => `tenxbrain repair legacy-twins --source ${sourceId}`;
 const previewFix = (sourceId: string) => readFix('Previews the legacy twin pairs of the source again; writes nothing.',
-  { argv: ['gbrain', 'repair', 'legacy-twins', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'repair', 'legacy-twins', '--source', sourceId, '--json'] });
 const writerStatusFix = (sourceId: string) => readFix('Shows the source\'s canonical binding and owner host, read-only.',
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 
 /** The consent payload of `--apply --expect <hash>` (registry `consentText`). */
 export const LEGACY_TWINS_CONSENT_TEXT = {
@@ -135,24 +135,24 @@ function ownerRefusal(sourceId: string, context: Extract<OwnerContext, { ok: fal
 
 export function massRefusal(sourceId: string, pairs: number, fileBacked: number): OperationError {
   return opError('legacy_twin_mass_merge_refused', `Refusing to merge ${pairs} legacy twin pair(s) of source ${sourceId}: that soft-deletes more than ${Math.round(MASS_RECONCILE_RATIO * 100)}% of its ${fileBacked} file-backed page(s).`,
-    'That many twins at once almost always means the source was re-imported under another slug fold or the wrong checkout is bound, not a backlog of forked pairs; nothing was changed. Check the source and its checkout on the owner host first. If merging these pairs is genuinely intended, ask the user, then rerun the same apply command with GBRAIN_ALLOW_MASS_RECONCILE=1.',
+    'That many twins at once almost always means the source was re-imported under another slug fold or the wrong checkout is bound, not a backlog of forked pairs; nothing was changed. Check the source and its checkout on the owner host first. If merging these pairs is genuinely intended, ask the user, then rerun the same apply command with TENX_ALLOW_MASS_RECONCILE=1.',
     { fix: writerStatusFix(sourceId), docs: DOCS });
 }
 
 /** What a person runs to decide a pair the repair does not merge on its own. */
 function decisionCommands(sourceId: string, reason: TwinDecisionReason, twin: TwinPage, legacy: TwinPage[]): string[] {
-  const show = [twin, ...legacy].map(p => `gbrain get --source ${sourceId} -- '${p.slug}'`);
+  const show = [twin, ...legacy].map(p => `tenxbrain get --source ${sourceId} -- '${p.slug}'`);
   const preview = legacyTwinsPreviewCommand(sourceId);
   switch (reason) {
     case 'content_differs': return [...show, `Keep the legacy page: make its content and the twin's the same (edit the file and sync, or edit the legacy page), then run ${preview}.`,
-      `Keep the twin instead: gbrain delete '${legacy[0]!.slug}' --source-id ${sourceId} (its id, links and history go with it).`];
-    case 'several_legacy': return [...show, `Keep one legacy page: soft-delete the others with gbrain delete '<slug>' --source-id ${sourceId}, then run ${preview}.`];
-    case 'file_missing': return [`gbrain repair ghost-pages --source ${sourceId} (the twin's file is gone: restore it from Git and sync, or remove the twin), then run ${preview}.`];
-    case 'file_drift': return [`gbrain repair file-drift --source ${sourceId} --slug ${twin.slug} --prefer file (or --prefer database), then run ${preview}.`];
-    case 'file_unverified': return [`gbrain sources writer status --source ${sourceId} --json (check the checkout), then run ${preview}.`];
+      `Keep the twin instead: tenxbrain delete '${legacy[0]!.slug}' --source-id ${sourceId} (its id, links and history go with it).`];
+    case 'several_legacy': return [...show, `Keep one legacy page: soft-delete the others with tenxbrain delete '<slug>' --source-id ${sourceId}, then run ${preview}.`];
+    case 'file_missing': return [`tenxbrain repair ghost-pages --source ${sourceId} (the twin's file is gone: restore it from Git and sync, or remove the twin), then run ${preview}.`];
+    case 'file_drift': return [`tenxbrain repair file-drift --source ${sourceId} --slug ${twin.slug} --prefer file (or --prefer database), then run ${preview}.`];
+    case 'file_unverified': return [`tenxbrain sources writer status --source ${sourceId} --json (check the checkout), then run ${preview}.`];
     case 'twin_slug_path_occupied': return [`A file exists at the twin's own slug path (${twin.slug}.md), which the twin's purge would compare or remove: rename or remove that file and commit, sync, then run ${preview}.`];
-    case 'legacy_records_file_uri': return [...show, `The legacy page records a file URI of its own; decide which file it belongs to with gbrain sources reconcile ${sourceId} '${legacy[0]!.slug}' --brain host --preview.`];
-    case 'twin_has_withdrawals': return [...show, `Claims were forgotten on ${twin.slug}: forget the same claims on '${legacy[0]!.slug}' (gbrain forget), or soft-delete the twin by hand, then run ${preview}.`];
+    case 'legacy_records_file_uri': return [...show, `The legacy page records a file URI of its own; decide which file it belongs to with tenxbrain sources reconcile ${sourceId} '${legacy[0]!.slug}' --brain host --preview.`];
+    case 'twin_has_withdrawals': return [...show, `Claims were forgotten on ${twin.slug}: forget the same claims on '${legacy[0]!.slug}' (tenxbrain forget), or soft-delete the twin by hand, then run ${preview}.`];
     case 'twin_slug_unwritable': return show;
     case 'twin_evidence_conflicts': return [...show, `The twin holds a link, relationship date, timeline entry or raw data row the legacy page holds differently, which the merge would lose: make them agree (or soft-delete the twin by hand), then run ${preview}.`];
   }
@@ -239,11 +239,11 @@ export const legacyTwinsRepair: RepairHandler = {
   kind: 'legacy-twins',
   embeds: false,
   async plan(engine, scope, after, opts): Promise<RepairPlan> {
-    if (opts?.remote === true) throw trustedCliRequired('gbrain repair legacy-twins runs only from the trusted local CLI on the brain host.');
+    if (opts?.remote === true) throw trustedCliRequired('tenxbrain repair legacy-twins runs only from the trusted local CLI on the brain host.');
     if (scope.source_ids.length !== 1) {
-      throw opError('invalid_params', 'gbrain repair legacy-twins needs --source <id>.',
-        'Legacy twin pairs are checked on each source\'s own canonical owner host; name one source, e.g. gbrain repair legacy-twins --source default.',
-        { fix: readFix('Lists the registered sources.', { argv: ['gbrain', 'sources', 'list', '--json'] }), docs: DOCS });
+      throw opError('invalid_params', 'tenxbrain repair legacy-twins needs --source <id>.',
+        'Legacy twin pairs are checked on each source\'s own canonical owner host; name one source, e.g. tenxbrain repair legacy-twins --source default.',
+        { fix: readFix('Lists the registered sources.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }), docs: DOCS });
     }
     const sourceId = scope.source_ids[0]!;
     const command = legacyTwinsPreviewCommand(sourceId);
@@ -254,7 +254,7 @@ export const legacyTwinsRepair: RepairHandler = {
       if (scan.pairs.length) await saveApprovedSet<ApprovedPair>(engine, { command: 'legacy-twins', hash },
         scan.pairs.map(pair => ({ ...pair, owner: scan.owner, selection: scope.source_ids })));
       const warnings = [
-        ...(mass ? [`${scan.pairs.length} pair(s) against ${scan.file_backed} file-backed page(s) (more than ${Math.round(MASS_RECONCILE_RATIO * 100)}%): the apply refuses (legacy_twin_mass_merge_refused) unless GBRAIN_ALLOW_MASS_RECONCILE=1; check the source first.`] : []),
+        ...(mass ? [`${scan.pairs.length} pair(s) against ${scan.file_backed} file-backed page(s) (more than ${Math.round(MASS_RECONCILE_RATIO * 100)}%): the apply refuses (legacy_twin_mass_merge_refused) unless TENX_ALLOW_MASS_RECONCILE=1; check the source first.`] : []),
         ...(scan.truncated ? [`More pairs may exist past the first ${LEGACY_TWINS_LIMIT} listed; apply this set, then preview again.`] : []),
         ...(scan.decisions.length ? [`${scan.decisions.length} pair(s) need a person's decision and are never merged by the apply; each lists the commands to decide it.`] : []),
         ...(scan.pairs.length ? [LEGACY_TWINS_CONSENT_TEXT.risk] : []),
@@ -267,7 +267,7 @@ export const legacyTwinsRepair: RepairHandler = {
         details: { decisions: scan.decisions, mass_merge: mass, truncated: scan.truncated, purge_fuse_hours: LEGACY_TWINS_PURGE_FUSE_HOURS, docs: DOCS } };
     }
     if (!opts.expect) {
-      throw opError('invalid_params', 'gbrain repair legacy-twins --apply merges only the set a preview printed.',
+      throw opError('invalid_params', 'tenxbrain repair legacy-twins --apply merges only the set a preview printed.',
         `Preview first: ${command} — then, after the user agrees, run the apply command it prints: ${command} --apply --expect <preview-hash> --yes`,
         { fix: previewFix(sourceId), docs: DOCS });
     }
@@ -373,7 +373,7 @@ async function applyTwinMerge(tx: BrainEngine, pair: LegacyTwinPair, incarnation
  * re-checks the pair under the approved owner, publishes no file (the file already holds both pages' content and
  * stays), and re-checks both pages under the publication locks before the merge.
  */
-export async function prepareLegacyTwinMerge(engine: BrainEngine, row: WriteRequest, _config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareLegacyTwinMerge(engine: BrainEngine, row: WriteRequest, _config: TenxBrainConfig): Promise<PreparedMutation> {
   const pair = row.intent!.pair as LegacyTwinPair | undefined;
   const owner = row.intent!.owner as GhostOwner | undefined;
   if (!pair || !owner || pair.twin.slug !== row.slug || pair.source_id !== row.source_id || pair.twin.page_id !== Number(row.page_id)) {

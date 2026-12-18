@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../../src/core/ai/gateway.ts';
@@ -33,7 +33,7 @@ import { withEnv } from '../helpers/with-env.ts';
 import { LEGACY_EMBEDDING_CONFIG } from '../helpers/legacy-embedding-config.ts';
 import { hasDatabase, setupLegacyEmbeddingDB, teardownDB } from './helpers.ts';
 
-const WRITER = 'gbrain_seg_off_writer_' + randomUUID().replaceAll('-', '').slice(0, 12);
+const WRITER = 'tenxbrain_seg_off_writer_' + randomUUID().replaceAll('-', '').slice(0, 12);
 const SEGMENT_TABLES = ['page_body_manifest', 'page_body_staging_parts', 'page_body_staging_texts', 'page_body_stagings', 'page_segment_texts', 'page_view_digests'];
 
 /**
@@ -48,9 +48,9 @@ const olderParserRecords = (engine: BrainEngine, sourceId: string) => engine.exe
   let engine: PostgresEngine;
   let writer: PostgresEngine;
   let granted: string[] = [];
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-seg-off-writer-'));
-  const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_BACKUP_CHECK: 'off', GBRAIN_SYNC_NO_EXTRACT_NUDGE: '1' };
-  const config = { engine: 'postgres', embedding_disabled: false } as unknown as GBrainConfig;
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-seg-off-writer-'));
+  const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_BACKUP_CHECK: 'off', TENX_SYNC_NO_EXTRACT_NUDGE: '1' };
+  const config = { engine: 'postgres', embedding_disabled: false } as unknown as TenxBrainConfig;
   const ctx = (): OperationContext => ({ engine: writer, config, logger: { info() {}, warn() {}, error() {} },
     dryRun: false, remote: false, sourceId: 'default' }) as unknown as OperationContext;
   const run = (name: string, params: Record<string, unknown>) => operations.find(o => o.name === name)!.handler(ctx(), params) as Promise<Record<string, unknown>>;

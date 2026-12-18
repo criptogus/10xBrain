@@ -26,12 +26,12 @@ const installLine = (doc: Record<string, any>) =>
   (doc.checks as Array<Record<string, any>>).find(c => c.name === 'minions_migration' && String(c.message).includes('autopilot'));
 
 beforeAll(async () => {
-  home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-6755-doctor-')));
-  userHome = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-6755-doctor-user-')));
+  home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-6755-doctor-')));
+  userHome = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-6755-doctor-user-')));
   repo = join(home, 'brain-repo');
   mkdirSync(repo);
   expect((await cli(['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
-  await withEnv({ HOME: userHome, GBRAIN_HOME: home }, async () => { recordSkippedAutopilotInstall(repo); });
+  await withEnv({ HOME: userHome, TENX_HOME: home }, async () => { recordSkippedAutopilotInstall(repo); });
 }, 180_000);
 afterAll(() => {
   _resetCliExitVerdictForTests();
@@ -45,8 +45,8 @@ describe('skipped Phase F: doctor line to verified clear', () => {
     expect(warned).toBeDefined();
     expect(warned!.status).toBe('warn');
     expect(warned!.fix).toMatchObject({ consent: ['persistent_install'], actor: 'agent', next: 'ask_user' });
-    expect(warned!.fix.argv.slice(0, 6)).toEqual(['gbrain', 'autopilot', '--install', '--yes', '--repo', repo]);
-    expect(warned!.fix.verify.argv.slice(0, 4)).toEqual(['gbrain', 'doctor', '--only', 'minions_migration']);
+    expect(warned!.fix.argv.slice(0, 6)).toEqual(['tenxbrain', 'autopilot', '--install', '--yes', '--repo', repo]);
+    expect(warned!.fix.verify.argv.slice(0, 4)).toEqual(['tenxbrain', 'doctor', '--only', 'minions_migration']);
 
     // The user agreed: run the argv. cli.ts consumes the routing flag (--brain) before dispatch.
     const argv = warned!.fix.argv.slice(2) as string[];
@@ -54,9 +54,9 @@ describe('skipped Phase F: doctor line to verified clear', () => {
     if (brainAt >= 0) argv.splice(brainAt, 2);
     const bin = join(home, 'bin');
     mkdirSync(bin);
-    writeFileSync(join(bin, 'gbrain'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    writeFileSync(join(bin, 'tenxbrain'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     // An explicit target: RENDER=1 selects the start-script installer only off macOS, where it would load a real LaunchAgent (#9545).
-    await withEnv({ HOME: userHome, GBRAIN_HOME: home, GBRAIN_NON_INTERACTIVE: '1', PATH: `${bin}:${process.env.PATH}` }, async () => {
+    await withEnv({ HOME: userHome, TENX_HOME: home, TENX_NON_INTERACTIVE: '1', PATH: `${bin}:${process.env.PATH}` }, async () => {
       const log = console.log;
       console.log = () => {};
       try {

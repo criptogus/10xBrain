@@ -24,9 +24,9 @@ export interface SchemaDriverOpts {
   args: string[];
   /**
    * `apply-migrations` (default) runs the runner with `args`; `post-upgrade`
-   * runs `gbrain post-upgrade` in-process with `args`; `argv` runs the runner
+   * runs `tenxbrain post-upgrade` in-process with `args`; `argv` runs the runner
    * with the driver's own arguments after a leading `apply-migrations`, so a
-   * `gbrain` shim on PATH can stand in for the CLI.
+   * `tenxbrain` shim on PATH can stand in for the CLI.
    */
   entry?: 'apply-migrations' | 'post-upgrade' | 'argv';
   migrations: StubMigration[];
@@ -36,7 +36,7 @@ export interface SchemaDriverOpts {
 
 /** Writes the driver into `home` and marks the reconcile migration applied in the ledger. */
 export function writeSchemaDriver(home: string, opts: SchemaDriverOpts): string {
-  const ledgerDir = join(home, '.gbrain', 'migrations');
+  const ledgerDir = join(home, '.tenxbrain', 'migrations');
   mkdirSync(ledgerDir, { recursive: true });
   if (opts.migrations.includes('reconcile')) {
     appendFileSync(join(ledgerDir, 'completed.jsonl'), `${JSON.stringify({ version: '0.0.1', status: 'complete' })}\n`);
@@ -52,7 +52,7 @@ export function writeSchemaDriver(home: string, opts: SchemaDriverOpts): string 
   writeFileSync(driver, `import { mock } from 'bun:test';
 import { appendFileSync, readFileSync } from 'node:fs';
 const log = ${JSON.stringify(join(home, 'orchestrator.log'))};
-const configPath = ${JSON.stringify(join(home, '.gbrain', 'config.json'))};
+const configPath = ${JSON.stringify(join(home, '.tenxbrain', 'config.json'))};
 const migratePath = ${JSON.stringify(join(REPO, 'src/core/migrate.ts'))};
 const realMigrate = { ...(await import(migratePath)) };
 if (${opts.failSchemaMigrations === true}) {

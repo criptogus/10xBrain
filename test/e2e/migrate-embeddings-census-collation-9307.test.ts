@@ -1,5 +1,5 @@
 /**
- * #9307: `gbrain migrate embeddings` built its lock set from a JavaScript-sorted source list and compared it with
+ * #9307: `tenxbrain migrate embeddings` built its lock set from a JavaScript-sorted source list and compared it with
  * `SELECT ... FROM sources ORDER BY id`, which Postgres orders by the database collation. Under a linguistic
  * collation (en_US.utf8, the pgvector image's default) hyphens are ignored at the first level, so ids such as
  * `auto-memory` and `automax-notes` come back in the other order and every apply refused with "Source census
@@ -25,10 +25,10 @@ for (const kind of ['pglite', 'postgres'] as const) {
     let home: string;
     beforeAll(async () => {
       fixture = await migrationWaveFixture(kind); engine = fixture.engine;
-      home = mkdtempSync(join(tmpdir(), 'migration-census-collation-')); mkdirSync(join(home, '.gbrain'));
+      home = mkdtempSync(join(tmpdir(), 'migration-census-collation-')); mkdirSync(join(home, '.tenxbrain'));
       await runSchemaTransition(engine, 8);
       await engine.setConfig('embedding_model', model); await engine.setConfig('embedding_dimensions', '8');
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: model, embedding_dimensions: 8, openai_api_key: 'synthetic-only' }));
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: model, embedding_dimensions: 8, openai_api_key: 'synthetic-only' }));
     }, 60_000);
     afterAll(async () => { __setEmbedTransportForTests(null); resetGateway(); await fixture?.close(); rmSync(home, { recursive: true, force: true }); });
 
@@ -36,7 +36,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
       for (const id of ['auto-memory', 'automax-notes']) await engine.executeRaw('INSERT INTO sources (id, name) VALUES ($1, $1) ON CONFLICT DO NOTHING', [id]);
       configureGateway({ embedding_model: model, embedding_dimensions: 16, env: { OPENAI_API_KEY: 'synthetic-only' } });
       __setEmbedTransportForTests(async ({ values }) => ({ values, warnings: [], embeddings: values.map(() => Array(16).fill(0.25)), usage: { tokens: values.length * 8 } }));
-      const result = await withEnv({ GBRAIN_HOME: home, GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined }, async () => {
+      const result = await withEnv({ TENX_HOME: home, TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined }, async () => {
         const opts = { to: model, dim: 16, reranker: 'off', maxCostUsd: 1, quiet: true };
         return executeMigrationFlow(engine, await planMigrationFlow(engine, opts), opts);
       });

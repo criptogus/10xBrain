@@ -179,9 +179,9 @@ export async function isNonPublicOutput(engine: BrainEngine, sourceId: string, s
   return !(await isWorldVisibleOutput(engine, sourceId, slug));
 }
 
-const writerStatusFix = (sourceId: string, why: string): Action => readFix(why, { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+const writerStatusFix = (sourceId: string, why: string): Action => readFix(why, { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 const receiptFix = (requestId: string): Action => readFix(`Reads postprocess request ${requestId}'s durable receipt: its state, recorded error and retained intent, read-only.`,
-  { argv: ['gbrain', 'write-request', '--', requestId] });
+  { argv: ['tenxbrain', 'write-request', '--', requestId] });
 
 const PREADMISSION_SOURCE_CHANGED_DETAILS: ReadonlySet<string> = new Set([
   CANONICAL_FILE_MISSING,
@@ -232,13 +232,13 @@ function preAdmissionSourceChangedConflict(ref: OutputRef, requestId: string, er
     detail: error.detail,
     message: `Postprocess write for page ${ref.slug} in source ${ref.source_id} was refused before admission because ${reason}, so postprocessing left it alone and did not verify or stamp it. Reconcile the file and database copy; this output is not retried until reconciled.`,
     fix: error.fix ?? readFix(`Previews how page ${ref.slug} reconciles with its canonical file; read-only.`,
-      { argv: ['gbrain', 'sources', 'reconcile', ref.source_id, ref.slug, '--brain', 'host', '--preview', '--json'] }),
+      { argv: ['tenxbrain', 'sources', 'reconcile', ref.source_id, ref.slug, '--brain', 'host', '--preview', '--json'] }),
   };
 }
 
 /**
  * #8110: a postprocess receipt found on the page that an earlier local CLI writer registration of this brain made
- * (`gbrain auth local-writer register cli --replace` revoked it). It settles under this local writer's live grant,
+ * (`tenxbrain auth local-writer register cli --replace` revoked it). It settles under this local writer's live grant,
  * checked as a stored request; a remote principal's row never qualifies.
  */
 const isLocalLineage = (row: WriteRequest, authority: MaintenanceAuthority) => localMaintenance(row) && row.principal_kind === 'local_cli'
@@ -446,7 +446,7 @@ export async function postprocessManagedSynthesis(
   const postprocessOne = async (index: number, { ref, output, path, transcript, hash }: Item): Promise<'stop' | void> => {
     if (ref.source_id !== authority.writer.sourceId) {
       throw opError('source_changed', 'The synthesis output source changed.',
-        `Synthesis output ${ref.slug} belongs to source ${ref.source_id}, not ${authority.writer.sourceId} that this dream cycle writes, so it was not postprocessed. Check source ${authority.writer.sourceId}'s writer status, then run gbrain dream --phase synthesize --source ${authority.writer.sourceId} again.`,
+        `Synthesis output ${ref.slug} belongs to source ${ref.source_id}, not ${authority.writer.sourceId} that this dream cycle writes, so it was not postprocessed. Check source ${authority.writer.sourceId}'s writer status, then run tenxbrain dream --phase synthesize --source ${authority.writer.sourceId} again.`,
         { fix: writerStatusFix(authority.writer.sourceId, `Shows source ${authority.writer.sourceId}'s maintenance writer and requests in flight, read-only.`) });
     }
     const revision = output?.request.outcome?.revision;
@@ -489,7 +489,7 @@ export async function postprocessManagedSynthesis(
           settled.push(outputRequestId);
           if (!reported.has(requestId)) conflicts.push({ slug: ref.slug, source_id: ref.source_id, request_id: requestId, code: 'revision_conflict',
             message: `Page ${ref.slug} in source ${ref.source_id} changed after the synthesis child committed revision ${revision}, so postprocessing left it alone and did not verify or stamp it. Review the page; this output is not retried.`,
-            fix: readFix(`Shows page ${ref.slug} as it is now, read-only.`, { argv: ['gbrain', 'get', '--source', ref.source_id, '--', ref.slug] }) });
+            fix: readFix(`Shows page ${ref.slug} as it is now, read-only.`, { argv: ['tenxbrain', 'get', '--source', ref.source_id, '--', ref.slug] }) });
           return;
         }
       }
@@ -526,7 +526,7 @@ export async function postprocessManagedSynthesis(
         settled.push(outputRequestId);
         if (!reported.has(outputRequestId)) conflicts.push({ slug: ref.slug, source_id: ref.source_id, request_id: outputRequestId, code: 'permission_denied',
           message: `Synthesis child request ${outputRequestId} that wrote page ${ref.slug} in source ${ref.source_id} is no longer authorized (${error.message}), so postprocessing left the page alone and did not verify or stamp it. Review the page; this output is not retried.`,
-          fix: readFix('Lists this brain\'s local writer registrations, their trust lanes and grants, read-only.', { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'] }) });
+          fix: readFix('Lists this brain\'s local writer registrations, their trust lanes and grants, read-only.', { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] }) });
         return;
       }
     }
@@ -599,7 +599,7 @@ export async function postprocessManagedSynthesis(
         request_id: requestId,
         code: precheck.code,
         message: `Pre-commit validation refused postprocess write for ${ref.slug} in source ${ref.source_id}: ${precheck.reasons.join('; ')}. Nothing was committed.`,
-        fix: readFix(`Shows page ${ref.slug} as it is now, read-only.`, { argv: ['gbrain', 'get', '--source', ref.source_id, '--', ref.slug] }),
+        fix: readFix(`Shows page ${ref.slug} as it is now, read-only.`, { argv: ['tenxbrain', 'get', '--source', ref.source_id, '--', ref.slug] }),
       });
       return;
     }
@@ -705,7 +705,7 @@ export function withPublishPending(pending: number, result: PhaseResult, deferra
     + `(${deferral.consecutive} pass(es) in a row); ${deferral.outputs} output(s) finish next cycle without another synthesis call`;
   return { ...result, status: 'warn', summary: [result.summary, read, deferral && pending <= deferral.outputs ? null : SYNTH_PUBLISH_DEFERRED].filter(Boolean).join('; '),
     details: { ...result.details, publish_pending: pending, ...(deferral && pending <= deferral.outputs ? {} : { publish_deferred: SYNTH_PUBLISH_DEFERRED }),
-      ...(deferral ? { postprocess_deferred: { ...deferral, doctor: 'gbrain doctor --only persistence_request_indexes --json' } } : {}) } };
+      ...(deferral ? { postprocess_deferred: { ...deferral, doctor: 'tenxbrain doctor --only persistence_request_indexes --json' } } : {}) } };
 }
 
 /**

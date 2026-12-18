@@ -216,7 +216,7 @@ for (const kind of testBackends()) {
       expect(await second.sweepAllowed(false)).toBe(false);
       first.housekeepingTurn = false;
       expect(await first.upkeepAllowed()).toBe(false);
-      await withEnv({ GBRAIN_ONESHOT_HOUSEKEEPING_INTERVAL_MS: '0' }, async () => {
+      await withEnv({ TENX_ONESHOT_HOUSEKEEPING_INTERVAL_MS: '0' }, async () => {
         expect(await oneShotConsumer(engine, host, () => false).upkeepAllowed()).toBe(true);
       });
       const resident = new PersistenceConsumer(engine, { engine: engine.kind } as never, async () => { throw new Error('unused'); }, { hostId: host }) as unknown as Gate;
@@ -244,7 +244,7 @@ for (const kind of testBackends()) {
 
     test('one request reads the brain identity and verifies a local writer once for its pre-submission checks', async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbra156-identity-')) }, async () => {
+      await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'gbra156-identity-')) }, async () => {
         await registerLocalWriter(engine, 'cli');
         const { reads } = await recordIdentityReads(engine, () => withRequestIdentityMemo(async () => {
           const local = await readLocalWriter(engine, 'cli');
@@ -262,7 +262,7 @@ for (const kind of testBackends()) {
 
     test('a credential revoked between two requests in the same process is refused on the second', async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbra156-revoke-')) }, async () => {
+      await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'gbra156-revoke-')) }, async () => {
         const local = await registerLocalWriter(engine, 'cli');
         expect((await withRequestIdentityMemo(() => readLocalWriter(engine, 'cli'))).id).toBe(local.id);
         expect(await revokeLocalWriter(engine, local.id)).toBe(true);
@@ -272,7 +272,7 @@ for (const kind of testBackends()) {
 
     test('a revocation inside a request is seen by that request\'s later checks', async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbra156-revoke-in-')) }, async () => {
+      await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'gbra156-revoke-in-')) }, async () => {
         const local = await registerLocalWriter(engine, 'cli');
         await withRequestIdentityMemo(async () => {
           await verifyLocalWriter(engine, local);

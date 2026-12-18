@@ -124,7 +124,7 @@ describe('entity card referenced_by', () => {
 
   test('remote callers: a private memo, a digest derived from it, an atom and a synthesized concept neither appear nor count; previews drop private fences', async () => {
     await account();
-    await page(engine, 'notes/public', 'note', 'Public', 'QUCO renewal is on track.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | SECRETFACT churn risk | fact | 1.0 | private | medium | 2026-01-01 |  | test |  |\n<!--- gbrain:facts:end -->');
+    await page(engine, 'notes/public', 'note', 'Public', 'QUCO renewal is on track.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | SECRETFACT churn risk | fact | 1.0 | private | medium | 2026-01-01 |  | test |  |\n<!--- tenxbrain:facts:end -->');
     await page(engine, 'notes/memo', 'note', 'Board memo', 'QUCO layoffs MEMOMARKER.', { frontmatter: { visibility: 'private' } });
     await page(engine, 'notes/digest', 'note', 'Digest', 'Summary of the QUCO memo DIGESTMARKER.', { frontmatter: { derived_from: 'notes/memo' } });
     await page(engine, 'atoms/a1', 'atom', 'Atom', 'QUCO ATOMMARKER.');
@@ -165,7 +165,7 @@ describe('coverage states', () => {
     const { json, notices } = await call('entity', { name: 'cat40 coverage probe' }, remote);
     expect(json.found).toBe(false);
     expect(json.coverage).toMatchObject({ state: 'pending', pending_pages: 1, degraded: true });
-    expect(notices.join('\n')).toContain('[gbrain notice mention_index');
+    expect(notices.join('\n')).toContain('[tenxbrain notice mention_index');
     const notice = mentionCoverageNotice(json.coverage)!;
     expect(renderAction(notice.fix!, cliRenderContext()).next).toBe('run');
     expect(notices.join('\n')).toContain('tell_user_to_run');

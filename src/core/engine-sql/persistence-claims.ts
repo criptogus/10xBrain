@@ -12,7 +12,7 @@ import type { QueryOpts, SqlExecutor } from './executor.ts';
 import { renderFragment, sqlFragment, trustedSql, type SqlFragment } from './fragment.ts';
 
 /** `PERSISTENCE_PROTOCOL_PREDICATE` (protocol.ts): declares protocol 2 for the statement; always true. */
-export const PROTOCOL_PREDICATE_SQL = "set_config('gbrain.persistence_protocol','2',true)='2'";
+export const PROTOCOL_PREDICATE_SQL = "set_config('tenxbrain.persistence_protocol','2',true)='2'";
 
 /**
  * `foregroundPrioritySql()` (journal.ts) with no environment override: the brain config row, on unless `0`/`false`.
@@ -87,7 +87,7 @@ export function hasClaimableWriteFragment(priority: boolean | null | undefined, 
 /** `renewWriteClaim` (the protocol predicate written out, see `PROTOCOL_PREDICATE_SQL`): extends the lease of a claim still held under its token, with the phase when one is given. */
 export const RENEW_CLAIM_SQL = `UPDATE persistence_requests SET
     claim_expires_at=now()+($3::double precision*interval '1 millisecond'),updated_at=now(),claim_phase=COALESCE($4::text::jsonb,claim_phase)
-    WHERE id=$1::uuid AND execution_token=$2::uuid AND state='running' AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING id`;
+    WHERE id=$1::uuid AND execution_token=$2::uuid AND state='running' AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING id`;
 
 /**
  * `releaseUnpublishedClaim` (journal.ts; the protocol predicate written out): returns a claim that never began to publish
@@ -97,7 +97,7 @@ export const RELEASE_CLAIM_SQL = `UPDATE persistence_requests SET state='queued'
     blocked_reason=$3,updated_at=now(),preparation_attempts=preparation_attempts+CASE WHEN $4::boolean THEN 1 ELSE 0 END,
     claim_phase=CASE WHEN $4::boolean THEN claim_phase END
     WHERE id=$1::uuid AND execution_token=$2::uuid
-    AND state='running' AND recovery IS NULL AND publication_started=false AND set_config('gbrain.persistence_protocol','2',true)='2'`;
+    AND state='running' AND recovery IS NULL AND publication_started=false AND set_config('tenxbrain.persistence_protocol','2',true)='2'`;
 
 /** One source's membership: its incarnation and whether it is archived. */
 export interface SourceMembership { incarnation: string; archived: boolean }
@@ -265,7 +265,7 @@ const CLAIM_HEAD = [
  *
  * The ordering term ($7 the sync lock id prefix, $8 pid, $9 host) goes first in such a consumer's claim order.
  */
-const CLAIM_HEAD_LEASE_HELD = `EXISTS (SELECT 1 FROM gbrain_cycle_locks l WHERE COALESCE(r.intent->>'kind','') LIKE 'managed_sync_%' AND l.id=$7::text||r.source_id
+const CLAIM_HEAD_LEASE_HELD = `EXISTS (SELECT 1 FROM tenxbrain_cycle_locks l WHERE COALESCE(r.intent->>'kind','') LIKE 'managed_sync_%' AND l.id=$7::text||r.source_id
   AND l.ttl_expires_at>now() AND NOT (l.holder_pid=$8::integer AND l.holder_host IS NOT DISTINCT FROM $9::text)), `;
 
 /** What the FIFO head read (`claimNextWrite`) selects by; journal.ts documents each input. */
@@ -316,7 +316,7 @@ export async function selectClaimableWrite<R = Record<string, unknown>>(exec: Le
 
 export const EXPIRE_CLAIMS_SQL = `WITH expired AS (
         SELECT r.id FROM persistence_requests r WHERE r.state='running' AND r.recovery IS NULL
-        AND r.publication_started=false AND set_config('gbrain.persistence_protocol','2',true)='2'
+        AND r.publication_started=false AND set_config('tenxbrain.persistence_protocol','2',true)='2'
         AND (r.claim_expires_at<now() OR r.claim_phase->>'token'=r.execution_token::text
           AND concat_ws(':',r.claim_phase->'owner'->>'pid',r.claim_phase->'owner'->>'nonce',r.claim_phase->'owner'->>'start')=ANY($3::text[]))
         AND (r.worktree_id IS NULL OR EXISTS (SELECT 1 FROM persistence_worktrees w WHERE w.id=r.worktree_id AND w.owner_host_id=$1::uuid))
@@ -438,7 +438,7 @@ export async function stampLaneHeadClaim<R = Record<string, unknown>>(exec: SqlE
 
 export const RECLAIM_RELEASED_SQL = `UPDATE persistence_requests SET state='running',execution_token=$2::uuid,
     claim_expires_at=now()+($3::double precision*interval '1 millisecond'),updated_at=now(),blocked_reason=NULL,claim_phase=$4::text::jsonb
-    WHERE id=$1::uuid AND state='queued' AND recovery IS NULL AND (persistence_requests.next_attempt_at IS NULL OR persistence_requests.next_attempt_at<=now()) AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING *`;
+    WHERE id=$1::uuid AND state='queued' AND recovery IS NULL AND (persistence_requests.next_attempt_at IS NULL OR persistence_requests.next_attempt_at<=now()) AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING *`;
 
 export async function reclaimReleasedWrite<R = Record<string, unknown>>(exec: SqlExecutor, stamp: LaneHeadStamp): Promise<R | null> {
   const [claimed] = await exec.executeRaw<R>(RECLAIM_RELEASED_SQL, [stamp.id, stamp.token, stamp.leaseMs, stamp.phaseJson]);
@@ -447,7 +447,7 @@ export async function reclaimReleasedWrite<R = Record<string, unknown>>(exec: Sq
 
 export const CHARGE_TRANSIENT_SQL = `UPDATE persistence_requests SET transient_interruptions=transient_interruptions+1,
     next_attempt_at=now()+(LEAST($3::double precision*power(2::double precision,LEAST(transient_interruptions,30)),$4::double precision)*interval '1 millisecond'),
-    updated_at=now() WHERE id=$1::uuid AND execution_token=$2::uuid AND state='running' AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING transient_interruptions`;
+    updated_at=now() WHERE id=$1::uuid AND execution_token=$2::uuid AND state='running' AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING transient_interruptions`;
 
 export interface TransientCharge { id: string; token: string | null; baseMs: number; maxMs: number }
 

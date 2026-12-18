@@ -44,7 +44,7 @@ let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-dream-10933-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-10933-db-'));
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
@@ -459,7 +459,7 @@ test('#10933 regression: public dream summary still writes under withLocalScope 
   await fixture(async ({ engine, sourceId, root, opts }) => {
     const siblingId = `imessage-sibling-${randomUUID().slice(0, 8)}`;
     await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.topology_change', 'on', true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.topology_change', 'on', true)");
       await tx.executeRaw(
         `INSERT INTO sources (id, name, config) VALUES ($1, $1, '{"kind":"imessage"}'::jsonb) ON CONFLICT (id) DO NOTHING`,
         [siblingId],
@@ -478,7 +478,7 @@ test('#10933 regression: public dream summary still writes under withLocalScope 
       expect(readFileSync(join(root, `${summarySlug}.md`), 'utf8')).toContain(`- [[${slug}]]`);
     } finally {
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change', 'on', true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change', 'on', true)");
         await tx.executeRaw('DELETE FROM sources WHERE id = $1', [siblingId]);
       });
     }
@@ -515,7 +515,7 @@ test('#10933 security: purged owner-only dream output reattached via committed p
       expect({ status: first.status, error: first.error }).toEqual({ status: 'ok', error: undefined });
       const slug = await outputSlug(engine, sourceId);
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.write_sources', $1, true)", [JSON.stringify([sourceId])]);
+        await tx.executeRaw("SELECT set_config('tenxbrain.write_sources', $1, true)", [JSON.stringify([sourceId])]);
         await tx.executeRaw('DELETE FROM pages WHERE source_id = $1 AND slug = $2', [sourceId, slug]);
       });
       await engine.executeRaw("DELETE FROM config WHERE key = 'dream.synthesize.last_completion_ts'");

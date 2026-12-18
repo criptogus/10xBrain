@@ -30,7 +30,7 @@ import { configureGateway, resetGateway } from '../src/core/ai/gateway.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const withoutChunkTokenEnv = <T>(fn: () => T | Promise<T>) =>
-  withEnv({ GBRAIN_MAX_CHUNK_TOKENS: undefined }, fn);
+  withEnv({ TENX_MAX_CHUNK_TOKENS: undefined }, fn);
 
 beforeEach(() => resetGateway());
 afterAll(() => {

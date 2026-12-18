@@ -2,10 +2,10 @@
  * policy-hook.ts — the enforcing pre/post tool hooks for Claude Code and Codex (GST-4183, plan R2-I).
  *
  * Each harness gets one PreToolUse group and one PostToolUse group with no matcher. The command is
- * `env GBRAIN_HOOK_LANE=policy /bin/sh <policy>/prefilter.sh <policy>/prefilter.tsv <launcher> <gbrain> hook pre-tool --harness X`:
- * the POSIX prefilter reads the hook input and starts gbrain only when a tool-map glob (and its fixed string) matches, so an
- * ordinary Bash call or an unmapped tool costs one shell and gbrain stays silent. gbrain serve rewrites prefilter.tsv
- * from the tool map on every publication (served.ts); an empty file (enforcement off) skips gbrain entirely, and a
+ * `env TENX_HOOK_LANE=policy /bin/sh <policy>/prefilter.sh <policy>/prefilter.tsv <launcher> <tenxbrain> hook pre-tool --harness X`:
+ * the POSIX prefilter reads the hook input and starts tenxbrain only when a tool-map glob (and its fixed string) matches, so an
+ * ordinary Bash call or an unmapped tool costs one shell and tenxbrain stays silent. tenxbrain serve rewrites prefilter.tsv
+ * from the tool map on every publication (served.ts); an empty file (enforcement off) skips tenxbrain entirely, and a
  * missing one falls back to the shipped default map embedded in the script.
  *
  * The command never changes when the map does, so Codex keeps trusting it: the trust entry Codex requires
@@ -20,13 +20,13 @@ import { dirname, join, win32 } from 'node:path';
 import { atomicWriteTextFile } from '../bootstrap/atomic-write.ts';
 import { codexHookTrustHash } from '../bootstrap/codex-hooks.ts';
 import { appendCodexTomlTable, readCodexTomlTable, removeCodexTomlTable } from '../bootstrap/codex-toml.ts';
-import { GBRAIN_HOOK_MARKER_KEY, claudeUserSettingsPath, codexConfigPath, codexHooksPath } from '../bootstrap/host-specs.ts';
+import { TENX_HOOK_MARKER_KEY, claudeUserSettingsPath, codexConfigPath, codexHooksPath } from '../bootstrap/host-specs.ts';
 import { DEFAULT_TOOL_MAP, prefilterLines } from '../policy/tool-map.ts';
 import { policyDir, PREFILTER_SILENT_UNTIL } from '../policy/served.ts';
 import { ensureHookLauncher, hookLauncherPath, hookShellPath } from './hook-launcher.ts';
 
 export const POLICY_HOOK_MARKER = 'policy-hook-v1';
-export const POLICY_HOOK_LANE_TOKEN = 'GBRAIN_HOOK_LANE=policy';
+export const POLICY_HOOK_LANE_TOKEN = 'TENX_HOOK_LANE=policy';
 export const POLICY_HOOK_TIMEOUT_SECS = 5;
 const EVENTS = { PreToolUse: { sub: 'pre-tool', state: 'pre_tool_use' }, PostToolUse: { sub: 'post-tool', state: 'post_tool_use' } } as const;
 export type PolicyHookEvent = keyof typeof EVENTS;
@@ -39,7 +39,7 @@ export interface PolicyHookPaths {
   codexHooks?: string;
   codexConfig?: string;
   hookLauncher?: string;
-  /** The brain's policy directory (default: <gbrain home>/policy), holding prefilter.sh and prefilter.tsv. */
+  /** The brain's policy directory (default: <tenxbrain home>/policy), holding prefilter.sh and prefilter.tsv. */
   policyDir?: string;
 }
 
@@ -68,17 +68,17 @@ function shellQuote(arg: string): string {
   return /^[A-Za-z0-9_.:/@=-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, "'\\''")}'`;
 }
 
-/** The prefilter: starts gbrain only when a map line's glob matches the input's tool_name and its fixed string appears in the input. */
+/** The prefilter: starts tenxbrain only when a map line's glob matches the input's tool_name and its fixed string appears in the input. */
 export function prefilterScript(): string {
   return [
     '#!/bin/sh',
-    '# gbrain policy prefilter (policy-hook-v1). gbrain policy setup writes it; edits are overwritten.',
-    '# Starts gbrain only for a tool call the tool map could gate. Map lines: a tool-name glob, a tab, and a',
+    '# tenxbrain policy prefilter (policy-hook-v1). tenxbrain policy setup writes it; edits are overwritten.',
+    '# Starts tenxbrain only for a tool call the tool map could gate. Map lines: a tool-name glob, a tab, and a',
     '# fixed string the input must also contain (empty for none). An empty map means enforcement is off, and so does',
     '# a first line #silent-until<tab><epoch second> until that second (then the map below it gates: the copy is stale).',
     'map=$1',
     'shift',
-    '# The liveness mark gbrain doctor reads: the harness ran this hook (policy_hook_silent after 7 days without one).',
+    '# The liveness mark tenxbrain doctor reads: the harness ran this hook (policy_hook_silent after 7 days without one).',
     'for last; do :; done',
     'case "$last" in claude-code|codex) : > "${map%/*}/seen-$last" 2>/dev/null ;; esac',
     'input=$(cat) || exit 0',
@@ -111,10 +111,10 @@ export function prefilterScript(): string {
   ].join('\n');
 }
 
-export function policyHookCommand(o: { harness: PolicyHookHarness; event: PolicyHookEvent; gbrainBin: string; gbrainHome?: string; launcher: string; policyDir: string }): string {
+export function policyHookCommand(o: { harness: PolicyHookHarness; event: PolicyHookEvent; tenxbrainBin: string; tenxbrainHome?: string; launcher: string; policyDir: string }): string {
   const sp = o.harness === 'claude-code' ? hookShellPath : (s: string) => s;
-  return ['env', POLICY_HOOK_LANE_TOKEN, ...(o.gbrainHome ? [`GBRAIN_HOME=${o.gbrainHome}`] : []), '/bin/sh', sp(prefilterScriptPath(o.policyDir)), sp(mapPath(o.policyDir)),
-    sp(o.launcher), sp(o.gbrainBin), 'hook', EVENTS[o.event].sub, '--harness', o.harness].map(shellQuote).join(' ');
+  return ['env', POLICY_HOOK_LANE_TOKEN, ...(o.tenxbrainHome ? [`TENX_HOME=${o.tenxbrainHome}`] : []), '/bin/sh', sp(prefilterScriptPath(o.policyDir)), sp(mapPath(o.policyDir)),
+    sp(o.launcher), sp(o.tenxbrainBin), 'hook', EVENTS[o.event].sub, '--harness', o.harness].map(shellQuote).join(' ');
 }
 
 /** A hook entry that is this lane's for `event`: marked, or (marker dropped, or Codex) its command shape. */
@@ -122,7 +122,7 @@ export function isPolicyHookEntry(entry: unknown, event: PolicyHookEvent): boole
   if (!entry || typeof entry !== 'object') return false;
   const e = entry as Record<string, unknown>;
   const shaped = typeof e.command === 'string' && e.command.includes(POLICY_HOOK_LANE_TOKEN) && e.command.includes(` hook ${EVENTS[event].sub} `);
-  return e[GBRAIN_HOOK_MARKER_KEY] === POLICY_HOOK_MARKER || (!(GBRAIN_HOOK_MARKER_KEY in e) && shaped);
+  return e[TENX_HOOK_MARKER_KEY] === POLICY_HOOK_MARKER || (!(TENX_HOOK_MARKER_KEY in e) && shaped);
 }
 
 const isOurs = (g: Group, event: PolicyHookEvent) => Array.isArray(g?.hooks) && g.hooks.some(h => isPolicyHookEntry(h, event));
@@ -163,19 +163,19 @@ const trustHashOf = (event: PolicyHookEvent, g: Group | undefined) => {
 };
 
 /** Install or refresh both hooks and the prefilter. Never throws; what it cannot write safely comes back as `print` with the command that wires it. */
-export function syncPolicyHook(opts: { harness: PolicyHookHarness; gbrainBin: string | null; gbrainHome?: string; paths?: PolicyHookPaths; dryRun?: boolean; rerun: string }): PolicyHookOutcome {
+export function syncPolicyHook(opts: { harness: PolicyHookHarness; tenxbrainBin: string | null; tenxbrainHome?: string; paths?: PolicyHookPaths; dryRun?: boolean; rerun: string }): PolicyHookOutcome {
   const paths = opts.paths ?? {};
   const path = fileOf(opts.harness, paths);
   const print = (why: string): PolicyHookOutcome => ({ harness: opts.harness, action: 'print', path, detail: `policy hooks not installed: ${why}`, restart: false, next: opts.rerun });
-  if (!opts.gbrainBin || !(opts.gbrainBin.startsWith('/') || win32.isAbsolute(opts.gbrainBin))) return print('no absolute gbrain binary was found (harnesses inherit no PATH); install gbrain globally or pass --gbrain-bin');
-  if (opts.harness === 'codex' && !opts.gbrainBin.startsWith('/')) return print('Codex runs hook commands on Windows without a POSIX shell, so it cannot run the policy prefilter');
+  if (!opts.tenxbrainBin || !(opts.tenxbrainBin.startsWith('/') || win32.isAbsolute(opts.tenxbrainBin))) return print('no absolute tenxbrain binary was found (harnesses inherit no PATH); install tenxbrain globally or pass --tenxbrain-bin');
+  if (opts.harness === 'codex' && !opts.tenxbrainBin.startsWith('/')) return print('Codex runs hook commands on Windows without a POSIX shell, so it cannot run the policy prefilter');
   try {
     const dir = dirOf(paths);
     const launcher = paths.hookLauncher ?? hookLauncherPath();
     const script = prefilterScript();
     const scriptFresh = existsSync(prefilterScriptPath(dir)) && readFileSync(prefilterScriptPath(dir), 'utf8') === script;
     const doc = load(path);
-    const groups = Object.fromEntries(POLICY_HOOK_EVENTS.map(event => [event, { hooks: [{ type: 'command', command: policyHookCommand({ harness: opts.harness, event, gbrainBin: opts.gbrainBin!, gbrainHome: opts.gbrainHome, launcher, policyDir: dir }), timeout: POLICY_HOOK_TIMEOUT_SECS, ...(opts.harness === 'claude-code' ? { [GBRAIN_HOOK_MARKER_KEY]: POLICY_HOOK_MARKER } : {}) }] }])) as unknown as Record<PolicyHookEvent, Group>;
+    const groups = Object.fromEntries(POLICY_HOOK_EVENTS.map(event => [event, { hooks: [{ type: 'command', command: policyHookCommand({ harness: opts.harness, event, tenxbrainBin: opts.tenxbrainBin!, tenxbrainHome: opts.tenxbrainHome, launcher, policyDir: dir }), timeout: POLICY_HOOK_TIMEOUT_SECS, ...(opts.harness === 'claude-code' ? { [TENX_HOOK_MARKER_KEY]: POLICY_HOOK_MARKER } : {}) }] }])) as unknown as Record<PolicyHookEvent, Group>;
     const results = POLICY_HOOK_EVENTS.map(event => ({ event, ...converge(doc, event, groups[event]) }));
     const config = configOf(paths);
     const trust = opts.harness === 'codex' ? results.map(r => ({ event: r.event, key: trustKey(path, r.event, r.index!), hash: trustHashOf(r.event, groups[r.event])!, dropped: r.dropped })) : [];
@@ -195,8 +195,8 @@ export function syncPolicyHook(opts: { harness: PolicyHookHarness; gbrainBin: st
     if (results.some(r => r.changed)) atomicWriteTextFile(path, `${JSON.stringify(doc, null, 2)}\n`, { freshMode: 0o600 });
     for (const t of trust) {
       const existing = readCodexTomlTable(config, trustPath(t.key)) as { trusted_hash?: unknown } | undefined;
-      if (existing === undefined) appendCodexTomlTable(config, trustPath(t.key), { trusted_hash: t.hash }, 'gbrain policy setup: trusts the policy hook; owned by its hash');
-      else if (existing.trusted_hash !== t.hash) return { harness: 'codex', action: 'print', path, detail: `${config} already has a different [hooks.state."${t.key}"]; trust gbrain's ${t.event} hook in Codex's /hooks`, restart: true, next: opts.rerun };
+      if (existing === undefined) appendCodexTomlTable(config, trustPath(t.key), { trusted_hash: t.hash }, 'tenxbrain policy setup: trusts the policy hook; owned by its hash');
+      else if (existing.trusted_hash !== t.hash) return { harness: 'codex', action: 'print', path, detail: `${config} already has a different [hooks.state."${t.key}"]; trust tenxbrain's ${t.event} hook in Codex's /hooks`, restart: true, next: opts.rerun };
     }
     return { harness: opts.harness, action: 'write', path, detail, restart: true };
   } catch (e) {
@@ -220,7 +220,7 @@ export function inspectPolicyHook(harness: PolicyHookHarness, paths: PolicyHookP
     let states: Record<string, { enabled?: unknown; trusted_hash?: unknown } | undefined> | undefined;
     try { states = readCodexTomlTable(configOf(paths), ['hooks', 'state']) as typeof states; } catch (e) { return { state: 'unreadable', path: configOf(paths), detail: (e as Error).message }; }
     const stale = found.filter(f => { const s = states?.[trustKey(path, f.event, f.index)]; return !s || s.enabled === false || s.trusted_hash !== trustHashOf(f.event, f.group); });
-    if (stale.length) return { state: 'needs_retrust', path, detail: `Codex does not trust gbrain's ${stale.map(f => f.event).join(' and ')} hook; trust it in Codex's /hooks` };
+    if (stale.length) return { state: 'needs_retrust', path, detail: `Codex does not trust tenxbrain's ${stale.map(f => f.event).join(' and ')} hook; trust it in Codex's /hooks` };
   }
   return { state: 'active', path, detail: `policy hooks active in ${path}` };
 }
@@ -233,7 +233,7 @@ export interface PolicyHookHealth {
   detail: string;
   /** When the harness last ran the policy hook (the prefilter's liveness mark), or null. */
   last_seen: string | null;
-  /** When gbrain policy setup last wrote the prefilter, or null. */
+  /** When tenxbrain policy setup last wrote the prefilter, or null. */
   wired_at: string | null;
 }
 

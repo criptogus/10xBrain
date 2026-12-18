@@ -1,6 +1,6 @@
 /**
- * gbrain transcripts archive status says when free upkeep will not run the archive by itself: with maintenance.auto
- * false the serve's idle upkeep and gbrain maintain --unattended skip it, so the line names the on-demand run. The
+ * tenxbrain transcripts archive status says when free upkeep will not run the archive by itself: with maintenance.auto
+ * false the serve's idle upkeep and tenxbrain maintain --unattended skip it, so the line names the on-demand run. The
  * --json document is unchanged. PGLite, no reader is run.
  */
 import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test';
@@ -37,7 +37,7 @@ async function status(auto: string | null, json = false): Promise<string> {
   if (auto !== null) await engine.setConfig(MAINTENANCE_AUTO_KEY, auto);
   const log = spyOn(console, 'log').mockImplementation(() => {});
   try {
-    await withEnv({ GBRAIN_HOME: home, HOME: home, GBRAIN_OPENCLAW_GATEWAY_URL: undefined }, () => runTranscriptsArchive(engine, ['status', ...(json ? ['--json'] : [])]));
+    await withEnv({ TENX_HOME: home, HOME: home, TENX_OPENCLAW_GATEWAY_URL: undefined }, () => runTranscriptsArchive(engine, ['status', ...(json ? ['--json'] : [])]));
     return log.mock.calls.map(call => call.join(' ')).join('\n');
   } finally {
     log.mockRestore();
@@ -49,7 +49,7 @@ const LINE = 'maintenance.auto is false';
 test('maintenance.auto false: status says upkeep will not archive and names the on-demand run', async () => {
   const out = await status('false');
   expect(out).toContain(LINE);
-  expect(out).toContain('gbrain transcripts archive run');
+  expect(out).toContain('tenxbrain transcripts archive run');
 }, 60_000);
 
 test('maintenance.auto true or unset: no such line', async () => {

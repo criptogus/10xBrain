@@ -9,7 +9,7 @@
  *   of that read settles, it stamps that commit (`synced`, `last_commit` there) and records `stamped_behind` with the HEAD it saw,
  *   for an import-only writer and for one that edits the same note and deletes another every round. The next sync imports the rest
  *   and clears the marker. Rounds after the first patch the previous round's `I⋈P` (checked against a whole read by
- *   GBRAIN_SYNC_LEVEL_REUSE_VERIFY).
+ *   TENX_SYNC_LEVEL_REUSE_VERIFY).
  * - The marker lives only in the checkpoint: a stop before the stamp's empty batch leaves `last_commit` and the marker unchanged.
  *   While it is set the next tick reads in full, never idle (a HEAD rewound to the stamped commit is read again, then idle), and
  *   under `sync.admission=classify_only` it is `admission_paused`, never up to date. Status reads it as `pass_unfinished` (a failed

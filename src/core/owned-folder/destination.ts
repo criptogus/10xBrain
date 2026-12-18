@@ -1,5 +1,5 @@
 /**
- * Where an owned-folder source's pages go (GST-3022): files under `.gbrain-owned/<id>/` in the default source's Git
+ * Where an owned-folder source's pages go (GST-3022): files under `.tenxbrain-owned/<id>/` in the default source's Git
  * checkout, or database-only with a reason. Every check fails closed to database-only and runs at the start of every
  * sync, so a brain that stops qualifying stops writing to Git on its next run and leaves its committed files alone.
  *
@@ -9,7 +9,7 @@
  * ignores the folder nor filters it. The push destination's collaborators cannot be seen from the checkout, so the
  * branch's push URLs are recorded at the first write; a later run whose URLs differ (compared normalized: no
  * credentials, no `.git` suffix, case-folded host) writes nothing more until the owner re-binds it
- * (`gbrain sources rebind <id>`), which records the new destination and changes no file. A push destination that is
+ * (`tenxbrain sources rebind <id>`), which records the new destination and changes no file. A push destination that is
  * not proven private (public, or not checkable) is database-only too (`not_private`), and rebind refuses it.
  */
 import { existsSync, realpathSync } from 'node:fs';
@@ -46,7 +46,7 @@ export function normalizePushUrl(url: string): string {
   }
 }
 
-/** The push URLs, as configured, of the remote gbrain's publish pushes the current branch to (commit-push.ts resolveCtx: the branch remote, else origin); [] when none. */
+/** The push URLs, as configured, of the remote tenxbrain's publish pushes the current branch to (commit-push.ts resolveCtx: the branch remote, else origin); [] when none. */
 function rawPushUrls(root: string): string[] {
   const cfg = (key: string) => git(root, ['config', '--get', key]).stdout.trim();
   const branch = git(root, ['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout.trim();
@@ -96,7 +96,7 @@ export async function defaultCheckout(engine: Pick<BrainEngine, 'executeRaw'> & 
   }
   const config = parseSourceConfig(row?.config);
   if (config.mirror_read_only === true) return { reason: 'read_only_root', detail: 'the default source is a read-only mirror' };
-  if (typeof config.remote_url === 'string' && config.remote_url) return { reason: 'read_only_root', detail: 'the default source is a clone gbrain pulls from a URL' };
+  if (typeof config.remote_url === 'string' && config.remote_url) return { reason: 'read_only_root', detail: 'the default source is a clone tenxbrain pulls from a URL' };
   return { root };
 }
 
@@ -111,7 +111,7 @@ export async function brainIsPersonal(engine: BrainEngine): Promise<{ personal: 
 
 /**
  * Where this run writes. `recordedPushUrls` is what the first write recorded (null before it), so a changed push
- * destination keeps the pages database-only until `gbrain sources rebind`.
+ * destination keeps the pages database-only until `tenxbrain sources rebind`.
  */
 export async function resolveOwnedDestination(engine: BrainEngine, sourceId: string, recordedPushUrls: readonly string[] | null): Promise<OwnedDestination> {
   if (await managedPersistenceEnabled(engine).catch(() => true)) return db('managed', 'the brain is managed by its coordinator');

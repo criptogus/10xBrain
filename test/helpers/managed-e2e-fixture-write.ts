@@ -16,7 +16,7 @@ export function createManagedFixtureSource(
   config: Record<string, unknown> = {},
 ): Promise<void> {
   return engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw('INSERT INTO sources(id, name, config) VALUES ($1, $1, $2::text::jsonb)', [id, JSON.stringify(config)]);
   });
 }

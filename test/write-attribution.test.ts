@@ -49,7 +49,7 @@ import {
 } from '../src/core/persistence/attribution-schema.ts';
 
 const engines: BrainEngine[] = [];
-const home = mkdtempSync(join(tmpdir(), 'gbrain-write-attribution-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-write-attribution-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const quiet = { info() {}, warn() {}, error() {} };
 
@@ -413,8 +413,8 @@ describe('write attribution scopes', () => {
       const createdBy = await run(brain.local, 'put_page', { slug, content: page('Nested', 'Body') });
       const outer: WriteAttribution = { requestId: randomUUID(), principal: brain.principals.oauth };
       const inner: WriteAttribution = { requestId: null, principal: brain.principals.token };
-      const settings = async (db: BrainEngine) => (await db.executeRaw<{ v: string }>(`SELECT concat_ws('|',current_setting('gbrain.write_request',true),
-        current_setting('gbrain.write_principal_kind',true),current_setting('gbrain.write_principal_id',true),current_setting('gbrain.write_sources',true)) AS v`))[0].v;
+      const settings = async (db: BrainEngine) => (await db.executeRaw<{ v: string }>(`SELECT concat_ws('|',current_setting('tenxbrain.write_request',true),
+        current_setting('tenxbrain.write_principal_kind',true),current_setting('tenxbrain.write_principal_id',true),current_setting('tenxbrain.write_sources',true)) AS v`))[0].v;
       const after = await engine.transaction(async tx => {
         const id = await withCoordinatedWrite(tx, [brain.sourceId], () => withCoordinatedWrite(tx, [brain.sourceId], async () =>
           (await tx.executeRaw<{ id: number }>(`INSERT INTO facts(source_id,entity_slug,fact,source,visibility) VALUES($1,$2,'Nested claim','test','world') RETURNING id`, [brain.sourceId, slug]))[0].id, inner), outer);
@@ -440,10 +440,10 @@ describe('maintenance attribution', () => {
       const brain = await managedBrain(engine);
       expect(await engine.transaction(tx => maintenanceAttribution(tx))).toEqual({ requestId: null, principal: brain.principals.local });
       const elsewhere = mkdtempSync(join(home, 'unregistered-'));
-      const unregistered = await withEnv({ GBRAIN_HOME: elsewhere }, () => engine.transaction(tx => maintenanceAttribution(tx)));
+      const unregistered = await withEnv({ TENX_HOME: elsewhere }, () => engine.transaction(tx => maintenanceAttribution(tx)));
       expect(unregistered).toEqual({ requestId: null, principal: { kind: 'application', id: 'host:unregistered' } });
       expect(readdirSync(elsewhere)).toEqual([]);
-      const fallback = await withEnv({ GBRAIN_HOME: elsewhere }, async () => {
+      const fallback = await withEnv({ TENX_HOME: elsewhere }, async () => {
         const hostId = localHostId();
         return { hostId, attribution: await engine.transaction(tx => maintenanceAttribution(tx)) };
       });

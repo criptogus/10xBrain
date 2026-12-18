@@ -41,13 +41,13 @@ let engine: PGLiteEngine;
 // These tests stub the gateway at 1536 dims (DIMS). Since v0.36.3.0 hybridSearch
 // resolves the embedding column via loadConfig(), whose precedence is
 // cfg.embedding_dimensions > gateway dims > default — so a contributor's real
-// ~/.gbrain/config.json (e.g. text-embedding-3-small at 1280) outranks the stub,
+// ~/.tenxbrain/config.json (e.g. text-embedding-3-small at 1280) outranks the stub,
 // the 1536-d stub vector then fails the gateway dim check, search silently falls
 // back to keyword-only, and the reranker never runs (0 docs → 4 tests fail). CI
 // is green only because a fresh runner has no config file (#1527). Isolate
-// GBRAIN_HOME to an empty tmpdir so loadConfig() returns null and the stub's dims
+// TENX_HOME to an empty tmpdir so loadConfig() returns null and the stub's dims
 // win — same idiom as emptyHome() in test/ai/gateway-probe-chat-model.test.ts.
-let prevGbrainHome: string | undefined;
+let prevtenxbrainHome: string | undefined;
 let isolatedHome: string;
 
 const DIMS = 1536; // gateway default embedding dim
@@ -60,11 +60,11 @@ function stubEmbeddings(): void {
 }
 
 beforeAll(async () => {
-  // Hermetic config home: ignore the machine's real ~/.gbrain so its
+  // Hermetic config home: ignore the machine's real ~/.tenxbrain so its
   // embedding_dimensions can't outrank the 1536-d stub (see note above, #1527).
-  prevGbrainHome = process.env.GBRAIN_HOME;
-  isolatedHome = mkdtempSync(join(tmpdir(), 'gbrain-rerank-home-'));
-  process.env.GBRAIN_HOME = isolatedHome;
+  prevtenxbrainHome = process.env.TENX_HOME;
+  isolatedHome = mkdtempSync(join(tmpdir(), 'tenxbrain-rerank-home-'));
+  process.env.TENX_HOME = isolatedHome;
 
   engine = new PGLiteEngine();
   await engine.connect({});
@@ -128,8 +128,8 @@ afterAll(async () => {
   __setEmbedTransportForTests(null);
   resetGateway();
   await engine.disconnect();
-  if (prevGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevGbrainHome;
+  if (prevtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevtenxbrainHome;
   rmSync(isolatedHome, { recursive: true, force: true });
 });
 
@@ -391,9 +391,9 @@ describe('hybridSearch — fail-open contract end-to-end', () => {
   });
 
   test('#4648: empty rerank result set stamps degraded[] with rerank_passthrough', async () => {
-    const auditDir = mkdtempSync(join(tmpdir(), 'gbrain-rerank-meta-'));
-    const prevAudit = process.env.GBRAIN_AUDIT_DIR;
-    process.env.GBRAIN_AUDIT_DIR = auditDir;
+    const auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-rerank-meta-'));
+    const prevAudit = process.env.TENX_AUDIT_DIR;
+    process.env.TENX_AUDIT_DIR = auditDir;
     try {
       let degraded: Array<{ stage: string; reason?: string }> = [];
       const out = await hybridSearch(engine, 'alpha keyword', {
@@ -412,16 +412,16 @@ describe('hybridSearch — fail-open contract end-to-end', () => {
       expect(out.every(r => r.rerank_score === undefined)).toBe(true);
       expect(degraded).toContainEqual({ stage: 'rerank_passthrough', reason: 'empty_result_set' });
     } finally {
-      if (prevAudit === undefined) delete process.env.GBRAIN_AUDIT_DIR;
-      else process.env.GBRAIN_AUDIT_DIR = prevAudit;
+      if (prevAudit === undefined) delete process.env.TENX_AUDIT_DIR;
+      else process.env.TENX_AUDIT_DIR = prevAudit;
       rmSync(auditDir, { recursive: true, force: true });
     }
   });
 
   test('read-path audit #5: a hard reranker failure stamps degraded[] with rerank_failed', async () => {
-    const auditDir = mkdtempSync(join(tmpdir(), 'gbrain-rerank-failed-'));
-    const prevAudit = process.env.GBRAIN_AUDIT_DIR;
-    process.env.GBRAIN_AUDIT_DIR = auditDir;
+    const auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-rerank-failed-'));
+    const prevAudit = process.env.TENX_AUDIT_DIR;
+    process.env.TENX_AUDIT_DIR = auditDir;
     try {
       let degraded: Array<{ stage: string; reason?: string }> = [];
       const out = await hybridSearch(engine, 'alpha keyword', {
@@ -438,8 +438,8 @@ describe('hybridSearch — fail-open contract end-to-end', () => {
       expect(out.every(r => r.rerank_score === undefined)).toBe(true);
       expect(degraded).toContainEqual({ stage: 'rerank_failed', reason: 'provider_error' });
     } finally {
-      if (prevAudit === undefined) delete process.env.GBRAIN_AUDIT_DIR;
-      else process.env.GBRAIN_AUDIT_DIR = prevAudit;
+      if (prevAudit === undefined) delete process.env.TENX_AUDIT_DIR;
+      else process.env.TENX_AUDIT_DIR = prevAudit;
       rmSync(auditDir, { recursive: true, force: true });
     }
   });
@@ -463,9 +463,9 @@ describe('hybridSearch — fail-open contract end-to-end', () => {
 
 describe('#4648 malformed pass-through — meta stamp + caller onPassThrough chain', () => {
   test('rerankerFn returning null stamps rerank_passthrough/malformed_shape AND chains the caller spy', async () => {
-    const auditDir = mkdtempSync(join(tmpdir(), 'gbrain-rerank-malformed-'));
-    const prevAudit = process.env.GBRAIN_AUDIT_DIR;
-    process.env.GBRAIN_AUDIT_DIR = auditDir;
+    const auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-rerank-malformed-'));
+    const prevAudit = process.env.TENX_AUDIT_DIR;
+    process.env.TENX_AUDIT_DIR = auditDir;
     try {
       let degraded: Array<{ stage: string; reason?: string }> = [];
       const spy: string[] = [];
@@ -493,8 +493,8 @@ describe('#4648 malformed pass-through — meta stamp + caller onPassThrough cha
       expect(degraded).toContainEqual({ stage: 'rerank_passthrough', reason: 'malformed_shape' });
       expect(spy).toEqual(['malformed_shape']);
     } finally {
-      if (prevAudit === undefined) delete process.env.GBRAIN_AUDIT_DIR;
-      else process.env.GBRAIN_AUDIT_DIR = prevAudit;
+      if (prevAudit === undefined) delete process.env.TENX_AUDIT_DIR;
+      else process.env.TENX_AUDIT_DIR = prevAudit;
       rmSync(auditDir, { recursive: true, force: true });
     }
   });

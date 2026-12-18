@@ -14,7 +14,7 @@
 #   - 'wintermute' / 'openclaw' (real downstream agent names)
 #   - 'palantir' (real company per Garry's history)
 #   - common real-fund names (sequoia, andreessen, founders fund, etc.)
-#   - 'ycombinator' / 'y combinator' (the org running gbrain)
+#   - 'ycombinator' / 'y combinator' (the org running tenxbrain)
 #
 # Allowed (placeholder convention):
 #   - alice-example / bob-example / charlie-example / diana-example
@@ -22,16 +22,16 @@
 #   - fund-a / fund-b / fund-c
 #
 # evals/ and docs/test-audit/ are scanned with the real-entity tokens only:
-# the product and repository names (openclaw, garrytan/gbrain) are
+# the product and repository names (openclaw, garrytan/tenxbrain) are
 # legitimate there. evals/ carries generated corpora and qrels, where a real
 # person's brain-page slug once shipped in a public repo; docs/test-audit/
 # carries audit evidence that quotes eval data.
 #
-# Seam: GBRAIN_GUARD_ROOT (fixture tree root, used by scripts/guard-self-test.sh).
+# Seam: TENX_GUARD_ROOT (fixture tree root, used by scripts/guard-self-test.sh).
 
 set -euo pipefail
 
-cd "${GBRAIN_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+cd "${TENX_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 
 # cathedral-4: the transcripts-import fixtures (raw harness/export shapes)
 # carry the same placeholder-names-only contract as conversation-formats.

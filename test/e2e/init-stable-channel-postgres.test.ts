@@ -1,6 +1,6 @@
 /**
  * GBRA-346, Postgres side of test/init-stable-channel.test.ts: a fresh
- * `gbrain init --url` on an empty content database persists
+ * `tenxbrain init --url` on an empty content database persists
  * `self_upgrade.channel: stable`, and a re-init of a brain whose config never
  * chose a channel leaves it unset.
  *
@@ -22,10 +22,10 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const describeE2E = DATABASE_URL ? describe : describe.skip;
 const REPO_ROOT = join(import.meta.dir, '..', '..');
 
-function runInit(gbrainHome: string, url: string): { exitCode: number; stderr: string } {
+function runInit(tenxbrainHome: string, url: string): { exitCode: number; stderr: string } {
   const r = Bun.spawnSync(['bun', 'run', join(REPO_ROOT, 'src', 'cli.ts'), 'init', '--url', url, '--non-interactive', '--no-embedding', '--json'], {
-    env: { PATH: process.env.PATH, HOME: gbrainHome, GBRAIN_HOME: gbrainHome },
-    cwd: gbrainHome,
+    env: { PATH: process.env.PATH, HOME: tenxbrainHome, TENX_HOME: tenxbrainHome },
+    cwd: tenxbrainHome,
     stdout: 'ignore',
     stderr: 'pipe',
   });
@@ -37,17 +37,17 @@ describeE2E('init on Postgres: release channel for new installs (GBRA-346)', () 
   let scratchName = '';
   let scratchUrl = '';
   let home = '';
-  const configFile = () => join(home, '.gbrain', 'config.json');
+  const configFile = () => join(home, '.tenxbrain', 'config.json');
 
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(DATABASE_URL!);
-    scratchName = `gbrain_test_init_channel_${randomUUID().replaceAll('-', '')}`;
+    scratchName = `tenxbrain_test_init_channel_${randomUUID().replaceAll('-', '')}`;
     admin = postgres(DATABASE_URL!, { max: 1, prepare: false });
     await admin.unsafe(`CREATE DATABASE ${scratchName}`);
     const url = new URL(DATABASE_URL!);
     url.pathname = `/${scratchName}`;
     scratchUrl = url.toString();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-init-channel-pg-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-init-channel-pg-'));
   }, 60_000);
 
   afterAll(async () => {

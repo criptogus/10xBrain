@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { readClientGrant, rescopeClientGrant, resolveGrantProfile } from '../../src/core/grants/service.ts';
 import { checkGrantNewOps } from '../../src/commands/doctor/checks/grant-new-ops.ts';
@@ -26,10 +26,10 @@ suite('client capability grants — Postgres and admin HTTP', () => {
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(databaseUrl!);
     engine = new PostgresEngine(); await engine.connect({ database_url: databaseUrl!, poolSize: 8 }); await engine.initSchema();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-grant-http-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-grant-http-'));
     writeFileSync(join(home, 'config.json'), JSON.stringify({ engine: 'postgres', database_url: databaseUrl, embedding: { disabled: true } }), { mode: 0o600 });
-    const env = keylessBrainEnv(process.env, home, { DATABASE_URL: databaseUrl, GBRAIN_DATABASE_URL: databaseUrl, GBRAIN_ADMIN_BOOTSTRAP_TOKEN: adminToken,
-      GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_REMOTE_TOKEN: undefined, GBRAIN_BRAIN_ID: undefined, GBRAIN_MCP_URL: undefined });
+    const env = keylessBrainEnv(process.env, home, { DATABASE_URL: databaseUrl, TENX_DATABASE_URL: databaseUrl, TENX_ADMIN_BOOTSTRAP_TOKEN: adminToken,
+      TENX_REMOTE_CLIENT_SECRET: undefined, TENX_REMOTE_TOKEN: undefined, TENX_BRAIN_ID: undefined, TENX_MCP_URL: undefined });
     server = spawn('bun', ['--no-env-file', 'run', resolve('src/cli.ts'), 'serve', '--http', '--bind', '127.0.0.1', '--port', String(port), '--public-url', base], { cwd: home, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let stderr = ''; server.stderr?.on('data', data => { stderr = (stderr + String(data)).slice(-3000); });
     let ready = false;
@@ -58,7 +58,7 @@ suite('client capability grants — Postgres and admin HTTP', () => {
   const post = (path: string, body: unknown) => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify(body) });
 
   test('concurrent CAS accepts one edit and atomically freezes finite legacy job bounds', async () => {
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
     const client = await provider.registerClientManual('cas-pg-' + randomUUID(), ['client_credentials'], 'read write agent', [], 'default', undefined, undefined, undefined,
       { ...resolveGrantProfile({ profile: 'delegating-agent', sourceId: 'default', boundTools: ['search'] }), budgetUsdPerDay: '3.00', boundMaxConcurrent: 2 });
     clients.push(client.clientId);
@@ -127,13 +127,13 @@ suite('client capability grants — Postgres and admin HTTP', () => {
     const [row] = await engine.executeRaw('SELECT allowed_operations, grant_profile FROM oauth_clients WHERE client_id = $1', [created.clientId]);
     expect(row.allowed_operations).toBeNull(); expect(row.grant_profile).toBeNull();
     // W-C6: the listing marks the unbounded grant and names the re-pin command.
-    const env = keylessBrainEnv(process.env, home, { DATABASE_URL: databaseUrl, GBRAIN_DATABASE_URL: databaseUrl, GBRAIN_BRAIN_ID: undefined, GBRAIN_MCP_URL: undefined });
+    const env = keylessBrainEnv(process.env, home, { DATABASE_URL: databaseUrl, TENX_DATABASE_URL: databaseUrl, TENX_BRAIN_ID: undefined, TENX_MCP_URL: undefined });
     const listing = Bun.spawn(['bun', '--no-env-file', 'run', resolve('src/cli.ts'), 'auth', 'clients', '--json'], { cwd: home, env: env as Record<string, string>, stdout: 'pipe', stderr: 'pipe' });
     const [stdout, exitCode] = await Promise.all([new Response(listing.stdout).text(), listing.exited]);
     expect(exitCode).toBe(0);
     const listed = (JSON.parse(stdout) as any).clients.find((c: any) => c.client_id === created.clientId);
     expect(listed).toMatchObject({ operations: 'all', operations_state: 'all', includes_future_operations: true, revoked: false });
-    expect(listed.fix.argv.slice(0, 6)).toEqual(['gbrain', 'auth', 'rescope', '--client', created.clientId, '--operations']);
+    expect(listed.fix.argv.slice(0, 6)).toEqual(['tenxbrain', 'auth', 'rescope', '--client', created.clientId, '--operations']);
   });
 
   // D4: new profile grants are callable on the full surface; old pinned grants are reported, never widened.
@@ -179,7 +179,7 @@ suite('client capability grants — Postgres and admin HTTP', () => {
   });
 
   test('D4: an operator-pinned old client is reported, not widened, and still refused', async () => {
-    const old = await new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine) }).registerClientManual('d4-old-' + randomUUID(), ['client_credentials'], 'read write', [], 'default', undefined, undefined, undefined,
+    const old = await new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine) }).registerClientManual('d4-old-' + randomUUID(), ['client_credentials'], 'read write', [], 'default', undefined, undefined, undefined,
       { ...resolveGrantProfile({ profile: 'memory-writer', sourceId: 'default' }), surface: 'starter', surfaceSetBy: 'operator' });
     clients.push(old.clientId);
     const before = await readClientGrant(engine, old.clientId);
@@ -188,7 +188,7 @@ suite('client capability grants — Postgres and admin HTTP', () => {
     expect(refused.isError).toBe(true);
     const diagnosis = await whoamiDiagnosis(token);
     expect(diagnosis.blockers).toEqual([expect.objectContaining({ blocker: 'client_pin', surface: 'starter', set_by: 'operator' })]);
-    expect(diagnosis.fix.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', old.clientId, '--surface', 'full', '--dry-run']);
+    expect(diagnosis.fix.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', old.clientId, '--surface', 'full', '--dry-run']);
     expect(JSON.stringify(diagnosis)).not.toContain('put_pages');
     const check = await checkGrantNewOps(engine, { cfg: null });
     const finding = ((check.details?.grants ?? []) as any[]).find(g => g.id === old.clientId);
@@ -240,7 +240,7 @@ suite('client capability grants — Postgres and admin HTTP', () => {
     expect(await engine.executeRaw('SELECT client_secret_hash FROM oauth_clients WHERE client_id=$1', [created.clientId])).toEqual(originalHash);
     expect(await engine.executeRaw('SELECT id FROM oauth_grant_audit WHERE client_id=$1', [created.clientId])).toHaveLength(1);
     expect(await engine.executeRaw('SELECT client_id FROM oauth_clients WHERE client_name=$1', [name])).toHaveLength(1);
-    const journal = join(home, '.gbrain', 'credential-deliveries', `${created.clientId}.json`);
+    const journal = join(home, '.tenxbrain', 'credential-deliveries', `${created.clientId}.json`);
     expect(statSync(journal).mode & 0o077).toBe(0);
     expect(JSON.parse(readFileSync(journal, 'utf8')).client_secret).toBe(created.clientSecret);
     const anonymous = await fetch(base + '/admin/api/recover-client', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId: created.clientId }) });
@@ -279,7 +279,7 @@ suite('client capability grants — Postgres and admin HTTP', () => {
       expect((await tokenRequest({ ...form, code_verifier: 'x'.repeat(64) })).status).toBe(400);
       expect((await tokenRequest({ ...form, resource: 'https://other.example.com/mcp' })).status).toBe(400);
       const tokensResponse = await tokenRequest(form); expect(tokensResponse.status).toBe(200); const tokens = await tokensResponse.json() as any;
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
       expect((await provider.verifyAccessToken(tokens.access_token)).resource?.toString()).toBe(base + '/mcp');
       await rescopeClientGrant(engine, created.clientId, { scopes: ['read'] }, { actor: 'test' });
       const renewed = await tokenRequest({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, resource: base + '/mcp' });

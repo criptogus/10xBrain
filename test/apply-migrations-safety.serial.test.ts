@@ -10,8 +10,8 @@ import { acquireLock, releaseLock } from '../src/core/pglite-lock.ts';
 const root = resolve(import.meta.dir, '..');
 
 async function fixture(run: (home: string, ledger: string) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-migration-safety-'));
-  const dir = join(home, '.gbrain');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-migration-safety-'));
+  const dir = join(home, '.tenxbrain');
   mkdirSync(join(dir, 'migrations'), { recursive: true });
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(dir, 'brain') }));
   try {
@@ -21,11 +21,11 @@ async function fixture(run: (home: string, ledger: string) => Promise<void>): Pr
   }
 }
 
-/** A systemd user unit for this brain's autopilot, as `gbrain autopilot --install` writes it; HOME and GBRAIN_HOME are both `home`. */
+/** A systemd user unit for this brain's autopilot, as `tenxbrain autopilot --install` writes it; HOME and TENX_HOME are both `home`. */
 function installedAutopilotUnit(home: string): void {
   const unitDir = join(home, '.config/systemd/user');
   mkdirSync(unitDir, { recursive: true });
-  writeFileSync(join(unitDir, 'gbrain-autopilot.service'), `[Unit]\nDescription=GBrain Autopilot\n[Service]\nExecStart=${join(home, '.gbrain', 'autopilot-run.sh')}\nRestart=always\n`);
+  writeFileSync(join(unitDir, 'tenxbrain-autopilot.service'), `[Unit]\nDescription=TenxBrain Autopilot\n[Service]\nExecStart=${join(home, '.tenxbrain', 'autopilot-run.sh')}\nRestart=always\n`);
 }
 
 function entries(ledger: string): CompletedMigrationEntry[] {
@@ -35,7 +35,7 @@ function entries(ledger: string): CompletedMigrationEntry[] {
 describe('migration runner completion safety', () => {
   test('live-owner retries do not wedge a pending content migration after the owner exits', async () => {
     await fixture(async (home, ledger) => {
-      const database = join(home, '.gbrain', 'brain');
+      const database = join(home, '.tenxbrain', 'brain');
       const engine = new PGLiteEngine();
       try {
         await engine.connect({ database_path: database });
@@ -64,18 +64,18 @@ describe('migration runner completion safety', () => {
   test('forced previews do not copy a legacy ledger or open a nonexistent database', async () => {
     await fixture(async (home, ledger) => {
       const relocated = join(home, 'relocated');
-      mkdirSync(join(relocated, '.gbrain'), { recursive: true });
+      mkdirSync(join(relocated, '.tenxbrain'), { recursive: true });
       const database = join(relocated, 'must-not-open');
-      writeFileSync(join(relocated, '.gbrain/config.json'), JSON.stringify({ engine: 'pglite', database_path: database }));
+      writeFileSync(join(relocated, '.tenxbrain/config.json'), JSON.stringify({ engine: 'pglite', database_path: database }));
       const historical = JSON.stringify({ version: '0.11.0', status: 'partial' }) + '\n';
       writeFileSync(ledger, historical.repeat(3));
       for (const flags of [['--force-retry', '0.11.0'], ['--force-orchestrator'], ['--force-schema'], ['--force-all'], ['--force']]) {
         const result = await runCli(['apply-migrations', '--dry-run', ...flags], {
-          home, cwd: home, env: { GBRAIN_HOME: relocated, GBRAIN_NO_AUTOPILOT_INSTALL: '1' },
+          home, cwd: home, env: { TENX_HOME: relocated, TENX_NO_AUTOPILOT_INSTALL: '1' },
         });
         expect(result.exitCode).toBe(0);
         expect(readFileSync(ledger, 'utf8')).toBe(historical.repeat(3));
-        expect(existsSync(join(relocated, '.gbrain/migrations'))).toBe(false);
+        expect(existsSync(join(relocated, '.tenxbrain/migrations'))).toBe(false);
         expect(existsSync(database)).toBe(false);
       }
     });
@@ -99,7 +99,7 @@ migrations.splice(0, migrations.length, {
 await runApplyMigrations(['--yes']);
 `);
         const child = Bun.spawnSync([process.execPath, '--no-env-file', script], {
-          cwd: home, env: { HOME: home, GBRAIN_HOME: home, PATH: process.env.PATH ?? '' },
+          cwd: home, env: { HOME: home, TENX_HOME: home, PATH: process.env.PATH ?? '' },
           stdout: 'pipe', stderr: 'pipe', timeout: 30_000,
         });
         expect(entries(ledger).at(-1)!.status).toBe('partial');
@@ -113,19 +113,19 @@ await runApplyMigrations(['--yes']);
   test.each(['file-postgres', 'env-overrides-pglite'])('failed applicable install retries in %s, while a historical complete requires explicit force-retry', async (context) => {
     await fixture(async (home, ledger) => {
       installedAutopilotUnit(home);
-      const databaseUrl = 'postgresql://fixture:fixture@127.0.0.1:1/gbrain_test';
+      const databaseUrl = 'postgresql://fixture:fixture@127.0.0.1:1/tenxbrain_test';
       if (context === 'file-postgres') {
-        writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ engine: 'postgres', database_url: databaseUrl }));
+        writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ engine: 'postgres', database_url: databaseUrl }));
       }
       const bin = join(home, 'bin');
       mkdirSync(bin);
       const calls = join(home, 'calls.log');
-      const shim = join(bin, 'gbrain');
+      const shim = join(bin, 'tenxbrain');
       const writeShim = (installCode: number) => writeFileSync(shim,
         `#!/bin/sh\nprintf '%s\\n' "$*" >> '${calls}'\nif [ "$1" = autopilot ]; then exit ${installCode}; fi\nexit 0\n`, { mode: 0o755 });
       writeShim(7);
-      const env: Record<string, string> = { HOME: home, GBRAIN_HOME: home, PATH: `${bin}:${process.env.PATH ?? ''}` };
-      if (context === 'env-overrides-pglite') env.GBRAIN_DATABASE_URL = databaseUrl;
+      const env: Record<string, string> = { HOME: home, TENX_HOME: home, PATH: `${bin}:${process.env.PATH ?? ''}` };
+      if (context === 'env-overrides-pglite') env.TENX_DATABASE_URL = databaseUrl;
       const setup = `
 import { mock } from 'bun:test';
 import { loadConfig } from ${JSON.stringify(join(root, 'src/core/config.ts'))};
@@ -208,15 +208,15 @@ await runApplyMigrations(process.argv.slice(2));
     test(`${explicitEngine ? 'explicit' : 'inferred'} PGLite skips inapplicable daemon installation without invoking it`, async () => {
       await fixture(async (home, ledger) => {
         if (!explicitEngine) {
-          writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ database_path: join(home, '.gbrain/brain') }));
+          writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ database_path: join(home, '.tenxbrain/brain') }));
         }
         const bin = join(home, 'bin');
         mkdirSync(bin);
         const calls = join(home, 'calls.log');
-        writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${calls}'\nif [ "$1" = autopilot ]; then exit 99; fi\nexit 0\n`, { mode: 0o755 });
+        writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${calls}'\nif [ "$1" = autopilot ]; then exit 99; fi\nexit 0\n`, { mode: 0o755 });
         const result = await runCli(['apply-migrations', '--yes', '--migration', '0.11.0'], {
           home, cwd: home,
-          env: { PATH: `${bin}:${process.env.PATH ?? ''}`, GBRAIN_JOB_CHILD_CLI: join(bin, 'gbrain'), GBRAIN_NO_AUTOPILOT_INSTALL: undefined },
+          env: { PATH: `${bin}:${process.env.PATH ?? ''}`, TENX_JOB_CHILD_CLI: join(bin, 'tenxbrain'), TENX_NO_AUTOPILOT_INSTALL: undefined },
         });
         expect(readFileSync(calls, 'utf8')).not.toContain('autopilot');
         expect(result.exitCode).toBe(0);
@@ -224,7 +224,7 @@ await runApplyMigrations(process.argv.slice(2));
         expect(record.status).toBe('complete');
         expect(record.autopilot_installed).toBe(false);
         expect(record.phases).toContainEqual({
-          name: 'install', status: 'skipped', detail: 'PGLite is single-writer; use gbrain serve for background maintenance',
+          name: 'install', status: 'skipped', detail: 'PGLite is single-writer; use tenxbrain serve for background maintenance',
         });
       });
     });
@@ -236,11 +236,11 @@ await runApplyMigrations(process.argv.slice(2));
         const bin = join(home, 'bin');
         mkdirSync(bin);
         const calls = join(home, 'calls.log');
-        writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${calls}'\nif [ "$1" = autopilot ]; then exit 99; fi\nexit 0\n`, { mode: 0o755 });
+        writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${calls}'\nif [ "$1" = autopilot ]; then exit 99; fi\nexit 0\n`, { mode: 0o755 });
         const args = ['apply-migrations', '--yes', '--migration', '0.11.0', ...(disable === 'flag' ? ['--no-autopilot-install'] : [])];
         const result = await runCli(args, {
           home, cwd: home,
-          env: { PATH: `${bin}:${process.env.PATH ?? ''}`, GBRAIN_JOB_CHILD_CLI: join(bin, 'gbrain'), GBRAIN_NO_AUTOPILOT_INSTALL: disable === 'env' ? '1' : undefined },
+          env: { PATH: `${bin}:${process.env.PATH ?? ''}`, TENX_JOB_CHILD_CLI: join(bin, 'tenxbrain'), TENX_NO_AUTOPILOT_INSTALL: disable === 'env' ? '1' : undefined },
         });
         expect(result.exitCode).toBe(0);
         expect(entries(ledger).at(-1)!.status).toBe('complete');
@@ -255,12 +255,12 @@ await runApplyMigrations(process.argv.slice(2));
  * #6755: Phase F on a Postgres brain with no sync.repo_path. The child scripts
  * stub the schema step, the orchestration lock and the engine (sync.repo_path
  * and the default source's local_path are the fixture's), and a PATH shim
- * stands in for the gbrain child, logging every invocation.
+ * stands in for the tenxbrain child, logging every invocation.
  */
 describe('v0.11.0 Phase F without a repo path (#6755)', () => {
   // What the old Phase F's refusal left in the ledger, reproduced on cadaf5cd7 with a PATH shim that prints the refusal
   // and exits 1: execSync's message only; the child's stderr ("No repo path. ...") went to the terminal, not the ledger.
-  const OLD_REFUSAL = 'Command failed: gbrain autopilot --install --yes';
+  const OLD_REFUSAL = 'Command failed: tenxbrain autopilot --install --yes';
   const phaseRows = (installDetail: string) => [
     { name: 'schema', status: 'complete' }, { name: 'smoke', status: 'complete' }, { name: 'mode', status: 'complete' },
     { name: 'prefs', status: 'complete' }, { name: 'host', status: 'complete' },
@@ -272,14 +272,14 @@ describe('v0.11.0 Phase F without a repo path (#6755)', () => {
     script: (body: string) => { exitCode: number | null; stdout: string; stderr: string };
   }) => Promise<void>): Promise<void> {
     await fixture(async (home, ledger) => {
-      writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://fixture:fixture@127.0.0.1:1/gbrain_test' }));
+      writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://fixture:fixture@127.0.0.1:1/tenxbrain_test' }));
       const bin = join(home, 'bin');
       mkdirSync(bin);
       const callsPath = join(home, 'calls.log');
       writeFileSync(callsPath, '');
-      writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${callsPath}'\nif [ "$1" = autopilot ]; then exit ${brain.autopilotExit ?? 0}; fi\nexit 0\n`, { mode: 0o755 });
+      writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${callsPath}'\nif [ "$1" = autopilot ]; then exit ${brain.autopilotExit ?? 0}; fi\nexit 0\n`, { mode: 0o755 });
       if (brain.autopilotInstalled) installedAutopilotUnit(home);
-      const env: Record<string, string> = { HOME: home, GBRAIN_HOME: home, PATH: `${bin}:${process.env.PATH ?? ''}` };
+      const env: Record<string, string> = { HOME: home, TENX_HOME: home, PATH: `${bin}:${process.env.PATH ?? ''}` };
       const setup = `
 import { mock } from 'bun:test';
 import { LATEST_VERSION } from ${JSON.stringify(join(root, 'src/core/migrate.ts'))};
@@ -329,7 +329,7 @@ console.log('CHECK=' + JSON.stringify(autopilotInstallPendingCheck()));
   };
 
   const pendingInstallItems = (home: string) => {
-    const path = join(home, '.gbrain/migrations/pending-host-work.jsonl');
+    const path = join(home, '.tenxbrain/migrations/pending-host-work.jsonl');
     if (!existsSync(path)) return [];
     return readFileSync(path, 'utf8').trim().split('\n').filter(Boolean).map(row => JSON.parse(row))
       .filter((row: { type: string }) => row.type === 'autopilot-install-needs-repo');
@@ -344,13 +344,13 @@ console.log('CHECK=' + JSON.stringify(autopilotInstallPendingCheck()));
       expect(record).toMatchObject({ version: '0.11.0', status: 'complete', autopilot_installed: false });
       const install = record.phases!.find(phase => phase.name === 'install')!;
       expect(install).toMatchObject({ status: 'skipped', reason: 'no_repo_path' });
-      expect(install.detail).toContain('gbrain autopilot --install --yes --repo <REPO_PATH>');
+      expect(install.detail).toContain('tenxbrain autopilot --install --yes --repo <REPO_PATH>');
       const items = pendingInstallItems(home);
       expect(items).toHaveLength(1);
-      expect(items[0]).toMatchObject({ status: 'pending', install_argv: ['gbrain', 'autopilot', '--install', '--yes', '--repo', '<REPO_PATH>'] });
+      expect(items[0]).toMatchObject({ status: 'pending', install_argv: ['tenxbrain', 'autopilot', '--install', '--yes', '--repo', '<REPO_PATH>'] });
       const check = doctorLine(script);
       expect(check).toMatchObject({ name: 'minions_migration', status: 'warn',
-        fix: { argv: ['gbrain', 'autopilot', '--install', '--yes', '--repo', '<REPO_PATH>'], consent: ['persistent_install'], actor: 'agent' } });
+        fix: { argv: ['tenxbrain', 'autopilot', '--install', '--yes', '--repo', '<REPO_PATH>'], consent: ['persistent_install'], actor: 'agent' } });
       expect(check.fix.inputs[0].name).toBe('REPO_PATH');
       expect(apply(['--yes', '--non-interactive', '--migration', '0.11.0']).exitCode).toBe(0);
       expect(pendingInstallItems(home)).toHaveLength(1);
@@ -366,10 +366,10 @@ console.log('CHECK=' + JSON.stringify(autopilotInstallPendingCheck()));
       const record = entries(ledger).at(-1)!;
       expect(record.status).toBe('complete');
       expect(record.phases!.find(phase => phase.name === 'install')).toMatchObject({ status: 'skipped' });
-      expect(run.stdout).toContain("gbrain autopilot --install --yes --repo '/srv/brain repo'");
-      expect(pendingInstallItems(home)[0].install_argv).toEqual(['gbrain', 'autopilot', '--install', '--yes', '--repo', repo]);
+      expect(run.stdout).toContain("tenxbrain autopilot --install --yes --repo '/srv/brain repo'");
+      expect(pendingInstallItems(home)[0].install_argv).toEqual(['tenxbrain', 'autopilot', '--install', '--yes', '--repo', repo]);
       const check = doctorLine(script);
-      expect(check.fix.argv).toEqual(['gbrain', 'autopilot', '--install', '--yes', '--repo', repo]);
+      expect(check.fix.argv).toEqual(['tenxbrain', 'autopilot', '--install', '--yes', '--repo', repo]);
       expect(check.fix.inputs).toBeUndefined();
     });
   }, 60_000);
@@ -381,7 +381,7 @@ console.log('CHECK=' + JSON.stringify(autopilotInstallPendingCheck()));
       expect(run.exitCode, run.stderr).toBe(0);
       expect(calls()).not.toContain('autopilot');
       expect(entries(ledger).at(-1)!.phases!.find(phase => phase.name === 'install')).toMatchObject({ status: 'skipped', reason: 'no_repo_path' });
-      expect(pendingInstallItems(home)[0].install_argv).toEqual(['gbrain', 'autopilot', '--install', '--yes', '--repo', '<REPO_PATH>']);
+      expect(pendingInstallItems(home)[0].install_argv).toEqual(['tenxbrain', 'autopilot', '--install', '--yes', '--repo', '<REPO_PATH>']);
     });
   }, 60_000);
 
@@ -390,13 +390,13 @@ console.log('CHECK=' + JSON.stringify(autopilotInstallPendingCheck()));
       const run = apply(['--yes', '--non-interactive', '--migration', '0.11.0']);
       expect(run.exitCode, run.stderr).toBe(0);
       expect(calls()).not.toContain('autopilot');
-      expect(existsSync(join(home, '.config/systemd/user/gbrain-autopilot.service'))).toBe(false);
+      expect(existsSync(join(home, '.config/systemd/user/tenxbrain-autopilot.service'))).toBe(false);
       const record = entries(ledger).at(-1)!;
       expect(record).toMatchObject({ version: '0.11.0', status: 'complete', autopilot_installed: false });
       expect(record.phases!.find(phase => phase.name === 'install')).toMatchObject({ status: 'skipped', reason: 'not_installed' });
-      expect(run.stdout).toContain('gbrain autopilot --install --yes --repo /srv/brain');
-      expect(pendingInstallItems(home)[0].install_argv).toEqual(['gbrain', 'autopilot', '--install', '--yes', '--repo', '/srv/brain']);
-      expect(doctorLine(script).fix.argv).toEqual(['gbrain', 'autopilot', '--install', '--yes', '--repo', '/srv/brain']);
+      expect(run.stdout).toContain('tenxbrain autopilot --install --yes --repo /srv/brain');
+      expect(pendingInstallItems(home)[0].install_argv).toEqual(['tenxbrain', 'autopilot', '--install', '--yes', '--repo', '/srv/brain']);
+      expect(doctorLine(script).fix.argv).toEqual(['tenxbrain', 'autopilot', '--install', '--yes', '--repo', '/srv/brain']);
     });
   }, 60_000);
 
@@ -454,7 +454,7 @@ console.log('CHECK=' + JSON.stringify(autopilotInstallPendingCheck()));
         writeFileSync(ledger, rows);
         const run = apply(['--yes', '--migration', '0.11.0']);
         expect(run.exitCode).not.toBe(0);
-        expect(run.stderr).toContain('gbrain apply-migrations --force-retry 0.11.0');
+        expect(run.stderr).toContain('tenxbrain apply-migrations --force-retry 0.11.0');
         expect(run.stderr).not.toContain('Cleared the v0.11.0 wedge');
         expect(readFileSync(ledger, 'utf8')).toBe(rows);
       });

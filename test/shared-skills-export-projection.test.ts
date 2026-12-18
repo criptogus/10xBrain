@@ -23,9 +23,9 @@ const body = [
 ].join('\n\n').trim();
 
 async function fixture(run: (ctx: OperationContext, root: string) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-export-projection-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-export-projection-'));
   const databaseUrl = process.env.SHARED_SKILLS_EXPORT_DATABASE_URL;
-  await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
     try {
       await engine.putPage('notes/example', { type: 'note', title: 'Example', compiled_truth: body, timeline: '', frontmatter: { visibility: 'private' } }, { sourceId: 'default' });

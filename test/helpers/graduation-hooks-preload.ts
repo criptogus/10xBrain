@@ -1,12 +1,12 @@
 /**
  * Bun `--preload` for graduation crash and pause tests. Registers
  * `GraduationHooks` before the real CLI starts, so the test drives the actual
- * `gbrain migrate` process and still stops it at an exact custody boundary.
+ * `tenxbrain migrate` process and still stops it at an exact custody boundary.
  *
  * Environment (set only by test/helpers/graduation-e2e.ts):
- * - GBRAIN_TEST_GRADUATION_EVENTS: file that receives one JSON line per
+ * - TENX_TEST_GRADUATION_EVENTS: file that receives one JSON line per
  *   boundary reached ({ boundary, detail, pid, at }).
- * - GBRAIN_TEST_GRADUATION_PAUSE: comma list of `boundary` or
+ * - TENX_TEST_GRADUATION_PAUSE: comma list of `boundary` or
  *   `boundary@relation` entries (`*` pauses at every boundary). On a match
  *   the process writes a `paused` line and blocks until
  *   `<events>.release.<n>` exists (n = the pause ordinal) or it is killed.
@@ -14,8 +14,8 @@
 import { appendFileSync, existsSync } from 'node:fs';
 import { GRADUATION_HOOKS, type GraduationBoundary, type GraduationBoundaryDetail, type GraduationHooks } from '../../src/core/persistence/engine-graduation.types.ts';
 
-const events = process.env.GBRAIN_TEST_GRADUATION_EVENTS;
-const pauses = (process.env.GBRAIN_TEST_GRADUATION_PAUSE ?? '').split(',').map(s => s.trim()).filter(Boolean);
+const events = process.env.TENX_TEST_GRADUATION_EVENTS;
+const pauses = (process.env.TENX_TEST_GRADUATION_PAUSE ?? '').split(',').map(s => s.trim()).filter(Boolean);
 let ordinal = 0;
 
 function matches(name: GraduationBoundary, detail: GraduationBoundaryDetail): boolean {

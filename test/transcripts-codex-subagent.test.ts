@@ -80,7 +80,7 @@ async function ingestSinceLast(): Promise<TranscriptsIngestResult> {
   const out: string[] = [];
   const log = spyOn(console, 'log').mockImplementation((...args: unknown[]) => { out.push(args.map(String).join(' ')); });
   try {
-    await withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () =>
+    await withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () =>
       runTranscripts(engine, ['ingest', dir, '--format', 'codex', '--source', 'default', '--since', 'last', '--json', '--quiet']));
   } finally {
     log.mockRestore();

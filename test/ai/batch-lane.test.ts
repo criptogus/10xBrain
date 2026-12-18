@@ -269,7 +269,7 @@ describe('exits for batches that cannot finish', () => {
     expect(await pickup()).toMatchObject({ unknown_adopted: 1, answers_stored: 1, deleted: 1 });
   });
 
-  test('gbrain batch release previews, then frees a quarantined batch: deleted at Anthropic, its request asked again, its hold freed', async () => {
+  test('tenxbrain batch release previews, then frees a quarantined batch: deleted at Anthropic, its request asked again, its hold freed', async () => {
     const l = await lane();
     await l.chat(page('1'), opts('a'), { private: false });
     await l.submit(allow);

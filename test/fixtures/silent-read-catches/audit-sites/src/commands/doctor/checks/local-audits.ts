@@ -34,7 +34,7 @@ export async function runExtractionBacklogs(engine: any) {
         message:
           `${aborts.length}/${events.length} progressive-batch events aborted in last 7d. ` +
           `Breakdown: ${breakdown}. ` +
-          `Inspect: cat ~/.gbrain/audit/progressive-batch-*.jsonl | jq 'select(.verdict != "proceed")'`,
+          `Inspect: cat ~/.tenxbrain/audit/progressive-batch-*.jsonl | jq 'select(.verdict != "proceed")'`,
       });
     }
   } catch (err) {

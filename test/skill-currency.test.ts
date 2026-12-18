@@ -3,7 +3,7 @@
  * built-in skill against a downstream install as new / drifted / current.
  *
  * Fixture mirrors test/skillpack-reference.test.ts exactly: a scratch
- * gbrainRoot (src/cli.ts + skills/ tree + openclaw.plugin.json so
+ * tenxbrainRoot (src/cli.ts + skills/ tree + openclaw.plugin.json so
  * loadBundleManifest resolves the bundle) and a scratch target workspace
  * populated via runScaffold.
  *
@@ -39,8 +39,8 @@ afterEach(() => {
  * scaffolded once would make an otherwise-"new" skill count identical files
  * and muddy the classification).
  */
-function scratchGbrain(): string {
-  const root = mkdtempSync(join(tmpdir(), 'sc-gbrain-'));
+function scratchtenxbrain(): string {
+  const root = mkdtempSync(join(tmpdir(), 'sc-tenxbrain-'));
   created.push(root);
   mkdirSync(join(root, 'src', 'commands'), { recursive: true });
   writeFileSync(join(root, 'src', 'cli.ts'), '// stub');
@@ -57,7 +57,7 @@ function scratchGbrain(): string {
     join(root, 'openclaw.plugin.json'),
     JSON.stringify(
       {
-        name: 'gbrain-test',
+        name: 'tenxbrain-test',
         version: '0.33.0-test',
         skills: ['skills/alpha', 'skills/beta', 'skills/gamma'],
         shared_deps: [],
@@ -77,20 +77,20 @@ function scratchWorkspace(): string {
 
 describe('computeSkillCurrency — classification', () => {
   it('classifies current / drifted / new and computes counts', () => {
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
     const ws = scratchWorkspace();
 
     // alpha: scaffold, leave untouched → current
-    runScaffold({ gbrainRoot, targetWorkspace: ws, skillSlug: 'alpha' });
+    runScaffold({ tenxbrainRoot, targetWorkspace: ws, skillSlug: 'alpha' });
 
     // beta: scaffold, then user edits a file → drifted
-    runScaffold({ gbrainRoot, targetWorkspace: ws, skillSlug: 'beta' });
+    runScaffold({ tenxbrainRoot, targetWorkspace: ws, skillSlug: 'beta' });
     const betaMd = join(ws, 'skills', 'beta', 'SKILL.md');
     writeFileSync(betaMd, readFileSync(betaMd, 'utf-8') + '\n## My local edits\n');
 
     // gamma: never scaffolded → new (all files missing downstream)
 
-    const report = computeSkillCurrency({ gbrainRoot, targetWorkspace: ws });
+    const report = computeSkillCurrency({ tenxbrainRoot, targetWorkspace: ws });
 
     expect(report.counts).toEqual({ new: 1, drifted: 1, current: 1, total: 3 });
 
@@ -111,31 +111,31 @@ describe('computeSkillCurrency — classification', () => {
   });
 
   it('orders skills new-first, then drifted, then current', () => {
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
     const ws = scratchWorkspace();
 
-    runScaffold({ gbrainRoot, targetWorkspace: ws, skillSlug: 'alpha' }); // current
-    runScaffold({ gbrainRoot, targetWorkspace: ws, skillSlug: 'beta' }); // -> drifted
+    runScaffold({ tenxbrainRoot, targetWorkspace: ws, skillSlug: 'alpha' }); // current
+    runScaffold({ tenxbrainRoot, targetWorkspace: ws, skillSlug: 'beta' }); // -> drifted
     const betaMd = join(ws, 'skills', 'beta', 'SKILL.md');
     writeFileSync(betaMd, readFileSync(betaMd, 'utf-8') + '\n## edit\n');
     // gamma untouched -> new
 
-    const report = computeSkillCurrency({ gbrainRoot, targetWorkspace: ws });
+    const report = computeSkillCurrency({ tenxbrainRoot, targetWorkspace: ws });
 
     expect(report.skills.map(s => s.status)).toEqual(['new', 'drifted', 'current']);
     expect(report.skills.map(s => s.slug)).toEqual(['gamma', 'beta', 'alpha']);
   });
 
   it('a partially-installed skill (some files missing) counts as drifted', () => {
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
     const ws = scratchWorkspace();
 
     // alpha ships two files; scaffold both, then delete one → identical>0, missing>0.
-    writeFileSync(join(gbrainRoot, 'skills', 'alpha', 'EXTRA.md'), '# extra\n');
-    runScaffold({ gbrainRoot, targetWorkspace: ws, skillSlug: 'alpha' });
+    writeFileSync(join(tenxbrainRoot, 'skills', 'alpha', 'EXTRA.md'), '# extra\n');
+    runScaffold({ tenxbrainRoot, targetWorkspace: ws, skillSlug: 'alpha' });
     rmSync(join(ws, 'skills', 'alpha', 'EXTRA.md'), { force: true });
 
-    const report = computeSkillCurrency({ gbrainRoot, targetWorkspace: ws });
+    const report = computeSkillCurrency({ tenxbrainRoot, targetWorkspace: ws });
     const alpha = report.skills.find(s => s.slug === 'alpha')!;
     expect(alpha.status).toBe('drifted');
     expect(alpha.identical).toBeGreaterThan(0);
@@ -144,9 +144,9 @@ describe('computeSkillCurrency — classification', () => {
   });
 
   it('result round-trips through JSON losslessly', () => {
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
     const ws = scratchWorkspace();
-    const report = computeSkillCurrency({ gbrainRoot, targetWorkspace: ws });
+    const report = computeSkillCurrency({ tenxbrainRoot, targetWorkspace: ws });
     const round = JSON.parse(JSON.stringify(report));
     expect(round.counts).toEqual(report.counts);
     expect(round.skills.length).toBe(report.skills.length);

@@ -38,13 +38,13 @@ export async function managedSynthesisFixture(engines: BrainEngine[], run: (f: S
   childVerifies = false) {
   const unverified = childVerifies ? null : spyOn(childVerify, 'verifyChildPages').mockResolvedValue(null);
   try { for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-synth-postprocess-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-postprocess-'));
     const root = join(dir, 'brain');
     mkdirSync(root);
     const sourceId = `synthesis-${randomUUID().slice(0, 8)}`;
     let calls = 0;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-synthesis' }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-synthesis' }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');

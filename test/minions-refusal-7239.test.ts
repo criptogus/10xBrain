@@ -16,13 +16,13 @@ import { CredentialError } from '../src/core/creds/errors.ts';
 import { waitFor } from './helpers/wait-for.ts';
 import { runSubagentsInline } from '../src/core/cycle/inline-drain.ts';
 
-const writerStatusFix = { argv: ['gbrain', 'sources', 'writer', 'status', '--source', 'source-a', '--json'], consent: [], actor: 'agent' as const, requires_exclusive: false, why: 'Read-only.' };
+const writerStatusFix = { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', 'source-a', '--json'], consent: [], actor: 'agent' as const, requires_exclusive: false, why: 'Read-only.' };
 const managedRefusal = () => opError('writer_coordinator_required', 'Managed sync requires skipping the Git pull.', 'Sync with --no-pull.', { fix: writerStatusFix });
 
 describe('#7239 jobRefusal', () => {
   test('a caller, consent or host_only code that is not retryable is a refusal, with its code and fix', () => {
     const r = jobRefusal(managedRefusal());
-    expect(r).toMatchObject({ code: 'writer_coordinator_required', message: 'Managed sync requires skipping the Git pull.', docs_cmd: ['gbrain', 'errors', 'writer_coordinator_required'] });
+    expect(r).toMatchObject({ code: 'writer_coordinator_required', message: 'Managed sync requires skipping the Git pull.', docs_cmd: ['tenxbrain', 'errors', 'writer_coordinator_required'] });
     expect((r!.fix as { command?: string; argv?: string[] }).argv ?? (r!.fix as { command?: string }).command).toBeTruthy();
     expect(jobRefusal(opError('connector_account_changed', 'Connector source source-a is pinned to a different account.', 'x'))?.code).toBe('connector_account_changed');
     expect(jobRefusal(new CredentialError('not_connected', ' for alice-example'))?.code).toBe('not_connected');
@@ -96,7 +96,7 @@ describe('#7239 worker ends a refused job at once', () => {
     expect(calls).toBe(1);
     expect(job.attempts_made).toBe(1);
     expect(job.error_text).toBe('Managed sync requires skipping the Git pull.');
-    expect(job.result).toMatchObject({ job_outcome: 'refused', refusal: { code: 'writer_coordinator_required', docs_cmd: ['gbrain', 'errors', 'writer_coordinator_required'] } });
+    expect(job.result).toMatchObject({ job_outcome: 'refused', refusal: { code: 'writer_coordinator_required', docs_cmd: ['tenxbrain', 'errors', 'writer_coordinator_required'] } });
   });
 
   test('a transient failure still retries with backoff (not dead after one attempt)', async () => {

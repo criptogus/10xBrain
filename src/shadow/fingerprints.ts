@@ -1,11 +1,11 @@
 /**
- * Fact fingerprint checks (shadow follow, plan PR 1). The follower compares the primary's `gbrain_fact_fingerprint*` with the
+ * Fact fingerprint checks (shadow follow, plan PR 1). The follower compares the primary's `tenxbrain_fact_fingerprint*` with the
  * Rust store's for every `facts` row it applies. A probe (follower start, each full reconcile pass) also reads the primary's
  * `lower()` and `[[:space:]]` answer for every code point against the validated seed fold, then compares the full SQL
  * corpus with the actual store. A SQL/store hash mismatch always fails, including on an otherwise empty brain.
  */
 import { digestQuery } from '../core/persistence/graduation-digest.ts';
-import fingerprintFixture from '../../rust/crates/gbrain-store/tests/fixtures/fact_fingerprints.json' with { type: 'json' };
+import fingerprintFixture from '../../rust/crates/tenxbrain-store/tests/fixtures/fact_fingerprints.json' with { type: 'json' };
 import type { BrainEngine } from '../core/engine.ts';
 import type { FactFingerprints } from '../core/rust-engine/store.ts';
 import { foldReference, probeSeedFingerprintContext } from './seed-fingerprint-context.ts';
@@ -41,15 +41,15 @@ export function countFingerprintMismatches(sql: readonly FingerprintPair[], rust
 /** Whether the primary has the fingerprint functions (an older schema does not). */
 export async function hasFingerprintFunctions(engine: BrainEngine): Promise<boolean> {
   const rows = await engine.executeRaw<{ n: string }>(
-    `SELECT count(*)::text AS n FROM pg_proc WHERE proname IN ('gbrain_fact_fingerprint', 'gbrain_fact_fingerprint_v1')`);
+    `SELECT count(*)::text AS n FROM pg_proc WHERE proname IN ('tenxbrain_fact_fingerprint', 'tenxbrain_fact_fingerprint_v1')`);
   return Number(rows[0]?.n ?? 0) >= 2;
 }
 
 /** What the probe adds to the record: the host's locale and what its per-code-point answers differ in. */
-/** The primary's `gbrain_fact_fingerprint` and `_v1` of each text, in order (the probe's fixture check and the reconcile pass's repaired facts). */
+/** The primary's `tenxbrain_fact_fingerprint` and `_v1` of each text, in order (the probe's fixture check and the reconcile pass's repaired facts). */
 export async function sqlFingerprints(engine: BrainEngine, texts: readonly string[]): Promise<FingerprintPair[]> {
   const rows = await engine.executeRaw<{ a: string; b: string }>(
-    `/* shadow-follow read */ SELECT gbrain_fact_fingerprint(u.t) AS a, gbrain_fact_fingerprint_v1(u.t) AS b
+    `/* shadow-follow read */ SELECT tenxbrain_fact_fingerprint(u.t) AS a, tenxbrain_fact_fingerprint_v1(u.t) AS b
        FROM jsonb_array_elements_text($1::text::jsonb) WITH ORDINALITY AS u(t, ord) ORDER BY u.ord`, [JSON.stringify(texts)]);
   return rows.map((r) => [r.a, r.b]);
 }
@@ -92,7 +92,7 @@ function probeState(mismatches: number, m: ProbeMeta): 'pass' | 'fail' {
 export async function probeOnPrimary(engine: BrainEngine): Promise<{ sql: FingerprintPair[] } & ProbeMeta & { server_version: string | null }> {
   const ref = fingerprintFixture as unknown as Fixture;
   const rows = await engine.executeRaw<{ a: string; b: string }>(
-    `/* shadow-follow read */ SELECT gbrain_fact_fingerprint(s) AS a, gbrain_fact_fingerprint_v1(s) AS b
+    `/* shadow-follow read */ SELECT tenxbrain_fact_fingerprint(s) AS a, tenxbrain_fact_fingerprint_v1(s) AS b
        FROM unnest($1::text[]) WITH ORDINALITY AS u(s, n) ORDER BY n`, [[...PROBE_CORPUS]]);
   // lower() and [[:space:]] for every scalar value in one pass; the last arm is the word-final sigma rule.
   const chars = (await engine.executeRaw<Record<string, unknown>>(

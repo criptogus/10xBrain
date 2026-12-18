@@ -96,17 +96,17 @@ export interface TranscriptEvent {
  * allowlist (not a denylist) is the leak barrier: anything not named here
  * never reaches the agent.
  *
- * GBRAIN_DATABASE_URL is deliberately ABSENT (removed in the hermes-harness
+ * TENX_DATABASE_URL is deliberately ABSENT (removed in the hermes-harness
  * wave's adversarial review): live mode's staging + success oracle operate on
- * the hermetic PGLite under GBRAIN_HOME=tempdir, and an inherited
- * GBRAIN_DATABASE_URL would flip only the AGENT's gbrain children to the
+ * the hermetic PGLite under TENX_HOME=tempdir, and an inherited
+ * TENX_DATABASE_URL would flip only the AGENT's tenxbrain children to the
  * operator's real Postgres — polluting the real brain while the oracle probes
  * the untouched PGLite and fails with a misleading verdict.
  */
 export const BASE_ENV_ALLOWLIST = [
   'PATH', 'HOME', 'USER', 'LANG', 'TZ', 'NODE_ENV',
   'ANTHROPIC_API_KEY', 'OPENAI_API_KEY',
-  'GBRAIN_HOME', 'GBRAIN_FRICTION_RUN_ID',
+  'TENX_HOME', 'TENX_FRICTION_RUN_ID',
   // Proxy plumbing (both spellings — Node reads upper, Python/curl read
   // lower): an operator behind a corporate proxy runs their agent through
   // these, and dropping them turns live mode into a misleading network

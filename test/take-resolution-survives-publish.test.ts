@@ -29,14 +29,14 @@ import { withEnv } from './helpers/with-env.ts';
 
 const SLUG = 'concepts/graded-take';
 const takesFence = (first: string, resolution?: string) => [
-  '## Takes', '', '<!--- gbrain:takes:begin -->',
+  '## Takes', '', '<!--- tenxbrain:takes:begin -->',
   resolution
     ? '| # | claim | kind | who | weight | since | source | resolved | quality | evidence | value | unit | by |'
     : '| # | claim | kind | who | weight | since | source |',
   resolution ? '|---|-------|------|-----|--------|-------|--------|----------|---------|----------|-------|------|----|' : '|---|-------|------|-----|--------|-------|--------|',
   resolution ? `| 1 | ${first} | bet | brain | 0.6 |  | manual | ${resolution} |` : `| 1 | ${first} | bet | brain | 0.6 |  | manual |`,
   resolution ? '| 2 | a second open take | bet | brain | 0.4 |  | manual |  |  |  |  |  |  |' : '| 2 | a second open take | bet | brain | 0.4 |  | manual |',
-  '<!--- gbrain:takes:end -->',
+  '<!--- tenxbrain:takes:end -->',
 ].join('\n');
 const page = (prose: string, fence: string) => `---\ntype: concept\ntitle: Graded take\n---\n${prose}\n\n${fence}\n`;
 
@@ -45,9 +45,9 @@ for (const backend of testBackends()) {
     let engine: BrainEngine;
     let ctx: OperationContext;
     const sourceId = `take-resolution-${randomUUID().slice(0, 8)}`;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-take-resolution-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-take-resolution-'));
     const root = join(dir, 'brain');
-    const home = { GBRAIN_HOME: join(dir, 'home') };
+    const home = { TENX_HOME: join(dir, 'home') };
     const submit = async (operation: string, params: Record<string, unknown>) => {
       const result = await withEnv(home, () => submitPageMutation(ctx, { operation, params: { request_id: randomUUID(), force: true, ...params } }));
       expect(result.state).toBe('committed');

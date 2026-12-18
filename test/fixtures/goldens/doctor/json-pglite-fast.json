@@ -21,7 +21,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "connection",
@@ -31,14 +31,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only connection --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only connection --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "connection",
@@ -49,7 +49,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "connection did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only connection --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "connection did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only connection --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -59,7 +59,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "schema_version",
@@ -69,14 +69,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only schema_version --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only schema_version --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "schema_version",
@@ -87,7 +87,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "schema_version did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only schema_version --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "schema_version did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only schema_version --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -97,7 +97,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "schema_missing_tables",
@@ -107,14 +107,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only schema_missing_tables --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only schema_missing_tables --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "schema_missing_tables",
@@ -125,7 +125,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "schema_missing_tables did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only schema_missing_tables --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "schema_missing_tables did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only schema_missing_tables --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -135,7 +135,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "persistence_terminal_failures",
@@ -145,14 +145,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only persistence_terminal_failures --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only persistence_terminal_failures --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "persistence_terminal_failures",
@@ -163,7 +163,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "persistence_terminal_failures did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only persistence_terminal_failures --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "persistence_terminal_failures did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only persistence_terminal_failures --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -173,7 +173,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "persistence_write_stall",
@@ -183,14 +183,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only persistence_write_stall --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only persistence_write_stall --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "persistence_write_stall",
@@ -201,7 +201,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "persistence_write_stall did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only persistence_write_stall --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "persistence_write_stall did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only persistence_write_stall --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -211,7 +211,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "runtime_build_skew",
@@ -221,14 +221,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only runtime_build_skew --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only runtime_build_skew --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "runtime_build_skew",
@@ -239,7 +239,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "runtime_build_skew did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only runtime_build_skew --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "runtime_build_skew did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only runtime_build_skew --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -249,7 +249,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "managed_sync_blocked",
@@ -259,14 +259,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only managed_sync_blocked --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only managed_sync_blocked --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "managed_sync_blocked",
@@ -277,7 +277,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "managed_sync_blocked did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only managed_sync_blocked --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "managed_sync_blocked did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only managed_sync_blocked --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -287,7 +287,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "managed_sync_not_moving",
@@ -297,14 +297,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only managed_sync_not_moving --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only managed_sync_not_moving --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "managed_sync_not_moving",
@@ -315,7 +315,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "managed_sync_not_moving did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only managed_sync_not_moving --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "managed_sync_not_moving did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only managed_sync_not_moving --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -325,7 +325,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "global_maintenance_stalled",
@@ -335,14 +335,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only global_maintenance_stalled --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only global_maintenance_stalled --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "global_maintenance_stalled",
@@ -353,7 +353,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "global_maintenance_stalled did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only global_maintenance_stalled --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "global_maintenance_stalled did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only global_maintenance_stalled --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -363,7 +363,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "jsonb_integrity",
@@ -373,14 +373,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only jsonb_integrity --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only jsonb_integrity --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "jsonb_integrity",
@@ -391,7 +391,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "jsonb_integrity did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only jsonb_integrity --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "jsonb_integrity did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only jsonb_integrity --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -401,7 +401,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "rls",
@@ -411,14 +411,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only rls --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only rls --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "rls",
@@ -429,7 +429,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "rls did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only rls --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "rls did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only rls --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -439,7 +439,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "dream_paid_loop",
@@ -449,14 +449,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only dream_paid_loop --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only dream_paid_loop --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "dream_paid_loop",
@@ -467,7 +467,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "dream_paid_loop did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only dream_paid_loop --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "dream_paid_loop did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only dream_paid_loop --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -477,7 +477,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "dream_write_deferred",
@@ -487,14 +487,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only dream_write_deferred --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only dream_write_deferred --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "dream_write_deferred",
@@ -505,7 +505,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "dream_write_deferred did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only dream_write_deferred --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "dream_write_deferred did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only dream_write_deferred --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -515,7 +515,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "embedding_restamp_stalled",
@@ -525,14 +525,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only embedding_restamp_stalled --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only embedding_restamp_stalled --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "embedding_restamp_stalled",
@@ -543,7 +543,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "embedding_restamp_stalled did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only embedding_restamp_stalled --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "embedding_restamp_stalled did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only embedding_restamp_stalled --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           },
           {
@@ -553,7 +553,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "extract_health",
@@ -563,14 +563,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain doctor --only extract_health --budget-ms 0 --json --brain host",
+              "command": "tenxbrain doctor --only extract_health --budget-ms 0 --json --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#doctor-alert",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "extract_health",
@@ -581,7 +581,7 @@
               },
               "why": "Measures only this check now, with no overall budget; read-only."
             },
-            "message": "extract_health did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with gbrain doctor --only extract_health --budget-ms 0 --json --brain host, run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
+            "message": "extract_health did not run (the database checks did not run, or this tier or report skips it), so its health is unknown, not clear. Measure it with tenxbrain doctor --only extract_health --budget-ms 0 --json --brain host, run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).",
             "reason": "not_run"
           }
         ]
@@ -619,13 +619,13 @@
             "consent": [
               "persistent_install"
             ],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/protocol/MEMORY_VERBS_v1.md#install-the-4-command-quickstart",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/protocol/MEMORY_VERBS_v1.md#install-the-4-command-quickstart",
             "next": "report",
             "requires_exclusive": false,
-            "user_message": "Which agent app should get gbrain memory? The install guide has a one-line command for each.",
-            "why": "For Claude Code or Codex, run `gbrain setup claude-code` or `gbrain setup codex` (it registers serve behind gbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to gbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw)."
+            "user_message": "Which agent app should get tenxbrain memory? The install guide has a one-line command for each.",
+            "why": "For Claude Code or Codex, run `tenxbrain setup claude-code` or `tenxbrain setup codex` (it registers serve behind tenxbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to tenxbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw)."
           },
-          "message": "pglite — serve IPC socket not present; enabled but NO resolve path exists right now: the IPC socket is only bound by a running `gbrain serve` (stdio or --http) — until one is up, hooks/reflex degrade to no_serve on this brain (host capability may still supply pointers; policy skill carries otherwise) — policy skill not installed; run `gbrain integrations install retrieval-reflex --target <host-repo>`",
+          "message": "pglite — serve IPC socket not present; enabled but NO resolve path exists right now: the IPC socket is only bound by a running `tenxbrain serve` (stdio or --http) — until one is up, hooks/reflex degrade to no_serve on this brain (host capability may still supply pointers; policy skill carries otherwise) — policy skill not installed; run `tenxbrain integrations install retrieval-reflex --target <host-repo>`",
           "name": "retrieval_reflex_health",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -703,7 +703,7 @@
               "enrich",
               "fact-check",
               "functional-area-resolver",
-              "gbrain-advisor",
+              "tenxbrain-advisor",
               "google-loops",
               "idea-ingest",
               "idea-lineage",
@@ -738,7 +738,7 @@
           },
           "elapsed_ms": "<volatile>",
           "fix_unavailable_reason": "unstructured",
-          "message": "65 new built-in skill(s) available that this workspace hasn't installed: academic-verify, archive-crawler, article-enrichment, ask-user, blog-ingest, book-mirror, brain-ingest-gate, brain-link-discipline, … +57 more. Add them with `gbrain skillpack sync`.",
+          "message": "65 new built-in skill(s) available that this workspace hasn't installed: academic-verify, archive-crawler, article-enrichment, ask-user, blog-ingest, book-mirror, brain-ingest-gate, brain-link-discipline, … +57 more. Add them with `tenxbrain skillpack sync`.",
           "name": "skill_currency",
           "priority": "hygiene",
           "status": "warn"
@@ -765,7 +765,7 @@
             }
           },
           "elapsed_ms": "<volatile>",
-          "message": "1 skill(s), 0 KB, 0 gbrain invocation(s) (0 with undeclared subcommands, flags checked); no findings",
+          "message": "1 skill(s), 0 KB, 0 tenxbrain invocation(s) (0 with undeclared subcommands, flags checked); no findings",
           "name": "skill_health",
           "priority": "hygiene",
           "status": "ok"
@@ -773,7 +773,7 @@
         {
           "category": "skill",
           "elapsed_ms": "<volatile>",
-          "message": "No skill-saved hooks (GBRAIN_HOME/.gbrain/hooks/skill-saved.d/ does not exist)",
+          "message": "No skill-saved hooks (TENX_HOME/.tenxbrain/hooks/skill-saved.d/ does not exist)",
           "name": "skill_save_hooks",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -833,18 +833,18 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "apply-migrations",
               "--yes",
               "--no-autopilot-install"
             ],
-            "command": "gbrain apply-migrations --yes --no-autopilot-install",
+            "command": "tenxbrain apply-migrations --yes --no-autopilot-install",
             "consent": [],
             "next": "run",
             "requires_exclusive": true,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "minions_migration",
@@ -853,9 +853,9 @@
                 "host"
               ]
             },
-            "why": "Runs the setup migrations gbrain init left pending (preferences, host-work notes, shared-skill checkpoints) on the brain host, without installing background services."
+            "why": "Runs the setup migrations tenxbrain init left pending (preferences, host-work notes, shared-skill checkpoints) on the brain host, without installing background services."
           },
-          "message": "5 setup migration(s) not run yet on this new brain (pending_fresh_install: 0.11.0, 0.14.0, 0.22.4, 0.28.0, 0.53.0). Expected after gbrain init, not a failed upgrade.",
+          "message": "5 setup migration(s) not run yet on this new brain (pending_fresh_install: 0.11.0, 0.14.0, 0.22.4, 0.28.0, 0.53.0). Expected after tenxbrain init, not a failed upgrade.",
           "name": "minions_migration",
           "priority": "p0",
           "severity": "info",
@@ -880,7 +880,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "disabled (opt-in). Enable with: gbrain config set autopilot.nightly_quality_probe.enabled true",
+          "message": "disabled (opt-in). Enable with: tenxbrain config set autopilot.nightly_quality_probe.enabled true",
           "name": "nightly_quality_probe_health",
           "priority": "hygiene",
           "status": "ok"
@@ -896,7 +896,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "disabled (opt-in; default-on only for search.mode=tokenmax). Enable with: `gbrain config set autopilot.conversation_parser_probe.enabled true`",
+          "message": "disabled (opt-in; default-on only for search.mode=tokenmax). Enable with: `tenxbrain config set autopilot.conversation_parser_probe.enabled true`",
           "name": "conversation_parser_probe_health",
           "priority": "hygiene",
           "status": "ok"
@@ -904,7 +904,7 @@
         {
           "category": "ops",
           "elapsed_ms": "<volatile>",
-          "message": "gbrain home is outside any enclosing git worktree.",
+          "message": "tenxbrain home is outside any enclosing git worktree.",
           "name": "home_dir_in_worktree",
           "priority": "hygiene",
           "status": "ok"
@@ -922,7 +922,7 @@
             "shadows": []
           },
           "elapsed_ms": "<volatile>",
-          "message": "No embedding key is set here (VOYAGE_API_KEY or voyage_api_key). No environment variable overrides a different config-plane provider key. This check sees only the environment `gbrain doctor` runs in; a daemon (gbrain serve, autopilot) has its own, and reports a mismatch in its log with a startup warning or embedding_auth_failed.",
+          "message": "No embedding key is set here (VOYAGE_API_KEY or voyage_api_key). No environment variable overrides a different config-plane provider key. This check sees only the environment `tenxbrain doctor` runs in; a daemon (tenxbrain serve, autopilot) has its own, and reports a mismatch in its log with a startup warning or embedding_auth_failed.",
           "name": "embedding_key_source",
           "priority": "hygiene",
           "status": "ok"
@@ -934,7 +934,7 @@
             "provider_env": []
           },
           "elapsed_ms": "<volatile>",
-          "message": "No gbrain setup receipt records a provider-use decision for this install; provider calls follow the configured keys.",
+          "message": "No tenxbrain setup receipt records a provider-use decision for this install; provider calls follow the configured keys.",
           "name": "provider_consent",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -952,11 +952,11 @@
             "consent": [
               "persistent_install"
             ],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/protocol/MEMORY_VERBS_v1.md#install-the-4-command-quickstart",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/protocol/MEMORY_VERBS_v1.md#install-the-4-command-quickstart",
             "next": "report",
             "requires_exclusive": false,
-            "user_message": "Which agent app should get gbrain memory? The install guide has a one-line command for each.",
-            "why": "For Claude Code or Codex, run `gbrain setup claude-code` or `gbrain setup codex` (it registers serve behind gbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to gbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw)."
+            "user_message": "Which agent app should get tenxbrain memory? The install guide has a one-line command for each.",
+            "why": "For Claude Code or Codex, run `tenxbrain setup claude-code` or `tenxbrain setup codex` (it registers serve behind tenxbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to tenxbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw)."
           },
           "message": "No agent harness was detected. Wire one when the user picks an agent app.",
           "name": "harness_wiring",
@@ -997,19 +997,19 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "doctor",
               "--json",
               "--brain",
               "host"
             ],
-            "command": "gbrain doctor --json --brain host",
+            "command": "tenxbrain doctor --json --brain host",
             "consent": [],
             "next": "run",
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "connection",
@@ -1047,19 +1047,19 @@
           "action": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "doctor",
               "--json",
               "--brain",
               "host"
             ],
-            "command": "gbrain doctor --json --brain host",
+            "command": "tenxbrain doctor --json --brain host",
             "consent": [],
             "next": "run",
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "connection",
@@ -1077,7 +1077,7 @@
           "tier": "root"
         },
         {
-          "fix": "65 new built-in skill(s) available that this workspace hasn't installed: academic-verify, archive-crawler, article-enrichment, ask-user, blog-ingest, book-mirror, brain-ingest-gate, brain-link-discipline, … +57 more. Add them with `gbrain skillpack sync`.",
+          "fix": "65 new built-in skill(s) available that this workspace hasn't installed: academic-verify, archive-crawler, article-enrichment, ask-user, blog-ingest, book-mirror, brain-ingest-gate, brain-link-discipline, … +57 more. Add them with `tenxbrain skillpack sync`.",
           "name": "skill_currency",
           "priority": "hygiene",
           "status": "warn",
@@ -1090,8 +1090,8 @@
       "unknown_sections": []
     },
     "stderr": [
-      "[gbrain] reading doctor checks; large brains can take minutes. Progress prints here every 10 s; the result prints on stdout when it is ready.",
-      "[gbrain doctor] non-interactive run: the check run (not connect or migrations) is capped at 90000 ms (doctor.default_budget_ms); checks past it report health unknown. Off for one run: --budget-ms 0; off for good: gbrain config set doctor.default_budget_ms 0. On PGLite a statement already running cannot be stopped, so a check can finish late."
+      "[tenxbrain] reading doctor checks; large brains can take minutes. Progress prints here every 10 s; the result prints on stdout when it is ready.",
+      "[tenxbrain doctor] non-interactive run: the check run (not connect or migrations) is capped at 90000 ms (doctor.default_budget_ms); checks past it report health unknown. Off for one run: --budget-ms 0; off for good: tenxbrain config set doctor.default_budget_ms 0. On PGLite a statement already running cannot be stopped, so a check can finish late."
     ],
     "stdout": "<json>"
   },

@@ -126,7 +126,7 @@ describe('image-guard — importImageFile integration', () => {
   }, 30_000);
 
   test('importImageFile refuses a 900M px HEIC pixel-bomb BEFORE any WASM RGBA decode', async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-heic-bomb-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-heic-bomb-'));
     try {
       const bomb = buildSyntheticIsobmff({
         majorBrand: 'heic',

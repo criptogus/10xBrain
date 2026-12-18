@@ -69,12 +69,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-next"
+name = "tenxbrain-next"
 version = "0.1.0"
 dependencies = [
- "gbrain-next-domain",
- "gbrain-next-index",
- "gbrain-next-storage",
+ "tenxbrain-next-domain",
+ "tenxbrain-next-index",
+ "tenxbrain-next-storage",
  "redb",
  "rustix",
  "serde",
@@ -84,7 +84,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-next-domain"
+name = "tenxbrain-next-domain"
 version = "0.1.0"
 dependencies = [
  "schemars",
@@ -94,11 +94,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-next-index"
+name = "tenxbrain-next-index"
 version = "0.1.0"
 dependencies = [
- "gbrain-next-domain",
- "gbrain-next-storage",
+ "tenxbrain-next-domain",
+ "tenxbrain-next-storage",
  "lz4_flex",
  "redb",
  "rustix",
@@ -109,22 +109,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-next-sim"
+name = "tenxbrain-next-sim"
 version = "0.1.0"
 dependencies = [
- "gbrain-next-domain",
- "gbrain-next-storage",
+ "tenxbrain-next-domain",
+ "tenxbrain-next-storage",
  "redb",
 ]
 
 [[package]]
-name = "gbrain-next-standalone"
+name = "tenxbrain-next-standalone"
 version = "0.1.0"
 dependencies = [
- "gbrain-next",
- "gbrain-next-domain",
- "gbrain-next-index",
- "gbrain-next-storage",
+ "tenxbrain-next",
+ "tenxbrain-next-domain",
+ "tenxbrain-next-index",
+ "tenxbrain-next-storage",
  "rustix",
  "serde",
  "serde_json",
@@ -132,10 +132,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-next-storage"
+name = "tenxbrain-next-storage"
 version = "0.1.0"
 dependencies = [
- "gbrain-next-domain",
+ "tenxbrain-next-domain",
  "lz4_flex",
  "redb",
  "rustix",

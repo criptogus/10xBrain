@@ -21,12 +21,12 @@ import { withEnv } from './helpers/with-env.ts';
 // legacy (pre-activation) files on every run, spending a permanent request ID
 // each time, because their admit reason is one a no-op publication can never
 // resolve: an embedded page with no contextual retrieval mode, or file bytes
-// that differ from what gbrain reads but parse to the same page.
+// that differ from what tenxbrain reads but parse to the same page.
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-5751-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-5751-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string) => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'content'); };
 beforeAll(async () => {
@@ -79,8 +79,8 @@ test('#5751 unchanged legacy working-tree files admit nothing on any run, and th
     expect(result.status === 'first_sync' || result.status === 'synced').toBe(true);
     expect(result.legacySkips).toEqual({ contextualMode: 1, canonicalBytes: 1 });
     expect(notes(result)).toEqual([
-      '  1 legacy file(s) skipped because they parse to the same page but have no contextual retrieval mode, which a skipped import cannot stamp; to stamp it: gbrain repair contextual-mode',
-      '  1 legacy file(s) skipped because they parse to the same page but their bytes are not what gbrain reads back (for example, not valid UTF-8); re-save them as UTF-8 to publish them exactly.',
+      '  1 legacy file(s) skipped because they parse to the same page but have no contextual retrieval mode, which a skipped import cannot stamp; to stamp it: tenxbrain repair contextual-mode',
+      '  1 legacy file(s) skipped because they parse to the same page but their bytes are not what tenxbrain reads back (for example, not valid UTF-8); re-save them as UTF-8 to publish them exactly.',
     ]);
   }
   expect((await admitted(engine, f.id)).filter(slug => slug in LEGACY)).toEqual([]);

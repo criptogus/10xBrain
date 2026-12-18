@@ -6,10 +6,10 @@
  *
  *   bun scripts/replay-lean-row-savings.ts <transcripts.jsonl[.gz]> [--results <results.jsonl>] [--json]
  *
- * Input: Cat 40 transcripts (gbrain-evals `--transcripts`): one JSON object
+ * Input: Cat 40 transcripts (tenxbrain-evals `--transcripts`): one JSON object
  * per attempt with `tools: [{ name, args, result }]`, where `result` is the
  * tool's text blocks joined by newlines (content[0] JSON first, then the
- * `[gbrain search]` / `[gbrain dates]` trailers and notices). The runner
+ * `[tenxbrain search]` / `[tenxbrain dates]` trailers and notices). The runner
  * stores at most 40,000 characters of each result; `--results` reads each
  * call's real size from the cell results (`sessions[].run.tool_calls[].chars`),
  * so a clipped call's saving is the saving measured on its stored prefix,
@@ -31,7 +31,7 @@ interface Attempt { attempt_id?: string; key: string; tools?: ToolCall[] }
 interface Cell { attempt_id: string; sessions?: Array<{ run?: { tool_calls?: Array<{ name: string; chars: number }> } }> }
 
 const REPLAYED_OPS = new Set(['search', 'query']);
-const ID_FIELD = /,"id":"gbrain-page:v1:[A-Za-z0-9_-]+"/g;
+const ID_FIELD = /,"id":"tenxbrain-page:v1:[A-Za-z0-9_-]+"/g;
 const SCORE_FIELD = /"score":(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
 
 function lines(path: string): string[] {
@@ -72,7 +72,7 @@ function main(): void {
     }
   }
   const ops: Record<string, { calls: number; clipped: number; mismatches: number; before: number; starter: number; full: number; before_exact: number; starter_exact: number; full_exact: number }> = {};
-  let gbrainToolChars = 0;
+  let tenxbrainToolChars = 0;
   let joinFailures = 0;
   for (const l of lines(path)) {
     const attempt = JSON.parse(l) as Attempt;
@@ -80,12 +80,12 @@ function main(): void {
     const sizes = attempt.attempt_id ? realChars.get(attempt.attempt_id) : undefined;
     if (resultsPath && sizes?.length !== tools.length) joinFailures++;
     const usable = sizes?.length === tools.length ? sizes : undefined;
-    const gbrainArm = tools.some(t => REPLAYED_OPS.has(t.name));
+    const tenxbrainArm = tools.some(t => REPLAYED_OPS.has(t.name));
     let widened = false;
     tools.forEach((call, i) => {
       const recorded = call.result ?? '';
       const real = Math.max(usable?.[i] ?? recorded.length, recorded.length);
-      if (gbrainArm) gbrainToolChars += real;
+      if (tenxbrainArm) tenxbrainToolChars += real;
       if (call.name === 'request_tools' && call.args?.surface === 'full' && !recorded.startsWith('{"error"')) widened = true;
       if (!REPLAYED_OPS.has(call.name)) return;
       const t = (ops[call.name] ??= { calls: 0, clipped: 0, mismatches: 0, before: 0, starter: 0, full: 0, before_exact: 0, starter_exact: 0, full_exact: 0 });
@@ -115,26 +115,26 @@ function main(): void {
     input: path,
     results: resultsPath ?? null,
     join_failures: joinFailures,
-    gbrain_arm_tool_result_chars: gbrainToolChars,
+    tenxbrain_arm_tool_result_chars: tenxbrainToolChars,
     ops: Object.fromEntries(Object.entries(ops).map(([op, t]) => [op, {
       ...t,
       starter_saved_pct: pct(t.before - t.starter, t.before),
       full_saved_pct: pct(t.before - t.full, t.before),
       starter_saved_pct_exact_calls: pct(t.before_exact - t.starter_exact, t.before_exact),
       full_saved_pct_exact_calls: pct(t.before_exact - t.full_exact, t.before_exact),
-      starter_saved_pct_of_gbrain_tool_chars: pct(t.before - t.starter, gbrainToolChars),
-      full_saved_pct_of_gbrain_tool_chars: pct(t.before - t.full, gbrainToolChars),
+      starter_saved_pct_of_tenxbrain_tool_chars: pct(t.before - t.starter, tenxbrainToolChars),
+      full_saved_pct_of_tenxbrain_tool_chars: pct(t.before - t.full, tenxbrainToolChars),
     }])),
   };
   if (args.includes('--json')) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     return;
   }
-  process.stdout.write(`gbrain-arm tool-result characters: ${gbrainToolChars}${resultsPath ? ` (real sizes from ${resultsPath}; ${joinFailures} attempts not joined)` : ' (stored sizes)'}\n`);
+  process.stdout.write(`tenxbrain-arm tool-result characters: ${tenxbrainToolChars}${resultsPath ? ` (real sizes from ${resultsPath}; ${joinFailures} attempts not joined)` : ' (stored sizes)'}\n`);
   for (const [op, r] of Object.entries(report.ops)) {
     process.stdout.write(`${op}: ${r.calls} calls, ${r.clipped} clipped in the transcript (estimated), ${r.mismatches} projection mismatches; ${r.before} chars\n`
-      + `  starter (no fetch): ${r.starter} chars, saves ${r.before - r.starter} = ${r.starter_saved_pct}% of ${op} (${r.starter_saved_pct_exact_calls}% on unclipped calls), ${r.starter_saved_pct_of_gbrain_tool_chars}% of gbrain tool results\n`
-      + `  full (fetch callable): ${r.full} chars, saves ${r.before - r.full} = ${r.full_saved_pct}% of ${op} (${r.full_saved_pct_exact_calls}% on unclipped calls), ${r.full_saved_pct_of_gbrain_tool_chars}% of gbrain tool results\n`);
+      + `  starter (no fetch): ${r.starter} chars, saves ${r.before - r.starter} = ${r.starter_saved_pct}% of ${op} (${r.starter_saved_pct_exact_calls}% on unclipped calls), ${r.starter_saved_pct_of_tenxbrain_tool_chars}% of tenxbrain tool results\n`
+      + `  full (fetch callable): ${r.full} chars, saves ${r.before - r.full} = ${r.full_saved_pct}% of ${op} (${r.full_saved_pct_exact_calls}% on unclipped calls), ${r.full_saved_pct_of_tenxbrain_tool_chars}% of tenxbrain tool results\n`);
   }
 }
 

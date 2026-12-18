@@ -1,19 +1,19 @@
 /**
  * The skill-saved hook folder (skill loop v2): <home>/hooks/skill-saved.d/,
- * where home is GBRAIN_HOME/.gbrain (else ~/.gbrain). Each owner-only
+ * where home is TENX_HOME/.tenxbrain (else ~/.tenxbrain). Each owner-only
  * executable there gets every finished skill save line on stdin, so a tool
  * such as gskills hears about a save the moment it is written instead of at
  * the next session start. Nothing runs until something is placed there.
  *
  * recordSkillSave calls startSaveHooks after it releases the save log's lock:
  * with no eligible hook it returns after one readdir; otherwise it starts one
- * detached `gbrain skills hooks run <cursor>` and returns, so a hook can never
+ * detached `tenxbrain skills hooks run <cursor>` and returns, so a hook can never
  * fail or hold up the save. That runner claims the cursor (a cursor runs at
  * most once and is never replayed), runs each hook with stdin = the save line,
- * an environment of PATH, HOME, GBRAIN_HOME and GBRAIN_SKILL_SAVE_CURSOR only,
+ * an environment of PATH, HOME, TENX_HOME and TENX_SKILL_SAVE_CURSOR only,
  * its own process group killed after 5 s, and appends one outcome per hook to
  * <home>/skill-save-hooks/outcomes.jsonl (the newest 200 are kept), which
- * `gbrain skills hooks` and the skill_save_hooks doctor check read.
+ * `tenxbrain skills hooks` and the skill_save_hooks doctor check read.
  *
  * Only the local CLI records saves (no MCP or remote operation imports the save
  * log), so a remote caller never starts a hook. A hook runs only when it and
@@ -292,7 +292,7 @@ function runOne(hook: SaveHook, line: string, cursor: string, env: NodeJS.Proces
     try {
       child = spawn(hook.path, [], {
         detached: true, stdio: ['pipe', 'ignore', 'ignore'], cwd: saveHooksDir(env),
-        env: { PATH: env.PATH ?? '/usr/bin:/bin', HOME: env.HOME ?? homedir(), GBRAIN_HOME: env.GBRAIN_HOME?.trim() || homedir(), GBRAIN_SKILL_SAVE_CURSOR: cursor },
+        env: { PATH: env.PATH ?? '/usr/bin:/bin', HOME: env.HOME ?? homedir(), TENX_HOME: env.TENX_HOME?.trim() || homedir(), TENX_SKILL_SAVE_CURSOR: cursor },
       });
     } catch { resolve(done('spawn_failed')); return; }
     let timedOut = false;
@@ -320,7 +320,7 @@ export async function runSaveHooks(cursor: string, line: string, env: NodeJS.Pro
   const claim = appendOutcomes(env, [{ at: new Date().toISOString(), cursor, claimed: true }], cursor);
   if (claim === 'busy') return { already_run: false, busy: true, outcomes: [] };
   if (claim === 'claimed_before') return { already_run: true, outcomes: [] };
-  const raw = Number(env.GBRAIN_TEST_SKILL_HOOK_TIMEOUT_MS);
+  const raw = Number(env.TENX_TEST_SKILL_HOOK_TIMEOUT_MS);
   const timeoutMs = Number.isInteger(raw) && raw > 0 ? raw : SAVE_HOOK_TIMEOUT_MS;
   const outcomes = await Promise.all(hooks.map(h => runOne(h, line, cursor, env, timeoutMs)));
   if (outcomes.length) appendOutcomes(env, outcomes);

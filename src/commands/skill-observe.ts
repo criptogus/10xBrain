@@ -2,7 +2,7 @@
  * Observed capture (skill loop v2): skills written by hand or by another tool
  * in the folders a harness loads are recorded in the skill save log too, with
  * saver observed, so the log (and gskills, which reads it) keeps every version
- * and not only the saves GBrain's own commands make.
+ * and not only the saves TenxBrain's own commands make.
  *
  * Folders: per harness (claude-code, codex), its own user skill folders plus
  * skills.resolver.per_harness.<h>.dirs. A skill is a real folder (a symlink is
@@ -16,11 +16,11 @@
  * it. A folder whose newest record is a pending save in the last hour is left
  * alone (a save is in progress). One capture runs at a time (a second returns
  * busy), and a change is logged under the skill's own write lock, so a save
- * GBrain makes and two session starts never log the same change twice.
+ * TenxBrain makes and two session starts never log the same change twice.
  * Metadata only. Engine-free; needs no brain, key or repository.
  *
- * Callers: the hook lane's SessionStart (a detached gbrain skills saves
- * --refresh) and gbrain skills saves --refresh.
+ * Callers: the hook lane's SessionStart (a detached tenxbrain skills saves
+ * --refresh) and tenxbrain skills saves --refresh.
  */
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
@@ -65,7 +65,7 @@ export function observedRoots(harnesses: readonly ObserveHarness[], env: NodeJS.
   const out: Array<{ dir: string; harness: ObserveHarness }> = [];
   for (const harness of harnesses) {
     let extra: string[] = [];
-    try { extra = configuredSkillDirs(section, harness); } catch { /* silent-read-ok: an invalid dirs value adds no folder; gbrain doctor reports the setting */ }
+    try { extra = configuredSkillDirs(section, harness); } catch { /* silent-read-ok: an invalid dirs value adds no folder; tenxbrain doctor reports the setting */ }
     for (const d of [...ownSkillDirs(harness, env), ...extra]) {
       const dir = real(d);
       if (seen.has(dir)) continue;
@@ -155,7 +155,7 @@ export function observeSkills(opts: { harnesses?: readonly ObserveHarness[]; env
 
 /**
  * Log one observed change under the skill's write lock, after checking again
- * (the folder as it is now, and the log) that no save GBrain made or started in
+ * (the folder as it is now, and the log) that no save TenxBrain made or started in
  * the meantime already holds it. Returns the record, 'recorded' when the log
  * already holds the change, or null when it was not logged (the reason is in
  * result.skipped; the next capture looks again).

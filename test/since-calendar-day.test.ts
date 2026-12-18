@@ -1,8 +1,8 @@
 /**
  * `--since` refuses a day the calendar does not have.
  *
- * parseSince is the one `--since` parser behind `gbrain agent logs`, `gbrain access read-log`, `gbrain beliefs`
- * and `gbrain repair`. `new Date('2026-02-30')` rolls over to 2026-03-02, so a mistyped short-month date used to
+ * parseSince is the one `--since` parser behind `tenxbrain agent logs`, `tenxbrain access read-log`, `tenxbrain beliefs`
+ * and `tenxbrain repair`. `new Date('2026-02-30')` rolls over to 2026-03-02, so a mistyped short-month date used to
  * select a window two days later than the one typed, and `repair` printed that other instant in its follow-up
  * command. It must refuse instead, while every real day keeps parsing.
  */

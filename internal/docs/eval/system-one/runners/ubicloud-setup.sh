@@ -19,5 +19,5 @@ rm -rf "$tmp"
 echo 'export PATH="$HOME/.bun/bin:$PATH"' >> "$HOME/.profile"
 export PATH="$HOME/.bun/bin:$PATH"
 bun install > /dev/null
-GBRAIN_HOME="$HOME/gbhome" bun src/cli.ts init --pglite --no-embedding > /dev/null
+TENX_HOME="$HOME/gbhome" bun src/cli.ts init --pglite --no-embedding > /dev/null
 echo "setup ok: bun $(bun --version), $(nproc) vCPU"

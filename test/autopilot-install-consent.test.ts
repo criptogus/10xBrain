@@ -1,5 +1,5 @@
 /**
- * `gbrain autopilot --install` consent (agent-first operator wave E9).
+ * `tenxbrain autopilot --install` consent (agent-first operator wave E9).
  *
  * The install is a persistent_install: a non-TTY caller without `--yes` (or
  * the user's consent.preapprove.persistent_install) gets exit 3 with the
@@ -16,18 +16,18 @@ import { runAutopilot } from '../src/commands/autopilot.ts';
 import { currentExitCode, _resetCliExitVerdictForTests } from '../src/core/cli-force-exit.ts';
 
 async function install(extra: string[], opts: { preapprove?: boolean } = {}) {
-  const gbrainHome = emptyHome();
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-ap-consent-home-'));
-  const repo = mkdtempSync(join(tmpdir(), 'gbrain-ap-consent-repo-'));
-  const bin = mkdtempSync(join(tmpdir(), 'gbrain-ap-consent-bin-'));
-  writeFileSync(join(bin, 'gbrain'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  const tenxbrainHome = emptyHome();
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-ap-consent-home-'));
+  const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-ap-consent-repo-'));
+  const bin = mkdtempSync(join(tmpdir(), 'tenxbrain-ap-consent-bin-'));
+  writeFileSync(join(bin, 'tenxbrain'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   if (opts.preapprove) {
-    mkdirSync(join(gbrainHome, '.gbrain'), { recursive: true });
-    writeFileSync(join(gbrainHome, '.gbrain', 'config.json'), JSON.stringify({ consent: { preapprove: { persistent_install: true } } }));
+    mkdirSync(join(tenxbrainHome, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tenxbrainHome, '.tenxbrain', 'config.json'), JSON.stringify({ consent: { preapprove: { persistent_install: true } } }));
   }
   const stdout: string[] = [];
   const stderr: string[] = [];
-  await withEnv({ GBRAIN_HOME: gbrainHome, HOME: home, PATH: `${bin}:${process.env.PATH}`, GBRAIN_NON_INTERACTIVE: '1', ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: tenxbrainHome, HOME: home, PATH: `${bin}:${process.env.PATH}`, TENX_NON_INTERACTIVE: '1', ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined }, async () => {
     const log = console.log;
     const outWrite = process.stdout.write.bind(process.stdout);
     const errWrite = process.stderr.write.bind(process.stderr);
@@ -44,7 +44,7 @@ async function install(extra: string[], opts: { preapprove?: boolean } = {}) {
       process.stderr.write = errWrite;
     }
   });
-  const wrapper = join(gbrainHome, '.gbrain', 'autopilot-run.sh');
+  const wrapper = join(tenxbrainHome, '.tenxbrain', 'autopilot-run.sh');
   return { stdout: stdout.join('\n'), stderr: stderr.join(''), verdict: currentExitCode(), wrapperWritten: existsSync(wrapper) };
 }
 
@@ -62,7 +62,7 @@ describe('autopilot --install consent', () => {
     const payload = JSON.parse(r.stdout);
     expect(payload).toMatchObject({ status: 'confirmation_required', code: 'confirmation_required', effects: ['persistent_install'] });
     expect(payload.fix.argv).toContain('--yes');
-    expect(payload.user_message).toContain('gbrain autopilot --uninstall');
+    expect(payload.user_message).toContain('tenxbrain autopilot --uninstall');
   });
 
   test('--dry-run prints the plan and writes nothing', async () => {

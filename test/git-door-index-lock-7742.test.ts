@@ -1,6 +1,6 @@
 /**
  * The door's index refresh after its commit is atomic against every Git writer that takes the index lock
- * (src/core/persistence/git-door.ts syncIndex, gbrain#7742). Protects, on both engines:
+ * (src/core/persistence/git-door.ts syncIndex, tenxbrain#7742). Protects, on both engines:
  *   - a stage attempted at the moment the door writes the index (after its last read of the entries) is never silently
  *     overwritten: Git refuses it on `index.lock`, the door's publication commits, and a retry of the stage then holds
  *     (red before: the stage was accepted, the door's update-index wrote its own blob over it and reported committed);
@@ -62,7 +62,7 @@ afterEach(() => {
  * checkout's own index as a separate git process would).
  */
 function gitShim(root: string, trigger: string, action: string): { dir: string; path: string; arm(): void } {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-git-shim-')));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-git-shim-')));
   dirs.push(dir);
   mkdirSync(join(dir, 'bin'));
   writeFileSync(join(dir, 'bin', 'git'), [
@@ -110,7 +110,7 @@ const armAfterPublication = (root: string, shim: { dir: string; arm(): void }): 
 } });
 
 /** Index locks and door index copies left in the checkout's git directory. */
-const leftovers = (root: string) => readdirSync(join(root, '.git')).filter(name => name === 'index.lock' || name.startsWith('index.gbrain-'));
+const leftovers = (root: string) => readdirSync(join(root, '.git')).filter(name => name === 'index.lock' || name.startsWith('index.tenxbrain-'));
 /** Why the #6932 proof may keep a lock on a host it cannot fully see: another user's git, or one that stayed unreadable while it exited. */
 const HOST_DOUBT = /not reclaimed: git process \d+ \(.*\) (belongs to another user|could not be inspected|is this user's, but it stayed unreadable)/;
 
@@ -162,14 +162,14 @@ for (const backend of testBackends()) describe(`[${backend}] the door's index re
 
 describe('door plumbing: the index lock', () => {
   test('a failed update of the index copy releases the lock and removes the copy; the refusal says the commit landed', async () => {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-door-lock-')));
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-door-lock-')));
     dirs.push(root);
     git(root, 'init', '-q', '-b', 'main');
     git(root, 'config', 'user.name', 'Example Writer'); git(root, 'config', 'user.email', 'writer@example.invalid');
     mkdirSync(join(root, 'notes'));
     writeFileSync(join(root, 'notes/a.md'), 'a\n');
     git(root, 'add', '-A'); git(root, 'commit', '-qm', 'seed');
-    const bin = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-git-shim-')));
+    const bin = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-git-shim-')));
     dirs.push(bin);
     writeFileSync(join(bin, 'git'), `#!/bin/sh\ncase " $* " in *" update-index "*) [ -n "$GIT_INDEX_FILE" ] && { echo 'fatal: refused by the test' >&2; exit 1; };; esac\nPATH='${process.env.PATH}' exec '${realGit()}' "$@"\n`, { mode: 0o755 });
     writeFileSync(join(root, 'notes/a.md'), 'door\n');
@@ -181,7 +181,7 @@ describe('door plumbing: the index lock', () => {
   });
 
   test('in a linked worktree the door locks and refreshes that worktree\'s own index, never the main checkout\'s', async () => {
-    const main = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-door-lock-')));
+    const main = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-door-lock-')));
     dirs.push(main);
     git(main, 'init', '-q', '-b', 'main');
     git(main, 'config', 'user.name', 'Example Writer'); git(main, 'config', 'user.email', 'writer@example.invalid');
@@ -193,7 +193,7 @@ describe('door plumbing: the index lock', () => {
     git(main, 'worktree', 'add', '-q', '-b', 'side', root);
     const lock = `${git(root, 'rev-parse', '--path-format=absolute', '--git-path', 'index')}.lock`;
     expect(lock).not.toBe(join(main, '.git', 'index.lock'));
-    const bin = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-git-shim-')));
+    const bin = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-git-shim-')));
     dirs.push(bin);
     writeFileSync(join(bin, 'git'), `#!/bin/sh\ncase " $* " in *" update-index "*) [ -n "$GIT_INDEX_FILE" ] && { [ -f '${lock}' ] && : > '${bin}/locked'; [ -f '${join(main, '.git', 'index.lock')}' ] && : > '${bin}/main-locked'; };; esac\nPATH='${process.env.PATH}' exec '${realGit()}' "$@"\n`, { mode: 0o755 });
     const mainIndex = readFileSync(join(main, '.git', 'index'));
@@ -205,13 +205,13 @@ describe('door plumbing: the index lock', () => {
     expect(readFileSync(join(main, '.git', 'index')).equals(mainIndex)).toBe(true);
     expect(git(main, 'show', 'main:notes/a.md')).toBe('a');
     const gitDir = join(lock, '..');
-    expect(readdirSync(gitDir).filter(name => name === 'index.lock' || name.startsWith('index.gbrain-'))).toEqual([]);
+    expect(readdirSync(gitDir).filter(name => name === 'index.lock' || name.startsWith('index.tenxbrain-'))).toEqual([]);
     expect(leftovers(main)).toEqual([]);
   });
 
   /** A plain repository whose seed commit holds notes/a.md and other/b.md. */
   const seeded = () => {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-door-lock-')));
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-door-lock-')));
     dirs.push(root);
     git(root, 'init', '-q', '-b', 'main');
     git(root, 'config', 'user.name', 'Example Writer'); git(root, 'config', 'user.email', 'writer@example.invalid');
@@ -248,7 +248,7 @@ describe('door plumbing: the index lock', () => {
   test.skipIf(process.getuid?.() === 0)('a lock the door cannot create for another reason reports the landed commit and names the cause; the index is left as it was', async () => {
     const root = seeded(), gitDir = join(root, '.git');
     const before = git(root, 'rev-parse', ':notes/a.md');
-    const bin = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-git-shim-')));
+    const bin = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-git-shim-')));
     dirs.push(bin);
     writeFileSync(join(bin, 'git'), `#!/bin/sh\ncase " $* " in *" update-ref "*) PATH='${process.env.PATH}' '${realGit()}' "$@"; rc=$?; chmod 555 '${gitDir}'; exit $rc;; esac\nPATH='${process.env.PATH}' exec '${realGit()}' "$@"\n`, { mode: 0o755 });
     writeFileSync(join(root, 'notes/a.md'), 'door\n');
@@ -288,13 +288,13 @@ describe('door plumbing: the index lock', () => {
   //   verdict (its receipt, or the reason its refusal names), never a second proof that a git starting in between could flip (#7758)
   test('an abandoned index.lock is reclaimed under the writer lock and the refresh completes', async () => {
     const root = seeded(), lock = join(root, '.git', 'index.lock');
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-door-home-')));
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-door-home-')));
     dirs.push(home);
     writeFileSync(lock, '');
     const old = new Date(Date.now() - 60_000);
     utimesSync(lock, old, old);
     writeFileSync(join(root, 'notes/a.md'), 'door\n');
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const writer = (await tryAcquireNativeLock(join(home, 'writer.lock')))!;
       try {
         const error = await refusal(commitThroughDoor(root, [{ path: join(root, 'notes/a.md'), planned: sha256('door\n') }], writer));
@@ -317,12 +317,12 @@ describe('door plumbing: the index lock', () => {
   });
   // Value: protects=index copies a refresh killed before its cleanup left in the git directory (and their Git locks) are removed by the next
   //   refresh while it holds index.lock, once their process is gone, while a live process's copy stays (#7755); fails_when=nothing sweeps
-  //   index.gbrain-*, so each crash leaves an index-sized file; why_new=no test plants a stale copy; seam=none; no_claim=a reused pid
+  //   index.tenxbrain-*, so each crash leaves an index-sized file; why_new=no test plants a stale copy; seam=none; no_claim=a reused pid
   test('index copies a killed refresh left are removed under the lock once their process is gone; a live process\'s copy stays', async () => {
     const root = seeded(), gitDir = join(root, '.git');
     const dead = spawnSync('true').pid;
     expect(() => process.kill(dead, 0)).toThrow();
-    const stale = [`index.gbrain-${dead}-0123456789ab`, `index.gbrain-${dead}-0123456789ab.lock`], live = `index.gbrain-${process.ppid}-ba9876543210`;
+    const stale = [`index.tenxbrain-${dead}-0123456789ab`, `index.tenxbrain-${dead}-0123456789ab.lock`], live = `index.tenxbrain-${process.ppid}-ba9876543210`;
     for (const name of [...stale, live]) writeFileSync(join(gitDir, name), 'a copy of the index');
     writeFileSync(join(root, 'notes/a.md'), 'door\n');
     expect(await commitThroughDoor(root, [{ path: join(root, 'notes/a.md'), planned: sha256('door\n') }])).toBe(git(root, 'rev-parse', 'HEAD'));
@@ -336,7 +336,7 @@ describe('door plumbing: the index lock', () => {
   test('a stale index copy the sweep cannot remove is left in place and the refresh still completes', async () => {
     const root = seeded(), gitDir = join(root, '.git');
     const dead = spawnSync('true').pid;
-    const stuck = `index.gbrain-${dead}-0123456789ab`;
+    const stuck = `index.tenxbrain-${dead}-0123456789ab`;
     mkdirSync(join(gitDir, stuck));
     writeFileSync(join(gitDir, stuck, 'x'), 'x');
     writeFileSync(join(root, 'notes/a.md'), 'door\n');

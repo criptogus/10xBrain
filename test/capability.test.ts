@@ -10,10 +10,10 @@ import {
   detectCapabilities,
   renderCapabilityReport,
 } from '../src/core/capability.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
-const cfg = (partial: Partial<GBrainConfig>): GBrainConfig =>
-  ({ engine: 'pglite', ...partial }) as GBrainConfig;
+const cfg = (partial: Partial<TenxBrainConfig>): TenxBrainConfig =>
+  ({ engine: 'pglite', ...partial }) as TenxBrainConfig;
 
 describe('detectCapabilities — matrix', () => {
   test('no config, no keys → keyless / keyword-only', () => {
@@ -131,13 +131,13 @@ describe('detectCapabilities — matrix', () => {
     expect(caps.mode).toBe('keyed');
   });
 
-  test('GBRAIN_MODEL honored by the extraction probe (engine-free env override)', () => {
-    // GBRAIN_MODEL names an openai model; only the OpenAI key is present →
+  test('TENX_MODEL honored by the extraction probe (engine-free env override)', () => {
+    // TENX_MODEL names an openai model; only the OpenAI key is present →
     // available via openai even though the anthropic-first default would
     // otherwise win when both keys exist.
     const caps = detectCapabilities({
       config: null,
-      env: { GBRAIN_MODEL: 'openai:gpt-4o-mini', OPENAI_API_KEY: 'sk-test', ANTHROPIC_API_KEY: 'sk-ant-test' },
+      env: { TENX_MODEL: 'openai:gpt-4o-mini', OPENAI_API_KEY: 'sk-test', ANTHROPIC_API_KEY: 'sk-ant-test' },
     });
     expect(caps.extraction).toEqual({ available: true, provider: 'openai' });
   });

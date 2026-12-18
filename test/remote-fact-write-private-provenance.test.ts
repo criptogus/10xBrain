@@ -41,7 +41,7 @@ const quiet = { info() {}, warn() {}, error() {} };
 
 for (const kind of testBackends()) {
   describe(`remote fact writes skip private-provenance facts (${kind})`, () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-write-visibility-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-write-visibility-'));
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let sourceId = '';
@@ -49,7 +49,7 @@ for (const kind of testBackends()) {
     let local: OperationContext;
 
     const run = (ctx: OperationContext, op: string, params: R) =>
-      withEnv({ GBRAIN_HOME: home }, () => operationsByName[op].handler(ctx, { request_id: randomUUID(), ...params }) as Promise<R>);
+      withEnv({ TENX_HOME: home }, () => operationsByName[op].handler(ctx, { request_id: randomUUID(), ...params }) as Promise<R>);
     const factRow = async (id: number) => (await engine.executeRaw<{ expired_at: unknown; superseded_by: unknown }>(
       'SELECT expired_at, superseded_by FROM facts WHERE id = $1', [id]))[0]!;
     const withdrawals = async () => Number((await engine.executeRaw<{ n: number | string }>(
@@ -79,7 +79,7 @@ for (const kind of testBackends()) {
         [literal, ids]), TEST_WRITE_ATTRIBUTION));
     }
 
-    beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
       configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
       if (kind === 'postgres') {
         ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));

@@ -467,7 +467,7 @@ for (const backend of testBackends()) {
       const error = await extract(engine, calls).then(() => null, (e: Error & { code?: string; suggestion?: string }) => e);
       expect(error?.code).toBe('write_capacity_backpressure');
       expect(error).toMatchObject({ reason: 'terminal_bytes', fix: { actor: 'host_admin',
-        argv: ['gbrain', 'config', 'set', 'persistence.limits.principal_terminal_bytes', expect.stringMatching(/^\d+$/)] } });
+        argv: ['tenxbrain', 'config', 'set', 'persistence.limits.principal_terminal_bytes', expect.stringMatching(/^\d+$/)] } });
       expect(error?.message).toContain('terminal_bytes');
       expect(error?.suggestion).toContain('persistence.limits.principal_terminal_bytes');
       expect(error?.suggestion).toContain('as retained receipts compact');
@@ -488,7 +488,7 @@ for (const backend of testBackends()) {
       // #6696 (A5, DX round 3): above the pause line, below the hard cap; ids never free, so the fix is the host's raise.
       expect(error?.code).toBe('write_capacity_backpressure');
       expect(error).toMatchObject({ reason: 'lifetime_ids', fix: { actor: 'host_admin',
-        argv: ['gbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', expect.stringMatching(/^\d+$/)] } });
+        argv: ['tenxbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', expect.stringMatching(/^\d+$/)] } });
       expect(error?.message).toContain('lifetime_ids');
       expect(error?.suggestion).toContain('never freed');
       expect(error?.suggestion).not.toMatch(/\b(wait|retry|settle)\b/i);
@@ -514,7 +514,7 @@ for (const backend of testBackends()) {
         extractor: async () => { calls.n++; return []; } }).then(() => null, (e: Error & { code?: string; suggestion?: string }) => e);
       expect(error?.code).toBe('write_capacity_backpressure');
       expect(error?.message).toContain('3 planned');
-      expect(error?.suggestion).toContain(`gbrain extract-conversation-facts --source-id default --limit ${room}`);
+      expect(error?.suggestion).toContain(`tenxbrain extract-conversation-facts --source-id default --limit ${room}`);
       expect(calls.n).toBe(0);
     }, { databaseUrl });
   }, 120_000);
@@ -528,7 +528,7 @@ for (const backend of testBackends()) {
       const calls = { n: 0 };
       expect(await extract(engine, calls)).toMatchObject({ pages_processed: 1, pages_failed: 0 });
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         await tx.executeRaw('UPDATE persistence_worktrees SET owner_host_id=$1::uuid', [randomUUID()]);
       });
       expect(await extract(engine, calls)).toMatchObject({ pages_processed: 0, pages_failed: 0 });

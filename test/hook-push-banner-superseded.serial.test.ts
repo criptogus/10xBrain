@@ -2,9 +2,9 @@
  * #5799 residual (wave 14 P4.16): the user-prompt FAILING banner reads push
  * statuses through `livePushStatuses`, so a record a managed worktree has
  * superseded (a `writer_coordinator_required` refusal, or any record whose
- * root carries `.gbrain-managed` now) raises no notice, while a live failure
+ * root carries `.tenxbrain-managed` now) raises no notice, while a live failure
  * on a plain root still does. Follows test/hook-backup-notice.serial.test.ts
- * for env save/restore + tmp GBRAIN_HOME + collectStdout + runHook.
+ * for env save/restore + tmp TENX_HOME + collectStdout + runHook.
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { runHook } from '../src/commands/hook.ts';
 import { pushStatusPathForRoot } from '../src/core/workspace-push.ts';
 
-const ENV_KEYS = ['GBRAIN_HOME', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_BACKUP_CHECK'] as const;
+const ENV_KEYS = ['TENX_HOME', 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE', 'TENX_HOOKS', 'TENX_BACKUP_CHECK'] as const;
 
 let tmp: string;
 let saved: Record<string, string | undefined>;
@@ -25,9 +25,9 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp;
-  process.env.GBRAIN_BACKUP_CHECK = '0';
-  mkdirSync(join(tmp, '.gbrain', 'bootstrap'), { recursive: true });
+  process.env.TENX_HOME = tmp;
+  process.env.TENX_BACKUP_CHECK = '0';
+  mkdirSync(join(tmp, '.tenxbrain', 'bootstrap'), { recursive: true });
 });
 
 afterEach(() => {
@@ -46,7 +46,7 @@ function collectStdout(): { io: { write: (s: string) => void }; get: () => strin
 function makeRoot(name: string, managed: boolean): string {
   const root = join(tmp, name);
   mkdirSync(root, { recursive: true });
-  if (managed) writeFileSync(join(root, '.gbrain-managed'), '');
+  if (managed) writeFileSync(join(root, '.tenxbrain-managed'), '');
   return root;
 }
 

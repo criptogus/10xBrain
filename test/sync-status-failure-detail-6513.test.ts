@@ -1,7 +1,7 @@
 /**
  * Wave 16 G3.5 ([R13], #6513 comments, media-corpus): when a managed sync page
- * publication is refused by a database trigger gbrain does not know, the
- * failure the run records, the local ledger mirror, `gbrain sync status --json`
+ * publication is refused by a database trigger tenxbrain does not know, the
+ * failure the run records, the local ledger mirror, `tenxbrain sync status --json`
  * and the receipt all carry the bounded public detail (origin, sqlstate,
  * raiser, table, the closed `reason`), and none of them, nor the stored
  * receipt row, carries the trigger's message text. Before, the failure row and the status said only
@@ -32,10 +32,10 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const PRIVATE = 'private_person_example_42';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-6513-detail-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6513-detail-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 beforeAll(async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);

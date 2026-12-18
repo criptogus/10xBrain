@@ -29,7 +29,7 @@ import { beliefBrain, beliefPage, openFileBeliefBrain, withFileBeliefBrain } fro
 import { createPgliteBackup, restorePgliteBackup } from '../src/core/backup/snapshot.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-feedback-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-feedback-'));
 const SLUG = 'people/alice-example';
 const OTHER = 'companies/acme-example';
 const EDGE = `${SLUG}|works_at|${OTHER}`;
@@ -90,7 +90,7 @@ beforeEach(async () => { await disposePersistenceConsumer(engine); await resetPg
 describe('#8821 a page purge removes the slug from the retrieval logs and eval capture', () => {
   test('delete_page purge:true scrubs the source\'s rows and the receipt checks every store', async () => {
     const snapshot = await engine.readPageSnapshot(SLUG, { sourceId: 'default' });
-    const result = await withEnv({ GBRAIN_HOME: home }, () => operations.find(o => o.name === 'delete_page')!.handler(context(),
+    const result = await withEnv({ TENX_HOME: home }, () => operations.find(o => o.name === 'delete_page')!.handler(context(),
       { slug: SLUG, purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision })) as Record<string, any>;
     expect(result.status).toBe('purged');
     expect(await residue()).toEqual(ONLY_SOURCE_B);
@@ -111,7 +111,7 @@ describe('#8821 a page purge removes the slug from the retrieval logs and eval c
 
   test('a feedback write still queued when the purge commits does not bring the slug back', async () => {
     const snapshot = await engine.readPageSnapshot(SLUG, { sourceId: 'default' });
-    await withEnv({ GBRAIN_HOME: home }, () => operations.find(o => o.name === 'delete_page')!.handler(context(),
+    await withEnv({ TENX_HOME: home }, () => operations.find(o => o.name === 'delete_page')!.handler(context(),
       { slug: SLUG, purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision }));
     await insertRetrievalEvents(engine, [{ id: 'event-late', client_id: 'local', op: 'query',
       links: [{ source_id: 'default', edge_key: EDGE, to_slug: OTHER }],
@@ -127,7 +127,7 @@ describe('#8821 a page purge removes the slug from the retrieval logs and eval c
       source_ids: ['default', 'source-b'], expand_enabled: false, detail: null, detail_resolved: null, vector_enabled: false, expansion_applied: false,
       latency_ms: 1, remote: false, job_id: null, subagent_id: null });
     const snapshot = await engine.readPageSnapshot(SLUG, { sourceId: 'default' });
-    const result = await withEnv({ GBRAIN_HOME: home }, () => operations.find(o => o.name === 'delete_page')!.handler(context(),
+    const result = await withEnv({ TENX_HOME: home }, () => operations.find(o => o.name === 'delete_page')!.handler(context(),
       { slug: SLUG, purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision })) as Record<string, any>;
     expect(await engine.executeRaw(`SELECT retrieved_slugs FROM eval_candidates WHERE query = 'federated'`)).toEqual([{ retrieved_slugs: [SLUG, OTHER] }]);
     const stores = new Map((result.receipt.stores as Array<{ store: string; status: string }>).map(s => [s.store, s.status]));
@@ -140,7 +140,7 @@ describe('#8821 a page purge removes the slug from the retrieval logs and eval c
   //   seam=none; no_claim=Postgres parity (PGLite only)
   test('purging the page at the to end of an edge scrubs the edge\'s link rows too', async () => {
     const snapshot = await engine.readPageSnapshot(OTHER, { sourceId: 'default' });
-    const result = await withEnv({ GBRAIN_HOME: home }, () => operations.find(o => o.name === 'delete_page')!.handler(context(),
+    const result = await withEnv({ TENX_HOME: home }, () => operations.find(o => o.name === 'delete_page')!.handler(context(),
       { slug: OTHER, purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision })) as Record<string, any>;
     expect(result.status).toBe('purged');
     for (const table of ['retrieval_feedback', 'retrieval_weights']) {
@@ -195,7 +195,7 @@ test('#8821 a restore that replays a page purge scrubs the same rows from the re
     await applyRatings(b.engine, { eventId: 'event-r', clientId: 'local', signal: 'explicit', alpha: 0.2,
       targets: [{ kind: 'page', source_id: src, key: SLUG, rating: 5, content_hash: null }] });
   });
-  const archive = join(fb.home, 'archive.gbrain-backup');
+  const archive = join(fb.home, 'archive.tenxbrain-backup');
   await createPgliteBackup({ root: fb.home, output: archive });
   await fb.open(async b => {
     const snapshot = await b.engine.readPageSnapshot(SLUG, { sourceId: src });
@@ -204,7 +204,7 @@ test('#8821 a restore that replays a page purge scrubs the same rows from the re
   const into = join(fb.home, 'restored');
   const result = await restorePgliteBackup({ archive, into });
   expect(result.purge_replay.replays.map(x => x.scope)).toEqual(['page']);
-  const { brain, close } = await openFileBeliefBrain(join(into, '.gbrain', 'brain.pglite'), src, join(into, 'content'));
+  const { brain, close } = await openFileBeliefBrain(join(into, '.tenxbrain', 'brain.pglite'), src, join(into, 'content'));
   try {
     expect((await brain.engine.executeRaw<{ slug: string }>('SELECT slug FROM pages WHERE source_id = $1 ORDER BY slug', [src])).map(p => p.slug)).toEqual([OTHER]);
     for (const table of ['retrieval_event_pages', 'retrieval_event_links', 'retrieval_feedback', 'retrieval_weights']) {

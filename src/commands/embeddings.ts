@@ -1,5 +1,5 @@
 /**
- * `gbrain embeddings enable`: turn on embeddings for a brain in place,
+ * `tenxbrain embeddings enable`: turn on embeddings for a brain in place,
  * including a mounted brain (`--brain <id>`), where `init --force` cannot be
  * used because it would repoint the host config at the mount's datastore.
  *
@@ -8,16 +8,16 @@
  * from another model (clear next step, nothing changed), then writes the
  * host file-plane embedding model and dimensions and clears the keyless
  * marker. Pages, facts and keyword search are untouched; chunks and facts
- * without vectors stay queued for `gbrain embed --stale`.
+ * without vectors stay queued for `tenxbrain embed --stale`.
  *
- * `gbrain embeddings prewarm`: load a Postgres brain's HNSW indexes into
+ * `tenxbrain embeddings prewarm`: load a Postgres brain's HNSW indexes into
  * shared_buffers when they fit (core/vector-prewarm.ts). It lives here because
  * this is the command group for a brain's vector side that opens the selected
- * brain's own engine and that thin clients already refuse; `gbrain search`
+ * brain's own engine and that thin clients already refuse; `tenxbrain search`
  * takes a free-text query, so `search prewarm` would be a search.
  */
 import { existsSync } from 'node:fs';
-import { loadConfigFileOnly, saveConfig, toEngineConfig, type GBrainConfig } from '../core/config.ts';
+import { loadConfigFileOnly, saveConfig, toEngineConfig, type TenxBrainConfig } from '../core/config.ts';
 import { createEngine } from '../core/engine-factory.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import { getCliOptions } from '../core/cli-options.ts';
@@ -32,25 +32,25 @@ import { recordAgentContractEvent } from '../core/agent-contract-log.ts';
 import { setCliExitVerdict, writeStdoutFinal } from '../core/cli-force-exit.ts';
 import { runVectorPrewarm, vectorPrewarmUnsupported } from '../core/vector-prewarm.ts';
 
-const USAGE = `Usage: gbrain embeddings enable --embedding-model <provider:model> [--embedding-dimensions <N>] [--brain <id>] [--json]
-       gbrain embeddings prewarm [--dry-run] [--brain <id>] [--json]
+const USAGE = `Usage: tenxbrain embeddings enable --embedding-model <provider:model> [--embedding-dimensions <N>] [--brain <id>] [--json]
+       tenxbrain embeddings prewarm [--dry-run] [--brain <id>] [--json]
 
 Turn on embeddings for the selected brain in place. Pages, facts and keyword
 search are kept; chunks and facts without vectors stay queued for
-\`gbrain embed --stale\`. Width defaults to the brain's existing vector column.
+\`tenxbrain embed --stale\`. Width defaults to the brain's existing vector column.
 The embedding model is host-wide: a mounted brain and the host brain share it.
 Refuses (changing nothing) when the model cannot produce the column's width or
 the brain holds vectors from another model.
 
-Effects: writes ~/.gbrain/config.json; later embedding calls use the provider
-key (paid). Needs the brain's single-writer lock (stop a running gbrain serve).
+Effects: writes ~/.tenxbrain/config.json; later embedding calls use the provider
+key (paid). Needs the brain's single-writer lock (stop a running tenxbrain serve).
 
 prewarm (Postgres): load the brain's HNSW vector indexes into shared_buffers
 with pg_prewarm, so the first searches after a restart skip their cold index
 reads. Refuses before reading anything when the indexes exceed half of
 shared_buffers (effective_cache_size is reported, never used: it is a planner
 hint) or the pg_prewarm extension is missing. --dry-run prints the fit only.
-\`gbrain config set serve.vector_prewarm true\` runs it once at each serve start.
+\`tenxbrain config set serve.vector_prewarm true\` runs it once at each serve start.
 `;
 
 interface EnableOpts { model: string; dims?: number; json: boolean }
@@ -62,25 +62,25 @@ function parseEnableArgs(args: string[]): EnableOpts {
     const a = args[i];
     if (a === '--json') continue;
     if (a !== '--embedding-model' && a !== '--embedding-dimensions') {
-      throw opError('invalid_params', `Unknown option '${a}' for gbrain embeddings enable.`, 'Run `gbrain embeddings --help` for the accepted options.');
+      throw opError('invalid_params', `Unknown option '${a}' for tenxbrain embeddings enable.`, 'Run `tenxbrain embeddings --help` for the accepted options.');
     }
     const value = args[++i];
     if (!value || value.startsWith('-')) throw opError('invalid_params', `${a} requires a value.`, a === '--embedding-model'
-      ? 'Pass the model as provider:model right after --embedding-model; `gbrain providers list` shows the embedding models whose key is configured.'
+      ? 'Pass the model as provider:model right after --embedding-model; `tenxbrain providers list` shows the embedding models whose key is configured.'
       : 'Pass the vector width as a positive integer, e.g. `--embedding-dimensions 1536`, or omit the flag to keep the brain\'s width.');
     if (a === '--embedding-model') model = value;
     else if (/^\d+$/.test(value) && Number(value) > 0) dims = Number(value);
     else throw opError('invalid_params', '--embedding-dimensions must be a positive integer.', 'Pass the width of the brain\'s vector column, or omit it to use that width.');
   }
-  if (!model) throw opError('invalid_params', '--embedding-model <provider:model> is required.', 'Run `gbrain providers list` to see embedding models whose key is configured.');
+  if (!model) throw opError('invalid_params', '--embedding-model <provider:model> is required.', 'Run `tenxbrain providers list` to see embedding models whose key is configured.');
   return { model, dims, json: args.includes('--json') };
 }
 
-function targetConfig(host: GBrainConfig, brainId: string): GBrainConfig {
+function targetConfig(host: TenxBrainConfig, brainId: string): TenxBrainConfig {
   if (brainId === 'host') return host;
   const mount = loadMounts().find(m => m.id === brainId || m.alias === brainId);
   if (!mount || mount.enabled === false) {
-    throw opError('not_found', `Brain '${brainId}' is not an enabled mount.`, 'Run `gbrain mounts list` to see mounted brains.');
+    throw opError('not_found', `Brain '${brainId}' is not an enabled mount.`, 'Run `tenxbrain mounts list` to see mounted brains.');
   }
   return { ...host, engine: mount.engine, database_path: mount.database_path, database_url: mount.database_url };
 }
@@ -95,8 +95,8 @@ async function assertSameIdentity(engine: BrainEngine, model: string): Promise<v
   for (const table of await readPrimaryEmbeddingStores(engine)) {
     if (await engine.hasStoredVectors(table)) {
       throw opError('embedding_model_mismatch', 'This brain already holds vectors from a different or unrecorded embedding model; enabling cannot change their identity.',
-        'Read `gbrain migrate embeddings --status --json`, then preview an explicit migration with --dry-run.',
-        { fix: { argv: ['gbrain', 'migrate', 'embeddings', '--status', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'A model switch with existing vectors is a re-embed migration, previewed first.' } });
+        'Read `tenxbrain migrate embeddings --status --json`, then preview an explicit migration with --dry-run.',
+        { fix: { argv: ['tenxbrain', 'migrate', 'embeddings', '--status', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'A model switch with existing vectors is a re-embed migration, previewed first.' } });
     }
   }
 }
@@ -106,10 +106,10 @@ function resolveWidth(model: string, requested: number | undefined, column: numb
   if (check.ok && (column === null || check.dim === column)) return check.dim;
   const fitsColumn = column !== null && resolveSchemaEmbeddingDim({ embedding_model: model, embedding_dimensions: column }).ok;
   const fix: Action = fitsColumn
-    ? { argv: ['gbrain', 'embeddings', 'enable', ...brainArgs(brainId), '--embedding-model', model, '--embedding-dimensions', String(column)],
+    ? { argv: ['tenxbrain', 'embeddings', 'enable', ...brainArgs(brainId), '--embedding-model', model, '--embedding-dimensions', String(column)],
       consent: ['credentials', 'paid'], actor: 'agent', requires_exclusive: true, why: `Uses the brain's existing ${column}d width, which ${model} supports.` }
-    : { argv: ['gbrain', 'migrate', 'embeddings', '--status', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
-      why: `Changing the vector width is a re-embed through \`gbrain migrate embeddings --to <provider:model> --dim <N> --dry-run\` (pages and facts are kept); read the status first.` };
+    : { argv: ['tenxbrain', 'migrate', 'embeddings', '--status', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+      why: `Changing the vector width is a re-embed through \`tenxbrain migrate embeddings --to <provider:model> --dim <N> --dry-run\` (pages and facts are kept); read the status first.` };
   throw opError('embedding_width_mismatch',
     column !== null
       ? `This brain's vector column is ${column}d; ${model}${requested !== undefined ? ` at ${requested}d` : ''} cannot fill it.${check.ok ? '' : ` ${check.error}`}`
@@ -120,7 +120,7 @@ function resolveWidth(model: string, requested: number | undefined, column: numb
 
 async function enable(opts: EnableOpts): Promise<Record<string, unknown>> {
   const host = loadConfigFileOnly();
-  if (!host) throw opError('config_error', 'No gbrain config file found.', 'Run `gbrain init` first.');
+  if (!host) throw opError('config_error', 'No tenxbrain config file found.', 'Run `tenxbrain init` first.');
   if (host.remote_mcp) throw opError('config_error', 'This is a thin-client install; embeddings are configured on the remote brain host.', 'Run this command on the brain host.');
   const brainId = resolveBrainId(getCliOptions().brain);
   const target = targetConfig(host, brainId);
@@ -130,7 +130,7 @@ async function enable(opts: EnableOpts): Promise<Record<string, unknown>> {
       `Re-run with --embedding-model ${hostModel}.`);
   }
   if (target.engine === 'pglite' && (!target.database_path || !existsSync(target.database_path))) {
-    throw opError('not_found', `No PGLite brain exists at the selected datastore${target.database_path ? ` (${target.database_path})` : ''}.`, 'Run `gbrain init` (or check `gbrain mounts list`).');
+    throw opError('not_found', `No PGLite brain exists at the selected datastore${target.database_path ? ` (${target.database_path})` : ''}.`, 'Run `tenxbrain init` (or check `tenxbrain mounts list`).');
   }
   const engine = await createEngine(toEngineConfig(target));
   await engine.connect(toEngineConfig(target));
@@ -149,7 +149,7 @@ async function enable(opts: EnableOpts): Promise<Record<string, unknown>> {
     return {
       status: 'enabled', brain: brainId, embedding_model: opts.model, embedding_dimensions: width,
       queued_chunks: queuedChunks, queued_facts: queuedFacts,
-      next_command: ['gbrain', 'embed', '--stale', ...brainArgs(brainId)],
+      next_command: ['tenxbrain', 'embed', '--stale', ...brainArgs(brainId)],
     };
   } finally {
     await engine.disconnect().catch(() => {});
@@ -158,9 +158,9 @@ async function enable(opts: EnableOpts): Promise<Record<string, unknown>> {
 
 async function writePrewarm(args: string[], json: boolean): Promise<void> {
   const unknown = args.find(a => a !== '--json' && a !== '--dry-run');
-  if (unknown) throw opError('invalid_params', `Unknown option '${unknown}' for gbrain embeddings prewarm.`, 'Run `gbrain embeddings --help` for the accepted options.');
+  if (unknown) throw opError('invalid_params', `Unknown option '${unknown}' for tenxbrain embeddings prewarm.`, 'Run `tenxbrain embeddings --help` for the accepted options.');
   const host = loadConfigFileOnly();
-  if (!host) throw opError('config_error', 'No gbrain config file found.', 'Run `gbrain init` first.');
+  if (!host) throw opError('config_error', 'No tenxbrain config file found.', 'Run `tenxbrain init` first.');
   if (host.remote_mcp) throw opError('config_error', 'This is a thin-client install; prewarm runs on the brain host.', 'Run this command on the brain host.');
   const target = targetConfig(host, resolveBrainId(getCliOptions().brain));
   if (target.engine !== 'postgres') throw vectorPrewarmUnsupported();
@@ -188,7 +188,7 @@ export async function runEmbeddings(args: string[]): Promise<void> {
   const json = args.includes('--json');
   try {
     if (sub === 'prewarm') return await writePrewarm(rest, json);
-    if (sub !== 'enable') throw opError('invalid_params', `Unknown embeddings subcommand '${sub}'.`, 'The subcommands are enable (`gbrain embeddings enable --embedding-model <provider:model>`) and prewarm.');
+    if (sub !== 'enable') throw opError('invalid_params', `Unknown embeddings subcommand '${sub}'.`, 'The subcommands are enable (`tenxbrain embeddings enable --embedding-model <provider:model>`) and prewarm.');
     const result = await enable(parseEnableArgs(rest));
     const next = (result.next_command as string[]).join(' ');
     await writeStdoutFinal(json ? `${JSON.stringify(result, null, 2)}\n`

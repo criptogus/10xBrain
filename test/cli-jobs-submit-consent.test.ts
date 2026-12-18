@@ -1,5 +1,5 @@
 /**
- * `gbrain jobs submit enrich|subagent` asks for consent like the producing
+ * `tenxbrain jobs submit enrich|subagent` asks for consent like the producing
  * commands, so the consent payload of `enrich --background` has no
  * unconsented alternative.
  *
@@ -18,10 +18,10 @@ let home: string;
 let brainPath: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-jobs-submit-consent-'));
-  brainPath = join(home, '.gbrain', 'brain.pglite');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: brainPath, embedding_disabled: true }));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-jobs-submit-consent-'));
+  brainPath = join(home, '.tenxbrain', 'brain.pglite');
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: brainPath, embedding_disabled: true }));
   const engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite', database_path: brainPath });
   await engine.initSchema();
@@ -38,7 +38,7 @@ async function queued(): Promise<Array<{ name: string; spend_authorization: Reco
   } finally { await engine.disconnect(); }
 }
 
-const submit = (...args: string[]) => runCli(['jobs', 'submit', ...args], { home, env: { GBRAIN_INTERACTIVE: undefined }, timeoutMs: 90_000 });
+const submit = (...args: string[]) => runCli(['jobs', 'submit', ...args], { home, env: { TENX_INTERACTIVE: undefined }, timeoutMs: 90_000 });
 
 describe('jobs submit consent for paid job names', () => {
   test('non-TTY enrich without --yes exits 3 with the consent payload and queues nothing', async () => {

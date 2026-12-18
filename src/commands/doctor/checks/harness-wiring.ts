@@ -4,18 +4,18 @@
  *
  * Engine-free and read-only. The full doctor run only READS the registration
  * (Claude Code `~/.claude.json`, Codex `config.toml`, opencode `opencode.json`)
- * and reports it; `gbrain doctor --only harness_wiring` adds the smoke test:
- * a live `gbrain serve` holding this brain's lock → pass (`wired_running`);
+ * and reports it; `tenxbrain doctor --only harness_wiring` adds the smoke test:
+ * a live `tenxbrain serve` holding this brain's lock → pass (`wired_running`);
  * otherwise spawn the registered argv (15 s bound) and run initialize +
- * tools/list + `recall {query:"gbrain install check", limit:1}` (an empty
- * result passes). A `gbrain_status` reply (status-only serve) is reported with
+ * tools/list + `recall {query:"tenxbrain install check", limit:1}` (an empty
+ * result passes). A `tenxbrain_status` reply (status-only serve) is reported with
  * its reason and fix. A live status-only `serve --http` (its marker under
- * GBRAIN_HOME, answering `/health` 503 as that instance within 500 ms) is
+ * TENX_HOME, answering `/health` 503 as that instance within 500 ms) is
  * reported first as `serve_status_only` (transport http) with the status
  * reason's fix. On a brain with no PGLite lock to consult (Postgres,
  * `database_url`, a `remote_mcp` thin client) an HTTP registration is probed
  * with a credential-free GET of its `/health` (`?deep=1` locally, shallow for
- * a thin client, 3 s, redirects not followed): a gbrain `status: ok` answer is
+ * a thin client, 3 s, redirects not followed): a tenxbrain `status: ok` answer is
  * `wired_running` with `mcp_access: 'unverified'` (a listener is proven, the
  * registration's credentials and tool access are not); a refused loopback
  * `http:` port is `http_serve_missing` with the `serve --http` fix; every other
@@ -29,17 +29,17 @@ import type { SkillResolverView } from './skill-resolver.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join } from 'node:path';
-import { gbrainPath, loadConfig } from '../../../core/config.ts';
+import { tenxbrainPath, loadConfig } from '../../../core/config.ts';
 import { peekLock } from '../../../core/pglite-lock.ts';
 import { harnessWiringEntry, httpStatusServerEntry, type ReadinessHarness } from '../../../core/readiness.ts';
 import { verifiedStatusMarkers } from '../../../core/serve-http-status-marker.ts';
 import { agentProcessMarker } from '../../../core/interaction.ts';
-import { resolveGbrainBin } from '../../../core/gbrain-bin.ts';
+import { resolvetenxbrainBin } from '../../../core/tenxbrain-bin.ts';
 import { enabledPluginLanes } from '../../../core/bootstrap/plugin-lanes.ts';
 import { claudeConfigDir, claudeUserMcpConfigPath, claudeUserSettingsPath, opencodeProjectConfigPath } from '../../../core/bootstrap/host-specs.ts';
 import { readReceipt } from '../../../core/bootstrap/format.ts';
 import { CODEX_PROJECT_CONFIG } from '../../../core/bootstrap/adopted-connections.ts';
-import { resolveGbrainHome } from '../../../core/gbrain-home.ts';
+import { resolvetenxbrainHome } from '../../../core/tenxbrain-home.ts';
 import type { Action } from '../../../core/agent-output.ts';
 import type { Check } from '../../doctor.ts';
 import { checkError, doctorVerify, infoCheck } from '../check-fix.ts';
@@ -56,8 +56,8 @@ import { voiceHintViews, type VoiceHintView } from '../../setup-voice-hint.ts';
 export const HARNESS_SMOKE_TIMEOUT_MS = 15_000;
 export const HARNESS_HTTP_PROBE_TIMEOUT_MS = 3_000;
 const NAME = 'harness_wiring';
-const SMOKE_QUERY = 'gbrain install check';
-const STATUS_TOOL = 'gbrain_status';
+const SMOKE_QUERY = 'tenxbrain install check';
+const STATUS_TOOL = 'tenxbrain_status';
 const RECALL_TOOL = 'recall';
 
 export interface HarnessRegistration {
@@ -96,9 +96,9 @@ function stringRecord(v: unknown): Record<string, string> | undefined {
   return out;
 }
 
-/** #7422: the install receipt `gbrain bootstrap` keeps (its workspace and the registrations it made), or null. */
+/** #7422: the install receipt `tenxbrain bootstrap` keeps (its workspace and the registrations it made), or null. */
 function bootstrapReceipt(): ReturnType<typeof readReceipt> {
-  try { return readReceipt(resolveGbrainHome()); } catch { return null; }
+  try { return readReceipt(resolvetenxbrainHome()); } catch { return null; }
 }
 
 function claudeUserMcpConfigPaths(): string[] {
@@ -177,15 +177,15 @@ function opencodeRegistration(name: string): HarnessRegistration | null {
   return { harness: 'opencode', source: path, kind: 'stdio', command: argv[0], args: argv.slice(1), env: stringRecord(entry.environment) };
 }
 
-/** Every gbrain MCP registration this machine's harness configs carry. */
-export function readHarnessRegistrations(name = 'gbrain'): HarnessRegistration[] {
+/** Every tenxbrain MCP registration this machine's harness configs carry. */
+export function readHarnessRegistrations(name = 'tenxbrain'): HarnessRegistration[] {
   return [claudeRegistration(name), codexRegistration(name), opencodeRegistration(name)].filter((r): r is HarnessRegistration => r !== null);
 }
 
 interface RecordedRegistration { harness: ReadinessHarness; scope: string; config: string }
 
 /**
- * #7422: MCP registrations `gbrain bootstrap` recorded for these harnesses
+ * #7422: MCP registrations `tenxbrain bootstrap` recorded for these harnesses
  * whose config file this process cannot read (a service running under
  * another HOME, a permission): unverified here, not missing. A readable
  * config without the registration is not listed (it was removed).
@@ -231,7 +231,7 @@ function brainLock(): BrainLockView {
     if (!cfg) return { kind: 'none', remote: false };
     if (cfg.remote_mcp) return { kind: 'none', remote: true };
     if (cfg.engine !== 'pglite' || cfg.database_url) return { kind: 'none', remote: false };
-    return { kind: 'pglite', lock: peekLock(cfg.database_path ?? gbrainPath('brain.pglite')) };
+    return { kind: 'pglite', lock: peekLock(cfg.database_path ?? tenxbrainPath('brain.pglite')) };
   } catch {
     return { kind: 'none', remote: false };
   }
@@ -253,15 +253,15 @@ function describeRegistration(r: HarnessRegistration): string {
 }
 
 function rewireFix(r: HarnessRegistration): Action | undefined {
-  const bin = resolveGbrainBin();
-  return harnessWiringEntry({ transport: 'cli', harnesses: [r.harness], lockOwner: null, gbrainBin: bin }).fix;
+  const bin = resolvetenxbrainBin();
+  return harnessWiringEntry({ transport: 'cli', harnesses: [r.harness], lockOwner: null, tenxbrainBin: bin }).fix;
 }
 
 interface SmokeOutcome { ok: boolean; reason: string; message: string; fix?: Action; details?: Record<string, unknown> }
 
-const serveHttpFix = (): Action => ({ argv: ['gbrain', 'serve', '--http'], consent: [], actor: 'user', requires_exclusive: true, verify: doctorVerify(NAME),
+const serveHttpFix = (): Action => ({ argv: ['tenxbrain', 'serve', '--http'], consent: [], actor: 'user', requires_exclusive: true, verify: doctorVerify(NAME),
   why: 'The registration points at the shared HTTP server; it must be running (a long-lived process, so the user or a service manager starts it).',
-  user_message: 'gbrain\'s shared memory server is not running. Please start `gbrain serve --http` (or its service) so your agent sessions can reach memory.' });
+  user_message: 'tenxbrain\'s shared memory server is not running. Please start `tenxbrain serve --http` (or its service) so your agent sessions can reach memory.' });
 
 function isLoopbackHost(hostname: string): boolean {
   const h = hostname.replace(/^\[|\]$/g, '').toLowerCase();
@@ -314,7 +314,7 @@ export async function probeHttpRegistration(r: HarnessRegistration, opts: { remo
   }
   const unhealthy = (why: string, extra: Record<string, unknown> = {}): SmokeOutcome => ({
     ok: false, reason: 'http_serve_unhealthy', details: { probe: 'health', http_status: res.status, ...remoteDetail, ...extra },
-    message: `the registered endpoint answered, but not as a healthy gbrain server (${why}); MCP access unverified. Doctor does not start a second server on a port something already answers on.`,
+    message: `the registered endpoint answered, but not as a healthy tenxbrain server (${why}); MCP access unverified. Doctor does not start a second server on a port something already answers on.`,
   });
   if (res.status >= 300 && res.status < 400) return unhealthy(`HTTP ${res.status} redirect; doctor does not follow redirects`);
   type HealthBody = { status?: unknown; version?: unknown; error_description?: unknown };
@@ -328,7 +328,7 @@ export async function probeHttpRegistration(r: HarnessRegistration, opts: { remo
   const version = typeof body.version === 'string' ? body.version : undefined;
   const details: Record<string, unknown> = { probe: 'health', mcp_access: 'unverified', ...remoteDetail, ...(version ? { version } : {}), ...(version && version !== VERSION ? { version_mismatch: true } : {}) };
   return { ok: true, reason: 'wired_running', details,
-    message: `endpoint reachable (${probe.pathname}${version ? `, gbrain ${version}` : ''}); MCP access unverified: the health route proves a listener, not that this registration's credentials reach memory tools.` };
+    message: `endpoint reachable (${probe.pathname}${version ? `, tenxbrain ${version}` : ''}); MCP access unverified: the health route proves a listener, not that this registration's credentials reach memory tools.` };
 }
 
 export interface SmokeStdioOpts {
@@ -352,7 +352,7 @@ export async function smokeStdioRegistration(
   for (const [k, v] of Object.entries(opts?.envBase ?? process.env)) if (typeof v === 'string') env[k] = v;
   Object.assign(env, r.env ?? {});
   const transport = new StdioClientTransport({ command: r.command!, args: r.args ?? [], env, stderr: 'pipe', ...(opts?.cwd ? { cwd: opts.cwd } : {}) });
-  const client = new Client({ name: 'gbrain-doctor-harness-smoke', version: '1' }, { capabilities: {} });
+  const client = new Client({ name: 'tenxbrain-doctor-harness-smoke', version: '1' }, { capabilities: {} });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<SmokeOutcome>((resolve) => {
     timer = setTimeout(() => resolve({ ok: false, reason: 'smoke_timeout', message: `The registered server did not answer within ${timeoutMs / 1000}s.` }), timeoutMs);
@@ -403,10 +403,10 @@ async function smoke(r: HarnessRegistration): Promise<Check> {
       return { name: NAME, status: 'warn', message: `${describeRegistration(r)} is registered over HTTP, but the live server (PID ${lock.pid}) is a stdio serve, so the HTTP endpoint cannot answer.`,
         details: { ...details, reason: 'http_serve_missing' }, ...(fix ? { fix } : { fix_unavailable_reason: 'no_safe_automatic_fix' as const }) };
     }
-    return { name: NAME, status: 'ok', message: `${describeRegistration(r)}: a live gbrain ${transport} (PID ${lock.pid}) holds this brain.`, details: { ...details, reason: 'wired_running' } };
+    return { name: NAME, status: 'ok', message: `${describeRegistration(r)}: a live tenxbrain ${transport} (PID ${lock.pid}) holds this brain.`, details: { ...details, reason: 'wired_running' } };
   }
   if (r.kind === 'http') {
-    return { name: NAME, status: 'warn', message: `${describeRegistration(r)} is registered, but no \`gbrain serve --http\` is running on this machine, so new sessions get no memory tools.`,
+    return { name: NAME, status: 'warn', message: `${describeRegistration(r)} is registered, but no \`tenxbrain serve --http\` is running on this machine, so new sessions get no memory tools.`,
       details: { ...details, reason: 'http_serve_missing' }, fix: serveHttpFix() };
   }
   const outcome = await smokeStdioRegistration(r);
@@ -427,11 +427,11 @@ export interface InstructionBlockView {
 }
 
 /**
- * The brain-first instruction block for every surface gbrain wrote or was
+ * The brain-first instruction block for every surface tenxbrain wrote or was
  * told to skip (the ledger), plus each registered or plugin-served harness
  * with no record, checked at that harness's default instruction file. Read-only.
  */
-export function instructionBlockViews(regs: HarnessRegistration[], plugins = enabledPluginLanes('gbrain')): InstructionBlockView[] {
+export function instructionBlockViews(regs: HarnessRegistration[], plugins = enabledPluginLanes('tenxbrain')): InstructionBlockView[] {
   const state = (s: ReturnType<typeof inspectBrainFirst>['state']): InstructionBlockView['state'] =>
     s === 'current' ? 'current' : s === 'stale' ? 'stale' : s === 'damaged' ? 'damaged' : 'missing';
   const views: InstructionBlockView[] = readBrainFirstLedger().map((e) => {
@@ -473,18 +473,18 @@ export function withInstructionBlocks(check: Check, views: InstructionBlockView[
   }
   const first = bad[0]!;
   const problems = bad.map((v) => `the ${v.harness} block in ${v.path} ${INSTRUCTION_PROBLEM[v.state]}`).join('; ');
-  const message = `${check.message} Brain-first instructions: ${problems}, so sessions are not told to check gbrain first.`;
+  const message = `${check.message} Brain-first instructions: ${problems}, so sessions are not told to check tenxbrain first.`;
   if (check.status !== 'ok') return { ...check, message, details };
   const fix: Action = first.state === 'damaged'
     ? { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(NAME),
-      why: `The brain-first markers in ${first.path} were hand-edited; gbrain will not guess which lines are its own.`,
-      user_message: `The gbrain instruction block in ${first.path} has damaged markers. Please delete the block (both marker lines included), then I'll write a fresh one.` }
+      why: `The brain-first markers in ${first.path} were hand-edited; tenxbrain will not guess which lines are its own.`,
+      user_message: `The tenxbrain instruction block in ${first.path} has damaged markers. Please delete the block (both marker lines included), then I'll write a fresh one.` }
     : repairArgv(first);
   return { name: NAME, status: 'warn', message, details, fix };
 }
 
 const SKILLS_INDEX_PROBLEM: Record<Exclude<SkillsIndexState, 'current'>, string> = {
-  launcher_missing: 'names a gbrain that is no longer there, so every skill load fails',
+  launcher_missing: 'names a tenxbrain that is no longer there, so every skill load fails',
   ledger_unreadable: 'record cannot be read',
   stale: 'indexes an older set of bundled skills',
   absent: 'is gone from the file',
@@ -514,19 +514,19 @@ export function withSkillsIndex(check: Check, views: SkillsIndexView[]): Check {
   if (!broken || check.status !== 'ok') return { ...check, message, details };
   const fix: Action = broken.state === 'ledger_unreadable'
     ? { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(NAME),
-      why: 'gbrain will not guess which skills indexes and permission rules it owns from a ledger it cannot read.',
-      user_message: `The gbrain skills record cannot be read: ${broken.refresh}` }
+      why: 'tenxbrain will not guess which skills indexes and permission rules it owns from a ledger it cannot read.',
+      user_message: `The tenxbrain skills record cannot be read: ${broken.refresh}` }
     : { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(NAME),
-      why: `The skills index in ${broken.path} names a gbrain that is no longer there, so the agent cannot load any skill it lists.`,
-      user_message: `The ${broken.harness} skills index points at a gbrain that was moved or uninstalled. Run: ${broken.refresh}, with the absolute path of the gbrain you use now.` };
+      why: `The skills index in ${broken.path} names a tenxbrain that is no longer there, so the agent cannot load any skill it lists.`,
+      user_message: `The ${broken.harness} skills index points at a tenxbrain that was moved or uninstalled. Run: ${broken.refresh}, with the absolute path of the tenxbrain you use now.` };
   return { name: NAME, status: 'warn', message, details, fix };
 }
 
 /** The setup command that rewrites exactly this block: same file, same connection name and surface. A project file needs its own directory, so the user runs it there. */
 function repairArgv(v: InstructionBlockView): Action {
   const access = v.access;
-  const argv = ['gbrain', 'setup', v.harness, '--instructions-only',
-    ...(access?.kind === 'mcp' && access.server !== 'gbrain' ? ['--name', access.server] : []),
+  const argv = ['tenxbrain', 'setup', v.harness, '--instructions-only',
+    ...(access?.kind === 'mcp' && access.server !== 'tenxbrain' ? ['--name', access.server] : []),
     ...(access?.kind === 'mcp' && access.surface ? ['--surface', access.surface] : []),
     ...(access?.kind === 'mcp' && access.serves === 'several' ? ['--serves', 'several'] : []),
     ...(v.harness === 'openclaw' ? ['--workspace', dirname(v.path)] : []),
@@ -536,7 +536,7 @@ function repairArgv(v: InstructionBlockView): Action {
   if (project) {
     const dir = v.harness === 'cursor' ? dirname(dirname(dirname(v.path))) : dirname(v.path);
     return { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(NAME), why,
-      user_message: `The gbrain instruction block in ${v.path} needs a refresh. From ${dir}, run: ${argv.join(' ')}` };
+      user_message: `The tenxbrain instruction block in ${v.path} needs a refresh. From ${dir}, run: ${argv.join(' ')}` };
   }
   return { argv, consent: ['persistent_install'], actor: 'agent', requires_exclusive: false, verify: doctorVerify(NAME), why };
 }
@@ -567,7 +567,7 @@ export function turnHookViews(views: InstructionBlockView[]): TurnHookState[] {
 export function withTurnHooks(check: Check, views: InstructionBlockView[], hooks: TurnHookState[]): Check {
   if (hooks.length === 0) return check;
   const details = { ...(check.details ?? {}), turn_hooks: hooks };
-  // Missing beside a block gbrain recorded writing (the ledger) is a failed install; beside an unrecorded default-path block it is only reported.
+  // Missing beside a block tenxbrain recorded writing (the ledger) is a failed install; beside an unrecorded default-path block it is only reported.
   const bad = hooks.find((h) => h.state === 'untrusted' || (h.state === 'missing' && views.some((v) => v.harness === h.harness && v.from === 'ledger')));
   if (!bad) return { ...check, details };
   const message = `${check.message} Per-turn hook: ${bad.detail}, so the brain-first rule does not reach each turn (check: ${bad.native_inspect}).`;
@@ -576,7 +576,7 @@ export function withTurnHooks(check: Check, views: InstructionBlockView[], hooks
   const rerun = view ? repairArgv(view).argv : undefined;
   const fix: Action = rerun ? turnHookFix(bad.harness, rerun)
     : { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(NAME), why: turnHookFix(bad.harness, []).why,
-      user_message: `The gbrain per-turn hook for ${bad.harness} is not active: ${bad.detail}. From that project directory, run: gbrain setup ${bad.harness} --instructions-only` };
+      user_message: `The tenxbrain per-turn hook for ${bad.harness} is not active: ${bad.detail}. From that project directory, run: tenxbrain setup ${bad.harness} --instructions-only` };
   return { name: NAME, status: 'warn', message, details: { ...details, code: 'turn_hook_not_loaded', turn_hook_reason: bad.state }, fix };
 }
 
@@ -602,23 +602,23 @@ export function hookLauncherFix(p: HookLauncherProblem): Action {
   const record = setupHarness ? localSetupRecords().find((r) => r.harness === setupHarness && r.status === 'installed' && (p.receiptPath ? r.path === p.receiptPath : project ? r.projectDir === project : r.scope !== 'project')) : undefined;
   const receipt = record && (() => { try { return (setupHarness === 'claude-code' ? readSetupReceipt(record.path) : readCodexSetupReceipt(record.path)).setup; } catch { return null; } })();
   const argv = receipt && setupHarness ? setupRerunArgv(setupHarness, receipt, project ?? undefined)
-    : ['gbrain', 'setup', p.harness, ...(p.lane === 'turn-rule' ? ['--instructions-only'] : []), ...(record && record.name !== 'gbrain' ? ['--name', record.name] : []), ...(project ? ['--scope', 'project'] : [])];
-  const why = "Rewrites gbrain's hooks to start gbrain from its own launcher directory, so a repository's bunfig.toml or .env never runs when a session opens there. `gbrain post-upgrade` refreshes Claude Code's user-scope setup hooks too; it never rewrites a Codex file.";
-  // gbrain setup codex rewrites the shared hooks.json and recomputes its trust, which can re-enable or newly trust a group, so only the user runs it.
-  const codexTrust = '`gbrain setup codex` rewrites the Codex hooks.json and its trust entries, so run it yourself';
+    : ['tenxbrain', 'setup', p.harness, ...(p.lane === 'turn-rule' ? ['--instructions-only'] : []), ...(record && record.name !== 'tenxbrain' ? ['--name', record.name] : []), ...(project ? ['--scope', 'project'] : [])];
+  const why = "Rewrites tenxbrain's hooks to start tenxbrain from its own launcher directory, so a repository's bunfig.toml or .env never runs when a session opens there. `tenxbrain post-upgrade` refreshes Claude Code's user-scope setup hooks too; it never rewrites a Codex file.";
+  // tenxbrain setup codex rewrites the shared hooks.json and recomputes its trust, which can re-enable or newly trust a group, so only the user runs it.
+  const codexTrust = '`tenxbrain setup codex` rewrites the Codex hooks.json and its trust entries, so run it yourself';
   const verify = doctorVerify(NAME);
   if (p.rerun) {
     const run = `${p.rerunFrom ? `from ${p.rerunFrom}, ` : ''}run: ${p.rerun.join(' ')}`;
-    const laneWhy = `Rewrites the entry to start gbrain from its own launcher directory, so a repository's bunfig.toml or .env never runs when a session or MCP server starts there.${p.harness === 'codex' && p.rerun[1] === 'setup' ? " gbrain setup codex repeats the install's recorded decisions and re-trusts setup's own hook groups." : ''}`;
-    if (p.reason === 'foreign') return { consent: [], actor: 'user', requires_exclusive: false, verify, why: laneWhy, user_message: `${p.detail}. Remove that file (gbrain did not write it), then ${run}` };
+    const laneWhy = `Rewrites the entry to start tenxbrain from its own launcher directory, so a repository's bunfig.toml or .env never runs when a session or MCP server starts there.${p.harness === 'codex' && p.rerun[1] === 'setup' ? " tenxbrain setup codex repeats the install's recorded decisions and re-trusts setup's own hook groups." : ''}`;
+    if (p.reason === 'foreign') return { consent: [], actor: 'user', requires_exclusive: false, verify, why: laneWhy, user_message: `${p.detail}. Remove that file (tenxbrain did not write it), then ${run}` };
     if (p.edited) return { consent: [], actor: 'user', requires_exclusive: false, verify, why: laneWhy, user_message: `${p.detail}. Remove or rewrite that entry in ${p.source} (setup never overwrites an edit), then ${run}` };
     if (p.setupOwned && p.harness === 'codex') return { consent: [], actor: 'user', requires_exclusive: false, verify, why: laneWhy, user_message: `${p.detail}. ${codexTrust}: ${p.rerun.join(' ')}` };
     if (p.setupOwned) return { argv: p.rerun, consent: ['persistent_install'], actor: 'agent', requires_exclusive: false, verify, why: laneWhy };
-    return { consent: [], actor: 'user', requires_exclusive: false, verify, why: laneWhy, user_message: `${p.detail}. To move it onto gbrain's launcher, ${p.lane === 'mcp' && p.owner === 'none' ? `remove that entry from ${p.source} (gbrain does not rewrite it), then ` : ''}${run}` };
+    return { consent: [], actor: 'user', requires_exclusive: false, verify, why: laneWhy, user_message: `${p.detail}. To move it onto tenxbrain's launcher, ${p.lane === 'mcp' && p.owner === 'none' ? `remove that entry from ${p.source} (tenxbrain does not rewrite it), then ` : ''}${run}` };
   }
-  if (p.reason === 'foreign') return { consent: [], actor: 'user', requires_exclusive: false, verify, why, user_message: `${p.detail}. Remove that file (gbrain did not write it), then run: ${argv.join(' ')}` };
+  if (p.reason === 'foreign') return { consent: [], actor: 'user', requires_exclusive: false, verify, why, user_message: `${p.detail}. Remove that file (tenxbrain did not write it), then run: ${argv.join(' ')}` };
   if (p.edited) return { consent: [], actor: 'user', requires_exclusive: false, verify, why, user_message: `${p.detail}. Remove or rewrite that entry in ${p.source} (setup never overwrites an edit), then ${project ? `from ${project}, ` : ''}run: ${argv.join(' ')}` };
-  if (project) return { consent: [], actor: 'user', requires_exclusive: false, verify, why, user_message: `gbrain's hooks for ${project} start gbrain in the session's directory. From ${project}, run: ${argv.join(' ')}` };
+  if (project) return { consent: [], actor: 'user', requires_exclusive: false, verify, why, user_message: `tenxbrain's hooks for ${project} start tenxbrain in the session's directory. From ${project}, run: ${argv.join(' ')}` };
   if (p.harness === 'codex') return { consent: [], actor: 'user', requires_exclusive: false, verify, why, user_message: `${p.detail}. ${codexTrust}: ${argv.join(' ')}` };
   return { argv, consent: ['persistent_install'], actor: 'agent', requires_exclusive: false, verify, why };
 }
@@ -671,16 +671,16 @@ export function withVoiceHintBlocks(check: Check, views: VoiceHintView[]): Check
   const projectDir = first.harness === 'cursor' ? dirname(dirname(dirname(first.path))) : dirname(first.path);
   const fix: Action = first.state === 'ledger_unreadable'
     ? { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(NAME),
-      why: `The voice-hint ledger at ${first.path} cannot be read; gbrain will not guess which voice-hint blocks it owns.`,
+      why: `The voice-hint ledger at ${first.path} cannot be read; tenxbrain will not guess which voice-hint blocks it owns.`,
       user_message: `Fix or restore the unreadable voice-hint ledger: ${first.refresh}` }
     : first.state === 'unreadable'
       ? { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(NAME),
-        why: `The voice-hint target ${first.path} could not be read (${first.refresh}); gbrain will not guess its state.`,
-        user_message: `Check permissions or path for ${first.path} (${first.refresh}), then re-run gbrain doctor.` }
+        why: `The voice-hint target ${first.path} could not be read (${first.refresh}); tenxbrain will not guess its state.`,
+        user_message: `Check permissions or path for ${first.path} (${first.refresh}), then re-run tenxbrain doctor.` }
     : first.state === 'damaged'
       ? { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(NAME),
-        why: `The voice-hint markers in ${first.path} were hand-edited; gbrain will not guess which lines are its own.`,
-        user_message: `Fix or delete the damaged <!-- gbrain:voice-hint:* --> markers in ${first.path}, then run: ${first.refresh}` }
+        why: `The voice-hint markers in ${first.path} were hand-edited; tenxbrain will not guess which lines are its own.`,
+        user_message: `Fix or delete the damaged <!-- tenxbrain:voice-hint:* --> markers in ${first.path}, then run: ${first.refresh}` }
     : project
       ? { consent: [], actor: 'user', requires_exclusive: false, verify: doctorVerify(NAME),
         why: `Refreshes or removes the marked voice-hint block in ${first.path} while preserving existing brain-first wiring settings.`,
@@ -710,7 +710,7 @@ export async function harnessWiringCheck(opts: { smoke: boolean; skillResolver?:
  * starter listing the memory verbs elsewhere. Status and fix are unchanged.
  */
 export function withSurfaceNote(check: Check, regs: HarnessRegistration[]): Check {
-  const full = regs.filter((r) => r.kind === 'stdio' && !r.env?.GBRAIN_SURFACE && r.args?.[r.args.indexOf('--surface') + 1] === 'full' && r.args.includes('--surface'));
+  const full = regs.filter((r) => r.kind === 'stdio' && !r.env?.TENX_SURFACE && r.args?.[r.args.indexOf('--surface') + 1] === 'full' && r.args.includes('--surface'));
   if (full.length === 0) return check;
   return { ...check, details: { ...(check.details ?? {}), surface_note: `${full.map((r) => HARNESS_LABEL[r.harness]).join(', ')} registered with --surface full, which stays supported. New installs register core on Codex (memory tools directly, under 5K tokens) and starter listing the memory verbs elsewhere (request_tools reaches the rest).` } };
 }
@@ -725,26 +725,26 @@ async function registrationCheck(opts: { smoke: boolean }, regs: HarnessRegistra
   }
   if (regs.length === 0) {
     const detected = detectedHarnesses();
-    const plugins = enabledPluginLanes('gbrain').filter((lane) => detected.includes(lane.harness));
+    const plugins = enabledPluginLanes('tenxbrain').filter((lane) => detected.includes(lane.harness));
     const recorded = recordedUnreadableRegistrations(detected.filter((h) => !plugins.some((lane) => lane.harness === h)));
     const harnesses = detected.filter((h) => !plugins.some((lane) => lane.harness === h) && !recorded.some((r) => r.harness === h));
     if (detected.length > 0 && harnesses.length === 0 && recorded.length > 0) {
-      return infoCheck(NAME, `${recorded.map((r) => `${HARNESS_LABEL[r.harness]}: \`gbrain bootstrap\` recorded a gbrain MCP registration (${r.scope} scope)`).join('; ')}, `
-        + `but this process cannot read its config, so doctor did not verify it here. Verify it with \`gbrain doctor --only harness_wiring\` run as the user who runs the agent app.`,
+      return infoCheck(NAME, `${recorded.map((r) => `${HARNESS_LABEL[r.harness]}: \`tenxbrain bootstrap\` recorded a tenxbrain MCP registration (${r.scope} scope)`).join('; ')}, `
+        + `but this process cannot read its config, so doctor did not verify it here. Verify it with \`tenxbrain doctor --only harness_wiring\` run as the user who runs the agent app.`,
         'unknown', undefined, { reason: 'registration_recorded', harnesses: recorded.map((r) => r.harness), registrations: recorded });
     }
     if (detected.length > 0 && harnesses.length === 0) {
       return { name: NAME, status: 'ok',
-        message: `${plugins.map((p) => `${HARNESS_LABEL[p.harness]} gets gbrain from the enabled '${p.plugin}' plugin`).join('; ')}. Enabled is a config signal: doctor does not smoke-test plugin lanes, so verify by starting a new session in that app and checking that gbrain's tools (recall, remember) are listed.`,
+        message: `${plugins.map((p) => `${HARNESS_LABEL[p.harness]} gets tenxbrain from the enabled '${p.plugin}' plugin`).join('; ')}. Enabled is a config signal: doctor does not smoke-test plugin lanes, so verify by starting a new session in that app and checking that tenxbrain's tools (recall, remember) are listed.`,
         details: { reason: 'plugin_lane_enabled', plugins: plugins.map((p) => p.plugin), harnesses: plugins.map((p) => p.harness),
-          verify: 'start a new session in the harness and list its tools; gbrain\'s recall and remember should appear' } };
+          verify: 'start a new session in the harness and list its tools; tenxbrain\'s recall and remember should appear' } };
     }
     const view = brainLock();
     const lock = view.kind === 'pglite' ? view.lock : null;
     const lockOwner = lock?.held && lock.isServe && lock.pid !== undefined ? { pid: lock.pid, transport: lock.http ? 'http' as const : 'stdio' as const, is_self: false } : null;
-    const entry = harnessWiringEntry({ transport: 'cli', harnesses, lockOwner, gbrainBin: resolveGbrainBin() });
+    const entry = harnessWiringEntry({ transport: 'cli', harnesses, lockOwner, tenxbrainBin: resolvetenxbrainBin() });
     if (harnesses.length === 0) return infoCheck(NAME, `${entry.why} Wire one when the user picks an agent app.`, entry.state, entry.fix, { reason: entry.reason });
-    return { name: NAME, status: 'warn', message: `${harnesses.map((h) => HARNESS_LABEL[h]).join(', ')} ${harnesses.length > 1 ? 'are' : 'is'} installed but ${harnesses.length > 1 ? 'have' : 'has'} no gbrain MCP registration, so its sessions get no memory tools. ${entry.why}`,
+    return { name: NAME, status: 'warn', message: `${harnesses.map((h) => HARNESS_LABEL[h]).join(', ')} ${harnesses.length > 1 ? 'are' : 'is'} installed but ${harnesses.length > 1 ? 'have' : 'has'} no tenxbrain MCP registration, so its sessions get no memory tools. ${entry.why}`,
       details: { reason: entry.reason }, ...(entry.fix ? { fix: entry.fix } : { fix_unavailable_reason: 'no_safe_automatic_fix' as const }) };
   }
   const bare = regs.find((r) => r.kind === 'stdio' && r.command && !isAbsolute(r.command) && r.command !== 'bun' && r.command !== 'node');
@@ -756,7 +756,7 @@ async function registrationCheck(opts: { smoke: boolean }, regs: HarnessRegistra
   const active = detectedHarnesses()[0];
   const primary = regs.find((r) => r.harness === active) ?? regs[0];
   if (opts.smoke) return smoke(primary);
-  return { name: NAME, status: 'ok', message: `Registered: ${regs.map(describeRegistration).join('; ')}. Smoke-test it with \`gbrain doctor --only harness_wiring\`.`,
+  return { name: NAME, status: 'ok', message: `Registered: ${regs.map(describeRegistration).join('; ')}. Smoke-test it with \`tenxbrain doctor --only harness_wiring\`.`,
     details: { reason: 'registration_unverified', harnesses: regs.map((r) => r.harness) } };
 }
 

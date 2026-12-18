@@ -1,5 +1,5 @@
 /**
- * `gbrain propose`: post-connect dispatch (record in src/cli/command-table.ts; behavior in src/commands/propose.ts).
+ * `tenxbrain propose`: post-connect dispatch (record in src/cli/command-table.ts; behavior in src/commands/propose.ts).
  */
 import type { BrainEngine } from '../../core/engine.ts';
 

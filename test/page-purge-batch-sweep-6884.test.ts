@@ -43,11 +43,11 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const page = (title: string, claim: string) => `---\ntitle: ${title}\ntype: note\n---\n# ${title}\n\nBody of ${title}.\n\n## Facts\n\n<!--- gbrain:facts:begin -->
+const page = (title: string, claim: string) => `---\ntitle: ${title}\ntype: note\n---\n# ${title}\n\nBody of ${title}.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->\n`;
+<!--- tenxbrain:facts:end -->\n`;
 const op = (name: string) => operations.find(o => o.name === name)!;
 const FILLER = 2 * JOURNAL_SWEEP_CHUNK_ROWS + 500;
 type Row = { state: string; intent: unknown; outcome: unknown; compacted: boolean };
@@ -55,11 +55,11 @@ type Row = { state: string; intent: unknown; outcome: unknown; compacted: boolea
 for (const backend of backends) describe(`[${backend}] #6884 page purge batch sweep`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-6884-${backend}-`));
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-6884-${backend}-`));
   let n = 0;
   const context = (): OperationContext => ({ engine, config: { engine: backend, embedding_disabled: true } as never,
     logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: 'default' });
-  const call = (name: string, params: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home }, () => op(name).handler(context(), params)) as Promise<Record<string, any>>;
+  const call = (name: string, params: Record<string, unknown>) => withEnv({ TENX_HOME: home }, () => op(name).handler(context(), params)) as Promise<Record<string, any>>;
   const row = async (requestId: string): Promise<Row> => (await engine.executeRaw<Row>('SELECT state,intent,outcome,compacted FROM persistence_requests WHERE request_id=$1::uuid', [requestId]))[0]!;
   const revision = async (slug: string) => (await engine.readPageSnapshot(slug, { sourceId: 'default', includeDeleted: true }))!.revision;
   const purge = async (slug: string, requestId: string) => call('delete_page', { slug, purge: true, request_id: requestId, expected_revision: await revision(slug) });

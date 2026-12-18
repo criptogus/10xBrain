@@ -31,7 +31,7 @@ export function stuckRecoveryFixture(engine: BrainEngine, roots: string[]) {
 
   async function source(): Promise<{ sourceId: string; root: string }> {
     const sourceId = `stuck-${process.pid}-${++counter}`;
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-stuck-root-')); roots.push(root);
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-stuck-root-')); roots.push(root);
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
     await claimWorktree(engine, sourceId, root);
     return { sourceId, root };

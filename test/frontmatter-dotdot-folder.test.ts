@@ -1,5 +1,5 @@
 /**
- * `gbrain frontmatter validate` derives a page's expected slug from its path
+ * `tenxbrain frontmatter validate` derives a page's expected slug from its path
  * under the brain root (src/commands/frontmatter.ts). A first folder named
  * `..drafts` is a legal folder, so its path must be used as written.
  *
@@ -52,7 +52,7 @@ async function validate(target: string): Promise<FileResult[]> {
   _resetCliExitVerdictForTests();
   console.log = (...a: unknown[]) => { out.push(a.map(String).join(' ')); };
   try {
-    await withEnv({ GBRAIN_HOME: join(scratch, 'home') }, () => runFrontmatter(['validate', target, '--json']));
+    await withEnv({ TENX_HOME: join(scratch, 'home') }, () => runFrontmatter(['validate', target, '--json']));
   } finally {
     console.log = logOrig;
     _resetCliExitVerdictForTests();

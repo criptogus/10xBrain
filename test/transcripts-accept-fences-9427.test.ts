@@ -1,5 +1,5 @@
 /**
- * #9427 `gbrain transcripts accept-fences`: outside_content_fences asks for one review per imported page, which on a
+ * #9427 `tenxbrain transcripts accept-fences`: outside_content_fences asks for one review per imported page, which on a
  * transcript-imported brain is hundreds of identical decisions. The owner now reviews every importer-written transcript
  * in one pass: a preview lists them with a plan_hash, and an apply with that hash records them as reviewed.
  *
@@ -28,11 +28,11 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const CLAIM = 'A row from an imported conversation';
 const FENCE = [
-  '<!--- gbrain:facts:begin -->',
+  '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   `| 1 | ${CLAIM} | fact | 0.8 | private | medium | 2026-01-01 | | conversation | |`,
-  '<!--- gbrain:facts:end -->',
+  '<!--- tenxbrain:facts:end -->',
 ].join('\n');
 const TRANSCRIPTS = ['conversations/sessions/2026-01-02-example-a', 'conversations/sessions/2026-01-03-example-b', 'conversations/sessions/2026-01-04-example-c'];
 const REMOTE = 'conversations/sessions/2026-01-05-remote-example';
@@ -85,8 +85,8 @@ async function cli(args: string[]): Promise<{ doc: Record<string, unknown>; exit
     const before = await check();
     expect(before.status).toBe('warn');
     expect(await listed()).toEqual([EMAIL, ...TRANSCRIPTS, REMOTE].sort());
-    expect(before.message).toContain('gbrain transcripts accept-fences');
-    expect((before.fix as { argv: string[] }).argv).toEqual(['gbrain', 'transcripts', 'accept-fences', '--json']);
+    expect(before.message).toContain('tenxbrain transcripts accept-fences');
+    expect((before.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'transcripts', 'accept-fences', '--json']);
 
     const preview = await cli([]);
     expect(preview.exit).toBe(0);
@@ -105,7 +105,7 @@ async function cli(args: string[]): Promise<{ doc: Record<string, unknown>; exit
     expect((await cli(['--expect', hash])).exit).toBe(2);
     const stale = await cli(['--yes', '--expect', 'ph_000000000000000000000000']);
     expect(stale.exit).toBe(1);
-    expect(stale.doc).toMatchObject({ error: 'preview_changed', fix: { argv: ['gbrain', 'transcripts', 'accept-fences', '--json'] } });
+    expect(stale.doc).toMatchObject({ error: 'preview_changed', fix: { argv: ['tenxbrain', 'transcripts', 'accept-fences', '--json'] } });
     expect(await listed()).toHaveLength(5);
 
     const applied = await cli(['--yes', '--expect', hash]);

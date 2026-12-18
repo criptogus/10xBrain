@@ -47,12 +47,12 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'wsp-large-'));
   saved = {
     HOME: process.env.HOME,
-    GBRAIN_HOME: process.env.GBRAIN_HOME,
-    GBRAIN_GIT_ALLOW_FILE_TRANSPORT: process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT,
+    TENX_HOME: process.env.TENX_HOME,
+    TENX_GIT_ALLOW_FILE_TRANSPORT: process.env.TENX_GIT_ALLOW_FILE_TRANSPORT,
   };
   process.env.HOME = mkdtempSync(join(root, 'home-'));
-  process.env.GBRAIN_HOME = process.env.HOME;
-  process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+  process.env.TENX_HOME = process.env.HOME;
+  process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
   bare = mkdtempSync(join(root, 'origin-')) + '.git';
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare], { stdio: 'ignore', env: process.env });
   work = mkdtempSync(join(root, 'work-'));

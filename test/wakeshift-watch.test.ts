@@ -1,7 +1,7 @@
 /**
- * \`gbrain wakeshift watch\` on a brain host (Wakeshift plan D8), on a repo-less PGLite brain: the local CLI has no
- * conversation to wake, so watch_job's refusal prints with its fix (gbrain jobs wait <id>) and a non-zero exit, and a
- * session_key passed on the command line is never written anywhere under GBRAIN_HOME nor echoed. The thin-client
+ * \`tenxbrain wakeshift watch\` on a brain host (Wakeshift plan D8), on a repo-less PGLite brain: the local CLI has no
+ * conversation to wake, so watch_job's refusal prints with its fix (tenxbrain jobs wait <id>) and a non-zero exit, and a
+ * session_key passed on the command line is never written anywhere under TENX_HOME nor echoed. The thin-client
  * route is pinned in test/thin-client-routing.test.ts and the refusal matrix golden.
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
@@ -14,7 +14,7 @@ import { parseWatchArgs, printWatchResult } from '../src/commands/wakeshift-watc
 import { currentExitCode, _resetCliExitVerdictForTests } from '../src/core/cli-force-exit.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-wakeshift-watch-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-wakeshift-watch-'));
 const SECRET = 'sk-never-persist-example';
 let engine: PGLiteEngine;
 let out = '';
@@ -26,7 +26,7 @@ function walk(dir: string): string[] {
 }
 
 beforeAll(async () => {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -45,12 +45,12 @@ afterEach(() => {
   process.exitCode = orig.exitCode ?? 0;
 });
 
-describe('gbrain wakeshift watch on the brain host', () => {
+describe('tenxbrain wakeshift watch on the brain host', () => {
   test('watch job prints watch_job\'s refusal with the local wait as its fix, exits non-zero, and never stores or echoes the session key', () =>
-    withEnv({ GBRAIN_HOME: home, WAKESHIFT_API_KEY: undefined }, async () => {
+    withEnv({ TENX_HOME: home, WAKESHIFT_API_KEY: undefined }, async () => {
       await runWakeshift(engine, ['watch', 'job', '5', '--session-key', SECRET, '--harness', 'claude-code']);
       expect(err).toContain('wakeshift_needs_conversation');
-      expect(err).toContain('gbrain jobs wait 5');
+      expect(err).toContain('tenxbrain jobs wait 5');
       expect(currentExitCode()).not.toBe(0);
       expect(out).toBe('');
       expect(err).not.toContain(SECRET);
@@ -59,7 +59,7 @@ describe('gbrain wakeshift watch on the brain host', () => {
 
   test('watch --help prints the watch usage', async () => {
     await runWakeshift(engine, ['watch', '--help']);
-    expect(out).toContain('gbrain wakeshift watch job <id>');
+    expect(out).toContain('tenxbrain wakeshift watch job <id>');
     expect(out).toContain('--session-key');
   });
 
@@ -74,9 +74,9 @@ describe('gbrain wakeshift watch on the brain host', () => {
   });
 
   test('text output names the cron and says an already-settled write wakes now, from the ops\' real result shapes', () => {
-    printWatchResult({ watching: true, watch: 4, cron: 'nightly-digest', event: 'gbrain.cron.finished', expires_in: '7d' }, undefined, false);
-    printWatchResult({ watching: true, watch: 5, request_id: 'req-1', event: 'gbrain.write.settled', already_settled: true, expires_in: '7d' }, undefined, false);
-    expect(out).toContain('Watching gbrain.cron.finished for nightly-digest:');
+    printWatchResult({ watching: true, watch: 4, cron: 'nightly-digest', event: 'tenxbrain.cron.finished', expires_in: '7d' }, undefined, false);
+    printWatchResult({ watching: true, watch: 5, request_id: 'req-1', event: 'tenxbrain.write.settled', already_settled: true, expires_in: '7d' }, undefined, false);
+    expect(out).toContain('Watching tenxbrain.cron.finished for nightly-digest:');
     expect(out).toContain('It has already finished, so the wake goes out now.');
   });
 });

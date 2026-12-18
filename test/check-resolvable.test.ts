@@ -13,7 +13,7 @@ const SKILLS_DIR = join(import.meta.dir, "..", "skills");
 
 describe("parseResolverEntries", () => {
   test('an orphan skills-index begin marker does not hide the resolver entries after it', () => {
-    const content = '## Brain\n<!-- gbrain:skills:begin -->\n- a stale line\n| "query the brain" | `skills/query/SKILL.md` |\n';
+    const content = '## Brain\n<!-- tenxbrain:skills:begin -->\n- a stale line\n| "query the brain" | `skills/query/SKILL.md` |\n';
     expect(parseResolverEntries(content).map((e) => e.skillPath)).toContain('skills/query/SKILL.md');
   });
 
@@ -76,7 +76,7 @@ describe("parseResolverEntries", () => {
   // ──────────────────────────────────────────────────────────────────────
   // v0.41.7.0 — Compact list-format support (OpenClaw-native shape)
   //
-  // The list branch was added so `gbrain doctor` no longer reports every
+  // The list branch was added so `tenxbrain doctor` no longer reports every
   // skill as unreachable on agents that write the compact `- **name**: t1 | t2`
   // shape instead of the markdown table. The OpenClaw 306-skill regression
   // was 238 FAIL errors → 0 errors after this fix.
@@ -193,7 +193,7 @@ describe("parseResolverEntries", () => {
 
   test("[list] D4 negative: convention-violating uppercase names are silently skipped", () => {
     // Documents the trade: a real skill named `MyTool` would not parse.
-    // The user would notice on the first `gbrain doctor` run and lowercase it.
+    // The user would notice on the first `tenxbrain doctor` run and lowercase it.
     const content = `- **MyTool**: this trigger silently disappears
 - **camelCase**: also silently dropped`;
     const entries = parseResolverEntries(content);
@@ -316,7 +316,7 @@ describe("checkResolvable — real skills directory", () => {
 // ---------------------------------------------------------------------------
 
 function makeSkillsFixture(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), "gbrain-dry-"));
+  const dir = mkdtempSync(join(tmpdir(), "tenxbrain-dry-"));
   // Minimal RESOLVER.md and manifest.json so checkResolvable doesn't bail.
   const skillNames = Object.keys(files);
   const resolverRows = skillNames.map(n => `| "${n}" | \`skills/${n}/SKILL.md\` |`).join("\n");
@@ -523,9 +523,9 @@ function makeSkillWithTriggers(dir: string, name: string): void {
 // real-world repro (1 of 26 skills coincidentally had triggers:). No
 // RESOLVER.md, no AGENTS.md, no manifest.json -- deriveManifest() walks
 // the directory listing instead, same as a real foreign tool's skills/
-// dir with no gbrain awareness whatsoever.
+// dir with no tenxbrain awareness whatsoever.
 function makeSparseForeignSkillsFixture(): string {
-  const dir = mkdtempSync(join(tmpdir(), "gbrain-foreign-skills-"));
+  const dir = mkdtempSync(join(tmpdir(), "tenxbrain-foreign-skills-"));
   makeSkillWithoutTriggers(dir, "some-unrelated-tool-skill");
   makeSkillWithoutTriggers(dir, "another-unrelated-skill");
   makeSkillWithoutTriggers(dir, "yet-another-unrelated-skill");
@@ -540,7 +540,7 @@ function makeSparseForeignSkillsFixture(): string {
 // by accident. Must NOT be softened even via cwd_walk_up with no
 // resolver file present (resolver-absence alone isn't proof of "foreign").
 function makeDenseSkillpackFixture(): string {
-  const dir = mkdtempSync(join(tmpdir(), "gbrain-dense-skillpack-"));
+  const dir = mkdtempSync(join(tmpdir(), "tenxbrain-dense-skillpack-"));
   makeSkillWithTriggers(dir, "migrated-skill-one");
   makeSkillWithTriggers(dir, "migrated-skill-two");
   makeSkillWithTriggers(dir, "migrated-skill-three");
@@ -613,7 +613,7 @@ describe("checkResolvable — low-confidence foreign skills dir", () => {
   });
 
   test("cwd_walk_up + no RESOLVER.md + sparse triggers BUT explicit manifest.json: unreachable stays a hard error", () => {
-    // An explicit manifest.json is itself a deliberate "this is a gbrain
+    // An explicit manifest.json is itself a deliberate "this is a tenxbrain
     // skillpack" declaration -- a foreign tool's directory never ships
     // one. Its presence keeps enforcement strict.
     dir = makeSparseForeignSkillsFixture();
@@ -701,7 +701,7 @@ describe("checkResolvable — low-confidence foreign skills dir", () => {
   test("OpenClaw workspace discovery + prose AGENTS.md at the root + third-party skills: unreachable is a warning; a manifest.json keeps it an error", () => {
     // An OpenClaw workspace's skills/ can hold only another tool's skills
     // (OpenClaw loads them natively) under its default prose AGENTS.md.
-    dir = mkdtempSync(join(tmpdir(), "gbrain-openclaw-workspace-"));
+    dir = mkdtempSync(join(tmpdir(), "tenxbrain-openclaw-workspace-"));
     writeFileSync(join(dir, "AGENTS.md"), "# AGENTS.md\n\nWorkspace instructions, no routing table.\n");
     const skills = join(dir, "skills");
     for (const name of ["third-party-one", "third-party-two", "third-party-three", "third-party-four"]) makeSkillWithoutTriggers(skills, name);
@@ -718,7 +718,7 @@ describe("checkResolvable — low-confidence foreign skills dir", () => {
 
 describe("missing_file is reported once per skill path, not once per trigger row (wave review)", () => {
   test("three trigger rows for one absent skill file → one missing_file issue", () => {
-    const dir = mkdtempSync(join(tmpdir(), "gbrain-missing-file-"));
+    const dir = mkdtempSync(join(tmpdir(), "tenxbrain-missing-file-"));
     try {
       writeFileSync(
         join(dir, "RESOLVER.md"),
@@ -745,7 +745,7 @@ describe("missing_file is reported once per skill path, not once per trigger row
 // ---------------------------------------------------------------------------
 
 function writeSkillTree(skills: { name: string; triggers: string[]; resolverRow?: string }[]): string {
-  const dir = mkdtempSync(join(tmpdir(), "gbrain-resolvable-"));
+  const dir = mkdtempSync(join(tmpdir(), "tenxbrain-resolvable-"));
   const rows = skills.filter(s => s.resolverRow).map(s => `| "${s.resolverRow}" | \`skills/${s.name}/SKILL.md\` |`).join("\n");
   writeFileSync(join(dir, "RESOLVER.md"), `## Brain operations\n| Trigger | Skill |\n|-----|-----|\n${rows}\n`);
   writeFileSync(join(dir, "manifest.json"), JSON.stringify({ skills: skills.map(s => ({ name: s.name, path: `${s.name}/SKILL.md` })) }, null, 2));

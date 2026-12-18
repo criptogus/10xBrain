@@ -154,13 +154,13 @@ describe('writeFactsAbsorbLog — ingest_log row shape', () => {
 
 // v0.39.3.0 WARN-4 + CQ1 + CV13 — disconnected-engine suppression.
 // Pre-fix: '[facts:absorb] failed to log gateway_error for inbox/...: No
-// database connection' fired loudly after every gbrain capture. Per CQ1
-// suppress via typed access (instanceof GBrainError && .problem) NOT
+// database connection' fired loudly after every tenxbrain capture. Per CQ1
+// suppress via typed access (instanceof TenxBrainError && .problem) NOT
 // string-match on .message. CV13 prints ONE first-occurrence stack
 // trace so the next user report can diagnose the wiring bug in v0.38.4.
 describe('writeFactsAbsorbLog — WARN-4 disconnected-engine suppression (CQ1 + CV13)', () => {
   // Mock engine that simulates a disconnected state on logIngest. Uses
-  // the same GBrainError shape src/core/db.ts:151-158 throws.
+  // the same TenxBrainError shape src/core/db.ts:151-158 throws.
   function makeDisconnectedEngine(): {
     engine: import('../src/core/engine.ts').BrainEngine;
     callCount: () => number;
@@ -172,11 +172,11 @@ describe('writeFactsAbsorbLog — WARN-4 disconnected-engine suppression (CQ1 + 
           calls++;
           // Throw the EXACT shape src/core/db.ts:151-158 throws when
           // `sql` is null (engine not connected yet).
-          const { GBrainError } = await import('../src/core/types.ts');
-          throw new GBrainError(
+          const { TenxBrainError } = await import('../src/core/types.ts');
+          throw new TenxBrainError(
             'No database connection',
             'connect() has not been called',
-            'Run gbrain init --supabase or gbrain init --url <connection_string>',
+            'Run tenxbrain init --supabase or tenxbrain init --url <connection_string>',
           );
         },
       } as unknown as import('../src/core/engine.ts').BrainEngine,
@@ -190,7 +190,7 @@ describe('writeFactsAbsorbLog — WARN-4 disconnected-engine suppression (CQ1 + 
     } as unknown as import('../src/core/engine.ts').BrainEngine;
   }
 
-  test('GBrainError problem="No database connection" SUPPRESSED after first occurrence', async () => {
+  test('TenxBrainError problem="No database connection" SUPPRESSED after first occurrence', async () => {
     const { _resetFactsAbsorbDisconnectedFlagForTests } = await import('../src/core/facts/absorb-log.ts');
     _resetFactsAbsorbDisconnectedFlagForTests();
 
@@ -222,7 +222,7 @@ describe('writeFactsAbsorbLog — WARN-4 disconnected-engine suppression (CQ1 + 
     }
   });
 
-  test('GBrainError with DIFFERENT problem still warns loudly (not the suppressed class)', async () => {
+  test('TenxBrainError with DIFFERENT problem still warns loudly (not the suppressed class)', async () => {
     const { _resetFactsAbsorbDisconnectedFlagForTests } = await import('../src/core/facts/absorb-log.ts');
     _resetFactsAbsorbDisconnectedFlagForTests();
 
@@ -231,8 +231,8 @@ describe('writeFactsAbsorbLog — WARN-4 disconnected-engine suppression (CQ1 + 
     console.warn = (msg: unknown) => { warnSpy.push(String(msg)); };
 
     try {
-      const { GBrainError } = await import('../src/core/types.ts');
-      const otherError = new GBrainError(
+      const { TenxBrainError } = await import('../src/core/types.ts');
+      const otherError = new TenxBrainError(
         'Connection pool exhausted',
         'all connections in use',
         'Increase pool size or wait',
@@ -248,7 +248,7 @@ describe('writeFactsAbsorbLog — WARN-4 disconnected-engine suppression (CQ1 + 
     }
   });
 
-  test('non-GBrainError (plain Error) still warns loudly', async () => {
+  test('non-TenxBrainError (plain Error) still warns loudly', async () => {
     const { _resetFactsAbsorbDisconnectedFlagForTests } = await import('../src/core/facts/absorb-log.ts');
     _resetFactsAbsorbDisconnectedFlagForTests();
 

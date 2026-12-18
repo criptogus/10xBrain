@@ -13,7 +13,7 @@ export const v120: Migration = {
   //       view has no RLS-bypass surface there (and security_invoker carries
   //       no benefit). Guarded with IF EXISTS for very old brains.
   //
-  //   (a)/(#171) search_path on every gbrain-owned trigger/event function:
+  //   (a)/(#171) search_path on every tenxbrain-owned trigger/event function:
   //       an unqualified reference (e.g. `FROM timeline_entries`) resolves
   //       through the caller's search_path, so a same-named object in a
   //       user-controlled schema could shadow it. Pinning search_path closes

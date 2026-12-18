@@ -1,11 +1,11 @@
 /**
- * `gbrain doctor` on a brain whose configured PGLite datastore is not there
+ * `tenxbrain doctor` on a brain whose configured PGLite datastore is not there
  * (unmounted drive, moved folder) must refuse BEFORE connecting, with the same
- * `missing_brain` reason `gbrain serve`'s status-only mode answers, and create
+ * `missing_brain` reason `tenxbrain serve`'s status-only mode answers, and create
  * nothing: a health check never creates the thing it checks. Creating a new
- * empty brain is `gbrain init`, an explicit user decision.
+ * empty brain is `tenxbrain init`, an explicit user decision.
  *
- * Spawns the real CLI against a temp GBRAIN_HOME with a keyless PGLite brain.
+ * Spawns the real CLI against a temp TENX_HOME with a keyless PGLite brain.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,10 +18,10 @@ let datastore: string;
 let moved: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-missing-brain-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-missing-brain-'));
   const init = await runCli(['init', '--pglite', '--no-embedding'], { home, timeoutMs: 120_000 });
   expect(init.exitCode).toBe(0);
-  datastore = join(home, '.gbrain', 'brain.pglite');
+  datastore = join(home, '.tenxbrain', 'brain.pglite');
   expect(existsSync(datastore)).toBe(true);
   moved = `${datastore}.moved`;
   renameSync(datastore, moved); // the drive is unmounted / the folder moved
@@ -31,7 +31,7 @@ afterAll(() => {
   try { rmSync(home, { recursive: true, force: true }); } catch { /* best effort */ }
 });
 
-/** Everything under the gbrain home, so "creates nothing" is checked on the whole tree, not one path. */
+/** Everything under the tenxbrain home, so "creates nothing" is checked on the whole tree, not one path. */
 function listing(): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
@@ -41,7 +41,7 @@ function listing(): string[] {
       if (e.isDirectory() && p !== moved) walk(p);
     }
   };
-  walk(join(home, '.gbrain'));
+  walk(join(home, '.tenxbrain'));
   return out.sort();
 }
 
@@ -68,7 +68,7 @@ describe('doctor refuses a configured PGLite brain that is not there', () => {
       const text = JSON.stringify(out);
       expect(text).toContain('an unmounted drive or a moved folder?');
       expect(text).toContain('Nothing was created there.');
-      expect(text).toContain('gbrain init');
+      expect(text).toContain('tenxbrain init');
       expect(out.fix?.actor).toBe('user');
       // Nothing was created: the configured path is still absent and the home tree is unchanged.
       expect(existsSync(datastore)).toBe(false);
@@ -103,10 +103,10 @@ describe('doctor --fast on a brain whose folder is missing runs exactly as befor
   let fastStore: string;
 
   beforeAll(async () => {
-    fastHome = mkdtempSync(join(tmpdir(), 'gbrain-doctor-missing-fast-'));
+    fastHome = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-missing-fast-'));
     const init = await runCli(['init', '--pglite', '--no-embedding'], { home: fastHome, timeoutMs: 120_000 });
     expect(init.exitCode).toBe(0);
-    fastStore = join(fastHome, '.gbrain', 'brain.pglite');
+    fastStore = join(fastHome, '.tenxbrain', 'brain.pglite');
     renameSync(fastStore, `${fastStore}.moved`);
   }, 180_000);
 
@@ -115,7 +115,7 @@ describe('doctor --fast on a brain whose folder is missing runs exactly as befor
   });
 
   test('exit 0, the usual fast report with the database checks skipped, no refusal, and no datastore created', async () => {
-    const top = () => readdirSync(join(fastHome, '.gbrain')).sort();
+    const top = () => readdirSync(join(fastHome, '.tenxbrain')).sort();
     const before = top();
     const r = await runCli(['doctor', '--fast', '--json'], { home: fastHome, timeoutMs: 120_000 });
     // The same outcome master gives on this brain: --fast never opens the database, so the missing folder changes nothing.
@@ -137,7 +137,7 @@ describe('doctor --fast on a brain whose folder is missing runs exactly as befor
 describe('doctor also refuses a mounted brain whose folder is missing, and an empty mount point', () => {
   let edgeHome: string;
   let edgeStore: string;
-  const mountsFile = () => join(edgeHome, '.gbrain', 'mounts.json');
+  const mountsFile = () => join(edgeHome, '.tenxbrain', 'mounts.json');
   const writeMount = (databasePath: string) => {
     const clone = join(edgeHome, 'team-clone');
     mkdirSync(clone, { recursive: true });
@@ -152,15 +152,15 @@ describe('doctor also refuses a mounted brain whose folder is missing, and an em
         if (e.isDirectory() && !p.endsWith('.moved')) walk(p);
       }
     };
-    walk(join(edgeHome, '.gbrain'));
+    walk(join(edgeHome, '.tenxbrain'));
     return out.sort();
   };
 
   beforeAll(async () => {
-    edgeHome = mkdtempSync(join(tmpdir(), 'gbrain-doctor-missing-edge-'));
+    edgeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-missing-edge-'));
     const init = await runCli(['init', '--pglite', '--no-embedding'], { home: edgeHome, timeoutMs: 120_000 });
     expect(init.exitCode).toBe(0);
-    edgeStore = join(edgeHome, '.gbrain', 'brain.pglite');
+    edgeStore = join(edgeHome, '.tenxbrain', 'brain.pglite');
   }, 180_000);
 
   afterAll(() => {
@@ -245,8 +245,8 @@ describe('doctor also refuses a mounted brain whose folder is missing, and an em
 describe('the guard follows what the connector really opens', () => {
   let h: string;
   let store: string;
-  const mountsFile = () => join(h, '.gbrain', 'mounts.json');
-  const cfgFile = () => join(h, '.gbrain', 'config.json');
+  const mountsFile = () => join(h, '.tenxbrain', 'mounts.json');
+  const cfgFile = () => join(h, '.tenxbrain', 'config.json');
   const mountEntry = (id: string, databasePath: string, extra: Record<string, unknown> = {}) => {
     const clone = join(h, `clone-${id}`);
     mkdirSync(clone, { recursive: true });
@@ -262,7 +262,7 @@ describe('the guard follows what the connector really opens', () => {
         if (e.isDirectory() && !p.endsWith('.moved') && !p.endsWith('.healthy')) walk(p);
       }
     };
-    walk(join(h, '.gbrain'));
+    walk(join(h, '.tenxbrain'));
     return out.sort();
   };
   const doctorJson = async (...extra: string[]) => {
@@ -271,9 +271,9 @@ describe('the guard follows what the connector really opens', () => {
   };
 
   beforeAll(async () => {
-    h = mkdtempSync(join(tmpdir(), 'gbrain-doctor-missing-follow-'));
+    h = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-missing-follow-'));
     expect((await runCli(['init', '--pglite', '--no-embedding'], { home: h, timeoutMs: 120_000 })).exitCode).toBe(0);
-    store = join(h, '.gbrain', 'brain.pglite');
+    store = join(h, '.tenxbrain', 'brain.pglite');
     cpSync(store, `${store}.healthy`, { recursive: true }); // an initialized datastore to point a healthy mount at
   }, 180_000);
 
@@ -349,30 +349,30 @@ describe('the guard follows what the connector really opens', () => {
     }
   }, 240_000);
 
-  test('the refusal for a mount never offers `gbrain init --pglite` (it rewrites the host config); the host one still does', async () => {
+  test('the refusal for a mount never offers `tenxbrain init --pglite` (it rewrites the host config); the host one still does', async () => {
     const mountStore = join(h, 'advice-mount.pglite');
     writeMounts(mountEntry('team', mountStore));
     const mount = await doctorJson('--brain', 'team');
     expect(mount.out.code).toBe('brain_missing');
-    expect(JSON.stringify(mount.out)).not.toContain('gbrain init --pglite');
+    expect(JSON.stringify(mount.out)).not.toContain('tenxbrain init --pglite');
     expect(JSON.stringify(mount.out)).toContain('mount `team`');
     renameSync(store, `${store}.moved`);
     try {
       const host = await doctorJson();
       expect(host.out.code).toBe('brain_missing');
-      expect(JSON.stringify(host.out)).toContain('gbrain init --pglite --no-embedding --path');
+      expect(JSON.stringify(host.out)).toContain('tenxbrain init --pglite --no-embedding --path');
     } finally {
       renameSync(`${store}.moved`, store);
     }
   }, 240_000);
 
-  test('an empty mount point that still holds a stale, unreadable .gbrain-lock beside the kernel-v1 owner marker: refused, nothing created', async () => {
-    // The unmounted drive leaves its mount point; the sibling `<brain>.gbrain-owner.json` init wrote stays on the parent.
+  test('an empty mount point that still holds a stale, unreadable .tenxbrain-lock beside the kernel-v1 owner marker: refused, nothing created', async () => {
+    // The unmounted drive leaves its mount point; the sibling `<brain>.tenxbrain-owner.json` init wrote stays on the parent.
     // The leftover lock folder's metadata is unreadable, so the status probe calls the lock held, but no process holds it.
-    expect(JSON.parse(readFileSync(`${store}.gbrain-owner.json`, 'utf8')).protocol).toBe('kernel-v1');
+    expect(JSON.parse(readFileSync(`${store}.tenxbrain-owner.json`, 'utf8')).protocol).toBe('kernel-v1');
     renameSync(store, `${store}.moved`);
-    mkdirSync(join(store, '.gbrain-lock'), { recursive: true });
-    writeFileSync(join(store, '.gbrain-lock', 'lock'), '{not json');
+    mkdirSync(join(store, '.tenxbrain-lock'), { recursive: true });
+    writeFileSync(join(store, '.tenxbrain-lock', 'lock'), '{not json');
     try {
       const before = tree();
       const { r, out } = await doctorJson();
@@ -381,8 +381,8 @@ describe('the guard follows what the connector really opens', () => {
       expect(out.reason).toBe('missing_brain');
       expect(out.health_score).toBeUndefined();
       expect(existsSync(join(store, 'PG_VERSION'))).toBe(false);
-      expect(readdirSync(store)).toEqual(['.gbrain-lock']);
-      expect(readFileSync(join(store, '.gbrain-lock', 'lock'), 'utf8')).toBe('{not json');
+      expect(readdirSync(store)).toEqual(['.tenxbrain-lock']);
+      expect(readFileSync(join(store, '.tenxbrain-lock', 'lock'), 'utf8')).toBe('{not json');
       expect(tree()).toEqual(before);
     } finally {
       rmSync(store, { recursive: true, force: true });
@@ -403,16 +403,16 @@ describe('doctor --alert on a brain whose folder is missing answers with the ale
         if (e.isDirectory() && !p.endsWith('.moved')) walk(p);
       }
     };
-    walk(join(h, '.gbrain'));
+    walk(join(h, '.tenxbrain'));
     return out.sort();
   };
-  /** The alert streak file is gbrain's own state, not a datastore; every other doctor --alert run writes it too. */
+  /** The alert streak file is tenxbrain's own state, not a datastore; every other doctor --alert run writes it too. */
   const withoutAlertState = (paths: string[]) => paths.filter((p) => !p.endsWith('doctor-alert-state.json'));
 
   beforeAll(async () => {
-    h = mkdtempSync(join(tmpdir(), 'gbrain-doctor-missing-alert-'));
+    h = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-missing-alert-'));
     expect((await runCli(['init', '--pglite', '--no-embedding'], { home: h, timeoutMs: 120_000 })).exitCode).toBe(0);
-    store = join(h, '.gbrain', 'brain.pglite');
+    store = join(h, '.tenxbrain', 'brain.pglite');
     renameSync(store, `${store}.moved`);
   }, 180_000);
 

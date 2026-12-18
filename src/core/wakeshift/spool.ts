@@ -1,8 +1,8 @@
 /**
- * The cron-run spool (GST-2679). On a PGLite brain, `gbrain wakeshift emit cron.finished` at the end of a cron script
- * cannot open the brain while `gbrain serve` or `gbrain jobs work` holds its single-writer lock. Instead of dropping
- * the run, emit writes it as one small 0600 file under the brain's own gbrain home
- * (~/.gbrain/wakeshift-spool/<hash of the datastore path>/), and the 5 s wake drainer that serve and the worker both
+ * The cron-run spool (GST-2679). On a PGLite brain, `tenxbrain wakeshift emit cron.finished` at the end of a cron script
+ * cannot open the brain while `tenxbrain serve` or `tenxbrain jobs work` holds its single-writer lock. Instead of dropping
+ * the run, emit writes it as one small 0600 file under the brain's own tenxbrain home
+ * (~/.tenxbrain/wakeshift-spool/<hash of the datastore path>/), and the 5 s wake drainer that serve and the worker both
  * run ingests it: it claims each file by an atomic rename, so two drainers never take the same file, inserts the run
  * with its original finished time and deletes the file. The insert skips a run already recorded with the same name,
  * status and time, so a claim left behind by a crash between the insert and the delete is replayed harmlessly.
@@ -15,7 +15,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { cronName } from './events.ts';
 
 export const SPOOL_MAX_FILES = 1000;
@@ -30,14 +30,14 @@ const CLAIMED = /^\d{13}-[0-9a-f]{16}\.json\.claimed-[0-9a-f]{16}$/;
 export interface CronRun { name: string; status: 'ok' | 'failed'; finished_at: string }
 
 /**
- * The spool directory of the PGLite brain at `databasePath`, under this gbrain home, keyed by the datastore's
+ * The spool directory of the PGLite brain at `databasePath`, under this tenxbrain home, keyed by the datastore's
  * canonical path as the PGLite lock is, so two spellings of one datastore (a symlink) share one spool. A path that
  * cannot be resolved keys by its absolute spelling.
  */
 export function cronSpoolDir(databasePath: string): string {
   let path = resolve(databasePath);
   try { path = realpathSync(path); } catch { /* not resolvable: the absolute spelling */ }
-  return gbrainPath('wakeshift-spool', createHash('sha256').update(path).digest('hex').slice(0, 16));
+  return tenxbrainPath('wakeshift-spool', createHash('sha256').update(path).digest('hex').slice(0, 16));
 }
 
 /** Record one run: the direct emit (no time, so now()) or a spooled one (its own time, skipped when already recorded). */
@@ -48,7 +48,7 @@ export async function recordCronRun(engine: BrainEngine, run: { name: string; st
     [run.name, run.status, run.finished_at ?? null]);
   await engine.executeRaw("DELETE FROM wake_cron_runs WHERE name = $1 AND finished_at < now() - interval '30 days'", [run.name]);
   const registered = await engine.executeRaw('SELECT 1 FROM wake_crons WHERE name = $1', [run.name]);
-  if (registered.length === 0) console.error(`[wakeshift] cron ${run.name} is not registered, so no agent can watch it: run gbrain wakeshift cron add ${run.name}.`);
+  if (registered.length === 0) console.error(`[wakeshift] cron ${run.name} is not registered, so no agent can watch it: run tenxbrain wakeshift cron add ${run.name}.`);
 }
 
 /** Write one run to the spool; 'full' when SPOOL_MAX_FILES runs already wait. */

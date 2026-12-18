@@ -7,7 +7,7 @@ the preregistration in
 Every arm got the same question-blind standing-preferences page; only arm C
 marked it core, so C − A′ measures always-loaded delivery against retrieval of
 the same page. The sealed receipts stay with the custodian; the eval records
-are in garrytan/gbrain-evals#82. Verdict: **fail**, so `memory.core.enabled`
+are in garrytan/10xbrain-evals#82. Verdict: **fail**, so `memory.core.enabled`
 defaults to `false`. Core stays available as an opt-in.
 
 ## Gate
@@ -58,8 +58,8 @@ preregistered run; this verdict stands for this build.
 ## Defaults
 
 - `memory.core.enabled`: `false`. An owner who wants it turns it on with
-  `gbrain config set memory.core.enabled true` and marks pages with
-  `gbrain core init` or `gbrain core add`; `gbrain core` and `gbrain doctor`
+  `10xbrain config set memory.core.enabled true` and marks pages with
+  `10xbrain core init` or `10xbrain core add`; `10xbrain core` and `10xbrain doctor`
   say so when pages are marked while it is off.
 - `memory.pressure.enabled`: `true`, from its own pass
   ([pressure verdict](../p4-heldout-pressure-2026-10-05/README.md)).

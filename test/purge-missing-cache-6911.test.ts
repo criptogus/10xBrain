@@ -2,7 +2,7 @@
  * #6911: a brain whose query_cache table is missing although its schema is at head. The coordinated purge must
  * still purge (query_cache is a rebuildable cache), its receipt must say the cache was absent, a missing user-data
  * table must still fail the purge loudly, doctor must report the missing table, and the preview-first
- * `gbrain repair missing-tables` must recreate the cache in the shape a fully migrated brain has.
+ * `tenxbrain repair missing-tables` must recreate the cache in the shape a fully migrated brain has.
  * Real PGLite, plus Postgres when DATABASE_URL is set.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -29,16 +29,16 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { withColdPglite } from './helpers/with-snapshot.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-6911-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6911-'));
 const engines: BrainEngine[] = [];
 let fresh: PGLiteEngine;
 let closePostgres: (() => Promise<void>) | undefined;
 const CLAIM = 'Keeps the deploy runbook in vault-a';
-const body = (title: string) => `---\ntitle: ${title}\ntype: person\n---\n# ${title}\n\nProse.\n\n## Facts\n\n<!--- gbrain:facts:begin -->
+const body = (title: string) => `---\ntitle: ${title}\ntype: person\n---\n# ${title}\n\nProse.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${CLAIM} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->\n`;
+<!--- tenxbrain:facts:end -->\n`;
 const ctx = (engine: BrainEngine): OperationContext => ({ engine, sourceId: 'default', remote: false, dryRun: false,
   config: { engine: engine.kind, embedding_disabled: true }, logger: { info() {}, warn() {}, error() {} } } as unknown as OperationContext);
 const op = (name: string) => operations.find(o => o.name === name)!;
@@ -67,7 +67,7 @@ async function shape(engine: BrainEngine, table: string) {
   return { columns, indexes: indexes.map(i => i.indexdef) };
 }
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = await withColdPglite(async () => { const e = new PGLiteEngine(); await e.connect({}); await e.initSchema(); return e; });
   engines.push(lite);
   fresh = new PGLiteEngine(); await fresh.connect({}); await fresh.initSchema();
@@ -84,7 +84,7 @@ afterAll(async () => {
 }, 60_000);
 
 describe('#6911 missing query_cache', () => {
-  test('the coordinated page purge commits and its receipt names the absent cache', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the coordinated page purge commits and its receipt names the absent cache', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await seed(engine, 'people/purge-example');
       await engine.executeRaw('DROP TABLE query_cache');
@@ -98,7 +98,7 @@ describe('#6911 missing query_cache', () => {
     }
   }), 120_000);
 
-  test('a fact purge commits and verifies with the cache absent', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a fact purge commits and verifies with the cache absent', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await seed(engine, 'people/fact-example');
       await engine.executeRaw('DROP TABLE IF EXISTS query_cache');
@@ -110,7 +110,7 @@ describe('#6911 missing query_cache', () => {
     }
   }), 120_000);
 
-  test('doctor reports the missing cache; the repair previews, then recreates it in the head shape', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('doctor reports the missing cache; the repair previews, then recreates it in the head shape', async () => withEnv({ TENX_HOME: home }, async () => {
     const expected = await shape(fresh, 'query_cache');
     expect(expected.columns.length).toBeGreaterThan(0);
     for (const engine of engines) {
@@ -133,7 +133,7 @@ describe('#6911 missing query_cache', () => {
     }
   }), 120_000);
 
-  test('an apply leaves a table that reappeared after the preview alone', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an apply leaves a table that reappeared after the preview alone', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('DROP TABLE IF EXISTS query_cache');
       const scope = await resolveRepairScope(engine);
@@ -146,7 +146,7 @@ describe('#6911 missing query_cache', () => {
     }
   }), 120_000);
 
-  test('a recreated query_cache takes the live facts vector shape, not the config default', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a recreated query_cache takes the live facts vector shape, not the config default', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('DROP TABLE IF EXISTS query_cache');
       await engine.executeRaw('DROP INDEX IF EXISTS idx_facts_embedding_hnsw');
@@ -160,7 +160,7 @@ describe('#6911 missing query_cache', () => {
     }
   }), 120_000);
 
-  test('a role that may not create the table gets schema_owner_required and nothing changes', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a role that may not create the table gets schema_owner_required and nothing changes', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('DROP TABLE IF EXISTS query_cache');
       const scope = await resolveRepairScope(engine);
@@ -175,7 +175,7 @@ describe('#6911 missing query_cache', () => {
     }
   }), 120_000);
 
-  test('a failed PGLite VACUUM is reported as failed, never as ran', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a failed PGLite VACUUM is reported as failed, never as ran', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     await seed(engine, 'people/vacuum-example');
     const [row] = await engine.executeRaw<{ id: number }>("SELECT id FROM facts WHERE fact=$1 AND entity_slug='people/vacuum-example'", [CLAIM]);
@@ -193,7 +193,7 @@ describe('#6911 missing query_cache', () => {
     } finally { delete (engine as { executeRaw?: unknown }).executeRaw; }
   }), 120_000);
 
-  test('the repair is explicit-only and a missing user-data table still fails the purge loudly', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the repair is explicit-only and a missing user-data table still fails the purge loudly', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const scope = await resolveRepairScope(engine);
       expect(await errorCode(runRepair(ctx(engine), missingTablesRepair, scope, { apply: false }))).toContain('explicit');
@@ -209,24 +209,24 @@ describe('#6911 missing query_cache', () => {
     }
   }), 120_000);
 
-  test('doctor fails only a missing user-data table, warns for the rest, and says the base-schema replay hides a lost user-data table', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('doctor fails only a missing user-data table, warns for the rest, and says the base-schema replay hides a lost user-data table', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.initSchema();
       await engine.executeRaw('DROP TABLE IF EXISTS query_cache');
-      await engine.executeRaw('DROP TABLE IF EXISTS gbrain_cycle_locks');
+      await engine.executeRaw('DROP TABLE IF EXISTS tenxbrain_cycle_locks');
       const warned = await missingTablesCheck(engine);
       expect(warned.status).toBe('warn');
       expect(warned.message).toBe('2 table(s) the applied migrations create are missing, and apply-migrations will not recreate them from the migrations that already ran. '
-        + 'Rebuildable cache(s) query_cache: preview recreating them empty with gbrain repair missing-tables, then apply the printed command after the user agrees. '
-        + 'gbrain_cycle_locks hold no user data: gbrain init --migrate-only recreates the ones the base schema defines; report any it does not (see docs/guides/repair.md#missing-tables).');
-      expect(warned.fix?.argv).toEqual(['gbrain', 'repair', 'missing-tables', '--json']);
+        + 'Rebuildable cache(s) query_cache: preview recreating them empty with tenxbrain repair missing-tables, then apply the printed command after the user agrees. '
+        + 'tenxbrain_cycle_locks hold no user data: tenxbrain init --migrate-only recreates the ones the base schema defines; report any it does not (see docs/guides/repair.md#missing-tables).');
+      expect(warned.fix?.argv).toEqual(['tenxbrain', 'repair', 'missing-tables', '--json']);
       expect((await readMissingTables(engine) as { missing: unknown[] }).missing).toEqual([
-        { table: 'gbrain_cycle_locks', inventory_class: 'discard', loss_kind: 'operational', recreatable: false },
+        { table: 'tenxbrain_cycle_locks', inventory_class: 'discard', loss_kind: 'operational', recreatable: false },
         { table: 'query_cache', inventory_class: 'rebuild', loss_kind: 'operational', recreatable: true }]);
       await engine.executeRaw('DROP TABLE IF EXISTS core_edit_notices');
       const failed = await missingTablesCheck(engine);
       expect(failed.status).toBe('fail');
-      expect(failed.message).toContain('core_edit_notices hold user data: restore their rows from a backup before running gbrain init --migrate-only, gbrain upgrade or apply-migrations');
+      expect(failed.message).toContain('core_edit_notices hold user data: restore their rows from a backup before running tenxbrain init --migrate-only, tenxbrain upgrade or apply-migrations');
       await engine.initSchema();
       expect(await readMissingTables(engine)).toMatchObject({ status: 'checked', missing: [{ table: 'query_cache' }] });
       expect(await engine.executeRaw('SELECT count(*)::int AS n FROM core_edit_notices')).toEqual([{ n: 0 }]);

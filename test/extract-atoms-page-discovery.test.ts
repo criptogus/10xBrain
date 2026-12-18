@@ -112,12 +112,12 @@ async function seedPage(opts: {
 
 describe('v0.41.2.1: discoverExtractablePages SQL contract', () => {
   test('discovers legacy + pack-extractable types, excludes synthesis outputs', async () => {
-    // Legacy floor + `note` (declared extractable:true in gbrain-base, now
+    // Legacy floor + `note` (declared extractable:true in tenxbrain-base, now
     // honored via the pack manifest — the D2 fix).
     for (const type of ['meeting', 'source', 'article', 'video', 'book', 'original', 'note']) {
       await seedPage({ slug: `${type}/x`, type });
     }
-    // `concept` is also extractable:true in gbrain-base, but extracting atoms
+    // `concept` is also extractable:true in tenxbrain-base, but extracting atoms
     // FROM concepts would loop — synthesis outputs are always excluded.
     await seedPage({ slug: 'wiki/concepts/skip-me', type: 'concept' });
 
@@ -321,7 +321,7 @@ describe('v0.41.2.1: runPhaseExtractAtoms — dual-source merge + idempotency', 
       content_hash: 'dept-page-hash-1234567890',
     });
 
-    const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-extract-atoms-corpus-'));
+    const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-extract-atoms-corpus-'));
     writeFileSync(join(corpusDir, '2026-07-28-global.txt'), 'global transcript '.repeat(180));
     let chatCalls = 0;
     const chat = async (opts: ChatOpts): Promise<ChatResult> => {
@@ -366,7 +366,7 @@ describe('v0.41.2.1: runPhaseExtractAtoms — dual-source merge + idempotency', 
   });
 
   test('production transcript discovery remains enabled for the default source', async () => {
-    const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-extract-atoms-default-corpus-'));
+    const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-extract-atoms-default-corpus-'));
     const transcriptPath = join(corpusDir, '2026-07-28-global.txt');
     writeFileSync(transcriptPath, 'global transcript '.repeat(180));
 

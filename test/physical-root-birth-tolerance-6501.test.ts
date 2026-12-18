@@ -78,7 +78,7 @@ describe('samePhysicalBirth (#6501)', () => {
     expect(physicalRootDeviceChange({ ...stamp, birth: '0' }, reservation, info(8n, 11n, 0n))).toBeNull();
   });
   test('writePhysicalRootStamp re-stats after the marker lands: the stamp carries the post-create birth time', () => {
-    const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-restat-')));
+    const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-restat-')));
     const original = fs.statSync;
     let bigintStats = 0;
     // The creating process reads one value before the marker exists and another after (the reported APFS shape).
@@ -113,14 +113,14 @@ describe('samePhysicalBirth (#6501)', () => {
 });
 
 for (const kind of testBackends()) describe(`physical root birth drift (${kind})`, () => {
-  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-root-birth-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-root-birth-')));
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }
   }, 120_000);
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: directory }, () => disposePersistenceConsumer(engine));
+    await withEnv({ TENX_HOME: directory }, () => disposePersistenceConsumer(engine));
     if (close) await close(); else await engine.disconnect();
     rmSync(directory, { recursive: true, force: true });
   });
@@ -129,7 +129,7 @@ for (const kind of testBackends()) describe(`physical root birth drift (${kind})
   async function fixture(run: (f: Fixture) => Promise<void>) {
     const home = join(directory, randomUUID()), root = join(home, 'root'); mkdirSync(root, { recursive: true });
     const source = `birth-${randomUUID().slice(0, 8)}`;
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [source, root]);
@@ -176,8 +176,8 @@ for (const kind of testBackends()) describe(`physical root birth drift (${kind})
       expect(await put(f, `notes/drift-${delta < 0n ? `minus${-delta}` : delta}`)).toBe('recovery_required/relocated-root-exit');
       const refused = await refusal(binding);
       expect(refused).toMatchObject({ code: 'recovery_required', detail: 'physical_root_directory_changed' });
-      expect(refused!.suggestion).toContain(`gbrain sources writer transfer prepare ${f.source} --self-transfer --confirm-relocated-root`);
-      expect(refused!.suggestion).toContain(`gbrain sources writer transfer accept ${f.source} --path ${f.root} --expected-epoch ${binding.owner_epoch}`);
+      expect(refused!.suggestion).toContain(`tenxbrain sources writer transfer prepare ${f.source} --self-transfer --confirm-relocated-root`);
+      expect(refused!.suggestion).toContain(`tenxbrain sources writer transfer accept ${f.source} --path ${f.root} --expected-epoch ${binding.owner_epoch}`);
       expect(refused!.suggestion).toContain('--self-transfer --confirm-relocated-root --admin-intent writer_transfer_accept');
       expect(readJson(f.marker)).toEqual({ ...stamped, birth: (BigInt(stamped.birth) + delta).toString() });
       writeJson(f.marker, stamped);

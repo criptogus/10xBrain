@@ -16,7 +16,7 @@ describe('owner-delegated CLI refusals name their own next step', () => {
 
   test('fact repair usage refusals offer the embed help and never echo a flag value', async () => {
     const unknown = envelopeFor(await caught(() => parseFactEmbedArgs(['--stale', '--facts', '--token=synthetic-credential-value'])));
-    expect(unknown).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'embed', '--help'], next: 'run' } });
+    expect(unknown).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'embed', '--help'], next: 'run' } });
     expect(unknown.suggestion).toContain('Remove --token;');
     expect(JSON.stringify(unknown)).not.toContain('synthetic-credential-value');
     const missing = envelopeFor(await caught(() => parseFactEmbedArgs(['--stale', '--facts', '--max-facts'])));
@@ -26,12 +26,12 @@ describe('owner-delegated CLI refusals name their own next step', () => {
   test('applying fact repair without a cap names the preview and the approved cap', async () => {
     const env = envelopeFor(await caught(() => validateEmbedFactsOptions({ sourceId: 'notes', yes: true })));
     expect(env.code).toBe('invalid_params');
-    expect(env.suggestion).toContain('gbrain embed --stale --facts --source notes --dry-run');
+    expect(env.suggestion).toContain('tenxbrain embed --stale --facts --source notes --dry-run');
   });
 
   test('an unsupported delegated sync flag lists the flags the owner accepts', async () => {
     const env = envelopeFor(await caught(() => parsePersistenceSyncArgs(['--bogus=synthetic-credential-value'])));
-    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'sync', '--help'], next: 'run' } });
+    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'sync', '--help'], next: 'run' } });
     expect(env.suggestion).toContain('--no-pull');
     expect(JSON.stringify(env)).not.toContain('synthetic-credential-value');
   });

@@ -6,7 +6,7 @@ import { currentCallerAccess } from '../search/private-visibility.ts';
 import { grantedCompatOpsForAuth, isMcpSurface, surfaceWiderThan, type McpSurface, type ToolPackName } from '../../mcp/surface.ts';
 import { hasScope, operationScopesAllowed } from '../scope.ts';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { TOKEN_TTL_MAX_SECONDS, TOKEN_TTL_MIN_SECONDS, normalizeGrantBrain, validGrantPrefixes } from '../grants/model.ts';
 import { shellQuote } from '../mcp-registration.ts';
 import type { CatalogProvenance } from '../grants/profiles.ts';
@@ -20,7 +20,7 @@ type GrantSurface = 'verbs' | 'core' | 'starter' | 'full';
  * restrictions. Missing authority is an operator choice, never a default. */
 function delegationRepair(auth: AuthInfo, reasons: readonly string[]) {
   if (!reasons.length) return null;
-  const args = ['gbrain', 'auth', 'rescope-client', shellQuote(auth.clientId ?? '<CLIENT_ID>'), '--dry-run', '--json'];
+  const args = ['tenxbrain', 'auth', 'rescope-client', shellQuote(auth.clientId ?? '<CLIENT_ID>'), '--dry-run', '--json'];
   const missingChoices: Array<{ placeholder: string; instruction: string }> = [];
   const checks: string[] = [];
   const flag = (name: string, value: string) => { args.push(name, shellQuote(value)); };
@@ -179,11 +179,11 @@ export function grantAge(snapshotExcluded: readonly string[], hasSnapshot: boole
   const leftOut = n - predates;
   return {
     state: 'provenance_recorded' as const, excluded_count: n, predates_count: predates, excluded_at_snapshot_count: leftOut,
-    snapshot_gbrain_version: provenance.gbrain_version,
+    snapshot_tenxbrain_version: provenance.tenxbrain_version,
     statement: predates
-      ? `This grant predates ${operationsWord(predates)}: they were added after its operation snapshot was written (gbrain ${provenance.gbrain_version}).`
+      ? `This grant predates ${operationsWord(predates)}: they were added after its operation snapshot was written (tenxbrain ${provenance.tenxbrain_version}).`
         + (leftOut ? ` ${leftOut} more existed then and were left out of the snapshot.` : '')
-      : `This grant's snapshot excludes ${operationsWord(n)}; all existed when the snapshot was written (gbrain ${provenance.gbrain_version}) and were left out of it.`,
+      : `This grant's snapshot excludes ${operationsWord(n)}; all existed when the snapshot was written (tenxbrain ${provenance.tenxbrain_version}) and were left out of it.`,
   };
 }
 
@@ -204,12 +204,12 @@ export type RescopeTarget = { kind: 'oauth_client'; id: string } | { kind: 'lega
 export function grantRescopeArgvs(target: RescopeTarget, gaps: Pick<GrantGaps, 'snapshotExcluded' | 'pinExcluded'> & Partial<Pick<GrantGaps, 'approvalExcluded'>>, operations: string | null) {
   const value = operations ?? '<OPERATIONS>';
   if (target.kind === 'legacy_token') {
-    const base = ['gbrain', 'auth', 'rescope', ...target.flag];
+    const base = ['tenxbrain', 'auth', 'rescope', ...target.flag];
     const apply = [...base, '--refresh-operations', '--add', value];
     return { preview: operations === null ? [...base, '--refresh-operations'] : [...apply, '--dry-run'], apply,
       all_operations: [...base, '--reset-default', 'operations', '--dry-run'] };
   }
-  const base = ['gbrain', 'auth', 'rescope', '--client', target.id];
+  const base = ['tenxbrain', 'auth', 'rescope', '--client', target.id];
   const surface = gaps.pinExcluded.length ? ['--surface', 'full'] : [];
   const apply = [...base, ...(gaps.snapshotExcluded.length || gaps.approvalExcluded?.length ? ['--operations', value] : []), ...surface];
   return { preview: [...apply, '--dry-run'], apply, all_operations: [...base, '--operations', 'all', ...surface, '--dry-run'] };
@@ -255,7 +255,7 @@ export function describeGrantDiagnosis(gaps: GrantGaps, opts: {
       then_argv: argvs.apply,
       ...(argvs.apply.includes('<OPERATIONS>') ? { inputs: [{ name: 'OPERATIONS', how: 'The brain owner chooses: the current operation snapshot plus each operation they approve, comma-separated.' }] } : {}),
       why: 'This grant cannot call operations its scopes allow until the brain owner changes it; nothing widens automatically.',
-      user_message: `This gbrain connection cannot call ${gaps.unreachable.length} operation(s) its scopes allow. Ask the brain owner to preview the change on the brain host with the command shown, then apply it.${prerequisiteNote}`,
+      user_message: `This tenxbrain connection cannot call ${gaps.unreachable.length} operation(s) its scopes allow. Ask the brain owner to preview the change on the brain host with the command shown, then apply it.${prerequisiteNote}`,
       all_operations: { argv: argvs.all_operations, label: ALL_OPERATIONS_CHOICE },
     } : null,
   };
@@ -264,7 +264,7 @@ export function describeGrantDiagnosis(gaps: GrantGaps, opts: {
 export type GrantDiagnosis = ReturnType<typeof describeGrantDiagnosis>;
 
 const GRANT_DOCS = 'docs/guides/repair.md#grant-blocked-operations';
-const GRANT_VERIFY = { argv: ['gbrain', 'doctor', '--only', 'grant_new_ops_available', '--json'], mcp: { tool: 'whoami', arguments: {} } };
+const GRANT_VERIFY = { argv: ['tenxbrain', 'doctor', '--only', 'grant_new_ops_available', '--json'], mcp: { tool: 'whoami', arguments: {} } };
 
 /**
  * The host-owned repair for a grant diagnosis as an agent-contract Action:
@@ -285,8 +285,8 @@ export function grantRepairAction(d: GrantDiagnosis): Action | null {
   if (!d.blockers.some(b => b.blocker === 'server_ceiling')) return null;
   return {
     argv: GRANT_VERIFY.argv, consent: [], actor: 'user', requires_exclusive: false, docs: GRANT_DOCS, verify: GRANT_VERIFY,
-    why: 'The server tool surface (config mcp_surface, `gbrain serve --surface` or GBRAIN_MCP_FORCE_SURFACE) caps this connection, and no grant change lifts it; this read-only check on the brain host names the setting.',
-    user_message: 'This gbrain connection is capped by the server\'s tool surface setting on the brain host. Running the command shown there names the setting; changing it is the brain owner\'s call.',
+    why: 'The server tool surface (config mcp_surface, `tenxbrain serve --surface` or TENX_MCP_FORCE_SURFACE) caps this connection, and no grant change lifts it; this read-only check on the brain host names the setting.',
+    user_message: 'This tenxbrain connection is capped by the server\'s tool surface setting on the brain host. Running the command shown there names the setting; changing it is the brain owner\'s call.',
   };
 }
 
@@ -329,7 +329,7 @@ export function grantBlockedNotice(d: GrantDiagnosis, opts: { refused: boolean }
  * verifier's principal (never a display name); provenance is read only for an
  * OAuth client's current snapshot.
  */
-export async function resolveGrantDiagnosis(auth: AuthInfo, engine: BrainEngine, config: GBrainConfig, opts: { surfaceCeiling?: GrantSurface; disabled?: ReadonlySet<string> } = {}) {
+export async function resolveGrantDiagnosis(auth: AuthInfo, engine: BrainEngine, config: TenxBrainConfig, opts: { surfaceCeiling?: GrantSurface; disabled?: ReadonlySet<string> } = {}) {
   const [{ isMcpSurface, surfaceWiderThan }, { disabledOpsForPublishGates }, { readClientCatalogProvenance }] = await Promise.all([
     import('../../mcp/surface.ts'), import('../../mcp/publish-gates.ts'), import('../grants/service.ts'),
   ]);
@@ -375,7 +375,7 @@ export interface CallableOpsFilterOptions {
 /**
  * Single pre-advertisement callable-operations filter shared by HTTP
  * `tools/list` (`serve-http-mcp.ts`), `resolveAuthCapabilities` (`whoami` &
- * `gbrain://capabilities`), and `sharedSkillToolAccess`. Keeps `advertisedOps`
+ * `tenxbrain://capabilities`), and `sharedSkillToolAccess`. Keeps `advertisedOps`
  * list narrowing separate so hidden-but-callable ops stay in `available_operations`.
  */
 export function filterCallableOperations<T extends OperationMeta & Pick<Operation, 'name' | 'scope' | 'mutating'>>(
@@ -407,7 +407,7 @@ export function filterCallableOperations<T extends OperationMeta & Pick<Operatio
 export async function resolveAuthCapabilities(
   auth: AuthInfo,
   engine: BrainEngine,
-  config: GBrainConfig,
+  config: TenxBrainConfig,
   opts: { surfaceCeiling?: GrantSurface; allowedOps?: ReadonlySet<string>; attest?: AuthInfo['attest'] | null } = {},
 ) {
   const [{ operations }, { disabledOpsForPublishGates }, { grantCatalog }] = await Promise.all([

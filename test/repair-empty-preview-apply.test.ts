@@ -25,7 +25,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-empty-preview-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-empty-preview-'));
 }, 60_000);
 afterAll(async () => {
   await engine.disconnect();
@@ -38,7 +38,7 @@ async function repair(args: string[]): Promise<RepairJson> {
   const original = console.log;
   console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
   try {
-    await withEnv({ GBRAIN_HOME: home, CLAUDE_CONFIG_DIR: join(home, 'claude') }, () => runRepairCommand(engine, [...args, '--json']));
+    await withEnv({ TENX_HOME: home, CLAUDE_CONFIG_DIR: join(home, 'claude') }, () => runRepairCommand(engine, [...args, '--json']));
   } finally { console.log = original; }
   return JSON.parse(lines.join('\n')) as RepairJson;
 }

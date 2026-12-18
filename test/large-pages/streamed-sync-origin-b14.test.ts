@@ -46,8 +46,8 @@ function commit(root: string): void { git(root, 'add', '-A'); git(root, '-c', 'u
 for (const backend of testBackends()) describe(`[${backend}] B-14 streamed sync of a file another page records`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-b14-${backend}-`));
-  const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-b14-${backend}-`));
+  const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
   const write = (sourceId: string, fn: (tx: BrainEngine) => Promise<unknown>) => engine.transaction(tx => withCoordinatedWrite(tx, [sourceId], () => fn(tx), TEST_WRITE_ATTRIBUTION));
   const claimants = async (sourceId: string, origin: string) => (await engine.executeRaw<{ slug: string }>(
     'SELECT slug FROM pages WHERE source_id=$1 AND source_path=$2 AND deleted_at IS NULL ORDER BY slug', [sourceId, origin])).map(row => row.slug);

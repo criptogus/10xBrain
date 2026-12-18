@@ -61,8 +61,8 @@ function urlQuery(url: string): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(q >= 0 ? withoutFragment.slice(q + 1) : ''));
 }
 
-const GBRAIN_PG_TLS_META = Symbol('GBRAIN_PG_TLS_META');
-type GeneratedTlsMeta = { [GBRAIN_PG_TLS_META]?: Pick<PgTlsResolution, 'source' | 'mode' | 'caSource'> };
+const TENX_PG_TLS_META = Symbol('TENX_PG_TLS_META');
+type GeneratedTlsMeta = { [TENX_PG_TLS_META]?: Pick<PgTlsResolution, 'source' | 'mode' | 'caSource'> };
 
 const label = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
 const supabase = new RegExp(`^(?:(?:${label}\\.)+pooler\\.supabase\\.(?:com|co)|db\\.${label}\\.supabase\\.co)\\.?$`, 'i');
@@ -132,7 +132,7 @@ export function resolvePgTlsForHost(
 ): PgTlsResolution {
   const parsed = postgres.parseSecurityOptions(opts, urlQuery(url), env);
   const custom = typeof parsed.ssl === 'object' && parsed.ssl ? parsed.ssl as tls.ConnectionOptions : undefined;
-  const generated = (custom as GeneratedTlsMeta | undefined)?.[GBRAIN_PG_TLS_META] ?? (opts as GeneratedTlsMeta)[GBRAIN_PG_TLS_META];
+  const generated = (custom as GeneratedTlsMeta | undefined)?.[TENX_PG_TLS_META] ?? (opts as GeneratedTlsMeta)[TENX_PG_TLS_META];
   const minVersion = custom?.minVersion === 'TLSv1.2' || custom?.minVersion === 'TLSv1.3' ? custom.minVersion : parsed.ssl_min_protocol_version;
   const policy = { minVersion, channelBinding: parsed.channel_binding, allowMd5Auth: parsed.allow_md5_auth };
   if (generated) return { ...generated, ...policy };
@@ -143,7 +143,7 @@ export function resolvePgTlsForHost(
 export function resolvePgTls(url: string, opts: Record<string, unknown> = {}, env: Env = processEnv()): PgTlsResolution {
   const parsed = postgres.parseSecurityOptions(opts, urlQuery(url), env);
   const custom = typeof parsed.ssl === 'object' && parsed.ssl ? parsed.ssl as tls.ConnectionOptions : undefined;
-  const generated = (custom as GeneratedTlsMeta | undefined)?.[GBRAIN_PG_TLS_META] ?? (opts as GeneratedTlsMeta)[GBRAIN_PG_TLS_META];
+  const generated = (custom as GeneratedTlsMeta | undefined)?.[TENX_PG_TLS_META] ?? (opts as GeneratedTlsMeta)[TENX_PG_TLS_META];
   const minVersion = custom?.minVersion === 'TLSv1.2' || custom?.minVersion === 'TLSv1.3' ? custom.minVersion : parsed.ssl_min_protocol_version;
   const policy = { minVersion, channelBinding: parsed.channel_binding, allowMd5Auth: parsed.allow_md5_auth };
   if (generated) return { ...generated, ...policy };
@@ -156,8 +156,8 @@ export function resolvePgTls(url: string, opts: Record<string, unknown> = {}, en
 }
 
 export function withPgTls<T extends Record<string, unknown>>(url: string, opts: T, env: Env = processEnv()): T {
-  if ((opts as GeneratedTlsMeta)[GBRAIN_PG_TLS_META]
-    || (opts.ssl as GeneratedTlsMeta | undefined)?.[GBRAIN_PG_TLS_META]
+  if ((opts as GeneratedTlsMeta)[TENX_PG_TLS_META]
+    || (opts.ssl as GeneratedTlsMeta | undefined)?.[TENX_PG_TLS_META]
     || typeof opts.ssl_for_host === 'function') return opts;
   const parsed = postgres.parseSecurityOptions(opts, urlQuery(url), env);
   const hosts = pgConnectHosts(url, opts, env);
@@ -169,18 +169,18 @@ export function withPgTls<T extends Record<string, unknown>>(url: string, opts: 
     if (!first.needsOverride) return opts;
     const meta = { source: first.source, mode: first.mode, caSource: first.caSource };
     const ssl = first.sslOption && typeof first.sslOption === 'object'
-      ? Object.defineProperty({ ...(first.sslOption as Record<string, unknown>) }, GBRAIN_PG_TLS_META, { value: meta })
+      ? Object.defineProperty({ ...(first.sslOption as Record<string, unknown>) }, TENX_PG_TLS_META, { value: meta })
       : first.sslOption;
-    return Object.defineProperty({ ...opts, ssl }, GBRAIN_PG_TLS_META, { value: meta });
+    return Object.defineProperty({ ...opts, ssl }, TENX_PG_TLS_META, { value: meta });
   }
   if (!decisions.some(d => d.needsOverride)) return opts;
   const primary = parsed.ssl_explicit ? first : (decisions.find((_, i) => !isLoopbackPgHost(hosts[i]!)) ?? first);
   const meta = { source: primary.source, mode: primary.mode, caSource: primary.caSource };
   const ssl = primary.sslOption && typeof primary.sslOption === 'object'
-    ? Object.defineProperty({ ...(primary.sslOption as Record<string, unknown>) }, GBRAIN_PG_TLS_META, { value: meta })
+    ? Object.defineProperty({ ...(primary.sslOption as Record<string, unknown>) }, TENX_PG_TLS_META, { value: meta })
     : primary.sslOption;
   const ssl_for_host = (dialedHost: string) => resolveHostTls(dialedHost, parsed).sslOption;
-  return Object.defineProperty({ ...opts, ...(primary.needsOverride ? { ssl } : {}), ssl_for_host }, GBRAIN_PG_TLS_META, { value: meta });
+  return Object.defineProperty({ ...opts, ...(primary.needsOverride ? { ssl } : {}), ssl_for_host }, TENX_PG_TLS_META, { value: meta });
 }
 
 /** Ask a Postgres server whether it accepts TLS: 'S' yes, 'N' no, null when it could not be asked. */

@@ -38,12 +38,12 @@ function isolated() {
       GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' };
     stage = 'public package install';
     assert.equal(run(bun, ['--version'], { cwd: install, env: clean }).trim(), '1.4.4');
-    run(bun, ['install', '-g', `github:garrytan/gbrain#${pin}`], { cwd: install, env: clean, timeout: 180_000 });
-    const cli = join(clean.BUN_INSTALL, 'bin', 'gbrain');
+    run(bun, ['install', '-g', `github:garrytan/tenxbrain#${pin}`], { cwd: install, env: clean, timeout: 180_000 });
+    const cli = join(clean.BUN_INSTALL, 'bin', 'tenxbrain');
     stage = 'isolated package check';
     const env = {
-      HOME: home, GBRAIN_HOME: home, TMPDIR: home, PATH: path,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_UPDATE_CHECK: '0', GBRAIN_SWEEP: '0',
+      HOME: home, TENX_HOME: home, TMPDIR: home, PATH: path,
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_UPDATE_CHECK: '0', TENX_SWEEP: '0',
     };
     const result = spawnSync('unshare', ['-Urnpf', '--mount-proc', '--kill-child', 'sh', '-ec',
       'ip link set lo up; exec "$@"', 'fixture', process.execPath, import.meta.filename, '--owner', cli],
@@ -102,7 +102,7 @@ function provision(json) {
   const { content } = json('init', '--pglite', '--no-embedding', '--non-interactive', '--json');
   const brain = content.brain_id;
   assert.equal(content.owned_root, true);
-  assert.equal(content.root, join(process.cwd(), '.gbrain', 'content', brain, 'default'));
+  assert.equal(content.root, join(process.cwd(), '.tenxbrain', 'content', brain, 'default'));
   const roots = new Map([['default', { path: content.root, source_incarnation: content.source_incarnation }]]);
   for (const source of sources) {
     stage = `register ${source}`;
@@ -201,14 +201,14 @@ async function owner(cli) {
   assert.deepEqual(Object.keys(networkInterfaces()), ['lo']);
   assert.deepEqual(readdirSync(process.cwd()), []);
   assert.equal(process.env.HOME, process.cwd());
-  assert.equal(process.env.GBRAIN_HOME, process.cwd());
+  assert.equal(process.env.TENX_HOME, process.cwd());
   assert.equal(run('bun', ['--version']).trim(), '1.4.4');
   const global = resolve(dirname(cli), '../install/global');
-  assert.equal(realpathSync(cli), join(global, 'node_modules/gbrain/src/cli.ts'));
-  assert.equal(JSON.parse(readFileSync(join(global, 'package.json'))).dependencies.gbrain, `github:garrytan/gbrain#${pin}`);
-  assert(readFileSync(join(global, 'bun.lock'), 'utf8').includes(`github:garrytan/gbrain#${pin}`));
-  assert.equal(run(cli, ['--version']).trim(), `gbrain ${version}`);
-  console.log(`Verified gbrain ${version} at ${pin}`);
+  assert.equal(realpathSync(cli), join(global, 'node_modules/tenxbrain/src/cli.ts'));
+  assert.equal(JSON.parse(readFileSync(join(global, 'package.json'))).dependencies.tenxbrain, `github:garrytan/tenxbrain#${pin}`);
+  assert(readFileSync(join(global, 'bun.lock'), 'utf8').includes(`github:garrytan/tenxbrain#${pin}`));
+  assert.equal(run(cli, ['--version']).trim(), `tenxbrain ${version}`);
+  console.log(`Verified tenxbrain ${version} at ${pin}`);
   const json = (...args) => JSON.parse(run(cli, args));
   const pins = provision(json);
   assert.notEqual(pins[0].sha256, pins[1].sha256);
@@ -216,7 +216,7 @@ async function owner(cli) {
     const name = `fixture-${i}`;
     stage = `reader ${source}`;
     const minted = run(cli, ['auth', 'create', name, '--scopes', 'read', '--sources', source, '--read-shared', 'off']);
-    const tokens = minted.match(/gbrain_[a-f0-9]{64}/g);
+    const tokens = minted.match(/tenxbrain_[a-f0-9]{64}/g);
     if (tokens?.length !== 1) throw new Error(stage);
     restrict(json, name, source, operations);
     return { name, source, token: tokens[0] };

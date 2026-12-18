@@ -12,7 +12,7 @@
  *    unreadable gate blocks, an unparsable stamp blocks, the 7-day window ends between day 6 and day 8, and the gate is
  *    read once per TTL (work counter) while doctor reads through. A failed read of the switch or `pages.max_bytes` keeps
  *    it off (never "unset", which is on). Doctor reports a hold left only by this host's pre-upgrade writes as
- *    information once this build has made the same kind of write after them; an older gbrain still writing on this host
+ *    information once this build has made the same kind of write after them; an older tenxbrain still writing on this host
  *    (a cron import, an npx sync, an older managed admitter) keeps the upgrade warning. (The floor's derivation: segmented-writer-floor.test.ts.)
  * 2. Fails when: the default stays off, the gate ignores old or unstamped writers, an explicit `on` overrides the
  *    gate, a cleared gate keeps writes inline, export sizes stored segmented pages by the write limit, a writer without
@@ -52,7 +52,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let home: string;
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-switch-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-switch-'));
       factory = await freshBrainFactory(kind, process.env.DATABASE_URL);
     }, 120_000);
     afterAll(async () => {
@@ -63,7 +63,7 @@ for (const kind of testBackends()) {
       engine = await factory.fresh();
       _resetSegmentedWriterGateForTests();
     });
-    const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, fn);
+    const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, fn);
 
     test('default on: a page over 1 MiB is stored segmented and pages.max_bytes is the engine ceiling', async () => {
       expect(await engine.getConfig('pages.segmented_storage')).toBeNull();
@@ -86,7 +86,7 @@ for (const kind of testBackends()) {
         expect(await storage(engine, slug)).toBe('inline');
       }
       const check = await segmentedStorageCheck(engine);
-      expect(check).toMatchObject({ status: 'warn', details: { configured: 'on', effective: 'off' }, fix: { argv: ['gbrain', 'upgrade'], actor: 'host_admin' } });
+      expect(check).toMatchObject({ status: 'warn', details: { configured: 'on', effective: 'off' }, fix: { argv: ['tenxbrain', 'upgrade'], actor: 'host_admin' } });
       expect((check.details!.blockers as Array<{ host_id: string; version: string }>).map(row => [row.host_id, row.version]))
         .toContainEqual([localHostId(), '0.60.200.0']);
       expect(check.message).toContain('0.60.200.0');
@@ -289,13 +289,13 @@ for (const kind of testBackends()) {
       await engine.executeRaw(`INSERT INTO persistence_consumers (host_id, pid, nonce, kind, mode, host_json_path, persistence_home, version, segment_reader, renewed_at)
         VALUES ($1::uuid, 4242, 'self-old-serve', 'serve', 'full', '/tmp/host.json', '/tmp', $2, true, now() - interval '10 minutes')`, [self, older]);
       expect(await segmentedNow()).toBe(false);
-      // Until this host writes with a build that passes the gate, the rows cannot be told from an older gbrain still
+      // Until this host writes with a build that passes the gate, the rows cannot be told from an older tenxbrain still
       // writing here: the upgrade warning stays.
-      expect(await segmentedStorageCheck(engine)).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'upgrade'] } });
+      expect(await segmentedStorageCheck(engine)).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'upgrade'] } });
       await engine.logIngest({ source_type: 'sync', source_ref: 'self-after-upgrade', pages_updated: [], summary: 'this build' });
       expect(Number((await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM ingest_log WHERE writer_host_id=$1::uuid AND writer_segment_reader AND writer_version=$2", [self, VERSION]))[0]!.n)).toBe(1);
       // The lapsed older serve is matched only by a serve of this build started after it (PGLite writes no heartbeat).
-      expect(await segmentedStorageCheck(engine)).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'upgrade'] } });
+      expect(await segmentedStorageCheck(engine)).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'upgrade'] } });
       await engine.executeRaw(`INSERT INTO persistence_consumers (host_id, pid, nonce, kind, mode, host_json_path, persistence_home, version, segment_reader)
         VALUES ($1::uuid, 4343, 'self-new-serve', 'serve', 'full', '/tmp/host.json', '/tmp', $2, true)`, [self, VERSION]);
       expect(await segmentedNow()).toBe(false);
@@ -307,11 +307,11 @@ for (const kind of testBackends()) {
       const clears = listed.map(b => b.clears_at).sort().at(-1)!;
       expect(own.message).toContain(self);
       expect(own.message).toContain(clears);
-      expect(own.message).not.toContain('gbrain upgrade');
+      expect(own.message).not.toContain('tenxbrain upgrade');
 
       // An older serve on this host that is still renewing its heartbeat is a process to restart: still a warning.
       await engine.executeRaw("UPDATE persistence_consumers SET renewed_at=now() WHERE nonce='self-old-serve'");
-      expect(await segmentedStorageCheck(engine)).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'upgrade'] } });
+      expect(await segmentedStorageCheck(engine)).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'upgrade'] } });
       await engine.executeRaw("UPDATE persistence_consumers SET renewed_at=now() - interval '10 minutes' WHERE nonce='self-old-serve'");
       expect(await segmentedStorageCheck(engine)).toMatchObject({ status: 'ok', severity: 'info' });
 
@@ -319,11 +319,11 @@ for (const kind of testBackends()) {
       await engine.executeRaw(`INSERT INTO ingest_log (source_id, source_type, source_ref, pages_updated, summary, writer_version, writer_host_id, writer_segment_reader)
         VALUES ('default', 'import', 'other-host', '[]'::jsonb, 'run', $1, $2::uuid, true)`, [older, other]);
       const both = await segmentedStorageCheck(engine);
-      expect(both).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'upgrade'], actor: 'host_admin' } });
+      expect(both).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'upgrade'], actor: 'host_admin' } });
       expect(both.message).toContain(other);
     }), 120_000);
 
-    test('doctor: an older gbrain still writing on this host (a cron import, an npx run) keeps the upgrade warning even after this build wrote', async () => inHome(async () => {
+    test('doctor: an older tenxbrain still writing on this host (a cron import, an npx run) keeps the upgrade warning even after this build wrote', async () => inHome(async () => {
       await engine.setConfig('pages.segmented_storage', 'on');
       const self = localHostId();
       const older = '0.60.290.0';
@@ -332,9 +332,9 @@ for (const kind of testBackends()) {
       const newRun = (type: string, ref: string, ago: string) => engine.executeRaw(`INSERT INTO ingest_log (source_id, source_type, source_ref, pages_updated, summary, writer_version, writer_host_id, writer_segment_reader, created_at)
         VALUES ('default', $1, $2, '[]'::jsonb, 'run', $3, $4::uuid, true, now() - $5::interval)`, [type, ref, VERSION, self, ago]);
       const verdict = async () => { const c = await segmentedStorageCheck(engine); return [c.status, c.fix?.argv?.join(' ') ?? null]; };
-      const warn = ['warn', 'gbrain upgrade'];
+      const warn = ['warn', 'tenxbrain upgrade'];
 
-      // A cron or npx gbrain on this host that imports, while this build only syncs: nothing this build wrote matches it.
+      // A cron or npx tenxbrain on this host that imports, while this build only syncs: nothing this build wrote matches it.
       await oldRun('import', 'cron-import', '2 hours');
       await newRun('sync', 'this-build-sync', '1 hour');
       expect(await verdict()).toEqual(warn);
@@ -362,7 +362,7 @@ for (const kind of testBackends()) {
       expect((await importFromContent(engine, 'notes/off', content, { noEmbed: true })).status).toBe('imported');
       expect(await storage(engine, 'notes/off')).toBe('inline');
       expect(await segmentedStorageCheck(engine)).toMatchObject({ status: 'ok', severity: 'info', readiness_state: 'disabled_by_choice',
-        details: { configured: 'off', effective: 'off' }, fix: { argv: ['gbrain', 'config', 'set', 'pages.segmented_storage', 'on'] } });
+        details: { configured: 'off', effective: 'off' }, fix: { argv: ['tenxbrain', 'config', 'set', 'pages.segmented_storage', 'on'] } });
     }, 120_000);
   });
 }

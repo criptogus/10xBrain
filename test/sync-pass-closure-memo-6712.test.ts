@@ -39,7 +39,7 @@ const countWalks = () => { const seen = { walks: 0 }; installFaultHook(point => 
 afterEach(() => installFaultHook(undefined));
 
 test('each closure input is part of the key: a change walks again and matches a fresh walk', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-closure-memo-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-closure-memo-'));
   try {
     mkdirSync(join(root, 'notes'), { recursive: true }); mkdirSync(join(root, 'drafts'), { recursive: true }); git(root, 'init', '-q');
     writeFileSync(join(root, 'notes/a.md'), 'a\n'); writeFileSync(join(root, 'drafts/b.md'), 'b\n'); commit(root, 'one');

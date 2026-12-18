@@ -25,7 +25,7 @@ const ROOT = join(import.meta.dir, '..');
 const CLI = join(ROOT, 'src', 'cli.ts');
 let home: string;
 
-beforeAll(() => { home = mkdtempSync(join(tmpdir(), 'gbrain-brain-ref-safety-')); });
+beforeAll(() => { home = mkdtempSync(join(tmpdir(), 'tenxbrain-brain-ref-safety-')); });
 afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
 /** The text of the function that starts with `signature`, through its closing brace. */
@@ -56,7 +56,7 @@ describe('the PGLite lock is unchanged', () => {
       registerPgliteReopen: digest(functionText(lifecycle, 'export function registerPgliteReopen(')),
       notifyPgliteOpened: digest(functionText(lifecycle, 'export function notifyPgliteOpened(')),
     }).toEqual({
-      // acquireLock and inspectHolderMetadata changed on purpose: GST-5088 verifies the kernel-v1 OS lock during read-only holder inspection (preventing stale post-SIGKILL serve metadata on PID reuse) and retries once on a transient LiveServeLockError miss; GST-6295 waits with bounded backoff when a held serve wrote a fresh owner-matched .gbrain-lock/closing hint instead of failing fast mid-teardown. The other digests stay master's.
+      // acquireLock and inspectHolderMetadata changed on purpose: GST-5088 verifies the kernel-v1 OS lock during read-only holder inspection (preventing stale post-SIGKILL serve metadata on PID reuse) and retries once on a transient LiveServeLockError miss; GST-6295 waits with bounded backoff when a held serve wrote a fresh owner-matched .tenxbrain-lock/closing hint instead of failing fast mid-teardown. The other digests stay master's.
       acquireLock: '9fb644b069f2d76f',
       acquireKernelLockOnly: '032f1bcef451a37c',
       releaseLock: 'ba777d1371424ba4',
@@ -74,7 +74,7 @@ describe('the PGLite lock is unchanged', () => {
     const lock = await acquireLock(dataDir, { timeoutMs: 5_000 });
     try {
       expect(inspectLockHolder(dataDir)).toMatchObject({ held: true, pid: process.pid });
-      const metadata = readMetadata(join(dataDir, '.gbrain-lock'))!;
+      const metadata = readMetadata(join(dataDir, '.tenxbrain-lock'))!;
       expect(Object.keys(metadata).sort()).toEqual(
         ['acquired_at', 'argv', 'boot_id', 'command', 'owner_token', 'pid', 'pid_ns', 'protocol', 'refreshed_at', 'subcommand'].filter(k => k in metadata).sort());
       expect(Object.keys(metadata).some(k => k.includes('brain'))).toBe(false);
@@ -83,17 +83,17 @@ describe('the PGLite lock is unchanged', () => {
       await releaseLock(lock);
     }
     expect(inspectLockHolder(dataDir)).toEqual({ held: false });
-    expect(existsSync(join(dataDir, '.gbrain-lock'))).toBe(false);
+    expect(existsSync(join(dataDir, '.tenxbrain-lock'))).toBe(false);
     expect(liveHolderToken(dataDir)).toBeNull();
   });
 
   test('a dead holder reads as not held, its token is never trusted, and the next acquire takes the lock', async () => {
     const dataDir = join(home, 'lock-stale.pglite');
-    mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+    mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
     const dead = 2 ** 22 + 12_345;
     // A holder of this protocol that died without releasing: its lock dir and the protocol marker stay behind.
-    writeFileSync(`${dataDir}.gbrain-owner.json`, JSON.stringify({ protocol: PGLITE_LOCK_PROTOCOL }));
-    writeFileSync(join(dataDir, '.gbrain-lock', 'lock'), JSON.stringify({ pid: dead, acquired_at: 1, owner_token: 'old-holder', protocol: PGLITE_LOCK_PROTOCOL }));
+    writeFileSync(`${dataDir}.tenxbrain-owner.json`, JSON.stringify({ protocol: PGLITE_LOCK_PROTOCOL }));
+    writeFileSync(join(dataDir, '.tenxbrain-lock', 'lock'), JSON.stringify({ pid: dead, acquired_at: 1, owner_token: 'old-holder', protocol: PGLITE_LOCK_PROTOCOL }));
     expect(inspectLockHolder(dataDir)).toEqual({ held: false, pid: dead });
     expect(liveHolderToken(dataDir)).toBeNull();
     const lock = await acquireLock(dataDir, { timeoutMs: 5_000 });
@@ -149,7 +149,7 @@ describe('the brain_ref write is best-effort and off the critical path', () => {
     try {
       await recordServeBrainRefAtStart(engine, line => lines.push(line));
       expect(lines.length).toBe(1);
-      expect(lines[0]).toMatch(/^\[gbrain serve\] brain_ref not recorded for engine status \([A-Z]+\)$/);
+      expect(lines[0]).toMatch(/^\[tenxbrain serve\] brain_ref not recorded for engine status \([A-Z]+\)$/);
       noIdentity(lines.join('\n'));
       await engine.reconnect();
       expect(await engine.readPersistenceBrainId()).toBe(brainId);
@@ -168,7 +168,7 @@ describe('the brain_ref write is best-effort and off the critical path', () => {
       delete (engine as unknown as Record<string, unknown>).readPersistenceBrainId;
     }
     expect(calls).toBe(1);
-    expect(lines).toEqual(['[gbrain serve] brain_ref not recorded for engine status (EFAKE)']);
+    expect(lines).toEqual(['[tenxbrain serve] brain_ref not recorded for engine status (EFAKE)']);
     noIdentity(lines.join('\n'));
   });
 
@@ -213,20 +213,20 @@ describe('a serve whose brain_ref write fails still starts and serves', () => {
   let dataDir: string;
 
   const env = () => keylessBrainEnv(process.env, serveHome, {
-    DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_BRAIN_ID: undefined, GBRAIN_SOURCE: undefined,
-    GBRAIN_NON_INTERACTIVE: '1', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_BANNER: '1', NO_COLOR: '1',
+    DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_BRAIN_ID: undefined, TENX_SOURCE: undefined,
+    TENX_NON_INTERACTIVE: '1', TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_BANNER: '1', NO_COLOR: '1',
   });
-  const gbrain = async (args: string[]) => {
+  const tenxbrain = async (args: string[]) => {
     const proc = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], { cwd: serveHome, env: env(), stdin: Bun.file('/dev/null'), stdout: 'pipe', stderr: 'pipe' });
     const [stdout, stderr, status] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
     return { stdout, stderr, status };
   };
 
   beforeAll(async () => {
-    serveHome = mkdtempSync(join(tmpdir(), 'gbrain-brain-ref-serve-fail-'));
-    const init = await gbrain(['init', '--pglite', '--no-embedding', '--json']);
+    serveHome = mkdtempSync(join(tmpdir(), 'tenxbrain-brain-ref-serve-fail-'));
+    const init = await tenxbrain(['init', '--pglite', '--no-embedding', '--json']);
     if (init.status !== 0) throw new Error(`init failed:\n${init.stdout}\n${init.stderr}`);
-    dataDir = JSON.parse(readFileSync(join(serveHome, '.gbrain', 'config.json'), 'utf8')).database_path;
+    dataDir = JSON.parse(readFileSync(join(serveHome, '.tenxbrain', 'config.json'), 'utf8')).database_path;
     mkdirSync(brainRefSidecarPath(dataDir)); // every write fails
     serve = spawn(process.execPath, ['--no-env-file', CLI, 'serve'], { cwd: serveHome, env: env(), stdio: ['pipe', 'pipe', 'pipe'] });
     serve.stderr?.on('data', (d: Buffer) => { serveErr += d.toString(); });
@@ -246,9 +246,9 @@ describe('a serve whose brain_ref write fails still starts and serves', () => {
   });
 
   test('serve logs one line, keeps running and holding the brain; the probe reports no reference', async () => {
-    expect(serveErr).toContain('[gbrain serve] brain_ref not recorded for engine status');
+    expect(serveErr).toContain('[tenxbrain serve] brain_ref not recorded for engine status');
     expect(serve!.exitCode).toBeNull();
-    const r = await gbrain(['engine', 'status', '--json', '--probe']);
+    const r = await tenxbrain(['engine', 'status', '--json', '--probe']);
     expect(r.status).toBe(0);
     const report = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
     expect(report.probe.note).toBe('locked_by_serve');

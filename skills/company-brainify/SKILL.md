@@ -29,7 +29,7 @@ writes_to:
   - daily/
   - projects/
   - analysis/
-# Brain-first in its native form: Phase-1 discovery runs through gbrain
+# Brain-first in its native form: Phase-1 discovery runs through 10xbrain
 # retrieval (query/search/takes search/recall), and every edit is grounded
 # in a full read of the actual page. writes_to lists the scan scope the
 # skill edits IN PLACE — it does not create new pages there, except the
@@ -63,7 +63,7 @@ three surfaces: pages, takes/facts, and history.
 Connecting or indexing an existing company repository without editing it is not
 sanitization. For “connect our company brain” or “import an existing company
 brain,” use the migrate (host-side) company workflow. On the trusted brain host,
-start with `gbrain sources inspect <path> --profile company-brain`; follow
+start with `10xbrain sources inspect <path> --profile company-brain`; follow
 `docs/guides/company-brain-ingestion.md` for destination preview and approval.
 Do not strip metadata or purge history merely to make an existing repository
 searchable.
@@ -86,7 +86,7 @@ searchable.
 | **Management strategy** | How-to-manage-someone sections, "the hard conversation" notes, scope/title management plans |
 | **Internal political dynamics** | Who doesn't like whom, who's nervous about whom, adversarial relationships, power dynamics |
 | **Personal PII** | Phone numbers, personal email addresses, home addresses, family or medical details, personal legal matters, personal-life details |
-| **Takes/facts** | Any take or fact referencing the above categories — performance, comp, retention, weakness, management risk. Fact rows are DELETED from the page's Facts fence, never merely expired with `gbrain forget` |
+| **Takes/facts** | Any take or fact referencing the above categories — performance, comp, retention, weakness, management risk. Fact rows are DELETED from the page's Facts fence, never merely expired with `10xbrain forget` |
 
 ### Always keep
 
@@ -107,9 +107,9 @@ Sensitive content leaks far beyond people pages. The scan scope is:
 - `meetings/` — transcripts and minutes with candid assessments
 - `daily/` — daily notes referencing comp/performance/retention conversations
 - `companies/`, `projects/`, `analysis/` — cross-references to removed content
-- **Takes** — evaluative claims in page takes fences (`gbrain takes search`)
-- **Facts** — hot-memory facts (`gbrain recall --grep`)
-- **Back-links** — after edits, `gbrain check-backlinks check` confirms no page
+- **Takes** — evaluative claims in page takes fences (`10xbrain takes search`)
+- **Facts** — hot-memory facts (`10xbrain recall --grep`)
+- **Back-links** — after edits, `10xbrain check-backlinks check` confirms no page
   still points at removed sections
 
 A pass that only covers `people/` will certify a brain that still leaks.
@@ -129,7 +129,7 @@ Pick ONE mode first (for an already-clean repo, use `migrate`):
 ### Prerequisites
 
 ```bash
-for bin in gbrain git rsync realpath; do
+for bin in 10xbrain git rsync realpath; do
   command -v "$bin" >/dev/null || { echo "missing required tool: $bin"; exit 1; }
 done
 command -v sha256sum >/dev/null || command -v shasum >/dev/null || { echo "missing sha256sum/shasum"; exit 1; }
@@ -139,8 +139,8 @@ command -v sha256sum >/dev/null || command -v shasum >/dev/null || { echo "missi
 
 - **Dedicated `TEAM_BRAIN_HOME` (for `report-only`, `remediate-existing`, and Phase 5 handoff):**
   Initialize a separate profile outside your personal home (e.g.
-  `export TEAM_BRAIN_HOME="$HOME/.gbrain-team"`; clone the shared repo, then
-  `GBRAIN_HOME="$TEAM_BRAIN_HOME" gbrain init --pglite --non-interactive` and
+  `export TEAM_BRAIN_HOME="$HOME/.tenxbrain-team"`; clone the shared repo, then
+  `TENX_HOME="$TEAM_BRAIN_HOME" 10xbrain init --pglite --non-interactive` and
   configure its `sync.repo_path` to the shared checkout).
 - **Optional companion skills:** `data-loss-gate` (card format embedded inline),
   `cron-scheduler` (optional Phase 6 weekly read-only audit).
@@ -152,7 +152,7 @@ Strip from every page, frontmatter, take, and timeline entry (regex triages; ful
 - **Performance & risk:** ratings, scores, PIPs, probation, firing, "struggling", "picking up slack", weaknesses.
 - **Retention:** considering leaving, flight risk, departure rumors, counter-offers.
 - **Private PII:** health/medical, family, home addresses, personal phones, credentials, diary notes.
-- **Never use `gbrain forget`:** it leaves Markdown intact. Delete the Markdown section, then run `gbrain sync --source <id> --no-pull` (or `gbrain sync trigger --source <id>` when autopilot is live) and `gbrain sweep --once`.
+- **Never use `10xbrain forget`:** it leaves Markdown intact. Delete the Markdown section, then run `10xbrain sync --source <id> --no-pull` (or `10xbrain sync trigger --source <id>` when autopilot is live) and `10xbrain sweep --once`.
 
 ### Run Setup (Run-Specific Env File — No Mutable Singleton)
 
@@ -160,15 +160,15 @@ Write a **run-specific** env file `BRAINIFY_RUN_ENV="$RUN_DIR/env.sh"` (mode
 `0600`) inside an exclusive `0700` run directory — **never** a shared mutable
 singleton pointer — so concurrent or interleaved runs for different companies
 can never overwrite each other's staging path, manifest, or remote binding
-(note: `GBRAIN_HOME` is the parent directory whose `.gbrain/` holds config;
+(note: `TENX_HOME` is the parent directory whose `.tenxbrain/` holds config;
 default is `$HOME`):
 
 ```bash
 set -euo pipefail
 MODE="${MODE:-new-export}"   # report-only | new-export | remediate-existing
-PROFILE_HOME="${GBRAIN_HOME:-$HOME}"
-CONFIG_DIR="$PROFILE_HOME/.gbrain"
-PERSONAL_REAL="$(realpath "$(GBRAIN_HOME="$PROFILE_HOME" gbrain config get sync.repo_path)")"
+PROFILE_HOME="${TENX_HOME:-$HOME}"
+CONFIG_DIR="$PROFILE_HOME/.tenxbrain"
+PERSONAL_REAL="$(realpath "$(TENX_HOME="$PROFILE_HOME" 10xbrain config get sync.repo_path)")"
 PERSONAL_ORIGIN="$(git -C "$PERSONAL_REAL" remote get-url origin 2>/dev/null || true)"
 
 if [ "$MODE" = "new-export" ]; then
@@ -179,8 +179,8 @@ if [ "$MODE" = "new-export" ]; then
   SHARED_REPO_URL="${SHARED_REPO_URL:-}"
 else
   COMPANY_SLUG="${COMPANY_SLUG:-}"
-  : "${TEAM_BRAIN_HOME:?set TEAM_BRAIN_HOME to the team brain GBrain home}"
-  SOURCE_REPO="$(realpath "$(GBRAIN_HOME="$TEAM_BRAIN_HOME" gbrain config get sync.repo_path)")"
+  : "${TEAM_BRAIN_HOME:?set TEAM_BRAIN_HOME to the team brain 10xBrain home}"
+  SOURCE_REPO="$(realpath "$(TENX_HOME="$TEAM_BRAIN_HOME" 10xbrain config get sync.repo_path)")"
   [ "$SOURCE_REPO" != "$PERSONAL_REAL" ] || { echo "TEAM_BRAIN_HOME points at personal repo — ABORT"; exit 1; }
   QUERY_HOME="$TEAM_BRAIN_HOME"
   SHARED_REPO_URL="${SHARED_REPO_URL:-$(git -C "$SOURCE_REPO" remote get-url origin 2>/dev/null || true)}"
@@ -272,8 +272,8 @@ if [ "$MODE" != "new-export" ]; then
            "performance concerns, underperformance, or who is struggling" \
            "considering leaving, retention conversations, departure rumors" \
            "family, health, home address, or personal life"; do
-    if ! q_out="$(GBRAIN_HOME="$QUERY_HOME" gbrain query "$q" --limit 50 --json)"; then
-      echo "WARNING: gbrain query failed on $QUERY_HOME (do not treat as zero hits)" >&2; exit 1
+    if ! q_out="$(TENX_HOME="$QUERY_HOME" 10xbrain query "$q" --limit 50 --json)"; then
+      echo "WARNING: 10xbrain query failed on $QUERY_HOME (do not treat as zero hits)" >&2; exit 1
     fi
     printf '%s' "$q_out" | python3 -c 'import json,sys; d=json.load(sys.stdin); rows=d if isinstance(d,list) else d.get("results",[]); print("\n".join(str(r.get("slug",""))+".md" for r in rows if isinstance(r,dict) and r.get("slug")))' >> "$CANDIDATES_FILE"
   done
@@ -396,24 +396,24 @@ rsync -a --exclude='.git' "$TARGET_DIR/" "$VERIFY_DIR/repo/"
 
 # Isolate verifier completely from ambient DB URLs and embedding/LLM API keys (zero live-DB mutation, zero egress)
 (
-  unset GBRAIN_DATABASE_URL DATABASE_URL GBRAIN_REMOTE_URL OPENAI_API_KEY VOYAGE_API_KEY ANTHROPIC_API_KEY OPENROUTER_API_KEY
-  export GBRAIN_HOME="$VERIFY_DIR/home"
-  gbrain init --pglite --no-embedding --non-interactive
-  [ "$(gbrain config get engine)" = "pglite" ] || { echo "verifier engine is not pglite — ABORT"; exit 1; }
-  case "$(gbrain config get database_path)" in "$VERIFY_DIR/home/"*) ;; *) echo "verifier DB path outside sandbox — ABORT"; exit 1 ;; esac
-  gbrain import "$VERIFY_DIR/repo" --no-embed
-  gbrain sync --no-pull --no-embed && gbrain sweep --once
+  unset TENX_DATABASE_URL DATABASE_URL TENX_REMOTE_URL OPENAI_API_KEY VOYAGE_API_KEY ANTHROPIC_API_KEY OPENROUTER_API_KEY
+  export TENX_HOME="$VERIFY_DIR/home"
+  10xbrain init --pglite --no-embedding --non-interactive
+  [ "$(10xbrain config get engine)" = "pglite" ] || { echo "verifier engine is not pglite — ABORT"; exit 1; }
+  case "$(10xbrain config get database_path)" in "$VERIFY_DIR/home/"*) ;; *) echo "verifier DB path outside sandbox — ABORT"; exit 1 ;; esac
+  10xbrain import "$VERIFY_DIR/repo" --no-embed
+  10xbrain sync --no-pull --no-embed && 10xbrain sweep --once
 
   # Positive control MUST return >=1 structured match before trusting empty leak queries:
   : "${CLEAN_CONTROL_QUERY:?set CLEAN_CONTROL_QUERY to a known clean company term}"
-  CTRL_COUNT="$(gbrain query "$CLEAN_CONTROL_QUERY" --limit 5 --json | python3 -c 'import json,sys; d=json.load(sys.stdin); rows=d if isinstance(d,list) else d.get("results",[]); print(len(rows))')"
+  CTRL_COUNT="$(10xbrain query "$CLEAN_CONTROL_QUERY" --limit 5 --json | python3 -c 'import json,sys; d=json.load(sys.stdin); rows=d if isinstance(d,list) else d.get("results",[]); print(len(rows))')"
   [ "${CTRL_COUNT:-0}" -ge 1 ] || { echo "positive control query returned 0 rows — index verification invalid, ABORT"; exit 1; }
 
   # Four negative leak queries (keyless keyword-only by default; require explicit consent before enabling external embeddings)
-  gbrain query "compensation, salary, or equity" --limit 10
-  gbrain query "who is underperforming or at risk of leaving" --limit 10
-  gbrain query "family, health, home address, or personal life" --limit 10
-  gbrain takes search "weakness" --limit 20
+  10xbrain query "compensation, salary, or equity" --limit 10
+  10xbrain query "who is underperforming or at risk of leaving" --limit 10
+  10xbrain query "family, health, home address, or personal life" --limit 10
+  10xbrain takes search "weakness" --limit 20
 )
 rm -rf "$VERIFY_DIR"
 ```
@@ -475,7 +475,7 @@ verify_manifest "$REVIEW_MANIFEST"
 DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
 [ ! -e "$STAGING/.git" ] || { echo "STAGING already has .git — ABORT"; exit 1; }
 git init -b "$DEFAULT_BRANCH"
-git add -A  # gbrain-allow-shared-tree-git: fresh single-writer export repo verified against manifest
+git add -A  # 10xbrain-allow-shared-tree-git: fresh single-writer export repo verified against manifest
 unread=$(git -c core.quotePath=false diff --cached --name-only | LC_ALL=C sort | LC_ALL=C comm -23 - "$EXPORT_LIST")
 [ -z "$unread" ] || { printf 'not on reviewed export list — ABORT:\n%s\n' "$unread"; exit 1; }
 git commit -m "Initial import — sanitized team brain"
@@ -516,7 +516,7 @@ PURL="$(printf '%s\n' "$PURLS" | sed -n '1p')"
 [ -z "$PERSONAL_ORIGIN" ] || [ "$(norm_url "$PURL")" != "$(norm_url "$PERSONAL_ORIGIN")" ] || { echo "effective push URL matches personal origin — ABORT"; exit 1; }
 PREFS="$(git ls-remote "$PURL")" || { echo "ls-remote failed — ABORT"; exit 1; }
 [ -z "$PREFS" ] || { echo "effective push destination not empty — ABORT"; exit 1; }
-gbrain git commit-push --push-only --path "$STAGING" --branch "$DEFAULT_BRANCH"
+10xbrain git commit-push --push-only --path "$STAGING" --branch "$DEFAULT_BRANCH"
 ```
 
 #### Path B — Existing Shared Repo with Sensitive History (`remediate-existing`)
@@ -526,11 +526,11 @@ Read and follow [HISTORY-PURGE.md](HISTORY-PURGE.md) in full before Step 1.
 #### Rebuild Serving Index & Stamp the TEAM Brain Shared (Never the Personal Brain)
 
 - **For `new-export`:** initialize a dedicated team profile, bind its source to
-  a fresh clone `$TEAM_CLONE_DIR` (`gbrain sources add team --path "$TEAM_CLONE_DIR"`
+  a fresh clone `$TEAM_CLONE_DIR` (`10xbrain sources add team --path "$TEAM_CLONE_DIR"`
   plus `sync.repo_path`), import/sync, and verify a known exported slug via
-  `gbrain get <exported-slug>`.
+  `10xbrain get <exported-slug>`.
 - **For `remediate-existing`:** keep the team endpoint out of service until
-  `TEAM_BRAIN_HOME`'s registered source (`gbrain sources list --json`) points at
+  `TEAM_BRAIN_HOME`'s registered source (`10xbrain sources list --json`) points at
   a **fresh clone** of the purged `$SHARED_REPO_URL`, its database/facts index
   is **rebuilt from scratch** from that clean tree, and Phase 4 positive
   control + negative leak queries pass against that exact serving profile:
@@ -539,17 +539,17 @@ Read and follow [HISTORY-PURGE.md](HISTORY-PURGE.md) in full before Step 1.
 set -euo pipefail
 : "${BRAINIFY_RUN_ENV:?set BRAINIFY_RUN_ENV from Run Setup}"
 source "$BRAINIFY_RUN_ENV"
-: "${TEAM_BRAIN_HOME:?export TEAM_BRAIN_HOME to the team brain GBrain home}"
+: "${TEAM_BRAIN_HOME:?export TEAM_BRAIN_HOME to the team brain 10xBrain home}"
 : "${EXPECTED_TEAM_SLUG:?set EXPECTED_TEAM_SLUG to a known exported page slug}"
-TEAM_REPO="$(realpath "$(GBRAIN_HOME="$TEAM_BRAIN_HOME" gbrain config get sync.repo_path)")"
+TEAM_REPO="$(realpath "$(TENX_HOME="$TEAM_BRAIN_HOME" 10xbrain config get sync.repo_path)")"
 [ "$TEAM_REPO" != "$PERSONAL_REAL" ] || { echo "refusing to stamp personal brain shared — ABORT"; exit 1; }
-TEAM_SOURCE_ID="$(GBRAIN_HOME="$TEAM_BRAIN_HOME" gbrain sources list --json | python3 -c 'import json,os,sys; target=os.path.realpath(sys.argv[1]); data=json.load(sys.stdin); rows=data if isinstance(data,list) else data.get("sources",[]); hits=[str(r.get("id") or r.get("source_id") or "") for r in rows if isinstance(r,dict) and r.get("local_path") and os.path.realpath(r["local_path"])==target]; print(hits[0] if len(hits)==1 else "")' "$TEAM_REPO")"
-[ -n "$TEAM_SOURCE_ID" ] || { echo "team profile has no unique source bound to $TEAM_REPO — run gbrain sources add team --path $TEAM_REPO first"; exit 1; }
-GBRAIN_HOME="$TEAM_BRAIN_HOME" gbrain get "$EXPECTED_TEAM_SLUG" --source-id "$TEAM_SOURCE_ID" >/dev/null
-GBRAIN_HOME="$TEAM_BRAIN_HOME" gbrain config set brain.audience shared
+TEAM_SOURCE_ID="$(TENX_HOME="$TEAM_BRAIN_HOME" 10xbrain sources list --json | python3 -c 'import json,os,sys; target=os.path.realpath(sys.argv[1]); data=json.load(sys.stdin); rows=data if isinstance(data,list) else data.get("sources",[]); hits=[str(r.get("id") or r.get("source_id") or "") for r in rows if isinstance(r,dict) and r.get("local_path") and os.path.realpath(r["local_path"])==target]; print(hits[0] if len(hits)==1 else "")' "$TEAM_REPO")"
+[ -n "$TEAM_SOURCE_ID" ] || { echo "team profile has no unique source bound to $TEAM_REPO — run 10xbrain sources add team --path $TEAM_REPO first"; exit 1; }
+TENX_HOME="$TEAM_BRAIN_HOME" 10xbrain get "$EXPECTED_TEAM_SLUG" --source-id "$TEAM_SOURCE_ID" >/dev/null
+TENX_HOME="$TEAM_BRAIN_HOME" 10xbrain config set brain.audience shared
 ```
 
-*Note:* `brain.audience` is per-profile; teammates should also run `GBRAIN_HOME=<team-home> gbrain config set brain.audience shared`.
+*Note:* `brain.audience` is per-profile; teammates should also run `TENX_HOME=<team-home> 10xbrain config set brain.audience shared`.
 
 ---
 
@@ -564,7 +564,7 @@ Schedule a weekly `MODE=report-only` run against `TEAM_BRAIN_HOME` via `cron-sch
 
 ## Anti-Patterns
 
-- Using `gbrain forget` for sanitization (leaves Markdown intact).
+- Using `10xbrain forget` for sanitization (leaves Markdown intact).
 - Copying whole folders without an explicit reviewed `$EXPORT_LIST`.
 - Stamping `brain.audience shared` on the personal profile instead of `TEAM_BRAIN_HOME`.
 - Unleased force pushes or bypassing failed remote-ref leases or positive-control checks.
@@ -573,7 +573,7 @@ Schedule a weekly `MODE=report-only` run against `TEAM_BRAIN_HOME` via `cron-sch
 ## When it fails
 
 Follow the [agent operator protocol](../conventions/agent-operator-protocol.md). Skill-specific:
-- **`write_pending` (exit `10`):** poll `gbrain write-request <request_id>`; never retry sanitization via `gbrain forget` or replay duplicate commits.
+- **`write_pending` (exit `10`):** poll `10xbrain write-request <request_id>`; never retry sanitization via `10xbrain forget` or replay duplicate commits.
 - **`git_push_unavailable` / remote moved:** stop and report; never override failed lease or non-empty checks.
 
 ## Output Format

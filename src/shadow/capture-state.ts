@@ -10,7 +10,7 @@
  *   capture/bases/<id>/    the copies seeded when epoch <id> began (Rust store, PGLite brain, manifest.json)
  *   capture/key            the per-brain key for the keyed hashes in a replay summary
  *
- * `GBRAIN_SHADOW_CAPTURE=off` (also `0`, `false`, `no`) turns capture off for every process started with it.
+ * `TENX_SHADOW_CAPTURE=off` (also `0`, `false`, `no`) turns capture off for every process started with it.
  * Off never deletes anything; `engine shadow capture delete --yes` does.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ export const captureOffMarker = (cap: string) => join(cap, 'off');
 
 /** True when the environment turns capture off for this process. */
 export function captureKilledByEnv(env: Record<string, string | undefined> = process.env): boolean {
-  const v = env.GBRAIN_SHADOW_CAPTURE?.trim().toLowerCase();
+  const v = env.TENX_SHADOW_CAPTURE?.trim().toLowerCase();
   return v === 'off' || v === '0' || v === 'false' || v === 'no';
 }
 
@@ -68,7 +68,7 @@ export function captureIsOn(cap: string, env: Record<string, string | undefined>
  * replay child never record.
  */
 export function captureStateFor(config: EngineConfig): { shadowDir: string; cap: string } | null {
-  if (process.env.GBRAIN_SHADOW_CHILD === '1' || captureKilledByEnv()) return null;
+  if (process.env.TENX_SHADOW_CHILD === '1' || captureKilledByEnv()) return null;
   if (!existsSync(shadowRoot())) return null;
   const key = shadowBrainKey(config);
   if (!key) return null;
@@ -82,7 +82,7 @@ export function captureStateFor(config: EngineConfig): { shadowDir: string; cap:
  * on/off state and the environment: purges in every process must delete recordings and copies (capture.ts watchPurges).
  */
 export function capturePurgeWatchFor(config: EngineConfig): string | null {
-  if (process.env.GBRAIN_SHADOW_CHILD === '1' || !existsSync(shadowRoot())) return null;
+  if (process.env.TENX_SHADOW_CHILD === '1' || !existsSync(shadowRoot())) return null;
   const key = shadowBrainKey(config);
   if (!key) return null;
   const cap = captureDir(shadowDirFor(key));

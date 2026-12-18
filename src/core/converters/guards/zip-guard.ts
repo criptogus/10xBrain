@@ -682,7 +682,7 @@ export class SafeZipReader {
           fail(
             'document_limit_exceeded',
             `ZIP entry "${name}" declares compression ratio ${Number.isFinite(ratio) ? ratio.toFixed(1) : 'infinite'}x, exceeding the ${limits.maxCompressionRatio}x limit.`,
-            'Verify the file is not a zip bomb; for a known-safe repetitive spreadsheet, raise ingestion.zip_max_ratio via gbrain config set.',
+            'Verify the file is not a zip bomb; for a known-safe repetitive spreadsheet, raise ingestion.zip_max_ratio via tenxbrain config set.',
             'zip_member_ratio_limit',
           );
         }
@@ -859,7 +859,7 @@ export class SafeZipReader {
           fail(
             'document_limit_exceeded',
             `Decompressing "${entry.name}" exceeded the ${effectiveCap}-byte safety cap (ERR_BUFFER_TOO_LARGE).`,
-            'Verify the file is not a zip bomb; for a known-safe repetitive workbook, raise ingestion.zip_max_ratio via gbrain config set.',
+            'Verify the file is not a zip bomb; for a known-safe repetitive workbook, raise ingestion.zip_max_ratio via tenxbrain config set.',
             'zip_inflate_limit',
           );
         }
@@ -911,7 +911,7 @@ export class SafeZipReader {
         fail(
           'document_limit_exceeded',
           `Archive aggregate compression ratio (${Number.isFinite(aggRatio) ? aggRatio.toFixed(1) : 'infinite'}x) exceeded the ${this.limits.maxCompressionRatio}x limit.`,
-          'Verify the archive is not a zip bomb; for a known-safe repetitive workbook, raise ingestion.zip_max_ratio via gbrain config set.',
+          'Verify the archive is not a zip bomb; for a known-safe repetitive workbook, raise ingestion.zip_max_ratio via tenxbrain config set.',
           'zip_aggregate_ratio_limit',
         );
       }

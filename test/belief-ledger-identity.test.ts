@@ -54,19 +54,19 @@ async function since(b: { engine: BrainEngine; sourceId: string }, fn: () => Pro
 }
 const lifetimeOf = async (b: BeliefBrain, slug: string) => (await b.events()).filter(e => e.slug === slug && e.subject_kind === 'page').at(-1)!.page_lifetime!;
 
-const FENCE = (rows: string[]) => ['## Facts', '<!--- gbrain:facts:begin -->',
+const FENCE = (rows: string[]) => ['## Facts', '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
-  ...rows.map((claim, i) => `| ${i + 1} | ${claim} | fact | 1.0 | world | medium | 2017-01-01 |  | chat |  |`), '<!--- gbrain:facts:end -->', ''].join('\n');
+  ...rows.map((claim, i) => `| ${i + 1} | ${claim} | fact | 1.0 | world | medium | 2017-01-01 |  | chat |  |`), '<!--- tenxbrain:facts:end -->', ''].join('\n');
 const PERSON = (title: string, body = '') => `---\ntitle: ${title}\ntype: person\n---\n# ${title}\n\n${body}`;
 
 interface Managed { engine: BrainEngine; sourceId: string; root: string; put(slug: string, content: string): Promise<void> }
 
 /** A managed brain with a fresh worktree source on `engine`: `seed` runs unmanaged (legacy writes allowed), then managed mode and coverage are enabled. */
 async function managedWorktree(engine: BrainEngine, seed: (f: Managed) => Promise<void>, run: (f: Managed) => Promise<void>): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-belief-identity-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-belief-identity-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
       const root = join(dir, 'brain'); mkdirSync(root);
       const sourceId = `identity-${randomUUID().slice(0, 8)}`;
       await disposePersistenceConsumer(engine);
@@ -342,7 +342,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
     };
     const lifetimes = async (engine: BrainEngine, sourceId: string) => {
       const all = await readEvents(engine, sourceId);
-      const [fp] = await engine.executeRaw<{ fp: string }>(`SELECT gbrain_fact_fingerprint('Founded Acme') AS fp`);
+      const [fp] = await engine.executeRaw<{ fp: string }>(`SELECT tenxbrain_fact_fingerprint('Founded Acme') AS fp`);
       return { overlapFp: fp!.fp, phantom: all.find(e => e.slug === 'alice' && e.subject_kind === 'page')!.page_lifetime!,
         canonical: all.find(e => e.slug === 'people/alice-example' && e.subject_kind === 'page')!.page_lifetime! };
     };

@@ -31,7 +31,7 @@ export async function learnedPushLine(engine: BrainEngine, sourceId: string, now
   const things = count === 1 ? '1 thing' : `${count} things`;
   return {
     count, questions, run_id: row.run_id,
-    text: `[gbrain] Nightly learning: the brain has ${things} to show the user${questions ? ` (${questions} need a yes or no)` : ''}. ` +
+    text: `[tenxbrain] Nightly learning: the brain has ${things} to show the user${questions ? ` (${questions} need a yes or no)` : ''}. ` +
       `Say "I learned ${things} last night; want them?" and, if they say yes, call the learned tool.`,
   };
 }

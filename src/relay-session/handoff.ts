@@ -1,6 +1,6 @@
 /**
  * Quiescence-first two-phase local<->remote handoff protocol for
- * GBrain Agent Relay v2 (Section 6): preflight, post-quiesce export/push,
+ * TenxBrain Agent Relay v2 (Section 6): preflight, post-quiesce export/push,
  * hardened destination staging, and full-tree post-materialization audit.
  *
  * Strictly engine-free; zero src/relay/ imports.
@@ -908,7 +908,7 @@ function prepareFinalizeHandoffLocal(params: FinalizeHandoffExportParams): Prepa
   }
   const gitDir = gitDirRes.stdout.toString('utf8').trim();
   const realIndexPath = join(gitDir, 'index');
-  const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-ho-idx-'));
+  const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-ho-idx-'));
   if (process.platform !== 'win32') chmodSync(tmpDir, 0o700);
 
   let indexTreeOid = '';
@@ -942,7 +942,7 @@ function prepareFinalizeHandoffLocal(params: FinalizeHandoffExportParams): Prepa
 
     const idxCommitRes = runHardenedGit(
       repoReal,
-      ['commit-tree', indexTreeOid, '-p', preflight.head_commit, '-m', 'gbrain-handoff-index ' + params.handoffId],
+      ['commit-tree', indexTreeOid, '-p', preflight.head_commit, '-m', 'tenxbrain-handoff-index ' + params.handoffId],
       { baseEnv: params.baseEnv },
     );
     if (!idxCommitRes.ok) return { kind: 'done', result: { ok: false, error_code: 'handoff_commit_tree_failed', message: idxCommitRes.stderr.trim() || 'index commit-tree failed' } };
@@ -955,7 +955,7 @@ function prepareFinalizeHandoffLocal(params: FinalizeHandoffExportParams): Prepa
         worktreeTreeOid,
         '-p', preflight.head_commit,
         '-p', idxCommitOid,
-        '-m', 'gbrain-handoff v1 session=' + params.sessionId + ' epoch=' + params.toEpoch + ' handoff=' + params.handoffId,
+        '-m', 'tenxbrain-handoff v1 session=' + params.sessionId + ' epoch=' + params.toEpoch + ' handoff=' + params.handoffId,
       ],
       { baseEnv: params.baseEnv },
     );

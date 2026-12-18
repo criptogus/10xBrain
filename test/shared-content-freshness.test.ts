@@ -44,7 +44,7 @@ async function fixture(engine: BrainEngine) {
   return { sourceId, root, binding, key, receipt };
 }
 
-test('receipt-proven content roots are explicitly writer-owned without inventing sync timestamps', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('receipt-proven content roots are explicitly writer-owned without inventing sync timestamps', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine);
     expect(await ownedContentFreshness(engine, [f.sourceId])).toEqual([{ sourceId: f.sourceId, pending: 0, recovering: 0 }]);
@@ -57,7 +57,7 @@ test('receipt-proven content roots are explicitly writer-owned without inventing
   }
 }), 120_000);
 
-test('external roots and absent, incomplete, unowned or mismatched receipts still fail never-synced health', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('external roots and absent, incomplete, unowned or mismatched receipts still fail never-synced health', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine);
     for (const receipt of [null, '{broken', { ...f.receipt, owned_root: false }, { ...f.receipt, stage: 'owner' },
@@ -80,7 +80,7 @@ test('external roots and absent, incomplete, unowned or mismatched receipts stil
   }
 }), 120_000);
 
-test('source incarnation and canonical host-binding changes invalidate the owned-root proof', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('source incarnation and canonical host-binding changes invalidate the owned-root proof', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine);
     await engine.executeRaw('UPDATE persistence_host_bindings SET local_path=$2 WHERE worktree_id=$1::uuid', [f.binding.worktree_id, join(home, 'moved')]);
@@ -88,14 +88,14 @@ test('source incarnation and canonical host-binding changes invalidate the owned
     expect((await checkSyncFreshness(engine)).message).toContain(`'${f.sourceId}': no successful sync recorded`);
     await engine.executeRaw('UPDATE persistence_host_bindings SET local_path=$2 WHERE worktree_id=$1::uuid', [f.binding.worktree_id, f.root]);
     await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
       await tx.executeRaw('UPDATE sources SET incarnation=$2::uuid WHERE id=$1', [f.sourceId, randomUUID()]);
     });
     expect(await ownedContentFreshness(engine, [f.sourceId])).toEqual([]);
   }
 }), 120_000);
 
-test('pending and recovering canonical writes remain visible separately and remote checks never read filesystem paths', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('pending and recovering canonical writes remain visible separately and remote checks never read filesystem paths', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine);
     const authority = await submissionAuthority({ engine, remote: false, sourceId: f.sourceId } as OperationContext,

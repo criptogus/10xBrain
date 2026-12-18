@@ -1,5 +1,5 @@
 /**
- * A spend guard's refusal stops `gbrain embed` instead of being retried per
+ * A spend guard's refusal stops `tenxbrain embed` instead of being retried per
  * page and per chunk. Queued embedding jobs approved with --max-usd run under
  * the job's spend guard; once it refuses, every later request would be refused
  * too, so fanning a batch out into single-chunk calls or marking pages toward
@@ -54,7 +54,7 @@ describe('embed stops at a spend refusal', () => {
     let asked = 0;
     const refusal = new Error('job spend cap reached');
     const run = withAIInvocationGuard(async () => { asked++; throw refusal; },
-      () => withEnv({ GBRAIN_EMBED_CONCURRENCY: '1' }, () => runEmbedCore(engine, { stale: true })));
+      () => withEnv({ TENX_EMBED_CONCURRENCY: '1' }, () => runEmbedCore(engine, { stale: true })));
 
     await expect(run).rejects.toBe(refusal);
     expect(asked).toBe(1);
@@ -70,7 +70,7 @@ describe('embed stops at a spend refusal', () => {
     let asked = 0;
     const refusal = new Error('job spend cap reached');
     const run = withAIInvocationGuard(async () => { asked++; throw refusal; },
-      () => withEnv({ GBRAIN_EMBED_CONCURRENCY: '1' }, () => runEmbedCore(engine, { all: true })));
+      () => withEnv({ TENX_EMBED_CONCURRENCY: '1' }, () => runEmbedCore(engine, { all: true })));
 
     await expect(run).rejects.toBe(refusal);
     expect(asked).toBe(1);
@@ -88,7 +88,7 @@ describe('embed stops at a spend refusal on the other paths', () => {
       let asked = 0;
       const refusal = new Error('job spend cap reached');
       const run = withAIInvocationGuard(async () => { asked++; throw refusal; },
-        () => withEnv({ GBRAIN_EMBED_CONCURRENCY: '1' }, () => runEmbedCore(brain.engine, { slugs: ['notes/refused-segmented', 'notes/refused-inline'], quiet: true })));
+        () => withEnv({ TENX_EMBED_CONCURRENCY: '1' }, () => runEmbedCore(brain.engine, { slugs: ['notes/refused-segmented', 'notes/refused-inline'], quiet: true })));
 
       await expect(run).rejects.toBe(refusal);
       expect(asked).toBe(1);

@@ -239,8 +239,8 @@ describe('the phase resolves dream.propose_takes.call_timeout_ms into callBoundM
       expect(run.bound).toBeUndefined();
       expect(run.status).toBe('warn');
       expect(run.warnings).toHaveLength(1);
-      expect(run.warnings[0]).toContain(`gbrain config set ${BOUND_KEY}`);
-      expect(run.warnings[0]).toContain(`gbrain config get ${BOUND_KEY}`);
+      expect(run.warnings[0]).toContain(`tenxbrain config set ${BOUND_KEY}`);
+      expect(run.warnings[0]).toContain(`tenxbrain config get ${BOUND_KEY}`);
       if (raw.length > 2) expect(run.warnings[0]).not.toContain(raw);
     });
   }
@@ -324,7 +324,7 @@ describe('config set validation for dream.propose_takes.call_timeout_ms (#5958)'
       const env = JSON.parse(rendered.stdout!);
       expect(env).toMatchObject({
         code: 'invalid_params',
-        fix: { argv: ['gbrain', 'config', 'set', KEY, '<VALUE>'], verify: { argv: ['gbrain', 'config', 'get', KEY] } },
+        fix: { argv: ['tenxbrain', 'config', 'set', KEY, '<VALUE>'], verify: { argv: ['tenxbrain', 'config', 'get', KEY] } },
       });
       expect(env.message).toContain('1000 to 300000');
       expect(env.why).toContain('Nothing was written');

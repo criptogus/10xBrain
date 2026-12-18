@@ -10,7 +10,7 @@ import { writeCodexHttpServerBlock, removeCodexHttpServerBlock, codexToolPolicy,
 import { writeOpencodeMcpEntry, removeOpencodeMcpEntry, parseOpencodeConfig } from '../bootstrap/opencode-json.ts';
 import { renderAgentLauncher } from '../agent-install/launcher.ts';
 import { isValidName, shellQuote } from '../mcp-registration.ts';
-import { GBRAIN_MCP_INSTRUCTIONS } from '../../mcp/instructions.ts';
+import { TENX_MCP_INSTRUCTIONS } from '../../mcp/instructions.ts';
 import { harnessAdapter } from './registry.ts';
 import { GIT_ENV } from '../git-remote.ts';
 import { credentialAccessToken, credentialReceipt, exchangeCredentialAccessToken, redactCredentialSecrets, validateCredentials, writeCredentials, type ExchangedAccessToken, type HarnessCredentials } from './credentials.ts';
@@ -42,7 +42,7 @@ import { harnessSharedSkillsRoot } from './status.ts';
 import { gitChildEnv } from '../git-env.ts';
 import { installerTurnHook, turnHookFix } from '../setup/turn-hook-check.ts';
 import type { TurnHookPaths } from '../setup/turn-hook.ts';
-import { resolveGbrainBin } from '../gbrain-bin.ts';
+import { resolvetenxbrainBin } from '../tenxbrain-bin.ts';
 import { brainFirstTargetAt, codexInstructionFile, installerBrainFirst, readBrainFirstLedger, renderBrainFirstSnippet, resolveBrainFirstDecision, type BrainFirstHarness } from '../setup/brain-first.ts';
 import { indexLauncher, inspectSkillsBlock, installerSkillsBlock, isSkillLoading, renderSkillsSnippet, resolveSkillLoading, skillsOutcomeFailed, type SkillLoading, type SkillsBlockOutcome } from '../setup/skills-block.ts';
 
@@ -76,10 +76,10 @@ export interface InstallOptions { harness: string; name?: string; root?: string;
   sharedSkills?: HarnessCredentials['shared_skills']; toolCaller?: SharedSkillsToolCaller; nativeSkillsDir?: string; credentialsFile?: string; freshToken?: boolean;
   /** false: opt out of the brain-first instruction block (removes an existing one); true: opt back in. */
   instructions?: boolean;
-  /** The spring-loaded skills index beside the brain-first block (off by default; GBRAIN_SKILL_LOADING and the recorded choice apply). */
+  /** The spring-loaded skills index beside the brain-first block (off by default; TENX_SKILL_LOADING and the recorded choice apply). */
   skillLoading?: SkillLoading;
-  /** The absolute gbrain the native-config index names (default: this gbrain, else the one on PATH). */
-  gbrainBin?: string;
+  /** The absolute tenxbrain the native-config index names (default: this tenxbrain, else the one on PATH). */
+  tenxbrainBin?: string;
   /** Opt-in helper-based auth: emit Codex http_headers_helper / Claude Code headersHelper instead of an inline bearer token (#11348). */
   headersHelper?: boolean;
   /** Caller environment forwarded (allowlist-filtered) to live helper verification. */
@@ -142,7 +142,7 @@ function exposedGuidance(
   action: 'invalidate-tokens' | 'revoke' = 'invalidate-tokens',
   extraSteps: string[] = [],
 ): { steps: string[]; docs_url: string } {
-  const adminCmd = (apply: string) => `gbrain mcp admin ${action} ${shellQuote(c.client_id)}${apply} --url ${shellQuote(c.mcp_url)} --admin-token-file <owner-admin-token-file> --json`;
+  const adminCmd = (apply: string) => `tenxbrain mcp admin ${action} ${shellQuote(c.client_id)}${apply} --url ${shellQuote(c.mcp_url)} --admin-token-file <owner-admin-token-file> --json`;
   return {
     steps: [
       `On the brain host, preview: ${adminCmd('')}`,
@@ -157,12 +157,12 @@ function exposedGuidance(
 
 /** Where an installed bearer token lives and how to replace it, never the token itself (#5775). */
 export function inlineTokenReceipt(c: HarnessCredentials, harness: string, name: string, configPath: string, reload: string, credentialsFile?: string): InlineTokenReceipt {
-  const renew = ['gbrain connect', shellQuote(c.mcp_url), '--harness', shellQuote(harness), '--credentials-file',
-    credentialsFile ? shellQuote(credentialsFile) : '<private-handoff-file>', ...(name === 'gbrain' ? [] : ['--name', shellQuote(name)]), '--install', ...(c.client_secret ? ['--fresh-token'] : [])].join(' ');
+  const renew = ['tenxbrain connect', shellQuote(c.mcp_url), '--harness', shellQuote(harness), '--credentials-file',
+    credentialsFile ? shellQuote(credentialsFile) : '<private-handoff-file>', ...(name === 'tenxbrain' ? [] : ['--name', shellQuote(name)]), '--install', ...(c.client_secret ? ['--fresh-token'] : [])].join(' ');
   const tree = committingGitTree(configPath);
   // A cached unexpired handoff token may be the invalidated one, so renewal always exchanges a new token.
   const replace = c.client_secret ? `Write a freshly exchanged token here: ${renew}`
-    : `This handoff cannot exchange a new token; get a new private handoff from the brain owner (gbrain mcp grant on the brain host), then run: ${renew}`;
+    : `This handoff cannot exchange a new token; get a new private handoff from the brain owner (tenxbrain mcp grant on the brain host), then run: ${renew}`;
   return {
     token_storage: 'inline' as const, config_path: configPath, renew_command: renew,
     if_exposed: exposedGuidance(c, replace, reload),
@@ -182,21 +182,21 @@ export function headersHelperReceipt(
   helperCommand: string,
   credentialsFile?: string,
 ): HeadersHelperTokenReceipt {
-  const renew = ['gbrain connect', shellQuote(c.mcp_url), '--harness', shellQuote(harness), '--credentials-file',
-    credentialsFile ? shellQuote(credentialsFile) : '<private-handoff-file>', ...(name === 'gbrain' ? [] : ['--name', shellQuote(name)]),
+  const renew = ['tenxbrain connect', shellQuote(c.mcp_url), '--harness', shellQuote(harness), '--credentials-file',
+    credentialsFile ? shellQuote(credentialsFile) : '<private-handoff-file>', ...(name === 'tenxbrain' ? [] : ['--name', shellQuote(name)]),
     '--install', '--headers-helper', ...(c.client_secret ? ['--fresh-token'] : [])].join(' ');
   const credentialsPath = headersHelperCredentialsPath(storeRoot);
   const tree = committingGitTree(credentialsPath);
-  const removeOld = ['gbrain connect', shellQuote(c.mcp_url), '--harness', shellQuote(harness), '--credentials-file',
-    credentialsFile ? shellQuote(credentialsFile) : '<old-private-handoff-file>', ...(name === 'gbrain' ? [] : ['--name', shellQuote(name)]), '--remove'].join(' ');
-  const reinstallNewHandoff = ['gbrain connect', shellQuote(c.mcp_url), '--harness', shellQuote(harness), '--credentials-file',
-    '<new-private-handoff-file>', ...(name === 'gbrain' ? [] : ['--name', shellQuote(name)]), '--install', '--headers-helper'].join(' ');
+  const removeOld = ['tenxbrain connect', shellQuote(c.mcp_url), '--harness', shellQuote(harness), '--credentials-file',
+    credentialsFile ? shellQuote(credentialsFile) : '<old-private-handoff-file>', ...(name === 'tenxbrain' ? [] : ['--name', shellQuote(name)]), '--remove'].join(' ');
+  const reinstallNewHandoff = ['tenxbrain connect', shellQuote(c.mcp_url), '--harness', shellQuote(harness), '--credentials-file',
+    '<new-private-handoff-file>', ...(name === 'tenxbrain' ? [] : ['--name', shellQuote(name)]), '--install', '--headers-helper'].join(' ');
   // When credentials.json holds a renewable client_secret, invalidating tokens alone leaves
   // the client able to mint new tokens — revoke the client, remove the old owned connection
   // (keeping the client-ID guard), and install a new private handoff. Never advise printing helper stdout.
   const replace = c.client_secret
-    ? `If ${credentialsPath} (client_secret) was exposed, remove the old connection (${removeOld}), provision a new private handoff from the brain owner (gbrain mcp grant on the brain host), then run: ${reinstallNewHandoff}`
-    : `This handoff cannot renew tokens automatically; remove the old connection (${removeOld}), get a new private handoff from the brain owner (gbrain mcp grant on the brain host), then run: ${reinstallNewHandoff}`;
+    ? `If ${credentialsPath} (client_secret) was exposed, remove the old connection (${removeOld}), provision a new private handoff from the brain owner (tenxbrain mcp grant on the brain host), then run: ${reinstallNewHandoff}`
+    : `This handoff cannot renew tokens automatically; remove the old connection (${removeOld}), get a new private handoff from the brain owner (tenxbrain mcp grant on the brain host), then run: ${reinstallNewHandoff}`;
   const bearerOnlyNote = c.client_secret
     ? [`If only a short-lived bearer token (not ${credentialsPath}) was exposed, invalidate-tokens plus re-running without printing the token rotates it: ${renew}`]
     : [];
@@ -210,7 +210,7 @@ export function headersHelperReceipt(
     renew_command: renew,
     if_exposed: exposedGuidance(c, replace, reload, c.client_secret ? 'revoke' : 'invalidate-tokens', bearerOnlyNote),
     ...(tree ? { token_warning: `${credentialsPath} is inside the Git working tree ${tree}, so committing there would publish stored credentials. `
-      + `Move GBRAIN_HOME outside that repository; if it was already committed, follow if_exposed.` } : {}),
+      + `Move TENX_HOME outside that repository; if it was already committed, follow if_exposed.` } : {}),
   };
 }
 
@@ -302,8 +302,8 @@ async function prepareHeadersHelperStore(p: {
   }
   const validatedStoredCreds = validateCredentials(storedCreds);
   const plannedOwnedFiles: Record<string, string> = {
-    'bin/gbrain': sha256(launcherText),
-    '.gbrain/credentials.json': sha256(`${JSON.stringify(validatedStoredCreds, null, 2)}\n`),
+    'bin/tenxbrain': sha256(launcherText),
+    '.tenxbrain/credentials.json': sha256(`${JSON.stringify(validatedStoredCreds, null, 2)}\n`),
   };
   const helperCommand = headersHelperCommand(launcherPath);
   let priorStoredCreds: HarnessCredentials | undefined;
@@ -358,8 +358,8 @@ async function prepareHeadersHelperStore(p: {
       verification = { status: 'skipped', reason: 'no_verify' };
     }
     const ownedFiles: Record<string, string> = {
-      'bin/gbrain': sha256(readFileSync(launcherPath)),
-      '.gbrain/credentials.json': sha256(readFileSync(credsPath)),
+      'bin/tenxbrain': sha256(readFileSync(launcherPath)),
+      '.tenxbrain/credentials.json': sha256(readFileSync(credsPath)),
     };
     return { storeRoot, helperCommand, ownedFiles, verification, rollback };
   } catch (error) {
@@ -369,7 +369,7 @@ async function prepareHeadersHelperStore(p: {
 }
 
 /**
- * #6799: the hash gbrain owns a native entry by. A Codex entry's `tools` table
+ * #6799: the hash tenxbrain owns a native entry by. A Codex entry's `tools` table
  * holds Codex's own per-tool settings ("always allow"), so it is left out;
  * every other key, including any unexpected one, stays covered.
  */
@@ -404,7 +404,7 @@ function turnHookPathsBeside(connection: string, configPath: string): TurnHookPa
 /** Install only in the current environment. Foreign entries are never adopted. */
 export async function installHarnessConnection(c: HarnessCredentials, opts: InstallOptions): Promise<{ status: string; [key: string]: any }> {
   const adapter = harnessAdapter(opts.harness);
-  const name = opts.name ?? 'gbrain';
+  const name = opts.name ?? 'tenxbrain';
   if (!isValidName(name)) throw new Error('Invalid connection name');
   if (opts.headersHelper && opts.remove) throw new Error('Conflicting setup arguments: --headers-helper and --remove');
   if (opts.headersHelper && !isHeadersHelperHarness(adapter.id)) {
@@ -426,7 +426,7 @@ export async function installHarnessConnection(c: HarnessCredentials, opts: Inst
     const root = harnessSharedSkillsRoot(opts);
     if (root) {
       const prior = readJson(adapter.connection === 'thin-cli' ? join(root, 'harness-connection.json')
-        : join(dirname(root), `.gbrain-connection-${adapter.id}-${name}.json`));
+        : join(dirname(root), `.tenxbrain-connection-${adapter.id}-${name}.json`));
       if (prior.client_id && (prior.client_id !== c.client_id || prior.mcp_url !== c.mcp_url)) throw new Error('configuration_conflict: connection name belongs to another client');
       const preLockConfigPath = opts.configPath ?? (adapter.connection === 'codex-toml' ? codexConfigPath()
         : adapter.connection === 'claude-json' ? claudeUserMcpConfigPath() : opencodeGlobalConfigPath());
@@ -448,7 +448,7 @@ export async function installHarnessConnection(c: HarnessCredentials, opts: Inst
         shared_skills,
         remote_membership_pending: 'remote_membership_pending' in shared_skills && shared_skills.remote_membership_pending === true };
     }
-    const shared_skills = deactivated ?? await installSharedSkillsConnection(c, { ...opts, root: join(opts.root!, '.gbrain'), launcher: join(opts.root!, 'bin', 'gbrain') });
+    const shared_skills = deactivated ?? await installSharedSkillsConnection(c, { ...opts, root: join(opts.root!, '.tenxbrain'), launcher: join(opts.root!, 'bin', 'tenxbrain') });
     return { ...installed, native_harness_verified: false, shared_skills,
       remote_membership_pending: 'remote_membership_pending' in shared_skills && shared_skills.remote_membership_pending === true };
   }
@@ -458,14 +458,14 @@ export async function installHarnessConnection(c: HarnessCredentials, opts: Inst
   mkdirSync(dirname(configPath), { recursive: true, mode: 0o700 });
   const lock = await acquireBootstrapLock(dirname(configPath));
   try {
-    const receiptPath = join(dirname(configPath), `.gbrain-connection-${adapter.id}-${name}.json`);
+    const receiptPath = join(dirname(configPath), `.tenxbrain-connection-${adapter.id}-${name}.json`);
     const prior = readJson(receiptPath);
     if (prior.client_id && (prior.client_id !== c.client_id || prior.mcp_url !== c.mcp_url)) throw new Error('configuration_conflict: connection name belongs to another client');
     const before = nativeEntry(configPath, adapter.connection, name);
     assertEntryOwned(before, prior, adapter.connection);
     if (opts.remove && adapter.connection === 'codex-toml' && existsSync(configPath)) {
       const orphaned = codexToolsOutsideBlock(readFileSync(configPath, 'utf8'), name);
-      if (orphaned.length) throw new Error(`configuration_conflict: Codex tool settings for ${orphaned.join(', ')} ([mcp_servers.${name}.tools.*]) sit outside the gbrain-managed block; removing the server would leave them without one. Delete those tables in ${configPath}, then re-run.`);
+      if (orphaned.length) throw new Error(`configuration_conflict: Codex tool settings for ${orphaned.join(', ')} ([mcp_servers.${name}.tools.*]) sit outside the tenxbrain-managed block; removing the server would leave them without one. Delete those tables in ${configPath}, then re-run.`);
     }
     if (adapter.connection === 'opencode-json') {
       const sibling = opencodeGlobalSiblingPath(configPath);
@@ -591,21 +591,21 @@ export async function installHarnessConnection(c: HarnessCredentials, opts: Inst
     }
     const beside = instructionFileBeside(adapter.connection, configPath);
     const instructions = installerBrainFirst({ target: brainFirstTargetAt(beside.harness, beside.path), access: { kind: 'mcp', server: name },
-      writer: `gbrain connect --harness ${adapter.id} --install`, instructions: opts.instructions, remove: opts.remove });
+      writer: `tenxbrain connect --harness ${adapter.id} --install`, instructions: opts.instructions, remove: opts.remove });
     const keptForOther = opts.remove && readBrainFirstLedger().some((b) => b.harness === beside.harness && b.path === beside.path && b.status === 'installed' && b.access.kind === 'mcp' && b.access.server !== name);
     const skills = keptForOther
       ? { harness: beside.harness, path: beside.path, decision: { value: 'off', source: 'flag' }, action: 'skip', state_before: inspectSkillsBlock(beside.path).state, detail: `the skills index in ${beside.path} sits beside another connection's brain-first block, so removing \`${name}\` leaves it` } satisfies SkillsBlockOutcome
-      : installerSkillsBlock({ target: brainFirstTargetAt(beside.harness, beside.path), launcher: opts.gbrainBin ?? indexLauncher() ?? 'gbrain',
-      writer: `gbrain connect --harness ${adapter.id} --install`, brainFirstDeclined: instructions.decision.value === 'declined', skillLoading: opts.skillLoading, audience: 'downstream', remove: opts.remove });
+      : installerSkillsBlock({ target: brainFirstTargetAt(beside.harness, beside.path), launcher: opts.tenxbrainBin ?? indexLauncher() ?? 'tenxbrain',
+      writer: `tenxbrain connect --harness ${adapter.id} --install`, brainFirstDeclined: instructions.decision.value === 'declined', skillLoading: opts.skillLoading, audience: 'downstream', remove: opts.remove });
     const skillsFailed = skillsOutcomeFailed(skills) ? { skills_failed: true } : {};
     const turn = installerTurnHook({ harness: beside.harness, accepted: !opts.remove && instructions.decision.value === 'accepted' && instructions.action !== 'preserve',
-      gbrainBin: resolveGbrainBin(), gbrainHome: process.env.GBRAIN_HOME?.trim() || undefined, paths: opts.configPath ? turnHookPathsBeside(adapter.connection, configPath) : undefined,
-      rerun: `gbrain setup ${beside.harness} --instructions-only` });
+      tenxbrainBin: resolvetenxbrainBin(), tenxbrainHome: process.env.TENX_HOME?.trim() || undefined, paths: opts.configPath ? turnHookPathsBeside(adapter.connection, configPath) : undefined,
+      rerun: `tenxbrain setup ${beside.harness} --instructions-only` });
     const turn_hook = { ...turn.outcome, ...(turn.verdict ? { check: turn.verdict } : {}),
-      ...(turn.verdict && !turn.verdict.ok ? { error: { code: 'turn_hook_not_loaded', reason: turn.verdict.reason, message: turn.verdict.message, fix: turnHookFix(beside.harness, ['gbrain', 'setup', beside.harness, '--instructions-only']) } } : {}) };
+      ...(turn.verdict && !turn.verdict.ok ? { error: { code: 'turn_hook_not_loaded', reason: turn.verdict.reason, message: turn.verdict.message, fix: turnHookFix(beside.harness, ['tenxbrain', 'setup', beside.harness, '--instructions-only']) } } : {}) };
     if (opts.remove) {
       if (existsSync(receiptPath)) unlinkSync(receiptPath);
-      const shared_skills = deactivated ?? await installSharedSkillsConnection(c, { ...opts, root: join(dirname(configPath), `.gbrain-${adapter.id}-${name}`) });
+      const shared_skills = deactivated ?? await installSharedSkillsConnection(c, { ...opts, root: join(dirname(configPath), `.tenxbrain-${adapter.id}-${name}`) });
       const pending = 'remote_membership_pending' in shared_skills && shared_skills.remote_membership_pending === true;
       return { ...common, status: 'removed', config_path: configPath, shared_skills, remote_membership_pending: pending, instructions, skills, turn_hook, ...skillsFailed,
         next_action: pending ? 'Local configuration and unchanged owned skills were removed. Remote membership deactivation remains pending; retry when host authority is available.'
@@ -628,7 +628,7 @@ export async function installHarnessConnection(c: HarnessCredentials, opts: Inst
         ...inlineTokenReceipt(c, adapter.id, name, configPath, adapter.reload, opts.credentialsFile),
       };
     atomicWriteTextFile(receiptPath, `${JSON.stringify(nextReceipt, null, 2)}\n`, { forceMode: 0o600 });
-    const shared_skills = deactivated ?? await installSharedSkillsConnection(c, { ...opts, root: join(dirname(configPath), `.gbrain-${adapter.id}-${name}`) });
+    const shared_skills = deactivated ?? await installSharedSkillsConnection(c, { ...opts, root: join(dirname(configPath), `.tenxbrain-${adapter.id}-${name}`) });
     return { ...nextReceipt, shared_skills, instructions, skills, turn_hook, remote_membership_pending: 'remote_membership_pending' in shared_skills && shared_skills.remote_membership_pending === true, ...skillsFailed };
   } finally { lock.release(); }
 }
@@ -862,11 +862,11 @@ function removeVerifiedSharedSkillsUnderLock(ssDir: string): boolean {
 }
 
 const REMOTE_DOTENV_OVERRIDE_KEYS = new Set([
-  'GBRAIN_REMOTE_CLIENT_SECRET',
-  'GBRAIN_REMOTE_CLIENT_ID',
-  'GBRAIN_REMOTE_MCP_URL',
-  'GBRAIN_REMOTE_ISSUER_URL',
-  'GBRAIN_REMOTE_TOKEN',
+  'TENX_REMOTE_CLIENT_SECRET',
+  'TENX_REMOTE_CLIENT_ID',
+  'TENX_REMOTE_MCP_URL',
+  'TENX_REMOTE_ISSUER_URL',
+  'TENX_REMOTE_TOKEN',
 ]);
 
 function assertNoConflictingLiveDotenv(stateDir: string): void {
@@ -885,7 +885,7 @@ function assertNoConflictingLiveDotenv(stateDir: string): void {
   }
   if (conflicts.length > 0) {
     const unique = [...new Set(conflicts)].sort().join(', ');
-    throw new Error(`configuration_conflict: ${envPath} overrides remote credentials (${unique}), which would shadow .gbrain/config.json in the live launcher; remove those keys before installing or replacing`);
+    throw new Error(`configuration_conflict: ${envPath} overrides remote credentials (${unique}), which would shadow .tenxbrain/config.json in the live launcher; remove those keys before installing or replacing`);
   }
 }
 
@@ -964,7 +964,7 @@ function assertThinClientIdentity(
   existing: Record<string, any>,
   prior: Record<string, any>,
 ): { isPrincipalChange: boolean } {
-  if (!prior.client_id && readdirSync(root).some(p => p !== '.gbrain-bootstrap.lock')) {
+  if (!prior.client_id && readdirSync(root).some(p => p !== '.tenxbrain-bootstrap.lock')) {
     throw new Error('configuration_conflict: existing state has no connection receipt; choose a fresh root');
   }
   if (prior.client_id && prior.root !== root) {
@@ -1019,16 +1019,16 @@ function renderThinClientFiles(p: {
   brainFirst: string;
   skillLoading: SkillLoading;
 }): Array<{ path: string; text: string; mode: number }> {
-  const launcher = join(p.root, 'bin', 'gbrain');
-  const rerun = `gbrain connect ${shellQuote(p.c.mcp_url)} --harness ${shellQuote(p.opts.harness)} --credentials-file <private-handoff-file> --root ${shellQuote(p.root)} --install`;
+  const launcher = join(p.root, 'bin', 'tenxbrain');
+  const rerun = `tenxbrain connect ${shellQuote(p.c.mcp_url)} --harness ${shellQuote(p.opts.harness)} --credentials-file <private-handoff-file> --root ${shellQuote(p.root)} --install`;
   const skillsIndex = p.skillLoading === 'spring' ? renderSkillsSnippet(p.opts.harness, launcher, 'downstream', { refresh: rerun, optOut: `${rerun} --skill-loading off` }) : '';
-  const instructionsHead = `${p.brainFirst === 'declined' ? '' : renderBrainFirstSnippet(p.opts.harness, { kind: 'cli', launcher }, 're-run gbrain connect with --no-instructions')}${skillsIndex}`;
+  const instructionsHead = `${p.brainFirst === 'declined' ? '' : renderBrainFirstSnippet(p.opts.harness, { kind: 'cli', launcher }, 're-run tenxbrain connect with --no-instructions')}${skillsIndex}`;
   return [
-    { path: '.gbrain/config.json', text: `${JSON.stringify(p.config, null, 2)}\n`, mode: 0o600 },
-    { path: 'bin/gbrain', text: renderAgentLauncher({ root: p.root, bunPath: process.execPath, cliPath: p.sourceCli.includes('$bunfs') ? undefined : p.sourceCli, mode: 'thin-client',
+    { path: '.tenxbrain/config.json', text: `${JSON.stringify(p.config, null, 2)}\n`, mode: 0o600 },
+    { path: 'bin/tenxbrain', text: renderAgentLauncher({ root: p.root, bunPath: process.execPath, cliPath: p.sourceCli.includes('$bunfs') ? undefined : p.sourceCli, mode: 'thin-client',
       dependencies: !p.sourceCli.includes('$bunfs') && existsSync(join(p.sourceTree, 'bun.lock')) && existsSync(join(p.sourceTree, 'node_modules')) ? p.sourceTree : undefined,
-      repairHint: `Reinstall GBrain in this environment, then repeat: gbrain connect ${shellQuote(p.c.mcp_url)} --harness ${shellQuote(p.opts.harness)} --credentials-file <private-handoff-file> --root ${shellQuote(p.root)} --install` }), mode: 0o700 },
-    { path: 'GBRAIN-INSTRUCTIONS.md', text: `${instructionsHead ? `${instructionsHead}\n` : ''}${GBRAIN_MCP_INSTRUCTIONS}\n\nRun commands with the absolute launcher: ${launcher}\nThis is a hosted connection. The host grant controls sources and permissions.\n`, mode: 0o600 },
+      repairHint: `Reinstall TenxBrain in this environment, then repeat: tenxbrain connect ${shellQuote(p.c.mcp_url)} --harness ${shellQuote(p.opts.harness)} --credentials-file <private-handoff-file> --root ${shellQuote(p.root)} --install` }), mode: 0o700 },
+    { path: 'TENX-INSTRUCTIONS.md', text: `${instructionsHead ? `${instructionsHead}\n` : ''}${TENX_MCP_INSTRUCTIONS}\n\nRun commands with the absolute launcher: ${launcher}\nThis is a hosted connection. The host grant controls sources and permissions.\n`, mode: 0o600 },
   ];
 }
 
@@ -1062,10 +1062,10 @@ async function verifyCandidateInStaging(p: {
       privateWrite(confinedPath(stageRoot, file.path), file.text, file.mode);
     }
     return await verifyInstalledLauncher(
-      join(stageRoot, 'bin', 'gbrain'),
+      join(stageRoot, 'bin', 'tenxbrain'),
       p.c,
       p.timeoutMs,
-      join(stageRoot, '.gbrain', 'remote-tokens'),
+      join(stageRoot, '.tenxbrain', 'remote-tokens'),
     );
   } finally {
     try { rmSync(stageRoot, { recursive: true, force: true }); } catch {
@@ -1081,7 +1081,7 @@ async function installThinClient(c: HarnessCredentials, opts: InstallOptions, co
   if (!existsSync(root)) mkdirSync(root, { mode: 0o700 });
   const lock = await acquireBootstrapLock(root);
   try {
-    const state = join(root, '.gbrain');
+    const state = join(root, '.tenxbrain');
     const configPath = join(state, 'config.json');
     const receiptPath = join(state, 'harness-connection.json');
     const existing = readJson(configPath);
@@ -1094,7 +1094,7 @@ async function installThinClient(c: HarnessCredentials, opts: InstallOptions, co
       oauth_client_id: c.client_id, oauth_client_secret: c.client_secret } };
     const sourceCli = fileURLToPath(new URL('../../cli.ts', import.meta.url));
     const sourceTree = dirname(dirname(sourceCli));
-    const launcher = join(root, 'bin', 'gbrain');
+    const launcher = join(root, 'bin', 'tenxbrain');
     const brainFirst = resolveBrainFirstDecision(opts.instructions, prior.brain_first_instructions === 'declined' ? { status: 'declined' } : undefined).value;
     const skillLoading = opts.remove || brainFirst === 'declined' ? 'off' : resolveSkillLoading(opts.skillLoading, isSkillLoading(prior.skill_loading) ? { mode: prior.skill_loading } : undefined).value;
     const files = renderThinClientFiles({ root, config, c, opts, sourceCli, sourceTree, brainFirst, skillLoading });
@@ -1183,7 +1183,7 @@ async function installThinClient(c: HarnessCredentials, opts: InstallOptions, co
         { target: receiptPath, defaultMode: 0o600 },
       ]);
       // Keep the committed prior identity in the 'prepared' journal until
-      // .gbrain/config.json is atomically on disk, so an interruption before
+      // .tenxbrain/config.json is atomically on disk, so an interruption before
       // the config write never leaves receipt=B paired with config=A.
       const receipt: {
         [key: string]: unknown;
@@ -1214,7 +1214,7 @@ async function installThinClient(c: HarnessCredentials, opts: InstallOptions, co
           const target = confinedPath(root, file.path);
           pending[file.path] = { before: existsSync(target) ? sha256(readFileSync(target)) : null, after: sha256(file.text) }; save();
           privateWrite(target, file.text, file.mode);
-          if (file.path === '.gbrain/config.json') {
+          if (file.path === '.tenxbrain/config.json') {
             receipt.client_id = c.client_id;
             receipt.mcp_url = c.mcp_url;
           }
@@ -1240,7 +1240,7 @@ async function installThinClient(c: HarnessCredentials, opts: InstallOptions, co
         dropCachedTokenByKey(state, pendingCleanupRecord.prior_token_cache_key);
         delete receipt.pending_principal_cleanup;
         save();
-        const revokePrior = `gbrain mcp admin revoke ${shellQuote(pendingCleanupRecord.prior_client_id)} --url ${shellQuote(pendingCleanupRecord.prior_mcp_url)} --admin-token-file <owner-admin-token-file>`;
+        const revokePrior = `tenxbrain mcp admin revoke ${shellQuote(pendingCleanupRecord.prior_client_id)} --url ${shellQuote(pendingCleanupRecord.prior_mcp_url)} --admin-token-file <owner-admin-token-file>`;
         replaced = {
           prior_client_id: pendingCleanupRecord.prior_client_id,
           prior_mcp_url: pendingCleanupRecord.prior_mcp_url,

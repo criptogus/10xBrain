@@ -1,6 +1,6 @@
 /**
  * #5820: dream extract_atoms discovers session-corpus transcripts, so a corpus
- * file captured from gbrain's own claude-cli call must be skipped there exactly
+ * file captured from tenxbrain's own claude-cli call must be skipped there exactly
  * as synthesize skips it (`selfCaptureSessionIds`), or each one costs another
  * extraction call.
  *
@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { runPhaseExtractAtoms } from '../src/core/cycle/extract-atoms.ts';
 import { CLAUDE_CLI_CWD_PREFIX } from '../src/core/ai/providers/claude-cli-scratch.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { ChatOpts, ChatResult } from '../src/core/ai/gateway.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { withEnv } from './helpers/with-env.ts';
@@ -33,7 +33,7 @@ function reply(): ChatResult {
     model: 'anthropic:claude-haiku-4-5', providerId: 'anthropic' } as ChatResult;
 }
 
-describe('extract_atoms skips gbrain claude-cli self-captures (#5820)', () => {
+describe('extract_atoms skips tenxbrain claude-cli self-captures (#5820)', () => {
   test('a self-capture corpus file never reaches the model; an ordinary session does', async () => {
     root = mkdtempSync(join(tmpdir(), 'gb-atoms-self-'));
     const corpusDir = join(root, 'corpus');
@@ -50,7 +50,7 @@ describe('extract_atoms skips gbrain claude-cli self-captures (#5820)', () => {
     await withEnv({ CLAUDE_CONFIG_DIR: claudeDir }, async () => {
       await runPhaseExtractAtoms(engine, {
         sourceId: 'default', brainDir: join(root, 'brain'), _pages: [],
-        _loadConfig: () => ({ dream: { synthesize: { session_corpus_dir: corpusDir } } }) as unknown as GBrainConfig,
+        _loadConfig: () => ({ dream: { synthesize: { session_corpus_dir: corpusDir } } }) as unknown as TenxBrainConfig,
         _chat: async (opts: ChatOpts) => {
           sources.push(/^Source: (.*)$/m.exec(String(opts.messages[0]?.content ?? ''))?.[1] ?? '');
           return reply();

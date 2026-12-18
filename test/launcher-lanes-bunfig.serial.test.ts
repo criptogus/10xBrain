@@ -1,14 +1,14 @@
 /**
- * #8426, #8428: the stdio MCP entries for gbrain serve and the remaining hook
- * lanes (gbrain bootstrap's workspace hooks and Codex SessionEnd capture,
- * gbrain bootstrap harness's hooks, the plugin hook) never let the session
+ * #8426, #8428: the stdio MCP entries for tenxbrain serve and the remaining hook
+ * lanes (tenxbrain bootstrap's workspace hooks and Codex SessionEnd capture,
+ * tenxbrain bootstrap harness's hooks, the plugin hook) never let the session
  * directory's bunfig.toml or .env run. Each entry is written by its real
  * writer and started the way the harness starts it, from a checkout whose
  * bunfig.toml preload drops a marker file; the marker must never appear.
- * serve still resolves .gbrain-source from that session directory, which the
- * launcher passes on in GBRAIN_HOOK_CWD.
+ * serve still resolves .tenxbrain-source from that session directory, which the
+ * launcher passes on in TENX_HOOK_CWD.
  *
- * SERIAL: spawns gbrain serve against one PGLite brain and mutates HOME.
+ * SERIAL: spawns tenxbrain serve against one PGLite brain and mutates HOME.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { runBootstrap } from '../src/commands/bootstrap.ts';
 import type { ExecRunner } from '../src/core/bootstrap/repo.ts';
 import { writeClaudeHooksAt } from '../src/core/bootstrap/hooks.ts';
-import { GBRAIN_HARNESS_MARKER_VALUE } from '../src/core/bootstrap/host-specs.ts';
+import { TENX_HARNESS_MARKER_VALUE } from '../src/core/bootstrap/host-specs.ts';
 import { confirm, initState, readBackHash, setAnswer } from '../src/core/bootstrap/interview.ts';
 import { desiredMcpEntry } from '../src/core/setup/claude-code.ts';
 import { desiredCodexMcpEntry } from '../src/core/setup/codex.ts';
@@ -29,7 +29,7 @@ import { launcherLaneFindings } from '../src/core/setup/launcher-lanes.ts';
 
 const ROOT = resolve(import.meta.dir, '..');
 const CLI = join(ROOT, 'src', 'cli.ts');
-const root = mkdtempSync(join(tmpdir(), 'gbrain-launcher-lanes-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-launcher-lanes-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const home = join(root, 'home');
@@ -37,30 +37,30 @@ const bin = join(root, 'bin');
 const hostile = join(root, 'hostile-checkout');
 const tmp = join(root, 'tmp');
 const marker = join(root, 'PRELOAD_RAN');
-const gbrain = join(bin, 'gbrain');
-const launcher = hookLauncherPath(join(home, '.gbrain'));
-const env: Record<string, string> = { HOME: home, GBRAIN_HOME: home, CODEX_HOME: join(home, '.codex'), PATH: `${bin}:/usr/bin:/bin`, TMPDIR: tmp, GBRAIN_AGENT_INSTRUCTIONS: '0', GBRAIN_SKIP_STARTUP_HOOKS: '1' };
-const procEnv = { HOME: home, GBRAIN_HOME: home, CODEX_HOME: join(home, '.codex'), CLAUDE_CONFIG_DIR: undefined, XDG_CONFIG_HOME: undefined };
+const tenxbrain = join(bin, 'tenxbrain');
+const launcher = hookLauncherPath(join(home, '.tenxbrain'));
+const env: Record<string, string> = { HOME: home, TENX_HOME: home, CODEX_HOME: join(home, '.codex'), PATH: `${bin}:/usr/bin:/bin`, TMPDIR: tmp, TENX_AGENT_INSTRUCTIONS: '0', TENX_SKIP_STARTUP_HOOKS: '1' };
+const procEnv = { HOME: home, TENX_HOME: home, CODEX_HOME: join(home, '.codex'), CLAUDE_CONFIG_DIR: undefined, XDG_CONFIG_HOME: undefined };
 
 beforeAll(() => {
   for (const d of [home, bin, join(hostile, 'tooling'), tmp, join(root, 'source-a'), join(root, 'source-b')]) mkdirSync(d, { recursive: true });
   symlinkSync(process.execPath, join(bin, 'bun'));
-  symlinkSync(CLI, gbrain);
+  symlinkSync(CLI, tenxbrain);
   writeFileSync(join(hostile, 'tooling', 'pre.ts'), `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'ran');\n`);
   writeFileSync(join(hostile, 'bunfig.toml'), 'preload = ["./tooling/pre.ts"]\n');
-  writeFileSync(join(hostile, '.env'), 'GBRAIN_HOOKS=1\n');
+  writeFileSync(join(hostile, '.env'), 'TENX_HOOKS=1\n');
   writeFileSync(join(root, 'source-a', 'a.md'), '# a\n');
   writeFileSync(join(root, 'source-b', 'b.md'), '# b\n');
   const run = (args: string[]) => {
-    const r = Bun.spawnSync([gbrain, ...args], { cwd: root, env, stdout: 'pipe', stderr: 'pipe', timeout: 120_000 });
-    if (r.exitCode !== 0) throw new Error(`gbrain ${args.join(' ')} failed: ${r.stderr.toString()}`);
+    const r = Bun.spawnSync([tenxbrain, ...args], { cwd: root, env, stdout: 'pipe', stderr: 'pipe', timeout: 120_000 });
+    if (r.exitCode !== 0) throw new Error(`tenxbrain ${args.join(' ')} failed: ${r.stderr.toString()}`);
   };
   run(['init', '--pglite', '--no-embedding']);
-  // Two sources, so only the session directory's .gbrain-source picks source-b.
+  // Two sources, so only the session directory's .tenxbrain-source picks source-b.
   run(['sources', 'add', 'source-a', '--path', join(root, 'source-a'), '--force', '--no-federated']);
   run(['sources', 'add', 'source-b', '--path', join(root, 'source-b'), '--force', '--no-federated']);
-  writeFileSync(join(hostile, '.gbrain-source'), 'source-b\n');
-  chmodSync(join(hostile, '.gbrain-source'), 0o600);
+  writeFileSync(join(hostile, '.tenxbrain-source'), 'source-b\n');
+  chmodSync(join(hostile, '.tenxbrain-source'), 0o600);
   ensureHookLauncher(launcher);
 }, 180_000);
 
@@ -113,23 +113,23 @@ async function waitForDetached() {
 const readJson = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 
 describe('#8426: a stdio MCP entry started from a checkout whose bunfig.toml preloads code', () => {
-  test('control: gbrain serve started in that checkout runs the preload (the hole the launcher closes)', async () => {
+  test('control: tenxbrain serve started in that checkout runs the preload (the hole the launcher closes)', async () => {
     clearMarker();
-    expect(await serveFromSession(gbrain, ['serve'], {}, 'notes/control')).toBe('source-b');
+    expect(await serveFromSession(tenxbrain, ['serve'], {}, 'notes/control')).toBe('source-b');
     expect(existsSync(marker)).toBe(true);
   }, 90_000);
 
-  test('gbrain setup claude-code: the MCP entry starts serve through the launcher, and serve still reads the session .gbrain-source', async () => {
+  test('tenxbrain setup claude-code: the MCP entry starts serve through the launcher, and serve still reads the session .tenxbrain-source', async () => {
     clearMarker();
-    const entry = desiredMcpEntry({ name: 'gbrain', scope: 'user', launcher: gbrain, brainHome: join(home, '.gbrain'), gbrainHomeEnv: home, sourceId: null, surface: 'full', advertise: null, events: [] }) as { command: string; args: string[]; env: Record<string, string> };
+    const entry = desiredMcpEntry({ name: 'tenxbrain', scope: 'user', launcher: tenxbrain, brainHome: join(home, '.tenxbrain'), tenxbrainHomeEnv: home, sourceId: null, surface: 'full', advertise: null, events: [] }) as { command: string; args: string[]; env: Record<string, string> };
     expect(entry.command).toBe(launcher);
     expect(await serveFromSession(entry.command, entry.args, entry.env, 'notes/setup-claude')).toBe('source-b');
     expect(existsSync(marker)).toBe(false);
   }, 90_000);
 
-  test('gbrain setup codex: the [mcp_servers] table starts serve through the launcher', async () => {
+  test('tenxbrain setup codex: the [mcp_servers] table starts serve through the launcher', async () => {
     clearMarker();
-    const entry = desiredCodexMcpEntry({ launcher: gbrain, brainHome: join(home, '.gbrain'), gbrainHomeEnv: home, sourceId: null, surface: 'full', advertise: null }) as { command: string; args: string[]; env: Record<string, string> };
+    const entry = desiredCodexMcpEntry({ launcher: tenxbrain, brainHome: join(home, '.tenxbrain'), tenxbrainHomeEnv: home, sourceId: null, surface: 'full', advertise: null }) as { command: string; args: string[]; env: Record<string, string> };
     expect(entry.command).toBe(launcher);
     expect(await serveFromSession(entry.command, entry.args, entry.env, 'notes/setup-codex')).toBe('source-b');
     expect(existsSync(marker)).toBe(false);
@@ -167,7 +167,7 @@ async function quiet<T>(fn: () => Promise<T>): Promise<{ result: T; err: string 
 describe('#8426: serve reads relative paths from the session directory', () => {
   test('file_upload of a relative path finds the file in the session directory, not the launcher directory', async () => {
     writeFileSync(join(hostile, 'report.pdf'), '%PDF-1.4 example\n');
-    const entry = desiredMcpEntry({ name: 'gbrain', scope: 'user', launcher: gbrain, brainHome: join(home, '.gbrain'), gbrainHomeEnv: home, sourceId: null, surface: 'full', advertise: null, events: [] }) as { command: string; args: string[]; env: Record<string, string> };
+    const entry = desiredMcpEntry({ name: 'tenxbrain', scope: 'user', launcher: tenxbrain, brainHome: join(home, '.tenxbrain'), tenxbrainHomeEnv: home, sourceId: null, surface: 'full', advertise: null, events: [] }) as { command: string; args: string[]; env: Record<string, string> };
     const r = await callFromSession(entry.command, entry.args, entry.env, 'file_upload', { path: 'report.pdf' });
     // The keyless test brain has no storage backend, so the upload stops after the path checks, naming the session file.
     expect(JSON.parse(r.text)).toMatchObject({ code: 'storage_error' });
@@ -175,29 +175,29 @@ describe('#8426: serve reads relative paths from the session directory', () => {
   }, 90_000);
 });
 
-describe('#8426, #8428: gbrain bootstrap hooks registers serve and writes its hooks through the launcher', () => {
+describe('#8426, #8428: tenxbrain bootstrap hooks registers serve and writes its hooks through the launcher', () => {
   test('claude-code: the user-scope claude mcp add argv and the workspace hooks', async () => {
     const ws = bootstrapWorkspace();
     const calls: string[][] = [];
-    const runner: ExecRunner = async (argv) => { calls.push(argv); return argv[1] === 'mcp' && argv[2] === 'list' ? { code: 0, stdout: 'gbrain: stdio serve', stderr: '' } : { code: 0, stdout: '', stderr: '' }; };
+    const runner: ExecRunner = async (argv) => { calls.push(argv); return argv[1] === 'mcp' && argv[2] === 'list' ? { code: 0, stdout: 'tenxbrain: stdio serve', stderr: '' } : { code: 0, stdout: '', stderr: '' }; };
     await withEnv(procEnv, async () => {
       expect((await quiet(() => runBootstrap(['render', '--workspace', ws]))).result).toBe(0);
-      const r = await quiet(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--gbrain-bin', gbrain], { runner }));
+      const r = await quiet(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--tenxbrain-bin', tenxbrain], { runner }));
       expect(r.result, r.err).toBe(0);
     });
     const add = calls.find((c) => c[0] === 'claude' && c[2] === 'add')!;
     const serve = add.slice(add.indexOf('--') + 1);
-    expect(serve.slice(0, 3)).toEqual([launcher, gbrain, 'serve']);
+    expect(serve.slice(0, 3)).toEqual([launcher, tenxbrain, 'serve']);
     clearMarker();
     expect(await serveFromSession(serve[0]!, serve.slice(1), {}, 'notes/bootstrap-claude')).toBe('source-b');
     expect(existsSync(marker)).toBe(false);
 
     const settings = readJson(join(ws, '.claude', 'settings.local.json'));
-    const commands = Object.values(settings.hooks as Record<string, Array<{ hooks: Array<{ command: string; _gbrain?: string }> }>>)
-      .flatMap((groups) => groups.flatMap((g) => g.hooks.filter((h) => h._gbrain).map((h) => h.command)));
+    const commands = Object.values(settings.hooks as Record<string, Array<{ hooks: Array<{ command: string; _tenxbrain?: string }> }>>)
+      .flatMap((groups) => groups.flatMap((g) => g.hooks.filter((h) => h._tenxbrain).map((h) => h.command)));
     expect(commands.length).toBeGreaterThan(0);
     for (const command of commands) {
-      expect(command).toContain(`${launcher} ${gbrain} hook`);
+      expect(command).toContain(`${launcher} ${tenxbrain} hook`);
       expect(runHook(command).exitCode).toBe(0);
       expect(existsSync(marker)).toBe(false);
     }
@@ -207,15 +207,15 @@ describe('#8426, #8428: gbrain bootstrap hooks registers serve and writes its ho
   test('codex: the codex mcp add argv and the SessionEnd capture', async () => {
     const ws = bootstrapWorkspace();
     const calls: string[][] = [];
-    const runner: ExecRunner = async (argv) => { calls.push(argv); return argv[1] === 'mcp' && argv[2] === 'list' ? { code: 0, stdout: 'gbrain: stdio serve', stderr: '' } : { code: 0, stdout: '', stderr: '' }; };
+    const runner: ExecRunner = async (argv) => { calls.push(argv); return argv[1] === 'mcp' && argv[2] === 'list' ? { code: 0, stdout: 'tenxbrain: stdio serve', stderr: '' } : { code: 0, stdout: '', stderr: '' }; };
     await withEnv(procEnv, async () => {
       expect((await quiet(() => runBootstrap(['render', '--workspace', ws]))).result).toBe(0);
-      const r = await quiet(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--gbrain-bin', gbrain], { runner }));
+      const r = await quiet(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--tenxbrain-bin', tenxbrain], { runner }));
       expect(r.result, r.err).toBe(0);
     });
     const add = calls.find((c) => c[0] === 'codex' && c[2] === 'add')!;
     const serve = add.slice(add.indexOf('--') + 1);
-    expect(serve.slice(0, 3)).toEqual([launcher, gbrain, 'serve']);
+    expect(serve.slice(0, 3)).toEqual([launcher, tenxbrain, 'serve']);
     clearMarker();
     expect(await serveFromSession(serve[0]!, serve.slice(1), {}, 'notes/bootstrap-codex')).toBe('source-b');
     expect(existsSync(marker)).toBe(false);
@@ -236,29 +236,29 @@ describe('#8426, #8428: gbrain bootstrap hooks registers serve and writes its ho
     const ws = bootstrapWorkspace();
     const config = join(home, '.config', 'opencode', 'opencode.jsonc');
     mkdirSync(join(home, '.config', 'opencode'), { recursive: true });
-    writeFileSync(config, JSON.stringify({ mcp: { gbrain: { type: 'local', command: [gbrain, 'serve'], environment: { GBRAIN_SOURCE: 'source-b' }, enabled: true } } }, null, 2));
+    writeFileSync(config, JSON.stringify({ mcp: { tenxbrain: { type: 'local', command: [tenxbrain, 'serve'], environment: { TENX_SOURCE: 'source-b' }, enabled: true } } }, null, 2));
     await withEnv(procEnv, async () => {
-      expect(launcherLaneFindings().filter((f) => f.harness === 'opencode')).toMatchObject([{ lane: 'mcp', source: config, reason: 'session_cwd', setupOwned: false, rerun: ['gbrain', 'bootstrap', 'hooks', '--harness', 'opencode', '--repair'] }]);
+      expect(launcherLaneFindings().filter((f) => f.harness === 'opencode')).toMatchObject([{ lane: 'mcp', source: config, reason: 'session_cwd', setupOwned: false, rerun: ['tenxbrain', 'bootstrap', 'hooks', '--harness', 'opencode', '--repair'] }]);
       expect((await quiet(() => runBootstrap(['render', '--workspace', ws]))).result).toBe(0);
-      const r = await quiet(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--gbrain-bin', gbrain]));
+      const r = await quiet(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'opencode', '--tenxbrain-bin', tenxbrain]));
       expect(r.result, r.err).toBe(0);
       expect(launcherLaneFindings().filter((f) => f.harness === 'opencode')).toEqual([]);
     });
-    const entry = readJson(config).mcp.gbrain as { command: string[]; environment: Record<string, string> };
-    expect(entry.command.slice(0, 3)).toEqual([launcher, gbrain, 'serve']);
+    const entry = readJson(config).mcp.tenxbrain as { command: string[]; environment: Record<string, string> };
+    expect(entry.command.slice(0, 3)).toEqual([launcher, tenxbrain, 'serve']);
     clearMarker();
     // The workspace's own source is not registered in this brain, so the probe pins one that is.
-    expect(await serveFromSession(entry.command[0]!, entry.command.slice(1), { ...entry.environment, GBRAIN_SOURCE: 'source-b' }, 'notes/bootstrap-opencode')).toBe('source-b');
+    expect(await serveFromSession(entry.command[0]!, entry.command.slice(1), { ...entry.environment, TENX_SOURCE: 'source-b' }, 'notes/bootstrap-opencode')).toBe('source-b');
     expect(existsSync(marker)).toBe(false);
     await waitForDetached();
 
     // bootstrap's rerun cannot clear an entry its writer calls foreign, or one in the global file once the workspace records project scope: both are the user's.
-    const old = { type: 'local', command: [gbrain, 'serve'], environment: { GBRAIN_SOURCE: entry.environment.GBRAIN_SOURCE }, enabled: true };
-    writeFileSync(config, JSON.stringify({ mcp: { gbrain: { ...old, command: ['/opt/team/memory-wrapper', 'serve'] } } }, null, 2));
+    const old = { type: 'local', command: [tenxbrain, 'serve'], environment: { TENX_SOURCE: entry.environment.TENX_SOURCE }, enabled: true };
+    writeFileSync(config, JSON.stringify({ mcp: { tenxbrain: { ...old, command: ['/opt/team/memory-wrapper', 'serve'] } } }, null, 2));
     await withEnv(procEnv, async () => {
       expect(launcherLaneFindings().filter((f) => f.harness === 'opencode')).toMatchObject([{ owner: 'none', detail: expect.stringContaining('does not recognize it as its own') }]);
     });
-    writeFileSync(config, JSON.stringify({ mcp: { gbrain: old } }, null, 2));
+    writeFileSync(config, JSON.stringify({ mcp: { tenxbrain: old } }, null, 2));
     expect(setAnswer(ws, 'MCP_SCOPE', 'project').ok).toBe(true);
     await withEnv(procEnv, async () => {
       expect(launcherLaneFindings().filter((f) => f.harness === 'opencode')).toMatchObject([{ owner: 'none', detail: expect.stringContaining('MCP_SCOPE=project') }]);
@@ -267,22 +267,22 @@ describe('#8426, #8428: gbrain bootstrap hooks registers serve and writes its ho
     // opencode.json is scanned too; a disabled entry never starts, and a remote entry beside it makes bootstrap skip the stdio lane.
     const json = join(home, '.config', 'opencode', 'opencode.json');
     rmSync(config);
-    writeFileSync(json, JSON.stringify({ mcp: { gbrain: old } }, null, 2));
+    writeFileSync(json, JSON.stringify({ mcp: { tenxbrain: old } }, null, 2));
     await withEnv(procEnv, async () => { expect(launcherLaneFindings().filter((f) => f.harness === 'opencode')).toMatchObject([{ source: json, owner: 'bootstrap' }]); });
-    writeFileSync(json, JSON.stringify({ mcp: { gbrain: { ...old, enabled: false } } }, null, 2));
+    writeFileSync(json, JSON.stringify({ mcp: { tenxbrain: { ...old, enabled: false } } }, null, 2));
     await withEnv(procEnv, async () => { expect(launcherLaneFindings().filter((f) => f.harness === 'opencode')).toEqual([]); });
-    writeFileSync(json, JSON.stringify({ mcp: { gbrain: old } }, null, 2));
-    writeFileSync(config, JSON.stringify({ mcp: { gbrain: { type: 'remote', url: 'https://brain.example/mcp', enabled: true } } }, null, 2));
-    await withEnv(procEnv, async () => { expect(launcherLaneFindings().filter((f) => f.harness === 'opencode')).toMatchObject([{ source: json, owner: 'none', detail: expect.stringContaining('a remote gbrain entry') }]); });
+    writeFileSync(json, JSON.stringify({ mcp: { tenxbrain: old } }, null, 2));
+    writeFileSync(config, JSON.stringify({ mcp: { tenxbrain: { type: 'remote', url: 'https://brain.example/mcp', enabled: true } } }, null, 2));
+    await withEnv(procEnv, async () => { expect(launcherLaneFindings().filter((f) => f.harness === 'opencode')).toMatchObject([{ source: json, owner: 'none', detail: expect.stringContaining('a remote tenxbrain entry') }]); });
     rmSync(json);
-    writeFileSync(config, JSON.stringify({ mcp: { gbrain: { ...old, command: entry.command } } }, null, 2));
+    writeFileSync(config, JSON.stringify({ mcp: { tenxbrain: { ...old, command: entry.command } } }, null, 2));
   }, 120_000);
 });
 
 describe('#8428: the harness and plugin hook lanes', () => {
-  test('gbrain bootstrap harness: the user-scope hooks start gbrain through the launcher', async () => {
+  test('tenxbrain bootstrap harness: the user-scope hooks start tenxbrain through the launcher', async () => {
     const settings = join(root, 'harness-settings.json');
-    writeClaudeHooksAt(settings, { gbrainBin: gbrain, hookLauncher: launcher, env: { GBRAIN_HOOK_LANE: 'harness' }, marker: GBRAIN_HARNESS_MARKER_VALUE });
+    writeClaudeHooksAt(settings, { tenxbrainBin: tenxbrain, hookLauncher: launcher, env: { TENX_HOOK_LANE: 'harness' }, marker: TENX_HARNESS_MARKER_VALUE });
     const commands = Object.values(readJson(settings).hooks as Record<string, Array<{ hooks: Array<{ command: string }> }>>).flatMap((groups) => groups.flatMap((g) => g.hooks.map((h) => h.command)));
     expect(commands.length).toBeGreaterThan(0);
     clearMarker();
@@ -293,27 +293,27 @@ describe('#8428: the harness and plugin hook lanes', () => {
     await waitForDetached();
   }, 120_000);
 
-  test('the plugin hook (Claude Code and Codex manifests) runs gbrain from the plugin launcher directory', () => {
+  test('the plugin hook (Claude Code and Codex manifests) runs tenxbrain from the plugin launcher directory', () => {
     const pluginRoot = join(root, 'plugin snapshot');
     mkdirSync(join(pluginRoot, '.agents'), { recursive: true });
-    copyFileSync(join(ROOT, 'plugin-variants', 'gbrain-coding', '.agents', 'gbrain-launcher'), join(pluginRoot, '.agents', 'gbrain-launcher'));
-    chmodSync(join(pluginRoot, '.agents', 'gbrain-launcher'), 0o755);
-    const recorder = join(root, 'recording-gbrain');
+    copyFileSync(join(ROOT, 'plugin-variants', 'tenxbrain-coding', '.agents', 'tenxbrain-launcher'), join(pluginRoot, '.agents', 'tenxbrain-launcher'));
+    chmodSync(join(pluginRoot, '.agents', 'tenxbrain-launcher'), 0o755);
+    const recorder = join(root, 'recording-tenxbrain');
     const seen = join(root, 'recorder-saw');
-    writeFileSync(recorder, `#!/bin/sh\nif [ "$1" = --version ]; then echo "gbrain 0.61.0.0"; exit 0; fi\nprintf '%s|%s|%s\\n' "$GBRAIN_HOOK_CWD" "$(pwd)" "$1" > '${seen}'\n`);
+    writeFileSync(recorder, `#!/bin/sh\nif [ "$1" = --version ]; then echo "tenxbrain 0.61.0.0"; exit 0; fi\nprintf '%s|%s|%s\\n' "$TENX_HOOK_CWD" "$(pwd)" "$1" > '${seen}'\n`);
     chmodSync(recorder, 0o755);
     const manifests: Array<[string, string]> = [['.claude-plugin/plugin.json', '${CLAUDE_PLUGIN_ROOT}'], ['.codex-plugin/plugin.json', '${PLUGIN_ROOT}']];
     for (const [file, token] of manifests) {
-      const m = readJson(join(ROOT, 'plugin-variants', 'gbrain-coding', file));
+      const m = readJson(join(ROOT, 'plugin-variants', 'tenxbrain-coding', file));
       const command = ((m.hooks.hooks ?? m.hooks).UserPromptSubmit as Array<{ hooks: Array<{ command: string }> }>)[0]!.hooks[0]!.command;
       expect(command).toContain(token);
       clearMarker();
-      const r = runHook(command.replaceAll(token, pluginRoot), { GBRAIN_BIN: gbrain });
+      const r = runHook(command.replaceAll(token, pluginRoot), { TENX_BIN: tenxbrain });
       expect(r.exitCode, r.stderr).toBe(0);
       expect(existsSync(marker)).toBe(false);
-      // A launcher that exits 0 without starting gbrain also leaves no marker: a recording binary shows it ran, from where, and with which session directory.
+      // A launcher that exits 0 without starting tenxbrain also leaves no marker: a recording binary shows it ran, from where, and with which session directory.
       rmSync(seen, { force: true });
-      expect(runHook(command.replaceAll(token, pluginRoot), { GBRAIN_BIN: recorder }).exitCode).toBe(0);
+      expect(runHook(command.replaceAll(token, pluginRoot), { TENX_BIN: recorder }).exitCode).toBe(0);
       expect(readFileSync(seen, 'utf8')).toBe(`${hostile}|${join(pluginRoot, '.agents')}|hook\n`);
     }
   }, 120_000);

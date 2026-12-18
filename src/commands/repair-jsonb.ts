@@ -1,5 +1,5 @@
 /**
- * `gbrain repair-jsonb` — repair JSONB columns that were stored as string
+ * `tenxbrain repair-jsonb` — repair JSONB columns that were stored as string
  * literals due to the v0.12.0-and-earlier double-encode bug.
  *
  * Background: postgres-engine.ts wrote frontmatter and other JSONB columns
@@ -77,10 +77,10 @@ function damagePredicate(t: RepairTarget): string {
   const base = `jsonb_typeof(${t.column}) = 'string'`;
   // Container-looking is not enough: '[INFO] fetch complete' matches the
   // shape probe but is NOT valid JSON — the repair cast would throw and
-  // abort the run. gbrain_try_jsonb (NULL on unparseable text; Postgres 15+,
+  // abort the run. tenxbrain_try_jsonb (NULL on unparseable text; Postgres 15+,
   // #7112) gates on parseability.
   return t.jsonPayloadOnly
-    ? `${base} AND (${t.column} #>> '{}') ~ '^[[:space:]]*[\\[{]' AND gbrain_try_jsonb(${t.column} #>> '{}') IS NOT NULL`
+    ? `${base} AND (${t.column} #>> '{}') ~ '^[[:space:]]*[\\[{]' AND tenxbrain_try_jsonb(${t.column} #>> '{}') IS NOT NULL`
     : base;
 }
 
@@ -112,7 +112,7 @@ export async function repairJsonb(opts: RepairOpts = { dryRun: false }): Promise
   if (!engineCfg) {
     const config = loadConfig();
     if (!config) {
-      throw new Error('No brain configured. Run: gbrain init');
+      throw new Error('No brain configured. Run: tenxbrain init');
     }
     engineCfg = toEngineConfig(config);
   }
@@ -133,11 +133,11 @@ export async function repairJsonb(opts: RepairOpts = { dryRun: false }): Promise
 
   await db.connect(engineCfg);
   const sql = db.getConnection();
-  // #7112: the jsonPayloadOnly predicate calls gbrain_try_jsonb (migration v263). This pre-connect command does not run
+  // #7112: the jsonPayloadOnly predicate calls tenxbrain_try_jsonb (migration v263). This pre-connect command does not run
   // migrations, and the per-target catch below would turn its absence into "0 rows" while damaged rows stay.
-  const [helper] = await sql.unsafe(`SELECT to_regprocedure('gbrain_try_jsonb(text)') IS NOT NULL AS installed`) as Array<{ installed: boolean }>;
+  const [helper] = await sql.unsafe(`SELECT to_regprocedure('tenxbrain_try_jsonb(text)') IS NOT NULL AS installed`) as Array<{ installed: boolean }>;
   if (!helper?.installed) {
-    throw new Error('repair-jsonb needs the gbrain_try_jsonb function from schema migration v263, which this database does not have yet. Run gbrain apply-migrations first, then repair-jsonb again.');
+    throw new Error('repair-jsonb needs the tenxbrain_try_jsonb function from schema migration v263, which this database does not have yet. Run tenxbrain apply-migrations first, then repair-jsonb again.');
   }
 
   // Progress on stderr only. Stdout is reserved for the JSON summary that

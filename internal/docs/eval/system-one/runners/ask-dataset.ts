@@ -1,11 +1,11 @@
 /**
  * Ask a labelled decide dataset through the slot's production request shape
- * (the registered dataset adapter, the same one `gbrain decide calibrate`
+ * (the registered dataset adapter, the same one `tenxbrain decide calibrate`
  * and `qualify` use) and record the per-item answer, per-request latency and
  * input tokens. Offline analysis scripts then apply the slot's production
  * reducer at the calibrated threshold, so no verdict needs a second paid run.
  *
- *   GBRAIN_HOME=<scratch brain> bun docs/eval/system-one/runners/ask-dataset.ts \
+ *   TENX_HOME=<scratch brain> bun docs/eval/system-one/runners/ask-dataset.ts \
  *     --slot <slot> --dataset <jsonl> --out <file> [--split eval|calibrate|all] [--repeat N] [--concurrency 8]
  *
  * Output rows: {id, family, split, label, slice, protected, rep, value, choice?, probabilities?, latency_ms, input_tokens, model, error?}
@@ -37,7 +37,7 @@ const repeat = Number(flag('--repeat') ?? 1);
 const concurrency = Number(flag('--concurrency') ?? 8);
 
 const cfgFile = loadConfig();
-if (!cfgFile) throw new Error('no brain configured (set GBRAIN_HOME)');
+if (!cfgFile) throw new Error('no brain configured (set TENX_HOME)');
 configureGateway(buildGatewayConfig(cfgFile));
 const engineCfg = toEngineConfig(cfgFile);
 const engine = await createEngine(engineCfg);

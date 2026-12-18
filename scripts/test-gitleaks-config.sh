@@ -6,7 +6,7 @@ fixture_root=$(mktemp -d)
 trap 'rm -rf "$fixture_root"' EXIT
 mkdir -p "$fixture_root/test"
 cd "$fixture_root"
-printf "const clientSecret = '%s%s';\n" 'gbrain_cs_' 'secret456' > "$fixture_root/test/auth-register-client-output-pin.test.ts"
+printf "const clientSecret = '%s%s';\n" 'tenxbrain_cs_' 'secret456' > "$fixture_root/test/auth-register-client-output-pin.test.ts"
 gitleaks dir . --config "$repo_root/.gitleaks.toml" --redact --no-banner --log-level error
 python3 - "$fixture_root/test/auth-register-client-output-pin.test.ts" <<'PY'
 import hashlib, sys

@@ -13,7 +13,7 @@
  * crossing the S3 min_keep cut, never drops content, rides the S3-shaped
  * request and fails open; receipts carry hashes only; a Jev reranker never
  * sees a denied source's candidates.
- * Serial: mutates GBRAIN_HOME and the process-global gateway.
+ * Serial: mutates TENX_HOME and the process-global gateway.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -100,9 +100,9 @@ function noText(rows: unknown[]) {
 }
 
 beforeAll(async () => {
-  prevHome = process.env.GBRAIN_HOME;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-decide-retrieval-'));
-  process.env.GBRAIN_HOME = home;
+  prevHome = process.env.TENX_HOME;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-retrieval-'));
+  process.env.TENX_HOME = home;
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -125,8 +125,8 @@ afterAll(async () => {
   __setRerankTransportForTests(null);
   resetGateway();
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 

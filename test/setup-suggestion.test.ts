@@ -1,7 +1,7 @@
 /**
- * Roadmap PR 2: gbrain setup's first-session suggestion marker and --no-suggestion (src/commands/setup-suggestion.ts),
+ * Roadmap PR 2: tenxbrain setup's first-session suggestion marker and --no-suggestion (src/commands/setup-suggestion.ts),
  * end to end through the CLI for a new PGLite install (repo-less), plus the marker's unknown states with a stand-in
- * launcher. HOME and GBRAIN_HOME are a temp box.
+ * launcher. HOME and TENX_HOME are a temp box.
  *
  * 1. Protects: setup --json carries one `suggestion` marker next to `history` (armed, or off and why, with the flag
  *    and the command that turn it off); --no-suggestion turns it off and the marker says so from the stored state;
@@ -21,19 +21,19 @@ const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
 function box(): { home: string; bin: string; root: string } {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-setup-suggestion-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-setup-suggestion-'));
   roots.push(root);
   const home = join(root, 'home');
   mkdirSync(join(root, 'bin'), { recursive: true });
   mkdirSync(home, { recursive: true });
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   writeFileSync(bin, '#!/bin/sh\nexec \'' + process.execPath + '\' --no-env-file \'' + CLI + '\' "$@"\n');
   chmodSync(bin, 0o755);
   return { home, bin, root };
 }
-const CLEAN = { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SURFACE: undefined, GBRAIN_HOOKS: undefined, GBRAIN_SETUP_ABORT_AFTER: undefined };
+const CLEAN = { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined, TENX_SKIP_STARTUP_HOOKS: '1', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, TENX_SOURCE: undefined, TENX_SURFACE: undefined, TENX_HOOKS: undefined, TENX_SETUP_ABORT_AFTER: undefined };
 async function setup(b: { home: string; bin: string }, args: string[]) {
-  const r = await runCli(['setup', ...args, '--json', '--gbrain-bin', b.bin], { env: { ...CLEAN, HOME: b.home, GBRAIN_HOME: b.home }, timeoutMs: 180_000 });
+  const r = await runCli(['setup', ...args, '--json', '--tenxbrain-bin', b.bin], { env: { ...CLEAN, HOME: b.home, TENX_HOME: b.home }, timeoutMs: 180_000 });
   let doc: any = null;
   try { doc = JSON.parse(r.stdout); } catch { doc = null; }
   return { ...r, doc };
@@ -42,13 +42,13 @@ async function setup(b: { home: string; bin: string }, args: string[]) {
 /** A stand-in launcher: prints `status` for onboarding status and `off` for onboarding off. */
 function fakeLauncher(outputs: { status: string; off?: string }): string {
   const b = box();
-  const path = join(b.root, 'fake-gbrain');
+  const path = join(b.root, 'fake-tenxbrain');
   writeFileSync(path, '#!/bin/sh\nif [ "$4" = off ]; then printf \'%s\\n\' \'' + (outputs.off ?? '') + '\'; else printf \'%s\\n\' \'' + outputs.status + '\'; fi\n');
   chmodSync(path, 0o755);
   return path;
 }
 
-describe('gbrain setup reports the first-session suggestion', () => {
+describe('tenxbrain setup reports the first-session suggestion', () => {
   test('a new install is armed, and the marker sits next to history with the flag and command that turn it off', async () => {
     const b = box();
     const r = await setup(b, ['claude-code', '--history', 'none']);
@@ -56,7 +56,7 @@ describe('gbrain setup reports the first-session suggestion', () => {
     expect(r.doc.history).toBeDefined();
     expect(r.doc.suggestion).toMatchObject({
       version: 1, state: 'armed', delivered_sessions: 0, max_sessions: 3,
-      off_flag: '--no-suggestion', off_argv: ['gbrain', 'onboarding', 'off'], off_mcp: 'onboarding_off',
+      off_flag: '--no-suggestion', off_argv: ['tenxbrain', 'onboarding', 'off'], off_mcp: 'onboarding_off',
     });
     expect(typeof r.doc.suggestion.window_ends_at).toBe('string');
   }, 300_000);
@@ -71,7 +71,7 @@ describe('gbrain setup reports the first-session suggestion', () => {
 
   test('--no-suggestion that cannot be confirmed exits 1 and says so on stderr', async () => {
     const b = box();
-    const wrapped = join(b.root, 'bin', 'gbrain-no-stop');
+    const wrapped = join(b.root, 'bin', 'tenxbrain-no-stop');
     writeFileSync(wrapped, '#!/bin/sh\nif [ "$3" = onboarding ] && [ "$4" = off ]; then printf \'%s\\n\' \'{"verified":false}\'; exit 1; fi\nexec \'' + b.bin + '\' "$@"\n');
     chmodSync(wrapped, 0o755);
     const r = await setup({ home: b.home, bin: wrapped }, ['claude-code', '--history', 'none', '--no-suggestion']);
@@ -109,7 +109,7 @@ describe('suggestion marker when setup cannot read the record', () => {
   test('both children read and stop the host brain setup wired, never a mount the cwd or env selects', () => {
     const b = box();
     const log = join(b.root, 'argv.log');
-    const path = join(b.root, 'argv-gbrain');
+    const path = join(b.root, 'argv-tenxbrain');
     writeFileSync(path, '#!/bin/sh\necho "$@" >> \'' + log + '\'\nif [ "$4" = off ]; then printf \'%s\\n\' \'{"verified":true}\'; else printf \'%s\\n\' \'{"state":"off","reason":"stopped","why":"stopped"}\'; fi\n');
     chmodSync(path, 0o755);
     const got = suggestionFor({ launcher: path, noSuggestion: true, dryRun: false, liveServe: null })!;

@@ -1,18 +1,18 @@
 /**
  * E8 fresh-install audit (agent-first operator wave, Lane E).
  *
- * `gbrain init` records a migration complete on a new brain only when the
+ * `tenxbrain init` records a migration complete on a new brain only when the
  * migration declares `fresh_install_noop: true`. This file is the proof for
  * every flag: on one keyless PGLite brain created by the real CLI
- * (`init --pglite --no-embedding`, hermetic HOME = GBRAIN_HOME, provider keys
+ * (`init --pglite --no-embedding`, hermetic HOME = TENX_HOME, provider keys
  * scrubbed, `fetch` refused), each flagged orchestrator runs for real and the
  * public schema (columns, indexes, constraints), every table's row count, the
- * config table and the GBRAIN_HOME file tree must be byte-identical before and
+ * config table and the TENX_HOME file tree must be byte-identical before and
  * after. The unflagged migrations list as `pending_fresh_install` and
  * `apply-migrations --yes --no-autopilot-install` completes them.
  *
  * Orchestrators that shell out (`extract`, `repair-jsonb`, `get_stats`) run the
- * source CLI through `GBRAIN_JOB_CHILD_CLI` with the no-network preload; none
+ * source CLI through `TENX_JOB_CHILD_CLI` with the no-network preload; none
  * of the audited orchestrators installs a service.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -35,21 +35,21 @@ const SETUP = ['0.11.0', '0.14.0', '0.22.4', '0.28.0', '0.53.0'];
 let home = '';
 let tools = '';
 let databasePath = '';
-const keyless = Object.fromEntries([...PROVIDER_ENV_KEYS, 'GBRAIN_PGLITE_SNAPSHOT'].map(key => [key, undefined]));
+const keyless = Object.fromEntries([...PROVIDER_ENV_KEYS, 'TENX_PGLITE_SNAPSHOT'].map(key => [key, undefined]));
 
 function ledger(): CompletedMigrationEntry[] {
-  return readFileSync(join(home, '.gbrain', 'migrations', 'completed.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  return readFileSync(join(home, '.tenxbrain', 'migrations', 'completed.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-e8-home-'));
-  tools = mkdtempSync(join(tmpdir(), 'gbrain-e8-tools-'));
-  const child = join(tools, 'gbrain');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-e8-home-'));
+  tools = mkdtempSync(join(tmpdir(), 'tenxbrain-e8-tools-'));
+  const child = join(tools, 'tenxbrain');
   writeFileSync(child, `#!/bin/sh\nexec "${process.execPath}" --no-env-file --preload "${join(REPO, 'test/helpers/no-network-preload.ts')}" "${join(REPO, 'src/cli.ts')}" "$@"\n`);
   chmodSync(child, 0o755);
   const init = await runCli(['init', '--pglite', '--no-embedding'], { home, cwd: home, env: keyless, timeoutMs: 120_000 });
   expect(init.exitCode).toBe(0);
-  databasePath = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')).database_path;
+  databasePath = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')).database_path;
 }, 180_000);
 
 afterAll(() => {
@@ -57,7 +57,7 @@ afterAll(() => {
   rmSync(tools, { recursive: true, force: true });
 });
 
-describe('E8 — gbrain init stamps only fresh_install_noop migrations', () => {
+describe('E8 — tenxbrain init stamps only fresh_install_noop migrations', () => {
   test('the flagged set is exactly the audited set; everything else is setup work', () => {
     expect(migrations.filter(m => m.fresh_install_noop).map(m => m.version)).toEqual(FLAGGED);
     expect(migrations.filter(m => !m.fresh_install_noop).map(m => m.version)).toEqual(SETUP);
@@ -82,7 +82,7 @@ describe('E8 — gbrain init stamps only fresh_install_noop migrations', () => {
     expect(byStatus('pending')).toEqual([]);
     expect(body.needs_action).toBe(0);
     expect(body.pending_fresh_install).toBe(SETUP.length);
-    expect(body.next.argv).toEqual(['gbrain', 'apply-migrations', '--yes', '--no-autopilot-install']);
+    expect(body.next.argv).toEqual(['tenxbrain', 'apply-migrations', '--yes', '--no-autopilot-install']);
     expect(body.migrations.filter((m: { fresh_install?: boolean }) => m.fresh_install).length).toBe(FLAGGED.length);
   }, 60_000);
 });
@@ -99,8 +99,8 @@ describe('E8 audit — each fresh_install_noop orchestrator changes nothing on a
       }) as unknown as typeof fetch;
       try {
         await withEnv({
-          ...keyless, HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-          GBRAIN_JOB_CHILD_CLI: join(tools, 'gbrain'), GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_AUTOPILOT_INSTALL: '1',
+          ...keyless, HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+          TENX_JOB_CHILD_CLI: join(tools, 'tenxbrain'), TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_AUTOPILOT_INSTALL: '1',
         }, async () => {
           const before = await snapshotBrain(home, databasePath);
           const result = await migration.orchestrator({ yes: true, dryRun: false, noAutopilotInstall: true });

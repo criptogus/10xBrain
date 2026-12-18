@@ -44,7 +44,7 @@ export function cliSafeSlug(slug: unknown): slug is string {
 
 /** Read-only: the sources this caller can read (MCP sources_list is grant-confined). */
 export function sourcesListFix(why: string): Action {
-  return readFix(why, { argv: ['gbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } });
+  return readFix(why, { argv: ['tenxbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } });
 }
 
 /** Read-only: one page by slug, scoped to a source when known. */
@@ -61,7 +61,7 @@ export function getPageFix(slug: string, why: string, opts: { sourceId?: string;
   ];
   return readFix(why, {
     // A slug like `--yes` or one with shell metacharacters lands after `--`; shellQuote quotes it in `command`.
-    argv: cliSafeSlug(slug) ? ['gbrain', 'get', slug, ...flags] : ['gbrain', 'get', ...flags, '--', slug],
+    argv: cliSafeSlug(slug) ? ['tenxbrain', 'get', slug, ...flags] : ['tenxbrain', 'get', ...flags, '--', slug],
     mcp: {
       tool: 'get_page',
       arguments: {
@@ -149,22 +149,22 @@ function grantFix(
     ? ['rescope-token', '--id', principal.id, ...change.token]
     : clientId ? ['rescope-client', clientId, ...change.client] : null;
   if (!target) {
-    return hostFix(HTTP_HOST, principal?.kind === 'oauth_client' ? ['gbrain', 'auth', 'clients', '--json'] : ['gbrain', 'auth', 'list'],
+    return hostFix(HTTP_HOST, principal?.kind === 'oauth_client' ? ['tenxbrain', 'auth', 'clients', '--json'] : ['tenxbrain', 'auth', 'list'],
       'Lists the grants so the operator can find and widen this connection.');
   }
-  return { ...hostFix(HTTP_HOST, ['gbrain', 'auth', ...target], why, { consent: ['credentials'] }), ...(inputs ? { inputs } : {}) };
+  return { ...hostFix(HTTP_HOST, ['tenxbrain', 'auth', ...target], why, { consent: ['credentials'] }), ...(inputs ? { inputs } : {}) };
 }
 
 /** Grant at least one readable source to this connection (value supplied by the user). */
 function sourceGrantFix(auth: Pick<AuthInfo, 'clientId' | 'principal'> | undefined): Action {
   return grantFix(auth, { token: ['--sources', '<sources>'], client: ['--federated-read', '<sources>'] },
     'Grants this connection the sources it may read; only the brain host operator can change grants.',
-    [{ name: 'sources', how: 'Ask the user which source ids this connection should read (comma-separated; `gbrain sources list` on the brain host shows them).' }]);
+    [{ name: 'sources', how: 'Ask the user which source ids this connection should read (comma-separated; `tenxbrain sources list` on the brain host shows them).' }]);
 }
 
 /** Pending schema migrations on the brain host restore a degraded grant/fence projection. */
 function migrationsFix(ctx: Pick<OperationContext, 'remote' | 'transport'>): Action {
-  return hostFix(ctx, ['gbrain', 'apply-migrations', '--yes', '--no-autopilot-install'],
+  return hostFix(ctx, ['tenxbrain', 'apply-migrations', '--yes', '--no-autopilot-install'],
     'The oauth_clients projection predates the grant columns; applying the pending migrations lets the fence be evaluated again.');
 }
 
@@ -204,7 +204,7 @@ export function validateUploadPath(filePath: string, root: string, strict = true
     const msg = e instanceof Error ? e.message : String(e);
     if (msg.includes('ENOENT')) {
       throw opError('invalid_params', `File not found: ${filePath}`,
-        'Pass the path of an existing file; a relative path resolves against the working directory of the process running gbrain.');
+        'Pass the path of an existing file; a relative path resolves against the working directory of the process running tenxbrain.');
     }
     throw opError('invalid_params', `Cannot resolve path: ${filePath}`,
       'Pass a readable regular file: the path or one of its parent directories could not be resolved (permissions or a broken link).');
@@ -263,7 +263,7 @@ export function validatePageSlug(slug: string): void {
 export { isOpPageSlug };
 
 /**
- * #6212: a slug an older gbrain stored that today's grammar refuses (a space,
+ * #6212: a slug an older tenxbrain stored that today's grammar refuses (a space,
  * as in `people/jane doe`). Admitted only to delete or restore that exact
  * existing row, and only if it still passes the storage guard (validateSlug:
  * no traversal, leading `/`, backslash, control or bidi characters, or encoded
@@ -321,7 +321,7 @@ export function enforceSubagentSlugFence(ctx: OperationContext, slug: string, op
   if (ctx.viaSubagent !== true) return;
   if ((typeof ctx.subagentId !== 'number' || Number.isNaN(ctx.subagentId)) && !replayedAllowList(ctx)) {
     throw opError('permission_denied', `${opName} via subagent requires ctx.subagentId`,
-      'This is a gbrain dispatch fault, not a caller mistake: report it to the user instead of resubmitting the write.');
+      'This is a tenxbrain dispatch fault, not a caller mistake: report it to the user instead of resubmitting the write.');
   }
   if (slugUnderSubagentFence(ctx, slug)) return;
   const allowList = ctx.allowedSlugPrefixes;
@@ -566,14 +566,14 @@ export function opAllowedForBoundClient(
 
 /**
  * The explicit no-source grant (`permissions.source_id: []`, written by
- * `gbrain auth rescope-token <name> --sources none`) refuses every operation:
+ * `tenxbrain auth rescope-token <name> --sources none`) refuses every operation:
  * it never falls back to the `default` floor for reads or writes.
  */
 export function noSourceGrantError(operation?: string, auth?: Pick<AuthInfo, 'clientId' | 'principal' | 'archivedSources'>): OperationError {
   if (auth?.archivedSources?.length) {
     return opError('unknown_source',
       `${operation ? `${operation}: ` : ''}the source this token writes to, or every source it reads, is archived or removed (${auth.archivedSources.join(', ')}), so it reads nothing until one is restored.`,
-      `Ask the brain host's operator to restore it if it was archived (gbrain sources restore ${auth.archivedSources[0]}), or to grant this token a live source.`,
+      `Ask the brain host's operator to restore it if it was archived (tenxbrain sources restore ${auth.archivedSources[0]}), or to grant this token a live source.`,
       { fix: sourcesListFix('Lists the live sources.') });
   }
   const fix = sourceGrantFix(auth);
@@ -595,12 +595,12 @@ export function sharedWriteSourceMemberError(operation: string, auth: Pick<AuthI
   const fix = grantFix(auth, { token: ['--sources', '<sources>'], client: ['--source', '<source>'] },
     'Gives this connection a write source of its own that is not federated; only the brain host operator can change grants.');
   const input = fix.argv?.includes('<sources>')
-    ? { name: 'sources', how: 'Ask the user for a source that is not federated, written first, then default (e.g. <private-source>,default; `gbrain sources list` on the brain host shows them).' }
-    : fix.argv?.includes('<source>') ? { name: 'source', how: 'Ask the user for a source that is not federated (`gbrain sources list` on the brain host shows them).' } : null;
+    ? { name: 'sources', how: 'Ask the user for a source that is not federated, written first, then default (e.g. <private-source>,default; `tenxbrain sources list` on the brain host shows them).' }
+    : fix.argv?.includes('<source>') ? { name: 'source', how: 'Ask the user for a source that is not federated (`tenxbrain sources list` on the brain host shows them).' } : null;
   return opError('permission_denied',
     `${operation} is unavailable to a credential bound to a member whose write source is ${sourceId}, which every credential without a source grant reads: its pages would land where other members ` +
       'and unbound credentials read. Write through the MCP put_page op, which keeps a new page to its member, ' +
-      'or ask the brain operator to grant this credential its own write source that is not federated (gbrain auth rescope --sources <private-source>,default).',
+      'or ask the brain operator to grant this credential its own write source that is not federated (tenxbrain auth rescope --sources <private-source>,default).',
     "Write through the MCP put_page op, or ask the brain host's operator to give this credential a write source that is not federated (command in fix).",
     { docs: 'docs/guides/multi-source-brains.md#lay-out-sources-by-who-may-read-them', fix: input ? { ...fix, inputs: [input] } : fix });
 }
@@ -647,7 +647,7 @@ export function enforceBoundClientOpAllowList(
   const err = opError(
     'permission_denied',
     `${op.name} is not available to slug-bound clients: it can write outside client ${auth?.clientId ?? '(unknown)'}'s bound_slug_prefixes (${(auth?.boundSlugPrefixes ?? []).join(', ')}).`,
-    `Use put_page / add_timeline_entry / add_link under your own prefixes, or ask the brain host's operator to clear the binding${clientId ? ` (gbrain auth rescope-client ${clientId} --bound-slug-prefixes none)` : ''}.`,
+    `Use put_page / add_timeline_entry / add_link under your own prefixes, or ask the brain host's operator to clear the binding${clientId ? ` (tenxbrain auth rescope-client ${clientId} --bound-slug-prefixes none)` : ''}.`,
   );
   // Amendment 33 / D10: op-level, not argument-level — see above. The
   // slug-prefix ARGUMENT denials (enforceClientSlugFence) deliberately do
@@ -905,7 +905,7 @@ const EXPLICIT_READ_DOCS = 'docs/guides/multi-source-brains.md#explicit-reads-fr
 /**
  * #5081 / DX-O6(c): why an explicit read was refused, with the exact command
  * that would admit it. A granted token is told about its grant; a connection
- * bound by GBRAIN_SOURCE or a .gbrain-source pin is told about the binding
+ * bound by TENX_SOURCE or a .tenxbrain-source pin is told about the binding
  * (its own opt-out, the target's opt-out, or a target that was never
  * federated); an unbound connection is told the target is not federated.
  */
@@ -915,24 +915,24 @@ function explicitReadDeniedHint(ctx: OperationContext, id: string): string {
     const granted = auth.allowedSources ?? (auth.sourceId !== undefined ? [auth.sourceId] : []);
     return auth.principal?.kind === 'oauth_client'
       ? `Your token is not granted ${id}; ask the brain owner to grant it ` +
-        `(gbrain auth rescope-client ${auth.principal.id} --federated-read ${[...granted, id].join(',')}).`
+        `(tenxbrain auth rescope-client ${auth.principal.id} --federated-read ${[...granted, id].join(',')}).`
       : `Your token is not granted ${id}; ask the brain owner to grant it.`;
   }
   const binding = ctx.explicitReadBinding;
   if (binding === undefined) {
-    return `${id} is not federated; the brain owner can run \`gbrain sources federate ${id}\` on the brain host, ` +
+    return `${id} is not federated; the brain owner can run \`tenxbrain sources federate ${id}\` on the brain host, ` +
       'or omit source_id to read within this connection\'s sources.';
   }
   const bound = `This connection is bound to source ${binding.sourceId} (${binding.via}).`;
-  const unbind = binding.via === 'GBRAIN_SOURCE'
-    ? 'start this connection without GBRAIN_SOURCE'
-    : 'start this connection outside the directory pinned by .gbrain-source';
+  const unbind = binding.via === 'TENX_SOURCE'
+    ? 'start this connection without TENX_SOURCE'
+    : 'start this connection outside the directory pinned by .tenxbrain-source';
   if (binding.optedOut.includes(binding.sourceId)) {
     return `${bound} ${binding.sourceId} opted out of federation (federated: false), so it reads no other source; ` +
-      `the brain owner can run \`gbrain sources federate ${binding.sourceId}\` on the brain host, or ${unbind}.`;
+      `the brain owner can run \`tenxbrain sources federate ${binding.sourceId}\` on the brain host, or ${unbind}.`;
   }
   const reason = binding.optedOut.includes(id) ? 'opted out of federation (federated: false)' : 'is not federated';
-  return `${bound} ${id} ${reason}; the brain owner can run \`gbrain sources federate ${id}\` on the brain host, or ${unbind}.`;
+  return `${bound} ${id} ${reason}; the brain owner can run \`tenxbrain sources federate ${id}\` on the brain host, or ${unbind}.`;
 }
 
 /**
@@ -950,7 +950,7 @@ function explicitReadDeniedFix(ctx: OperationContext, id: string): Action | unde
   const binding = ctx.explicitReadBinding;
   const target = binding?.optedOut.includes(binding.sourceId) ? binding.sourceId : id;
   if (!isValidSourceId(target)) return undefined;
-  return hostFix(ctx, ['gbrain', 'sources', 'federate', target],
+  return hostFix(ctx, ['tenxbrain', 'sources', 'federate', target],
     `Lets unqualified and explicit reads from other connections include ${target}; only the trusted CLI on the brain host changes federation.`);
 }
 
@@ -1015,7 +1015,7 @@ export function parseSourceIdParam(
  *
  * An explicit per-call `source_id` is admitted inside the explicit-read set
  * (#5081, `explicitReadAdmission`): the binding's set for a connection bound
- * by GBRAIN_SOURCE or a .gbrain-source pin, otherwise the federated set.
+ * by TENX_SOURCE or a .tenxbrain-source pin, otherwise the federated set.
  *
  * The expansion NEVER applies when:
  *   - a concrete per-call `source_id` was passed (explicit wins);
@@ -1066,7 +1066,7 @@ export function localFederatedScope(
  * that names no live (unarchived) source fails loudly instead of silently
  * scoping the read to a source with no rows (page_not_found with a
  * soft-delete hint, or an empty list). Reachable because a federated_read
- * grant / `.gbrain-source` dotfile has no FK and outlives `sources remove`.
+ * grant / `.tenxbrain-source` dotfile has no FK and outlives `sources remove`.
  * Call it AFTER `federatedSearchScope` so the grant check has already run —
  * it can only name a source the caller was granted, never a cross-grant
  * existence oracle. `__all__` and an omitted param skip it (nothing explicit
@@ -1097,8 +1097,8 @@ function archivedSourceError(ctx: OperationContext, sourceIdParam: string): Oper
     'unknown_source',
     `source '${sourceIdParam}' does not exist (removed or archived)`,
     'Omit source_id to read within your grant, or pick an id from sources_list. ' +
-      'If a .gbrain-source dotfile or a federated_read grant still names it, update them ' +
-      `(the brain host operator rescopes ${clientId ? `client ${clientId}'s` : 'the'} federated_read grant; gbrain doctor lists dangling grants).`,
+      'If a .tenxbrain-source dotfile or a federated_read grant still names it, update them ' +
+      `(the brain host operator rescopes ${clientId ? `client ${clientId}'s` : 'the'} federated_read grant; tenxbrain doctor lists dangling grants).`,
     { fix: sourcesListFix('Lists the live sources this caller can read.') },
   );
 }

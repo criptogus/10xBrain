@@ -470,7 +470,7 @@ describe('end-to-end dispatchToolCall, zero-DDL search_telemetry rollup, value c
       }, { remote: false, sourceId: 'default' });
       expect(disjoint.isError).toBeUndefined();
       expect((disjoint._meta as { retrieval?: unknown } | undefined)?.retrieval).toBeUndefined();
-      const notices = (disjoint._meta as { gbrain_notices?: Array<{ code: string; why?: string }> } | undefined)?.gbrain_notices ?? [];
+      const notices = (disjoint._meta as { tenxbrain_notices?: Array<{ code: string; why?: string }> } | undefined)?.tenxbrain_notices ?? [];
       expect(notices.filter(n => n.code === 'empty_retrieval').every(n => n.why?.includes('source_ids does not include'))).toBe(true);
 
       // Search with emitResponseMeta omitted still captures runtime degradation via tracker without running discarded saved-facts queries

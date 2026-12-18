@@ -5,7 +5,7 @@
  *
  * Authoring gate:
  *  1. Protects: sharing only while enabled; release before a non-sharing step,
- *     before a `gbrain` child, and at the end of the session; every open outside
+ *     before a `tenxbrain` child, and at the end of the session; every open outside
  *     a session is a new engine closed by its caller.
  *  2. Fails on: a shared engine left open past the session or a disabled step
  *     (a second process could not open the brain), or a shared open that starts
@@ -18,21 +18,21 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { peekLock } from '../src/core/pglite-lock.ts';
 import { connectMigrationEngine, releaseRunEngine, setRunEngineSharing, withRunEngineSession } from '../src/commands/migrations/run-engine.ts';
 
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
-function brain(): GBrainConfig {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-run-engine-'));
+function brain(): TenxBrainConfig {
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-run-engine-'));
   roots.push(root);
-  return { engine: 'pglite', database_path: join(root, 'brain.pglite') } as GBrainConfig;
+  return { engine: 'pglite', database_path: join(root, 'brain.pglite') } as TenxBrainConfig;
 }
 
 /** True when nothing holds the datastore lock, so another process could open the brain now. */
-const lockFree = (config: GBrainConfig): boolean => !peekLock(config.database_path).held;
+const lockFree = (config: TenxBrainConfig): boolean => !peekLock(config.database_path).held;
 
 describe('migration run engine', () => {
   test('outside a session every open is its own engine and close releases it', async () => {

@@ -15,7 +15,7 @@ import {
   type DedupRun,
 } from '../../scripts/ci-dispatch-dedup.ts';
 
-const REPO = 'garrytan/gbrain';
+const REPO = 'garrytan/tenxbrain';
 const MASTER_SHA = '197ca98b6bbe2c8fe81c0ba5496a71dd3b5286d8';
 
 // Ground-truth positive pair (identical tree e3587703c2af7834b106eb3d3ecbdfab49d8839f)
@@ -192,7 +192,7 @@ function makePositiveRustState(): FakeState {
           status: 'completed',
           conclusion: 'success',
           head_sha: SHADOW_SHA_E358,
-          head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+          head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
           head_commit: { tree_id: TREE_E358 },
           head_repository: { full_name: REPO },
           created_at: '2026-12-17T21:58:27Z',
@@ -218,7 +218,7 @@ function gitIn(dir: string, ...args: string[]): string {
 function withBareRemoteTwoWorkers<T>(
   fn: (ctx: { bare: string; workerA: string; workerB: string }) => Promise<T>,
 ): Promise<T> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-dedup-git-cas-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-dedup-git-cas-'));
   const bare = join(root, 'origin.git');
   const workerA = join(root, 'machine-a');
   const workerB = join(root, 'machine-b');
@@ -234,7 +234,7 @@ function withBareRemoteTwoWorkers<T>(
 }
 
 function withTempLockDir<T>(fn: (lockDir: string) => Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-dedup-fs-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-dedup-fs-'));
   return fn(dir).finally(() => rmSync(dir, { recursive: true, force: true }));
 }
 
@@ -264,7 +264,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
       expect(res.tree).toBe(TREE_E358);
       expect(res.revalidated_head_sha).toBe(PR_12200_SHA);
       expect(res.revalidated_master_sha).toBe(MASTER_SHA);
-      expect(res.source_run_url).toBe(`https://github.com/garrytan/gbrain/actions/runs/${RUN_RUST_SHADOW}`);
+      expect(res.source_run_url).toBe(`https://github.com/garrytan/tenxbrain/actions/runs/${RUN_RUST_SHADOW}`);
       expect(res.actual_compute_avoided).toEqual({
         category: 'reuse',
         avoided_dispatch_count: 1,
@@ -273,13 +273,13 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
         sum_job_runner_seconds: 4023,
         source_run_id: RUN_RUST_SHADOW,
         source_run_attempt: 1,
-        source_run_url: `https://github.com/garrytan/gbrain/actions/runs/${RUN_RUST_SHADOW}`,
+        source_run_url: `https://github.com/garrytan/tenxbrain/actions/runs/${RUN_RUST_SHADOW}`,
         source_head_sha: SHADOW_SHA_E358,
-        source_head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+        source_head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
       });
       expect(res.source_run_wall_clock_seconds_proxy).toBe(1899);
       expect(res.wall_clock_proxy_note).toContain('proxy only');
-      expect(res.pregate_clear_hint).toContain(`gstack-pregate clear --remote rust-engine.yml/addon --run https://github.com/garrytan/gbrain/actions/runs/${RUN_RUST_SHADOW}`);
+      expect(res.pregate_clear_hint).toContain(`gstack-pregate clear --remote rust-engine.yml/addon --run https://github.com/garrytan/tenxbrain/actions/runs/${RUN_RUST_SHADOW}`);
 
       // Lease ref cleanly deleted after decision
       const remaining = gitIn(workerA, 'ls-remote', 'origin', leaseRefFor('rust-engine.yml', TREE_E358));
@@ -292,7 +292,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
       const state: FakeState = {
         refs: {
           master: MASTER_SHA,
-          'gbrain-train/d3-12140-12200-e3587703': SHADOW_SHA_E358,
+          'tenxbrain-train/d3-12140-12200-e3587703': SHADOW_SHA_E358,
           [PR_12200_BRANCH]: PR_12200_SHA,
         },
         commits: {
@@ -348,7 +348,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
         decideAndDispatch(deps, {
           repo: REPO,
           workflow: 'rust-engine.yml',
-          ref: 'gbrain-train/d3-12140-12200-e3587703',
+          ref: 'tenxbrain-train/d3-12140-12200-e3587703',
           expectedSha: SHADOW_SHA_E358,
           expectedBase: MASTER_SHA,
           mode: 'execute',
@@ -507,7 +507,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
           status: 'in_progress',
           conclusion: null,
           head_sha: SHADOW_SHA_E358,
-          head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+          head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
           head_commit: { tree_id: TREE_E358 },
           head_repository: { full_name: REPO },
           created_at: '2026-12-17T22:40:00Z',
@@ -556,7 +556,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
           status: 'in_progress',
           conclusion: null,
           head_sha: SHADOW_SHA_E358,
-          head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+          head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
           head_commit: { tree_id: TREE_E358 },
           head_repository: { full_name: REPO },
           created_at: '2026-12-17T22:40:00Z',
@@ -618,7 +618,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
               status: 'completed',
               conclusion: 'success',
               head_sha: SHADOW_SHA_F496,
-              head_branch: 'gbrain-train/d3-12132-12140-f496f98c',
+              head_branch: 'tenxbrain-train/d3-12132-12140-f496f98c',
               head_commit: { tree_id: TREE_F496 },
               head_repository: { full_name: REPO },
               created_at: '2026-12-17T16:06:07Z',
@@ -816,7 +816,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
     });
   });
 
-  test('7. Hard fail-closed invariants: push-origin refused, moved head/base, stale >24h, missing OS, protected workflows, reuse-of-reuse, GBRAIN_DISPATCH_DEDUP=0 rollback, and CLI single-line JSON contract', async () => {
+  test('7. Hard fail-closed invariants: push-origin refused, moved head/base, stale >24h, missing OS, protected workflows, reuse-of-reuse, TENX_DISPATCH_DEDUP=0 rollback, and CLI single-line JSON contract', async () => {
     await withTempLockDir(async lockDir => {
       const store = fsLockLeaseStore({ lockDir });
 
@@ -931,7 +931,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
         expect(rProt.dispatched).toBe(false);
       }
 
-      // 7g. Instant rollback switch (GBRAIN_DISPATCH_DEDUP=0)
+      // 7g. Instant rollback switch (TENX_DISPATCH_DEDUP=0)
       const rRollback = await decideAndDispatch(makeDeps(makePositiveRustState()), {
         repo: REPO,
         workflow: 'rust-engine.yml',
@@ -1027,7 +1027,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
               status: 'in_progress',
               conclusion: null,
               head_sha: SHADOW_SHA_E358,
-              head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+              head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
               head_commit: { tree_id: TREE_E358 },
               head_repository: { full_name: REPO },
               created_at: '2026-12-17T22:40:00Z',
@@ -1168,7 +1168,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
 
     expect(() => gitRefCasLeaseStore({ remote: '--upload-pack=sh' })).toThrow(/invalid lock remote/);
     expect(() => gitRefCasLeaseStore({ refPrefix: 'refs/heads' })).toThrow(/invalid lock ref prefix/);
-    expect(() => gitRefCasLeaseStore({ refPrefix: 'refs/gbrain-dedup/../heads' })).toThrow(/invalid lock ref prefix/);
+    expect(() => gitRefCasLeaseStore({ refPrefix: 'refs/tenxbrain-dedup/../heads' })).toThrow(/invalid lock ref prefix/);
 
     await withTempLockDir(async lockDir => {
       const store = fsLockLeaseStore({ lockDir });
@@ -1183,7 +1183,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
         status: 'completed',
         conclusion: 'failure',
         head_sha: PRUNED_SHA,
-        head_branch: 'gbrain-train/pruned',
+        head_branch: 'tenxbrain-train/pruned',
         head_commit: { tree_id: TREE_E358 },
         head_repository: { full_name: REPO },
         created_at: '2026-12-17T22:35:00Z',
@@ -1279,7 +1279,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
           status: 'in_progress',
           conclusion: null,
           head_sha: SHADOW_SHA_E358,
-          head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+          head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
           head_commit: { tree_id: TREE_E358 },
           head_repository: { full_name: REPO },
           created_at: '2026-12-17T22:40:00Z',
@@ -1376,7 +1376,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
           status: 'in_progress',
           conclusion: null,
           head_sha: SHADOW_SHA_E358,
-          head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+          head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
           head_commit: { tree_id: TREE_E358 },
           head_repository: { full_name: REPO },
           created_at: '2026-12-17T22:40:00Z',
@@ -1515,7 +1515,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
       expect(rPartialStale.invalidation_reason).toBe('stale_over_24h');
 
       const stateCrossPrVeto = makePositiveRustState();
-      stateCrossPrVeto.refs['gbrain-train/d3-next-shadow'] = SHADOW_SHA_E358;
+      stateCrossPrVeto.refs['tenxbrain-train/d3-next-shadow'] = SHADOW_SHA_E358;
       stateCrossPrVeto.runsByWorkflow['rust-engine.yml']!.unshift({
         id: 99_000_000_065,
         run_attempt: 1,
@@ -1533,7 +1533,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
       const rCrossPr = await decideAndDispatch(makeDeps(stateCrossPrVeto), {
         repo: REPO,
         workflow: 'rust-engine.yml',
-        ref: 'gbrain-train/d3-next-shadow',
+        ref: 'tenxbrain-train/d3-next-shadow',
         expectedSha: SHADOW_SHA_E358,
         expectedBase: MASTER_SHA,
         mode: 'execute',
@@ -1621,7 +1621,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
         status: 'completed',
         conclusion: 'failure',
         head_sha: SHADOW_SHA_E358,
-        head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+        head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
         head_commit: { tree_id: TREE_E358 },
         head_repository: { full_name: REPO },
         created_at: '2026-12-17T21:00:00Z',
@@ -1655,7 +1655,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
           status: 'in_progress',
           conclusion: null,
           head_sha: SHADOW_SHA_E358,
-          head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+          head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
           head_commit: { tree_id: TREE_E358 },
           head_repository: { full_name: REPO },
           created_at: '2026-12-17T22:40:00Z',
@@ -1795,7 +1795,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
         status: 'completed',
         conclusion: 'success',
         head_sha: PRUNED_SHADOW_SHA,
-        head_branch: 'gbrain-train/d3-pruned-shadow',
+        head_branch: 'tenxbrain-train/d3-pruned-shadow',
         head_commit: { tree_id: TREE_E358 },
         head_repository: { full_name: REPO },
         created_at: '2026-12-17T22:40:00Z',
@@ -1829,7 +1829,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
           status: 'in_progress',
           conclusion: null,
           head_sha: SHADOW_SHA_E358,
-          head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+          head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
           head_commit: { tree_id: TREE_E358 },
           head_repository: { full_name: REPO },
           created_at: '2026-12-17T22:40:00Z',
@@ -1986,7 +1986,7 @@ describe('ci-dispatch-dedup controller (DEDUP-284307 v1 + #284365 + Git remote C
           status: 'completed',
           conclusion: 'success',
           head_sha: SHADOW_SHA_E358,
-          head_branch: 'gbrain-train/d3-12140-12200-e3587703',
+          head_branch: 'tenxbrain-train/d3-12140-12200-e3587703',
           head_commit: { tree_id: TREE_E358 },
           head_repository: { full_name: REPO },
           created_at: '2026-12-17T21:00:00Z',

@@ -21,7 +21,7 @@ function aggregate(workflow: Workflow, name: string, event: string, results: Rec
     .replaceAll('${{ ' + fullProfile + ' }}', String(event === 'schedule' || (event === 'workflow_dispatch' && fullCorpus)))
     .replace(/\$\{\{ github.event_name \}\}/g, event)
     // The paid-lane switch is unset here; test/paid-lanes-switch-5903.test.ts covers its values.
-    .replaceAll('${{ vars.GBRAIN_PAID_LANES }}', '');
+    .replaceAll('${{ vars.TENX_PAID_LANES }}', '');
   const script = render(step.run!);
   const env = Object.fromEntries(Object.entries(step.env ?? {}).map(([key, value]) => [key, render(value)]));
   expect(script).not.toContain('${{');
@@ -48,7 +48,7 @@ describe('CI execution evidence', () => {
     expect(e2e.jobs.tier2.needs).toBe('jsonb-parity');
     // Keyed Tier 2 runs on the nightly (and a full_corpus dispatch) only, under the
     // repository-wide paid-lane switch (#5903; GBRA-135 L6).
-    expect(e2e.jobs.tier2.if).toBe("format('{0}', vars.GBRAIN_PAID_LANES) != '0' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_corpus))");
+    expect(e2e.jobs.tier2.if).toBe("format('{0}', vars.TENX_PAID_LANES) != '0' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_corpus))");
   });
 
   test('the verify job runs `bun run verify`, which dispatches through run-verify-parallel.sh', () => {
@@ -62,15 +62,15 @@ describe('CI execution evidence', () => {
     const tsc = job.steps.find(step => step.run === 'bash scripts/ci-typecheck.sh bun run typecheck')! as Job['steps'][number] & { id?: string };
     expect(tsc.id).toBe('tsc');
     expect(tsc['timeout-minutes']).toBe(12);
-    const restore = job.steps.find(step => step.uses?.startsWith('actions/cache/restore@') && step.with?.path === 'node_modules/.cache/gbrain-typecheck.tsbuildinfo')!;
+    const restore = job.steps.find(step => step.uses?.startsWith('actions/cache/restore@') && step.with?.path === 'node_modules/.cache/tenxbrain-typecheck.tsbuildinfo')!;
     const save = job.steps.find(step => step.uses?.startsWith('actions/cache/save@'))!;
     expect(save.if).toBe("always() && steps.tsc.outputs.state_written == 'true'");
     expect(save.with).toEqual({ path: restore.with!.path, key: restore.with!.key });
     expect(job.steps.indexOf(save)).toBeGreaterThan(job.steps.indexOf(tsc));
     const verify = unit.jobs.verify.steps.find(step => step.run === 'bun run verify')!;
-    expect(verify.env?.GBRAIN_VERIFY_SKIP_TYPECHECK).toBe('1');
-    expect(JSON.stringify(unit.jobs.verify.steps)).not.toContain('gbrain-typecheck.tsbuildinfo');
-    const skipped = spawnSync('bash', [join(root, 'scripts/run-verify-parallel.sh'), '--dry-list'], { cwd: root, encoding: 'utf8', env: { ...process.env, GBRAIN_VERIFY_SKIP_TYPECHECK: '1' } });
+    expect(verify.env?.TENX_VERIFY_SKIP_TYPECHECK).toBe('1');
+    expect(JSON.stringify(unit.jobs.verify.steps)).not.toContain('tenxbrain-typecheck.tsbuildinfo');
+    const skipped = spawnSync('bash', [join(root, 'scripts/run-verify-parallel.sh'), '--dry-list'], { cwd: root, encoding: 'utf8', env: { ...process.env, TENX_VERIFY_SKIP_TYPECHECK: '1' } });
     const full = spawnSync('bash', [join(root, 'scripts/run-verify-parallel.sh'), '--dry-list'], { cwd: root, encoding: 'utf8' });
     expect(full.stdout.split('\n')).toContain('typecheck');
     expect(skipped.stdout.split('\n').filter(Boolean)).toEqual(full.stdout.split('\n').filter(line => line && line !== 'typecheck'));
@@ -86,9 +86,9 @@ describe('CI execution evidence', () => {
     const tsc = job.steps.find(step => step.run === 'bash scripts/ci-typecheck.sh bun run typecheck')! as Job['steps'][number] & { id?: string };
     expect(tsc.id).toBe('tsc');
     expect(tsc['timeout-minutes']).toBe(13);
-    expect(tsc.env?.GBRAIN_TYPECHECK_ATTEMPT_SECONDS).toBe('750');
+    expect(tsc.env?.TENX_TYPECHECK_ATTEMPT_SECONDS).toBe('750');
     expect((job as Job & { 'timeout-minutes'?: number })['timeout-minutes']).toBe(15);
-    const restore = job.steps.find(step => step.uses?.startsWith('actions/cache/restore@') && step.with?.path === 'node_modules/.cache/gbrain-typecheck.tsbuildinfo')!;
+    const restore = job.steps.find(step => step.uses?.startsWith('actions/cache/restore@') && step.with?.path === 'node_modules/.cache/tenxbrain-typecheck.tsbuildinfo')!;
     expect(restore.with!.key).toBe(unit.jobs.typecheck.steps.find(step => step.uses?.startsWith('actions/cache/restore@') && step.with?.path === restore.with!.path)!.with!.key);
     const save = job.steps.find(step => step.uses?.startsWith('actions/cache/save@'))!;
     expect(save.if).toBe("always() && steps.tsc.outputs.state_written == 'true'");
@@ -96,8 +96,8 @@ describe('CI execution evidence', () => {
     expect(job.steps.indexOf(restore)).toBeLessThan(job.steps.indexOf(tsc));
     expect(job.steps.indexOf(save)).toBeGreaterThan(job.steps.indexOf(tsc));
     const verify = mac.jobs['macos-26'].steps.find(step => step.run?.includes('bun run verify'))!;
-    expect(verify.env?.GBRAIN_VERIFY_SKIP_TYPECHECK).toBe('1');
-    expect(JSON.stringify(mac.jobs['macos-26'].steps)).not.toContain('gbrain-typecheck.tsbuildinfo');
+    expect(verify.env?.TENX_VERIFY_SKIP_TYPECHECK).toBe('1');
+    expect(JSON.stringify(mac.jobs['macos-26'].steps)).not.toContain('tenxbrain-typecheck.tsbuildinfo');
   });
 
   test('unit aggregate rejects failed, cancelled or skipped required jobs', () => {
@@ -167,7 +167,7 @@ describe('CI execution evidence', () => {
   test('each packed unit shard uploads its own receipts, coverage lane and timing log', () => {
     const job = unit.jobs.test as Job;
     const pack = job.steps.find(step => step.run?.includes('scripts/test-shard-pack.sh'))!;
-    expect(pack.env).toEqual({ GBRAIN_SHARD_PACK_DIR: '${{ runner.temp }}/shards' });
+    expect(pack.env).toEqual({ TENX_SHARD_PACK_DIR: '${{ runner.temp }}/shards' });
     const uploads = job.steps.filter(step => step.uses?.startsWith('actions/upload-artifact@')).map(step => [step.with!.name, step.with!.path]);
     expect(uploads).toEqual(Array.from({ length: UNIT_SHARDS_PER_JOB }, (_, i) => `\${{ matrix.shards[${i}] }}`).flatMap(shard => [
       [`receipts-unit-${shard}`, `\${{ runner.temp }}/shards/${shard}/receipts`],
@@ -195,7 +195,7 @@ describe('test:full exit status', () => {
     { database: 'fixture-test-db', e2eExit: 0, expected: 0, called: true },
     { database: 'fixture-test-db', e2eExit: 7, expected: 7, called: true },
   ])('DATABASE_URL=$database E2E exit=$e2eExit', ({ database, e2eExit, expected, called }) => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-test-full-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-test-full-'));
     try {
       mkdirSync(join(home, 'scripts'));
       mkdirSync(join(home, 'bin'));

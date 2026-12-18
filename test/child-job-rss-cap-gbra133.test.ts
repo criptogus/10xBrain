@@ -12,14 +12,14 @@ import { ChildRssLimitError, runJobInChild } from '../src/core/minions/child-job
 import { childTreeRss } from '../src/core/minions/job-isolation.ts';
 
 let dir: string;
-beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'gbrain-child-rss-')); });
+beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'tenxbrain-child-rss-')); });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A child that holds `mb` of anonymous memory, then reports success after `ms` (or never, with ms < 0). */
 function harness(name: string, mb: number, ms: number): string {
   const path = join(dir, `${name}.mjs`);
   writeFileSync(path, `import { writeFileSync, renameSync } from 'node:fs';
-const RESULT = process.env.GBRAIN_JOB_RESULT_PATH;
+const RESULT = process.env.TENX_JOB_RESULT_PATH;
 const held = []; for (let i = 0; i < ${mb}; i++) held.push(Buffer.alloc(1024 * 1024, 1));
 globalThis.held = held;
 if (${ms} >= 0) setTimeout(() => { writeFileSync(RESULT + '.tmp', JSON.stringify({ outcome: 'success', result: { ok: true } })); renameSync(RESULT + '.tmp', RESULT); process.exit(0); }, ${ms});

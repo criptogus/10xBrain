@@ -36,16 +36,16 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const CLAIM = 'Vault combination is 8812';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-surfaces-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-surfaces-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
-const fence = `<!--- gbrain:facts:begin -->
+const fence = `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${CLAIM} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
 | 2 | Likes green tea | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 const pageBody = (title: string) => `---\ntitle: ${title}\ntype: person\n---\n# ${title}\n\nProse about ${title}.\n\n## Facts\n\n${fence}\n`;
 const ctx = (engine: BrainEngine): OperationContext => ({ engine, sourceId: 'default', remote: false, dryRun: false,
   config: { engine: engine.kind }, logger: { info() {}, warn() {}, error() {} } } as OperationContext);
@@ -71,7 +71,7 @@ async function purgeFact(engine: BrainEngine, id: number) {
 const coordinated = <T>(engine: BrainEngine, fn: (tx: BrainEngine) => Promise<T>) =>
   engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => fn(tx), TEST_WRITE_ATTRIBUTION));
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL);
@@ -82,7 +82,7 @@ beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
 afterAll(async () => { await engines[0]?.disconnect(); await closePostgres?.(); rmSync(home, { recursive: true, force: true }); });
 
 describe('purged values on read surfaces', () => {
-  test('get_versions: no retained version past one redaction batch returns the purged fence row', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('get_versions: no retained version past one redaction batch returns the purged fence row', async () => withEnv({ TENX_HOME: home }, async () => {
     const seen: unknown[] = [];
     for (const engine of engines) {
       const slug = 'people/vault-versions-example';
@@ -97,7 +97,7 @@ describe('purged values on read surfaces', () => {
     expect(seen).toEqual(engines.map(engine => ({ engine: engine.kind, returned: 20, get_versions: false, versions_carrying: 0 })));
   }), 300_000);
 
-  test('purge_fact: retained versions stating the claim in prose, title or frontmatter are reported', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('purge_fact: retained versions stating the claim in prose, title or frontmatter are reported', async () => withEnv({ TENX_HOME: home }, async () => {
     const seen: unknown[] = [];
     for (const engine of engines) {
       const slug = 'people/vault-metadata-example';
@@ -116,7 +116,7 @@ describe('purged values on read surfaces', () => {
       prose: true, title: true, frontmatter: true, still_readable: true })));
   }), 300_000);
 
-  test('purge_fact: hidden derived take, fact and page stay unreadable', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('purge_fact: hidden derived take, fact and page stay unreadable', async () => withEnv({ TENX_HOME: home }, async () => {
     const seen: unknown[] = [];
     for (const engine of engines) {
       const slug = 'people/vault-derived-example';
@@ -145,7 +145,7 @@ describe('purged values on read surfaces', () => {
     expect(seen).toEqual(engines.map(engine => ({ engine: engine.kind, takes_list: false, recall: false, get_page: false, get_versions: false })));
   }), 300_000);
 
-  test('page purge: a fact derived from the purged page on another page leaves no purged text', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('page purge: a fact derived from the purged page on another page leaves no purged text', async () => withEnv({ TENX_HOME: home }, async () => {
     const seen: unknown[] = [];
     for (const engine of engines) {
       const slug = 'people/vault-page-purge-example';

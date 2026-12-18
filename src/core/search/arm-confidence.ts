@@ -6,7 +6,7 @@
  * arm still returns strict AND matches — pages that happen to contain the
  * query's content words — and fuses them at full RRF weight. Cat 13
  * conceptual-recall receipt (Voyage space, voyage-4@1024, reranker off,
- * autocut off; `~/gbrain-lme-receipts/cat13/E0-V1`): hybrid nDCG@5 53.0 on
+ * autocut off; `~/tenxbrain-lme-receipts/cat13/E0-V1`): hybrid nDCG@5 53.0 on
  * the held-out concepts vs bare vector 60.5 (P@1 48.1 vs 65.2); grep-only
  * alone scores 52.2. The keyword arm's noise on paraphrase probes drags the
  * fused result BELOW the vector arm it is supposed to complement.

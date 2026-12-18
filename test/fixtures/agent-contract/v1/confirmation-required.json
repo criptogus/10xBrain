@@ -3,7 +3,7 @@
   "error": "confirmation_required",
   "code": "confirmation_required",
   "message": "doctor --remediate needs the user's approval before it runs; nothing was changed.",
-  "suggestion": "Ask the user: Fixing your brain's health will cost about $0.40 in embedding calls. OK to proceed? If they agree, run: gbrain doctor --remediate --max-usd 0.60 --yes --brain host",
+  "suggestion": "Ask the user: Fixing your brain's health will cost about $0.40 in embedding calls. OK to proceed? If they agree, run: tenxbrain doctor --remediate --max-usd 0.60 --yes --brain host",
   "effects": [
     "paid"
   ],
@@ -14,7 +14,7 @@
   "user_message": "Fixing your brain's health will cost about $0.40 in embedding calls. OK to proceed?",
   "fix": {
     "argv": [
-      "gbrain",
+      "tenxbrain",
       "doctor",
       "--remediate",
       "--max-usd",
@@ -23,7 +23,7 @@
       "--brain",
       "host"
     ],
-    "command": "gbrain doctor --remediate --max-usd 0.60 --yes --brain host",
+    "command": "tenxbrain doctor --remediate --max-usd 0.60 --yes --brain host",
     "consent": [
       "paid"
     ],
@@ -32,7 +32,7 @@
     "user_message": "Fixing your brain's health will cost about $0.40 in embedding calls. OK to proceed?",
     "requires_exclusive": false,
     "preview_argv": [
-      "gbrain",
+      "tenxbrain",
       "doctor",
       "--remediation-plan",
       "--json",
@@ -42,24 +42,24 @@
   },
   "preview": {
     "argv": [
-      "gbrain",
+      "tenxbrain",
       "doctor",
       "--remediation-plan",
       "--json",
       "--brain",
       "host"
     ],
-    "command": "gbrain doctor --remediation-plan --json --brain host"
+    "command": "tenxbrain doctor --remediation-plan --json --brain host"
   },
   "preapprove_argv": [
-    "gbrain",
+    "tenxbrain",
     "config",
     "set",
     "consent.preapprove.paid.max_usd_per_run",
     "<usd>"
   ],
   "docs_cmd": [
-    "gbrain",
+    "tenxbrain",
     "errors",
     "confirmation_required"
   ],

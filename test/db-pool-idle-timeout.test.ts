@@ -3,7 +3,7 @@
  * idle_timeout for all four postgres() call sites.
  *
  * Default stays 20 s to preserve #5370 (idle pool drain) and #9712
- * (scale-to-zero). GBRAIN_POOL_IDLE_TIMEOUT_S=N overrides in seconds;
+ * (scale-to-zero). TENX_POOL_IDLE_TIMEOUT_S=N overrides in seconds;
  * 0 disables idle close (null in postgres.js).
  */
 
@@ -25,16 +25,16 @@ describe('resolveIdleTimeoutSeconds', () => {
   test('default (unset or empty): 20 seconds (preserves #5370 idle drain)', () => {
     expect(DEFAULT_POOL_IDLE_TIMEOUT_S).toBe(20);
     expect(resolveIdleTimeoutSeconds({})).toBe(20);
-    expect(resolveIdleTimeoutSeconds({ GBRAIN_POOL_IDLE_TIMEOUT_S: '' })).toBe(20);
+    expect(resolveIdleTimeoutSeconds({ TENX_POOL_IDLE_TIMEOUT_S: '' })).toBe(20);
   });
 
   test('env override: positive integer seconds honored verbatim', () => {
-    expect(resolveIdleTimeoutSeconds({ GBRAIN_POOL_IDLE_TIMEOUT_S: '300' })).toBe(300);
-    expect(resolveIdleTimeoutSeconds({ GBRAIN_POOL_IDLE_TIMEOUT_S: '1' })).toBe(1);
+    expect(resolveIdleTimeoutSeconds({ TENX_POOL_IDLE_TIMEOUT_S: '300' })).toBe(300);
+    expect(resolveIdleTimeoutSeconds({ TENX_POOL_IDLE_TIMEOUT_S: '1' })).toBe(1);
   });
 
   test('env 0 disables idle close (null — postgres.js timer no-op)', () => {
-    expect(resolveIdleTimeoutSeconds({ GBRAIN_POOL_IDLE_TIMEOUT_S: '0' })).toBeNull();
+    expect(resolveIdleTimeoutSeconds({ TENX_POOL_IDLE_TIMEOUT_S: '0' })).toBeNull();
   });
 
   test('values above 32-bit setTimeout limit clamp to MAX_POOL_IDLE_TIMEOUT_S with one warning', () => {
@@ -45,20 +45,20 @@ describe('resolveIdleTimeoutSeconds', () => {
       return true;
     };
     try {
-      expect(resolveIdleTimeoutSeconds({ GBRAIN_POOL_IDLE_TIMEOUT_S: '2592000' })).toBe(MAX_POOL_IDLE_TIMEOUT_S);
-      expect(resolveIdleTimeoutSeconds({ GBRAIN_POOL_IDLE_TIMEOUT_S: '999999999' })).toBe(MAX_POOL_IDLE_TIMEOUT_S);
+      expect(resolveIdleTimeoutSeconds({ TENX_POOL_IDLE_TIMEOUT_S: '2592000' })).toBe(MAX_POOL_IDLE_TIMEOUT_S);
+      expect(resolveIdleTimeoutSeconds({ TENX_POOL_IDLE_TIMEOUT_S: '999999999' })).toBe(MAX_POOL_IDLE_TIMEOUT_S);
     } finally {
       (process.stderr as { write: unknown }).write = realWrite;
     }
-    expect(writes.filter((w) => w.includes('GBRAIN_POOL_IDLE_TIMEOUT_S')).length).toBe(1);
+    expect(writes.filter((w) => w.includes('TENX_POOL_IDLE_TIMEOUT_S')).length).toBe(1);
   });
 
-  test('OpenClaw slim Postgres adapter honors GBRAIN_POOL_IDLE_TIMEOUT_S (including 0 and 32-bit clamp)', () => {
-    const url = 'postgresql://user@127.0.0.1:5432/gbrain';
+  test('OpenClaw slim Postgres adapter honors TENX_POOL_IDLE_TIMEOUT_S (including 0 and 32-bit clamp)', () => {
+    const url = 'postgresql://user@127.0.0.1:5432/tenxbrain';
     expect(buildSlimPostgresPoolOptions(url, {}).idle_timeout).toBe(20);
-    expect(buildSlimPostgresPoolOptions(url, { GBRAIN_POOL_IDLE_TIMEOUT_S: '300' }).idle_timeout).toBe(300);
-    expect(buildSlimPostgresPoolOptions(url, { GBRAIN_POOL_IDLE_TIMEOUT_S: '0' }).idle_timeout).toBeNull();
-    expect(buildSlimPostgresPoolOptions(url, { GBRAIN_POOL_IDLE_TIMEOUT_S: '2592000' }).idle_timeout).toBe(MAX_POOL_IDLE_TIMEOUT_S);
+    expect(buildSlimPostgresPoolOptions(url, { TENX_POOL_IDLE_TIMEOUT_S: '300' }).idle_timeout).toBe(300);
+    expect(buildSlimPostgresPoolOptions(url, { TENX_POOL_IDLE_TIMEOUT_S: '0' }).idle_timeout).toBeNull();
+    expect(buildSlimPostgresPoolOptions(url, { TENX_POOL_IDLE_TIMEOUT_S: '2592000' }).idle_timeout).toBe(MAX_POOL_IDLE_TIMEOUT_S);
   });
 
   test('invalid values warn once on stderr and fall back to 20s', () => {
@@ -70,19 +70,19 @@ describe('resolveIdleTimeoutSeconds', () => {
     };
     try {
       for (const bad of ['abc', '-5', '3.5', 'NaN']) {
-        expect(resolveIdleTimeoutSeconds({ GBRAIN_POOL_IDLE_TIMEOUT_S: bad })).toBe(20);
+        expect(resolveIdleTimeoutSeconds({ TENX_POOL_IDLE_TIMEOUT_S: bad })).toBe(20);
       }
     } finally {
       (process.stderr as { write: unknown }).write = realWrite;
     }
-    const warnings = writes.filter((w) => w.includes('GBRAIN_POOL_IDLE_TIMEOUT_S'));
+    const warnings = writes.filter((w) => w.includes('TENX_POOL_IDLE_TIMEOUT_S'));
     expect(warnings.length).toBe(1);
   });
 
-  test('wiring: GBRAIN_POOL_IDLE_TIMEOUT_S reaches a real constructed pool (ConnectionManager read pool)', async () => {
+  test('wiring: TENX_POOL_IDLE_TIMEOUT_S reaches a real constructed pool (ConnectionManager read pool)', async () => {
     const { ConnectionManager } = await import('../src/core/connection-manager.ts');
     const { endPoolBounded } = await import('../src/core/db.ts');
-    await withEnv({ GBRAIN_POOL_IDLE_TIMEOUT_S: '300' }, async () => {
+    await withEnv({ TENX_POOL_IDLE_TIMEOUT_S: '300' }, async () => {
       const cm = new ConnectionManager({ url: 'postgresql://user@127.0.0.1:5/never-connected' });
       const pool = await cm.getReadPool();
       try {
@@ -91,7 +91,7 @@ describe('resolveIdleTimeoutSeconds', () => {
         await endPoolBounded(pool);
       }
     });
-    await withEnv({ GBRAIN_POOL_IDLE_TIMEOUT_S: '0' }, async () => {
+    await withEnv({ TENX_POOL_IDLE_TIMEOUT_S: '0' }, async () => {
       const cm = new ConnectionManager({ url: 'postgresql://user@127.0.0.1:5/never-connected' });
       const pool = await cm.getReadPool();
       try {
@@ -100,7 +100,7 @@ describe('resolveIdleTimeoutSeconds', () => {
         await endPoolBounded(pool);
       }
     });
-    await withEnv({ GBRAIN_POOL_IDLE_TIMEOUT_S: undefined }, async () => {
+    await withEnv({ TENX_POOL_IDLE_TIMEOUT_S: undefined }, async () => {
       const cm = new ConnectionManager({ url: 'postgresql://user@127.0.0.1:5/never-connected' });
       const pool = await cm.getReadPool();
       try {

@@ -56,7 +56,7 @@ for (const backend of testBackends()) {
       const [row] = await engine.executeRaw<{ incarnation: string }>(
         `INSERT INTO sources (id, name, local_path, last_sync_at, last_commit, config)
          VALUES ($1, $1, $2, $3, $4, '{"federated":false}'::jsonb) RETURNING incarnation::text AS incarnation`,
-        [id, opts.localPath ?? `/tmp/gbrain-test-${id}`, FIVE_DAYS_AGO, opts.lastCommit ?? null]);
+        [id, opts.localPath ?? `/tmp/tenxbrain-test-${id}`, FIVE_DAYS_AGO, opts.lastCommit ?? null]);
       return row!.incarnation;
     }
 
@@ -90,7 +90,7 @@ for (const backend of testBackends()) {
     });
 
     test('a pack root that is a Git checkout is judged when doctor may read it (localOnly)', async () => {
-      const root = mkdtempSync(join(tmpdir(), 'gbrain-pack-git-'));
+      const root = mkdtempSync(join(tmpdir(), 'tenxbrain-pack-git-'));
       mkdirSync(join(root, '.git'));
       await adoptPack('pack-root', await addSource('pack-root', { localPath: root }));
       const result = await checkSyncFreshness(engine, { localOnly: true });

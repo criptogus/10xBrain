@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Regenerates rust/crates/gbrain-store/src/takes/zone_transitions.rs: every zone of the tzdata PGLite
+ * Regenerates rust/crates/tenxbrain-store/src/takes/zone_transitions.rs: every zone of the tzdata PGLite
  * ships (`share/postgresql/timezone/<name>`, TZif version 2 or later, 64-bit data) with its local time
  * types and transitions, the names that load each one (a link loads the same data as its target), and
  * the 50 date-dependent abbreviations of PostgreSQL's `timezone_abbreviations = 'Default'` set (`MSK`,
@@ -18,7 +18,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 
-const target = resolve(dirname(fileURLToPath(import.meta.url)), '../crates/gbrain-store/src/takes/zone_transitions.rs');
+const target = resolve(dirname(fileURLToPath(import.meta.url)), '../crates/tenxbrain-store/src/takes/zone_transitions.rs');
 const write = process.argv.includes('--write');
 
 const db = new PGlite();

@@ -25,7 +25,7 @@ afterAll(async () => {
 describe('same-day dream summary (#9598)', () => {
   test('a second run lists its own page and the first run\'s live pages, counting each run apart', async () => {
     await resetPgliteState(engine);
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-summary-same-day-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-summary-same-day-'));
     const summary = 'dream-cycle-summaries/2026-08-20';
     try {
       for (const s of ['wiki/a', 'wiki/b', 'wiki/c']) {

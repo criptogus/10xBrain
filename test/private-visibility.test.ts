@@ -105,9 +105,9 @@ describe('resolveExcludePrivatePages gate (#4352)', () => {
     expect(await resolveExcludePrivatePages(engine, true)).toBe(true);
   });
 
-  test('GBRAIN_REMOTE_PRIVATE_PAGES=1 env escape hatch disables enforcement', async () => {
+  test('TENX_REMOTE_PRIVATE_PAGES=1 env escape hatch disables enforcement', async () => {
     __resetPrivateVisibilityCacheForTests();
-    await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+    await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
       expect(await resolveExcludePrivatePages(engine, true)).toBe(false);
     });
   });

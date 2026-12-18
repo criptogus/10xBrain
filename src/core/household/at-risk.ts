@@ -23,7 +23,7 @@
  * it. Lines a family chat cannot read (adults only, a team's, or readers narrowed below the chats group) carry a
  * [DM only] mark, so an agent never volunteers them in a group chat; the owner's own callers still get every line, and a
  * record whose stored placement is wider than the table now says (a subject became a child) is marked rather than left
- * out for them, while a remote caller does not get it until gbrain household replace rewrites it.
+ * out for them, while a remote caller does not get it until tenxbrain household replace rewrites it.
  */
 import type { BrainEngine } from '../engine.ts';
 import type { OperationContext } from '../ops/contract.ts';
@@ -199,7 +199,7 @@ function dmOnly(fm: Record<string, unknown>): boolean {
 /** The session-start section's text and its short form for when the shared byte budget cannot fit it; null when nothing needs the user. */
 export function renderAtRiskSection(digest: AtRiskDigest): { text: string; fallback: string } | null {
   if (digest.state === 'incomplete') {
-    const line = `at_risk incomplete (${digest.code}): run gbrain at-risk, or call at_risk.`;
+    const line = `at_risk incomplete (${digest.code}): run tenxbrain at-risk, or call at_risk.`;
     return { text: line, fallback: line };
   }
   const total = digest.items.length;
@@ -239,7 +239,7 @@ export async function atRiskOwnerSection(engine: BrainEngine, sourceId: string):
   return renderAtRiskSection(digest);
 }
 
-/** Whether the session-start section is on (default on; `gbrain config set context.at_risk off` turns it off). */
+/** Whether the session-start section is on (default on; `tenxbrain config set context.at_risk off` turns it off). */
 export async function atRiskSectionEnabled(engine: Pick<BrainEngine, 'getConfig'>): Promise<boolean> {
   const value = (await engine.getConfig(AT_RISK_SECTION_KEY))?.trim().toLowerCase();
   return !(value && ['off', 'false', '0', 'no'].includes(value));

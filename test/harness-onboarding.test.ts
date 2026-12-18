@@ -9,9 +9,9 @@ import { verifyHarnessConnection, type VerificationPeer } from '../src/core/harn
 import { parseMcpGrant } from '../src/commands/mcp.ts';
 
 const roots: string[] = [];
-const temp = () => { const p = mkdtempSync(join(tmpdir(), 'gbrain-harness-')); roots.push(p); return p; };
+const temp = () => { const p = mkdtempSync(join(tmpdir(), 'tenxbrain-harness-')); roots.push(p); return p; };
 afterEach(() => { for (const p of roots.splice(0)) rmSync(p, { recursive: true, force: true }); });
-const creds = (): HarnessCredentials => ({ version: 1, mcp_url: 'https://brain.example.com/mcp', issuer_url: 'https://brain.example.com', client_id: 'gbrain_cl_fixture', access_token: 'fixture-access-private-value', client_secret: 'fixture-client-private-value', profile: 'memory-writer', harness: 'codex', source_id: 'default', expires_at: Date.now() / 1000 + 3600 });
+const creds = (): HarnessCredentials => ({ version: 1, mcp_url: 'https://brain.example.com/mcp', issuer_url: 'https://brain.example.com', client_id: 'tenxbrain_cl_fixture', access_token: 'fixture-access-private-value', client_secret: 'fixture-client-private-value', profile: 'memory-writer', harness: 'codex', source_id: 'default', expires_at: Date.now() / 1000 + 3600 });
 
 describe('harness identity and private handoff', () => {
   test('published adapter facts and guide destinations match the runtime registry', () => {
@@ -50,7 +50,7 @@ describe('harness identity and private handoff', () => {
   test('rejects a foreign credential destination and cross-origin or insecure delivery', () => {
     const path = join(temp(), 'credential.json');
     writeCredentials(path, creds());
-    expect(() => writeCredentials(path, { ...creds(), client_id: 'gbrain_cl_other' })).toThrow('another connection');
+    expect(() => writeCredentials(path, { ...creds(), client_id: 'tenxbrain_cl_other' })).toThrow('another connection');
     expect(() => validateCredentials({ ...creds(), issuer_url: 'https://other.example.com' })).toThrow('same origin');
     expect(() => validateCredentials({ ...creds(), mcp_url: 'http://brain.example.com/mcp' })).toThrow('HTTPS');
   });
@@ -71,7 +71,7 @@ describe('target-local configuration installation', () => {
     const text = readFileSync(configPath, 'utf8');
     expect(text).toContain('model = "example-model"');
     expect(text).toContain('http_headers = { Authorization = "Bearer fixture-access-private-value" }');
-    expect((text.match(/\[mcp_servers.gbrain\]/g) ?? []).length).toBe(1);
+    expect((text.match(/\[mcp_servers.tenxbrain\]/g) ?? []).length).toBe(1);
     expect(statSync(configPath).mode & 0o777).toBe(0o600);
     await installHarnessConnection(creds(), { harness: 'codex', configPath, remove: true });
     expect(readFileSync(configPath, 'utf8')).toContain('model = "example-model"');
@@ -84,15 +84,15 @@ describe('target-local configuration installation', () => {
     const cfg = JSON.parse(readFileSync(configPath, 'utf8'));
     expect(cfg.theme).toBe('dark');
     expect(cfg.mcpServers.other).toBeDefined();
-    cfg.mcpServers.gbrain.url = 'https://changed.example.com/mcp';
+    cfg.mcpServers.tenxbrain.url = 'https://changed.example.com/mcp';
     writeFileSync(configPath, JSON.stringify(cfg));
     await expect(installHarnessConnection(creds(), { harness: 'claude-code', configPath })).rejects.toThrow('edited');
   });
   test('thin installer refuses local state even when its config is missing', async () => {
     const root = temp();
-    mkdirSync(join(root, '.gbrain', 'pglite'), { recursive: true });
+    mkdirSync(join(root, '.tenxbrain', 'pglite'), { recursive: true });
     await expect(installHarnessConnection(creds(), { harness: 'muse', root })).rejects.toThrow('existing state');
-    expect(() => statSync(join(root, '.gbrain', 'config.json'))).toThrow();
+    expect(() => statSync(join(root, '.tenxbrain', 'config.json'))).toThrow();
   });
 });
 
@@ -103,7 +103,7 @@ function fakePeer(options: { failCleanup?: boolean; lostWriteResponse?: boolean;
   let prompt = '';
   const peer: VerificationPeer = { connect: async () => {}, close: async () => {}, call: async (name, p) => {
     calls.push(name);
-    if (name === 'whoami') return { transport: 'oauth', client_id: 'gbrain_cl_fixture', scopes: ['read', 'write', 'agent'] };
+    if (name === 'whoami') return { transport: 'oauth', client_id: 'tenxbrain_cl_fixture', scopes: ['read', 'write', 'agent'] };
     if (name === 'remember') { facts.set('1', String(p.fact)); if (options.lostWriteResponse) throw new Error('connection lost'); return { id: '1' }; }
     if (name === 'recall') return { facts: [...facts].map(([fact_id, fact]) => ({ fact_id, fact })) };
     if (name === 'forget') { if (options.failCleanup) throw new Error('denied'); facts.delete(String(p.id)); return { expired: true }; }

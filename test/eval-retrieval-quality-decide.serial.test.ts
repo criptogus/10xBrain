@@ -1,5 +1,5 @@
 /**
- * `gbrain eval retrieval-quality --decide ...` on a connected brain with a
+ * `tenxbrain eval retrieval-quality --decide ...` on a connected brain with a
  * fixture decide transport (no provider is called).
  *
  * Protects: the command never writes decide config to the operator's brain;
@@ -9,7 +9,7 @@
  * receipts, roll-up) to the JSON while the all-off JSON has none. The embed
  * transport throws, so this also pins S3 on the vector-failure keyword
  * fallback (searchVectorFallback).
- * Serial: mutates the process-global gateway, transports, process.exit and GBRAIN_DECIDE_SLOTS.
+ * Serial: mutates the process-global gateway, transports, process.exit and TENX_DECIDE_SLOTS.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
@@ -20,7 +20,7 @@ import { runEvalRetrievalQuality } from '../src/commands/eval-retrieval-quality.
 import { NAMEDTHING_FIXTURE_PATH, seedNamedThingCorpus } from './fixtures/retrieval-quality/namedthing/corpus.ts';
 
 let engine: PGLiteEngine;
-const prevEnv = process.env.GBRAIN_DECIDE_SLOTS;
+const prevEnv = process.env.TENX_DECIDE_SLOTS;
 
 async function run(args: string[]): Promise<{ code: number; out: string; err: string }> {
   const exit = process.exit, log = console.log, error = console.error;
@@ -37,8 +37,8 @@ async function run(args: string[]): Promise<{ code: number; out: string; err: st
   } finally {
     process.exit = exit; console.log = log; console.error = error;
     enableDecideEvalOverride(false);
-    if (prevEnv === undefined) delete process.env.GBRAIN_DECIDE_SLOTS;
-    else process.env.GBRAIN_DECIDE_SLOTS = prevEnv;
+    if (prevEnv === undefined) delete process.env.TENX_DECIDE_SLOTS;
+    else process.env.TENX_DECIDE_SLOTS = prevEnv;
   }
 }
 
@@ -89,7 +89,7 @@ describe('eval retrieval-quality --decide', () => {
     expect(JSON.parse(off.out).decide).toBeUndefined();
     const arm = await run(['--decide', 'evidence=on']);
     const payload = JSON.parse(arm.out);
-    expect(payload.decide).toMatchObject({ slots: { evidence: 'on' }, gbrain_decide_slots: 'evidence=on' });
+    expect(payload.decide).toMatchObject({ slots: { evidence: 'on' }, tenxbrain_decide_slots: 'evidence=on' });
     expect(payload.decide.queries.length).toBe(payload.report.total);
     expect(payload.decide.queries[0].decide.evidence).toMatchObject({ mode: 'on', effective: 'on' });
     expect(payload.decide.summary.evidence.rows).toBe(payload.report.total);

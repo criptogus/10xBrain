@@ -22,9 +22,9 @@ export const GATE_PARTS = 4;
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const PROBE = join(REPO, 'test/helpers/cli-side-effect-probe.ts');
 /** Files any run may touch without acting: the agent-contract event log is written by the error/exit seam. */
-const TREE_ALLOW = [/^\.gbrain\/agent-contract\//];
+const TREE_ALLOW = [/^\.tenxbrain\/agent-contract\//];
 /** Bookkeeping a brain connection writes (managed-root registration, the behavior-notice baseline): allowed only for cases that connect on purpose. */
-const CONNECT_ALLOW = [/^\.gbrain\/persistence\/managed-roots\//, /^\.gbrain\/notices\/behavior-changes\//];
+const CONNECT_ALLOW = [/^\.tenxbrain\/persistence\/managed-roots\//, /^\.tenxbrain\/notices\/behavior-changes\//];
 
 export interface GateCase {
   argv: string[];
@@ -34,7 +34,7 @@ export interface GateCase {
   stdout?: string | null;
   /** A string stdout must NOT contain. */
   notStdout?: string;
-  /** Run with the test-environment startup suppression removed (NODE_ENV, GBRAIN_SKIP_STARTUP_HOOKS). */
+  /** Run with the test-environment startup suppression removed (NODE_ENV, TENX_SKIP_STARTUP_HOOKS). */
   unsuppressed?: boolean;
   /** Skip the brain/tree comparison (a non-help case that legitimately writes, e.g. a search's telemetry). */
   mayWrite?: boolean;
@@ -44,9 +44,9 @@ export interface GateCase {
 
 /** The usage marker each router prints. */
 const ROUTER_USAGE: Record<string, string> = {
-  pages: 'gbrain pages —', cache: 'gbrain cache —', integrity: 'Usage: gbrain integrity', hook: 'Usage: gbrain hook',
-  search: 'Usage: gbrain search <modes', 'edge-proposals': 'Usage: gbrain edge-proposals', schema: 'gbrain schema —',
-  config: 'Usage: gbrain config', core: 'Usage: gbrain core', loops: 'gbrain loops —',
+  pages: 'tenxbrain pages —', cache: 'tenxbrain cache —', integrity: 'Usage: tenxbrain integrity', hook: 'Usage: tenxbrain hook',
+  search: 'Usage: tenxbrain search <modes', 'edge-proposals': 'Usage: tenxbrain edge-proposals', schema: 'tenxbrain schema —',
+  config: 'Usage: tenxbrain config', core: 'Usage: tenxbrain core', loops: 'tenxbrain loops —',
 };
 
 /** Every case, in a stable order. */
@@ -77,8 +77,8 @@ export function allGateCases(): GateCase[] {
     { argv: ['cache', 'clear', '--yes', '--help'], exit: 0, stdout: ROUTER_USAGE.cache },
     { argv: ['cache', 'clear', '--yes', '--source'], exit: 2 },
     { argv: ['schema', 'downgrade', '--help'], exit: 0, stdout: ROUTER_USAGE.schema },
-    { argv: ['schema', 'use', 'gbrain-base', '--help'], exit: 0, stdout: ROUTER_USAGE.schema },
-    { argv: ['schema', 'use', 'gbrain-base', '--json'], exit: 2 },
+    { argv: ['schema', 'use', 'tenxbrain-base', '--help'], exit: 0, stdout: ROUTER_USAGE.schema },
+    { argv: ['schema', 'use', 'tenxbrain-base', '--json'], exit: 2 },
     { argv: ['integrity', 'auto', '--help'], exit: 0, stdout: ROUTER_USAGE.integrity },
     { argv: ['integrity', 'reset-progress', 'now'], exit: 2 },
     { argv: ['hook', 'stop', '--help'], exit: 0, stdout: ROUTER_USAGE.hook },
@@ -99,12 +99,12 @@ export function gateCasesForPart(part: number): GateCase[] {
 function offlineEnv(root: string, unsuppressed: boolean, log: string): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) {
-    if (v === undefined || k.startsWith('GBRAIN_') || /_API_KEY$|_API_TOKEN$/.test(k) || k === 'DATABASE_URL') continue;
+    if (v === undefined || k.startsWith('TENX_') || /_API_KEY$|_API_TOKEN$/.test(k) || k === 'DATABASE_URL') continue;
     env[k] = v;
   }
-  Object.assign(env, { HOME: root, GBRAIN_HOME: root, GBRAIN_NON_INTERACTIVE: '1', GBRAIN_NO_RETRY_CONNECT: '1', GBRAIN_TEST_BLOCK_LIVE_TELEMETRY: '1', GBRAIN_TEST_SIDE_EFFECT_LOG: log,
-    // Bun's own transpiler cache, kept outside HOME so the tree comparison sees only gbrain's writes.
-    BUN_RUNTIME_TRANSPILER_CACHE_PATH: join(tmpdir(), 'gbrain-help-gate-bun-cache') });
+  Object.assign(env, { HOME: root, TENX_HOME: root, TENX_NON_INTERACTIVE: '1', TENX_NO_RETRY_CONNECT: '1', TENX_TEST_BLOCK_LIVE_TELEMETRY: '1', TENX_TEST_SIDE_EFFECT_LOG: log,
+    // Bun's own transpiler cache, kept outside HOME so the tree comparison sees only tenxbrain's writes.
+    BUN_RUNTIME_TRANSPILER_CACHE_PATH: join(tmpdir(), 'tenxbrain-help-gate-bun-cache') });
   if (unsuppressed) delete env.NODE_ENV;
   else env.NODE_ENV = 'test';
   return env;
@@ -126,7 +126,7 @@ export async function runCli(root: string, argv: string[], unsuppressed = false)
   }
 }
 
-const CONFIG = join('.gbrain', 'config.json');
+const CONFIG = join('.tenxbrain', 'config.json');
 
 /** Path → content hash for every file under `dir` (config.json with the copy's own root masked). */
 function statTree(dir: string, base = dir, out = new Map<string, string>()): Map<string, string> {
@@ -142,7 +142,7 @@ function statTree(dir: string, base = dir, out = new Map<string, string>()): Map
 /** Logical brain fingerprint: an md5 of every public table's rows. */
 async function brainFingerprint(root: string): Promise<Record<string, string>> {
   const engine = new PGLiteEngine();
-  await engine.connect({ engine: 'pglite', database_path: join(root, '.gbrain', 'brain.pglite') });
+  await engine.connect({ engine: 'pglite', database_path: join(root, '.tenxbrain', 'brain.pglite') });
   try {
     const tables = await engine.executeRaw<{ t: string }>("SELECT tablename AS t FROM pg_tables WHERE schemaname = 'public' ORDER BY 1");
     const out: Record<string, string> = {};
@@ -164,12 +164,12 @@ export interface GateFixture {
 
 /** Build the seeded template brain once per file. */
 export async function buildFixture(): Promise<GateFixture> {
-  const template = mkdtempSync(join(tmpdir(), 'gbrain-help-gate-'));
+  const template = mkdtempSync(join(tmpdir(), 'tenxbrain-help-gate-'));
   mkdirSync(join(template, 'work'));
   const init = await runCli(template, ['init', '--pglite', '--no-embedding']);
   if (init.exitCode !== 0) throw new Error(`fixture init failed: ${init.stderr}`);
   const engine = new PGLiteEngine();
-  await engine.connect({ engine: 'pglite', database_path: join(template, '.gbrain', 'brain.pglite') });
+  await engine.connect({ engine: 'pglite', database_path: join(template, '.tenxbrain', 'brain.pglite') });
   try {
     // Seed rows directly with the managed-writer guard paused, then restore it.
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -202,9 +202,9 @@ export async function changesSince(fx: GateFixture, root: string, connects = fal
   const changed = new Set<string>();
   for (const [p, v] of now) if (fx.tree.get(p) !== v) changed.add(p);
   for (const p of fx.tree.keys()) if (!now.has(p)) changed.add(p);
-  const brainTouched = [...changed].some(p => p.startsWith('.gbrain/brain.pglite/'));
+  const brainTouched = [...changed].some(p => p.startsWith('.tenxbrain/brain.pglite/'));
   const allow = connects ? [...TREE_ALLOW, ...CONNECT_ALLOW] : TREE_ALLOW;
-  const files = [...changed].filter(p => !p.startsWith('.gbrain/brain.pglite/') && !allow.some(re => re.test(p))).sort();
+  const files = [...changed].filter(p => !p.startsWith('.tenxbrain/brain.pglite/') && !allow.some(re => re.test(p))).sort();
   if (!brainTouched) return { files, tables: [] };
   const brain = await brainFingerprint(root);
   return { files, tables: Object.keys({ ...brain, ...fx.brain }).filter(t => brain[t] !== fx.brain[t]).sort() };
@@ -232,7 +232,7 @@ export async function runGate(fx: GateFixture, cases: GateCase[], workers = 4): 
         if (ch.tables.length) problems.push(`brain tables changed ${ch.tables.join(', ')}`);
       }
       if (problems.length || c.mayWrite) copyFixture(fx, root);
-      const line = `gbrain ${c.argv.join(' ')}: ${problems.join('; ')}`;
+      const line = `tenxbrain ${c.argv.join(' ')}: ${problems.join('; ')}`;
       if (verbose) appendFileSync(verbose, `${problems.length ? 'FAIL' : 'ok  '} ${line}${problems.length ? `\n    stderr: ${r.stderr.trim().split('\n').slice(-2).join(' | ')}` : ''}\n`);
       if (problems.length) failures.push(line);
     }

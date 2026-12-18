@@ -4,7 +4,7 @@
  *
  * A page publish re-projects its `## Facts` fence: rows that changed or
  * disappeared are expired and new rows inserted. Under the writer's declared
- * tier (the transaction's gbrain.write_trust_tier, `unknown` when undeclared):
+ * tier (the transaction's tenxbrain.write_trust_tier, `unknown` when undeclared):
  * - Guarded supersession: a row more trusted than the writer is never expired
  *   by it. The row is detached from its fence position and stays active; when
  *   the writer only renumbered it (same claim and visibility elsewhere in the
@@ -18,7 +18,7 @@
  *   row's visibility and its proposal carries the widening, which only the
  *   owner's accept applies (GST-2511); until then later writes of the same
  *   fence keep that contested row narrower.
- * - Operator open (#8194): only inside `gbrain repair open-facts`
+ * - Operator open (#8194): only inside `tenxbrain repair open-facts`
  *   (persistence/context.ts withOpenFacts), a named private row whose cell is
  *   now world at the same row number and claim is guarded at any tier and
  *   moves back in place as world, keeping its id and tier. Every other
@@ -42,7 +42,7 @@ import { recordContestedFact } from './supersede-handlers.ts';
 import { compareTrust, storedTrustTier, trustRankSql, type TrustTier, type WriteTrust } from './tier.ts';
 
 type FenceFact = NewFact & { row_num: number };
-const WRITER_RANK = trustRankSql(`COALESCE(NULLIF(current_setting('gbrain.write_trust_tier', true), ''), 'unknown')`);
+const WRITER_RANK = trustRankSql(`COALESCE(NULLIF(current_setting('tenxbrain.write_trust_tier', true), ''), 'unknown')`);
 
 export interface FenceGuard<T extends FenceFact> {
   /** The fence rows to insert (held and rejected rows removed, moved rows removed). */
@@ -67,7 +67,7 @@ export async function guardFenceRows<T extends FenceFact>(tx: BrainEngine, input
       AND tp.related_id = f.id AND tp.status IN ('pending', 'rejected', 'undone') AND tp.before_state->'visibility' IS NOT NULL)
     AND EXISTS (SELECT 1 FROM jsonb_to_recordset($3::text::jsonb) AS w(row_num integer, fact text, visibility text)
       WHERE w.row_num = f.row_num AND w.fact = f.fact AND w.visibility = 'world')`;
-  // #8194: a row `gbrain repair open-facts` opens (withOpenFacts: only private to world, same row number and claim) is guarded at
+  // #8194: a row `tenxbrain repair open-facts` opens (withOpenFacts: only private to world, same row number and claim) is guarded at
   // any tier, so it is detached before the expiry and moves back in place as world, keeping its id and tier.
   const opened = openedFactRowSql('f', '$3');
   const guarded = (await tx.executeRaw<{ id: number; row_num: number; fact: string; visibility: string; trust_tier: string; above: boolean; opened: boolean }>(

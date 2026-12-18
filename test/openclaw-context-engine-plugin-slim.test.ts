@@ -42,9 +42,9 @@ import { withEnv } from './helpers/with-env.ts';
 
 const ROOT = join(import.meta.dir, '..');
 const SLIM_DIR = join(ROOT, SLIM_PLUGIN_REL_DIR);
-const SLIM_INDEX_PATH = 'plugins/gbrain-context-engine/index.js';
-const SLIM_MANIFEST_PATH = 'plugins/gbrain-context-engine/openclaw.plugin.json';
-const SLIM_PACKAGE_PATH = 'plugins/gbrain-context-engine/package.json';
+const SLIM_INDEX_PATH = 'plugins/tenxbrain-context-engine/index.js';
+const SLIM_MANIFEST_PATH = 'plugins/tenxbrain-context-engine/openclaw.plugin.json';
+const SLIM_PACKAGE_PATH = 'plugins/tenxbrain-context-engine/package.json';
 const tempRoots: string[] = [];
 
 afterAll(() => {
@@ -69,7 +69,7 @@ function listFilesRecursive(dir: string, base = dir): string[] {
   return out.sort();
 }
 
-describe('slim standalone plugins/gbrain-context-engine/ artifact', () => {
+describe('slim standalone plugins/tenxbrain-context-engine/ artifact', () => {
   it('stays under 1 MB and under 20 files with zero forbidden imports or embedded VERSION', () => {
     expect(existsSync(SLIM_DIR)).toBe(true);
     const files = listFilesRecursive(SLIM_DIR);
@@ -130,7 +130,7 @@ describe('slim standalone plugins/gbrain-context-engine/ artifact', () => {
   });
 
   it('loads and executes full context-engine lifecycle from an isolated temp capture dir under Node', () => {
-    const isolated = makeTempDir('gbrain-slim-node-capture-');
+    const isolated = makeTempDir('tenxbrain-slim-node-capture-');
     const runnerScript = join(isolated, 'verify-node.mjs');
     writeFileSync(
       runnerScript,
@@ -139,7 +139,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const root = ${JSON.stringify(isolated)};
-const captureDir = join(root, 'plugin-captures', 'gbrain-context-engine');
+const captureDir = join(root, 'plugin-captures', 'tenxbrain-context-engine');
 const homeDir = join(root, 'home');
 const workspace = join(root, 'workspace');
 const disabledWorkspace = join(root, 'disabled-workspace');
@@ -148,10 +148,10 @@ const foldDir = join(root, 'folds');
 const sessionFile = join(root, 'sess-fold.jsonl');
 mkdirSync(join(workspace, 'ops'), { recursive: true });
 mkdirSync(disabledWorkspace, { recursive: true });
-mkdirSync(join(homeDir, '.gbrain'), { recursive: true });
-writeFileSync(join(homeDir, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+mkdirSync(join(homeDir, '.tenxbrain'), { recursive: true });
+writeFileSync(join(homeDir, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
 writeFileSync(join(workspace, 'ops', 'tasks.md'), '## Today\\n- [ ] slim-capture-live-canary\\n');
-writeFileSync(join(disabledWorkspace, '.gbrain-context-disabled'), '');
+writeFileSync(join(disabledWorkspace, '.tenxbrain-context-disabled'), '');
 writeFileSync(
   sessionFile,
   [
@@ -184,7 +184,7 @@ plugin.register({
   config: {
     plugins: {
       entries: {
-        'gbrain-context-engine': {
+        'tenxbrain-context-engine': {
           enabled: true,
           hooks: { allowModelRequest: true, allowConversationAccess: true },
         },
@@ -197,7 +197,7 @@ plugin.register({
   logger: { info() {}, warn() {}, error() {}, debug() {} },
 });
 
-const engine = engines.get('gbrain-context-engine')({ workspaceDir: workspace });
+const engine = engines.get('tenxbrain-context-engine')({ workspaceDir: workspace });
 const ownerSessionKey = 'agent:main:main';
 const groupSessionKey = 'agent:main:telegram:group:-100123';
 
@@ -274,11 +274,11 @@ const unfoldTool = tools[0]({ sessionId: 'sess-fold', sessionKey: ownerSessionKe
 const unfolded = await unfoldTool.execute('call-1', { id: 'f1' });
 
 // 4. Disabled workspace sentinel returns zero-IPC pass-through
-const disabledEngine = engines.get('gbrain-context-engine')({ workspaceDir: disabledWorkspace });
+const disabledEngine = engines.get('tenxbrain-context-engine')({ workspaceDir: disabledWorkspace });
 const disabledCompact = await disabledEngine.compact({ sessionId: 's-dis', messages: [] });
 
 // 5. Durable spooling verification (corpus dir populated by owner compact)
-const corpusRoot = join(homeDir, '.gbrain', 'transcripts', 'corpus');
+const corpusRoot = join(homeDir, '.tenxbrain', 'transcripts', 'corpus');
 const spooledFiles = existsSync(corpusRoot)
   ? readdirSync(corpusRoot, { recursive: true }).map(String).filter((f) => f.endsWith('.txt'))
   : [];
@@ -295,13 +295,13 @@ console.log(JSON.stringify({
   hookLastRole: hookRes?.payload?.messages?.at(-1)?.role ?? null,
   hookSerialized: JSON.stringify(hookRes?.payload?.messages ?? []),
   groupSystemPrompt: groupAssembled.systemPromptAddition ?? null,
-  groupCheckpointReason: groupCompact?.result?.gbrain_checkpoint?.reason ?? null,
+  groupCheckpointReason: groupCompact?.result?.tenxbrain_checkpoint?.reason ?? null,
   foldedCount: postCompactAssemble.messages.length,
   foldedHasNote: JSON.stringify(postCompactAssemble.messages).includes('f1'),
-  compactFoldPath: compactFold?.result?.gbrain_fold?.path ?? null,
+  compactFoldPath: compactFold?.result?.tenxbrain_fold?.path ?? null,
   unfoldText: JSON.stringify(unfolded),
   disabledReason: disabledCompact?.reason ?? null,
-  compactCheckpoint: compactFold?.result?.gbrain_checkpoint ?? null,
+  compactCheckpoint: compactFold?.result?.tenxbrain_checkpoint ?? null,
   spooledCount: spooledFiles.length,
   spooledBody: spooledFiles.length ? readFileSync(join(corpusRoot, spooledFiles[0]), 'utf8') : '',
 }));
@@ -315,8 +315,8 @@ console.log(JSON.stringify({
       env: {
         ...process.env,
         HOME: join(isolated, 'home'),
-        GBRAIN_HOME: join(isolated, 'home'),
-        GBRAIN_DATABASE_URL: '',
+        TENX_HOME: join(isolated, 'home'),
+        TENX_DATABASE_URL: '',
         DATABASE_URL: '',
       },
     });
@@ -326,8 +326,8 @@ console.log(JSON.stringify({
     expect(out.copyMs).toBeLessThan(200);
     // gstack-timing-ok: GST-5882 cold isolated capture + Node import ceiling (<2s in CI)
     expect(out.copyMs + out.importMs).toBeLessThan(2000);
-    expect(out.pluginId).toBe('gbrain-context-engine');
-    expect(out.engineIds).toEqual(['gbrain-context', 'gbrain-context-engine']);
+    expect(out.pluginId).toBe('tenxbrain-context-engine');
+    expect(out.engineIds).toEqual(['tenxbrain-context', 'tenxbrain-context-engine']);
     expect(out.hookNames).toEqual(['before_prompt_build', 'before_model_request']);
     expect(out.unfoldToolName).toBe('unfold');
     expect(out.hookApplied).toBe(true);
@@ -342,7 +342,7 @@ console.log(JSON.stringify({
     expect(out.unfoldText).toContain('alpha-marker');
     expect(out.unfoldText).toContain('omega-marker');
     // Disabled sentinel opts out cleanly.
-    expect(out.disabledReason).toBe('gbrain_context_disabled');
+    expect(out.disabledReason).toBe('tenxbrain_context_disabled');
     // Owner compact spools durably to corpus dir (status=banked, never skipped/error).
     expect(out.compactCheckpoint?.status).toBe('banked');
     expect(out.spooledCount).toBeGreaterThanOrEqual(1);
@@ -350,11 +350,11 @@ console.log(JSON.stringify({
   });
 
   it('loads cleanly from an isolated temp capture dir under Bun as well', async () => {
-    const isolated = makeTempDir('gbrain-slim-bun-capture-');
-    const captureDir = join(isolated, 'gbrain-context-engine');
+    const isolated = makeTempDir('tenxbrain-slim-bun-capture-');
+    const captureDir = join(isolated, 'tenxbrain-context-engine');
     cpSync(SLIM_DIR, captureDir, { recursive: true });
     const mod = await import(pathToFileURL(join(captureDir, 'index.js')).href);
-    expect(mod.default?.id).toBe('gbrain-context-engine');
+    expect(mod.default?.id).toBe('tenxbrain-context-engine');
     expect(typeof mod.default?.register).toBe('function');
   });
 
@@ -444,7 +444,7 @@ console.log(JSON.stringify({
 
   it('buildSlimPostgresPoolOptions configures transaction-pooler pipeline, in-flight watchdog, and session timeouts', () => {
     const cleanEnv: Record<string, string | undefined> = {};
-    const direct = buildSlimPostgresPoolOptions('postgresql://db.example.com:5432/gbrain', cleanEnv);
+    const direct = buildSlimPostgresPoolOptions('postgresql://db.example.com:5432/tenxbrain', cleanEnv);
     expect(direct.max).toBe(4);
     expect(direct.prepare).toBeUndefined();
     expect(direct.max_pipeline).toBeUndefined();
@@ -453,20 +453,20 @@ console.log(JSON.stringify({
     expect(direct.inflight_grace as number).toBeGreaterThan(0);
     expect((direct.connection as Record<string, unknown>).statement_timeout).toBe('5min');
     expect((direct.connection as Record<string, unknown>).idle_in_transaction_session_timeout).toBe('5min');
-    expect((direct.connection as Record<string, unknown>).application_name).toBe('gbrain-openclaw-plugin');
+    expect((direct.connection as Record<string, unknown>).application_name).toBe('tenxbrain-openclaw-plugin');
     expect(typeof direct.onnotice).toBe('function');
     expect((direct.types as Record<string, unknown>).bigint).toBeDefined();
 
-    // Honor GBRAIN_POOL_SIZE when configured by operator (default 4).
+    // Honor TENX_POOL_SIZE when configured by operator (default 4).
     expect(resolveSlimPoolSize(cleanEnv)).toBe(4);
-    expect(resolveSlimPoolSize({ GBRAIN_POOL_SIZE: '2' })).toBe(2);
-    expect(resolveSlimPoolSize({ GBRAIN_POOL_SIZE: '1' })).toBe(1);
-    const capped = buildSlimPostgresPoolOptions('postgresql://db.example.com:5432/gbrain', { GBRAIN_POOL_SIZE: '2' });
+    expect(resolveSlimPoolSize({ TENX_POOL_SIZE: '2' })).toBe(2);
+    expect(resolveSlimPoolSize({ TENX_POOL_SIZE: '1' })).toBe(1);
+    const capped = buildSlimPostgresPoolOptions('postgresql://db.example.com:5432/tenxbrain', { TENX_POOL_SIZE: '2' });
     expect(capped.max).toBe(2);
 
     // Supabase transaction pooler (:6543) MUST disable prepared statements + implicit pipelining (#6543) while capping tx batches.
     const pooler = buildSlimPostgresPoolOptions('postgresql://aws-0-us-west-2.pooler.supabase.com:6543/postgres', {
-      GBRAIN_STATEMENT_TIMEOUT: '30s',
+      TENX_STATEMENT_TIMEOUT: '30s',
     });
     expect(pooler.prepare).toBe(false);
     expect(pooler.max_pipeline).toBe(0);
@@ -477,10 +477,10 @@ console.log(JSON.stringify({
     // Slim bundle keeps Rung 3 sweep_deferred handoff and bundled schema-pack entity types.
     const indexJs = readFileSync(join(ROOT, SLIM_INDEX_PATH), 'utf8');
     expect(indexJs).toContain('sweep_deferred');
-    expect(indexJs).toContain('gbrain-base');
+    expect(indexJs).toContain('tenxbrain-base');
   });
 
-  it('runWithSlimRlsScope binds app.scopes inside a READ ONLY transaction when GBRAIN_RLS_SCOPE_BINDING is enabled', async () => {
+  it('runWithSlimRlsScope binds app.scopes inside a READ ONLY transaction when TENX_RLS_SCOPE_BINDING is enabled', async () => {
     expect(resolveSlimRlsScopesValue(['source-a', 'source-b'], 'ignored')).toBe('source-a,source-b');
     expect(resolveSlimRlsScopesValue(undefined, 'source-a')).toBe('source-a');
     expect(resolveSlimRlsScopesValue(undefined, undefined)).toBe('*');
@@ -503,7 +503,7 @@ console.log(JSON.stringify({
     };
 
     // Flag off: pure pool pass-through (zero extra transactions).
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: undefined }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: undefined }, async () => {
       calls.length = 0;
       const rows = await runWithSlimRlsScope(fakeSql, ['source-a'], undefined, (exec) => exec('SELECT 1'));
       expect(rows).toEqual([{ ok: 1 }]);
@@ -511,7 +511,7 @@ console.log(JSON.stringify({
     });
 
     // Flag on: READ ONLY transaction sets transaction-local app.scopes before snapshot query.
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
       calls.length = 0;
       const rows = await runWithSlimRlsScope(fakeSql, ['source-a', 'source-b'], undefined, (exec) => exec('SELECT id FROM pages WHERE slug = $1', ['alice-example']));
       expect(rows).toEqual([{ ok: 1 }]);
@@ -548,16 +548,16 @@ console.log(JSON.stringify({
 
     // Run isolated Node compact() against an unreachable Direct Postgres URL:
     // deferInlineExtraction must trigger BEFORE opening PG for inline harvest so compact() banks fast.
-    const isolated = makeTempDir('gbrain-slim-pg-defer-');
+    const isolated = makeTempDir('tenxbrain-slim-pg-defer-');
     const captureDir = join(isolated, 'capture');
     const homeDir = join(isolated, 'home');
     const workspace = join(isolated, 'workspace');
     const sessionFile = join(isolated, 'sess-pg.jsonl');
     cpSync(SLIM_DIR, captureDir, { recursive: true });
-    mkdirSync(join(homeDir, '.gbrain'), { recursive: true });
+    mkdirSync(join(homeDir, '.tenxbrain'), { recursive: true });
     mkdirSync(workspace, { recursive: true });
     writeFileSync(
-      join(homeDir, '.gbrain', 'config.json'),
+      join(homeDir, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'postgres', database_url: 'postgresql://127.0.0.1:1/unreachable' }),
     );
     writeFileSync(
@@ -584,7 +584,7 @@ console.log(JSON.stringify({
         "  registerTool() {},",
         "  logger: { info() {}, warn() {}, error() {}, debug() {} },",
         "});",
-        `const engine = engines.get('gbrain-context-engine')({ workspaceDir: ${JSON.stringify(workspace)} });`,
+        `const engine = engines.get('tenxbrain-context-engine')({ workspaceDir: ${JSON.stringify(workspace)} });`,
         "const t0 = performance.now();",
         "const res = await engine.compact({",
         "  sessionId: 'sess-pg-defer',",
@@ -595,15 +595,15 @@ console.log(JSON.stringify({
         "  currentTokenCount: 900,",
         "});",
         "const elapsedMs = performance.now() - t0;",
-        `const corpusDir = join(${JSON.stringify(homeDir)}, '.gbrain', 'transcripts', 'corpus');`,
+        `const corpusDir = join(${JSON.stringify(homeDir)}, '.tenxbrain', 'transcripts', 'corpus');`,
         "const spooled = existsSync(corpusDir) ? readdirSync(corpusDir, { recursive: true }).map(String).filter((f) => f.endsWith('.txt')) : [];",
-        "console.log(JSON.stringify({ elapsedMs: +elapsedMs.toFixed(1), checkpoint: res?.result?.gbrain_checkpoint ?? null, spooledCount: spooled.length }));",
+        "console.log(JSON.stringify({ elapsedMs: +elapsedMs.toFixed(1), checkpoint: res?.result?.tenxbrain_checkpoint ?? null, spooledCount: spooled.length }));",
       ].join('\n'),
     );
     const raw = execFileSync('node', [runner], {
       cwd: isolated,
       encoding: 'utf8',
-      env: { ...process.env, HOME: homeDir, GBRAIN_HOME: homeDir },
+      env: { ...process.env, HOME: homeDir, TENX_HOME: homeDir },
     });
     const out = JSON.parse(raw.trim());
     expect(out.checkpoint).toEqual({ status: 'banked', reason: 'sweep_deferred' });
@@ -612,10 +612,10 @@ console.log(JSON.stringify({
     expect(out.elapsedMs).toBeLessThan(3000);
   });
 
-  it('bundled schema-pack resolver honors GBRAIN_SCHEMA_PACK precedence, dotted pack names, and borrow_from', async () => {
-    const tempHome = makeTempDir('gbrain-slim-pack-');
+  it('bundled schema-pack resolver honors TENX_SCHEMA_PACK precedence, dotted pack names, and borrow_from', async () => {
+    const tempHome = makeTempDir('tenxbrain-slim-pack-');
     const dottedName = 'acme.custom.pack.v2.' + 'x'.repeat(55);
-    const packDir = join(tempHome, '.gbrain', 'schema-packs', dottedName);
+    const packDir = join(tempHome, '.tenxbrain', 'schema-packs', dottedName);
     mkdirSync(packDir, { recursive: true });
     writeFileSync(
       join(packDir, 'pack.json'),
@@ -643,7 +643,7 @@ console.log(JSON.stringify({
     writeFileSync(stubFile, stubCode.replace('from "js-yaml"', `from ${JSON.stringify(jsYamlEntry)}`), 'utf8');
     const mod = await import(pathToFileURL(stubFile).href);
 
-    await withEnv({ HOME: tempHome, GBRAIN_HOME: tempHome, GBRAIN_SCHEMA_PACK: dottedName }, async () => {
+    await withEnv({ HOME: tempHome, TENX_HOME: tempHome, TENX_SCHEMA_PACK: dottedName }, async () => {
       const fakeEngine = { async getConfig() { return 'base-donor'; } };
       const resolved = await mod.loadActivePackForEngine(fakeEngine, { sourceId: 'src-a' });
       expect(resolved.manifest.name).toBe(dottedName);
@@ -652,19 +652,19 @@ console.log(JSON.stringify({
     });
 
     // Traversal name must be rejected cleanly.
-    await withEnv({ HOME: tempHome, GBRAIN_HOME: tempHome, GBRAIN_SCHEMA_PACK: '../escape' }, async () => {
+    await withEnv({ HOME: tempHome, TENX_HOME: tempHome, TENX_SCHEMA_PACK: '../escape' }, async () => {
       const resolved = await mod.loadActivePackForEngine({ async getConfig() { return null; } }, {});
       expect(resolved.manifest.page_types).toEqual([]);
     });
   });
 
-  it('docs/mcp/OPENCLAW.md documents gbrain sweep --once and .gitattributes keeps index.js scannable by gitleaks', () => {
+  it('docs/mcp/OPENCLAW.md documents tenxbrain sweep --once and .gitattributes keeps index.js scannable by gitleaks', () => {
     const doc = readFileSync(join(ROOT, 'docs/mcp/OPENCLAW.md'), 'utf8');
-    expect(doc).toContain('gbrain sweep --once');
-    expect(doc).not.toMatch(/scheduled `gbrain sweep`(?! --once)/);
+    expect(doc).toContain('tenxbrain sweep --once');
+    expect(doc).not.toMatch(/scheduled `tenxbrain sweep`(?! --once)/);
 
     const gitattrs = readFileSync(join(ROOT, '.gitattributes'), 'utf8');
-    const line = gitattrs.split('\n').find((l) => l.startsWith('plugins/gbrain-context-engine/index.js '));
+    const line = gitattrs.split('\n').find((l) => l.startsWith('plugins/tenxbrain-context-engine/index.js '));
     expect(line).toBeDefined();
     expect(line).toContain('-merge');
     expect(line).toContain('linguist-generated=true');
@@ -743,51 +743,51 @@ console.log(JSON.stringify({
   });
 
   it('writeDirectoryAtomic verifies plugin ownership by content, cleans stale temp files, and refuses unrelated JS packages', () => {
-    const foreignDir = makeTempDir('gbrain-slim-foreign-');
+    const foreignDir = makeTempDir('tenxbrain-slim-foreign-');
     writeFileSync(join(foreignDir, 'README.md'), 'keep me safe\n', 'utf8');
-    expect(() => writeDirectoryAtomic(foreignDir, { 'index.js': `${GENERATED_BANNER}\n`, 'openclaw.plugin.json': '{"id":"gbrain-context-engine"}', 'package.json': '{}' }))
+    expect(() => writeDirectoryAtomic(foreignDir, { 'index.js': `${GENERATED_BANNER}\n`, 'openclaw.plugin.json': '{"id":"tenxbrain-context-engine"}', 'package.json': '{}' }))
       .toThrow(/unrelated entries/i);
     expect(readFileSync(join(foreignDir, 'README.md'), 'utf8')).toBe('keep me safe\n');
 
     // Unrelated JS package containing ONLY package.json + index.js (no openclaw.plugin.json) MUST be refused.
-    const unrelatedJsDir = makeTempDir('gbrain-slim-unrelated-js-');
+    const unrelatedJsDir = makeTempDir('tenxbrain-slim-unrelated-js-');
     writeFileSync(join(unrelatedJsDir, 'package.json'), '{"name":"unrelated-app"}\n', 'utf8');
     writeFileSync(join(unrelatedJsDir, 'index.js'), 'console.log("do not overwrite");\n', 'utf8');
-    expect(() => writeDirectoryAtomic(unrelatedJsDir, { 'index.js': `${GENERATED_BANNER}\n`, 'openclaw.plugin.json': '{"id":"gbrain-context-engine"}', 'package.json': '{}' }))
+    expect(() => writeDirectoryAtomic(unrelatedJsDir, { 'index.js': `${GENERATED_BANNER}\n`, 'openclaw.plugin.json': '{"id":"tenxbrain-context-engine"}', 'package.json': '{}' }))
       .toThrow(/missing openclaw\.plugin\.json/i);
     expect(readFileSync(join(unrelatedJsDir, 'index.js'), 'utf8')).toBe('console.log("do not overwrite");\n');
 
     // Directory with wrong manifest id or non-generated index.js MUST also be refused.
-    const wrongIdDir = makeTempDir('gbrain-slim-wrong-id-');
+    const wrongIdDir = makeTempDir('tenxbrain-slim-wrong-id-');
     writeFileSync(join(wrongIdDir, 'openclaw.plugin.json'), '{"id":"other-plugin"}\n', 'utf8');
-    expect(() => writeDirectoryAtomic(wrongIdDir, { 'index.js': `${GENERATED_BANNER}\n`, 'openclaw.plugin.json': '{"id":"gbrain-context-engine"}', 'package.json': '{}' }))
-      .toThrow(/expected "gbrain-context-engine"/i);
+    expect(() => writeDirectoryAtomic(wrongIdDir, { 'index.js': `${GENERATED_BANNER}\n`, 'openclaw.plugin.json': '{"id":"tenxbrain-context-engine"}', 'package.json': '{}' }))
+      .toThrow(/expected "tenxbrain-context-engine"/i);
 
-    const handEditedIndexDir = makeTempDir('gbrain-slim-hand-index-');
-    writeFileSync(join(handEditedIndexDir, 'openclaw.plugin.json'), '{"id":"gbrain-context-engine"}\n', 'utf8');
+    const handEditedIndexDir = makeTempDir('tenxbrain-slim-hand-index-');
+    writeFileSync(join(handEditedIndexDir, 'openclaw.plugin.json'), '{"id":"tenxbrain-context-engine"}\n', 'utf8');
     writeFileSync(join(handEditedIndexDir, 'index.js'), '// custom hand-written file\n', 'utf8');
-    expect(() => writeDirectoryAtomic(handEditedIndexDir, { 'index.js': `${GENERATED_BANNER}\n`, 'openclaw.plugin.json': '{"id":"gbrain-context-engine"}', 'package.json': '{}' }))
+    expect(() => writeDirectoryAtomic(handEditedIndexDir, { 'index.js': `${GENERATED_BANNER}\n`, 'openclaw.plugin.json': '{"id":"tenxbrain-context-engine"}', 'package.json': '{}' }))
       .toThrow(/generator banner/i);
 
     // Valid empty dir -> populated -> stale crashed temp file left behind -> cleanly removed and updated.
-    const cleanDir = makeTempDir('gbrain-slim-atomic-');
+    const cleanDir = makeTempDir('tenxbrain-slim-atomic-');
     writeDirectoryAtomic(cleanDir, {
       'index.js': `${GENERATED_BANNER}\n// v1\n`,
-      'openclaw.plugin.json': '{"id":"gbrain-context-engine"}\n',
-      'package.json': '{"name":"gbrain-context-engine"}\n',
+      'openclaw.plugin.json': '{"id":"tenxbrain-context-engine"}\n',
+      'package.json': '{"name":"tenxbrain-context-engine"}\n',
     });
     writeFileSync(join(cleanDir, '.index.js.99999.1700000000000.tmp'), 'partial', 'utf8');
     writeDirectoryAtomic(cleanDir, {
       'index.js': `${GENERATED_BANNER}\n// v2\n`,
-      'openclaw.plugin.json': '{"id":"gbrain-context-engine"}\n',
-      'package.json': '{"name":"gbrain-context-engine"}\n',
+      'openclaw.plugin.json': '{"id":"tenxbrain-context-engine"}\n',
+      'package.json': '{"name":"tenxbrain-context-engine"}\n',
     });
     expect(readdirSync(cleanDir).sort()).toEqual(['index.js', 'openclaw.plugin.json', 'package.json']);
     expect(readFileSync(join(cleanDir, 'index.js'), 'utf8')).toBe(`${GENERATED_BANNER}\n// v2\n`);
   });
 
   it('release-restamp --stamp-only syncs slim openclaw.plugin.json version without touching index.js', () => {
-    const dir = makeTempDir('gbrain-slim-stamp-');
+    const dir = makeTempDir('tenxbrain-slim-stamp-');
     const curVer = '0.60.822.0';
     const nextVer = '0.60.823.0';
     const put = (rel: string, content: string) => {
@@ -796,11 +796,11 @@ console.log(JSON.stringify({
       writeFileSync(full, content, 'utf8');
     };
     put('VERSION', `${curVer}\n`);
-    put('package.json', JSON.stringify({ name: 'gbrain', version: curVer }, null, 2) + '\n');
-    put('openclaw.plugin.json', JSON.stringify({ id: 'gbrain-context-engine', version: curVer }, null, 2) + '\n');
-    put('.codex-plugin/plugin.json', JSON.stringify({ name: 'gbrain', version: curVer }, null, 2) + '\n');
-    put('.claude-plugin/plugin.json', JSON.stringify({ name: 'gbrain', version: curVer }, null, 2) + '\n');
-    put('BOOTSTRAP_FOR_AGENTS.md', `<!-- gbrain-runbook-stamp: ${curVer} -->\n# Bootstrap\n`);
+    put('package.json', JSON.stringify({ name: 'tenxbrain', version: curVer }, null, 2) + '\n');
+    put('openclaw.plugin.json', JSON.stringify({ id: 'tenxbrain-context-engine', version: curVer }, null, 2) + '\n');
+    put('.codex-plugin/plugin.json', JSON.stringify({ name: 'tenxbrain', version: curVer }, null, 2) + '\n');
+    put('.claude-plugin/plugin.json', JSON.stringify({ name: 'tenxbrain', version: curVer }, null, 2) + '\n');
+    put('BOOTSTRAP_FOR_AGENTS.md', `<!-- tenxbrain-runbook-stamp: ${curVer} -->\n# Bootstrap\n`);
 
     cpSync(SLIM_DIR, join(dir, SLIM_PLUGIN_REL_DIR), { recursive: true });
     // Pin slim manifest version to curVer for the fixture regardless of current repo VERSION.

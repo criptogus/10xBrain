@@ -6,7 +6,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 # Pinned downloads are kept by content hash, so a CI cache or a second run reuses them; a cached file is used only when its
 # hash still matches, and every file is hash-checked whichever way it arrived.
-CACHE="${GBRAIN_VENDOR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/gbrain-vendor}"
+CACHE="${TENX_VENDOR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/tenxbrain-vendor}"
 digest() { if command -v "sha$1sum" >/dev/null 2>&1; then "sha$1sum" "$2"; else shasum -a "$1" "$2"; fi | cut -d' ' -f1; }
 fetch() {
   local url="$1" dest="$2" bits="$3" want="$4"

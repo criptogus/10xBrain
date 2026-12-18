@@ -4,7 +4,7 @@ import { requireMaintainerPoliciesSql } from '../derived-state-maintainers.ts';
 export const PAGE_VERSION_DELETION_SCHEMA_SQL = `ALTER TABLE page_versions ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN;`;
 
 /** A tag write moves its page's revision; under RLS the writer needs the page (#7637, derived-state-maintainers.ts). */
-export const TAG_REVISION_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_advance_tag_revision() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+export const TAG_REVISION_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_advance_tag_revision() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
     BEGIN
       IF TG_OP = 'UPDATE' AND (NEW.page_id, NEW.tag) IS NOT DISTINCT FROM (OLD.page_id, OLD.tag) THEN
         RETURN NULL;
@@ -88,7 +88,7 @@ export const PAGE_STATE_SCHEMA_STATEMENTS = [
     slug TEXT NOT NULL,
     PRIMARY KEY (source_incarnation, slug)
   )`,
-  `CREATE OR REPLACE FUNCTION gbrain_advance_page_revision() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+  `CREATE OR REPLACE FUNCTION tenxbrain_advance_page_revision() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
     DECLARE body_moved boolean := false;
     BEGIN
       IF OLD.knowledge_revision IS NULL THEN
@@ -105,7 +105,7 @@ export const PAGE_STATE_SCHEMA_STATEMENTS = [
          (OLD.source_id, OLD.slug, OLD.type, OLD.page_kind, OLD.title, OLD.compiled_truth,
           OLD.timeline, OLD.frontmatter, OLD.deleted_at) OR body_moved THEN
         IF NEW.knowledge_revision = OLD.knowledge_revision AND NOT (
-          COALESCE(current_setting('gbrain.materializing_revision', true), '') = OLD.knowledge_revision::text
+          COALESCE(current_setting('tenxbrain.materializing_revision', true), '') = OLD.knowledge_revision::text
           AND (NEW.source_id, NEW.slug, NEW.type, NEW.page_kind, NEW.title, NEW.frontmatter, NEW.deleted_at)
             IS NOT DISTINCT FROM
             (OLD.source_id, OLD.slug, OLD.type, OLD.page_kind, OLD.title, OLD.frontmatter, OLD.deleted_at)
@@ -119,10 +119,10 @@ export const PAGE_STATE_SCHEMA_STATEMENTS = [
       RETURN NEW;
     END $fn$`,
   `CREATE OR REPLACE TRIGGER pages_knowledge_revision BEFORE UPDATE ON pages
-    FOR EACH ROW EXECUTE FUNCTION gbrain_advance_page_revision()`,
+    FOR EACH ROW EXECUTE FUNCTION tenxbrain_advance_page_revision()`,
   TAG_REVISION_FUNCTION_SQL,
   `CREATE OR REPLACE TRIGGER tags_knowledge_revision AFTER INSERT OR DELETE OR UPDATE ON tags
-    FOR EACH ROW EXECUTE FUNCTION gbrain_advance_tag_revision()`,
+    FOR EACH ROW EXECUTE FUNCTION tenxbrain_advance_tag_revision()`,
 ] as const;
 
 export const PAGE_STATE_SCHEMA_SQL = PAGE_STATE_SCHEMA_STATEMENTS.join(';\n') + ';\n';

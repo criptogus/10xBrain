@@ -16,8 +16,8 @@ prior-art map, [multi-user-prior-art.md](../../research/rust-engine/multi-user-p
 
 - We learned that the landed store is closer to a server than the plan assumed. It already has an
   optimistic, serializable commit pipeline with group commit (`occ_kv.rs`, behind
-  `GBRAIN_RUST_CONCURRENT_WRITES=1`), a durable commit sequence, an injected clock and id source
-  (`env.rs`), a seeded simulation crate (`gbrain-sim`), a format registry, and an owner socket with
+  `TENX_RUST_CONCURRENT_WRITES=1`), a durable commit sequence, an injected clock and id source
+  (`env.rs`), a seeded simulation crate (`10xbrain-sim`), a format registry, and an owner socket with
   request ids, deadlines, cancel, bounded queues and an "outcome unknown" contract.
 - We also learned where it is still tied to one process on one machine: the access record a call runs
   under is asserted by the client, not proved; writes carry no origin (which machine, which process);
@@ -54,15 +54,15 @@ These pieces are already server-shaped. The server phases should reuse them, not
 
 | Piece | Where | Why it matters for the server |
 |---|---|---|
-| Optimistic serializable commits with one ordered pipeline and group commit | `rust/crates/gbrain-store/src/occ_kv.rs:1-40` | This is the FoundationDB design the prior-art map recommends. Writers never hold the record file's writer; the pipeline validates read sets in commit order and writes each batch with one fsync. Off by default (`OpenOptions::concurrent_writes`, `lib.rs:156-160`). |
+| Optimistic serializable commits with one ordered pipeline and group commit | `rust/crates/10xbrain-store/src/occ_kv.rs:1-40` | This is the FoundationDB design the prior-art map recommends. Writers never hold the record file's writer; the pipeline validates read sets in commit order and writes each batch with one fsync. Off by default (`OpenOptions::concurrent_writes`, `lib.rs:156-160`). |
 | Non-conflicting counter writes | `kv.rs:41-82` (`allocate`, `raise_counter`, `add_i64`, `counter_below`) | The plan's "hot keys" rule: quotas, caps and id sequences never retry-storm. |
 | Durable, monotonic commit sequence | `redb_kv.rs:19-27` (`SEQ_KEY`), `redb_kv.rs:292-315`, `Store::commit_version` (`lib.rs:503-506`) | The seed of a log position and a read-your-writes token. It is written in the same redb commit as the records. It numbers batches, not single writes (audit row A6), and the TypeScript wrapper drops the value `commitTransaction` returns (`src/core/rust-engine.ts:473`). |
 | Injected time and ids | `env.rs:5-15` (`Env`), `TransactionClock` (`transactions.rs:62-90`) | The simulation can replay a seed; a server can stamp server time. |
-| Simulation crate and history checkers | `rust/crates/gbrain-sim/src/` (seeded scheduler, fault-injecting disk, `check.rs` serializability and recovery checkers); `rust/crates/gbrain-store/tests/sim.rs`; `tests/occ_history.rs` (4, 16 and 64 writer threads on the optimistic store) | Deterministic simulation from day one, the habit the prior-art map credits to FoundationDB and TigerBeetle. Gap: the seeded scheduler drives only the single-writer store; the optimistic store is tested with OS threads, so a failing interleaving is not always reproducible (`occ_history.rs:23-25`). |
+| Simulation crate and history checkers | `rust/crates/10xbrain-sim/src/` (seeded scheduler, fault-injecting disk, `check.rs` serializability and recovery checkers); `rust/crates/10xbrain-store/tests/sim.rs`; `tests/occ_history.rs` (4, 16 and 64 writer threads on the optimistic store) | Deterministic simulation from day one, the habit the prior-art map credits to FoundationDB and TigerBeetle. Gap: the seeded scheduler drives only the single-writer store; the optimistic store is tested with OS threads, so a failing interleaving is not always reproducible (`occ_history.rs:23-25`). |
 | Format registry with reserved rows | `rust/docs/store/format.md` "The registry", `tests/format_registry.rs` | A format number can be claimed for multi-writer metadata before any branch writes it. |
 | Idempotent write identity | `journal.rs:8-12`, `RequestRecord` (`journal.rs:202-237`) | A write is `(principal kind, principal id, request_id)`; replay returns the stored receipt. `extra` (`journal.rs:233-237`) keeps unknown fields, so an added field survives an older build. |
 | Owner socket protocol v2 | `src/core/rust-engine/owner-ipc/protocol.ts:1-60` | Versioned hello, call ids, deadlines, cancel, bounded queues (`owner_busy`), `outcome_unknown` with confirming reads. This is the seed of the M1 wire protocol. |
-| Access checks in the store | `rust/crates/gbrain-store/src/access_*.rs`, `page_visibility.rs`, `owner_only.rs` | Visibility is computed in the store from an access record, not in the napi layer, as D19 asks. |
+| Access checks in the store | `rust/crates/10xbrain-store/src/access_*.rs`, `page_visibility.rs`, `owner_only.rs` | Visibility is computed in the store from an access record, not in the napi layer, as D19 asks. |
 
 The audit below lists what still depends on one writer, one owner process or one machine.
 
@@ -76,12 +76,12 @@ The audit below lists what still depends on one writer, one owner process or one
             +---------------+-------------------+
                             |
                  +----------v-----------+
-                 |  gbrain server       |  authenticate -> principal -> Scope (M2)
+                 |  10xbrain server       |  authenticate -> principal -> Scope (M2)
                  |  session per conn    |  deadlines, cancel, permits, request ids
                  +----------+-----------+
                             |  Store API seam (typed operations + Scope + WriteOrigin)
                  +----------v-----------+
-                 |  gbrain-store        |  typed operations, I1-I15 access checks, write hooks
+                 |  10xbrain-store        |  typed operations, I1-I15 access checks, write hooks
                  |  optimistic txns     |  read/write conflict ranges per transaction
                  +----------+-----------+
                             |
@@ -110,8 +110,8 @@ Three seams carry the design. Each can be cut now without a server.
 ## M1: server mode and wire protocol
 
 **Process.** M1 runs one server process per brain. Open decision M below: the server can be
-`gbrain serve` (TypeScript) hosting the in-process addon, or a native Rust binary. The recommendation
-is `gbrain serve` for M1, because operations, the persistence coordinator, hybrid fusion and the
+`10xbrain serve` (TypeScript) hosting the in-process addon, or a native Rust binary. The recommendation
+is `10xbrain serve` for M1, because operations, the persistence coordinator, hybrid fusion and the
 error contract are TypeScript and must stay byte-identical (plan, "What changes and what stays"). The
 Store API seam keeps a native server possible later.
 
@@ -163,7 +163,7 @@ the client as trusted as the CLI. A multi-user server cannot trust that field.
 - The server authenticates the connection in the hello (an OAuth or API token; the existing
   `access_tokens`, `client_grants` and `credential_*` store families hold the records).
 - It resolves the principal to a `Scope`: allowed sources, member identity, labels, trust tier,
-  read-only or read-write. `Scope` has a private constructor in `gbrain-store`; napi and TypeScript
+  read-only or read-write. `Scope` has a private constructor in `10xbrain-store`; napi and TypeScript
   can pass one along but cannot make one from parts on the server path.
 - Every store entry point takes the `Scope`. Visibility filters run inside the index scans, never
   after top-k (the plan's "Privacy and visibility" rule and the prior-art RLS pitfalls).
@@ -171,8 +171,8 @@ the client as trusted as the CLI. A multi-user server cannot trust that field.
 - Keyword statistics stay per source if a BM25 ranker ever ships, so one tenant's pages cannot move
   another tenant's scores (prior-art map, lock and queue table).
 
-**Policy decision.** Open decision O: keep gbrain's current access model (sources, members, labels,
-`readable_by`, folder rules) as hand-written checks in `gbrain-store`, or put the decision in Cedar.
+**Policy decision.** Open decision O: keep 10xbrain's current access model (sources, members, labels,
+`readable_by`, folder rules) as hand-written checks in `10xbrain-store`, or put the decision in Cedar.
 The recommendation is to keep the hand-written checks through M2, because they are what the parity
 suite proves today, and to revisit Cedar only for delegation tokens.
 
@@ -223,7 +223,7 @@ is refused at commit. `multiple_writer_hosts` stops refusing a brain only when t
 The store format changes below are designed now and built later. Each takes a format number from the
 registry when it is built. None changes any output while off.
 
-1. **Write origin on every journal row.** gbrain already has a machine identity: a random UUID in
+1. **Write origin on every journal row.** 10xbrain already has a machine identity: a random UUID in
    `host.json` under the persistence home (`src/core/persistence/identity.ts:111`, `localHostId`; `hostIdFor` at `:148` answers it per engine), and the
    SQL engines' `persistence_requests` table already has `admitter_host_id` and `consumer_host_id`
    columns (schema migration v178). Swap readiness counts writer hosts from them
@@ -268,11 +268,11 @@ Nothing here is a bug today. Every row is safe in the embedded phase, because on
 brain and explicit transactions hold the whole writer. The rows say what breaks when that stops being
 true, and what is cheap to do before more code depends on it.
 
-### Store core (`rust/crates/gbrain-store`)
+### Store core (`rust/crates/10xbrain-store`)
 
 | # | Where | What it assumes | Cost to undo later | Cheap fix now |
 |---|---|---|---|---|
-| A1 | Lock skips in 57 places on trunk (32 TypeScript, 25 Rust; list in "Appendix: lock skips that rely on one writer"), plus `src/commands/agent-register.ts:546` on the unmerged branch `rust-engine/client-grant-write-rust` (`9725bb8c89`), which skips the per-name advisory lock on Rust, guarded by a two-register pin (`test/engine-parity/oauth-clients.test.ts:457` on that branch) | A Postgres or PGLite lock (`FOR UPDATE`, `FOR SHARE`, an advisory lock, `SKIP LOCKED`) is a no-op on Rust because an explicit transaction holds the store's whole writer (`transactions.rs:571` -> `occ_kv.rs:646-661`). This stays true with `GBRAIN_RUST_CONCURRENT_WRITES=1`, because explicit transactions stay exclusive there too. It stops being true the day explicit transactions become optimistic (M3) or a second pipeline exists. The skips are silent: nothing fails if the assumption goes. | L. Each site needs its own typed guarantee from the D20 table (compare-and-set, `single_flight`, a read-set entry). The count grows with every branch that serves a locking member. | One engine capability, `serialized_transactions`, that Rust reports today. Every skip checks it instead of `lacksRawSql` or nothing, so an engine mode without it refuses `engine_capability_missing` instead of racing. Same branch taken today, so parity holds (groundwork item G1). |
+| A1 | Lock skips in 57 places on trunk (32 TypeScript, 25 Rust; list in "Appendix: lock skips that rely on one writer"), plus `src/commands/agent-register.ts:546` on the unmerged branch `rust-engine/client-grant-write-rust` (`9725bb8c89`), which skips the per-name advisory lock on Rust, guarded by a two-register pin (`test/engine-parity/oauth-clients.test.ts:457` on that branch) | A Postgres or PGLite lock (`FOR UPDATE`, `FOR SHARE`, an advisory lock, `SKIP LOCKED`) is a no-op on Rust because an explicit transaction holds the store's whole writer (`transactions.rs:571` -> `occ_kv.rs:646-661`). This stays true with `TENX_RUST_CONCURRENT_WRITES=1`, because explicit transactions stay exclusive there too. It stops being true the day explicit transactions become optimistic (M3) or a second pipeline exists. The skips are silent: nothing fails if the assumption goes. | L. Each site needs its own typed guarantee from the D20 table (compare-and-set, `single_flight`, a read-set entry). The count grows with every branch that serves a locking member. | One engine capability, `serialized_transactions`, that Rust reports today. Every skip checks it instead of `lacksRawSql` or nothing, so an engine mode without it refuses `engine_capability_missing` instead of racing. Same branch taken today, so parity holds (groundwork item G1). |
 | A2 | `transactions.rs:564-588` (`begin_transaction` takes `begin_write_exclusive`), `occ_kv.rs:31-36`, `:645-675`; no deadline anywhere in `transactions.rs` | An explicit transaction stops every other commit in the brain until it ends, and a stuck caller stops the brain. | M. Optimistic explicit transactions need savepoint layers that record read sets, and callers that can take a typed conflict. | A wrapper deadline that rolls a stuck transaction back (bounded wait, as D20 requires). Behind a flag until measured (G10). |
 | A3 | `transactions.rs:32-37` (page-key locks held in memory), `pages.rs:1626` (`lockPageKeys`: "one process owns the brain") | `lockPageKeys` holds keys only in this process and is safe only because the transaction holds the writer. | M. Becomes `single_flight(keys)` plus compare-and-set on the row revision. | None now; the `w` tag is already reserved for a lock queue that outlives a transaction. |
 | A4 | `occ_kv.rs:347`, `:928-960`, `:477-493` (id sequences cached in memory, folded back at commit) | One allocator per record file. Two processes opening one file would hand out the same ids. Today the redb file lock stops a second opener. | M. Every row carries these ids. A second allocator needs id ranges leased per process or ids drawn inside the commit. | None now. Record it as a dependency on A5, not as safe. In M1 to M3 all writers go through one server, so one allocator stays correct. |
@@ -287,7 +287,7 @@ true, and what is cheap to do before more code depends on it.
 | A13 | `format.rs:50-58` (`FormatRecord`: no writer model, no log position) | A format says what the records are, not how they are written or where a log starts. | M for a new keyspace or field after more brains exist; each bump refuses older builds. | Reserve the next format number and one key tag for multi-writer metadata and the commit log in the format registry before another branch takes them (G5). |
 | A14 | Comments that state the single-writer model as a fact: `journal.rs:5`, `pages.rs:1626`, `timeline/held.rs:9`, `takes/held.rs:9`, `trust/proposals.rs:22`, `mention_state.rs:13`, `facts/purge_writes.rs:17` | They describe today's mode as the only mode, so a reader of a future optimistic transaction trusts them. | S. | Reword to "while explicit transactions hold the writer (`serialized_transactions`)" (G12). |
 
-### Binding and owner process (`gbrain-napi`, `src/core/rust-engine*`)
+### Binding and owner process (`10xbrain-napi`, `src/core/rust-engine*`)
 
 | # | Where | What it assumes | Cost to undo later | Cheap fix now |
 |---|---|---|---|---|
@@ -341,15 +341,15 @@ Ranked by what it buys for the server phases per line and per unit of risk:
 |---|---|---|---|---|---|---|---|
 | G1 | Lock skips fail closed. The Rust engine reports a new capability, `serialized_transactions` (true while explicit transactions hold the writer, in both store modes). Each lock skip in audit row A1 checks it; a Rust-side skip calls one store assertion. A guard counts the marked sites so a new skip must be marked. | dark code + guard | about 300 | No flag: the capability is always on today, so every skip takes today's branch. Without it a skip refuses `engine_capability_missing`, never races. | Same branch on every arm; parity suite, tally pins and goldens unchanged. A unit test removes the capability from a test engine and checks the refusal. | None if merged after the swap. Touches about 30 files that swap branches also touch, so it must not merge earlier. | Write Dec 1-2, merge Dec 2-3. |
 | G2 | Multi-writer conformance suite against the engine interface (details in "Tests to write now"). | tests | about 820 (Rust 420, TypeScript 380, harness 15) | Multi-writer cases are pending: `#[ignore = "multi_writer"]` in Rust, and a `multi_writer` capability that skips the Rust arm in the parity harness. | Adds cases only. Postgres and PGLite run every case they can express today (PGLite's one connection cannot express C13, C17 or C21); C11 and the C21 token define new rules and stay pending on every engine until built; the Rust arm counts them as skipped, which `checkRustTally`'s sum check accepts (`rust-tally.ts:70`); no existing case changes. | None to behavior. Adds about one or two minutes to the PGLite and Postgres parity arms (estimate). | Rust half: write now, merge any time (new file only). TypeScript half: write now, merge Dec 2 (it touches the harness, `coverage.tsv`, `test/postgres-unit-arms.txt` and the tally pins). |
-| G3 | Both store modes in CI. The store tests' opener runs each concurrency test on the single-writer store and on the optimistic store (`tests/common/mod.rs:38-47`), and one CI cell runs the Rust store tests with `GBRAIN_RUST_CONCURRENT_WRITES=1`. | tests + CI | about 40, plus one workflow cell | The default store stays single-writer; only tests open the optimistic one. | No product code changes. | None. A new CI cell adds a few minutes to the Rust CI job. If the optimistic mode fails a test, that is a finding, not a Dec 1 blocker (the mode is off). | Write now; merge Dec 2 (edits `.github/`, a shared file that needs a heads-up). |
-| G4 | Write origin on native journal rows. The native write journal stamps `admitter_host_id` from the caller's host id (`hostIdFor`, `src/core/persistence/identity.ts:148`) and a process incarnation id in `extra`. | dark code | about 190 | `GBRAIN_RUST_WRITE_ORIGIN=1`, default off. Off, the column stays null, as today. | Off: byte-identical rows and receipts. On: the column matches what the SQL engines already store, which a parity case can show. | Touches the write journal, which the swap depends on: merge after the swap only. | Merge Dec 3 or later. |
-| G5 | Commit positions and a commit record. Commit returns `(sequence, index in batch)` (audit row A6). With a flag on, the commit pipeline also writes one commit record per transaction (position, write ids, origins, changed keys and their operation) in the same redb commit, under a reserved key tag; a store written that way is stamped with a reserved format number so older builds refuse it. | dark code | about 560 (positions 60, record 300, tests 200) | `GBRAIN_RUST_COMMIT_LOG=1`, default off. The position is returned but nothing reads it. | Off: no new key is written (a test dumps every key of a brain written with the flag off and compares it with today's build); no output reads the position. | Touches the commit pipeline, the path of every write. Highest regression risk on this list: merge only after the swap, and with its own review. | Merge after Dec 3; reserve the key tag and the format number in the format registry first (tag `2` is free, `keys.rs:127-129`). |
+| G3 | Both store modes in CI. The store tests' opener runs each concurrency test on the single-writer store and on the optimistic store (`tests/common/mod.rs:38-47`), and one CI cell runs the Rust store tests with `TENX_RUST_CONCURRENT_WRITES=1`. | tests + CI | about 40, plus one workflow cell | The default store stays single-writer; only tests open the optimistic one. | No product code changes. | None. A new CI cell adds a few minutes to the Rust CI job. If the optimistic mode fails a test, that is a finding, not a Dec 1 blocker (the mode is off). | Write now; merge Dec 2 (edits `.github/`, a shared file that needs a heads-up). |
+| G4 | Write origin on native journal rows. The native write journal stamps `admitter_host_id` from the caller's host id (`hostIdFor`, `src/core/persistence/identity.ts:148`) and a process incarnation id in `extra`. | dark code | about 190 | `TENX_RUST_WRITE_ORIGIN=1`, default off. Off, the column stays null, as today. | Off: byte-identical rows and receipts. On: the column matches what the SQL engines already store, which a parity case can show. | Touches the write journal, which the swap depends on: merge after the swap only. | Merge Dec 3 or later. |
+| G5 | Commit positions and a commit record. Commit returns `(sequence, index in batch)` (audit row A6). With a flag on, the commit pipeline also writes one commit record per transaction (position, write ids, origins, changed keys and their operation) in the same redb commit, under a reserved key tag; a store written that way is stamped with a reserved format number so older builds refuse it. | dark code | about 560 (positions 60, record 300, tests 200) | `TENX_RUST_COMMIT_LOG=1`, default off. The position is returned but nothing reads it. | Off: no new key is written (a test dumps every key of a brain written with the flag off and compares it with today's build); no output reads the position. | Touches the commit pipeline, the path of every write. Highest regression risk on this list: merge only after the swap, and with its own review. | Merge after Dec 3; reserve the key tag and the format number in the format registry first (tag `2` is free, `keys.rs:127-129`). |
 | G6 | Property and simulation tests, plus deterministic scheduling for the optimistic store (details below). | tests | about 560, plus the scheduler work (decision Q) | Tests only. | No product code changes. | None. | Write now; merge any time after Dec 1 (new Rust test files). |
-| G7 | Request ids on the owner socket. Clients put an optional `req` UUID on `call` and `fn` frames; the owner logs it and, with the flag on, returns the commit position in write results. | dark code | about 220 | `GBRAIN_RUST_OWNER_REQUEST_IDS=1`, default off. Off, frames are byte-identical to today. | Off: frame and codec tests unchanged; owner socket goldens unchanged. | The owner socket carries the shadow follower and CLI delegation: merge after the swap only. | Merge Dec 4 or later. |
-| G8 | Access self-check. With a flag on, the store re-derives the caller's privacy policy and owner-only form from the access record and refuses when it differs from what TypeScript sent (audit rows A12, B1). This is the first step of "only the authentication boundary builds a scope". | dark code + test mode | about 250 | `GBRAIN_RUST_ACCESS_SELF_CHECK=1`, default off. | Off: unchanged. On in a CI cell: every privacy parity case must still pass, which proves the store and TypeScript agree. | Touches visibility members: after the swap only. | After Dec 4; needs decision P first. |
+| G7 | Request ids on the owner socket. Clients put an optional `req` UUID on `call` and `fn` frames; the owner logs it and, with the flag on, returns the commit position in write results. | dark code | about 220 | `TENX_RUST_OWNER_REQUEST_IDS=1`, default off. Off, frames are byte-identical to today. | Off: frame and codec tests unchanged; owner socket goldens unchanged. | The owner socket carries the shadow follower and CLI delegation: merge after the swap only. | Merge Dec 4 or later. |
+| G8 | Access self-check. With a flag on, the store re-derives the caller's privacy policy and owner-only form from the access record and refuses when it differs from what TypeScript sent (audit rows A12, B1). This is the first step of "only the authentication boundary builds a scope". | dark code + test mode | about 250 | `TENX_RUST_ACCESS_SELF_CHECK=1`, default off. | Off: unchanged. On in a CI cell: every privacy parity case must still pass, which proves the store and TypeScript agree. | Touches visibility members: after the swap only. | After Dec 4; needs decision P first. |
 | G9 | Split the tests that bake in one writer into an embedded variant and a pending multi-writer twin (list in "Tests to write now"). | tests | about 250 | Twins are pending. | Embedded assertions stay; names change to say "embedded, one owner". | Renames touch test files swap branches edit; after the swap. | Dec 2 or later. |
-| G10 | Bounded waits. The optimistic store's key-lock wait ends at the caller's deadline with `timeout` (audit row A9); an explicit transaction gets a wrapper deadline that rolls it back (A2). | dark code | about 100 | Key-lock wait: only on the opt-in optimistic store. Transaction deadline: `GBRAIN_RUST_TXN_DEADLINE_MS`, unset by default. | Off: no timer exists. | Small; after the swap. | Dec 3 or later. |
-| G11 | Owner-side remote check. The owner applies `OWNER_IPC_REMOTE_READS` itself to frames marked remote, instead of trusting the client to (audit row B2). | dark code | about 70 | `GBRAIN_RUST_OWNER_REMOTE_CHECK=1`, default off. | Off: unchanged. On: the remote-caller tests pass unchanged, since the client already refuses first. | Owner socket: after the swap. | Dec 4 or later. |
+| G10 | Bounded waits. The optimistic store's key-lock wait ends at the caller's deadline with `timeout` (audit row A9); an explicit transaction gets a wrapper deadline that rolls it back (A2). | dark code | about 100 | Key-lock wait: only on the opt-in optimistic store. Transaction deadline: `TENX_RUST_TXN_DEADLINE_MS`, unset by default. | Off: no timer exists. | Small; after the swap. | Dec 3 or later. |
+| G11 | Owner-side remote check. The owner applies `OWNER_IPC_REMOTE_READS` itself to frames marked remote, instead of trusting the client to (audit row B2). | dark code | about 70 | `TENX_RUST_OWNER_REMOTE_CHECK=1`, default off. | Off: unchanged. On: the remote-caller tests pass unchanged, since the client already refuses first. | Owner socket: after the swap. | Dec 4 or later. |
 | G12 | Small cleanups: the process-wide vector cache moves onto `Store` (A10); the comments in A14 say "while explicit transactions hold the writer". | cleanup | about 60 | No flag: same results; the 64 MiB bound becomes per store. | Unchanged answers; vector cache tests. | None; after the swap. | Ride with G1. |
 
 Not on the list on purpose: a scope type threaded through every store entry point (L, it is M2 work
@@ -366,7 +366,7 @@ until a multi-writer mode exists.
 
 ### 1. Multi-writer conformance suite
 
-Files: `rust/crates/gbrain-store/tests/multi_writer_conformance.rs` (store level, about 420 lines) and
+Files: `rust/crates/10xbrain-store/tests/multi_writer_conformance.rs` (store level, about 420 lines) and
 `test/engine-parity/multi-writer-conformance.test.ts` (engine interface, about 380 lines).
 
 How pending works:
@@ -415,13 +415,13 @@ How pending works:
 
 ### 2. Concurrency and ordering property tests
 
-File locations: `rust/crates/gbrain-store/tests/multi_writer_props.rs` (proptest, about 300 lines, same
+File locations: `rust/crates/10xbrain-store/tests/multi_writer_props.rs` (proptest, about 300 lines, same
 `failure_persistence: None` setting as `tests/store_props.rs:37-42` so a run writes no files) and
-`rust/crates/gbrain-store/tests/multi_writer_sim.rs` (seeded simulation, about 260 lines).
+`rust/crates/10xbrain-store/tests/multi_writer_sim.rs` (seeded simulation, about 260 lines).
 
 | Property | Tool | Runs today |
 |---|---|---|
-| P-A Any generated interleaving, replayed in commit order, reproduces every read (serializable) | `gbrain_sim::check::check_serializable` (`check.rs:145`) with the seeded `Scheduler` | on the single-writer store; on the optimistic store only with OS threads (`occ_history.rs`), so not reproducible by seed. Deterministic scheduling is decision Q. |
+| P-A Any generated interleaving, replayed in commit order, reproduces every read (serializable) | `10xbrain_sim::check::check_serializable` (`check.rs:145`) with the seeded `Scheduler` | on the single-writer store; on the optimistic store only with OS threads (`occ_history.rs`), so not reproducible by seed. Deterministic scheduling is decision Q. |
 | P-B Facts of one entity read back in commit order | proptest | pending |
 | P-C Commit positions strictly increase on any store; by exactly one per commit only on the single-writer store | proptest | yes on single writer |
 | P-D After lease B is granted, any write with lease A's token is refused in its own transaction | proptest | partly: today's tests cover the lease row only (`jobs_drain_lease.rs:119-151`), not a protected data write |
@@ -441,7 +441,7 @@ true. All at trunk `3e79ea5896`.
 
 | Test | What it assumes | Verdict |
 |---|---|---|
-| `rust/crates/gbrain-store/tests/lifecycle.rs:38-46` | a second open of a live brain fails `store_locked` | split (server: the second opener is a client) |
+| `rust/crates/10xbrain-store/tests/lifecycle.rs:38-46` | a second open of a live brain fails `store_locked` | split (server: the second opener is a client) |
 | `tests/read_only.rs:118-141` | a read-only open beside a writer fails `store_locked` | split |
 | `tests/concurrency.rs:349-370` | another commit cannot land while an explicit transaction is open | change: split into "same key conflicts or waits" and C13 "other keys proceed" |
 | `tests/concurrency.rs:311-324` | an explicit transaction never conflicts | change: conflicts become typed and visible |
@@ -464,7 +464,7 @@ true. All at trunk `3e79ea5896`.
 | `test/persistence-consumer-election.test.ts:247-258` | a forced sync consumer beside a live serving consumer on the same host logs `two_consumers_on_host` | valid: the plan keeps one full consumer per host (`docs/designs/RUST_ENGINE.md` D20 table); many writers do not need many full consumers |
 | `test/db-lock-election.test.ts:46-57` | one holder per tick through the token-fenced cycle lease (`src/core/db-lock.ts:249-260`) | valid; keep |
 | `test/rust-owner-ipc.test.ts:1419`, `:1434` | a second process never sees `store_locked`, `pglite_busy` or `owner_unavailable` | valid; keep as a multi-writer assertion |
-| `test/engine-parity/jobs.test.ts:330-354`, `transaction-settings.test.ts:99-111`, `write-request-cancel.test.ts:106`; `rust/crates/gbrain-store/tests/jobs.rs:74-124`, `tests/oauth_clients.rs:336-349` | outcome-only concurrency checks | valid; templates for the suite |
+| `test/engine-parity/jobs.test.ts:330-354`, `transaction-settings.test.ts:99-111`, `write-request-cancel.test.ts:106`; `rust/crates/10xbrain-store/tests/jobs.rs:74-124`, `tests/oauth_clients.rs:336-349` | outcome-only concurrency checks | valid; templates for the suite |
 
 Sampled, not complete: the black-box CLI tests, the crash robot under `scripts/persistence/` and most
 of the 387 parity files were not read for this list.
@@ -475,7 +475,7 @@ The groundwork items G1 to G12 each wait for the maintainer's pick. These design
 too. None blocks Dec 1, and none needs an answer before the server phases start, except P (before G8)
 and Q (before G6's optimistic-store part).
 
-- **M. Which process is the M1 server.** Options: 1) `gbrain serve` hosts the in-process addon and the
+- **M. Which process is the M1 server.** Options: 1) `10xbrain serve` hosts the in-process addon and the
   wire carries `BrainEngine` calls, as the owner socket does today; 2) a native Rust server binary, with
   the TypeScript operations only on clients. Recommendation 1: operations, the persistence coordinator
   and the error contract are TypeScript and must stay byte-identical, and the owner socket is already
@@ -484,14 +484,14 @@ and Q (before G6's optimistic-store part).
   interactive transactions from the start. Recommendation 1: with today's exclusive transactions a slow
   remote client would stop every commit; interactive transactions come with optimistic explicit
   transactions.
-- **O. Policy engine for M2.** Options: 1) keep gbrain's hand-written access checks in `gbrain-store`;
+- **O. Policy engine for M2.** Options: 1) keep 10xbrain's hand-written access checks in `10xbrain-store`;
   2) put the decision in Cedar. Recommendation 1 through M2, because the parity suite proves the hand
   checks today; revisit Cedar for delegation tokens.
 - **P. Where the access policy is derived.** Options: 1) the store derives it from an identity handle,
   starting with the G8 self-check; 2) TypeScript keeps rendering it and the server only authenticates.
   Recommendation 1: a server cannot trust a policy a client rendered (audit rows B1, B3, A12).
 - **Q. Deterministic scheduling for the optimistic store.** Options: 1) drive `OccKv` transactions as
-  tasks on the existing `gbrain-sim` scheduler (no new dependency); 2) add `shuttle` or `loom` (new
+  tasks on the existing `10xbrain-sim` scheduler (no new dependency); 2) add `shuttle` or `loom` (new
   dev dependency, named by the prior-art map). Recommendation 1 first, because it reuses the seeded
   disk faults and checkers; add `loom` only for the small lock-free parts if a bug calls for it.
 - **R. Owner caps against "no busy error".** The owner refuses past its caps with `owner_busy`
@@ -507,31 +507,31 @@ and Q (before G6's optimistic-store part).
 
 Found by searching trunk `3e79ea5896` for comments that name the single writer ("one write transaction at a time", "one writer", "single writer", "writer gate", "holds the writer", "no other writer"), then reading each hit and dropping the ones about other locks. A skip with no such comment is not found this way, so the list is a floor, not a census. One more site is on an unmerged branch: `src/commands/agent-register.ts:546` on `rust-engine/client-grant-write-rust` (`9725bb8c89`).
 
-- `rust/crates/gbrain-store/src/access_policy.rs:7`
-- `rust/crates/gbrain-store/src/chronicle_state.rs:224`
-- `rust/crates/gbrain-store/src/dream_config.rs:8`
-- `rust/crates/gbrain-store/src/eval_capture/decide_proposals.rs:32`
-- `rust/crates/gbrain-store/src/facts/cycle.rs:583`
-- `rust/crates/gbrain-store/src/facts/loops.rs:649`
-- `rust/crates/gbrain-store/src/facts/purge_writes.rs:17`
-- `rust/crates/gbrain-store/src/facts/reconcile.rs:14`
-- `rust/crates/gbrain-store/src/facts/write_path.rs:17`
-- `rust/crates/gbrain-store/src/import_members.rs:10`
-- `rust/crates/gbrain-store/src/jobs.rs:55`
-- `rust/crates/gbrain-store/src/jobs/access_tokens.rs:410`
-- `rust/crates/gbrain-store/src/jobs/credential_binding.rs:14`
-- `rust/crates/gbrain-store/src/mention_state.rs:13`
-- `rust/crates/gbrain-store/src/page_body/derivation_sweep.rs:21`
-- `rust/crates/gbrain-store/src/pages.rs:1626`
-- `rust/crates/gbrain-store/src/persistence.rs:45`
-- `rust/crates/gbrain-store/src/persistence/noop_settle.rs:7`
-- `rust/crates/gbrain-store/src/takes/held.rs:9`
-- `rust/crates/gbrain-store/src/timeline/held.rs:9`
-- `rust/crates/gbrain-store/src/transactions.rs:32`
-- `rust/crates/gbrain-store/src/trust/held_rows.rs:9`
-- `rust/crates/gbrain-store/src/trust/proposals.rs:22`
-- `rust/crates/gbrain-store/src/write_guards.rs:12`
-- `rust/crates/gbrain-store/src/write_misc.rs:89`
+- `rust/crates/10xbrain-store/src/access_policy.rs:7`
+- `rust/crates/10xbrain-store/src/chronicle_state.rs:224`
+- `rust/crates/10xbrain-store/src/dream_config.rs:8`
+- `rust/crates/10xbrain-store/src/eval_capture/decide_proposals.rs:32`
+- `rust/crates/10xbrain-store/src/facts/cycle.rs:583`
+- `rust/crates/10xbrain-store/src/facts/loops.rs:649`
+- `rust/crates/10xbrain-store/src/facts/purge_writes.rs:17`
+- `rust/crates/10xbrain-store/src/facts/reconcile.rs:14`
+- `rust/crates/10xbrain-store/src/facts/write_path.rs:17`
+- `rust/crates/10xbrain-store/src/import_members.rs:10`
+- `rust/crates/10xbrain-store/src/jobs.rs:55`
+- `rust/crates/10xbrain-store/src/jobs/access_tokens.rs:410`
+- `rust/crates/10xbrain-store/src/jobs/credential_binding.rs:14`
+- `rust/crates/10xbrain-store/src/mention_state.rs:13`
+- `rust/crates/10xbrain-store/src/page_body/derivation_sweep.rs:21`
+- `rust/crates/10xbrain-store/src/pages.rs:1626`
+- `rust/crates/10xbrain-store/src/persistence.rs:45`
+- `rust/crates/10xbrain-store/src/persistence/noop_settle.rs:7`
+- `rust/crates/10xbrain-store/src/takes/held.rs:9`
+- `rust/crates/10xbrain-store/src/timeline/held.rs:9`
+- `rust/crates/10xbrain-store/src/transactions.rs:32`
+- `rust/crates/10xbrain-store/src/trust/held_rows.rs:9`
+- `rust/crates/10xbrain-store/src/trust/proposals.rs:22`
+- `rust/crates/10xbrain-store/src/write_guards.rs:12`
+- `rust/crates/10xbrain-store/src/write_misc.rs:89`
 - `src/core/belief/coverage.ts:33`
 - `src/core/engine-sql/oauth-clients.ts:219`
 - `src/core/engine-sql/page-purge.ts:156`

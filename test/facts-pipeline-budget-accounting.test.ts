@@ -14,7 +14,7 @@
  *     the pipeline's failure surface is unchanged.
  *
  * Hermetic: PGLite engine + __setChatTransportForTests (which keeps
- * chat()'s real reserve/record wiring active) + GBRAIN_AUDIT_DIR pointed
+ * chat()'s real reserve/record wiring active) + TENX_AUDIT_DIR pointed
  * at a temp dir. Env-mutating → serial-safe file (no test.concurrent).
  */
 
@@ -49,7 +49,7 @@ afterAll(async () => {
 }, 60_000);
 
 beforeEach(() => {
-  auditDir = mkdtempSync(join(tmpdir(), 'gbrain-facts-budget-'));
+  auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-budget-'));
 });
 
 afterEach(() => {
@@ -89,7 +89,7 @@ function readAuditRows(): any[] {
 describe('facts pipeline budget accounting (#4210)', () => {
   test('runFactsPipeline with no ambient tracker records chat spend in the budget audit', async () => {
     chatStub();
-    await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
       const r = await runFactsPipeline('a turn worth extracting', {
         engine,
         sourceId: 'default',
@@ -123,7 +123,7 @@ describe('facts pipeline budget accounting (#4210)', () => {
     } as unknown as OperationContext;
 
     let result: any;
-    await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
       result = await op.handler(ctx, { turn_text: 'another turn worth extracting' });
     });
 
@@ -138,7 +138,7 @@ describe('facts pipeline budget accounting (#4210)', () => {
 
   test('the fallback label carries the entry point: hook:compact audits as facts:hook:compact', async () => {
     chatStub();
-    await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
       await runFactsPipeline('a compaction-boundary turn', {
         engine,
         sourceId: 'default',
@@ -154,7 +154,7 @@ describe('facts pipeline budget accounting (#4210)', () => {
   test('an ambient tracker (cycle case) wins: rows keep the ambient label, recorded exactly once', async () => {
     chatStub();
     const ambient = new BudgetTracker({ label: 'cycle-phase-test', auditPath: join(auditDir, 'budget-ambient.jsonl') });
-    await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
       await withBudgetTracker(ambient, () =>
         runFactsPipeline('a cycle-scoped turn', {
           engine,

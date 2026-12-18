@@ -20,7 +20,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operationsByName, type OperationContext } from '../src/core/operations.ts';
 import { OperationError } from '../src/core/ops/contract.ts';
 import { capabilityMissing } from '../src/core/rust-engine/errors.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { Notice } from '../src/core/agent-output.ts';
 import { configureGateway, getEmbeddingModel, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
 import { REMOTE_PRIVATE_PAGES_KEY, __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -64,7 +64,7 @@ for (const kind of testBackends()) {
     let notices: Notice[] = [];
 
     const ctxOf = (remote: boolean | undefined): OperationContext => ({
-      engine, config: {} as GBrainConfig, logger: noopLogger, dryRun: false, remote: remote as boolean,
+      engine, config: {} as TenxBrainConfig, logger: noopLogger, dryRun: false, remote: remote as boolean,
       transport: 'stdio', sourceId: 'default', emitNotice: (n: Notice) => notices.push(n),
     } as OperationContext);
     const local = () => ctxOf(false);
@@ -81,7 +81,7 @@ for (const kind of testBackends()) {
     }
     function keyless(): void {
       // Keyless by construction, not by environment: a provider key the lane
-      // keeps (the full E2E runs with GBRAIN_TEST_KEEP_PROVIDER_KEYS=1) must
+      // keeps (the full E2E runs with TENX_TEST_KEEP_PROVIDER_KEYS=1) must
       // not turn the keyword-only branch into a real embed.
       __setEmbedTransportForTests(null);
       configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: dims, env: {} });
@@ -359,7 +359,7 @@ for (const kind of testBackends()) {
       const r = await recall(local(), { question: COFFEE });
       expect(r.facts_degraded?.unembedded).toBe(2);
       const notice = notices.find(n => n.code === 'facts_unembedded')!;
-      expect(notice.fix?.argv).toEqual(['gbrain', 'embed', '--stale', '--facts', '--source', 'default', '--dry-run']);
+      expect(notice.fix?.argv).toEqual(['tenxbrain', 'embed', '--stale', '--facts', '--source', 'default', '--dry-run']);
       expect(notice.fix?.then?.consent).toEqual(['paid']);
       await fact('privnovec', { text: 'PRIVNOVEC Alice Example coffee note', visibility: 'private', daysAgo: 29, embed: false });
       try {

@@ -84,8 +84,8 @@ for (const backend of testBackends()) {
       await flip('owed keep_db writes', () => setRow(engine, 'telemetry,classes', { keep_db_pending: { count: 1, action: 'owner' } }));
       // A withheld mass delete keeps the tick idle until the owner host opens the valve.
       await setRow(engine, 'obligations,deletes_withheld', 'f'.repeat(64));
-      await flip('withheld delete, valve closed', async () => {}, { GBRAIN_ALLOW_MASS_RECONCILE: undefined });
-      await flip('withheld delete, valve open', async () => {}, { GBRAIN_ALLOW_MASS_RECONCILE: '1' });
+      await flip('withheld delete, valve closed', async () => {}, { TENX_ALLOW_MASS_RECONCILE: undefined });
+      await flip('withheld delete, valve open', async () => {}, { TENX_ALLOW_MASS_RECONCILE: '1' });
       await flip('passes since full at the limit', () => setRow(engine, 'obligations,converged,passes_since_full', SYNC_FULL_ROUND_MAX_PASSES));
       await flip('last full round past the wall-clock limit', () => setRow(engine, 'obligations,converged,last_full_at', new Date(Date.now() - SYNC_FULL_ROUND_MAX_MS - 60_000).toISOString()));
 

@@ -20,7 +20,7 @@ run_brainbench() {
   ensure_default_pglite_snapshot brainbench-gate
   # Only bare CLI children use this profile; never inherit a caller's legacy
   # unit-test snapshot. Build after the baseline/ref preflight has succeeded.
-  GBRAIN_PGLITE_SNAPSHOT="${GBRAIN_TEST_DEFAULT_SNAPSHOT:-}" bun src/cli.ts eval brainbench "$@"
+  TENX_PGLITE_SNAPSHOT="${TENX_TEST_DEFAULT_SNAPSHOT:-}" bun src/cli.ts eval brainbench "$@"
 }
 
 BASELINE_PATH="evals/brainbench/baselines/main.json"

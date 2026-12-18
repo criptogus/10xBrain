@@ -20,14 +20,14 @@ afterEach(() => {
 });
 
 function run(files: Record<string, string>) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-engine-sql-brands-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-sql-brands-'));
   dirs.push(root);
   const tree = { 'src/core/engine-sql/brands.ts': `export type LegacyUnscopedRead = { readonly ${KEY}: true };\n`, ...files };
   for (const [rel, body] of Object.entries(tree)) {
     mkdirSync(join(root, rel, '..'), { recursive: true });
     writeFileSync(join(root, rel), body);
   }
-  const r = spawnSync('bun', [GUARD], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: root } });
+  const r = spawnSync('bun', [GUARD], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: root } });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 

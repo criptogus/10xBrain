@@ -1,5 +1,5 @@
 /**
- * #3657(a) — `gbrain models doctor` must probe chat models with a
+ * #3657(a) — `tenxbrain models doctor` must probe chat models with a
  * max-output-tokens value the provider will actually accept.
  *
  * Pre-fix, probeModel() sent `maxTokens: 1`. OpenAI rejects
@@ -10,7 +10,7 @@
  * healthy one both reported unreachable, and the surrounding sunset/upgrade
  * guidance keyed off that verdict.
  *
- * The floor is a property of the provider's API, not of gbrain, so the mock
+ * The floor is a property of the provider's API, not of tenxbrain, so the mock
  * enforces it exactly as OpenAI documents it: reject when the request's
  * max-output-tokens field is present and < 16, otherwise answer normally.
  * That makes this test fail against the old `maxTokens: 1` and pass against
@@ -135,14 +135,14 @@ describe('models doctor chat probe respects the provider max-output-tokens floor
       },
     });
 
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-3657-probe-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-3657-probe-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(
-        join(home, '.gbrain', 'config.json'),
+        join(home, '.tenxbrain', 'config.json'),
         JSON.stringify({
           engine: 'pglite',
-          database_path: join(home, '.gbrain', 'brain.pglite'),
+          database_path: join(home, '.tenxbrain', 'brain.pglite'),
           embedding_model: 'llama-server:test-model',
           embedding_dimensions: DIMS,
         }) + '\n',
@@ -151,7 +151,7 @@ describe('models doctor chat probe respects the provider max-output-tokens floor
       const base = `http://127.0.0.1:${server.port}`;
       const env = {
         HOME: home,
-        GBRAIN_HOME: home,
+        TENX_HOME: home,
         LLAMA_SERVER_BASE_URL: `${base}/v1`,
         // The bug is in the OpenAI chat probe, so the test drives the real
         // openai provider and lets its SDK emit its genuine wire shape

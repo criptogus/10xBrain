@@ -27,7 +27,7 @@ let ENV: Record<string, string>;
 let hasTimeoutBin = false;
 
 function stageSandbox(): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-serial-pool-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-serial-pool-'));
   mkdirSync(join(root, 'scripts', 'lib'), { recursive: true });
   mkdirSync(join(root, 'test'), { recursive: true });
   for (const s of ['run-serial-tests.sh', 'lib/test-env.sh', 'sharding.ts']) {
@@ -84,8 +84,8 @@ beforeAll(() => {
     HOME: process.env.HOME ?? ROOT,
     TMPDIR: process.env.TMPDIR ?? '/tmp',
     // Sandbox has no package.json — skip the snapshot build path entirely.
-    GBRAIN_NO_SNAPSHOT: '1',
-    GBRAIN_SERIAL_POOL: '2',
+    TENX_NO_SNAPSHOT: '1',
+    TENX_SERIAL_POOL: '2',
   };
 });
 
@@ -185,7 +185,7 @@ it('passes after one external SIGTERM', () => {
   it('a hung file is killed by the per-file wall-clock timeout', () => {
     if (!hasTimeoutBin) return; // macOS without coreutils: no wrapper, documented
     writeFileSync(join(ROOT, 'test', 'h-hang.serial.test.ts'), HANGING);
-    const r = runScript({ GBRAIN_SERIAL_FILE_TIMEOUT: '3' });
+    const r = runScript({ TENX_SERIAL_FILE_TIMEOUT: '3' });
     expect(r.code).toBe(1);
     expect(r.out).toContain('per-file timeout');
     expect(r.out).toContain('test/h-hang.serial.test.ts');
@@ -262,7 +262,7 @@ it('passes after one external SIGTERM', () => {
     const names = ['a-heavy', 'b-mid', 'c-small', 'd-light', 'brain-repo-durability'];
     const files = names.map(name => `test/${name}.serial.test.ts`);
     writeFileSync(join(ROOT, 'fixture-module.ts'), 'export const answer = () => 42;\n');
-    const child = `import { it, expect } from 'bun:test'; import { answer } from '../fixture-module.ts'; it('routing is consumed', () => { expect(process.env.SHARD).toBeUndefined(); expect(process.env.GBRAIN_SHARD_WEIGHTS_DIR).toBeUndefined(); expect(answer()).toBe(42); });`;
+    const child = `import { it, expect } from 'bun:test'; import { answer } from '../fixture-module.ts'; it('routing is consumed', () => { expect(process.env.SHARD).toBeUndefined(); expect(process.env.TENX_SHARD_WEIGHTS_DIR).toBeUndefined(); expect(answer()).toBe(42); });`;
     for (const file of files) writeFileSync(join(ROOT, file), child);
     mkdirSync(join(ROOT, '.context', 'shard-weights'), { recursive: true });
     writeFileSync(join(ROOT, '.context', 'shard-weights', 'serial-weights.json'), JSON.stringify(Object.fromEntries(files.map((file, i) => [file, 100 - i * 20]))));

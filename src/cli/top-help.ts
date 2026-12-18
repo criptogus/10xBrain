@@ -1,15 +1,15 @@
 /**
- * Top-level `gbrain` / `gbrain --help` usage text. Engine-free and import-light
+ * Top-level `tenxbrain` / `tenxbrain --help` usage text. Engine-free and import-light
  * so src/cli.ts can answer it on the fast path without loading the dispatcher
  * (src/cli/main.ts), which prints the same text on its own `--help` route.
  */
 import { VERSION } from '../version.ts';
 
 export function printHelp() {
-  console.log(`gbrain ${VERSION} -- personal knowledge brain
+  console.log(`tenxbrain ${VERSION} -- personal knowledge brain
 
 USAGE
-  gbrain <command> [options]
+  tenxbrain <command> [options]
 
 SETUP
   mcp grant <name> --help           Grant hosted access; private credential handoff
@@ -39,7 +39,7 @@ SETUP
   telemetry [status|show|off|anonymous|community|forget|pulse]
                                      Opt-in usage telemetry: off unless you say yes; show prints what is sent
   usage [summary|sessions|session|timeseries|cache-health|runs|status|ingest|import-alphaclaw|import-claude-code]
-                                     Box-local multi-harness usage, spend, and prompt-cache ledger (~/.gbrain/usage.sqlite)
+                                     Box-local multi-harness usage, spend, and prompt-cache ledger (~/.tenxbrain/usage.sqlite)
 
 MEMORY (facts agents recall; MEMORY_VERBS v1)
   remember "<fact>" --entity <slug>  Save a fact the user stated, with --provenance; world-visible
@@ -47,7 +47,7 @@ MEMORY (facts agents recall; MEMORY_VERBS v1)
   recall [<entity>] [--query <q>]    Find saved facts
   forget <fact-id>                   Withdraw a fact
   profile [--json]                   Your own profile: facts saved with remember --facet
-  identity [--member <id>] [--json]  Who gbrain takes the owner to be, and the signals behind it
+  identity [--member <id>] [--json]  Who tenxbrain takes the owner to be, and the signals behind it
 
 PAGES
   get <slug>                         Read a page
@@ -116,7 +116,7 @@ TOOLS
   extract links --source db --repair-attendance --source-id ID
         [--limit 250] [--after-slug SLUG] [--json]
         Apply: --apply-preview FILE --confirm DIGEST --yes --backup-verified --checkpoint FILE
-  extract --explain <kind> [--json] Full details: gbrain extract --help
+  extract --explain <kind> [--json] Full details: tenxbrain extract --help
   publish <page.md> [--password]     Shareable HTML (strips private data, optional AES-256)
   check-backlinks <check|fix> [dir]  Find/fix missing back-links across brain
   lint <dir|file> [--fix]            Catch LLM artifacts, placeholder dates, bad frontmatter
@@ -126,7 +126,7 @@ TOOLS
   salience [--days N] [--kind P]     v0.29: pages ranked by emotional + activity salience
   anomalies [--since D] [--sigma N]  v0.29: cohort-based statistical anomalies (tag, type)
   dedupe --preview [--json]          Likely duplicate person and company pages, with evidence; read-only
-  feedback <status|reset>            retrieval feedback: learned page weights; rate answers with gbrain rate
+  feedback <status|reset>            retrieval feedback: learned page weights; rate answers with tenxbrain rate
   transcripts <ingest|status|recent> v0.46: import agent session logs + chat exports (local-only)
   onboarding <status|off> [--json]   First-session suggestion: why it shows or not; turn it off
   notices <mute|unmute|list|week1>   Mute/unmute coaching notices; manage week-1 discovery tip
@@ -138,7 +138,7 @@ TOOLS
   compile-context --target <t>       Compile a deterministic, scanned, budgeted context
         [--budget N] [--check]       file (claude-code | codex | openclaw)
   decide <status|probe|enable|...>   System One decision support (Jev); every slot off by default
-  apple-contacts <write|status>      Change Apple Contacts through GBrain Helper; writes off by default
+  apple-contacts <write|status>      Change Apple Contacts through TenxBrain Helper; writes off by default
   works <feeds|add|import|list|...>  Manage first-party published works catalog (alias: published-works)
   memory-proposals list|show|approve|deny  QM's proposed timeline entries and links awaiting your decision
   policy init|show|allow|ask|deny|edit|accept|check  When agents may send, spend, delete or sign up for you (advisory)
@@ -170,7 +170,7 @@ BRAIN (capture / ideate / explore — v0.37/v0.38)
   lsd <question> [--json]            Lateral Synaptic Drift: inverted-judge brainstorm
         [--save|--no-save] [--limit N]    rewarding far-from-obvious + axiomatic inversions
   think "<question>" [--anchor <s>]  Multi-hop cited synthesis across pages + takes + graph
-        [--save] [--source <id>]          Full flags: gbrain think --help
+        [--save] [--source <id>]          Full flags: tenxbrain think --help
 
 SOURCES (multi-repo / multi-brain)
   sources list                       Show registered sources
@@ -202,7 +202,7 @@ CODE INDEXING (v0.19.0 / v0.20.0 Cathedral II)
   reindex-code [--source id] [--yes] [--force] Explicit code-page reindex (v0.20.0; --force re-chunks unchanged pages)
   reindex-search-vector [--dry-run] [--yes] [--json]
                                 Recreate FTS triggers + backfill under
-                                $GBRAIN_FTS_LANGUAGE (default 'english')
+                                $TENX_FTS_LANGUAGE (default 'english')
   sync --strategy code               Sync code files into the brain
 
 JOBS (Minions)
@@ -245,7 +245,7 @@ ADMIN
     --enable-dcr                     Enable Dynamic Client Registration (DCR clients default to authorization_code)
     --enable-dcr-insecure            Also allow the consent-bypassing client_credentials grant on DCR (implies --enable-dcr)
     --public-url URL                 Public issuer URL (required behind proxy/tunnel)
-  connect <mcp-url> --token <t>      Wire Claude Code to a remote gbrain (bearer token)
+  connect <mcp-url> --token <t>      Wire Claude Code to a remote tenxbrain (bearer token)
         [--install] [--json]         Print the paste-ready command, or --install to run it
   auth <create|list|revoke|...>      Manage legacy tokens + OAuth 2.1 clients
   auth --help                        Full subcommand list (register-client,
@@ -256,6 +256,6 @@ ADMIN
   version                            Version info
   --tools-json                       Tool discovery (JSON)
 
-Run gbrain <command> --help for command-specific help.
+Run tenxbrain <command> --help for command-specific help.
 `);
 }

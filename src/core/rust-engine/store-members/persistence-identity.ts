@@ -18,7 +18,7 @@ export const readPersistenceBrainId: StoreMember<[], string | null> = async (bra
 export const readSharedSkillServingEpoch: StoreMember<[], string | null> = async (brain) => {
   const brainId = await readPersistenceBrainId(brain);
   if (brainId === null) return null;
-  const h = createHash('sha256').update(`gbrain-shared-skill-serving-epoch\0${brainId}`).digest('hex');
+  const h = createHash('sha256').update(`tenxbrain-shared-skill-serving-epoch\0${brainId}`).digest('hex');
   // Version 4, RFC 4122 variant bits, so it reads as the gen_random_uuid() value Postgres and PGLite hold.
   const variant = ((parseInt(h[16], 16) & 0x3) | 0x8).toString(16);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;

@@ -4,7 +4,7 @@
  * `unknown` (written before trust tiers, so they have no provenance), and
  * while a claim's lift has not finished. The fix is `fix.next:
  * tell_user_to_run`: relay what claiming means; only the owner can claim, at a terminal
- * (`gbrain trust claim-sources`, trust/claim.ts). A fresh or empty brain, or a
+ * (`tenxbrain trust claim-sources`, trust/claim.ts). A fresh or empty brain, or a
  * brain before the trust migration, is ok. #6533: once claims finished, it also
  * warns while claim-lifted rows rank above their own signals (legacy
  * extract_atoms atoms, #9284 legacy Life Chronicle events, #11067 legacy
@@ -20,7 +20,7 @@ import { TRUST_CLAIM_RESUME_COMMAND, claimedSourceSql, notConnectorSourceSql } f
 import { relowerClaimedRows, TRUST_RELOWER_COMMAND, type TrustRelowerReport } from '../../../core/trust/backfill.ts';
 import { isMissingSchemaObject } from '../../../core/utils.ts';
 
-const VERIFY = { argv: ['gbrain', 'doctor', '--only', 'trust_sources_unclaimed', '--json'] };
+const VERIFY = { argv: ['tenxbrain', 'doctor', '--only', 'trust_sources_unclaimed', '--json'] };
 
 async function runTrustSourcesUnclaimed(ctx: DoctorContext): Promise<Check[]> {
   const engine = connectedEngine(ctx);
@@ -51,7 +51,7 @@ async function runTrustSourcesUnclaimed(ctx: DoctorContext): Promise<Check[]> {
     } else {
       checks.push({ name: 'trust_sources_unclaimed', status: 'warn', details,
         message: `${rows} row(s) from before trust tiers in ${unclaimed.length} unclaimed source(s) (${unclaimed.map(s => s.id).join(', ')}) read as "unverified origin", so remote MCP readers see them quoted as source material. `
-          + 'Tell the user: if these are their own notes, they run gbrain trust claim-sources in a terminal on the brain host (gbrain trust claim-sources --dry-run --json previews it).',
+          + 'Tell the user: if these are their own notes, they run tenxbrain trust claim-sources in a terminal on the brain host (tenxbrain trust claim-sources --dry-run --json previews it).',
         fix: claimSourcesFix('trust_sources_unclaimed') });
     }
   } catch (err) {

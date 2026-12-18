@@ -6,9 +6,9 @@
  * gateway into its own scan surface.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 
-export async function factRecallIsKeywordOnly(engine: BrainEngine, config: GBrainConfig | null): Promise<boolean> {
+export async function factRecallIsKeywordOnly(engine: BrainEngine, config: TenxBrainConfig | null): Promise<boolean> {
   const { factEmbeddingDisabled } = await import('../embedding-disabled.ts');
   if (await factEmbeddingDisabled(engine, config)) return true;
   const { isAvailable } = await import('../ai/gateway.ts');

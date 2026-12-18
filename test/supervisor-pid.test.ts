@@ -1,7 +1,7 @@
 /**
  * Unit tests for the shared supervisor PID-file reader (issue #1815, Q4).
  * One regression point now backs `jobs supervisor status`, `jobs stats`, and
- * `gbrain doctor`.
+ * `tenxbrain doctor`.
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -16,7 +16,7 @@ import {
 import { acquireNativeLockSync } from '../src/core/persistence/native-lock.ts';
 
 let dir: string;
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'gbrain-suppid-')); });
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'tenxbrain-suppid-')); });
 afterEach(() => { try { rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ } });
 
 describe('supervisor PID identity', () => {

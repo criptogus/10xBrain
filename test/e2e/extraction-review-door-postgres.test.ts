@@ -51,14 +51,14 @@ d('extraction_review through the page door (live Postgres)', () => {
   beforeAll(async () => { engine = await setupDB(); }, 60_000);
   afterAll(async () => { await releaseClaim(); await engine.unsetConfig('sync.repo_path'); await teardownDB(); }, 60_000);
   beforeEach(() => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-review-door-home-'));
-    priorHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = home;
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-review-door-home-'));
+    priorHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = home;
   });
   afterEach(async () => {
     await disposePersistenceConsumer(engine);
     fx?.cleanup(); fx = null;
-    if (priorHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = priorHome;
+    if (priorHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = priorHome;
     rmSync(home, { recursive: true, force: true });
   });
 

@@ -20,7 +20,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { buildHistoryFixture } from '../scripts/persistence/history-fixture.ts';
 import { localHostId } from '../src/core/persistence/identity.ts';
 import { persistenceConsumerStatus } from '../src/core/persistence/service.ts';
@@ -31,14 +31,14 @@ import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const config = (engine: string) => ({ engine, embedding_disabled: true }) as GBrainConfig;
+const config = (engine: string) => ({ engine, embedding_disabled: true }) as TenxBrainConfig;
 
 for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
   test(`${backend}: request-only drain of a history brain, blockers, and the frozen source`, async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-graduation-drain-test-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-graduation-drain-test-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           const fixture = await buildHistoryFixture(engine, { pages: 12, seed: 5, sources: 2, worktrees: 1, root: join(home, 'checkouts') });
@@ -74,14 +74,14 @@ for (const backend of testBackends()) {
           const blocked = await drainForGraduation(engine, { timeoutMs: 1000, hostId, config: config(engine.kind) });
           expect(blocked.drained).toEqual([]);
           expect(blocked.blockers).toEqual(expect.arrayContaining([
-            expect.objectContaining({ kind: 'writer_admin_lock', argv: ['gbrain', 'sources', 'writer', 'unlock'], needsUser: true }),
+            expect.objectContaining({ kind: 'writer_admin_lock', argv: ['tenxbrain', 'sources', 'writer', 'unlock'], needsUser: true }),
             expect.objectContaining({ kind: 'foreign_host_binding', id: `${worktree!.id}:${foreignHost}`, needsUser: true,
-              argv: expect.arrayContaining(['gbrain', 'sources', 'writer', 'transfer', 'prepare']) }),
+              argv: expect.arrayContaining(['tenxbrain', 'sources', 'writer', 'transfer', 'prepare']) }),
             expect.objectContaining({ kind: 'effect_recovery', id: String(fixture.delayedEffectId), needsUser: false }),
           ]));
           if (engine.kind === 'pglite') {
             expect(blocked.blockers).toContainEqual(expect.objectContaining({ kind: 'dangling_reference', id: `oauth_clients.${fixture.oauthClientId}`,
-              argv: ['gbrain', 'auth', 'revoke-client', fixture.oauthClientId], needsUser: true }));
+              argv: ['tenxbrain', 'auth', 'revoke-client', fixture.oauthClientId], needsUser: true }));
           }
 
           if (engine.kind === 'pglite') {
@@ -106,18 +106,18 @@ describe('drainTimeoutError', () => {
   test('progressing requests resume with twice the timeout', () => {
     const json = drainTimeoutError({ blockers: [{ kind: 'request', id: 'r1', detail: 'put_page running (source a)', needsUser: false }], timeoutSec: 60 }).toJSON() as Record<string, any>;
     expect(json.code).toBe('graduation_drain_timeout');
-    expect(json.fix.argv).toEqual(['gbrain', 'migrate', '--resume', '--drain-timeout', '120']);
+    expect(json.fix.argv).toEqual(['tenxbrain', 'migrate', '--resume', '--drain-timeout', '120']);
     expect(json.reason).toBe('progressing');
-    expect(json.fix.verify.argv).toEqual(['gbrain', 'migrate', '--status', '--json']);
+    expect(json.fix.verify.argv).toEqual(['tenxbrain', 'migrate', '--status', '--json']);
     expect(json.why).toContain('source is unchanged and writable');
   });
 
   test('a blocker with its own action is named instead of a longer wait', () => {
     const json = drainTimeoutError({ blockers: [
       { kind: 'request', id: 'r1', detail: 'running', needsUser: false },
-      { kind: 'request', id: 'r2', detail: 'recovering', argv: ['gbrain', 'sync', '--source', 'a', '--no-pull', '--retry-failed'], needsUser: false },
+      { kind: 'request', id: 'r2', detail: 'recovering', argv: ['tenxbrain', 'sync', '--source', 'a', '--no-pull', '--retry-failed'], needsUser: false },
     ], timeoutSec: 5 }).toJSON() as Record<string, any>;
-    expect(json.fix.argv).toEqual(['gbrain', 'sync', '--source', 'a', '--no-pull', '--retry-failed']);
+    expect(json.fix.argv).toEqual(['tenxbrain', 'sync', '--source', 'a', '--no-pull', '--retry-failed']);
     expect(json.fix.actor).toBe('agent');
   });
 });

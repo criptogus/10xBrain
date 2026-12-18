@@ -16,7 +16,7 @@ mutating: false
 Share brain pages as beautiful, self-contained HTML documents. Optionally
 password-protected with client-side AES-256-GCM encryption. No server needed.
 
-This is a **code + skill pair**: the deterministic code (`gbrain publish`) does
+This is a **code + skill pair**: the deterministic code (`10xbrain publish`) does
 the stripping, encrypting, and HTML generation. This skill tells you when and
 how to use it. See [Thin Harness, Fat Skills](https://x.com/garrytan/status/2042925773300908103)
 for the architecture philosophy.
@@ -48,22 +48,22 @@ channel than the URL.
 
 ```bash
 # Basic publish (outputs local HTML file)
-gbrain publish brain/companies/acme.md
+10xbrain publish brain/companies/acme.md
 
 # Password protected (auto-generate password)
-gbrain publish brain/companies/acme.md --password
+10xbrain publish brain/companies/acme.md --password
 
 # Password protected (specific password)
-gbrain publish brain/companies/acme.md --password "secret123"
+10xbrain publish brain/companies/acme.md --password "secret123"
 
 # Custom title
-gbrain publish brain/companies/acme.md --password --title "Acme -- Deal Analysis"
+10xbrain publish brain/companies/acme.md --password --title "Acme -- Deal Analysis"
 
 # Custom output path
-gbrain publish brain/companies/acme.md --out /tmp/acme-share.html
+10xbrain publish brain/companies/acme.md --out /tmp/acme-share.html
 
 # Stripped markdown for another renderer (brain-pdf uses this)
-gbrain publish brain/companies/acme.md --markdown --out /tmp/acme-clean.md
+10xbrain publish brain/companies/acme.md --markdown --out /tmp/acme-clean.md
 ```
 
 ## What Gets Stripped
@@ -77,20 +77,20 @@ The publish command automatically removes all private/internal data:
 | Confirmation numbers | `ABC123DEF` -> "on file" | PII/booking data |
 | Brain cross-links | `[Jane](../people/jane.md)` -> `Jane` | Internal paths |
 | Timeline section | From the first `## Timeline` / `## History` heading (any level, with or without a `---` above it) or timeline sentinel to the end of the page | Raw evidence log |
-| gbrain fences | `## Facts` / `## Takes` blocks and other `<!-- gbrain:...:begin -->` blocks | Private fact rows, internal structure |
+| 10xbrain fences | `## Facts` / `## Takes` blocks and other `<!-- 10xbrain:...:begin -->` blocks | Private fact rows, internal structure |
 | HTML comments | `<!-- note -->` | Hidden, never meant to be read |
 | "See also" lines | Internal references | Brain navigation |
 
 **Preserved:** external URLs (`https://...`), all other content.
 
-Stripping fails closed: anything after a section that never closes (a fence or comment with no end marker) is dropped too, and a page whose frontmatter never closes is refused. A guest page saved from `gbrain get` keeps its `[outside guest · …]` warning line above the frontmatter; publish drops that line and strips the frontmatter as usual. Any other text above frontmatter in the first five non-blank lines (the quote fence a paged `gbrain get` prints) is refused with `invalid_frontmatter`: save the page with plain `gbrain get <slug>` or delete those lines. An early horizontal rule followed by `- Label: value` items or a sentence YAML reads as a key and value is refused the same way: reword those lines or move the rule. An `--out` that names the page itself (same path, link or case variant) is refused with `invalid_params` and writes nothing. Publish whole pages only: a `gbrain get --lines` slice that starts below the opening `---` holds frontmatter keys publish cannot recognize. Read the output before sharing when a page has a prose `History` section: it is dropped with everything after it.
+Stripping fails closed: anything after a section that never closes (a fence or comment with no end marker) is dropped too, and a page whose frontmatter never closes is refused. A guest page saved from `10xbrain get` keeps its `[outside guest · …]` warning line above the frontmatter; publish drops that line and strips the frontmatter as usual. Any other text above frontmatter in the first five non-blank lines (the quote fence a paged `10xbrain get` prints) is refused with `invalid_frontmatter`: save the page with plain `10xbrain get <slug>` or delete those lines. An early horizontal rule followed by `- Label: value` items or a sentence YAML reads as a key and value is refused the same way: reword those lines or move the rule. An `--out` that names the page itself (same path, link or case variant) is refused with `invalid_params` and writes nothing. Publish whole pages only: a `10xbrain get --lines` slice that starts below the opening `---` holds frontmatter keys publish cannot recognize. Read the output before sharing when a page has a prose `History` section: it is dropped with everything after it.
 
 ## Sharing Workflows
 
 ### Option A: Local file (simplest)
 
 ```bash
-gbrain publish brain/people/jane-doe.md --password --out ~/Desktop/jane-briefing.html
+10xbrain publish brain/people/jane-doe.md --password --out ~/Desktop/jane-briefing.html
 ```
 
 Share the HTML file via email, Slack, Airdrop. Share the password separately.
@@ -99,13 +99,13 @@ Share the HTML file via email, Slack, Airdrop. Share the password separately.
 
 ```bash
 # Publish locally first
-gbrain publish brain/companies/acme.md --password "secret" --out /tmp/acme.html
+10xbrain publish brain/companies/acme.md --password "secret" --out /tmp/acme.html
 
 # Upload to Supabase Storage
-gbrain files upload /tmp/acme.html --page shares/acme
+10xbrain files upload /tmp/acme.html --page shares/acme
 
 # Get a signed URL (1-hour expiry)
-gbrain files signed-url shares/acme/acme.html
+10xbrain files signed-url shares/acme/acme.html
 ```
 
 Share the signed URL + password. URL expires in 1 hour. Re-generate as needed.
@@ -119,7 +119,7 @@ Web Crypto API.
 ### Option D: GitHub Pages / Gist
 
 ```bash
-gbrain publish brain/trips/japan-2026.md --out trip.html
+10xbrain publish brain/trips/japan-2026.md --out trip.html
 # Upload to a GitHub Gist or Pages repo
 ```
 
@@ -140,7 +140,7 @@ not present anywhere in the file.
 
 Re-run the publish command with the same output path:
 ```bash
-gbrain publish brain/companies/acme.md --password "same-password" --out shares/acme.html
+10xbrain publish brain/companies/acme.md --password "same-password" --out shares/acme.html
 ```
 
 Same file, same URL (if hosted), updated content.
@@ -152,16 +152,16 @@ If using static hosting, remove the file from the host.
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block or notice block. Specific to this skill:
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block or notice block. Specific to this skill:
 
 - The source page returns `page_not_found`: resolve the real slug first; never publish a guessed page.
-- `gbrain files upload` / `gbrain files signed-url` fails (storage not configured, `bucket_not_found`): tell the user publishing needs storage and run `gbrain doctor --json`; do not paste private page content instead.
+- `10xbrain files upload` / `10xbrain files signed-url` fails (storage not configured, `bucket_not_found`): tell the user publishing needs storage and run `10xbrain doctor --json`; do not paste private page content instead.
 
 ## Anti-Patterns
 
 - **Publishing without encryption.** Brain content is private. Default to password-protected unless the user explicitly says "open", "no password", or "public".
 - **Sharing password and URL in the same channel.** Always share the password via a different channel than the URL for security.
-- **Assuming the user wants raw markdown.** The publish command produces beautiful HTML. Don't copy-paste markdown when `gbrain publish` exists.
+- **Assuming the user wants raw markdown.** The publish command produces beautiful HTML. Don't copy-paste markdown when `10xbrain publish` exists.
 - **Including internal metadata.** Never manually share content that contains frontmatter, source citations, or timeline sections. Let the publish command strip it.
 
 ## Output Format
@@ -181,6 +181,6 @@ Share the password via: [a different channel]
 
 ## Tools Used
 
-- `gbrain publish` -- deterministic HTML generation (no LLM calls)
-- `gbrain files upload` -- upload to cloud storage (optional)
-- `gbrain files signed-url` -- generate access links (optional)
+- `10xbrain publish` -- deterministic HTML generation (no LLM calls)
+- `10xbrain files upload` -- upload to cloud storage (optional)
+- `10xbrain files signed-url` -- generate access links (optional)

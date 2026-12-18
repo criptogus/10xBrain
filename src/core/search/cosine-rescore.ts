@@ -19,7 +19,7 @@ import type { SearchResult } from '../types.ts';
 import { rethrowCapabilityRefusal } from '../engine-capability-refusal.ts';
 import { warnOncePerProcess } from '../utils.ts';
 
-const DEBUG = process.env.GBRAIN_SEARCH_DEBUG === '1';
+const DEBUG = process.env.TENX_SEARCH_DEBUG === '1';
 
 /** Text-space cosines by chunk id, computed by the database; absent ids did not hydrate. */
 function sqlCosines(engine: BrainEngine, ids: number[], column: string, query: Float32Array): Promise<Map<number, number>> {
@@ -80,7 +80,7 @@ export function startCosineReScore(
           rethrowCapabilityRefusal(err);
           const sqlstate = (err as { code?: unknown } | null)?.code;
           warnOncePerProcess('cosine-rescore-sql-fallback',
-            `[gbrain] cosine re-score in SQL failed (SQLSTATE ${typeof sqlstate === 'string' ? sqlstate : 'unknown'}); computing it in JavaScript for this process's failing searches.`);
+            `[tenxbrain] cosine re-score in SQL failed (SQLSTATE ${typeof sqlstate === 'string' ? sqlstate : 'unknown'}); computing it in JavaScript for this process's failing searches.`);
           onFallback?.();
           cosines = await jsCosines(engine, chunkIds, column, queryEmbedding);
         }

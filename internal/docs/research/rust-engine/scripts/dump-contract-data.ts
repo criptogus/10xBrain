@@ -1,18 +1,18 @@
-// Regenerates docs/research/rust-engine/data/ from a TypeScript gbrain checkout.
+// Regenerates docs/research/rust-engine/data/ from a TypeScript tenxbrain checkout.
 // It lives under docs/ on purpose: it is research tooling, not part of the build,
 // and tsconfig does not include docs/.
 //
-// Usage (from any directory, with the gbrain checkout's deps installed):
-//   bun docs/research/rust-engine/scripts/dump-contract-data.ts <path-to-gbrain> docs/research/rust-engine/data
+// Usage (from any directory, with the tenxbrain checkout's deps installed):
+//   bun docs/research/rust-engine/scripts/dump-contract-data.ts <path-to-tenxbrain> docs/research/rust-engine/data
 //
 // It only imports handler-free modules (operation manifest, tool-defs, surface,
-// callable). It never opens a brain and never writes inside the gbrain checkout.
+// callable). It never opens a brain and never writes inside the tenxbrain checkout.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(process.argv[2] ?? '');
 const out = resolve(process.argv[3] ?? 'docs/research/rust-engine/data');
-if (!process.argv[2]) throw new Error('usage: dump-contract-data.ts <gbrain-root> [out-dir]');
+if (!process.argv[2]) throw new Error('usage: dump-contract-data.ts <tenxbrain-root> [out-dir]');
 mkdirSync(out, { recursive: true });
 
 const { OPERATION_MANIFEST } = await import(root + '/src/core/operation-manifest.generated.ts');
@@ -53,7 +53,7 @@ for (const f of ps['cli-flag'] as string[]) {
   flags.set(k, [...(flags.get(k) ?? []), p[p.length - 1]!]);
 }
 w('cli-commands-and-flags.txt', (ps['cli-command'] as string[]).map(c => {
-  const k = c.replace(/^gbrain /, '');
+  const k = c.replace(/^tenxbrain /, '');
   return `${k}: ${(flags.get(k) ?? []).join(' ')}`;
 }).join('\n'));
 const params = new Map<string, string[]>();

@@ -1,5 +1,5 @@
 /**
- * System One inside `gbrain think` on PGLite with a fixture transport.
+ * System One inside `tenxbrain think` on PGLite with a fixture transport.
  *
  * Protects: gather's searches run S3 under call site `think`; S2's think
  * question replaces classifyIntent for trajectory gating (regex on late or
@@ -9,7 +9,7 @@
  * skips the synthesis call, and fails open on provider errors and incomplete
  * coverage (private takes); S5 adds the injection_suspected line to the
  * flagged page's untrusted wrapper. Receipts carry no text.
- * Serial: mutates GBRAIN_HOME and the process-global gateway.
+ * Serial: mutates TENX_HOME and the process-global gateway.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -83,9 +83,9 @@ const think = (question = 'alpha keyword', extra: Record<string, unknown> = {}) 
   runThink(engine, { question, client, remote: false, excludePrivate: true, withTrajectory: false, ...extra });
 
 beforeAll(async () => {
-  prevHome = process.env.GBRAIN_HOME;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-decide-think-'));
-  process.env.GBRAIN_HOME = home;
+  prevHome = process.env.TENX_HOME;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-think-'));
+  process.env.TENX_HOME = home;
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -105,8 +105,8 @@ afterAll(async () => {
   __setDecideTransportForTests(null);
   resetGateway();
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 

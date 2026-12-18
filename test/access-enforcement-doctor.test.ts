@@ -44,20 +44,20 @@ describe('member-access doctor checks (pglite, repo-less)', () => {
     const checks = await run();
 
     expect(checks.access_readers_malformed).toMatchObject({ status: 'warn', details: { count: 1, samples: [SRC + ':notes/odd'] } });
-    expect(checks.access_readers_malformed.fix).toMatchObject({ argv: ['gbrain', 'get', '--source', SRC, '--', 'notes/odd'], verify: { argv: ['gbrain', 'doctor', '--only', 'access_readers_malformed', '--json'] } });
+    expect(checks.access_readers_malformed.fix).toMatchObject({ argv: ['tenxbrain', 'get', '--source', SRC, '--', 'notes/odd'], verify: { argv: ['tenxbrain', 'doctor', '--only', 'access_readers_malformed', '--json'] } });
 
     expect(checks.access_unknown_readers.status).toBe('warn');
     expect(checks.access_unknown_readers.details.unknown.map((u: { reader: string }) => u.reader).sort()).toEqual(['group:team-b', 'member:alice-exmaple']);
     expect(checks.access_unknown_readers.details.empty_groups).toEqual([{ reader: 'group:team-empty', pages: 1 }]);
-    expect(checks.access_unknown_readers.fix).toMatchObject({ ask_user: true, verify: { argv: ['gbrain', 'doctor', '--only', 'access_unknown_readers', '--json'] } });
+    expect(checks.access_unknown_readers.fix).toMatchObject({ ask_user: true, verify: { argv: ['tenxbrain', 'doctor', '--only', 'access_unknown_readers', '--json'] } });
 
     expect(checks.access_recent_narrowings).toMatchObject({ status: 'warn', details: { count: 1, narrowings: [{ page: SRC + ':notes/open', readers: ['member:bob-example'] }] } });
-    expect(checks.access_recent_narrowings.fix.verify).toEqual({ argv: ['gbrain', 'doctor', '--only', 'access_recent_narrowings', '--json'] });
+    expect(checks.access_recent_narrowings.fix.verify).toEqual({ argv: ['tenxbrain', 'doctor', '--only', 'access_recent_narrowings', '--json'] });
 
     expect(checks.access_page_readers_backfill).toMatchObject({ status: 'ok', details: { count: 0 } });
     await engine.executeRaw('ALTER TABLE pages DISABLE TRIGGER pages_access_derive_readers');
     try { await engine.executeRaw("UPDATE pages SET page_readers = NULL WHERE slug = 'notes/fine'"); } finally { await engine.executeRaw('ALTER TABLE pages ENABLE TRIGGER pages_access_derive_readers'); }
     const after = await run();
-    expect(after.access_page_readers_backfill).toMatchObject({ status: 'warn', details: { count: 1 }, fix: { argv: ['gbrain', 'repair', 'access', '--apply'], preview_argv: ['gbrain', 'repair', 'access', '--json'], ask_user: true, verify: { argv: ['gbrain', 'doctor', '--only', 'access_page_readers_backfill', '--json'] } } });
+    expect(after.access_page_readers_backfill).toMatchObject({ status: 'warn', details: { count: 1 }, fix: { argv: ['tenxbrain', 'repair', 'access', '--apply'], preview_argv: ['tenxbrain', 'repair', 'access', '--json'], ask_user: true, verify: { argv: ['tenxbrain', 'doctor', '--only', 'access_page_readers_backfill', '--json'] } } });
   }, 60_000);
 });

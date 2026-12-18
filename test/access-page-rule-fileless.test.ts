@@ -5,10 +5,10 @@
  *
  * 1. Protects: a page rule (slug: <exact slug>) restricts exactly one page, through the same applied rulebook, trigger
  *    stamp and read predicate as folder rules, with no page file written or committed; the owner keeps reading it;
- *    removing the rule is the undo (a widening, held until gbrain access apply).
+ *    removing the rule is the undo (a widening, held until tenxbrain access apply).
  * 2. Fails when: a page rule is refused, leaks to an unbound caller, covers a sibling (a folder of the same name, a
  *    longer slug) or writes the page's file; or the TS and SQL matchers disagree.
- * 3. Real seams: the managed git source and its door, the gbrain access rule CLI module, the trigger stamp, MCP
+ * 3. Real seams: the managed git source and its door, the tenxbrain access rule CLI module, the trigger stamp, MCP
  *    dispatch with tokens from the token service, PGLite and Postgres; a repo-less brain for the database store.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
@@ -19,7 +19,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { operations, type OperationContext } from '../src/core/operations.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -42,7 +42,7 @@ async function cli(engine: BrainEngine, args: string[]): Promise<any> {
   const spy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
   try { await runAccessRules(engine, args[0]!, [...args.slice(1), '--json'], true); } finally { spy.mockRestore(); }
   const text = lines.join('\n');
-  try { return JSON.parse(text); } catch { throw new Error(`gbrain access ${args.join(' ')} printed no JSON: ${text}`); }
+  try { return JSON.parse(text); } catch { throw new Error(`tenxbrain access ${args.join(' ')} printed no JSON: ${text}`); }
 }
 
 /** Mints an unbound token and one bound to the owner member; returns a reader that says whether get_page shows the slug. */
@@ -55,7 +55,7 @@ async function readers(engine: BrainEngine): Promise<(who: 'owner' | 'unbound', 
     tokens[who] = minted.token;
     if (who === 'owner') await engine.executeRaw("UPDATE access_tokens SET member_id = 'owner-example' WHERE id = $1::uuid", [minted.id]);
   }
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   __resetPrivateVisibilityCacheForTests();
   return async (who, slug) => {
     const auth = await provider.verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
@@ -117,12 +117,12 @@ for (const backend of testBackends()) {
       for (const slug of ['projects', 'notes/secret-example']) {
         const refused = await put(ctx, slug, page(slug, body(slug), 'visibility: private\n'), revs[slug]).catch(e => ({ ...e, message: e.message }));
         expect(JSON.stringify(refused)).toContain('source_changed');
-        expect(JSON.stringify(refused)).toContain(`gbrain access rule add --slug ${slug}`);
+        expect(JSON.stringify(refused)).toContain(`tenxbrain access rule add --slug ${slug}`);
       }
 
       for (const slug of ['projects', 'notes/secret-example']) {
         const added = await cli(engine, ['rule', 'add', '--slug', slug, '--readers', 'owner-example', '--yes']);
-        expect({ state: added.state, store: added.store, path: added.git?.path }).toEqual({ state: 'applied', store: 'git', path: '.gbrain/access.yml' });
+        expect({ state: added.state, store: added.store, path: added.git?.path }).toEqual({ state: 'applied', store: 'git', path: '.tenxbrain/access.yml' });
       }
       const stamps = Object.fromEntries((await engine.executeRaw<{ slug: string; ids: string[] | null }>(
         "SELECT slug, folder_rule_ids AS ids FROM pages WHERE source_id='default' AND slug = ANY($1::text[])", [slugs])).map(r => [r.slug, r.ids]));
@@ -137,7 +137,7 @@ for (const backend of testBackends()) {
       expect(existsSync(join(root, 'projects.md'))).toBe(false);
       expect(existsSync(join(root, 'notes', 'secret-example.md'))).toBe(false);
       expect(git(root, 'ls-tree', '-r', '--name-only', 'HEAD')).not.toMatch(/^(projects|notes\/secret-example)\.md$/m);
-      expect(git(root, 'diff', '--name-only', head, 'HEAD').trim().split('\n')).toEqual(['.gbrain/access.yml']);
+      expect(git(root, 'diff', '--name-only', head, 'HEAD').trim().split('\n')).toEqual(['.tenxbrain/access.yml']);
 
       for (const slug of ['projects', 'notes/secret-example']) await cli(engine, ['rule', 'rm', (await cli(engine, ['rule', 'list'])).rules.find((r: any) => r.prefix === slug).id, '--yes']);
       expect(await read('unbound', 'projects')).toBe(false);

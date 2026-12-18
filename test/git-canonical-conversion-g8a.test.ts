@@ -1,5 +1,5 @@
 /**
- * G8a of git-canonical memory (docs/designs/GIT_CANONICAL_MEMORY.md#conversion): `gbrain sources canonical <id> --to git|mixed`.
+ * G8a of git-canonical memory (docs/designs/GIT_CANONICAL_MEMORY.md#conversion): `tenxbrain sources canonical <id> --to git|mixed`.
  * A mixed source with every category present converts with the right action for each: database_ahead and undeclared
  * pages are written from the database and committed through the door (one commit per group), declared pages stay
  * database-only, a page Git moved is indexed, a held deletion and an unknown-side drift take Git's side, a parked effect
@@ -69,11 +69,11 @@ async function cli(engine: BrainEngine, args: string[]): Promise<Record<string, 
   return JSON.parse(lines.at(-1)!);
 }
 
-/** A Git effect parked on an ignored target, as an older gbrain left one (the census test's fixture, test/git-gap-census.test.ts). */
+/** A Git effect parked on an ignored target, as an older tenxbrain left one (the census test's fixture, test/git-gap-census.test.ts). */
 async function parkIgnoredEffect(engine: BrainEngine, slug: string, code = 'git_target_ignored'): Promise<void> {
   const [{ incarnation }] = await engine.executeRaw<{ incarnation: string }>("SELECT incarnation::text AS incarnation FROM sources WHERE id='default'");
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
     // Already terminal (state failed), as a parked receipt is: no owner pass claims it.
     const [request] = await tx.executeRaw<{ id: string }>(`INSERT INTO persistence_requests(principal_kind,principal_id,request_id,operation,source_id,source_incarnation,slug,digest,authority,
         intent_bytes,terminal_reservation,state,completed_at) VALUES ('local_cli','test',$1::uuid,'put_page','default',$2::uuid,$3,'x','{}'::jsonb,0,16384,'failed',now()) RETURNING id::text`, [randomUUID(), incarnation, slug]);
@@ -227,7 +227,7 @@ for (const backend of testBackends()) describe(`[${backend}] G8a: sources canoni
     expect(result).toMatchObject({ status: 'converted', committed: { groups: 1, pages: 3 }, holds_cleared: 2, parked: { reclassified: 1 },
       after: { remaining: 0, strict: true, parked_effects: { count: 0 } } });
     expect(await strict(engine)).toBe(true);
-    expect(conversionCommits(root, base)).toEqual([{ subject: 'gbrain: persist 3 canonical memory updates', paths: ['notes/ahead.md', 'notes/dbonly.md', 'notes/legacy.md'] }]);
+    expect(conversionCommits(root, base)).toEqual([{ subject: 'tenxbrain: persist 3 canonical memory updates', paths: ['notes/ahead.md', 'notes/dbonly.md', 'notes/legacy.md'] }]);
     expect(git(root, 'status', '--porcelain')).toBe('');
     expect(readFileSync(join(root, 'notes/ahead.md'), 'utf8')).toContain('Written to the database alone: notes/ahead.');
     const after = await revisions(engine);
@@ -329,7 +329,7 @@ for (const backend of testBackends()) describe(`[${backend}] G8a: sources canoni
     expect(rerun).toMatchObject({ adopt: { count: 0 }, discard: { count: 0 } });
     expect(await applyGitConversion(engine, 'default', rerun.preview_hash, PROCESSING)).toMatchObject({ status: 'converted', committed: { pages: 0 } });
     expect(await strict(engine)).toBe(true);
-    expect(conversionCommits(root, base)).toEqual([{ subject: 'gbrain: persist 2 canonical memory updates', paths: ['notes/ahead.md', 'notes/dbonly.md'] }]);
+    expect(conversionCommits(root, base)).toEqual([{ subject: 'tenxbrain: persist 2 canonical memory updates', paths: ['notes/ahead.md', 'notes/dbonly.md'] }]);
     expect(git(root, 'status', '--porcelain')).toBe('');
   }, { databaseUrl, setup }), 180_000);
 
@@ -354,7 +354,7 @@ for (const backend of testBackends()) describe(`[${backend}] G8a: sources canoni
     expect(free).toEqual([true, true]);
     const commits = conversionCommits(root, base);
     expect(commits.map(commit => [commit.subject, commit.paths.length])).toEqual([
-      [`gbrain: persist ${CONVERSION_GROUP_MAX} canonical memory updates`, CONVERSION_GROUP_MAX], ['gbrain: persist canonical memory update', 1]]);
+      [`tenxbrain: persist ${CONVERSION_GROUP_MAX} canonical memory updates`, CONVERSION_GROUP_MAX], ['tenxbrain: persist canonical memory update', 1]]);
     expect(git(root, 'status', '--porcelain')).toBe('');
   }, { databaseUrl, setup: bulkSetup }), 300_000);
 
@@ -369,7 +369,7 @@ for (const backend of testBackends()) describe(`[${backend}] G8a: sources canoni
           jsonb_build_object('type','concept','title','dbonly/p'||lpad(n::text,3,'0'))
         FROM generate_series(0,$1::int - 1) n`, [WIDE, FENCED_EVERY, factsFence('A database-only claim')]);
       // An unrelated withdrawal: every fenced page's export view runs the overlay, and none changes.
-      await tx.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',gbrain_fact_fingerprint('An unrelated withdrawn claim'))");
+      await tx.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',tenxbrain_fact_fingerprint('An unrelated withdrawn claim'))");
     }, TEST_WRITE_ATTRIBUTION));
     const real = engine.executeRaw;
     let reads = 0;
@@ -806,7 +806,7 @@ for (const backend of testBackends()) describe(`[${backend}] G8a: sources canoni
     const applied = await text(['default', '--to', 'git', '--apply', '--expect', preview.preview_hash, '--no-embed', '--no-extract']);
     expect(applied).toContain('Source default is git-canonical: 0 page(s) committed in 0 door commit(s), 1 private page(s) withheld (1 removal commit(s))');
     expect(applied).toContain("Push pending (git_push_unavailable): The conversion's door commits are committed locally");
-    expect(applied).toContain(`gbrain git commit-push --push-only --keep-checkout --scan-secrets --path ${brain.root}`);
+    expect(applied).toContain(`tenxbrain git commit-push --push-only --keep-checkout --scan-secrets --path ${brain.root}`);
   }, { databaseUrl, setup: closedRemoteSetup }), 180_000);
 
   test('work that lands after the strict-equivalent pass leaves the source strict and reports incomplete', () => managedBrain(async brain => {
@@ -855,9 +855,9 @@ for (const backend of testBackends()) describe(`[${backend}] G8a: sources canoni
   }, { databaseUrl, setup }), 180_000);
 
   test('an unmanaged brain refuses strict_requires_managed', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-g8a-unmanaged-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-g8a-unmanaged-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           expect(await cli(engine, ['default', '--to', 'git'])).toMatchObject({ status: 'refused', code: 'strict_requires_managed' });

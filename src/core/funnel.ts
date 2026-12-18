@@ -1,15 +1,15 @@
 /**
  * Adoption funnel (D8): a local, opt-in record of how far one install got.
  *
- * Off by default. Recording happens only while `~/.gbrain/funnel.jsonl` (under GBRAIN_HOME when set)
- * exists, and only `gbrain status --funnel --enable` creates it; with no file,
+ * Off by default. Recording happens only while `~/.tenxbrain/funnel.jsonl` (under TENX_HOME when set)
+ * exists, and only `tenxbrain status --funnel --enable` creates it; with no file,
  * every recorder below is a single `existsSync` and writes nothing.
- * `gbrain status --funnel --delete` removes the file, which turns recording off.
+ * `tenxbrain status --funnel --delete` removes the file, which turns recording off.
  *
  * Each line is `{event, at, session}`: an event name, when it happened and
  * when the recording process started. Never content, queries, slugs, ids or
  * names. Nothing here touches the network; the user decides whether to share
- * `gbrain status --funnel --json`, which reports counts, never rates.
+ * `tenxbrain status --funnel --json`, which reports counts, never rates.
  *
  * Appends are one short line each (POSIX O_APPEND keeps concurrent writers
  * line-atomic); `save` and `recall` are written at most once per process, so
@@ -18,7 +18,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 
 export const FUNNEL_SCHEMA_VERSION = 1 as const;
 
@@ -52,14 +52,14 @@ const sessionStarted = new Date(performance.timeOrigin).toISOString();
 const recordedThisSession = new Set<FunnelEvent>();
 let pathOverride: string | null = null;
 
-/** Test-only seam (the test-isolation lint forbids mutating GBRAIN_HOME). @internal */
+/** Test-only seam (the test-isolation lint forbids mutating TENX_HOME). @internal */
 export function __setFunnelPathForTests(path: string | null): void {
   pathOverride = path;
   recordedThisSession.clear();
 }
 
 export function funnelPath(): string {
-  return pathOverride ?? gbrainPath('funnel.jsonl');
+  return pathOverride ?? tenxbrainPath('funnel.jsonl');
 }
 
 export function funnelEnabled(): boolean {
@@ -134,7 +134,7 @@ const day = (iso: string) => iso.slice(0, 10);
 
 /**
  * Counts per stage:
- * - clean_install: `gbrain init` runs that created a new brain;
+ * - clean_install: `tenxbrain init` runs that created a new brain;
  * - import_useful_data: imports that saved at least one page;
  * - recall_new_session: sessions whose read returned something, started after
  *   an earlier session saved, imported or corrected memory (correctness is

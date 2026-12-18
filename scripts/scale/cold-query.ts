@@ -1,19 +1,19 @@
 #!/usr/bin/env bun
 /**
  * Cold-process first query for the scale harness (scripts/scale/run.ts).
- * Opens the brain the parent persisted under GBRAIN_HOME (its config.json
+ * Opens the brain the parent persisted under TENX_HOME (its config.json
  * names the PGLite data dir or the Postgres database), runs one MCP-path
  * search as a remote caller over every scale source, and prints one JSON line:
  *   {"load_ms":N,"connect_ms":N,"query_ms":N,"results":[{"source_id":"…","slug":"…"}]}
  *
- *   GBRAIN_HOME=<dir> bun scripts/scale/cold-query.ts <query>
+ *   TENX_HOME=<dir> bun scripts/scale/cold-query.ts <query>
  */
 export {};
 
 const t0 = performance.now();
 const query = process.argv[2];
 if (!query) {
-  console.log(JSON.stringify({ error: 'usage: GBRAIN_HOME=<dir> bun scripts/scale/cold-query.ts <query>' }));
+  console.log(JSON.stringify({ error: 'usage: TENX_HOME=<dir> bun scripts/scale/cold-query.ts <query>' }));
   process.exit(2);
 }
 const { loadConfig, toEngineConfig } = await import('../../src/core/config.ts');
@@ -24,7 +24,7 @@ const { resultHits } = await import('./gates.ts');
 const loaded = performance.now();
 const config = loadConfig();
 if (!config) {
-  console.log(JSON.stringify({ error: `no brain config under GBRAIN_HOME=${process.env.GBRAIN_HOME ?? '(unset)'}; run this only from scripts/scale/run.ts` }));
+  console.log(JSON.stringify({ error: `no brain config under TENX_HOME=${process.env.TENX_HOME ?? '(unset)'}; run this only from scripts/scale/run.ts` }));
   process.exit(2);
 }
 const engineConfig = toEngineConfig(config);

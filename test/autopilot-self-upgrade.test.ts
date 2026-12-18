@@ -14,7 +14,7 @@ const AUTOPILOT_SRC = surfaceSource('autopilot');
 const SELF_UPGRADE_SRC = surfaceFileSource('autopilot', 'src/commands/autopilot.ts');
 
 describe('generateSystemdUnit', () => {
-  const unit = generateSystemdUnit('/home/u/.gbrain/autopilot-run.sh');
+  const unit = generateSystemdUnit('/home/u/.tenxbrain/autopilot-run.sh');
 
   test('uses Restart=always (NOT on-failure) so a clean exit-for-relaunch respawns', () => {
     expect(unit).toContain('Restart=always');
@@ -25,7 +25,7 @@ describe('generateSystemdUnit', () => {
     expect(unit).toContain('StartLimitBurst=');
   });
   test('runs the given wrapper path', () => {
-    expect(unit).toContain('ExecStart=/home/u/.gbrain/autopilot-run.sh');
+    expect(unit).toContain('ExecStart=/home/u/.tenxbrain/autopilot-run.sh');
   });
 });
 
@@ -36,14 +36,14 @@ describe('autopilot self-upgrade static-shape regressions', () => {
     expect(AUTOPILOT_SRC).not.toMatch(/execvp\s*\(/);
   });
   test('the silent channel does swap-only, never a blocking full post-upgrade in the tick', () => {
-    expect(AUTOPILOT_SRC).toContain("execSync('gbrain upgrade --swap-only'");
+    expect(AUTOPILOT_SRC).toContain("execSync('tenxbrain upgrade --swap-only'");
     // The tick must not invoke the (up-to-30-min) post-upgrade inline.
-    expect(AUTOPILOT_SRC).not.toContain("execSync('gbrain post-upgrade'");
+    expect(AUTOPILOT_SRC).not.toContain("execSync('tenxbrain post-upgrade'");
   });
   test('boot reconciles the breadcrumb and the tick attempts the channel', () => {
     expect(AUTOPILOT_SRC).toContain('reconcileSelfUpgradeAtBoot()');
     expect(AUTOPILOT_SRC).toContain('attemptAutopilotSelfUpgrade(engine, engineType, lockPath, () => !configurationBlocked())');
-    expect(SELF_UPGRADE_SRC).toMatch(/if \(!mayContinue\(\)\) return;[\s\S]*?execSync\('gbrain upgrade --swap-only'/);
+    expect(SELF_UPGRADE_SRC).toMatch(/if \(!mayContinue\(\)\) return;[\s\S]*?execSync\('tenxbrain upgrade --swap-only'/);
   });
   test('apply path unlinks the lock before exit so the relaunched binary does not self-exit on a stale lock', () => {
     // The exit-for-relaunch block unlinks lockPath then process.exit(0).
@@ -53,12 +53,12 @@ describe('autopilot self-upgrade static-shape regressions', () => {
 
 describe('reconcileSelfUpgradeAtBoot', () => {
   test('a relaunch onto a NEWER version than attempted is confirmed, prunes known-bad, and names both versions (#5813)', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-su-boot-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-su-boot-'));
     const log = spyOn(console, 'log').mockImplementation(() => {});
     try {
-      await withEnv({ GBRAIN_HOME: dir, GBRAIN_AUDIT_DIR: join(dir, 'audit') }, () => {
-        const configPath = join(dir, '.gbrain', 'config.json');
-        mkdirSync(join(dir, '.gbrain'), { recursive: true });
+      await withEnv({ TENX_HOME: dir, TENX_AUDIT_DIR: join(dir, 'audit') }, () => {
+        const configPath = join(dir, '.tenxbrain', 'config.json');
+        mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
         writeFileSync(configPath, JSON.stringify({
           engine: 'pglite',
           self_upgrade: { mode: 'auto', attempting_version: '0.1.0.0', failed_versions: ['0.0.9.0'] },

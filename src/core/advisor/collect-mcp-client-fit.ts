@@ -9,7 +9,7 @@
  *  (a) Per-client fit: a client resolving to the FULL surface whose 30d
  *      distinct-op set fits inside STARTER_OPS is paying the ~100-tool
  *      catalog for a starter-sized workload. Finding carries the exact fix:
- *      `gbrain auth rescope-client <id> --surface starter`.
+ *      `tenxbrain auth rescope-client <id> --surface starter`.
  *  (b) Set-level drift (the standing STARTER_OPS curator): top-10 most-used
  *      ops (ranked by CLIENT COUNT, not raw calls — D12) missing from
  *      STARTER_OPS, and starter members (excluding
@@ -18,7 +18,7 @@
  *
  * Privacy (amendment 29): when the advisor runs REMOTE (ctx.remote), client
  * identifiers are REDACTED to aggregate counts ("2 clients fit the starter
- * surface — run gbrain advisor on the host for details"). Full per-client
+ * surface — run tenxbrain advisor on the host for details"). Full per-client
  * detail is local-CLI-only. Op NAMES are not client identifiers and stay
  * visible in the drift finding on both surfaces.
  *
@@ -29,7 +29,7 @@
  * `ClientOpUsage.likely_automation`.
  *
  * Dismiss/snooze: the skillpack nag-state engine (escalate-then-suppress,
- * ceiling 3) with its OWN state file (`~/.gbrain/advisor-usage-nag-state.json`)
+ * ceiling 3) with its OWN state file (`~/.tenxbrain/advisor-usage-nag-state.json`)
  * so declines never pollute the skillpack ledger. The nag "version" is a
  * fingerprint of the finding's inputs — a changed usage profile re-surfaces a
  * suppressed finding, an unchanged one goes quiet after the ceiling. Local
@@ -40,7 +40,7 @@
  * workload.
  */
 
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { operations } from '../operations.ts';
 import { readClientOpUsage, readClientOpUsageWithCoverage, type ClientOpUsage } from '../mcp-usage.ts';
 import {
@@ -71,7 +71,7 @@ export const DRIFT_UNUSED_WINDOW_DAYS = 90;
 
 /** Nag-state file for this collector (separate from the skillpack ledger). */
 export function usageNagStatePath(): string {
-  return _nagPathOverride ?? gbrainPath('advisor-usage-nag-state.json');
+  return _nagPathOverride ?? tenxbrainPath('advisor-usage-nag-state.json');
 }
 
 let _nagPathOverride: string | null = null;
@@ -157,7 +157,7 @@ export const collectMcpClientFit: AdvisorCollector = {
           findings.push({
             id: 'mcp_starter_fit_aggregate',
             severity: 'info',
-            title: `${fits.length} MCP client${fits.length === 1 ? '' : 's'} fit the starter surface — run \`gbrain advisor\` on the host for details.`,
+            title: `${fits.length} MCP client${fits.length === 1 ? '' : 's'} fit the starter surface — run \`tenxbrain advisor\` on the host for details.`,
             detail:
               'Each has 30 days of usage entirely inside STARTER_OPS while resolving to the full ' +
               'catalog. Client identifiers are shown on the host CLI only.',
@@ -180,7 +180,7 @@ export const collectMcpClientFit: AdvisorCollector = {
                 'prompt for that agent. The rescope takes effect on its next request; the client ' +
                 'should re-issue tools/list. (HTTP clients only — stdio usage is not logged. ' +
                 'Automation-shaped clients, >90% context_pack/delta, are excluded.)',
-              fix: { command_argv: ['gbrain', 'auth', 'rescope-client', u.token_name, '--surface', 'starter'] },
+              fix: { command_argv: ['tenxbrain', 'auth', 'rescope-client', u.token_name, '--surface', 'starter'] },
               collector: 'mcp-client-fit',
               ask_user: true,
             });

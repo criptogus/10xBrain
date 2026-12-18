@@ -10,6 +10,6 @@ export function upward(rel: string): boolean {
   return rel === '..' || rel.startsWith('../') || rel.startsWith(`..${sep}`);
 }
 export function isRangeToken(token: string): boolean {
-  // gbrain-allow-dotdot-prefix: a `..` range token in a git revision, not a path
+  // tenxbrain-allow-dotdot-prefix: a `..` range token in a git revision, not a path
   return token.startsWith('..');
 }

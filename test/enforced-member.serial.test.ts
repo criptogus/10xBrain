@@ -1,5 +1,5 @@
 /**
- * GST-2476 G2: enforced member mode (GBRAIN_ENFORCED_MEMBER) as real CLI subprocesses against a repo-less brain on
+ * GST-2476 G2: enforced member mode (TENX_ENFORCED_MEMBER) as real CLI subprocesses against a repo-less brain on
  * disk (PGLite, and Postgres when DATABASE_URL is set): reads and refusals. Writes live in
  * test/enforced-member-writes.serial.test.ts and access.enforced_member_writes in
  * test/enforced-member-writes-setting.serial.test.ts; each file seeds its own brain (test/helpers/enforced-member-brain.ts).
@@ -164,7 +164,7 @@ for (const kind of testBackends()) {
       expect(report.checks.length).toBe((JSON.parse(trusted.stdout).checks as unknown[]).length);
       for (const c of report.checks) expect({ keys: Object.keys(c).sort(), name: /^[a-z0-9_]+$/.test(c.name!), status: /^[a-z0-9_]+$/.test(c.status!) }).toEqual({ keys: ['name', 'status'], name: true, status: true });
       expect(Object.values(report.counts).reduce((a, b) => a + b, 0)).toBe(report.checks.length);
-      expect(r.stderr).toBe('gbrain: doctor shows check names, statuses and counts only under GBRAIN_ENFORCED_MEMBER\n');
+      expect(r.stderr).toBe('tenxbrain: doctor shows check names, statuses and counts only under TENX_ENFORCED_MEMBER\n');
       const plain = await cli(['doctor']);
       const lines = plain.stdout.trim().split('\n');
       expect(lines.slice(0, -1).every(l => /^[a-z0-9_]+ [a-z0-9_]+$/.test(l))).toBe(true);
@@ -228,7 +228,7 @@ for (const kind of testBackends()) {
       }
       for (const args of [['sync', '--help'], ['sync', '--json', '--help'], ['doctor', '--help'], ['recall', '--since', '30d', '--help'], ['search', '--help'], ['remember', '--help']]) {
         const r = await cli(args);
-        expect({ args: args.join(' '), exit: r.exitCode, ran: /withheld|results limited|doctor shows/.test(r.stderr), help: /gbrain|Usage/i.test(r.stdout + r.stderr) })
+        expect({ args: args.join(' '), exit: r.exitCode, ran: /withheld|results limited|doctor shows/.test(r.stderr), help: /tenxbrain|Usage/i.test(r.stdout + r.stderr) })
           .toEqual({ args: args.join(' '), exit: 0, ran: false, help: true });
       }
       const { existsSync } = await import('node:fs');
@@ -247,15 +247,15 @@ for (const kind of testBackends()) {
     }, 300_000);
 
     // A failed lookup read is not a miss: under the mode, `entity` still says so (the degraded marker survives the in-process
-    // dispatch) and GBRAIN_FAIL_ON_EMPTY=1 does not turn it into exit 12. Fails one real read of the CLI with a preload.
+    // dispatch) and TENX_FAIL_ON_EMPTY=1 does not turn it into exit 12. Fails one real read of the CLI with a preload.
     test('entity: a failed lookup read carries the marker and is not exit 12', async () => {
       if (kind !== 'pglite') return; // the preload patches PGlite; the marker path is engine-agnostic
-      const fault = { preload: join(import.meta.dir, 'helpers', 'pglite-sql-fault-preload.ts'), env: { GBRAIN_FAIL_ON_EMPTY: '1', GBRAIN_TEST_FAIL_SQL: 'lower\\(title\\) = \\$2' } };
+      const fault = { preload: join(import.meta.dir, 'helpers', 'pglite-sql-fault-preload.ts'), env: { TENX_FAIL_ON_EMPTY: '1', TENX_TEST_FAIL_SQL: 'lower\\(title\\) = \\$2' } };
       const failed = await brain.cli(['entity', 'Nobody Example', '--json'], fault);
       const out = JSON.parse(failed.stdout);
       expect({ exit: failed.exitCode, found: out.found, degraded: out.degraded }).toEqual({ exit: 0, found: false, degraded: { reasons: ['entity_lookup_failed'] } });
       expect(failed.stdout).not.toContain('injected_entity_lookup'); // the raw read error stays on the operator's stderr only
-      const healthy = await brain.cli(['entity', 'Nobody Example', '--json'], { env: { GBRAIN_FAIL_ON_EMPTY: '1' } });
+      const healthy = await brain.cli(['entity', 'Nobody Example', '--json'], { env: { TENX_FAIL_ON_EMPTY: '1' } });
       expect({ exit: healthy.exitCode, found: JSON.parse(healthy.stdout).found, degraded: JSON.parse(healthy.stdout).degraded }).toEqual({ exit: 12, found: false, degraded: undefined });
     }, 300_000);
 
@@ -264,7 +264,7 @@ for (const kind of testBackends()) {
         const a = await cli(args, { member: null });
         const b = await cli(args, { member: null });
         expect({ args: args[0], exit: a.exitCode, out: a.stdout }).toEqual({ args: args[0], exit: b.exitCode, out: b.stdout });
-        expect(a.stderr).not.toContain('GBRAIN_ENFORCED_MEMBER');
+        expect(a.stderr).not.toContain('TENX_ENFORCED_MEMBER');
       }
     }, 300_000);
   });

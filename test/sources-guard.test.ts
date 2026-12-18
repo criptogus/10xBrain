@@ -1,5 +1,5 @@
 /**
- * PR B Part 5: `gbrain sources guard` on a managed source's canonical worktree. Owner host only; enforce mode refuses a
+ * PR B Part 5: `tenxbrain sources guard` on a managed source's canonical worktree. Owner host only; enforce mode refuses a
  * plain commit while the effect worker, the door and a refresh fast-forward pass; the install is worktree-local, so a
  * linked sibling worktree of the same repository keeps its own hooks. In-memory PGLite and real git repositories.
  */
@@ -50,12 +50,12 @@ test('the opt-in hook is byte-identical; both owner-path modes guard only the ow
 });
 
 test('installing the owner guard keeps the brain-durability post-commit hook, so an unrecorded binding stays durable', async () => {
-  const repo = mkdtempSync(join(tmpdir(), 'gbrain-guard-durable-'));
+  const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-guard-durable-'));
   try {
     git(repo, 'init', '-q', '-b', 'main');
     const hooks = join(repo, '.git', 'hooks');
     mkdirSync(hooks, { recursive: true });
-    writeFileSync(join(hooks, 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n', { mode: 0o755 });
+    writeFileSync(join(hooks, 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n', { mode: 0o755 });
     expect(await gitDurabilityPolicy({ git_durability: null }, repo)).toEqual({ durable: true, source: 'legacy_hook' });
     for (const mode of ['default', 'enforce'] as const) {
       expect(installOwnerGuard(repo, mode).installed).toBe(true);
@@ -77,9 +77,9 @@ test('arguments: one source, one action, --mode only with --install', () => {
 test('owner host only; enforce refuses a plain commit; refresh, effect and door commits pass; doctor names the bypass', () => withRefreshFixture(engine, async f => {
   git(f.root, 'config', 'user.name', 'Example');
   git(f.root, 'config', 'user.email', 'example@example.invalid');
-  const other = mkdtempSync(join(tmpdir(), 'gbrain-guard-other-home-'));
+  const other = mkdtempSync(join(tmpdir(), 'tenxbrain-guard-other-home-'));
   try {
-    await withEnv({ GBRAIN_HOME: other, HOME: other }, async () => {
+    await withEnv({ TENX_HOME: other, HOME: other }, async () => {
       const error = await refused(sourcesGuard(f.engine, { sourceId: f.alpha, action: 'install', mode: 'enforce' }));
       expect(error?.code).toBe('permission_denied');
     });
@@ -87,7 +87,7 @@ test('owner host only; enforce refuses a plain commit; refresh, effect and door 
 
   const installed = await sourcesGuard(f.engine, { sourceId: f.alpha, action: 'install', mode: 'enforce' });
   expect(installed).toMatchObject({ installed: true, mode: 'enforce', changed: true, source_id: f.alpha });
-  expect(installed.hooks_path).toBe(join(git(f.root, 'rev-parse', '--absolute-git-dir'), 'gbrain-hooks'));
+  expect(installed.hooks_path).toBe(join(git(f.root, 'rev-parse', '--absolute-git-dir'), 'tenxbrain-hooks'));
   expect((await sourcesGuard(f.engine, { sourceId: f.alpha, action: 'install', mode: 'enforce' })).changed).toBe(false);
   const later = join(f.dir, 'later');
   git(f.root, 'worktree', 'add', '-q', '-b', 'later', later);
@@ -97,8 +97,8 @@ test('owner host only; enforce refuses a plain commit; refresh, effect and door 
 
   writeFileSync(join(f.root, 'alpha', 'stray.md'), page('Stray', 'A plain commit.'));
   git(f.root, 'add', 'alpha/stray.md');
-  expect(() => git(f.root, 'commit', '-q', '-m', 'plain commit in the managed worktree')).toThrow(/gbrain commit guard/);
-  expect(() => git(f.root, 'commit', '-q', '--no-verify', '-m', 'no-verify')).toThrow(/gbrain commit guard/);
+  expect(() => git(f.root, 'commit', '-q', '-m', 'plain commit in the managed worktree')).toThrow(/tenxbrain commit guard/);
+  expect(() => git(f.root, 'commit', '-q', '--no-verify', '-m', 'no-verify')).toThrow(/tenxbrain commit guard/);
   git(f.root, 'restore', '--staged', 'alpha/stray.md');
   rmSync(join(f.root, 'alpha', 'stray.md'));
 
@@ -143,7 +143,7 @@ test('default mode guards only the owner worktree: a worktree added after the in
 
   writeFileSync(join(f.root, 'alpha', 'stray.md'), page('Stray', 'Refused in the owner worktree.'));
   git(f.root, 'add', 'alpha/stray.md');
-  expect(() => git(f.root, 'commit', '-q', '-m', 'plain commit in the managed worktree')).toThrow(/gbrain commit guard/);
+  expect(() => git(f.root, 'commit', '-q', '-m', 'plain commit in the managed worktree')).toThrow(/tenxbrain commit guard/);
   git(f.root, 'restore', '--staged', 'alpha/stray.md');
   rmSync(join(f.root, 'alpha', 'stray.md'));
   await sourcesGuard(f.engine, { sourceId: f.alpha, action: 'uninstall', mode: 'default' });
@@ -160,7 +160,7 @@ test('the install is worktree-local: a linked sibling keeps its hooks and commit
   git(sibling, 'commit', '-q', '-m', 'commit in the sibling worktree');
   writeFileSync(join(f.root, 'alpha', 'stray.md'), page('Stray', 'Refused here.'));
   git(f.root, 'add', 'alpha/stray.md');
-  expect(() => git(f.root, 'commit', '-q', '-m', 'refused in the managed worktree')).toThrow(/gbrain commit guard/);
+  expect(() => git(f.root, 'commit', '-q', '-m', 'refused in the managed worktree')).toThrow(/tenxbrain commit guard/);
   git(f.root, 'restore', '--staged', 'alpha/stray.md');
 
   const status = await sourcesGuard(f.engine, { sourceId: f.alpha, action: 'status', mode: 'default' });
@@ -173,12 +173,12 @@ test('the install is worktree-local: a linked sibling keeps its hooks and commit
 }), 120_000);
 
 test('GST-1623: the owner-path hook fails closed when git cannot name the git dir, and still passes a foreign git dir', () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-guard-closed-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-guard-closed-'));
   try {
     const repo = join(root, 'repo');
     mkdirSync(repo);
     git(repo, 'init', '-q', '-b', 'main');
-    const hooks = join(repo, '.git', 'gbrain-hooks');
+    const hooks = join(repo, '.git', 'tenxbrain-hooks');
     mkdirSync(hooks, { recursive: true });
     const real = execFileSync('sh', ['-c', 'command -v git']).toString().trim();
     const bin = join(root, 'bin');
@@ -189,7 +189,7 @@ test('GST-1623: the owner-path hook fails closed when git cannot name the git di
     for (const mode of ['default', 'enforce'] as const) {
       const hook = join(hooks, `prepare-commit-msg-${mode}`);
       writeFileSync(hook, renderGuardHook(mode), { mode: 0o755 });
-      const run = (path: string, cwd: string) => spawnSync('bash', [hook, msg], { cwd, env: { ...process.env, PATH: path, GBRAIN_COMMIT_GUARD: '' }, encoding: 'utf8' });
+      const run = (path: string, cwd: string) => spawnSync('bash', [hook, msg], { cwd, env: { ...process.env, PATH: path, TENX_COMMIT_GUARD: '' }, encoding: 'utf8' });
       const failed = run(`${bin}:${process.env.PATH}`, repo);
       expect(failed.status).toBe(1);
       expect(failed.stderr).toContain('could not resolve');

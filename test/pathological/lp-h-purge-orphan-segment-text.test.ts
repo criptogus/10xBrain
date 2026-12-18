@@ -48,11 +48,11 @@ const NEEDLES = ['lphneedleone', 'lphneedletwo', 'lphneedlethree'];
 const PIPE_MARKER = 'pipe8842';
 /** A claim holding `|`: the fence cell stores it escaped (`\|`), so the stored text never holds the claim's exact bytes. */
 const PIPE_CLAIM = `The gate marker is quill|${PIPE_MARKER}`;
-const fence = (cell: string) => ['', '', '## Facts', '', '<!--- gbrain:facts:begin -->',
+const fence = (cell: string) => ['', '', '## Facts', '', '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   `| 1 | ${cell} | fact | 1.0 | world | low | 2026-10-01 |  | chat |  |`,
-  '<!--- gbrain:facts:end -->', ''].join('\n');
+  '<!--- tenxbrain:facts:end -->', ''].join('\n');
 const page = (seed: number, cell = CLAIM) => `---\ntitle: Lifecycle chat\ntype: note\n---\n\n${conversationBody(2_000_000, { seed,
   needles: NEEDLES.map((word, i) => ({ at: 0.2 + i * 0.3, word })) })}${fence(cell)}`;
 
@@ -60,9 +60,9 @@ const homes: string[] = [];
 afterAll(() => { for (const home of homes) rmSync(home, { recursive: true, force: true }); });
 
 for (const { backend, databaseUrl } of pathologicalArms()) describe(`a purge after forget, delete and restore leaves no segment text (${backend})`, () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-lp-h-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-lp-h-'));
   homes.push(home);
-  const env = () => ({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
+  const env = () => ({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
   let engine: BrainEngine;
   let close: () => Promise<void>;
   beforeAll(async () => withEnv(env(), async () => {

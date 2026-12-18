@@ -4,7 +4,7 @@
  * facts and answers a label (person, public figure, service contact, assistant, not a person) and up to 3 suggested
  * aliases. Labels are advisory: the list shows them, and a suggested alias is added only when the owner passes --alias.
  *
- * Consent: `gbrain config set cycle.synthesize_people.enabled true` prints the provider and model that will receive
+ * Consent: `tenxbrain config set cycle.synthesize_people.enabled true` prints the provider and model that will receive
  * private facts and the sources included, and records consent bound to them and to each source's incarnation
  * (`cycle.synthesize_people.consent`). A different provider or model, a new source or a recreated source sends nothing
  * until the owner enables the check again. Before each call the switch and the consent are read again and the source
@@ -71,7 +71,7 @@ export async function peopleLabelDisclosure(engine: BrainEngine): Promise<{ cons
   const consent = { provider, model, sources, at: new Date().toISOString() };
   return { consent, text: `The people model check sends each candidate's name and up to ${MAX_FACTS} of its facts, private ones included, to ${provider} (model ${model}), `
     + `for sources: ${sources.map(s => s.id).join(', ') || 'none'}. Spend is capped at $${DEFAULT_MAX_USD.toFixed(2)} a day unless ${PEOPLE_LABELS_MAX_USD_KEY} is set. `
-    + `A different model, a new source or a recreated source sends nothing until you enable the check again; gbrain config set ${PEOPLE_LABELS_ENABLED_KEY} false turns it off.` };
+    + `A different model, a new source or a recreated source sends nothing until you enable the check again; tenxbrain config set ${PEOPLE_LABELS_ENABLED_KEY} false turns it off.` };
 }
 
 /** Records consent for what peopleLabelDisclosure printed (config set of the enabled key to true). */
@@ -122,10 +122,10 @@ export async function synthesizePeopleCyclePhase(engine: BrainEngine | null, dry
   if (!engine) return skipped('no database connected', 'no_database');
   if ((await engine.getConfig(PEOPLE_LABELS_ENABLED_KEY)) !== 'true') return skipped(`off (${PEOPLE_LABELS_ENABLED_KEY} is not true)`, 'disabled');
   const consent = parseConsent(await engine.getConfig(PEOPLE_LABELS_CONSENT_KEY));
-  if (!consent) return skipped(`no consent recorded; run gbrain config set ${PEOPLE_LABELS_ENABLED_KEY} true`, 'consent_missing');
+  if (!consent) return skipped(`no consent recorded; run tenxbrain config set ${PEOPLE_LABELS_ENABLED_KEY} true`, 'consent_missing');
   const { model, provider } = await peopleLabelModel(engine);
   if (model !== consent.model || provider !== consent.provider) {
-    return skipped(`the model changed since consent (${consent.model} to ${model}); run gbrain config set ${PEOPLE_LABELS_ENABLED_KEY} true again`, 'consent_stale');
+    return skipped(`the model changed since consent (${consent.model} to ${model}); run tenxbrain config set ${PEOPLE_LABELS_ENABLED_KEY} true again`, 'consent_stale');
   }
   if ((await engine.getConfig(PEOPLE_LABELS_ROUTE_KEY)) === 'batch') return skipped('the batch route needs the batch lane, which this build does not have', 'batch_unavailable');
   const capUsd = Number.parseFloat((await engine.getConfig(PEOPLE_LABELS_MAX_USD_KEY)) ?? '');

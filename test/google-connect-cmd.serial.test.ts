@@ -1,7 +1,7 @@
 /**
- * gbrain google connect (src/commands/google.ts:runGoogleConnect) —
+ * tenxbrain google connect (src/commands/google.ts:runGoogleConnect) —
  * command-layer orchestration of the BYO two-step paste flow, the relay
- * gates, and the connect funnel heartbeats — plus gbrain google calendars
+ * gates, and the connect funnel heartbeats — plus tenxbrain google calendars
  * (runGoogleCalendars): account resolution, the --json envelope, and the
  * human listing.
  *
@@ -11,9 +11,9 @@
  * stubs process.exit (handleCredError hard-exits on credential errors; the
  * calendars account-resolution branches exit 2).
  *
- * Every test runs under a fresh GBRAIN_HOME (via withEnv), so the vault,
+ * Every test runs under a fresh TENX_HOME (via withEnv), so the vault,
  * the pending-connect file, and heartbeat.jsonl are all fixture-local and the
- * developer's real ~/.gbrain is never touched. Synthetic data only.
+ * developer's real ~/.tenxbrain is never touched. Synthetic data only.
  */
 
 import { describe, expect, test, beforeEach, afterEach, spyOn } from 'bun:test';
@@ -106,11 +106,11 @@ afterEach(() => {
 // ── Fixture helpers ──────────────────────────────────────────────────────────
 
 function freshHome(): string {
-  return mkdtempSync(join(tmpdir(), 'gbrain-connect-'));
+  return mkdtempSync(join(tmpdir(), 'tenxbrain-connect-'));
 }
 
 function gdir(home: string): string {
-  return join(home, '.gbrain');
+  return join(home, '.tenxbrain');
 }
 
 function vaultPath(home: string): string {
@@ -233,10 +233,10 @@ async function captured(fn: () => Promise<void>): Promise<Captured> {
 /** Env base for every connect run: fixture home, no ambient client creds. */
 function connectEnv(home: string, extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
   return {
-    GBRAIN_HOME: home,
+    TENX_HOME: home,
     GOOGLE_CLIENT_ID: undefined,
     GOOGLE_CLIENT_SECRET: undefined,
-    GBRAIN_OAUTH_RELAY_URL: undefined,
+    TENX_OAUTH_RELAY_URL: undefined,
     ...extra,
   };
 }
@@ -276,7 +276,7 @@ describe('runGoogleConnect — needs_client_credentials (non-TTY, no creds anywh
       const r = await captured(() => runGoogleConnect([]));
       expect(r.out).toContain('[SHOW USER]');
       expect(r.out).toContain('Desktop app');
-      expect(r.out).toContain('gbrain google connect --client-json');
+      expect(r.out).toContain('tenxbrain google connect --client-json');
       expect(r.verdict).toBe(2);
     });
   });
@@ -313,7 +313,7 @@ describe('runGoogleConnect — two-step paste flow', () => {
       // GST-3849: the client is stored only together with a verified grant,
       // so before consent it waits in the 0600 pending record, not the vault.
       expect((pending as PendingShape & { client_secret?: string }).client_secret).toBeTruthy();
-      expect(existsSync(join(home, '.gbrain', 'credentials.json')) ? readVault(home).clients : []).toHaveLength(0);
+      expect(existsSync(join(home, '.tenxbrain', 'credentials.json')) ? readVault(home).clients : []).toHaveLength(0);
 
       // Funnel heartbeats so far.
       const events = readHeartbeats(home).map((h) => h.event);
@@ -350,7 +350,7 @@ describe('runGoogleConnect — two-step paste flow', () => {
       // The step-1 grant is the truth: gmail-only + base, never the defaults.
       expect(env.scopes).toEqual(['openid', 'email', GMAIL_SCOPE]);
       expect(env.client_ref).toBe('byo');
-      expect(env.next_action.command).toContain('gbrain sources add');
+      expect(env.next_action.command).toContain('tenxbrain sources add');
       expect(env.next_action.command).toContain('--kind google --account a@example.com');
       expect(r.verdict).toBe(0);
 
@@ -485,10 +485,10 @@ describe('runGoogleConnect — relay gates', () => {
     });
   });
 
-  test('--via gbrain.io without GBRAIN_OAUTH_RELAY_URL → relay_disabled (feature gate off)', async () => {
+  test('--via tenxbrain.io without TENX_OAUTH_RELAY_URL → relay_disabled (feature gate off)', async () => {
     const home = freshHome();
     await withEnv(connectEnv(home), async () => {
-      const r = await captured(() => runGoogleConnect(['--via', 'gbrain.io', '--json']));
+      const r = await captured(() => runGoogleConnect(['--via', 'tenxbrain.io', '--json']));
       const env = parseErrorEnvelope(r.out);
       expect(env.error.code).toBe('relay_disabled');
       expect(r.exitCalled).toBe(1);
@@ -566,7 +566,7 @@ describe('runGoogleCalendars', () => {
     ];
   });
 
-  test('no connected Google account → exit 2 pointing at `gbrain google connect`, no API call', async () => {
+  test('no connected Google account → exit 2 pointing at `tenxbrain google connect`, no API call', async () => {
     const home = freshHome();
     await withEnv(connectEnv(home), async () => {
       writeVault(home, [googleClient()]); // client on file, zero accounts
@@ -576,7 +576,7 @@ describe('runGoogleCalendars', () => {
       });
       expect(r?.exitCalled).toBe(2);
       expect(errs).toContain('No connected Google account');
-      expect(errs).toContain('gbrain google connect');
+      expect(errs).toContain('tenxbrain google connect');
       expect(r?.out).toBe('');
       expect(fetchCalls).toHaveLength(0);
     });
@@ -613,7 +613,7 @@ describe('runGoogleCalendars', () => {
       const err = thrown as CredentialError;
       expect(err.code).toBe('not_connected');
       expect(err.problem).toContain('nobody@example.com');
-      expect(err.problem).toContain('gbrain google connect --account nobody@example.com');
+      expect(err.problem).toContain('tenxbrain google connect --account nobody@example.com');
       expect(fetchCalls).toHaveLength(0);
     });
   });
@@ -638,7 +638,7 @@ describe('runGoogleCalendars', () => {
       expect(env.calendars.filter((c) => c.primary)).toHaveLength(1);
       // The follow-on command rides in next_action so an agent needs no
       // human-text parsing to learn how to ingest a secondary calendar.
-      expect(env.next_action?.command).toContain('gbrain sources add');
+      expect(env.next_action?.command).toContain('tenxbrain sources add');
       expect(env.next_action?.command).toContain('--account a@example.com');
       expect(env.next_action?.command).toContain('--calendar-id');
       // One calendarList round-trip; the cached token means no refresh call.
@@ -661,7 +661,7 @@ describe('runGoogleCalendars', () => {
       expect(r.out).toContain('access: reader');
       expect(r.out).toContain('(* = primary');
       expect(r.out).toContain(
-        'gbrain sources add <id> --kind google --account a@example.com --services calendar --calendar-id "<id>"',
+        'tenxbrain sources add <id> --kind google --account a@example.com --services calendar --calendar-id "<id>"',
       );
       expect(() => JSON.parse(r.out)).toThrow(); // human mode is not JSON
     });
@@ -709,12 +709,12 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
   }
 
   function readVaultJson(home: string): VaultFileShape {
-    return JSON.parse(readFileSync(join(home, '.gbrain', 'credentials.json'), 'utf-8')) as VaultFileShape;
+    return JSON.parse(readFileSync(join(home, '.tenxbrain', 'credentials.json'), 'utf-8')) as VaultFileShape;
   }
 
   test('retains both provider-wide BYO clients when a second account connects and refreshes each with its issuer', async () => {
     const home = freshHome();
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const vault = new FileVaultBackend();
       const alice = makeByoEntry('alice@example.com', { meta: { ...makeByoEntry('alice@example.com').meta, client_id: CLIENT_A.client_id } });
       const bob = makeByoEntry('bob@example.com', { meta: { ...makeByoEntry('bob@example.com').meta, client_id: CLIENT_B.client_id } });
@@ -749,7 +749,7 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
 
   test('pins legacy unbound BYO entries before adding a second client, leaves relay untouched, and refuses ambiguous legacy refresh', async () => {
     const home = freshHome();
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const vault = new FileVaultBackend();
       await vault.putClient(CLIENT_A);
       const legacy = makeByoEntry('legacy@example.com');
@@ -781,21 +781,21 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
     const pass = 'synthetic-passphrase-9201';
     const bundlePath = join(srcHome, 'multi.bundle.json');
 
-    await withEnv({ GBRAIN_HOME: srcHome, GBRAIN_TEST_PASS: pass }, async () => {
+    await withEnv({ TENX_HOME: srcHome, TENX_TEST_PASS: pass }, async () => {
       const vault = new FileVaultBackend();
       const alice = makeByoEntry('alice@example.com', { meta: { ...makeByoEntry('alice@example.com').meta, client_id: CLIENT_A.client_id } });
       const bob = makeByoEntry('bob@example.com', { meta: { ...makeByoEntry('bob@example.com').meta, client_id: CLIENT_B.client_id } });
       await vault.commitGrant({ entry: alice, client: CLIENT_A, expectedGeneration: null });
       await vault.commitGrant({ entry: bob, client: CLIENT_B, expectedGeneration: null });
 
-      const expAll = await captured(() => runCreds(['export', '--out', bundlePath, '--ids', `${alice.id},${bob.id}`, '--passphrase-env', 'GBRAIN_TEST_PASS', '--json']));
+      const expAll = await captured(() => runCreds(['export', '--out', bundlePath, '--ids', `${alice.id},${bob.id}`, '--passphrase-env', 'TENX_TEST_PASS', '--json']));
       expect(JSON.parse(expAll.out).ok).toBe(true);
       const payload = importBundle(JSON.parse(readFileSync(bundlePath, 'utf-8')), pass);
       expect(payload.clients.map(c => c.client_id)).toEqual([CLIENT_A.client_id, CLIENT_B.client_id]);
     });
 
-    await withEnv({ GBRAIN_HOME: dstHome, GBRAIN_TEST_PASS: pass }, async () => {
-      const imp = await captured(() => runCreds(['import', bundlePath, '--passphrase-env', 'GBRAIN_TEST_PASS', '--json']));
+    await withEnv({ TENX_HOME: dstHome, TENX_TEST_PASS: pass }, async () => {
+      const imp = await captured(() => runCreds(['import', bundlePath, '--passphrase-env', 'TENX_TEST_PASS', '--json']));
       expect(JSON.parse(imp.out).status).toBe('imported');
       const v = new FileVaultBackend();
       expect((await v.listClients('google')).map(c => c.client_id)).toEqual([CLIENT_A.client_id, CLIENT_B.client_id]);
@@ -806,11 +806,11 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
     const legEntry = makeByoEntry('legacy-imp@example.com');
     delete legEntry.meta.client_id;
     writeFileSync(legacyBundle, JSON.stringify(exportBundle({ credentials: [legEntry], clients: [CLIENT_B] }, pass)));
-    await withEnv({ GBRAIN_HOME: legacyHome, GBRAIN_TEST_PASS: pass }, async () => {
+    await withEnv({ TENX_HOME: legacyHome, TENX_TEST_PASS: pass }, async () => {
       const v = new FileVaultBackend();
       const existing = makeByoEntry('existing@example.com', { meta: { ...makeByoEntry('existing@example.com').meta, client_id: CLIENT_A.client_id } });
       await v.commitGrant({ entry: existing, client: CLIENT_A, expectedGeneration: null });
-      const imp = await captured(() => runCreds(['import', legacyBundle, '--passphrase-env', 'GBRAIN_TEST_PASS', '--json']));
+      const imp = await captured(() => runCreds(['import', legacyBundle, '--passphrase-env', 'TENX_TEST_PASS', '--json']));
       expect(JSON.parse(imp.out).status).toBe('imported');
       expect((await v.get(legEntry.id))?.meta.client_id).toBe(CLIENT_B.client_id);
       expect(readVaultJson(legacyHome).clients.map(c => c.client_id)).toEqual([CLIENT_A.client_id, CLIENT_B.client_id]);
@@ -820,10 +820,10 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
   test('google connect --reauth uses the account issuing client instead of the latest sibling client', async () => {
     const home = freshHome();
     await withEnv({
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       GOOGLE_CLIENT_ID: undefined,
       GOOGLE_CLIENT_SECRET: undefined,
-      GBRAIN_OAUTH_RELAY_URL: undefined,
+      TENX_OAUTH_RELAY_URL: undefined,
     }, async () => {
       const vault = new FileVaultBackend();
       const alice = makeByoEntry('alice@example.com', { meta: { ...makeByoEntry('alice@example.com').meta, client_id: CLIENT_A.client_id } });
@@ -833,7 +833,7 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
 
       const reauth = await captured(() => runGoogleConnect(['--reauth', 'alice@example.com', '--paste', '--json']));
       expect(JSON.parse(reauth.out).status).toBe('awaiting_consent');
-      const pendingPath = join(home, '.gbrain', 'google-connect-pending.json');
+      const pendingPath = join(home, '.tenxbrain', 'google-connect-pending.json');
       expect(existsSync(pendingPath)).toBe(true);
       const pending = JSON.parse(readFileSync(pendingPath, 'utf-8')) as { client_id: string };
       expect(pending.client_id).toBe(CLIENT_A.client_id);
@@ -843,10 +843,10 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
   test('ordinary --reauth of a Personal-mode account keeps client_mode personal instead of promoting to provider-wide BYO', async () => {
     const home = freshHome();
     await withEnv({
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       GOOGLE_CLIENT_ID: undefined,
       GOOGLE_CLIENT_SECRET: undefined,
-      GBRAIN_OAUTH_RELAY_URL: undefined,
+      TENX_OAUTH_RELAY_URL: undefined,
     }, async () => {
       const vault = new FileVaultBackend();
       const personalClient: ProviderClientRecord = {
@@ -861,7 +861,7 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
 
       const reauth = await captured(() => runGoogleConnect(['--reauth', 'alice@example.com', '--paste', '--json']));
       expect(JSON.parse(reauth.out).status).toBe('awaiting_consent');
-      const pendingPath = join(home, '.gbrain', 'google-connect-pending.json');
+      const pendingPath = join(home, '.tenxbrain', 'google-connect-pending.json');
       const pending = JSON.parse(readFileSync(pendingPath, 'utf-8')) as { client_id: string; client_mode?: string };
       expect(pending.client_id).toBe(personalClient.client_id);
       expect(pending.client_mode).toBe('personal');
@@ -870,7 +870,7 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
 
   test('google disconnect --purge-client removes only the disconnected account unreferenced issuer and preserves sibling issuers', async () => {
     const home = freshHome();
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const vault = new FileVaultBackend();
       const alice = makeByoEntry('alice@example.com', { meta: { ...makeByoEntry('alice@example.com').meta, client_id: CLIENT_A.client_id } });
       const bob = makeByoEntry('bob@example.com', { meta: { ...makeByoEntry('bob@example.com').meta, client_id: CLIENT_B.client_id } });
@@ -901,10 +901,10 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
   test('account-scoped BYO reauth preserves mode byo with account_scoped, and conflicting --account/--reauth is rejected', async () => {
     const home = freshHome();
     await withEnv({
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       GOOGLE_CLIENT_ID: undefined,
       GOOGLE_CLIENT_SECRET: undefined,
-      GBRAIN_OAUTH_RELAY_URL: undefined,
+      TENX_OAUTH_RELAY_URL: undefined,
     }, async () => {
       const vault = new FileVaultBackend();
       const importedByoClient: ProviderClientRecord = {
@@ -919,7 +919,7 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
 
       const reauth = await captured(() => runGoogleConnect(['--reauth', 'alice@example.com', '--paste', '--json']));
       expect(JSON.parse(reauth.out).status).toBe('awaiting_consent');
-      const pendingPath = join(home, '.gbrain', 'google-connect-pending.json');
+      const pendingPath = join(home, '.tenxbrain', 'google-connect-pending.json');
       const pending = JSON.parse(readFileSync(pendingPath, 'utf-8')) as { client_id: string; client_mode?: string; account_scoped?: boolean };
       expect(pending.client_id).toBe(importedByoClient.client_id);
       expect(pending.client_mode).toBe('byo');
@@ -945,17 +945,17 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
       meta: { account: 'default', connected_at: '2026-06-01T00:00:00.000Z' },
     };
 
-    await withEnv({ GBRAIN_HOME: srcHome, GBRAIN_TEST_PASS: pass }, async () => {
+    await withEnv({ TENX_HOME: srcHome, TENX_TEST_PASS: pass }, async () => {
       const vault = new FileVaultBackend();
       await vault.put(staticEntry);
       const alice = makeByoEntry('alice@example.com', { meta: { ...makeByoEntry('alice@example.com').meta, client_id: CLIENT_A.client_id } });
       await vault.commitGrant({ entry: alice, client: CLIENT_A, expectedGeneration: null });
-      const exp = await captured(() => runCreds(['export', '--out', mixedBundle, '--passphrase-env', 'GBRAIN_TEST_PASS', '--json']));
+      const exp = await captured(() => runCreds(['export', '--out', mixedBundle, '--passphrase-env', 'TENX_TEST_PASS', '--json']));
       expect(JSON.parse(exp.out).ok).toBe(true);
     });
 
-    await withEnv({ GBRAIN_HOME: dstHome, GBRAIN_TEST_PASS: pass }, async () => {
-      const imp = await captured(() => runCreds(['import', mixedBundle, '--passphrase-env', 'GBRAIN_TEST_PASS', '--json']));
+    await withEnv({ TENX_HOME: dstHome, TENX_TEST_PASS: pass }, async () => {
+      const imp = await captured(() => runCreds(['import', mixedBundle, '--passphrase-env', 'TENX_TEST_PASS', '--json']));
       expect(JSON.parse(imp.out).status).toBe('imported');
       const v = new FileVaultBackend();
       expect((await v.get('openai:default'))?.kind).toBe('api_key');
@@ -967,7 +967,7 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
       writeFileSync(twoGrantPath, JSON.stringify(exportBundle({ credentials: [bob, carol], clients: [CLIENT_B] }, pass)));
       // Delete alice first so CLIENT_A is only an unreferenced destination client before bob commits.
       await v.delete('google:alice@example.com');
-      const imp2 = await captured(() => runCreds(['import', twoGrantPath, '--passphrase-env', 'GBRAIN_TEST_PASS', '--json']));
+      const imp2 = await captured(() => runCreds(['import', twoGrantPath, '--passphrase-env', 'TENX_TEST_PASS', '--json']));
       expect(JSON.parse(imp2.out).status).toBe('imported');
       expect((await v.listClients('google')).map(c => c.client_id).sort()).toEqual([CLIENT_A.client_id, CLIENT_B.client_id]);
     });
@@ -991,13 +991,13 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
     writeFileSync(unboundTwoPath, JSON.stringify(exportBundle({ credentials: [unboundEntry], clients: [CLIENT_A, CLIENT_B] }, pass)));
     writeFileSync(missingBoundPath, JSON.stringify(exportBundle({ credentials: [missingIssuerEntry], clients: [] }, pass)));
 
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_TEST_PASS: pass }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_TEST_PASS: pass }, async () => {
       const vault = new FileVaultBackend();
       await vault.commitGrant({ entry: existing, client: CLIENT_A, expectedGeneration: null });
       const before = readVaultJson(home);
 
       for (const bundlePath of [unboundZeroPath, unboundTwoPath, missingBoundPath]) {
-        const res = await captured(() => runCreds(['import', bundlePath, '--passphrase-env', 'GBRAIN_TEST_PASS', '--json']));
+        const res = await captured(() => runCreds(['import', bundlePath, '--passphrase-env', 'TENX_TEST_PASS', '--json']));
         expect(res.exitCalled).toBe(1);
         expect(JSON.parse(res.out).ok).toBe(false);
         expect(readVaultJson(home)).toEqual(before);
@@ -1006,7 +1006,7 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
       // Export also refuses a bound BYO grant whose issuing client was removed from the vault.
       await vault.deleteClient('google');
       const expOut = join(home, 'broken-export.bundle.json');
-      const expRes = await captured(() => runCreds(['export', '--out', expOut, '--passphrase-env', 'GBRAIN_TEST_PASS', '--json']));
+      const expRes = await captured(() => runCreds(['export', '--out', expOut, '--passphrase-env', 'TENX_TEST_PASS', '--json']));
       expect(expRes.exitCalled).toBe(1);
       expect(JSON.parse(expRes.out).ok).toBe(false);
       expect(existsSync(expOut)).toBe(false);
@@ -1035,12 +1035,12 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
     const bundlePath = join(home, 'shadow.bundle.json');
     writeFileSync(bundlePath, JSON.stringify(exportBundle({ credentials: [alice], clients: [bundleWide] }, pass)));
 
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_TEST_PASS: pass }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_TEST_PASS: pass }, async () => {
       const vault = new FileVaultBackend();
       await vault.putClient(destPersonal);
       const before = readVaultJson(home);
 
-      const res = await captured(() => runCreds(['import', bundlePath, '--passphrase-env', 'GBRAIN_TEST_PASS', '--json']));
+      const res = await captured(() => runCreds(['import', bundlePath, '--passphrase-env', 'TENX_TEST_PASS', '--json']));
       expect(res.exitCalled).toBe(1);
       expect(JSON.parse(res.out).ok).toBe(false);
       expect(JSON.parse(res.out).error.message).toContain('shadow');
@@ -1064,7 +1064,7 @@ describe('multi-account BYO Google OAuth clients (#9201)', () => {
       meta: { ...makeByoEntry('bob@example.com').meta, client_id: CLIENT_B.client_id },
     });
 
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const vault = new FileVaultBackend();
       await vault.commitGrant({ entry: alice, client: personalA, expectedGeneration: null });
       await vault.commitGrant({ entry: bob, client: CLIENT_B, expectedGeneration: null });

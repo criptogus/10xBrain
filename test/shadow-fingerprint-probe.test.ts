@@ -1,6 +1,6 @@
 /**
  * The shadow fingerprint probe on a PGLite primary. PGLite is the reference the committed fixture
- * (rust/crates/gbrain-store/tests/fixtures/fact_fingerprints.json) is built from, so the probe finds no differing code
+ * (rust/crates/tenxbrain-store/tests/fixtures/fact_fingerprints.json) is built from, so the probe finds no differing code
  * point and no corpus row that fingerprints differently. The Postgres twin with glibc and C-locale hosts is
  * test/e2e/shadow-fingerprint-probe.test.ts.
  *

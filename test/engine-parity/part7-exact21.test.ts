@@ -259,7 +259,7 @@ parityTest('expireFactsByWithdrawal expires every live copy of the claim at its 
 parityTest('setPurgeEffectData replaces one Git effect data wholesale and leaves a control effect untouched', { methods: ['setPurgeEffectData', 'listPageGitEffectsForStrip'] }, async (e, b) => strict(b, 'setPurgeEffectData', async () => {
   const targetRequest = await effectRequest(e, b, 'a2000000-0000-4000-8000-000000000002');
   const controlRequest = await effectRequest(e, b, 'a2000000-0000-4000-8000-000000000003');
-  await e.insertRemirrorEffects(targetRequest, 'default', { slug: 'notes/exact21-purge-effect', commit_line: 'gbrain-reason: leaked', commit_trailers: ['gbrain-reason: leaked'] });
+  await e.insertRemirrorEffects(targetRequest, 'default', { slug: 'notes/exact21-purge-effect', commit_line: 'tenxbrain-reason: leaked', commit_trailers: ['tenxbrain-reason: leaked'] });
   await e.insertRemirrorEffects(controlRequest, 'default', { slug: 'notes/exact21-purge-effect', commit_line: 'keep me' });
   const strip = await e.listPageGitEffectsForStrip('default', 'notes/exact21-purge-effect');
   // The target is the Git effect whose data carries the trailer; the control's data names no reason.

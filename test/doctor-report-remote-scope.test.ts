@@ -33,7 +33,7 @@ for (const kind of testBackends()) {
     let home: string;
     let dirs: string[] = [];
 
-    const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: undefined }, fn);
+    const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: undefined }, fn);
     const report = (sourceIds?: string[]) => inHome(() => doctorReportRemote(engine, { sourceIds, remote: true }));
     const check = (r: DoctorReport, name: string): Check => {
       const found = r.checks.find(c => c.name === name);
@@ -43,13 +43,13 @@ for (const kind of testBackends()) {
     const text = (c: Check) => JSON.stringify(c);
 
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-scope-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-scope-'));
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else {
         engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
         close = () => engine.disconnect();
       }
-      dirs = [mkdtempSync(join(tmpdir(), 'gbrain-scope-mine-')), mkdtempSync(join(tmpdir(), 'gbrain-scope-other-'))];
+      dirs = [mkdtempSync(join(tmpdir(), 'tenxbrain-scope-mine-')), mkdtempSync(join(tmpdir(), 'tenxbrain-scope-other-'))];
       await engine.executeRaw(
         `INSERT INTO sources (id, name, local_path, last_sync_at) VALUES
            ($1, 'Mine Example', $3, now()),
@@ -126,8 +126,8 @@ for (const kind of testBackends()) {
     });
 
     test("schema_pack_source_drift compares only the granted sources' overrides", async () => {
-      await engine.setConfig(`schema_pack.source.${MINE}`, 'gbrain-base');
-      await engine.setConfig(`schema_pack.source.${OTHER}`, 'gbrain-recommended');
+      await engine.setConfig(`schema_pack.source.${MINE}`, 'tenxbrain-base');
+      await engine.setConfig(`schema_pack.source.${OTHER}`, 'tenxbrain-recommended');
       try {
         expect(check(await report(), 'schema_pack_source_drift').message).toContain('2 distinct packs across 2 sources');
         const scoped = check(await report([MINE]), 'schema_pack_source_drift');

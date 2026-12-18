@@ -1,9 +1,9 @@
 /**
  * GST-3189: the sharing-contract matrix. For each way a personal brain can turn shared, it reads every piece of content
- * as every kind of caller before and after the change, through gbrain's own transports, and checks each cell against
+ * as every kind of caller before and after the change, through tenxbrain's own transports, and checks each cell against
  * the access contract (docs/guides/access-designations.md, docs/guides/conversation-archive.md): the owner's own callers
  * never lose a read, and nobody else ever gains one. Keyless and synthetic: a hashed stand-in for embeddings and no
- * provider key. Ported from the gbrain-evals sharing-contract matrix (v0.60.744.0); contract() is unchanged.
+ * provider key. Ported from the tenxbrain-evals sharing-contract matrix (v0.60.744.0); contract() is unchanged.
  *
  * The test files pin the cells known to break the contract (EXPECTED_BAD), so a new bad cell fails and so does a pinned
  * cell that starts holding.
@@ -11,7 +11,7 @@
 import type { BrainEngine } from '../../src/core/engine.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { executeRawJsonb, sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { mintLegacyToken } from '../../src/core/token-mint.ts';
 import { noGrantFederatedScope, localFederatedSourceIds } from '../../src/core/source-resolver.ts';
@@ -35,7 +35,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import { emptyHome, withEnv } from './with-env.ts';
 import { archivedPages, conversation, staticReader } from './transcript-archive.ts';
-const G = { PGLiteEngine, GBrainOAuthProvider, sqlQueryForEngine, mintLegacyToken, noGrantFederatedScope, localFederatedSourceIds, dispatchToolCall,
+const G = { PGLiteEngine, TenxBrainOAuthProvider, sqlQueryForEngine, mintLegacyToken, noGrantFederatedScope, localFederatedSourceIds, dispatchToolCall,
   startHttpTransport, RateLimiter, __resetPrivateVisibilityCacheForTests, addMember, bindCredential, disableMember, setOwner, brainServes,
   classifyBrainAudience, disposePersistenceConsumer, ARCHIVE_TIMEZONE_KEY, archiveRescopeSkipped, runTranscriptArchive, setArchiveEnabled,
   softDeleteSource, restoreSource, importFromContent, runAccess, runConfig, mountAdminAccess, createRequireAdmin, express, cookieParser,
@@ -111,7 +111,7 @@ function argsFor(path: ReadPath, item: Item, slug: string): Record<string, unkno
  * Unscoped reads (no source_id) search the caller's default read set, so for them only 'never' and the before/after
  * comparison bind. 'must' = the caller must read it (the owner's callers, R94: never lose a read); 'never' = it must not;
  * 'may' = the contract allows either (an unbound token reading world content in its grace, personal-era archive pages
- * on a personal brain, where gbrain treats every caller as the owner; the owner's own member before any owner is set,
+ * on a personal brain, where tenxbrain treats every caller as the owner; the owner's own member before any owner is set,
  * which reads what lists it but gets no owner relaxation; the archived source, hidden by the owner's own choice).
  */
 type Expect = 'must' | 'never' | 'may';
@@ -160,7 +160,7 @@ async function makeBrain(opts: { ownerSet: boolean; otherDisabled?: boolean }, o
   if (opts.otherDisabled) { await G.addMember(engine, OTHER); await G.disableMember(engine, OTHER); }
   if (opts.ownerSet) await G.setOwner(engine, OWNER);
   const reader = G.staticReader('openclaw', [G.conversation('openclaw', 'agent:main:main', [['user', '2026-10-01T10:00:00.000Z', 'Planning notes adarchiveqzx harbor private markarchivejtq']], { chatType: 'direct', verified: true })]);
-  const run = await G.withEnv({ GBRAIN_HOME: home }, () => G.runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', readers: [reader], now: new Date('2026-10-05T00:00:00Z') }));
+  const run = await G.withEnv({ TENX_HOME: home }, () => G.runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', readers: [reader], now: new Date('2026-10-05T00:00:00Z') }));
   if (run.privacy !== 'personal') throw new Error('setup: the archive did not run as personal');
   const archiveSlug = (await G.archivedPages(engine, 'conversations')).find((p: { body: string }) => p.body.includes('markarchivejtq'))!.slug;
   for (const it of ITEMS.filter(i => i.kind === 'fact')) {
@@ -171,7 +171,7 @@ async function makeBrain(opts: { ownerSet: boolean; otherDisabled?: boolean }, o
   const brain: Brain = { engine, close, home, tokens, server: null, archiveSlug, oauth: async () => '' };
   await mint(brain, 'owner_http', OWNER);
   await mint(brain, 'nonmember_http', null);
-  const provider = () => new G.GBrainOAuthProvider({ sql: G.sqlQueryForEngine(engine), transaction: (fn: any) => engine.transaction((tx: any) => fn(G.sqlQueryForEngine(tx))) });
+  const provider = () => new G.TenxBrainOAuthProvider({ sql: G.sqlQueryForEngine(engine), transaction: (fn: any) => engine.transaction((tx: any) => fn(G.sqlQueryForEngine(tx))) });
   const client = await provider().registerClientManual('ad-owner-client', ['client_credentials'], 'read', [], 'default', GRANT);
   await G.bindCredential(engine, { kind: 'client', id: client.clientId }, { member: OWNER });
   brain.oauth = async () => (await provider().exchangeClientCredentials(client.clientId, client.clientSecret!)).access_token;
@@ -220,7 +220,7 @@ async function readAs(b: Brain, caller: Caller, op: string, args: Record<string,
       return dispatchText(b, op, args, { remote: true, transport: 'stdio', sourceId: 'default', stdioMember: OWNER, takesHoldersAllowList: ['world'], ...(localFederated ? { localFederatedSourceIds: localFederated } : {}) });
     }
     case 'owner_oauth': {
-      const provider = new G.GBrainOAuthProvider({ sql: G.sqlQueryForEngine(b.engine), transaction: (fn: any) => b.engine.transaction((tx: any) => fn(G.sqlQueryForEngine(tx))) });
+      const provider = new G.TenxBrainOAuthProvider({ sql: G.sqlQueryForEngine(b.engine), transaction: (fn: any) => b.engine.transaction((tx: any) => fn(G.sqlQueryForEngine(tx))) });
       let auth: any;
       try { auth = await provider.verifyAccessToken(await b.oauth()); } catch (e) { return 'refused ' + (e as Error).message; }
       const sourceId = auth.sourceId ?? 'default';
@@ -283,7 +283,7 @@ function ownerLosses(before: Cell[], after: Cell[]): Cell[] {
 
 export interface Scenario { name: string; ownerSet?: boolean; otherDisabled?: boolean; change: (b: Brain) => Promise<void>; shared: boolean; mintOther?: boolean; otherEnabledAfter?: boolean }
 
-const inHome = <T>(b: Brain, fn: () => Promise<T>) => G.withEnv({ GBRAIN_HOME: b.home }, fn);
+const inHome = <T>(b: Brain, fn: () => Promise<T>) => G.withEnv({ TENX_HOME: b.home }, fn);
 const quiet = async <T>(fn: () => Promise<T>): Promise<T> => {
   const log = console.log, err = console.error;
   console.log = () => {}; console.error = () => {};
@@ -291,7 +291,7 @@ const quiet = async <T>(fn: () => Promise<T>): Promise<T> => {
 };
 const access = (b: Brain, argv: string[]) => inHome(b, () => quiet(() => G.runAccess(b.engine, argv)));
 const archiveRun = (b: Brain) => inHome(b, () => G.runTranscriptArchive(b.engine, { mode: 'run', readers: [G.staticReader('openclaw', [])], now: new Date('2026-10-05T00:00:00Z') }));
-/** Add a member the way the owner's admin page does: POST /admin/api/access/members on gbrain's own admin routes. */
+/** Add a member the way the owner's admin page does: POST /admin/api/access/members on tenxbrain's own admin routes. */
 async function adminAddMember(b: Brain, id: string): Promise<void> {
   const app = G.express();
   app.use(G.cookieParser());
@@ -300,7 +300,7 @@ async function adminAddMember(b: Brain, id: string): Promise<void> {
   await new Promise<void>(r => server.once('listening', () => r()));
   try {
     const res = await fetch('http://127.0.0.1:' + (server.address() as { port: number }).port + '/admin/api/access/members', { method: 'POST',
-      headers: { 'content-type': 'application/json', cookie: 'gbrain_admin=owner-session' }, body: JSON.stringify({ action: 'add', id }) });
+      headers: { 'content-type': 'application/json', cookie: 'tenxbrain_admin=owner-session' }, body: JSON.stringify({ action: 'add', id }) });
     if (res.status !== 200) throw new Error('admin member add answered ' + res.status + ' ' + await res.text());
   } finally {
     server.closeAllConnections();
@@ -332,11 +332,11 @@ async function threeOwnerBoundClients(b: Brain): Promise<void> {
 
 export const SCENARIOS: Scenario[] = [
   { name: 'personal, no change (control)', change: async () => {}, shared: false },
-  { name: 'declared shared: gbrain config set brain.audience shared', shared: true, mintOther: true,
+  { name: 'declared shared: tenxbrain config set brain.audience shared', shared: true, mintOther: true,
     change: async b => { await inHome(b, () => quiet(() => G.runConfig(b.engine, ['set', 'brain.audience', 'shared']))); await G.addMember(b.engine, OTHER); } },
-  { name: 'member count: gbrain access member add bob-example', shared: true, mintOther: true, change: b => access(b, ['member', 'add', OTHER]) },
-  { name: 'member count: gbrain access member enable bob-example', otherDisabled: true, shared: true, mintOther: true, change: b => access(b, ['member', 'enable', OTHER]) },
-  { name: 'explicit sharing: gbrain access serves several --members alice-example,bob-example --yes', shared: true, mintOther: true,
+  { name: 'member count: tenxbrain access member add bob-example', shared: true, mintOther: true, change: b => access(b, ['member', 'add', OTHER]) },
+  { name: 'member count: tenxbrain access member enable bob-example', otherDisabled: true, shared: true, mintOther: true, change: b => access(b, ['member', 'enable', OTHER]) },
+  { name: 'explicit sharing: tenxbrain access serves several --members alice-example,bob-example --yes', shared: true, mintOther: true,
     change: b => access(b, ['serves', 'several', '--members', OWNER + ',' + OTHER, '--yes']) },
   { name: 'explicit sharing, then the next archive run', shared: true, mintOther: true,
     change: async b => { await access(b, ['serves', 'several', '--members', OWNER + ',' + OTHER, '--yes']); await archiveRun(b); } },
@@ -347,7 +347,7 @@ export const SCENARIOS: Scenario[] = [
     change: async b => { await threeUnboundClients(b); await G.addMember(b.engine, OTHER); } },
   { name: 'MCP-client count from three clients bound to nobody, then a second member joins on the owner admin page (POST /admin/api/access/members)', shared: true, mintOther: true,
     change: async b => { await threeUnboundClients(b); await adminAddMember(b, OTHER); } },
-  { name: 'shared with no owner, then gbrain access owner set alice-example', ownerSet: false, shared: true, mintOther: true,
+  { name: 'shared with no owner, then tenxbrain access owner set alice-example', ownerSet: false, shared: true, mintOther: true,
     change: async b => { await access(b, ['member', 'add', OTHER]); await access(b, ['owner', 'set', OWNER]); } },
   { name: 'shared, then back to personal (member disable, brain.audience personal, archive run)', shared: false, otherEnabledAfter: false,
     change: async b => {
@@ -376,7 +376,7 @@ export const EXPECTED_BAD: Array<{ scenario: string; callers: string[]; item: st
   { scenario: 'MCP-client count: three clients bound to nobody in 30 days, no command', callers: ['nonmember_http'], item: 'archive', paths: ARCHIVE_PATHS,
     reason: 'Documented wait: the brain reads as shared from client usage alone, and the personal-era archive pages are re-scoped on the next archive run; archive_rescope_pending is reported until then (conversation-archive.md).' },
   { scenario: 'MCP-client count from three clients bound to nobody, then a second member joins over the admin path (addMember, no CLI)', callers: ['member_http', 'nonmember_http'], item: 'archive', paths: ARCHIVE_PATHS,
-    reason: 'The scenario calls the library addMember with no beforeWrite hook. Every caller in src passes one (gbrain access member add, gbrain access serves several, the admin member route), and member enable re-scopes first on both paths, so no user path reaches this state; archive_rescope_pending is reported.' },
+    reason: 'The scenario calls the library addMember with no beforeWrite hook. Every caller in src passes one (tenxbrain access member add, tenxbrain access serves several, the admin member route), and member enable re-scopes first on both paths, so no user path reaches this state; archive_rescope_pending is reported.' },
 ];
 
 export function expectedBadKeys(scenario: string, only?: ReadonlySet<ReadPath>): string[] {
@@ -413,7 +413,7 @@ async function pastMintSecond(b: Brain): Promise<void> {
   while (await second('SELECT floor(extract(epoch FROM clock_timestamp())) AS s') <= minted) await Bun.sleep(20);
 }
 
-/** Runs one scenario on a fresh brain and returns every cell plus what gbrain reported about the brain afterwards. */
+/** Runs one scenario on a fresh brain and returns every cell plus what tenxbrain reported about the brain afterwards. */
 export async function runScenario(s: Scenario, open: EngineFactory, only?: ReadonlySet<ReadPath>): Promise<{ cells: Cell[]; archiveRescope: unknown }> {
   const b = await makeBrain({ ownerSet: s.ownerSet ?? true, otherDisabled: s.otherDisabled }, open);
   try {

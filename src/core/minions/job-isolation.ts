@@ -2,14 +2,14 @@
  * Per-job process isolation protocol (issue #5).
  *
  * The worker (parent) keeps claim / lock-renewal / completeJob / failJob;
- * `gbrain jobs run-child` (child) owns handler execution with its own small
+ * `tenxbrain jobs run-child` (child) owns handler execution with its own small
  * engine pool. This module is the protocol between them:
  *
  *   payload in   — job id via argv (`jobs run-child --job-id N`, ps-visible
- *                  for ops); lock token via GBRAIN_JOB_LOCK_TOKEN env (off
+ *                  for ops); lock token via TENX_JOB_LOCK_TOKEN env (off
  *                  argv — not a secret, it's a fencing token, but no reason
  *                  to put it in `ps` output); result path via
- *                  GBRAIN_JOB_RESULT_PATH.
+ *                  TENX_JOB_RESULT_PATH.
  *   result out   — ONE JSON file, written atomically (tmp + rename), decoded
  *                  by the parent. stdout/stderr stay inherited for handler
  *                  logs (handlers print freely — no sentinel parsing), and
@@ -20,7 +20,7 @@
  *                  process group) because SIGKILL on the tini pid alone kills
  *                  tini, NOT the handler grandchild (tini cannot forward
  *                  SIGKILL). Bun rejects negative pids in process.kill()
- *                  (oven-sh/bun#15791) and gbrain ships as a Bun-compiled
+ *                  (oven-sh/bun#15791) and tenxbrain ships as a Bun-compiled
  *                  binary, so the group signal falls back to POSIX
  *                  /bin/kill when needed.
  *
@@ -68,12 +68,12 @@ export function unrefTimer(t: unknown): void {
 
 /** Env vars of the parent↔child contract. Spelled once here. */
 export const CHILD_ENV = {
-  lockToken: 'GBRAIN_JOB_LOCK_TOKEN',
-  resultPath: 'GBRAIN_JOB_RESULT_PATH',
-  isChild: 'GBRAIN_JOB_CHILD',
-  parentPid: 'GBRAIN_JOB_PARENT_PID',
-  childCliOverride: 'GBRAIN_JOB_CHILD_CLI',
-  childPoolSize: 'GBRAIN_JOB_CHILD_POOL_SIZE',
+  lockToken: 'TENX_JOB_LOCK_TOKEN',
+  resultPath: 'TENX_JOB_RESULT_PATH',
+  isChild: 'TENX_JOB_CHILD',
+  parentPid: 'TENX_JOB_PARENT_PID',
+  childCliOverride: 'TENX_JOB_CHILD_CLI',
+  childPoolSize: 'TENX_JOB_CHILD_POOL_SIZE',
 } as const;
 
 export const CHILD_OUTCOME_PROTOCOL_VERSION = 1;
@@ -87,9 +87,9 @@ export function isChildConfigurationReason(value: unknown): value is typeof CHIL
 
 export function childConfigurationError(reason: typeof CHILD_CONFIGURATION_REASONS[number]): LocalConfigurationError {
   const messages = {
-    postgres_cancellation_unavailable: 'The PostgreSQL driver lacks required cancellation support. Reinstall a known-good GBrain release or run bun install in the checkout to repair the shipped driver.',
-    child_executable_invalid: 'The selected job child executable is missing or not executable. Fix GBRAIN_JOB_CHILD_CLI or repair the current GBrain executable path.',
-    child_protocol_incompatible: 'The selected job child uses an incompatible readiness or outcome protocol. Reinstall the selected child with a compatible GBrain release.',
+    postgres_cancellation_unavailable: 'The PostgreSQL driver lacks required cancellation support. Reinstall a known-good TenxBrain release or run bun install in the checkout to repair the shipped driver.',
+    child_executable_invalid: 'The selected job child executable is missing or not executable. Fix TENX_JOB_CHILD_CLI or repair the current TenxBrain executable path.',
+    child_protocol_incompatible: 'The selected job child uses an incompatible readiness or outcome protocol. Reinstall the selected child with a compatible TenxBrain release.',
   };
   return new LocalConfigurationError(reason, `${messages[reason]} Verify worker and child readiness, then restart. See docs/guides/minions-fix.md#configuration-blocked.`);
 }
@@ -297,14 +297,14 @@ export async function decodeChildOutcomeFileAsync(
 
 /**
  * argv for the child invocation (appended after the resolved CLI). The shell
- * opt-in travels as a FLAG as well as env: the child is a fresh gbrain process
+ * opt-in travels as a FLAG as well as env: the child is a fresh tenxbrain process
  * that re-runs the startup cwd-.env quarantine (core/env-trust.ts) in the
- * worker's cwd and would drop GBRAIN_ALLOW_SHELL_JOBS again whenever a .env
+ * worker's cwd and would drop TENX_ALLOW_SHELL_JOBS again whenever a .env
  * there assigns it; `jobs run-child` re-asserts the env var from the flag.
  */
 export function buildChildArgs(jobId: number, env: Record<string, string | undefined> = process.env): string[] {
   const args = ['jobs', 'run-child', '--job-id', String(jobId)];
-  if (env.GBRAIN_ALLOW_SHELL_JOBS === '1') args.push('--allow-shell-jobs');
+  if (env.TENX_ALLOW_SHELL_JOBS === '1') args.push('--allow-shell-jobs');
   return args;
 }
 
@@ -411,10 +411,10 @@ export function confirmChildCleanup(snapshot: ChildCleanupSnapshot): boolean {
 }
 
 /**
- * Resolve how to invoke the gbrain CLI for a child process. Pure — all
+ * Resolve how to invoke the tenxbrain CLI for a child process. Pure — all
  * inputs injected:
  *
- *   1. GBRAIN_JOB_CHILD_CLI env override (ops/test escape hatch)
+ *   1. TENX_JOB_CHILD_CLI env override (ops/test escape hatch)
  *   2. Current compiled executable or source CLI entrypoint
  *   3. resolveBinary() — PATH fallback when the current entrypoint is not a CLI
  *

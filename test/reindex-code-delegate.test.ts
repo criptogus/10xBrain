@@ -29,7 +29,7 @@ describe('resident code reindex arguments', () => {
   test('refusals name the flag usage and offer the reindex-code help', async () => {
     expectFunnelSuggestions('src/commands/reindex-code-delegate.ts', 'invalid', 4);
     const env = envelopeFor(await caught(() => parseReindexCodeDelegateArgs(['--workers', '65'])));
-    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'reindex-code', '--help'], next: 'run' } });
+    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'reindex-code', '--help'], next: 'run' } });
     expect(env.suggestion).toContain('--workers 4');
   });
 });

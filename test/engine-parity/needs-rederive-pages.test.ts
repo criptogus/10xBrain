@@ -21,7 +21,7 @@
  *    graph, tag, or projection reads.
  *  - Seam: none (typed BrainEngine methods only; Rust arm checks its declared
  *    refusal on held `markNeedsRederive`, while native Rust store unit tests
- *    in `rust/crates/gbrain-store/src/generations/needs_rederive.rs` exercise
+ *    in `rust/crates/tenxbrain-store/src/generations/needs_rederive.rs` exercise
  *    the same surfaces directly).
  */
 import { expect } from 'bun:test';

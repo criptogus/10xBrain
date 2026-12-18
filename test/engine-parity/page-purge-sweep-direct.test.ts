@@ -4,7 +4,7 @@
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: deletePurgedPageGateReceipts, deletePurgedPageFiles, listPageTimelineReceipts, listPageSegmentShas,
  *    countPageManifestRows, deletePageStagings and sweepPageTextsForClaims answer the same on every engine arm (PGLite
- *    always; Postgres with DATABASE_URL; the Rust arm with GBRAIN_TEST_RUST_ARM=1).
+ *    always; Postgres with DATABASE_URL; the Rust arm with TENX_TEST_RUST_ARM=1).
  *  - Regression: an engine that answers one of these differently changes which receipts, file records, stagings and claim
  *    texts a page purge removes, and which journal receipts it redacts.
  *  - Seam: the engine members, called with the arm's engine (or its transaction). Rows are seeded through typed members,

@@ -3,7 +3,7 @@
  *
  * Protects: after a successful managed sync, a failure row of that source whose cursor is gone and whose file the imported
  * commit settles (imported and not held; or absent from the commit with no live page) is removed from the database and from the JSONL mirror; a row for
- * a file that is held or never imported stays. `gbrain sync --acknowledge-managed <request_id|path>` removes only settled
+ * a file that is held or never imported stays. `tenxbrain sync --acknowledge-managed <request_id|path>` removes only settled
  * rows and refuses the rest (unsettled, or an unfinished cursor) with `managed_failure_unsettled`.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -21,7 +21,7 @@ import { acknowledgeManagedSyncFailures, readManagedSyncImported, recordManagedS
 import { loadSyncFailures } from '../src/core/sync-failure-ledger.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-6288-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6288-'));
 let engine: PGLiteEngine;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string) => { git(root, 'add', '.'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'change'); };
@@ -53,7 +53,7 @@ const mirrored = (id: string) => loadSyncFailures().filter(row => row.source_id 
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 60_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-test('a successful managed sync clears a stale failure its imported commit settles and keeps one it does not', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('a successful managed sync clears a stale failure its imported commit settles and keeps one it does not', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   const f = await fixture();
   await staleFailure(f, 'a.md');
   await staleFailure(f, 'gone.md');
@@ -67,7 +67,7 @@ test('a successful managed sync clears a stale failure its imported commit settl
   expect(mirrored(f.id)).toEqual(['c.md']);
 }), 120_000);
 
-test('--acknowledge-managed removes a settled failure by request id and refuses an unsettled one or an unfinished cursor', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('--acknowledge-managed removes a settled failure by request id and refuses an unsettled one or an unfinished cursor', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   const f = await fixture();
   writeFileSync(join(f.root, 'missing.md'), '---\ntitle: [broken\n---\nCommitted, held, never imported.\n');
   commit(f.root);

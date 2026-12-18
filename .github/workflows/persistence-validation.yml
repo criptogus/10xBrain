@@ -71,12 +71,12 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: gbrain_test
-          POSTGRES_PASSWORD: gbrain_test
-          POSTGRES_DB: gbrain_test
+          POSTGRES_USER: tenxbrain_test
+          POSTGRES_PASSWORD: tenxbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U gbrain_test -d gbrain_test"
+          --health-cmd "pg_isready -U tenxbrain_test -d tenxbrain_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - id: checkout
@@ -95,7 +95,7 @@ jobs:
         run: bun scripts/ci-bun-install.ts --frozen-lockfile --ignore-scripts
       - name: Require valid workloads; report the p99 ratio as advisory
         env:
-          DATABASE_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
+          DATABASE_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
         run: >-
           bun --no-env-file scripts/persistence/performance.ts --engine=${{ matrix.engine }}
           --informational --manifest=.context/persistence-read-latency.json
@@ -124,20 +124,20 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: gbrain_test
-          POSTGRES_PASSWORD: gbrain_test
-          POSTGRES_DB: gbrain_test
+          POSTGRES_USER: tenxbrain_test
+          POSTGRES_PASSWORD: tenxbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U gbrain_test -d gbrain_test"
+          --health-cmd "pg_isready -U tenxbrain_test -d tenxbrain_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
       pgbouncer:
         image: edoburu/pgbouncer:latest
         env:
           DB_HOST: postgres
           DB_PORT: '5432'
-          DB_USER: gbrain_test
-          DB_PASSWORD: gbrain_test
+          DB_USER: tenxbrain_test
+          DB_PASSWORD: tenxbrain_test
           POOL_MODE: transaction
           AUTH_TYPE: plain
           MAX_CLIENT_CONN: '200'
@@ -161,14 +161,14 @@ jobs:
         run: bun scripts/ci-bun-install.ts --frozen-lockfile --ignore-scripts
       - name: Execute all 24 deployment cases and owner transfer fencing
         env:
-          DATABASE_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
-          GBRAIN_PGBOUNCER_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:55433/gbrain_test
+          DATABASE_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+          TENX_PGBOUNCER_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:55433/tenxbrain_test
         run: bun --no-env-file scripts/persistence/matrix.ts
       - name: Require PostgreSQL lifecycle, projection and recovery contracts
         timeout-minutes: 10
         env:
-          DATABASE_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
+          DATABASE_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
         run: |
           : "${DATABASE_URL:?PostgreSQL contract tests require the explicit test database}"
           bun --no-env-file test --timeout=120000 \
@@ -199,9 +199,9 @@ jobs:
       - name: Require data-safety on PostgreSQL
         timeout-minutes: 10
         env:
-          DATABASE_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1'
+          DATABASE_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_CI_DISABLE_TEST_ENV_FILE: '1'
         run: |
           : "${DATABASE_URL:?Data-safety tests require the explicit test database}"
           bun --no-env-file test --timeout=180000 test/persistence-publication-native.serial.test.ts
@@ -211,12 +211,12 @@ jobs:
       - name: Require canonical reconciliation and pooled-PG topology through direct and pooled PostgreSQL
         timeout-minutes: 8
         env:
-          DATABASE_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_PGBOUNCER_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:55433/gbrain_test
-          GBRAIN_PGBOUNCER_DIRECT_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
-          GBRAIN_CI_REQUIRE_PGBOUNCER: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/pooled-pg-topology-receipts
+          DATABASE_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_PGBOUNCER_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:55433/tenxbrain_test
+          TENX_PGBOUNCER_DIRECT_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+          TENX_CI_REQUIRE_PGBOUNCER: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/pooled-pg-topology-receipts
         run: |
           bun --no-env-file test --timeout=120000 \
             test/persistence-reconcile.test.ts \
@@ -229,7 +229,7 @@ jobs:
             test/e2e/extract-atoms-page-state.test.ts
           bash scripts/run-with-receipt.sh pooled-pg-topology pgbouncer -- \
             bun --no-env-file test --timeout=180000 test/e2e/pooled-pg-topology-regression.test.ts
-          bun scripts/require-executed-tests.ts "${GBRAIN_TEST_RECEIPT_DIR}" pooled-pg-topology
+          bun scripts/require-executed-tests.ts "${TENX_TEST_RECEIPT_DIR}" pooled-pg-topology
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -248,17 +248,17 @@ jobs:
   # and refreshed on master by save-pg-arms-weights). Each job runs two files at a time, each
   # worker against its own PostgreSQL service; a shard's two-worker makespan,
   # doubled for a slow runner, must end a minute inside the step's 20 minutes
-  # (ARM_SHARD_BUDGET_MS, 570 s). On 2026-11-14 (gbrain#9342) the list filled
+  # (ARM_SHARD_BUDGET_MS, 570 s). On 2026-11-14 (tenxbrain#9342) the list filled
   # 21 shards to the budget, so one more arm file put 19 shards over; 22 shards
-  # brought the largest to 545.6 s. On 2026-11-17 (gbrain#9607) the list filled
+  # brought the largest to 545.6 s. On 2026-11-17 (tenxbrain#9607) the list filled
   # 22 shards to 99.8% of the budget and 13 went over; 23 shards brought the
-  # largest to 546.7 s. Later that day gbrain#9641's list reached 568.8 s on 23
+  # largest to 546.7 s. Later that day tenxbrain#9641's list reached 568.8 s on 23
   # shards, 1.2 s inside the budget, with more arm files queued behind it; 24
   # shards bring that list's largest to 545.0 s. On 2026-11-19 a re-mine from the
-  # arms jobs of five complete full runs, with gbrain#9730's arm files, put
+  # arms jobs of five complete full runs, with tenxbrain#9730's arm files, put
   # 26,609 s of file time on the list, which fills 24 shards to 557.4 s (97.8%);
-  # 28 shards bring the largest to 478.4 s (83.9%). On 2026-11-28 gbrain#10598 and
-  # gbrain#10600 together put two of the 28 shards over (570.4 s and 570.2 s);
+  # 28 shards bring the largest to 478.4 s (83.9%). On 2026-11-28 tenxbrain#10598 and
+  # tenxbrain#10600 together put two of the 28 shards over (570.4 s and 570.2 s);
   # 32 shards bring the largest to 499.6 s (87.7%). On 2026-11-30 (GST-4399) the
   # longest arms job ran 594 s of a 14.5-minute Test run (46450912014), the
   # last lane of the critical path; 40 shards bring the largest to ~360 s. The job runs both arms of
@@ -318,22 +318,22 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: gbrain_test
-          POSTGRES_PASSWORD: gbrain_test
-          POSTGRES_DB: gbrain_test
+          POSTGRES_USER: tenxbrain_test
+          POSTGRES_PASSWORD: tenxbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U gbrain_test -d gbrain_test"
+          --health-cmd "pg_isready -U tenxbrain_test -d tenxbrain_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
       postgres2:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: gbrain_test
-          POSTGRES_PASSWORD: gbrain_test
-          POSTGRES_DB: gbrain_test
+          POSTGRES_USER: tenxbrain_test
+          POSTGRES_PASSWORD: tenxbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports: ['5433:5432']
         options: >-
-          --health-cmd "pg_isready -U gbrain_test -d gbrain_test"
+          --health-cmd "pg_isready -U tenxbrain_test -d tenxbrain_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - id: checkout
@@ -364,14 +364,14 @@ jobs:
       - name: Require PostgreSQL arms of unit-lane suites
         timeout-minutes: 20
         env:
-          GBRAIN_ARM_DATABASE_URLS: >-
-            postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
-            postgres://gbrain_test:gbrain_test@127.0.0.1:5433/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          GBRAIN_TEST_RECEIPT_LANE: pg-arms-bun-${{ matrix.bun }}
-          GBRAIN_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
-          GBRAIN_ARM_TIMINGS_OUT: ${{ runner.temp }}/timings/pg-arms-${{ matrix.shard }}.json
+          TENX_ARM_DATABASE_URLS: >-
+            postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+            postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5433/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_LANE: pg-arms-bun-${{ matrix.bun }}
+          TENX_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
+          TENX_ARM_TIMINGS_OUT: ${{ runner.temp }}/timings/pg-arms-${{ matrix.shard }}.json
         run: bun scripts/postgres-unit-arms.ts run ${{ matrix.shard }} 40
       - name: Upload pg-arms timings
         if: success()
@@ -414,12 +414,12 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: gbrain_test
-          POSTGRES_PASSWORD: gbrain_test
-          POSTGRES_DB: gbrain_test
+          POSTGRES_USER: tenxbrain_test
+          POSTGRES_PASSWORD: tenxbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U gbrain_test -d gbrain_test"
+          --health-cmd "pg_isready -U tenxbrain_test -d tenxbrain_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - id: checkout
@@ -441,7 +441,7 @@ jobs:
       # runs cover the full 10,000-write gate, whose PGLite run alone takes 15-28 minutes.
       - name: Execute 1000 schedules, eight SIGKILL boundaries and the process-separated write soak
         env:
-          DATABASE_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
+          DATABASE_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
           SOAK_OPERATIONS: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && '2500' || '10000' }}
         run: >-
           bun --no-env-file scripts/persistence/validate.ts --engine=${{ matrix.engine }}
@@ -482,20 +482,20 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: gbrain_test
-          POSTGRES_PASSWORD: gbrain_test
-          POSTGRES_DB: gbrain_test
+          POSTGRES_USER: tenxbrain_test
+          POSTGRES_PASSWORD: tenxbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U gbrain_test -d gbrain_test"
+          --health-cmd "pg_isready -U tenxbrain_test -d tenxbrain_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
       pgbouncer:
         image: edoburu/pgbouncer:latest
         env:
           DB_HOST: postgres
           DB_PORT: '5432'
-          DB_USER: gbrain_test
-          DB_PASSWORD: gbrain_test
+          DB_USER: tenxbrain_test
+          DB_PASSWORD: tenxbrain_test
           POOL_MODE: transaction
           AUTH_TYPE: plain
           MAX_CLIENT_CONN: '200'
@@ -528,9 +528,9 @@ jobs:
       # day's exploration seeds. Each cell writes its share of the ceiling to the job summary.
       - name: Crash every reachable seam of the generated sequences
         env:
-          PGPASSWORD: gbrain_test
-          DATABASE_URL: postgres://gbrain_test@127.0.0.1:5432/gbrain_test
-          GBRAIN_PGBOUNCER_URL: postgres://gbrain_test@127.0.0.1:55433/gbrain_test
+          PGPASSWORD: tenxbrain_test
+          DATABASE_URL: postgres://tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+          TENX_PGBOUNCER_URL: postgres://tenxbrain_test@127.0.0.1:55433/tenxbrain_test
           ROBOT_SCOPE: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'pr' || 'full' }}
           ROBOT_SECONDS: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && (matrix.engine == 'postgres' && '620' || '820') || (matrix.engine == 'postgres' && '880' || '1200') }}
           ROBOT_EXPLORE: ${{ github.event_name == 'schedule' && 'nightly' || '' }}
@@ -544,14 +544,14 @@ jobs:
       - name: Replay every shrunk crash-robot failure and the history fixture
         timeout-minutes: 10
         env:
-          PGPASSWORD: gbrain_test
-          DATABASE_URL: postgres://gbrain_test@127.0.0.1:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
+          PGPASSWORD: tenxbrain_test
+          DATABASE_URL: postgres://tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
         run: |
           if [ '${{ matrix.engine }}' = 'postgres' ]; then
-            GBRAIN_TEST_BACKEND=postgres bun --no-env-file test --timeout=300000 test/persistence-history-fixture.test.ts
+            TENX_TEST_BACKEND=postgres bun --no-env-file test --timeout=300000 test/persistence-history-fixture.test.ts
           else
-            env -u DATABASE_URL -u GBRAIN_DATABASE_URL bun --no-env-file test --timeout=300000 test/persistence-crash-robot.slow.test.ts test/persistence-history-fixture.test.ts
+            env -u DATABASE_URL -u TENX_DATABASE_URL bun --no-env-file test --timeout=300000 test/persistence-crash-robot.slow.test.ts test/persistence-history-fixture.test.ts
           fi
       - name: Upload the crash-robot manifest
         if: always()
@@ -582,12 +582,12 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: gbrain_test
-          POSTGRES_PASSWORD: gbrain_test
-          POSTGRES_DB: gbrain_test
+          POSTGRES_USER: tenxbrain_test
+          POSTGRES_PASSWORD: tenxbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U gbrain_test -d gbrain_test"
+          --health-cmd "pg_isready -U tenxbrain_test -d tenxbrain_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - id: checkout
@@ -607,17 +607,17 @@ jobs:
       - name: Require all reconciliation crash boundaries before and after activation
         timeout-minutes: 12
         env:
-          DATABASE_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_RECONCILE_CRASH_MANIFEST_DIR: .context/reconcile-crashes
+          DATABASE_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_RECONCILE_CRASH_MANIFEST_DIR: .context/reconcile-crashes
           # Receipts put these files in the Test run's ci-manifest, so the run's
           # tree.json lists them as executed (docs/ci-event-parity.md#remote-gate-reuse).
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
         run: |
           if [ '${{ matrix.engine }}' = 'postgres' ]; then
             bash scripts/run-with-receipt.sh reconciliation postgres-bun-${{ matrix.bun }} -- bun --no-env-file test --timeout=180000 test/e2e/reconcile-crash.test.ts test/e2e/reconcile-crash-unactivated.test.ts
           else
-            env -u DATABASE_URL -u GBRAIN_DATABASE_URL bash scripts/run-with-receipt.sh reconciliation pglite-bun-${{ matrix.bun }} -- bun --no-env-file test --timeout=180000 test/reconcile-crash-*.slow.test.ts
+            env -u DATABASE_URL -u TENX_DATABASE_URL bash scripts/run-with-receipt.sh reconciliation pglite-bun-${{ matrix.bun }} -- bun --no-env-file test --timeout=180000 test/reconcile-crash-*.slow.test.ts
           fi
       - name: Upload receipts
         if: always()
@@ -670,20 +670,20 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: gbrain_test
-          POSTGRES_PASSWORD: gbrain_test
-          POSTGRES_DB: gbrain_test
+          POSTGRES_USER: tenxbrain_test
+          POSTGRES_PASSWORD: tenxbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U gbrain_test -d gbrain_test"
+          --health-cmd "pg_isready -U tenxbrain_test -d tenxbrain_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
       pgbouncer:
         image: edoburu/pgbouncer:latest
         env:
           DB_HOST: postgres
           DB_PORT: '5432'
-          DB_USER: gbrain_test
-          DB_PASSWORD: gbrain_test
+          DB_USER: tenxbrain_test
+          DB_PASSWORD: tenxbrain_test
           POOL_MODE: transaction
           AUTH_TYPE: plain
           MAX_CLIENT_CONN: '200'
@@ -709,18 +709,18 @@ jobs:
       - name: Converge a managed sync after the seeded kill loop under concurrent writers
         timeout-minutes: 30
         env:
-          GBRAIN_TEST_CONVERGENCE: '1'
-          GBRAIN_PGBOUNCER_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:55433/gbrain_test
-          GBRAIN_PGBOUNCER_DIRECT_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
-          GBRAIN_TEST_CONVERGENCE_NOTES: '200'
-          GBRAIN_TEST_CONVERGENCE_LATENCY_MS: '10'
-          GBRAIN_TEST_CONVERGENCE_KILLS: '6'
-          GBRAIN_TEST_CONVERGENCE_SEED: '6650'
-          GBRAIN_TEST_CONVERGENCE_MODES: ${{ matrix.modes }}
-          GBRAIN_TEST_CONVERGENCE_SYNC_TIMEOUT_MS: '900000'
-          GBRAIN_TEST_CONVERGENCE_SCENARIO_TIMEOUT_MS: '1620000'
-          GBRAIN_TEST_CONVERGENCE_LOG_DIR: ${{ runner.temp }}/convergence
-        run: bun --no-env-file test --timeout="$GBRAIN_TEST_CONVERGENCE_SCENARIO_TIMEOUT_MS" test/sync-convergence.serial.test.ts
+          TENX_TEST_CONVERGENCE: '1'
+          TENX_PGBOUNCER_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:55433/tenxbrain_test
+          TENX_PGBOUNCER_DIRECT_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+          TENX_TEST_CONVERGENCE_NOTES: '200'
+          TENX_TEST_CONVERGENCE_LATENCY_MS: '10'
+          TENX_TEST_CONVERGENCE_KILLS: '6'
+          TENX_TEST_CONVERGENCE_SEED: '6650'
+          TENX_TEST_CONVERGENCE_MODES: ${{ matrix.modes }}
+          TENX_TEST_CONVERGENCE_SYNC_TIMEOUT_MS: '900000'
+          TENX_TEST_CONVERGENCE_SCENARIO_TIMEOUT_MS: '1620000'
+          TENX_TEST_CONVERGENCE_LOG_DIR: ${{ runner.temp }}/convergence
+        run: bun --no-env-file test --timeout="$TENX_TEST_CONVERGENCE_SCENARIO_TIMEOUT_MS" test/sync-convergence.serial.test.ts
       - name: Stop harness processes a timed-out run left behind
         if: always()
         run: pkill -9 -f 'src/cli\.ts (serve|sync|put|call|extract)' || true

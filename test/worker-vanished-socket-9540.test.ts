@@ -13,7 +13,7 @@ import { MinionWorker } from '../src/core/minions/worker.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { isRetryableConnError, isVanishedSocketError } from '../src/core/retry-matcher.ts';
 
-const socketDir = mkdtempSync(join(tmpdir(), 'gbrain-no-pg-'));
+const socketDir = mkdtempSync(join(tmpdir(), 'tenxbrain-no-pg-'));
 afterAll(() => rmSync(socketDir, { recursive: true, force: true }));
 
 async function vanishedSocketError(): Promise<unknown> {

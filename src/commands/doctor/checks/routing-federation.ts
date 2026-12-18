@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync } from 'fs';
 import type { BrainEngine } from '../../../core/engine.ts';
-import { gbrainPath } from '../../../core/config.ts';
+import { tenxbrainPath } from '../../../core/config.ts';
 import { embedBackfillWorkerSurface } from '../../../core/minions/embed-backfill-admission.ts';
 import { isMissingSchemaObject } from '../../../core/utils.ts';
 import { adoptedSkillPackSourceIds } from '../../../core/shared-skills/adopted-packs.ts';
@@ -75,9 +75,9 @@ export async function checkSourceRoutingHealth(engine: BrainEngine): Promise<Che
         status: 'warn',
         message:
           `${emptySources.length} non-default source(s) have zero pages: ${emptySources.join(', ')}. ` +
-          `If you've recently run \`gbrain import --source-id <id>\` against these, the writes may have ` +
+          `If you've recently run \`tenxbrain import --source-id <id>\` against these, the writes may have ` +
           `silently fallen to the default source pre-v0.37.7.0. Re-run with --source-id; verify via ` +
-          `\`gbrain sources current --json\`.`,
+          `\`tenxbrain sources current --json\`.`,
       };
     }
     return {
@@ -135,11 +135,11 @@ export async function checkFederationHealth(engine: BrainEngine, opts: { sourceI
     const fails: string[] = [];
     for (const m of metrics) {
       const embedRemedy = embedBackfillWorkerSurface(engine).status === 'no_worker_surface'
-        ? `gbrain embed --stale --source ${m.source_id}`
-        : `gbrain jobs submit embed-backfill --params '{"sourceId":"${m.source_id}"}'`;
+        ? `tenxbrain embed --stale --source ${m.source_id}`
+        : `tenxbrain jobs submit embed-backfill --params '{"sourceId":"${m.source_id}"}'`;
       // Fail thresholds first (most severe)
       if (m.lag_seconds !== null && m.lag_seconds > 24 * 3600) {
-        fails.push(`${m.source_id}: stale ${Math.floor(m.lag_seconds / 3600)}h — run \`gbrain sync trigger --source ${m.source_id}\``);
+        fails.push(`${m.source_id}: stale ${Math.floor(m.lag_seconds / 3600)}h — run \`tenxbrain sync trigger --source ${m.source_id}\``);
         continue;
       }
       if (m.embed_coverage_pct < 50 && m.total_chunks > 1000) {
@@ -148,13 +148,13 @@ export async function checkFederationHealth(engine: BrainEngine, opts: { sourceI
       }
       // Warns
       if (m.federated && m.lag_seconds !== null && m.lag_seconds > 3600) {
-        warns.push(`${m.source_id}: federated source ${Math.floor(m.lag_seconds / 3600)}h+ stale — run \`gbrain sync trigger --source ${m.source_id}\``);
+        warns.push(`${m.source_id}: federated source ${Math.floor(m.lag_seconds / 3600)}h+ stale — run \`tenxbrain sync trigger --source ${m.source_id}\``);
       }
       if (m.embed_coverage_pct < 95 && m.total_chunks > 100) {
         warns.push(`${m.source_id}: ${m.embed_coverage_pct.toFixed(1)}% embed coverage — run \`${embedRemedy}\``);
       }
       if (m.failed_jobs_24h >= 3) {
-        warns.push(`${m.source_id}: ${m.failed_jobs_24h} failures in 24h — check \`gbrain jobs list --status failed\``);
+        warns.push(`${m.source_id}: ${m.failed_jobs_24h} failures in 24h — check \`tenxbrain jobs list --status failed\``);
       }
     }
 
@@ -214,7 +214,7 @@ export async function checkOauthConfidentialHealth(engine: BrainEngine): Promise
         message:
           `${broken.length} confidential OAuth client(s) have NULL/empty secret hash: ${broken.map(b => b.client_id).slice(0, 5).join(', ')}` +
           (broken.length > 5 ? ` (+${broken.length - 5} more)` : '') +
-          `. Fix: \`gbrain auth revoke-client <id> && gbrain auth register-client …\` for each, OR \`gbrain upgrade\` if pre-v0.37.7.0.`,
+          `. Fix: \`tenxbrain auth revoke-client <id> && tenxbrain auth register-client …\` for each, OR \`tenxbrain upgrade\` if pre-v0.37.7.0.`,
       };
     }
     return {
@@ -247,7 +247,7 @@ export async function checkOauthConfidentialHealth(engine: BrainEngine): Promise
  *      '<name>-workspace' source (DB-only: no local_path, zero pages, ZERO
  *      FACTS, not archived) that no live client references by write source
  *      or read grant. This is the post-failure / post-revoke residue
- *      heuristic for `gbrain agent register` derived workspaces. A
+ *      heuristic for `tenxbrain agent register` derived workspaces. A
  *      non-default source WITH pages is normal on every local brain and is
  *      never flagged; a zero-page source WITH facts is a revoked agent's
  *      memory (the primary agent write lane) and is never flagged either —
@@ -278,7 +278,7 @@ export async function checkOauthClientScopeHealth(engine: BrainEngine): Promise<
     );
     // A revoked agent's workspace can hold FACTS with zero pages (facts are
     // the primary agent write lane) — such a source is NOT empty and the
-    // `gbrain sources remove` recommendation would cascade the facts away.
+    // `tenxbrain sources remove` recommendation would cascade the facts away.
     const orphanSql = (withFactsExclusion: boolean) =>
       `SELECT s.id
          FROM sources s
@@ -335,7 +335,7 @@ export async function checkOauthClientScopeHealth(engine: BrainEngine): Promise<
       );
     } catch (e) {
       if (!(isMissingSchemaObject(e, 'table', 'oauth_grant_audit') || isMissingSchemaObject(e, 'column', 'grant_revision'))) throw e;
-      privilegedDcrNote = 'self-registered-client scope audit skipped: grant audit schema not present (run `gbrain apply-migrations --yes`), so privileged self-registered clients are unknown';
+      privilegedDcrNote = 'self-registered-client scope audit skipped: grant audit schema not present (run `tenxbrain apply-migrations --yes`), so privileged self-registered clients are unknown';
     }
     const problems: string[] = [];
     if (privilegedDcr.length > 0) {
@@ -345,8 +345,8 @@ export async function checkOauthClientScopeHealth(engine: BrainEngine): Promise<
         `${privilegedDcr.length} active OAuth client(s) hold a scope beyond the self-registration ceiling (${dcrCeiling.join('/')}) ` +
         `and look self-registered (no operator grant record): ${shown.join('; ')}` +
         (privilegedDcr.length > 5 ? ` (+${privilegedDcr.length - 5} more)` : '') +
-        `. If you did not register these yourself, narrow with \`gbrain auth rescope-client <client_id> --scopes ${dcrCeiling.join(',')}\` ` +
-        `or remove with \`gbrain auth revoke-client <client_id>\`.`,
+        `. If you did not register these yourself, narrow with \`tenxbrain auth rescope-client <client_id> --scopes ${dcrCeiling.join(',')}\` ` +
+        `or remove with \`tenxbrain auth revoke-client <client_id>\`.`,
       );
     }
     if (dangling.length > 0) {
@@ -361,7 +361,7 @@ export async function checkOauthClientScopeHealth(engine: BrainEngine): Promise<
       problems.push(
         `${dangling.length} grant(s) point at inactive sources: ${shown.join('; ')}` +
         (byClient.size > 5 ? ` (+${byClient.size - 5} more clients)` : '') +
-        `. Fix each with \`gbrain auth rescope-client <client_id>\` (set a write source and federated read list naming only active sources), or restore the source.`,
+        `. Fix each with \`tenxbrain auth rescope-client <client_id>\` (set a write source and federated read list naming only active sources), or restore the source.`,
       );
     }
     if (orphaned.length > 0) {
@@ -369,7 +369,7 @@ export async function checkOauthClientScopeHealth(engine: BrainEngine): Promise<
       problems.push(
         `${orphaned.length} empty auto-created workspace source(s) with no live client: ${shown.join(', ')}` +
         (orphaned.length > 5 ? ` (+${orphaned.length - 5} more)` : '') +
-        `. May be residue from a revoked or failed \`gbrain agent register\`; verify before removing with \`gbrain sources remove <id>\`.`,
+        `. May be residue from a revoked or failed \`tenxbrain agent register\`; verify before removing with \`tenxbrain sources remove <id>\`.`,
       );
     }
     if (problems.length > 0) {
@@ -403,23 +403,23 @@ export async function checkOauthClientScopeHealth(engine: BrainEngine): Promise<
 /**
  * v0.37.7.0 — Tier 5M autopilot_lock_scope (PID-safe hint per codex CF11).
  *
- * Detects stale autopilot lockfiles. When `GBRAIN_HOME` is set, the
- * canonical lock path lives under `gbrainPath('autopilot.lock')`.
- * If a hardcoded `~/.gbrain/autopilot.lock` ALSO exists outside the
- * current `GBRAIN_HOME`, that's a pre-v0.37.7.0 leftover or a
+ * Detects stale autopilot lockfiles. When `TENX_HOME` is set, the
+ * canonical lock path lives under `tenxbrainPath('autopilot.lock')`.
+ * If a hardcoded `~/.tenxbrain/autopilot.lock` ALSO exists outside the
+ * current `TENX_HOME`, that's a pre-v0.37.7.0 leftover or a
  * different brain's lock. Hint includes PID + a `ps -p` check so
  * the user verifies before deleting.
  */
 export function checkAutopilotLockScope(): Check {
   try {
-    const canonical = gbrainPath('autopilot.lock');
+    const canonical = tenxbrainPath('autopilot.lock');
     const home = process.env.HOME || '';
-    const legacy = home ? `${home}/.gbrain/autopilot.lock` : '';
+    const legacy = home ? `${home}/.tenxbrain/autopilot.lock` : '';
     // Same path → nothing to surface.
     if (canonical === legacy || !legacy || !existsSync(legacy)) {
       return { name: 'autopilot_lock_scope', status: 'ok', message: `Lock path: ${canonical}` };
     }
-    // legacy lock exists outside GBRAIN_HOME. Read its PID for a safe hint.
+    // legacy lock exists outside TENX_HOME. Read its PID for a safe hint.
     let owningPid: string = 'unknown';
     try {
       const raw = readFileSync(legacy, 'utf8').trim();
@@ -429,7 +429,7 @@ export function checkAutopilotLockScope(): Check {
       name: 'autopilot_lock_scope',
       status: 'warn',
       message:
-        `Stale lockfile outside GBRAIN_HOME: ${legacy} (owning PID: ${owningPid}). ` +
+        `Stale lockfile outside TENX_HOME: ${legacy} (owning PID: ${owningPid}). ` +
         `Verify with \`ps -p ${owningPid}\` — if the process is dead, \`rm ${legacy}\`. ` +
         `If alive, identify it (\`ps -fp ${owningPid}\`) and stop before deleting.`,
     };
@@ -442,7 +442,7 @@ export function checkAutopilotLockScope(): Check {
 /**
  * v0.41.6.0 D3 — stale_locks doctor check.
  *
- * Surfaces every row in `gbrain_cycle_locks` whose `ttl_expires_at < NOW()`.
+ * Surfaces every row in `tenxbrain_cycle_locks` whose `ttl_expires_at < NOW()`.
  * The TTL is the canonical staleness signal already trusted by
  * tryAcquireDbLock's UPDATE-on-conflict SQL — when TTL is in the past,
  * the next acquire attempt will sweep the row anyway. Doctor's job is to
@@ -450,7 +450,7 @@ export function checkAutopilotLockScope(): Check {
  * "Another sync is in progress" with no fix hint.
  *
  * Paste-ready hint per stale lock: names the source-id from the
- * `gbrain-sync:<source>` lock-key shape so users can copy-paste the
+ * `tenxbrain-sync:<source>` lock-key shape so users can copy-paste the
  * exact recovery command.
  *
  * Out of scope (filed as v0.41+ follow-up TODO): detection of
@@ -465,10 +465,10 @@ export async function checkStaleLocks(
   try {
     const { listStaleLocks, reapDeadHolderLocks } = await import('../../../core/db-lock.ts');
 
-    // #1972: under `gbrain doctor --fix`, reap dead-holder sync/cycle locks
+    // #1972: under `tenxbrain doctor --fix`, reap dead-holder sync/cycle locks
     // using the SAME namespace-scoped, host-scoped, snapshot-matched reaper the
     // cycle runs at start. This is the self-heal path for no-autopilot brains: a
-    // brain that never runs `gbrain dream` never hits the cycle-start sweep, so
+    // brain that never runs `tenxbrain dream` never hits the cycle-start sweep, so
     // doctor --fix is how its crashed-sync locks get cleared. DB-only, so it's
     // orthogonal to (and unaffected by) the skills-dir --fix safety gate above.
     // Best-effort: a reap failure falls through to the warn path below.
@@ -494,20 +494,20 @@ export async function checkStaleLocks(
     }
     const lines = stale.slice(0, 10).map(s => {
       const ageH = Math.floor(s.age_ms / 3600_000);
-      // Every hint here must be a REAL command: `gbrain dream --break-lock`
+      // Every hint here must be a REAL command: `tenxbrain dream --break-lock`
       // was advertised for years but dream never implemented the flag —
       // pasting the hint ran a full (paid) dream cycle instead of breaking a
       // lock. Cycle locks: dead-holder rows on THIS host are reaped by
-      // `gbrain doctor --fix` (checkStaleLocks above) and swept automatically
+      // `tenxbrain doctor --fix` (checkStaleLocks above) and swept automatically
       // at the next dream-cycle start; cross-host or live-holder locks have
-      // no safe break command by design. The old fallback 'gbrain doctor' was
+      // no safe break command by design. The old fallback 'tenxbrain doctor' was
       // circular (this line IS doctor output) and plain doctor reaps nothing.
       let breakHint =
-        'expired lock is swept at the next acquire; if it persists, inspect the gbrain_cycle_locks row';
-      if (s.id.startsWith('gbrain-sync:')) {
-        breakHint = `gbrain sync --break-lock --source ${s.id.slice('gbrain-sync:'.length)}`;
-      } else if (s.id.startsWith('gbrain-cycle:') || s.id === 'gbrain-cycle') {
-        breakHint = 'gbrain doctor --fix (reaps dead holders on this host; also swept at next dream start)';
+        'expired lock is swept at the next acquire; if it persists, inspect the tenxbrain_cycle_locks row';
+      if (s.id.startsWith('tenxbrain-sync:')) {
+        breakHint = `tenxbrain sync --break-lock --source ${s.id.slice('tenxbrain-sync:'.length)}`;
+      } else if (s.id.startsWith('tenxbrain-cycle:') || s.id === 'tenxbrain-cycle') {
+        breakHint = 'tenxbrain doctor --fix (reaps dead holders on this host; also swept at next dream start)';
       }
       return `  ${s.id} (pid ${s.holder_pid} on ${s.holder_host}, age ${ageH}h) → ${breakHint}`;
     });
@@ -527,9 +527,9 @@ export async function checkStaleLocks(
     };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    // Pre-v0.30 brains may not have the gbrain_cycle_locks table yet.
-    if (isMissingSchemaObject(e, 'table', 'gbrain_cycle_locks')) {
-      return { name: 'stale_locks', status: 'ok', message: 'gbrain_cycle_locks table not yet provisioned (skipping)' };
+    // Pre-v0.30 brains may not have the tenxbrain_cycle_locks table yet.
+    if (isMissingSchemaObject(e, 'table', 'tenxbrain_cycle_locks')) {
+      return { name: 'stale_locks', status: 'ok', message: 'tenxbrain_cycle_locks table not yet provisioned (skipping)' };
     }
     return { name: 'stale_locks', status: 'warn', message: `Check failed: ${msg}` };
   }

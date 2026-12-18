@@ -1,6 +1,6 @@
 /**
  * connectors-credentials.test.ts — file-plane store: 0600/0700, env>file
- * provenance, GBRAIN_HOME isolation, corrupt-file → no-credential.
+ * provenance, TENX_HOME isolation, corrupt-file → no-credential.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -18,19 +18,19 @@ import {
 
 let tmp: string;
 let prevHome: string | undefined;
-const ENV_COOKIE = 'GBRAIN_CONNECTOR_CHATGPT_COOKIE';
-const ENV_TOKEN = 'GBRAIN_CONNECTOR_CHATGPT_TOKEN';
+const ENV_COOKIE = 'TENX_CONNECTOR_CHATGPT_COOKIE';
+const ENV_TOKEN = 'TENX_CONNECTOR_CHATGPT_TOKEN';
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'gb-cred-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmp;
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmp;
   delete process.env[ENV_COOKIE];
   delete process.env[ENV_TOKEN];
 });
 afterEach(() => {
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   delete process.env[ENV_COOKIE];
   delete process.env[ENV_TOKEN];
   rmSync(tmp, { recursive: true, force: true });
@@ -46,8 +46,8 @@ describe('credential store', () => {
     expect(c?.provider).toBe('chatgpt');
   });
 
-  test('GBRAIN_HOME isolates the path', () => {
-    expect(credentialPath('chatgpt')).toBe(join(tmp, '.gbrain', 'connectors', 'chatgpt.json'));
+  test('TENX_HOME isolates the path', () => {
+    expect(credentialPath('chatgpt')).toBe(join(tmp, '.tenxbrain', 'connectors', 'chatgpt.json'));
   });
 
   test('delete removes it', () => {

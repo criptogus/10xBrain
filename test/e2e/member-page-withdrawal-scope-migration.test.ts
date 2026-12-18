@@ -1,6 +1,6 @@
 /**
  * GST-2346: the member_page_withdrawal_scope migration re-creates the two fact insert guards
- * (gbrain_preserve_fact_withdrawal, gbrain_guard_inserted_facts) and nothing else. Each arm stubs both functions,
+ * (tenxbrain_preserve_fact_withdrawal, tenxbrain_guard_inserted_facts) and nothing else. Each arm stubs both functions,
  * winds the brain back one schema version and runs two migration runners at once, then expects both to succeed,
  * the brain at the latest version and both guards back with the member-page rule. On Postgres (direct, and through
  * a transaction-mode PgBouncer: this file is in scripts/e2e-backend-matrix.txt) the runners do it while another
@@ -18,13 +18,13 @@ import { probeDatabase } from '../helpers/schema-lock-probe.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 const DATABASE_URL = process.env.DATABASE_URL;
-const GUARDS = ['gbrain_guard_inserted_facts', 'gbrain_preserve_fact_withdrawal'];
+const GUARDS = ['tenxbrain_guard_inserted_facts', 'tenxbrain_preserve_fact_withdrawal'];
 const migration = MIGRATIONS.find(m => m.name === 'member_page_withdrawal_scope')!;
 
 /** Replaces both guards with bodies that mark nothing, and winds the brain back to just before the migration. */
 async function windBack(engine: BrainEngine): Promise<void> {
-  await engine.executeRaw('CREATE OR REPLACE FUNCTION gbrain_preserve_fact_withdrawal() RETURNS trigger LANGUAGE plpgsql AS $fn$ BEGIN RETURN NEW; END $fn$');
-  await engine.executeRaw('CREATE OR REPLACE FUNCTION gbrain_guard_inserted_facts() RETURNS trigger LANGUAGE plpgsql AS $fn$ BEGIN RETURN NULL; END $fn$');
+  await engine.executeRaw('CREATE OR REPLACE FUNCTION tenxbrain_preserve_fact_withdrawal() RETURNS trigger LANGUAGE plpgsql AS $fn$ BEGIN RETURN NEW; END $fn$');
+  await engine.executeRaw('CREATE OR REPLACE FUNCTION tenxbrain_guard_inserted_facts() RETURNS trigger LANGUAGE plpgsql AS $fn$ BEGIN RETURN NULL; END $fn$');
   await engine.setConfig('version', String(migration.version - 1));
 }
 
@@ -42,7 +42,7 @@ async function bounded<T>(label: string, ms: number, work: Promise<T>): Promise<
 }
 
 const settled = (results: PromiseSettledResult<unknown>[]) => results.map(r => r.status === 'fulfilled' ? 'ok' : (r.reason as Error).message);
-const twoRunners = (a: BrainEngine, b: BrainEngine) => withEnv({ GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '90' }, () =>
+const twoRunners = (a: BrainEngine, b: BrainEngine) => withEnv({ TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '90' }, () =>
   bounded('both runners', 60_000, Promise.allSettled([runMigrations(a), runMigrations(b)])));
 
 test('the migration is registered at 306, no later than the latest, and is idempotent', () => {
@@ -53,7 +53,7 @@ test('the migration is registered at 306, no later than the latest, and is idemp
 
 describe('member_page_withdrawal_scope migration under two runners (PGLite)', () => {
   let engine: PGLiteEngine;
-  beforeAll(() => withEnv({ GBRAIN_PGLITE_SNAPSHOT: undefined }, async () => {
+  beforeAll(() => withEnv({ TENX_PGLITE_SNAPSHOT: undefined }, async () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
@@ -67,7 +67,7 @@ describe('member_page_withdrawal_scope migration under two runners (PGLite)', ()
   }, 120_000);
 });
 
-describe.skipIf(!DATABASE_URL)(`member_page_withdrawal_scope migration under two runners [${process.env.GBRAIN_TEST_BACKEND ?? 'postgres'}] (E2E)`, () => {
+describe.skipIf(!DATABASE_URL)(`member_page_withdrawal_scope migration under two runners [${process.env.TENX_TEST_BACKEND ?? 'postgres'}] (E2E)`, () => {
   test('two runners finish while another connection holds ROW EXCLUSIVE on facts, and restore both guards', async () => {
     assertSafeE2eDatabaseUrl(DATABASE_URL!);
     const db = await probeDatabase(DATABASE_URL!);

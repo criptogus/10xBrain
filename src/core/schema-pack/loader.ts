@@ -6,7 +6,7 @@
 // (manifest-v1.ts handles the validation half).
 //
 // YAML parsing: hand-rolled following the `storage-config.ts` pattern.
-// Avoids js-yaml dependency add (gbrain already ships ~70% of its YAML
+// Avoids js-yaml dependency add (tenxbrain already ships ~70% of its YAML
 // touchpoints hand-parsed). For pack manifests, the YAML subset we accept
 // is intentionally narrow: scalars, lists, nested objects up to 4 levels
 // deep, no anchors, no aliases, no tags. If users want broader YAML,
@@ -40,13 +40,13 @@ export class SchemaPackLoaderError extends Error {
  * backslash-doubling growth an older release produced, and loading it is
  * what took every CLI process to tens of GB of memory. The bound is read
  * from the file size before any byte is allocated. Override:
- * `GBRAIN_SCHEMA_PACK_MAX_BYTES` (also the doctor warn bound's default).
+ * `TENX_SCHEMA_PACK_MAX_BYTES` (also the doctor warn bound's default).
  */
 export const SCHEMA_PACK_MAX_BYTES_DEFAULT = 8 * 1024 * 1024;
 export const OVERSIZED_PACK_RUNBOOK = 'docs/architecture/schema-packs.md#oversized-pack';
 
 export function schemaPackMaxBytes(): number {
-  const raw = process.env.GBRAIN_SCHEMA_PACK_MAX_BYTES;
+  const raw = process.env.TENX_SCHEMA_PACK_MAX_BYTES;
   const n = raw ? Number(raw) : NaN;
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : SCHEMA_PACK_MAX_BYTES_DEFAULT;
 }

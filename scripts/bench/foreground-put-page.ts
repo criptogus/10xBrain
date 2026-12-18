@@ -10,10 +10,10 @@
  * pages, then one long-lived writer process submits put_page through
  * `submitPageMutation` one at a time (closed loop, 1 s floor), each writing a
  * markdown file, with no sync running. Every round trip of the writer is traced
- * (GBRAIN_SQL_TRACE), and each write is split into spans: pre-admission,
+ * (TENX_SQL_TRACE), and each write is split into spans: pre-admission,
  * admission, claim, preparation, recovery record, publication transaction and
  * completion, with statements, sequential waves and describe round trips per
- * span. Environment switches (GBRAIN_SINGLE_WRITE_GROUP, GBRAIN_PREADMIT_CACHE)
+ * span. Environment switches (TENX_SINGLE_WRITE_GROUP, TENX_PREADMIT_CACHE)
  * pass through to the writer.
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -48,7 +48,7 @@ const WARMUP = Number(flag('warmup', '2'));
 const LABEL = flag('label', gitDescribe());
 const OUT = resolve(flag('out', join(REPO, '.context', 'bench', `foreground-put-page-${LABEL.replace(/[^\w.-]/g, '_')}-${Date.now()}.json`)));
 const KEEP = process.argv.includes('--keep');
-const work = mkdtempSync(join(tmpdir(), 'gbrain-fgput-'));
+const work = mkdtempSync(join(tmpdir(), 'tenxbrain-fgput-'));
 const created: string[] = [];
 let harness: Harness;
 
@@ -57,20 +57,20 @@ function git(root: string, ...args: string[]): string {
 }
 function childEnv(home: string, extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = { ...process.env };
-  for (const key of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^GBRAIN_DATABASE_URL$|^OPENAI_BASE_URL$/.test(key)) delete env[key];
-  return { ...env, GBRAIN_HOME: home, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SKILLS_DIR: join(home, 'skills'), NO_COLOR: '1', ...extra };
+  for (const key of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^TENX_DATABASE_URL$|^OPENAI_BASE_URL$/.test(key)) delete env[key];
+  return { ...env, TENX_HOME: home, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_SKILLS_DIR: join(home, 'skills'), NO_COLOR: '1', ...extra };
 }
 async function cli(home: string, args: string[]): Promise<Record<string, unknown> | null> {
   const child = Bun.spawn([process.execPath, CLI, ...args], { cwd: home, env: childEnv(home), stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
-  if (code !== 0) throw new Error(`gbrain ${args.join(' ')} exited ${code}\nstdout: ${stdout.slice(-1500)}\nstderr: ${stderr.slice(-1500)}`);
+  if (code !== 0) throw new Error(`tenxbrain ${args.join(' ')} exited ${code}\nstdout: ${stdout.slice(-1500)}\nstderr: ${stderr.slice(-1500)}`);
   try { return JSON.parse(stdout); } catch { return null; }
 }
 function writeConfig(home: string, url: string): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(join(home, 'skills'), { recursive: true });
   writeFileSync(join(home, 'skills', 'RESOLVER.md'), '# Bench fixture skills\n');
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url, self_upgrade: { mode: 'off' }, embedding_disabled: true }, null, 2) + '\n');
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url, self_upgrade: { mode: 'off' }, embedding_disabled: true }, null, 2) + '\n');
 }
 async function admin<T>(fn: (sql: ReturnType<typeof postgres>) => Promise<T>, db = 'postgres'): Promise<T> {
   const sql = postgres(harness.directUrl(db), { max: 1, onnotice: () => {} });
@@ -78,12 +78,12 @@ async function admin<T>(fn: (sql: ReturnType<typeof postgres>) => Promise<T>, db
 }
 
 async function setup(): Promise<{ home: string; db: string; trace: string }> {
-  const db = `gbrain_fgput_${randomBytes(4).toString('hex')}`;
+  const db = `tenxbrain_fgput_${randomBytes(4).toString('hex')}`;
   await admin(sql => sql.unsafe(`CREATE DATABASE ${db}`));
   created.push(db);
   const home = mkdtempSync(join(work, 'home-'));
   writeConfig(home, harness.directUrl(db));
-  process.env.GBRAIN_HOME = home;
+  process.env.TENX_HOME = home;
   const { PostgresEngine } = await import('../../src/core/postgres-engine.ts');
   const engine = new PostgresEngine();
   await engine.connect({ database_url: harness.directUrl(db), poolSize: 2 });
@@ -200,8 +200,8 @@ if (analyze) {
 
 harness = await startHarness({ pgPort: Number(flag('pg-port', '55432')), proxyPort: Number(flag('proxy-port', '55433')), apiPort: Number(flag('api-port', '58474')),
   adminUrl: process.argv.includes('--database-url') ? flag('database-url', '') : undefined, keep: KEEP });
-const report: Record<string, unknown> = { schema: 'gbrain.bench.foreground-put-page/v1', label: LABEL, commit: gitDescribe(), started_at: new Date().toISOString(),
-  params: { rtt_ms: RTT, writes: WRITES, warmup: WARMUP, switches: Object.fromEntries(Object.entries(process.env).filter(([k]) => /^GBRAIN_(SINGLE_WRITE_GROUP|PREADMIT_CACHE|PREPARE)$/.test(k))) },
+const report: Record<string, unknown> = { schema: 'tenxbrain.bench.foreground-put-page/v1', label: LABEL, commit: gitDescribe(), started_at: new Date().toISOString(),
+  params: { rtt_ms: RTT, writes: WRITES, warmup: WARMUP, switches: Object.fromEntries(Object.entries(process.env).filter(([k]) => /^TENX_(SINGLE_WRITE_GROUP|PREADMIT_CACHE|PREPARE)$/.test(k))) },
   rerun: `bun scripts/bench/foreground-put-page.ts ${process.argv.slice(2).join(' ')}` };
 try {
   log('setting up the managed source');
@@ -211,7 +211,7 @@ try {
   log(`measured RTT ${report.measured_rtt_ms} ms; writing ${WRITES + WARMUP} pages`);
   const results = join(row.home, 'results.json');
   const child = Bun.spawn([process.execPath, import.meta.path, '--worker', '1'], { cwd: row.home, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
-    env: childEnv(row.home, { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'foreground', BENCH_SOURCE: SOURCE, BENCH_RESULTS: results, BENCH_WRITES: String(WRITES + WARMUP) }) });
+    env: childEnv(row.home, { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'foreground', BENCH_SOURCE: SOURCE, BENCH_RESULTS: results, BENCH_WRITES: String(WRITES + WARMUP) }) });
   const [stderr] = await Promise.all([new Response(child.stderr).text(), child.exited]);
   if (!existsSync(results)) throw new Error(`writer wrote no results: ${stderr.slice(-2000)}`);
   const all = JSON.parse(readFileSync(results, 'utf8')) as WriteResult[];

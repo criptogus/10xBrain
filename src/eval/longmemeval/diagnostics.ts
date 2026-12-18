@@ -2,7 +2,7 @@
  * diagnostics.ts — ranker wave Phase B1: locate WHERE a LongMemEval strict
  * miss is lost before any fix is chosen (plan D27, "B1 locates causes").
  *
- * Input is a harness receipt (`gbrain eval longmemeval` ndjson) plus the
+ * Input is a harness receipt (`tenxbrain eval longmemeval` ndjson) plus the
  * dataset. For every scored question with `recall_all_hit=false` (or every
  * question with `all: true`) the question's brain is re-created EXACTLY as the
  * harness built it — one in-memory PGLite for the run, `resetTables` per
@@ -49,7 +49,7 @@
  * entry point; the CLI lives in scripts/lme-miss-diagnostics.ts.
  */
 
-import type { GBrainConfig } from '../../core/config.ts';
+import type { TenxBrainConfig } from '../../core/config.ts';
 import { loadConfigWithEngine } from '../../core/config.ts';
 import { MAX_SEARCH_LIMIT } from '../../core/engine.ts';
 import { importFromContent } from '../../core/import-file.ts';
@@ -935,7 +935,7 @@ export async function runDiagnostics(opts: DiagnosticsRunOpts): Promise<Diagnost
 
   // Embedding column exactly as hybrid.ts resolves it (D7/D11).
   const mergedCfg = await loadConfigWithEngine(engine).catch(() => null);
-  const resolvedCol = resolveEmbeddingColumn(undefined, mergedCfg ?? ({ engine: 'pglite' } as GBrainConfig));
+  const resolvedCol = resolveEmbeddingColumn(undefined, mergedCfg ?? ({ engine: 'pglite' } as TenxBrainConfig));
   const embedOpts = resolvedCol.embeddingModel
     ? { embeddingModel: resolvedCol.embeddingModel, dimensions: resolvedCol.dimensions }
     : undefined;

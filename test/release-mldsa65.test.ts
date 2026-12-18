@@ -82,7 +82,7 @@ function makeEphemeralKey(opts: {
 }
 
 async function withTmp<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mldsa65-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mldsa65-'));
   try {
     return await fn(dir);
   } finally {
@@ -93,19 +93,19 @@ async function withTmp<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
 describe('SHA256SUMS formatting & strict parsing', () => {
   test('formats sorted canonical basenames and round-trips cleanly', () => {
     const raw = formatSha256Sums([
-      { name: 'gbrain-linux-x64', sha256: 'b'.repeat(64) },
-      { name: 'gbrain-darwin-arm64', sha256: 'a'.repeat(64) },
-      { name: 'gbrain-linux-x64.tar.xz', sha256: 'c'.repeat(64) },
+      { name: 'tenxbrain-linux-x64', sha256: 'b'.repeat(64) },
+      { name: 'tenxbrain-darwin-arm64', sha256: 'a'.repeat(64) },
+      { name: 'tenxbrain-linux-x64.tar.xz', sha256: 'c'.repeat(64) },
     ]);
     expect(raw.toString('utf8')).toBe(
-      `${'a'.repeat(64)}  gbrain-darwin-arm64\n${'b'.repeat(64)}  gbrain-linux-x64\n${'c'.repeat(64)}  gbrain-linux-x64.tar.xz\n`,
+      `${'a'.repeat(64)}  tenxbrain-darwin-arm64\n${'b'.repeat(64)}  tenxbrain-linux-x64\n${'c'.repeat(64)}  tenxbrain-linux-x64.tar.xz\n`,
     );
     const parsed = parseSha256Sums(raw);
     expect(parsed.ok).toBe(true);
     if (parsed.ok) {
-      expect(parsed.entries.get('gbrain-darwin-arm64')).toBe('a'.repeat(64));
-      expect(parsed.entries.get('gbrain-linux-x64')).toBe('b'.repeat(64));
-      expect(parsed.entries.get('gbrain-linux-x64.tar.xz')).toBe('c'.repeat(64));
+      expect(parsed.entries.get('tenxbrain-darwin-arm64')).toBe('a'.repeat(64));
+      expect(parsed.entries.get('tenxbrain-linux-x64')).toBe('b'.repeat(64));
+      expect(parsed.entries.get('tenxbrain-linux-x64.tar.xz')).toBe('c'.repeat(64));
     }
   });
 
@@ -113,18 +113,18 @@ describe('SHA256SUMS formatting & strict parsing', () => {
     const h = 'a'.repeat(64);
     const badInputs = [
       Buffer.from(''),
-      Buffer.from(`${h}  gbrain-linux-x64`), // missing trailing LF
-      Buffer.from(`${h}  gbrain-linux-x64\r\n`), // CRLF
-      Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(`${h}  gbrain-linux-x64\n`)]), // BOM
-      Buffer.from(`${h} *gbrain-linux-x64\n`), // binary mode marker
-      Buffer.from(`${h}  ../gbrain-linux-x64\n`), // path traversal
-      Buffer.from(`${h}  dir/gbrain-linux-x64\n`), // slash
-      Buffer.from(`${h}  gbrain..linux\n`), // double dot
-      Buffer.from(`${h}  gbrain-linux-x64\n${h}  gbrain-linux-x64\n`), // duplicate
-      Buffer.from(`${h}  gbrain-linux-x64\n${h}  gbrain-darwin-arm64\n`), // unsorted
-      Buffer.from(`${h}  gbrain-linux-x64\n\n`), // blank line
-      Buffer.from(`${'A'.repeat(64)}  gbrain-linux-x64\n`), // uppercase hex
-      Buffer.from(`${h}  gbrain-linux-x64\0\n`), // NUL
+      Buffer.from(`${h}  tenxbrain-linux-x64`), // missing trailing LF
+      Buffer.from(`${h}  tenxbrain-linux-x64\r\n`), // CRLF
+      Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(`${h}  tenxbrain-linux-x64\n`)]), // BOM
+      Buffer.from(`${h} *tenxbrain-linux-x64\n`), // binary mode marker
+      Buffer.from(`${h}  ../tenxbrain-linux-x64\n`), // path traversal
+      Buffer.from(`${h}  dir/tenxbrain-linux-x64\n`), // slash
+      Buffer.from(`${h}  tenxbrain..linux\n`), // double dot
+      Buffer.from(`${h}  tenxbrain-linux-x64\n${h}  tenxbrain-linux-x64\n`), // duplicate
+      Buffer.from(`${h}  tenxbrain-linux-x64\n${h}  tenxbrain-darwin-arm64\n`), // unsorted
+      Buffer.from(`${h}  tenxbrain-linux-x64\n\n`), // blank line
+      Buffer.from(`${'A'.repeat(64)}  tenxbrain-linux-x64\n`), // uppercase hex
+      Buffer.from(`${h}  tenxbrain-linux-x64\0\n`), // NUL
     ];
     for (const bad of badInputs) {
       expect(parseSha256Sums(bad).ok).toBe(false);
@@ -134,9 +134,9 @@ describe('SHA256SUMS formatting & strict parsing', () => {
 
 describe('ML-DSA-65 release manifest signing & offline verification', () => {
   const sums = formatSha256Sums([
-    { name: 'gbrain-darwin-arm64', sha256: sha256Hex('darwin-bin') },
-    { name: 'gbrain-linux-x64', sha256: sha256Hex('linux-bin') },
-    { name: 'gbrain-linux-x64.tar.xz', sha256: sha256Hex('linux-archive') },
+    { name: 'tenxbrain-darwin-arm64', sha256: sha256Hex('darwin-bin') },
+    { name: 'tenxbrain-linux-x64', sha256: sha256Hex('linux-bin') },
+    { name: 'tenxbrain-linux-x64.tar.xz', sha256: sha256Hex('linux-archive') },
   ]);
 
   test('valid sign + verify round-trip succeeds with exact 3309-byte ML-DSA-65 signature', () => {
@@ -159,7 +159,7 @@ describe('ML-DSA-65 release manifest signing & offline verification', () => {
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.keyId).toBe('release-2026-01');
-      expect(res.manifest.get('gbrain-linux-x64')).toBe(sha256Hex('linux-bin'));
+      expect(res.manifest.get('tenxbrain-linux-x64')).toBe(sha256Hex('linux-bin'));
     }
   });
 
@@ -167,9 +167,9 @@ describe('ML-DSA-65 release manifest signing & offline verification', () => {
     const k1 = makeEphemeralKey();
     const env = signReleaseManifest({ tag: 'v0.60.810.0', rawSha256Sums: sums, privateKeyPem: k1.privateKeyPem, keyId: k1.key.key_id });
     const tamperedSums = formatSha256Sums([
-      { name: 'gbrain-darwin-arm64', sha256: sha256Hex('darwin-bin') },
-      { name: 'gbrain-linux-x64', sha256: sha256Hex('EVIL-linux-bin') },
-      { name: 'gbrain-linux-x64.tar.xz', sha256: sha256Hex('linux-archive') },
+      { name: 'tenxbrain-darwin-arm64', sha256: sha256Hex('darwin-bin') },
+      { name: 'tenxbrain-linux-x64', sha256: sha256Hex('EVIL-linux-bin') },
+      { name: 'tenxbrain-linux-x64.tar.xz', sha256: sha256Hex('linux-archive') },
     ]);
     const res = verifyReleaseManifestSignature({
       expectedTag: 'v0.60.810.0',
@@ -295,7 +295,7 @@ describe('ML-DSA-65 release manifest signing & offline verification', () => {
     const p3 = buildSigningPayload('v0.60.810.0', 'k2', sums);
     expect(p1.equals(p2)).toBe(false);
     expect(p1.equals(p3)).toBe(false);
-    expect(p1.subarray(0, 48).toString('ascii')).toContain('garrytan/gbrain:release:ML-DSA-65:SHA256SUMS:v1');
+    expect(p1.subarray(0, 48).toString('ascii')).toContain('garrytan/tenxbrain:release:ML-DSA-65:SHA256SUMS:v1');
   });
 });
 
@@ -303,14 +303,14 @@ describe('scripts/release-keygen-mldsa65.ts & scripts/release-sign-mldsa65.ts', 
   test('keygen writes 0600 private key exclusively, never prints private key, and refuses overwrite', async () => {
     await withTmp((dir) => {
       const privPath = join(dir, 'release.key.pem');
-      const res = spawnSync('bun', [join(ROOT, 'scripts/release-keygen-mldsa65.ts'), '--out-private', privPath, '--key-id', 'gbrain-rel-test', '--json'], {
+      const res = spawnSync('bun', [join(ROOT, 'scripts/release-keygen-mldsa65.ts'), '--out-private', privPath, '--key-id', 'tenxbrain-rel-test', '--json'], {
         encoding: 'utf8',
       });
       expect(res.status).toBe(0);
       expect(res.stdout).not.toContain('PRIVATE KEY');
       expect(res.stderr).not.toContain('PRIVATE KEY');
       const out = JSON.parse(res.stdout);
-      expect(out.key_id).toBe('gbrain-rel-test');
+      expect(out.key_id).toBe('tenxbrain-rel-test');
       expect(out.algorithm).toBe('ML-DSA-65');
       expect(out.spki_sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(out.spki_pem).toContain('BEGIN PUBLIC KEY');
@@ -328,8 +328,8 @@ describe('scripts/release-keygen-mldsa65.ts & scripts/release-sign-mldsa65.ts', 
     await withTmp((dir) => {
       const artDir = join(dir, 'artifacts');
       mkdirSync(artDir);
-      const binFile = join(artDir, 'gbrain-linux-x64');
-      const arcFile = join(artDir, 'gbrain-linux-x64.tar.xz');
+      const binFile = join(artDir, 'tenxbrain-linux-x64');
+      const arcFile = join(artDir, 'tenxbrain-linux-x64.tar.xz');
       writeFileSync(binFile, 'BIN_BYTES');
       writeFileSync(arcFile, 'ARCHIVE_BYTES');
 
@@ -343,7 +343,7 @@ describe('scripts/release-keygen-mldsa65.ts & scripts/release-sign-mldsa65.ts', 
         join(ROOT, 'scripts/release-sign-mldsa65.ts'),
         '--tag', 'v0.60.810.0', '--keyring', emptyKeyringPath, '--out-dir', out0, '--github-output', ghOut0,
         '--file', binFile, '--file', arcFile,
-      ], { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: '', GBRAIN_REQUIRE_MLDSA65_SIGNING: '' } });
+      ], { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_PRIVATE_KEY: '', TENX_REQUIRE_MLDSA65_SIGNING: '' } });
       expect(r0.status).toBe(0);
       expect(existsSync(join(out0, 'SHA256SUMS'))).toBe(true);
       expect(existsSync(join(out0, 'SHA256SUMS.mldsa65.sig'))).toBe(false);
@@ -351,7 +351,7 @@ describe('scripts/release-keygen-mldsa65.ts & scripts/release-sign-mldsa65.ts', 
 
       // Generate keypair for Phases 1+
       const privPath = join(dir, 'priv.pem');
-      const kg = spawnSync('bun', [join(ROOT, 'scripts/release-keygen-mldsa65.ts'), '--out-private', privPath, '--key-id', 'gbrain-2026-01', '--json'], { encoding: 'utf8' });
+      const kg = spawnSync('bun', [join(ROOT, 'scripts/release-keygen-mldsa65.ts'), '--out-private', privPath, '--key-id', 'tenxbrain-2026-01', '--json'], { encoding: 'utf8' });
       expect(kg.status).toBe(0);
       const kgOut = JSON.parse(kg.stdout);
       const privPem = readFileSync(privPath, 'utf8');
@@ -362,7 +362,7 @@ describe('scripts/release-keygen-mldsa65.ts & scripts/release-sign-mldsa65.ts', 
         join(ROOT, 'scripts/release-sign-mldsa65.ts'),
         '--tag', 'v0.60.810.0', '--keyring', emptyKeyringPath, '--out-dir', outPre,
         '--file', binFile, '--file', arcFile,
-      ], { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: privPem, GBRAIN_REQUIRE_MLDSA65_SIGNING: '' } });
+      ], { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_PRIVATE_KEY: privPem, TENX_REQUIRE_MLDSA65_SIGNING: '' } });
       expect(rPre.status).toBe(0);
       expect(existsSync(join(outPre, 'SHA256SUMS.mldsa65.sig'))).toBe(false);
 
@@ -370,13 +370,13 @@ describe('scripts/release-keygen-mldsa65.ts & scripts/release-sign-mldsa65.ts', 
       const activeKeyringPath = join(dir, 'active-keyring.json');
       writeFileSync(activeKeyringPath, JSON.stringify({
         enforcedFromVersion: '0.60.810.0',
-        keys: [{ key_id: 'gbrain-2026-01', algorithm: 'ML-DSA-65', spkiPem: kgOut.spki_pem, status: 'active', notBeforeVersion: '0.60.810.0', notAfterVersion: null }],
+        keys: [{ key_id: 'tenxbrain-2026-01', algorithm: 'ML-DSA-65', spkiPem: kgOut.spki_pem, status: 'active', notBeforeVersion: '0.60.810.0', notAfterVersion: null }],
       }));
       const rMissingSecret = spawnSync('bun', [
         join(ROOT, 'scripts/release-sign-mldsa65.ts'),
         '--tag', 'v0.60.810.0', '--keyring', activeKeyringPath, '--out-dir', join(dir, 'outMissing'),
         '--file', binFile, '--file', arcFile,
-      ], { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: '', GBRAIN_REQUIRE_MLDSA65_SIGNING: '' } });
+      ], { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_PRIVATE_KEY: '', TENX_REQUIRE_MLDSA65_SIGNING: '' } });
       expect(rMissingSecret.status).not.toBe(0);
 
       // 4. Active key pinned + valid secret -> signs + self-verifies + writes signed=true
@@ -386,18 +386,18 @@ describe('scripts/release-keygen-mldsa65.ts & scripts/release-sign-mldsa65.ts', 
         join(ROOT, 'scripts/release-sign-mldsa65.ts'),
         '--tag', 'v0.60.810.0', '--keyring', activeKeyringPath, '--out-dir', out1, '--github-output', ghOut1,
         '--file', binFile, '--file', arcFile,
-      ], { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: privPem, GBRAIN_RELEASE_MLDSA65_KEY_ID: 'gbrain-2026-01' } });
+      ], { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_PRIVATE_KEY: privPem, TENX_RELEASE_MLDSA65_KEY_ID: 'tenxbrain-2026-01' } });
       expect(r1.status).toBe(0);
       expect(existsSync(join(out1, 'SHA256SUMS'))).toBe(true);
       expect(existsSync(join(out1, 'SHA256SUMS.mldsa65.sig'))).toBe(true);
       expect(readFileSync(ghOut1, 'utf8')).toContain('signed=true');
 
-      // 4b. GBRAIN_REQUIRE_MLDSA65_SIGNING=true with empty keyring -> FAILS CLOSED
+      // 4b. TENX_REQUIRE_MLDSA65_SIGNING=true with empty keyring -> FAILS CLOSED
       const rReqEmpty = spawnSync('bun', [
         join(ROOT, 'scripts/release-sign-mldsa65.ts'),
         '--tag', 'v0.60.810.0', '--keyring', emptyKeyringPath, '--out-dir', join(dir, 'outReqEmpty'),
         '--file', binFile, '--file', arcFile,
-      ], { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: privPem, GBRAIN_REQUIRE_MLDSA65_SIGNING: 'true' } });
+      ], { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_PRIVATE_KEY: privPem, TENX_REQUIRE_MLDSA65_SIGNING: 'true' } });
       expect(rReqEmpty.status).not.toBe(0);
 
       // 4c. Wrong private key (mismatched public key in keyring) -> FAILS CLOSED
@@ -406,7 +406,7 @@ describe('scripts/release-keygen-mldsa65.ts & scripts/release-sign-mldsa65.ts', 
         join(ROOT, 'scripts/release-sign-mldsa65.ts'),
         '--tag', 'v0.60.810.0', '--keyring', activeKeyringPath, '--out-dir', join(dir, 'outWrongKey'),
         '--file', binFile, '--file', arcFile,
-      ], { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: otherKey.privateKeyPem } });
+      ], { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_PRIVATE_KEY: otherKey.privateKeyPem } });
       expect(rWrongKey.status).not.toBe(0);
 
       // 4d. Escaped \n PEM via env and --private-key-stdin both sign and self-verify cleanly
@@ -415,38 +415,38 @@ describe('scripts/release-keygen-mldsa65.ts & scripts/release-sign-mldsa65.ts', 
         join(ROOT, 'scripts/release-sign-mldsa65.ts'),
         '--tag', 'v0.60.810.0', '--keyring', activeKeyringPath, '--out-dir', join(dir, 'outEscaped'),
         '--file', binFile, '--file', arcFile,
-      ], { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: escapedPem } });
+      ], { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_PRIVATE_KEY: escapedPem } });
       expect(rEscaped.status).toBe(0);
 
       const rStdin = spawnSync('bun', [
         join(ROOT, 'scripts/release-sign-mldsa65.ts'),
         '--tag', 'v0.60.810.0', '--keyring', activeKeyringPath, '--out-dir', join(dir, 'outStdin'),
         '--private-key-stdin', '--file', binFile, '--file', arcFile,
-      ], { encoding: 'utf8', input: privPem, env: { ...process.env, GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: '' } });
+      ], { encoding: 'utf8', input: privPem, env: { ...process.env, TENX_RELEASE_MLDSA65_PRIVATE_KEY: '' } });
       expect(rStdin.status).toBe(0);
 
       // 4e. Revoking the last active key while enforcedFromVersion covers the tag FAILS CLOSED (never resumes unsigned publication!)
       const revokedFloorKeyringPath = join(dir, 'revoked-floor-keyring.json');
       writeFileSync(revokedFloorKeyringPath, JSON.stringify({
         enforcedFromVersion: '0.60.810.0',
-        keys: [{ key_id: 'gbrain-2026-01', algorithm: 'ML-DSA-65', spkiPem: kgOut.spki_pem, status: 'revoked', notBeforeVersion: '0.60.810.0', notAfterVersion: null }],
+        keys: [{ key_id: 'tenxbrain-2026-01', algorithm: 'ML-DSA-65', spkiPem: kgOut.spki_pem, status: 'revoked', notBeforeVersion: '0.60.810.0', notAfterVersion: null }],
       }));
       const rRevokedFloor = spawnSync('bun', [
         join(ROOT, 'scripts/release-sign-mldsa65.ts'),
         '--tag', 'v0.60.810.0', '--keyring', revokedFloorKeyringPath, '--out-dir', join(dir, 'outRevokedFloor'),
         '--file', binFile, '--file', arcFile,
-      ], { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: '', GBRAIN_REQUIRE_MLDSA65_SIGNING: '' } });
+      ], { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_PRIVATE_KEY: '', TENX_REQUIRE_MLDSA65_SIGNING: '' } });
       expect(rRevokedFloor.status).not.toBe(0);
 
       // 4f. Production dual-signing during key rotation (K2 active + K1 retiring): K1-only client verifies the K2+K1 release!
       const k2PrivPath = join(dir, 'k2.pem');
-      const kg2 = spawnSync('bun', [join(ROOT, 'scripts/release-keygen-mldsa65.ts'), '--out-private', k2PrivPath, '--key-id', 'gbrain-2026-02', '--json'], { encoding: 'utf8' });
+      const kg2 = spawnSync('bun', [join(ROOT, 'scripts/release-keygen-mldsa65.ts'), '--out-private', k2PrivPath, '--key-id', 'tenxbrain-2026-02', '--json'], { encoding: 'utf8' });
       expect(kg2.status).toBe(0);
       const kg2Out = JSON.parse(kg2.stdout);
       const k2PrivPem = readFileSync(k2PrivPath, 'utf8');
       const rotationKeyringPath = join(dir, 'rotation-keyring.json');
-      const k1RetiringEntry: ReleaseMlDsa65Key = { key_id: 'gbrain-2026-01', algorithm: 'ML-DSA-65', spkiPem: kgOut.spki_pem, status: 'retiring', notBeforeVersion: '0.60.810.0', notAfterVersion: '0.60.820.0' };
-      const k2ActiveEntry: ReleaseMlDsa65Key = { key_id: 'gbrain-2026-02', algorithm: 'ML-DSA-65', spkiPem: kg2Out.spki_pem, status: 'active', notBeforeVersion: '0.60.815.0', notAfterVersion: null };
+      const k1RetiringEntry: ReleaseMlDsa65Key = { key_id: 'tenxbrain-2026-01', algorithm: 'ML-DSA-65', spkiPem: kgOut.spki_pem, status: 'retiring', notBeforeVersion: '0.60.810.0', notAfterVersion: '0.60.820.0' };
+      const k2ActiveEntry: ReleaseMlDsa65Key = { key_id: 'tenxbrain-2026-02', algorithm: 'ML-DSA-65', spkiPem: kg2Out.spki_pem, status: 'active', notBeforeVersion: '0.60.815.0', notAfterVersion: null };
       writeFileSync(rotationKeyringPath, JSON.stringify({ enforcedFromVersion: '0.60.810.0', keys: [k1RetiringEntry, k2ActiveEntry] }));
       const outDual = join(dir, 'outDual');
       const rDual = spawnSync('bun', [
@@ -457,10 +457,10 @@ describe('scripts/release-keygen-mldsa65.ts & scripts/release-sign-mldsa65.ts', 
         encoding: 'utf8',
         env: {
           ...process.env,
-          GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: k2PrivPem,
-          GBRAIN_RELEASE_MLDSA65_KEY_ID: 'gbrain-2026-02',
-          GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: privPem,
-          GBRAIN_RELEASE_MLDSA65_ADDITIONAL_KEY_ID: 'gbrain-2026-01',
+          TENX_RELEASE_MLDSA65_PRIVATE_KEY: k2PrivPem,
+          TENX_RELEASE_MLDSA65_KEY_ID: 'tenxbrain-2026-02',
+          TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: privPem,
+          TENX_RELEASE_MLDSA65_ADDITIONAL_KEY_ID: 'tenxbrain-2026-01',
         },
       });
       expect(rDual.status).toBe(0);
@@ -508,8 +508,8 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
     rawSumsOverride?: Buffer;
   } = {}) {
     const sumsBuf = overrides.rawSumsOverride ?? formatSha256Sums(overrides.manifestEntries ?? [
-      { name: 'gbrain-linux-x64', sha256: RAW_SHA },
-      { name: 'gbrain-linux-x64.tar.xz', sha256: ARCHIVE_SHA },
+      { name: 'tenxbrain-linux-x64', sha256: RAW_SHA },
+      { name: 'tenxbrain-linux-x64.tar.xz', sha256: ARCHIVE_SHA },
     ]);
     const sigEnv = signReleaseManifest({
       tag: overrides.signTag ?? tag,
@@ -519,10 +519,10 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
     });
     const sigBuf = overrides.rawSigOverride ?? Buffer.from(JSON.stringify(sigEnv, null, 2) + '\n');
     const assets: ReleaseAsset[] = [
-      { name: 'gbrain-linux-x64', url: 'https://example.test/raw' },
+      { name: 'tenxbrain-linux-x64', url: 'https://example.test/raw' },
     ];
     if (overrides.includeArchive !== false) {
-      assets.push({ name: 'gbrain-linux-x64.tar.xz', url: 'https://example.test/archive.tar.xz' });
+      assets.push({ name: 'tenxbrain-linux-x64.tar.xz', url: 'https://example.test/archive.tar.xz' });
     }
     if (overrides.includeSums !== false) {
       assets.push({ name: SHA256SUMS_ASSET_NAME, url: 'https://example.test/SHA256SUMS' });
@@ -537,7 +537,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
     };
     const fetchAttestation = async (digest: string): Promise<ParsedAttestation[]> => [
       {
-        subjects: [{ name: digest === ARCHIVE_SHA ? 'gbrain-linux-x64.tar.xz' : 'gbrain-linux-x64', sha256: digest }],
+        subjects: [{ name: digest === ARCHIVE_SHA ? 'tenxbrain-linux-x64.tar.xz' : 'tenxbrain-linux-x64', sha256: digest }],
         builderId: VALID_BUILDER,
       },
     ];
@@ -546,7 +546,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
 
   test('verifies ML-DSA-65 signature + archive hash + extracted raw binary hash before chmod/exec', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const k1 = makeEphemeralKey({ notBeforeVersion: '0.60.810.0' });
       const rel = buildSignedRelease('v0.60.810.0', k1);
@@ -565,13 +565,13 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
       });
       expect(res.ok).toBe(true);
       expect(readFileSync(target, 'utf8')).toBe(RAW_BYTES);
-      expect(readdirSync(dir).sort()).toEqual([basename(swapLockPathForTarget(target)), 'gbrain'].sort());
+      expect(readdirSync(dir).sort()).toEqual([basename(swapLockPathForTarget(target)), 'tenxbrain'].sort());
     });
   });
 
   test('malicious tar extracting tampered bytes despite valid archive hash fails closed with pq_digest_mismatch BEFORE smoke', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const k1 = makeEphemeralKey({ notBeforeVersion: '0.60.810.0' });
       const rel = buildSignedRelease('v0.60.810.0', k1);
@@ -593,13 +593,13 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
       expect(res.reason).toBe('pq_digest_mismatch');
       expect(smokeCalled).toBe(false);
       expect(readFileSync(target, 'utf8')).toBe('OLD');
-      expect(readdirSync(dir)).toEqual(['gbrain']);
+      expect(readdirSync(dir)).toEqual(['tenxbrain']);
     });
   });
 
   test('tampered raw binary hash fails closed with pq_digest_mismatch BEFORE chmod/smoke', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const k1 = makeEphemeralKey({ notBeforeVersion: '0.60.810.0' });
       const rel = buildSignedRelease('v0.60.810.0', k1, { includeArchive: false });
@@ -614,7 +614,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
         fetchTextAsset: rel.fetchTextAsset,
         // Even if GitHub attestation API were compromised and attested the tampered raw binary,
         // offline ML-DSA-65 SHA256SUMS verification rejects it!
-        fetchAttestation: async () => [{ subjects: [{ name: 'gbrain-linux-x64', sha256: evilSha }], builderId: VALID_BUILDER }],
+        fetchAttestation: async () => [{ subjects: [{ name: 'tenxbrain-linux-x64', sha256: evilSha }], builderId: VALID_BUILDER }],
         download: async (_url, dest) => writeFileSync(dest, evilRaw),
         smoke: () => { smokeCalled = true; return true; },
         checkVersion: () => true,
@@ -628,7 +628,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
 
   test('missing .sig on enforced version fails closed with pq_signature_missing, while historical pre-enforcement tag falls back cleanly to Sigstore', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const k1 = makeEphemeralKey({ notBeforeVersion: '0.60.810.0' });
       const keyring: ReleaseMlDsa65KeyringConfig = { enforcedFromVersion: '0.60.810.0', keys: [k1.key] };
@@ -668,7 +668,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
 
   test('Phase-0 dormant client (empty keyring, no floor) upgrades seamlessly to a Phase-1 signed release without self-bricking', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const k1 = makeEphemeralKey({ notBeforeVersion: '0.60.810.0' });
       const rel = buildSignedRelease('v0.60.810.0', k1, { includeArchive: false });
@@ -691,7 +691,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
 
   test('enforcing client refuses unsigned rollback across enforcement floor even when expectedVersion is supplied', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'ENFORCING_BINARY');
       const k1 = makeEphemeralKey({ notBeforeVersion: '0.60.810.0' });
       const keyring: ReleaseMlDsa65KeyringConfig = { enforcedFromVersion: '0.60.810.0', keys: [k1.key] };
@@ -718,7 +718,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
 
   test('pre-download tag pinning rejects mismatched tag with version_mismatch and newer running alpha returns already_newer without downloading', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       let downloaded = false;
 
@@ -727,7 +727,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
         platform: 'linux',
         arch: 'x64',
         expectedVersion: '0.60.810.0',
-        fetchRelease: async () => ({ tag: 'v0.60.809.0', assets: [{ name: 'gbrain-linux-x64', url: 'https://example.test/raw' }] }),
+        fetchRelease: async () => ({ tag: 'v0.60.809.0', assets: [{ name: 'tenxbrain-linux-x64', url: 'https://example.test/raw' }] }),
         download: async () => { downloaded = true; },
       });
       expect(r1.ok).toBe(false);
@@ -739,7 +739,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
         platform: 'linux',
         arch: 'x64',
         currentVersion: '0.60.810.0',
-        fetchRelease: async () => ({ tag: 'v0.60.809.0', assets: [{ name: 'gbrain-linux-x64', url: 'https://example.test/raw' }] }),
+        fetchRelease: async () => ({ tag: 'v0.60.809.0', assets: [{ name: 'tenxbrain-linux-x64', url: 'https://example.test/raw' }] }),
         download: async () => { downloaded = true; },
       });
       expect(r2.ok).toBe(false);
@@ -750,8 +750,8 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
 
   test('concurrent swap race: slower updater refuses to overwrite a newer binary that landed on disk mid-download', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
-      writeFileSync(target, '#!/bin/sh\necho "gbrain 0.60.809.0"\n');
+      const target = join(dir, 'tenxbrain');
+      writeFileSync(target, '#!/bin/sh\necho "tenxbrain 0.60.809.0"\n');
       chmodSync(target, 0o755);
       const k1 = makeEphemeralKey({ notBeforeVersion: '0.60.810.0' });
       const rel = buildSignedRelease('v0.60.810.0', k1, { includeArchive: false });
@@ -767,7 +767,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
         download: async (_url, dest) => {
           writeFileSync(dest, RAW_BYTES);
           // Simulate a faster concurrent updater swapping v0.60.811.0 onto target mid-flight
-          writeFileSync(target, '#!/bin/sh\necho "gbrain 0.60.811.0"\n');
+          writeFileSync(target, '#!/bin/sh\necho "tenxbrain 0.60.811.0"\n');
           chmodSync(target, 0o755);
         },
         smoke: () => true,
@@ -775,7 +775,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
       });
       expect(res.ok).toBe(false);
       expect(res.reason).toBe('concurrent_newer');
-      expect(execFileSync(target, ['--version'], { encoding: 'utf8' }).trim()).toBe('gbrain 0.60.811.0');
+      expect(execFileSync(target, ['--version'], { encoding: 'utf8' }).trim()).toBe('tenxbrain 0.60.811.0');
     });
   });
 
@@ -823,8 +823,8 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
 
   test('defaultCheckVersion requires exact version token match (blocks prefix spoofing like 0.42.67.0 matching 0.42.6)', async () => {
     await withTmp((dir) => {
-      const script = join(dir, 'fake-gbrain');
-      writeFileSync(script, '#!/bin/sh\necho "gbrain 0.42.67.0"\n');
+      const script = join(dir, 'fake-tenxbrain');
+      writeFileSync(script, '#!/bin/sh\necho "tenxbrain 0.42.67.0"\n');
       chmodSync(script, 0o755);
       expect(defaultCheckVersion(script, '0.42.67.0')).toBe(true);
       expect(defaultCheckVersion(script, '0.42.6')).toBe(false);
@@ -844,7 +844,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
 
   test('tampered archive hash fails closed with pq_digest_mismatch (no unpack, no raw fallback)', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const k1 = makeEphemeralKey({ notBeforeVersion: '0.60.810.0' });
       const rel = buildSignedRelease('v0.60.810.0', k1);
@@ -858,7 +858,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
         keyring: { enforcedFromVersion: '0.60.810.0', keys: [k1.key] },
         fetchRelease: async () => ({ tag: 'v0.60.810.0', assets: rel.assets }),
         fetchTextAsset: rel.fetchTextAsset,
-        fetchAttestation: async () => [{ subjects: [{ name: 'gbrain-linux-x64.tar.xz', sha256: evilSha }], builderId: VALID_BUILDER }],
+        fetchAttestation: async () => [{ subjects: [{ name: 'tenxbrain-linux-x64.tar.xz', sha256: evilSha }], builderId: VALID_BUILDER }],
         archiveSupported: () => true,
         download: async (url, dest) => { downloadedUrls.push(url); writeFileSync(dest, evilArchive); },
         extractArchive: () => { unpacked = true; },
@@ -875,7 +875,7 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
 
   test('tag swap, revoked key, unknown key, malformed .sig, and metadata fetch failure all fail closed before binary download', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const k1 = makeEphemeralKey({ keyId: 'k1', notBeforeVersion: '0.60.810.0' });
       const k2 = makeEphemeralKey({ keyId: 'k2', notBeforeVersion: '0.60.810.0' });
@@ -952,8 +952,8 @@ describe('runBinarySelfUpdate with offline ML-DSA-65 verification', () => {
         fetchRelease: async () => ({
           tag: 'v0.60.810.0',
           assets: [
-            { name: 'gbrain-linux-x64', url: 'https://example.test/a' },
-            { name: 'gbrain-linux-x64', url: 'https://example.test/b' },
+            { name: 'tenxbrain-linux-x64', url: 'https://example.test/a' },
+            { name: 'tenxbrain-linux-x64', url: 'https://example.test/b' },
           ],
         }),
         download: async () => { downloaded = true; },
@@ -1000,8 +1000,8 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
       const privPath = join(dir, 'k1.pem');
       writeFileSync(privPath, k1.privateKeyPem, { mode: 0o600 });
 
-      const f1 = join(dir, 'gbrain-linux-x64');
-      const f2 = join(dir, 'gbrain-darwin-arm64');
+      const f1 = join(dir, 'tenxbrain-linux-x64');
+      const f2 = join(dir, 'tenxbrain-darwin-arm64');
       writeFileSync(f1, 'linux-v1');
       writeFileSync(f2, 'darwin-v1');
       const outDir = join(dir, 'out1');
@@ -1026,8 +1026,8 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
         goodAssetsPath,
         JSON.stringify({
           assets: [
-            { name: 'gbrain-linux-x64', digest: `sha256:${sha256Hex('linux-v1')}` },
-            { name: 'gbrain-darwin-arm64', digest: `sha256:${sha256Hex('darwin-v1')}` },
+            { name: 'tenxbrain-linux-x64', digest: `sha256:${sha256Hex('linux-v1')}` },
+            { name: 'tenxbrain-darwin-arm64', digest: `sha256:${sha256Hex('darwin-v1')}` },
           ],
         }),
       );
@@ -1041,7 +1041,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
           '--sums', join(outDir, SHA256SUMS_ASSET_NAME),
           '--sig', join(outDir, SHA256SUMS_SIG_ASSET_NAME),
           '--digests-json', goodAssetsPath,
-          '--expected-assets', 'gbrain-linux-x64,gbrain-darwin-arm64',
+          '--expected-assets', 'tenxbrain-linux-x64,tenxbrain-darwin-arm64',
         ],
         { encoding: 'utf8' },
       );
@@ -1053,8 +1053,8 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
         missingDigestPath,
         JSON.stringify({
           assets: [
-            { name: 'gbrain-linux-x64', digest: null },
-            { name: 'gbrain-darwin-arm64', digest: `sha256:${sha256Hex('darwin-v1')}` },
+            { name: 'tenxbrain-linux-x64', digest: null },
+            { name: 'tenxbrain-darwin-arm64', digest: `sha256:${sha256Hex('darwin-v1')}` },
           ],
         }),
       );
@@ -1068,7 +1068,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
           '--sums', join(outDir, SHA256SUMS_ASSET_NAME),
           '--sig', join(outDir, SHA256SUMS_SIG_ASSET_NAME),
           '--digests-json', missingDigestPath,
-          '--expected-assets', 'gbrain-linux-x64,gbrain-darwin-arm64',
+          '--expected-assets', 'tenxbrain-linux-x64,tenxbrain-darwin-arm64',
         ],
         { encoding: 'utf8' },
       );
@@ -1078,8 +1078,8 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
       // Interrupted repair: rebuilt binaries + fresh SHA256SUMS matching API digests,
       // but STALE .sig from v1 MUST fail!
       const rebuiltSums = formatSha256Sums([
-        { name: 'gbrain-linux-x64', sha256: sha256Hex('linux-rebuilt') },
-        { name: 'gbrain-darwin-arm64', sha256: sha256Hex('darwin-v1') },
+        { name: 'tenxbrain-linux-x64', sha256: sha256Hex('linux-rebuilt') },
+        { name: 'tenxbrain-darwin-arm64', sha256: sha256Hex('darwin-v1') },
       ]);
       const rebuiltSumsPath = join(dir, 'SHA256SUMS.rebuilt');
       writeFileSync(rebuiltSumsPath, rebuiltSums);
@@ -1088,8 +1088,8 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
         rebuiltAssetsPath,
         JSON.stringify({
           assets: [
-            { name: 'gbrain-linux-x64', digest: `sha256:${sha256Hex('linux-rebuilt')}` },
-            { name: 'gbrain-darwin-arm64', digest: `sha256:${sha256Hex('darwin-v1')}` },
+            { name: 'tenxbrain-linux-x64', digest: `sha256:${sha256Hex('linux-rebuilt')}` },
+            { name: 'tenxbrain-darwin-arm64', digest: `sha256:${sha256Hex('darwin-v1')}` },
           ],
         }),
       );
@@ -1103,7 +1103,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
           '--sums', rebuiltSumsPath,
           '--sig', join(outDir, SHA256SUMS_SIG_ASSET_NAME),
           '--digests-json', rebuiltAssetsPath,
-          '--expected-assets', 'gbrain-linux-x64,gbrain-darwin-arm64',
+          '--expected-assets', 'tenxbrain-linux-x64,tenxbrain-darwin-arm64',
         ],
         { encoding: 'utf8' },
       );
@@ -1120,7 +1120,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
           '--keyring', krPath,
           '--sums', join(outDir, SHA256SUMS_ASSET_NAME),
           '--digests-json', goodAssetsPath,
-          '--expected-assets', 'gbrain-linux-x64,gbrain-darwin-arm64',
+          '--expected-assets', 'tenxbrain-linux-x64,tenxbrain-darwin-arm64',
         ],
         { encoding: 'utf8' },
       );
@@ -1135,7 +1135,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
           '--keyring', krPath,
           '--sums', join(outDir, SHA256SUMS_ASSET_NAME),
           '--digests-json', goodAssetsPath,
-          '--expected-assets', 'gbrain-linux-x64,gbrain-darwin-arm64',
+          '--expected-assets', 'tenxbrain-linux-x64,tenxbrain-darwin-arm64',
         ],
         { encoding: 'utf8' },
       );
@@ -1151,10 +1151,10 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
       writeFileSync(krPath, JSON.stringify({ enforcedFromVersion: '0.60.810.0', keys: [k1.key, k2.key] }));
       const k2PrivPath = join(dir, 'k2.pem');
       writeFileSync(k2PrivPath, k2.privateKeyPem, { mode: 0o600 });
-      const artifact = join(dir, 'gbrain-linux-x64');
+      const artifact = join(dir, 'tenxbrain-linux-x64');
       writeFileSync(artifact, 'payload');
 
-      // Explicit GBRAIN_RELEASE_MLDSA65_ADDITIONAL_KEY_ID without additional private key MUST fail
+      // Explicit TENX_RELEASE_MLDSA65_ADDITIONAL_KEY_ID without additional private key MUST fail
       const rExplicit = spawnSync(
         'bun',
         [
@@ -1166,7 +1166,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
           '--additional-key-id', 'k1-ret',
           '--file', artifact,
         ],
-        { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: '' } },
+        { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: '' } },
       );
       expect(rExplicit.status).not.toBe(0);
       expect(rExplicit.stderr).toContain('refusing to silently skip co-signing');
@@ -1182,7 +1182,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
           '--private-key-file', k2PrivPath,
           '--file', artifact,
         ],
-        { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: '' } },
+        { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: '' } },
       );
       expect(rOverlap.status).not.toBe(0);
       expect(rOverlap.stderr).toContain('Rotation continuity check failed');
@@ -1198,7 +1198,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
           '--private-key-file', k2PrivPath,
           '--file', artifact,
         ],
-        { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: '' } },
+        { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: '' } },
       );
       expect(rAfter.status).toBe(0);
     });
@@ -1227,7 +1227,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
         notAfterVersion: null,
       });
 
-      const sums = formatSha256Sums([{ name: 'gbrain-linux-x64', sha256: sha256Hex('future-v0.61.0.0') }]);
+      const sums = formatSha256Sums([{ name: 'tenxbrain-linux-x64', sha256: sha256Hex('future-v0.61.0.0') }]);
       // Signed ONLY by K3, long after K1 expired (v0.61.0.0 > K1.notAfterVersion 0.60.820.0)
       const envK3 = signReleaseManifest({
         tag: 'v0.61.0.0',
@@ -1363,7 +1363,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
           endorsements: [kgJson.key_endorsement],
         }),
       );
-      const art = join(dir, 'gbrain-linux-x64');
+      const art = join(dir, 'tenxbrain-linux-x64');
       writeFileSync(art, 'endorsed-release');
       const rEndorsedSign = spawnSync(
         'bun',
@@ -1375,7 +1375,7 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
           '--private-key-file', k2GenPrivPath,
           '--file', art,
         ],
-        { encoding: 'utf8', env: { ...process.env, GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: '' } },
+        { encoding: 'utf8', env: { ...process.env, TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: '' } },
       );
       expect(rEndorsedSign.status).toBe(0);
       expect(rEndorsedSign.stdout).toContain('+1 endorsement(s)');
@@ -1420,38 +1420,38 @@ describe('Pass 2 security & rotation hardening regressions (GST-5003)', () => {
 
   test('Finding #5 & stale stage sweep: kernel swap lock serializes concurrent updates, preserves intentional stable withdrawal, fails closed on unreadable target, and only sweeps owned stage dirs', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'old-binary');
       const k1 = makeEphemeralKey({ notBeforeVersion: '0.60.810.0' });
 
       // Updater-owned stale stage dir (>1h old, valid marker + owned files) is swept;
-      // unmarked operator dir (.gbrain-stage-backup) and fresh stage dir are preserved!
-      const staleStage = join(dir, '.gbrain-stage-stale');
-      const operatorStage = join(dir, '.gbrain-stage-backup');
-      const freshStage = join(dir, '.gbrain-stage-fresh');
+      // unmarked operator dir (.tenxbrain-stage-backup) and fresh stage dir are preserved!
+      const staleStage = join(dir, '.tenxbrain-stage-stale');
+      const operatorStage = join(dir, '.tenxbrain-stage-backup');
+      const freshStage = join(dir, '.tenxbrain-stage-fresh');
       mkdirSync(staleStage);
-      writeFileSync(join(staleStage, '.gbrain-self-update-stage'), '{"owner":"gbrain-binary-self-update","v":1}\n');
-      writeFileSync(join(staleStage, 'gbrain-linux-x64'), 'abandoned');
+      writeFileSync(join(staleStage, '.tenxbrain-self-update-stage'), '{"owner":"tenxbrain-binary-self-update","v":1}\n');
+      writeFileSync(join(staleStage, 'tenxbrain-linux-x64'), 'abandoned');
       mkdirSync(operatorStage);
       writeFileSync(join(operatorStage, 'important.txt'), 'keep-me');
       mkdirSync(freshStage);
-      writeFileSync(join(freshStage, '.gbrain-self-update-stage'), '{"owner":"gbrain-binary-self-update","v":1}\n');
+      writeFileSync(join(freshStage, '.tenxbrain-self-update-stage'), '{"owner":"tenxbrain-binary-self-update","v":1}\n');
       const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
       utimesSync(staleStage, twoHoursAgo, twoHoursAgo);
       utimesSync(operatorStage, twoHoursAgo, twoHoursAgo);
 
       const rawPayload = 'SIGNED_BINARY_PAYLOAD_811';
       const rawSha = sha256Hex(rawPayload);
-      const sums811 = formatSha256Sums([{ name: 'gbrain-linux-x64', sha256: rawSha }]);
+      const sums811 = formatSha256Sums([{ name: 'tenxbrain-linux-x64', sha256: rawSha }]);
       const sig811 = Buffer.from(JSON.stringify(signReleaseManifest({ tag: 'v0.60.811.0', rawSha256Sums: sums811, privateKeyPem: k1.privateKeyPem, keyId: k1.key.key_id })), 'utf8');
       const assets811: ReleaseAsset[] = [
-        { name: 'gbrain-linux-x64', url: 'https://example.test/raw-811' },
+        { name: 'tenxbrain-linux-x64', url: 'https://example.test/raw-811' },
         { name: SHA256SUMS_ASSET_NAME, url: 'https://example.test/SHA256SUMS' },
         { name: SHA256SUMS_SIG_ASSET_NAME, url: 'https://example.test/SHA256SUMS.mldsa65.sig' },
       ];
       const fetchText811 = async (url: string) => (url.endsWith('.sig') ? sig811 : sums811);
       const fetchAtt811 = async (digest: string): Promise<ParsedAttestation[]> => [
-        { subjects: [{ name: 'gbrain-linux-x64', sha256: digest }], builderId: VALID_BUILDER },
+        { subjects: [{ name: 'tenxbrain-linux-x64', sha256: digest }], builderId: VALID_BUILDER },
       ];
 
       // Stable path: concurrent updater moved target from 0.60.810.0 -> 0.60.812.0 while we fetched 0.60.811.0 -> MUST refuse concurrent_newer

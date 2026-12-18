@@ -2,11 +2,11 @@
  * The secret store's local spool (GST-2988 D9). A publish that redacts unpushed commits keeps each original in the
  * secret store; when the store cannot be written (no brain on this machine, a PGLite brain another process holds, a
  * database that refuses the row), the original goes here instead, encrypted with the same store key: one file per entry
- * at ~/.gbrain/secret-store/spool/<id>.json (directory 0700, file 0600, written by rename), with the checkout it came
+ * at ~/.tenxbrain/secret-store/spool/<id>.json (directory 0700, file 0600, written by rename), with the checkout it came
  * from and every place its marker went. The push then goes. drainSpool moves entries into the store under the same id
  * (maintenance and a publish that has the database both run it); an entry stays until the store holds it. A value the
  * store already holds under another id (a redaction elsewhere sealed it first) cannot take a second row, so its file
- * stays and gbrain secrets reveal reads it from here.
+ * stays and tenxbrain secrets reveal reads it from here.
  *
  * A publish seals here first, always: it runs without the database (a child process, or a PGLite brain the owner
  * holds), and the owner drains the spool right after the push. Values the owner restored (store status `allowed`) are
@@ -17,12 +17,12 @@ import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:
 import { mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { opError } from '../ops/contract.ts';
 import { currentKey, keyById, macKeyOf } from './keyring.ts';
 
-export const spoolDir = () => gbrainPath('secret-store', 'spool');
-const allowedFile = () => gbrainPath('secret-store', 'allowed.json');
+export const spoolDir = () => tenxbrainPath('secret-store', 'spool');
+const allowedFile = () => tenxbrainPath('secret-store', 'allowed.json');
 
 export interface SpoolOccurrence { commit: string | null; path: string | null; line: number | null; field: string }
 export interface SpoolEntry {
@@ -30,7 +30,7 @@ export interface SpoolEntry {
   value_mac: string; occurrences: SpoolOccurrence[]; created_at: string; duplicate_of?: string;
 }
 
-const aad = (id: string, root: string, rule: string) => Buffer.from(`gbrain-secret-spool-v1\0${id}\0${root}\0${rule}`);
+const aad = (id: string, root: string, rule: string) => Buffer.from(`tenxbrain-secret-spool-v1\0${id}\0${root}\0${rule}`);
 const macOf = (key: Buffer, value: string) => createHmac('sha256', macKeyOf(key)).update(value, 'utf8').digest('hex');
 const fileOf = (id: string) => join(spoolDir(), `${id}.json`);
 
@@ -78,7 +78,7 @@ export function spoolValue(input: { root: string; sourceId: string | null; rule:
 /** Mirrors the store's restored values (key id and value MAC, never a value) for publishes without the database. */
 export async function refreshAllowedCache(engine: BrainEngine): Promise<void> {
   const rows = await engine.executeRaw<{ key_id: string; value_mac: string }>("SELECT key_id,value_mac FROM secret_store WHERE status='allowed' ORDER BY key_id,value_mac");
-  mkdirSync(gbrainPath('secret-store'), { recursive: true, mode: 0o700 });
+  mkdirSync(tenxbrainPath('secret-store'), { recursive: true, mode: 0o700 });
   const tmp = `${allowedFile()}.${process.pid}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(rows.map(r => ({ key_id: r.key_id, value_mac: r.value_mac })))}\n`, { mode: 0o600 });
   renameSync(tmp, allowedFile());
@@ -107,7 +107,7 @@ export function openSpooled(id: string): { entry: SpoolEntry; value: string } | 
   const entry = readSpool().find(e => e.id === id);
   if (!entry) return null;
   const key = keyById(entry.key_id);
-  if (!key) throw opError('secret_store_key_missing', `The key ${entry.key_id} that sealed spooled entry ${id} is not on this host.`, 'Run gbrain secrets key status to see the keys this host can read.');
+  if (!key) throw opError('secret_store_key_missing', `The key ${entry.key_id} that sealed spooled entry ${id} is not on this host.`, 'Run tenxbrain secrets key status to see the keys this host can read.');
   try {
     const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(entry.nonce, 'base64'), { authTagLength: 16 });
     decipher.setAAD(aad(entry.id, entry.root, entry.rule));

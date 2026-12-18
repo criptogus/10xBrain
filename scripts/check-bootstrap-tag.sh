@@ -10,17 +10,17 @@
 # rot and never point at an unreviewed branch head. This guard keeps the two
 # public entry documents on that contract:
 #
-#   1. Every raw.githubusercontent.com/garrytan/gbrain/<ref>/<path> reference
+#   1. Every raw.githubusercontent.com/garrytan/tenxbrain/<ref>/<path> reference
 #      in README.md and BOOTSTRAP_FOR_AGENTS.md uses <ref> = stable.
 #      Carve-out: <path> = INSTALL_FOR_AGENTS.md — that is the pre-bootstrap
 #      OpenClaw/Hermes headline install path with its own (master) contract,
 #      outside the bootstrap ref rule.
-#   2. Every explicit `github:garrytan/gbrain#<ref>` install pin in those
+#   2. Every explicit `github:garrytan/tenxbrain#<ref>` install pin in those
 #      files is #stable — no v-prefixed pins, no branch refs
-#      (master/main). The historical un-pinned `github:garrytan/gbrain`
+#      (master/main). The historical un-pinned `github:garrytan/tenxbrain`
 #      quick-start form is tolerated (it predates bootstrap and is owned by
 #      the README task).
-#   3. BOOTSTRAP_FOR_AGENTS.md embeds `<!-- gbrain-runbook-stamp: X.Y.Z.W -->`
+#   3. BOOTSTRAP_FOR_AGENTS.md embeds `<!-- tenxbrain-runbook-stamp: X.Y.Z.W -->`
 #      equal to the VERSION file — `bootstrap status` compares that stamp to
 #      the installed binary (supply-chain skew check).
 #
@@ -31,7 +31,7 @@
 # (no \t escapes, no GNU-only flags).
 #
 # Env overrides (for this guard's own test):
-#   GBRAIN_BOOTSTRAP_GUARD_ROOT   repo root to scan (default: script's ../)
+#   TENX_BOOTSTRAP_GUARD_ROOT   repo root to scan (default: script's ../)
 #
 # Exit codes:
 #   0   clean (or everything skipped)
@@ -39,14 +39,14 @@
 
 set -uo pipefail
 
-ROOT="${GBRAIN_BOOTSTRAP_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+ROOT="${TENX_BOOTSTRAP_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 SANCTIONED=$(sed -n "s/^export const INSTALL_REF = '\(.*\)';$/\1/p" "$(cd "$(dirname "$0")/.." && pwd)/src/core/install-ref.ts")
 [ -n "$SANCTIONED" ] || { echo 'FAIL: could not read INSTALL_REF from src/core/install-ref.ts' >&2; exit 1; }
 
 # URL terminators: whitespace, ), <, >, ", ', backtick. Built by concatenation
 # so the single quote and backtick stay literal.
-RAW_URL_RE='raw\.githubusercontent\.com/garrytan/gbrain/[^/[:space:]]+/[^[:space:])<>"'\''`]*'
-PIN_RE='github:garrytan/gbrain#[0-9A-Za-z._/-]+'
+RAW_URL_RE='raw\.githubusercontent\.com/garrytan/tenxbrain/[^/[:space:]]+/[^[:space:])<>"'\''`]*'
+PIN_RE='github:garrytan/tenxbrain#[0-9A-Za-z._/-]+'
 
 fail=0
 checked=0
@@ -63,7 +63,7 @@ for rel in README.md BOOTSTRAP_FOR_AGENTS.md; do
   raw_refs=$(grep -oE "$RAW_URL_RE" "$f" | LC_ALL=C sort -u || true)
   while IFS= read -r u; do
     [ -n "$u" ] || continue
-    rest="${u#raw.githubusercontent.com/garrytan/gbrain/}"
+    rest="${u#raw.githubusercontent.com/garrytan/tenxbrain/}"
     ref="${rest%%/*}"
     path="${rest#*/}"
     [ "$ref" = "$SANCTIONED" ] && continue
@@ -78,11 +78,11 @@ for rel in README.md BOOTSTRAP_FOR_AGENTS.md; do
   pins=$(grep -oE "$PIN_RE" "$f" | LC_ALL=C sort -u || true)
   while IFS= read -r p; do
     [ -n "$p" ] || continue
-    ref="${p#github:garrytan/gbrain#}"
+    ref="${p#github:garrytan/tenxbrain#}"
     if [ "$ref" != "$SANCTIONED" ]; then
       fail=1
       echo "FAIL: $rel pins the install to '#$ref' ($p)." >&2
-      echo "      The only sanctioned install pin is github:garrytan/gbrain#$SANCTIONED." >&2
+      echo "      The only sanctioned install pin is github:garrytan/tenxbrain#$SANCTIONED." >&2
     fi
   done <<< "$pins"
 done
@@ -95,12 +95,12 @@ if [ -f "$runbook" ]; then
     echo "SKIP: VERSION file absent — cannot check the runbook stamp"
   else
     version="$(tr -d '[:space:]' < "$version_file")"
-    stamp="$(grep -oE '<!-- gbrain-runbook-stamp: [0-9A-Za-z.-]+ -->' "$runbook" \
+    stamp="$(grep -oE '<!-- tenxbrain-runbook-stamp: [0-9A-Za-z.-]+ -->' "$runbook" \
       | head -1 \
-      | sed -E 's/<!-- gbrain-runbook-stamp: (.+) -->/\1/')"
+      | sed -E 's/<!-- tenxbrain-runbook-stamp: (.+) -->/\1/')"
     if [ -z "$stamp" ]; then
       fail=1
-      echo "FAIL: BOOTSTRAP_FOR_AGENTS.md is missing its '<!-- gbrain-runbook-stamp: X.Y.Z.W -->' line." >&2
+      echo "FAIL: BOOTSTRAP_FOR_AGENTS.md is missing its '<!-- tenxbrain-runbook-stamp: X.Y.Z.W -->' line." >&2
       echo "      bootstrap status compares this stamp to the installed binary (skew check)." >&2
     elif [ "$stamp" != "$version" ]; then
       fail=1
@@ -111,8 +111,8 @@ if [ -f "$runbook" ]; then
 fi
 
 # ── Rule 4: plugin marketplace refs pin a sanctioned ref ─────────────────────
-# `codex plugin marketplace add garrytan/gbrain@<ref>` and the Claude Code
-# `/plugin marketplace add garrytan/gbrain@<ref>` in docs must use the stable
+# `codex plugin marketplace add garrytan/tenxbrain@<ref>` and the Claude Code
+# `/plugin marketplace add garrytan/tenxbrain@<ref>` in docs must use the stable
 # channel (@stable) or the slim dist branch (@codex-plugin), which both lanes
 # headline. The @-less form (the from-source install, tracking master) is out
 # of scope.
@@ -122,19 +122,19 @@ while IFS=: read -r file line match; do
     "$SANCTIONED"|codex-plugin) ;;
     *)
       fail=1
-      echo "FAIL: $file:$line pins 'marketplace add garrytan/gbrain@$ref' — use @$SANCTIONED or @codex-plugin." >&2
+      echo "FAIL: $file:$line pins 'marketplace add garrytan/tenxbrain@$ref' — use @$SANCTIONED or @codex-plugin." >&2
       ;;
   esac
-done < <(grep -RInE 'plugin marketplace add garrytan/gbrain@[A-Za-z0-9._-]+' \
+done < <(grep -RInE 'plugin marketplace add garrytan/tenxbrain@[A-Za-z0-9._-]+' \
   "$ROOT/README.md" "$ROOT/BOOTSTRAP_FOR_AGENTS.md" "$ROOT/INSTALL_FOR_AGENTS.md" "$ROOT/docs" 2>/dev/null \
-  | sed -E 's/^([^:]+):([0-9]+):.*(plugin marketplace add garrytan\/gbrain@[A-Za-z0-9._-]+).*/\1:\2:\3/' || true)
+  | sed -E 's/^([^:]+):([0-9]+):.*(plugin marketplace add garrytan\/tenxbrain@[A-Za-z0-9._-]+).*/\1:\2:\3/' || true)
 
 if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 if [ "$checked" -eq 0 ]; then
   echo "check-bootstrap-tag: ok (no bootstrap entry docs present yet — all checks skipped)"
-  echo "GBRAIN_CHECK_SKIPPED: no bootstrap entry docs present"
+  echo "TENX_CHECK_SKIPPED: no bootstrap entry docs present"
 else
   echo "check-bootstrap-tag: ok ($checked doc(s) on the '$SANCTIONED' distribution ref)"
 fi

@@ -1,10 +1,10 @@
 /**
- * GST-240 / GST-359 C2: the keyless two-member check over a real `gbrain serve --http`.
+ * GST-240 / GST-359 C2: the keyless two-member check over a real `tenxbrain serve --http`.
  *
  * A keyless brain (PGLite, no embedding provider, no repo; and Postgres when DATABASE_URL is set) with two members,
- * alice-example and bob-example, each holding a member key (`gbrain auth create --member`), plus a QM
- * client-credentials client holding the attest right for every attestable operation (`gbrain auth rescope
- * --attest-actor qm --attest-ops ...`), both members linked through the real CLI (`gbrain access member link`).
+ * alice-example and bob-example, each holding a member key (`tenxbrain auth create --member`), plus a QM
+ * client-credentials client holding the attest right for every attestable operation (`tenxbrain auth rescope
+ * --attest-actor qm --attest-ops ...`), both members linked through the real CLI (`tenxbrain access member link`).
  *
  * 1. Protects: 0 cross-member rows across every operation the attest grant may call, for Bob as an attested actor,
  *    Bob's member key, the bare attest client and an unbound key; a fact Alice saves through her member key is
@@ -15,7 +15,7 @@
  * 4. No production seam.
  *
  * Run: bun test test/e2e/serve-http-member-sweep.test.ts (PGLite arm always; Postgres arm with
- *      DATABASE_URL=... GBRAIN_TEST_ALLOW_DATABASE_URL=1)
+ *      DATABASE_URL=... TENX_TEST_ALLOW_DATABASE_URL=1)
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
@@ -32,7 +32,7 @@ const BOB_ID = 'oidc:3f2a:bob-example';
 const MEMBERS = ['alice-example', 'bob-example'];
 const CANARY = { actor: 'canaryhttpaliceactor', key: 'canaryhttpalicekey', bob: 'canaryhttpbob' } as const;
 const ATTESTABLE = operations.filter(op => attestableOp(op.name, op));
-const KEYLESS_ENV = { OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '', VOYAGE_API_KEY: '', GEMINI_API_KEY: '', GOOGLE_API_KEY: '', GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+const KEYLESS_ENV = { OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '', VOYAGE_API_KEY: '', GEMINI_API_KEY: '', GOOGLE_API_KEY: '', TENX_SKIP_STARTUP_HOOKS: '1' };
 
 const backends: Array<'pglite' | 'postgres'> = ['pglite', ...(hasDatabase() ? ['postgres' as const] : [])];
 
@@ -40,13 +40,13 @@ for (const [index, backend] of backends.entries()) {
   describe('/mcp keyless two-member sweep over serve --http (' + backend + ')', () => {
     const port = 19171 + index;
     const base = 'http://localhost:' + port;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-c2-e2e-'));
-    const env: NodeJS.ProcessEnv = { ...process.env, ...KEYLESS_ENV, GBRAIN_HOME: home, HOME: home, GBRAIN_AUDIT_DIR: join(home, 'audit') };
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-c2-e2e-'));
+    const env: NodeJS.ProcessEnv = { ...process.env, ...KEYLESS_ENV, TENX_HOME: home, HOME: home, TENX_AUDIT_DIR: join(home, 'audit') };
     if (backend === 'pglite') delete env.DATABASE_URL;
     let server: ChildProcess | null = null;
     const bearer: Record<'qm' | 'alice' | 'bob' | 'plain', string> = { qm: '', alice: '', bob: '', plain: '' };
     const cli = (...args: string[]) => execFileSync('bun', ['run', 'src/cli.ts', ...args], { cwd: process.cwd(), env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-    const token = (out: string) => out.match(/gbrain_[a-f0-9]{32,}/)![0];
+    const token = (out: string) => out.match(/tenxbrain_[a-f0-9]{32,}/)![0];
     const fixture: SweepFixture = { sourceId: 'default', memberSlug: 'memory/members/alice-example', entitySlug: 'companies/acme-example', entityName: 'Acme Example',
       words: 'oolong harbor ledger', factId: '1', requestId: 'c2-e2e-request', sessionId: 'c2-e2e-session' };
 

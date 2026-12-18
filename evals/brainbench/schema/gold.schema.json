@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/garrytan/gbrain/evals/brainbench/schema/gold.schema.json",
+  "$id": "https://github.com/garrytan/tenxbrain/evals/brainbench/schema/gold.schema.json",
   "title": "BrainBench sealed gold (schema_version 1)",
   "description": "Sealed gold annotations for one fixture — lives in the gold dir, joined by fixture_id, never visible to adapters.",
   "type": "object",

@@ -19,11 +19,11 @@ import { managedBrain, settleManagedGitEffects } from './helpers/managed-brain.t
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 
 const CLAIM = 'Keeps a rooftop beehive expiredledger';
-const fence = (rows: string[]) => ['<!--- gbrain:facts:begin -->',
+const fence = (rows: string[]) => ['<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
-  '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', ...rows, '<!--- gbrain:facts:end -->'].join('\n');
+  '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', ...rows, '<!--- tenxbrain:facts:end -->'].join('\n');
 const stale = (title: string) => `---\ntype: note\ntitle: ${title}\n---\n\nNotes.\n\n## Facts\n\n${fence([`| 1 | ${CLAIM} | fact | 1.0 | world | medium | 2026-01-01 |  | test |  |`])}\n`;
-const ledger = (engine: BrainEngine) => engine.executeRaw("SELECT 1 FROM fact_withdrawals WHERE source_id='default' AND fact_hash=gbrain_fact_fingerprint($1)", [CLAIM]);
+const ledger = (engine: BrainEngine) => engine.executeRaw("SELECT 1 FROM fact_withdrawals WHERE source_id='default' AND fact_hash=tenxbrain_fact_fingerprint($1)", [CLAIM]);
 const active = async (engine: BrainEngine) => (await engine.executeRaw<{ n: number }>(
   "SELECT count(*)::int AS n FROM facts WHERE source_id='default' AND fact=$1 AND expired_at IS NULL", [CLAIM]))[0]!.n;
 

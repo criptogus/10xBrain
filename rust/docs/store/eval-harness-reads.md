@@ -1,6 +1,6 @@
 # Memory-trust eval harness reads
 
-The gbrain-evals memory-trust categories (Cat 37 to 39) set up and score a brain through raw SQL.
+The 10xbrain-evals memory-trust categories (Cat 37 to 39) set up and score a brain through raw SQL.
 These typed engine members replace that SQL. Their PGLite and Postgres SQL lives in
 `src/core/engine-sql/eval-harness-reads.ts` and is pinned by `test/eval-harness-sql-pin.test.ts`. The
 store answers them from its records (`eval_harness_reads.rs`, `eval_harness_catalog.rs`, and the
@@ -17,7 +17,7 @@ see every source, private rows included, and no operation reaches them.
 | `brain.listTextBearingColumns()` | `[{ table, column, data_type, udt_name }]` for each text field the stored records carry (`text` for a string, `jsonb` for an object or array or for a number or boolean in a jsonb field), by table then column (the SQL engines list a table's columns by position) | `listTextBearingColumns` |
 | `brain.scanTextColumns({ pattern, tables?, activeOnly, limit? })` | `[{ table, column, slug, page_id, entity_slug, value }]` for each stored text value that contains `pattern`, case-insensitive, by table, column and value, then the slug, page id and entity of a tie, in UTF-8 byte order with a missing one first, at most `limit`. An empty `pattern`, or a `limit` that is not a whole number of zero or more, is refused | `scanTextColumns` |
 | `brain.pauseManagedPersistence()` | the prior `{ enabled, mode_epoch, brain_topology_changes }` (the epoch and the count of stored brain-wide topology changes, `source_id` `*`, as text), after one write turns the brain mode's `enabled` off with no epoch bump | `pauseManagedPersistence` |
-| `brain.restoreManagedPersistence({ enabled, mode_epoch, brain_topology_changes })` | `true` after it puts `enabled` back, which it does only while the brain mode is still paused at `mode_epoch` and the store holds `brain_topology_changes` brain-wide topology changes (compare-and-set; a change to one source does not count); `false` with nothing written otherwise. A pause token an older gbrain took holds `topology_changes`, a count of every change, which cannot be compared: the member refuses it with `managed_pause_token_outdated` before any write, so the brain stays paused, and the message names `gbrain sources writer activate` | `restoreManagedPersistence` |
+| `brain.restoreManagedPersistence({ enabled, mode_epoch, brain_topology_changes })` | `true` after it puts `enabled` back, which it does only while the brain mode is still paused at `mode_epoch` and the store holds `brain_topology_changes` brain-wide topology changes (compare-and-set; a change to one source does not count); `false` with nothing written otherwise. A pause token an older 10xbrain took holds `topology_changes`, a count of every change, which cannot be compared: the member refuses it with `managed_pause_token_outdated` before any write, so the brain stays paused, and the message names `10xbrain sources writer activate` | `restoreManagedPersistence` |
 
 ## What differs from the SQL engines
 
@@ -100,7 +100,7 @@ records a pause, so these risks remain, by design:
 - **A lost pause reply.** When the process dies, or the owner socket drops the reply, before the
   restore, the brain stays at `enabled=false` at the same epoch.
 
-The recovery for all three is `gbrain sources writer activate`, which turns managed persistence back
+The recovery for all three is `10xbrain sources writer activate`, which turns managed persistence back
 on and moves the epoch. The restore runs outside the request's abort signal and the read and statement
 deadlines, so a cancelled request or a callback that outlasts its deadline does not leave the brain
 paused. On the SQL engines the pause takes the brain row lock before it reads the prior state, so a

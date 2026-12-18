@@ -1,7 +1,7 @@
 /**
  * GBRA-194: the spring-loaded skills index on the installer lanes beside
- * setup: `gbrain connect --harness … --install` (native config files and the
- * thin-client GBRAIN-INSTRUCTIONS.md), `gbrain bootstrap harness`, the
+ * setup: `tenxbrain connect --harness … --install` (native config files and the
+ * thin-client TENX-INSTRUCTIONS.md), `tenxbrain bootstrap harness`, the
  * shared installer decision, and doctor's informational report.
  *
  * Protects: every lane writes the index right after the brain-first block
@@ -27,8 +27,8 @@ import { bundledSkills } from '../src/core/skills/bundled.ts';
 import type { HarnessCredentials } from '../src/core/harness/credentials.ts';
 
 const CLI = join(import.meta.dir, '..', 'src', 'cli.ts');
-const BIN_DIR = mkdtempSync(join(tmpdir(), 'gbrain-skill-bin-'));
-const LAUNCHER = join(BIN_DIR, 'gbrain');
+const BIN_DIR = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-bin-'));
+const LAUNCHER = join(BIN_DIR, 'tenxbrain');
 writeFileSync(LAUNCHER, '#!/bin/sh\nexec \'' + process.execPath + '\' --no-env-file \'' + CLI + '\' "$@"\n');
 chmodSync(LAUNCHER, 0o755);
 const roots: string[] = [];
@@ -36,21 +36,21 @@ const roots: string[] = [];
 const asRoot = process.getuid?.() === 0;
 afterAll(() => { for (const r of [...roots, BIN_DIR]) rmSync(r, { recursive: true, force: true }); });
 function box() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-skill-lanes-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-lanes-'));
   roots.push(root);
   const home = join(root, 'home');
   mkdirSync(home, { recursive: true });
   return { root, home, env: {
-    HOME: home, GBRAIN_HOME: home, CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
+    HOME: home, TENX_HOME: home, CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
     OPENCLAW_STATE_DIR: undefined, OPENCLAW_WORKSPACE_DIR: undefined, OPENCLAW_PROFILE: undefined, HERMES_HOME: undefined,
-    GBRAIN_AGENT_INSTRUCTIONS: undefined, GBRAIN_SKILL_LOADING: undefined, GBRAIN_SURFACE: undefined,
+    TENX_AGENT_INSTRUCTIONS: undefined, TENX_SKILL_LOADING: undefined, TENX_SURFACE: undefined,
   } };
 }
 const read = (p: string) => readFileSync(p, 'utf8');
 const lines = (t: string) => t.split('\n');
 const hostOnly = bundledSkills('owner').filter(s => s.audience === 'owner').map(s => s.name);
 const indexed = (t: string) => lines(t.slice(t.indexOf(SKILLS_BLOCK_BEGIN), t.indexOf(SKILLS_BLOCK_END))).filter(l => l.startsWith('- ')).map(l => l.slice(2).split(':')[0]);
-const credentials: HarnessCredentials = { version: 1, mcp_url: 'https://brain.example.com/mcp', issuer_url: 'https://brain.example.com', client_id: 'gbrain_cl_fixture', client_secret: 'fixture-secret-not-real', access_token: 'fixture-token-not-real' };
+const credentials: HarnessCredentials = { version: 1, mcp_url: 'https://brain.example.com/mcp', issuer_url: 'https://brain.example.com', client_id: 'tenxbrain_cl_fixture', client_secret: 'fixture-secret-not-real', access_token: 'fixture-token-not-real' };
 
 describe('connect --harness --install', () => {
   for (const [harness, config, instructions] of [
@@ -69,19 +69,19 @@ describe('connect --harness --install', () => {
         expect((plain as any).skills.decision).toEqual({ value: 'off', source: 'default' });
         expect(read(file)).not.toContain(SKILLS_BLOCK_BEGIN);
 
-        const spring = await installHarnessConnection(credentials, { harness, configPath, skillLoading: 'spring', gbrainBin: LAUNCHER });
+        const spring = await installHarnessConnection(credentials, { harness, configPath, skillLoading: 'spring', tenxbrainBin: LAUNCHER });
         expect((spring as any).skills.action).toBe('write');
         const text = read(file);
         expect(lines(text).indexOf(SKILLS_BLOCK_BEGIN)).toBe(lines(text).indexOf(BRAIN_FIRST_END) + 1);
         expect(indexed(text)).toEqual(bundledSkills('downstream').map(s => s.name));
         expect(indexed(text).filter(n => hostOnly.includes(n))).toEqual([]);
 
-        expect(((await installHarnessConnection(credentials, { harness, configPath, gbrainBin: LAUNCHER })) as any).skills).toMatchObject({ action: 'keep', decision: { source: 'prior' } });
+        expect(((await installHarnessConnection(credentials, { harness, configPath, tenxbrainBin: LAUNCHER })) as any).skills).toMatchObject({ action: 'keep', decision: { source: 'prior' } });
         const optedOut = await installHarnessConnection(credentials, { harness, configPath, instructions: false });
         expect((optedOut as any).skills).toMatchObject({ action: 'remove', decision: { source: 'instructions_off' } });
         expect(read(file)).toBe('house rules\n');
 
-        await installHarnessConnection(credentials, { harness, configPath, instructions: true, skillLoading: 'spring', gbrainBin: LAUNCHER });
+        await installHarnessConnection(credentials, { harness, configPath, instructions: true, skillLoading: 'spring', tenxbrainBin: LAUNCHER });
         expect(read(file)).toContain(SKILLS_BLOCK_BEGIN);
         const removed = await installHarnessConnection(credentials, { harness, configPath, remove: true });
         expect((removed as any).skills.action).toBe('remove');
@@ -95,8 +95,8 @@ describe('connect --harness --install', () => {
     await withEnv(b.env, async () => {
       const configPath = join(b.home, '.claude.json');
       const file = join(b.home, '.claude', 'CLAUDE.md');
-      await installHarnessConnection(credentials, { harness: 'claude-code', configPath, name: 'conn-a', skillLoading: 'spring', gbrainBin: LAUNCHER });
-      await installHarnessConnection(credentials, { harness: 'claude-code', configPath, name: 'conn-b', gbrainBin: LAUNCHER });
+      await installHarnessConnection(credentials, { harness: 'claude-code', configPath, name: 'conn-a', skillLoading: 'spring', tenxbrainBin: LAUNCHER });
+      await installHarnessConnection(credentials, { harness: 'claude-code', configPath, name: 'conn-b', tenxbrainBin: LAUNCHER });
       const removed = await installHarnessConnection(credentials, { harness: 'claude-code', configPath, name: 'conn-a', remove: true }) as any;
       expect(removed.skills.action).toBe('skip');
       expect(read(file)).toContain(SKILLS_BLOCK_BEGIN);
@@ -108,34 +108,34 @@ describe('connect --harness --install', () => {
     const b = box();
     await withEnv(b.env, async () => {
       const configPath = join(b.home, '.codex', 'config.toml');
-      const r = await installHarnessConnection(credentials, { harness: 'codex', configPath, skillLoading: 'spring', gbrainBin: join(b.root, 'missing', 'gbrain') }) as any;
+      const r = await installHarnessConnection(credentials, { harness: 'codex', configPath, skillLoading: 'spring', tenxbrainBin: join(b.root, 'missing', 'tenxbrain') }) as any;
       expect(r.skills).toMatchObject({ action: 'preserve', reason: 'launcher_unusable' });
       expect(r.skills_failed).toBe(true);
       expect(r.next_action).not.toContain('skills');
     });
   });
 
-  test('thin client: GBRAIN-INSTRUCTIONS.md carries the index after brain-first with the root launcher; the choice is kept', async () => {
+  test('thin client: TENX-INSTRUCTIONS.md carries the index after brain-first with the root launcher; the choice is kept', async () => {
     const b = box();
     const root = join(b.root, 'thin');
     await withEnv(b.env, async () => {
       const off = await installHarnessConnection(credentials, { harness: 'openclaw', root });
       expect((off as any).skill_loading).toBe('off');
-      expect(read(join(root, 'GBRAIN-INSTRUCTIONS.md'))).not.toContain(SKILLS_BLOCK_BEGIN);
+      expect(read(join(root, 'TENX-INSTRUCTIONS.md'))).not.toContain(SKILLS_BLOCK_BEGIN);
       const on = await installHarnessConnection(credentials, { harness: 'openclaw', root, skillLoading: 'spring' });
       expect((on as any).skill_loading).toBe('spring');
-      const text = read(join(root, 'GBRAIN-INSTRUCTIONS.md'));
+      const text = read(join(root, 'TENX-INSTRUCTIONS.md'));
       expect(lines(text).indexOf(SKILLS_BLOCK_BEGIN)).toBe(lines(text).indexOf(BRAIN_FIRST_END) + 1);
-      expect(text).toContain('\`' + join(root, 'bin', 'gbrain') + ' bundled-skill <name>\`');
+      expect(text).toContain('\`' + join(root, 'bin', 'tenxbrain') + ' bundled-skill <name>\`');
       expect(indexed(text)).toEqual(bundledSkills('downstream').map(s => s.name));
       await installHarnessConnection(credentials, { harness: 'openclaw', root });
-      expect(read(join(root, 'GBRAIN-INSTRUCTIONS.md'))).toBe(text);
-      await withEnv({ GBRAIN_HOME: root }, async () => {
-        expect(skillsIndexViews()).toMatchObject([{ harness: 'openclaw', path: join(root, 'GBRAIN-INSTRUCTIONS.md'), state: 'current' }]);
-        expect(skillsIndexViews()[0].refresh).toContain('gbrain connect');
+      expect(read(join(root, 'TENX-INSTRUCTIONS.md'))).toBe(text);
+      await withEnv({ TENX_HOME: root }, async () => {
+        expect(skillsIndexViews()).toMatchObject([{ harness: 'openclaw', path: join(root, 'TENX-INSTRUCTIONS.md'), state: 'current' }]);
+        expect(skillsIndexViews()[0].refresh).toContain('tenxbrain connect');
       });
       await installHarnessConnection(credentials, { harness: 'openclaw', root, instructions: false });
-      expect(read(join(root, 'GBRAIN-INSTRUCTIONS.md'))).not.toContain(SKILLS_BLOCK_BEGIN);
+      expect(read(join(root, 'TENX-INSTRUCTIONS.md'))).not.toContain(SKILLS_BLOCK_BEGIN);
     });
   });
 });
@@ -157,11 +157,11 @@ describe('bootstrap harness', () => {
       expect(read(paths.codexAgentsPath)).toContain('\`' + LAUNCHER + ' bundled-skill <name>\`');
 
       const other = join(b.home, 'other', 'AGENTS.md');
-      installerSkillsBlock({ target: brainFirstTargetAt('opencode', other), launcher: LAUNCHER, writer: 'gbrain setup opencode', brainFirstDeclined: false, skillLoading: 'spring' });
-      removeHarnessSkillsIndex('gbrain', () => {});
+      installerSkillsBlock({ target: brainFirstTargetAt('opencode', other), launcher: LAUNCHER, writer: 'tenxbrain setup opencode', brainFirstDeclined: false, skillLoading: 'spring' });
+      removeHarnessSkillsIndex('tenxbrain', () => {});
       expect(existsSync(paths.claudeMemoryPath)).toBe(false);
       expect(read(other)).toContain(SKILLS_BLOCK_BEGIN);
-      expect(readSkillLoadingLedger().map(e => e.writer)).toEqual(['gbrain setup opencode']);
+      expect(readSkillLoadingLedger().map(e => e.writer)).toEqual(['tenxbrain setup opencode']);
     });
   });
 
@@ -203,11 +203,11 @@ describe('bootstrap harness', () => {
 });
 
 describe('installer decision', () => {
-  test('flag, then GBRAIN_SKILL_LOADING, then the recorded choice; a declined brain-first block forces off', async () => {
+  test('flag, then TENX_SKILL_LOADING, then the recorded choice; a declined brain-first block forces off', async () => {
     const b = box();
     const target = brainFirstTargetAt('opencode', join(b.home, 'agents', 'AGENTS.md'));
     const base = { target, launcher: LAUNCHER, writer: 'test' };
-    await withEnv({ ...b.env, GBRAIN_SKILL_LOADING: 'spring' }, async () => {
+    await withEnv({ ...b.env, TENX_SKILL_LOADING: 'spring' }, async () => {
       expect(installerSkillsBlock({ ...base, brainFirstDeclined: false }).decision).toEqual({ value: 'spring', source: 'env' });
       expect(installerSkillsBlock({ ...base, brainFirstDeclined: false, skillLoading: 'off' }).decision).toEqual({ value: 'off', source: 'flag' });
       expect(installerSkillsBlock({ ...base, brainFirstDeclined: true, skillLoading: 'spring' }).decision).toEqual({ value: 'off', source: 'instructions_off' });
@@ -223,20 +223,20 @@ describe('doctor: skills index', () => {
   const check = { name: 'harness_wiring', status: 'ok' as const, message: 'Claude Code is wired.' };
   test('a stale or missing index is named with its refresh command and never changes the status', () => {
     const out = withSkillsIndex(check, [
-      { harness: 'claude-code', path: '/home/alice-example/.claude/CLAUDE.md', state: 'stale', refresh: 'gbrain setup claude-code --skills-index-only' },
-      { harness: 'codex', path: '/home/alice-example/.codex/AGENTS.md', state: 'current', refresh: 'gbrain setup codex --skills-index-only' },
+      { harness: 'claude-code', path: '/home/alice-example/.claude/CLAUDE.md', state: 'stale', refresh: 'tenxbrain setup claude-code --skills-index-only' },
+      { harness: 'codex', path: '/home/alice-example/.codex/AGENTS.md', state: 'current', refresh: 'tenxbrain setup codex --skills-index-only' },
     ]);
     expect(out.status).toBe('ok');
     expect(out.message).toContain('claude-code skills index');
-    expect(out.message).toContain('`gbrain setup claude-code --skills-index-only`');
+    expect(out.message).toContain('`tenxbrain setup claude-code --skills-index-only`');
     expect(out.message).not.toContain('codex skills index');
     expect((out.details as any).skills_index).toHaveLength(2);
-    const warn = withSkillsIndex({ ...check, status: 'warn' as any }, [{ harness: 'cursor', path: '/p/.cursor/rules/x.mdc', state: 'absent', refresh: 'gbrain setup cursor --instructions-only' }]);
+    const warn = withSkillsIndex({ ...check, status: 'warn' as any }, [{ harness: 'cursor', path: '/p/.cursor/rules/x.mdc', state: 'absent', refresh: 'tenxbrain setup cursor --instructions-only' }]);
     expect(warn.status).toBe('warn');
   });
-  test('an index whose recorded gbrain is gone reports launcher_missing with a --gbrain-bin refresh', async () => {
+  test('an index whose recorded tenxbrain is gone reports launcher_missing with a --tenxbrain-bin refresh', async () => {
     const b = box();
-    const moved = join(b.root, 'old-install', 'gbrain');
+    const moved = join(b.root, 'old-install', 'tenxbrain');
     mkdirSync(dirname(moved), { recursive: true });
     copyFileSync(LAUNCHER, moved);
     chmodSync(moved, 0o755);
@@ -246,18 +246,18 @@ describe('doctor: skills index', () => {
       rmSync(moved);
       const views = skillsIndexViews();
       expect(views).toMatchObject([{ state: 'launcher_missing' }]);
-      expect(views[0].refresh).toContain('--gbrain-bin');
+      expect(views[0].refresh).toContain('--tenxbrain-bin');
       const out = withSkillsIndex(check, views);
       expect(out.status).toBe('warn');
       expect(out.message).toContain('no longer there');
-      expect((out as any).fix.user_message).toContain('--gbrain-bin');
+      expect((out as any).fix.user_message).toContain('--tenxbrain-bin');
     });
   });
   test('an unreadable ledger warns with a fix that says to restore it, not to start over', async () => {
     const b = box();
     await withEnv(b.env, async () => {
-      mkdirSync(join(b.home, '.gbrain'), { recursive: true });
-      writeFileSync(join(b.home, '.gbrain', 'skill-loading.json'), '{not json');
+      mkdirSync(join(b.home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(b.home, '.tenxbrain', 'skill-loading.json'), '{not json');
       const views = skillsIndexViews();
       expect(views).toMatchObject([{ state: 'ledger_unreadable' }]);
       const out = withSkillsIndex(check, views);
@@ -305,7 +305,7 @@ describe('Claude Code loader rule', () => {
     });
   }
 
-  test('a rule the user had before gbrain is never taken out', async () => {
+  test('a rule the user had before tenxbrain is never taken out', async () => {
     const b = box();
     await withEnv(b.env, async () => {
       const s = setup(b);
@@ -318,7 +318,7 @@ describe('Claude Code loader rule', () => {
     });
   });
 
-  test('a rule the user had before gbrain and then deleted is not added back by a remembered choice', async () => {
+  test('a rule the user had before tenxbrain and then deleted is not added back by a remembered choice', async () => {
     const b = box();
     await withEnv(b.env, async () => {
       const s = setup(b);
@@ -438,7 +438,7 @@ describe('Claude Code loader rule: refresh, dry-run, ledger failures', () => {
     await withEnv(b.env, async () => {
       const c = ctx(b);
       c.run();
-      const ledger = join(b.home, '.gbrain', 'skill-loading.json');
+      const ledger = join(b.home, '.tenxbrain', 'skill-loading.json');
       const bytes = read(ledger).replace('"mode": "spring"', '"mode": "sprng"');
       writeFileSync(ledger, bytes);
       const off = c.run({ skillLoading: 'off' });
@@ -451,12 +451,12 @@ describe('Claude Code loader rule: refresh, dry-run, ledger failures', () => {
     });
   });
 
-  test('a ledger written by a newer gbrain says to upgrade', async () => {
+  test('a ledger written by a newer tenxbrain says to upgrade', async () => {
     const b = box();
     await withEnv(b.env, async () => {
-      mkdirSync(join(b.home, '.gbrain'), { recursive: true });
-      writeFileSync(join(b.home, '.gbrain', 'skill-loading.json'), JSON.stringify({ version: 2, entries: [] }));
-      expect(ctx(b).run().detail).toContain('newer gbrain');
+      mkdirSync(join(b.home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(b.home, '.tenxbrain', 'skill-loading.json'), JSON.stringify({ version: 2, entries: [] }));
+      expect(ctx(b).run().detail).toContain('newer tenxbrain');
     });
   });
 
@@ -464,7 +464,7 @@ describe('Claude Code loader rule: refresh, dry-run, ledger failures', () => {
     const b = box();
     await withEnv(b.env, async () => {
       const c = ctx(b);
-      const dir = join(b.home, '.gbrain');
+      const dir = join(b.home, '.tenxbrain');
       mkdirSync(dir, { recursive: true });
       // An earlier install left the shared ledger lock behind, so the lock opens and the ledger write is what fails.
       writeFileSync(join(dir, 'agent-instructions.lock'), '');
@@ -511,14 +511,14 @@ describe('Claude Code loader rule: refresh, dry-run, ledger failures', () => {
 
   test.skipIf(asRoot)('a ledger write that fails during a launcher change puts the old rule back, so a plain retry keeps it', async () => {
     const b = box();
-    const other = join(b.root, 'other-install', 'gbrain');
+    const other = join(b.root, 'other-install', 'tenxbrain');
     mkdirSync(dirname(other), { recursive: true });
     copyFileSync(LAUNCHER, other);
     chmodSync(other, 0o755);
     await withEnv(b.env, async () => {
       const c = ctx(b);
       c.run();
-      const dir = join(b.home, '.gbrain');
+      const dir = join(b.home, '.tenxbrain');
       chmodSync(dir, 0o500);
       let failed: SkillsBlockOutcome;
       try {
@@ -540,7 +540,7 @@ describe('Claude Code loader rule: refresh, dry-run, ledger failures', () => {
     await withEnv(b.env, async () => {
       const c = ctx(b);
       c.run();
-      const ledger = join(b.home, '.gbrain', 'skill-loading.json');
+      const ledger = join(b.home, '.tenxbrain', 'skill-loading.json');
       const doc = JSON.parse(read(ledger));
       delete doc.entries[0].allow_rule;
       writeFileSync(ledger, JSON.stringify(doc));
@@ -551,7 +551,7 @@ describe('Claude Code loader rule: refresh, dry-run, ledger failures', () => {
 
   test('dry-run previews are complete: human lines name the rule, a batch opt-out removes a shared rule once, a launcher change shows both rules', async () => {
     const b = box();
-    const other = join(b.root, 'other-install', 'gbrain');
+    const other = join(b.root, 'other-install', 'tenxbrain');
     mkdirSync(dirname(other), { recursive: true });
     copyFileSync(LAUNCHER, other);
     chmodSync(other, 0o755);
@@ -572,13 +572,13 @@ describe('Claude Code loader rule: refresh, dry-run, ledger failures', () => {
     });
   });
 
-  test('another gbrain home\'s index is left alone by a default run here', async () => {
+  test('another tenxbrain home\'s index is left alone by a default run here', async () => {
     const b = box();
     await withEnv(b.env, async () => {
       const c = ctx(b);
       c.run();
       const written = read(c.target.path);
-      await withEnv({ GBRAIN_HOME: join(b.root, 'second-home') }, async () => {
+      await withEnv({ TENX_HOME: join(b.root, 'second-home') }, async () => {
         expect(c.run({})).toMatchObject({ action: 'skip', decision: { source: 'default' } });
       });
       expect(read(c.target.path)).toBe(written);
@@ -603,7 +603,7 @@ describe('Claude Code loader rule: refresh, dry-run, ledger failures', () => {
     });
   });
 
-  test('an instruction path gbrain cannot read is a refusal, never a throw', async () => {
+  test('an instruction path tenxbrain cannot read is a refusal, never a throw', async () => {
     const b = box();
     await withEnv(b.env, async () => {
       const dir = join(b.home, 'agents', 'AGENTS.md');
@@ -623,10 +623,10 @@ describe('Claude Code loader rule: refresh, dry-run, ledger failures', () => {
 });
 
 describe('refusals keep everything as it was', () => {
-  test('an invalid GBRAIN_SKILL_LOADING is refused with the allowed values, before any write', async () => {
+  test('an invalid TENX_SKILL_LOADING is refused with the allowed values, before any write', async () => {
     const b = box();
     const target = brainFirstTargetAt('opencode', join(b.home, 'agents', 'AGENTS.md'));
-    await withEnv({ ...b.env, GBRAIN_SKILL_LOADING: 'lazy' }, async () => {
+    await withEnv({ ...b.env, TENX_SKILL_LOADING: 'lazy' }, async () => {
       const o = installerSkillsBlock({ target, launcher: LAUNCHER, writer: 'test', brainFirstDeclined: false });
       expect(o).toMatchObject({ action: 'preserve', reason: 'invalid_env' });
       expect(o.detail).toContain('off or spring');
@@ -641,15 +641,15 @@ describe('refusals keep everything as it was', () => {
     await withEnv(b.env, async () => {
       installerSkillsBlock({ target, launcher: LAUNCHER, writer: 'test', brainFirstDeclined: false, skillLoading: 'spring' });
       const written = read(file);
-      writeFileSync(join(b.home, '.gbrain', 'skill-loading.json'), '{not json');
+      writeFileSync(join(b.home, '.tenxbrain', 'skill-loading.json'), '{not json');
       const off = installerSkillsBlock({ target, launcher: LAUNCHER, writer: 'test', brainFirstDeclined: false, skillLoading: 'off' });
       expect(off).toMatchObject({ action: 'preserve', reason: 'ledger_unreadable' });
       expect(read(file)).toBe(written);
-      expect(read(join(b.home, '.gbrain', 'skill-loading.json'))).toBe('{not json');
+      expect(read(join(b.home, '.tenxbrain', 'skill-loading.json'))).toBe('{not json');
     });
   });
 
-  test('Claude Code: a permission rule gbrain added but cannot remove fails the opt-out and keeps the record', async () => {
+  test('Claude Code: a permission rule tenxbrain added but cannot remove fails the opt-out and keeps the record', async () => {
     const b = box();
     const file = join(b.home, '.claude', 'CLAUDE.md');
     const settings = join(b.home, '.claude', 'settings.json');

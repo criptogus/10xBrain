@@ -1,5 +1,5 @@
 /**
- * Issue #10924: cross-source derived page hidden by `gbrain delete --purge`
+ * Issue #10924: cross-source derived page hidden by `tenxbrain delete --purge`
  * (`needs_rederive` mark with `deleted_at IS NULL`) must stay hidden across
  * every page, chunk, search, graph, projection, HTTP MCP, and grade_takes read
  * surface — and survive deletion of the purged input's source.
@@ -77,7 +77,7 @@ const INPUT_SLUG = 'wiki/cedar-evidence-example';
 const DERIVED_SLUG = 'synthesis/cedar-policy-example';
 const SURVIVOR_SLUG = 'wiki/cedar-public-schedule-example';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-rederive-10924-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-rederive-10924-'));
 const engines: BrainEngine[] = [];
 const cleanups: Array<() => Promise<void>> = [];
 let migSrc!: PGLiteEngine;
@@ -114,7 +114,7 @@ const carriesSecret = (value: unknown): boolean => {
   return s.includes(SECRET_TOKEN) || s.includes(DERIVED_SLUG);
 };
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const pglite = new PGLiteEngine();
   await pglite.connect({});
   await pglite.initSchema();
@@ -146,7 +146,7 @@ afterAll(async () => {
 });
 
 describe('#10924: cross-source purge needs_rederive hiding across all read surfaces', () => {
-  test('hides cross-source derived page and its children across search, query, list, find, chunks, links, HTTP MCP, grade_takes, and survives source deletion', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('hides cross-source derived page and its children across search, query, list, find, chunks, links, HTTP MCP, grade_takes, and survives source deletion', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       // 1. Add federated source fixture-a.
       await callOp(engine, 'sources_add', { id: 'fixture-a', federated: true });
@@ -422,7 +422,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
 
       // 11. Verify marker lifetime durability: deleting purged source fixture-a must NOT cascade-remove default's needs_rederive mark!
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         await tx.executeRaw(`DELETE FROM sources WHERE id = 'fixture-a'`);
       });
       const [survivingMark] = await engine.executeRaw<{ source_id: string | null }>(
@@ -437,7 +437,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
     }
   }), 300_000);
 
-  test('propagateTierLowering cross-source defer stores derived source_id and clears query_cache', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('propagateTierLowering cross-source defer stores derived source_id and clears query_cache', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await callOp(engine, 'sources_add', { id: 'fixture-tier', federated: true });
       await importFromContent(
@@ -470,7 +470,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
       }, TEST_WRITE_ATTRIBUTION));
 
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         await tx.executeRaw('UPDATE persistence_brain SET enabled = true WHERE singleton = 1');
       });
 
@@ -500,7 +500,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
       expect(cached).toHaveLength(0);
 
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         await tx.executeRaw('UPDATE persistence_brain SET enabled = false WHERE singleton = 1');
         await tx.executeRaw("DELETE FROM sources WHERE id = 'fixture-tier'");
       });
@@ -508,7 +508,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
     }
   }), 120_000);
 
-  test('engine migration preserves links, timeline, and needs_rederive hiding on marked pages', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('engine migration preserves links, timeline, and needs_rederive hiding on marked pages', async () => withEnv({ TENX_HOME: home }, async () => {
     const src = migSrc;
     const dst = migDst;
     {
@@ -587,7 +587,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
     }
   }), 120_000);
 
-  test('internal write paths keep seeing marked pages while user-facing reads hide them', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('internal write paths keep seeing marked pages while user-facing reads hide them', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = writePathEngine;
     {
       await importFromContent(
@@ -670,7 +670,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
     }
   }), 120_000);
 
-  test('a directly marked take on an unmarked page adds nothing to salience', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a directly marked take on an unmarked page adds nothing to salience', async () => withEnv({ TENX_HOME: home }, async () => {
     const { computeEmotionalWeight } = await import('../src/core/cycle/emotional-weight.ts');
     for (const engine of engines) {
       const slug = 'notes/cedar-salience-example';
@@ -745,7 +745,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
     }
   }), 120_000);
 
-  test('exact-slug lookup finds an older live sibling in another source past newer prefix neighbours', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('exact-slug lookup finds an older live sibling in another source past newer prefix neighbours', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = writePathEngine;
     const slug = 'notes/cedar-sibling';
     await callOp(engine, 'sources_add', { id: 'fixture-cedar-b', federated: true });
@@ -816,7 +816,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
     expect(await copyMigrationNeedsRederive(missingRederive, noTable)).toBe(0);
   });
 
-  test('engine migration keeps link origins and event pages, drops soft-deleted ones, and repairs a stale mark owner', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('engine migration keeps link origins and event pages, drops soft-deleted ones, and repairs a stale mark owner', async () => withEnv({ TENX_HOME: home }, async () => {
     const src = originSrc;
     const dst = originDst;
     const DEPTH = 'wiki/mig-depth-example';
@@ -968,7 +968,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
     expect(migratedTakeMark?.source_id).toBe('default');
   }), 120_000);
 
-  test('a mark an older release filed under another source is re-homed by v348 and by deleteSourceRow', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a mark an older release filed under another source is re-homed by v348 and by deleteSourceRow', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'synthesis/cedar-stale-mark-example';
       await callOp(engine, 'sources_add', { id: 'fixture-stale-a', federated: true });
@@ -1012,7 +1012,7 @@ describe('#10924: cross-source purge needs_rederive hiding across all read surfa
 
       await stale();
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         expect(await deleteSourceRow(tx, 'fixture-stale-a')).toBe(true);
       });
       expect((await owners()).sort()).toEqual(['facts:big19=default', 'facts:row=default', 'pages:row=default', 'takes:row=default', 'timeline_entries:row=default']);

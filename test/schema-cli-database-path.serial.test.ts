@@ -14,12 +14,12 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 
 const REPO_ROOT = join(import.meta.dir, '..');
 
-describe('gbrain schema configured PGLite routing', () => {
+describe('tenxbrain schema configured PGLite routing', () => {
   test('schema stats reads database_path from config', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-schema-db-path-'));
-    const gbrainDir = join(home, '.gbrain');
-    const dbPath = join(gbrainDir, 'configured-brain.pglite');
-    mkdirSync(gbrainDir, { recursive: true });
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-db-path-'));
+    const tenxbrainDir = join(home, '.tenxbrain');
+    const dbPath = join(tenxbrainDir, 'configured-brain.pglite');
+    mkdirSync(tenxbrainDir, { recursive: true });
 
     const engine = new PGLiteEngine();
     try {
@@ -35,8 +35,8 @@ describe('gbrain schema configured PGLite routing', () => {
     }
 
     writeFileSync(
-      join(gbrainDir, 'config.json'),
-      JSON.stringify({ engine: 'pglite', database_path: dbPath, schema_pack: 'gbrain-base' }),
+      join(tenxbrainDir, 'config.json'),
+      JSON.stringify({ engine: 'pglite', database_path: dbPath, schema_pack: 'tenxbrain-base' }),
       'utf-8',
     );
 
@@ -49,9 +49,9 @@ describe('gbrain schema configured PGLite routing', () => {
           encoding: 'utf-8',
           env: {
             ...process.env,
-            GBRAIN_DATABASE_URL: '',
+            TENX_DATABASE_URL: '',
             DATABASE_URL: '',
-            GBRAIN_HOME: home,
+            TENX_HOME: home,
           },
           timeout: 60_000,
         },

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { hookSessionCwd } from '../session-cwd.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { configDir, type GBrainConfig } from '../config.ts';
+import { configDir, type TenxBrainConfig } from '../config.ts';
 import { resolveBrainId } from '../brain-resolver.ts';
 import { getCliOptions } from '../cli-options.ts';
 import { loadMounts, type MountEntry } from '../brain-registry.ts';
@@ -24,39 +24,39 @@ import { currentCliWriteWait, replayWhilePending, writeExchangeBudget } from './
 import { persistenceResidentOwner } from './resident-owner.ts';
 
 function noDiscoveryPath(message: string, holder: LockHolderInfo, brainId?: string): OperationError {
-  const who = holder.pid ? `process ${holder.pid}${holder.subcommand ? ` (gbrain ${holder.subcommand})` : ''}` : 'another process';
+  const who = holder.pid ? `process ${holder.pid}${holder.subcommand ? ` (tenxbrain ${holder.subcommand})` : ''}` : 'another process';
   return opError('owner_unavailable', message,
-    `${who} holds ${brainId ? `brain ${brainId}'s` : 'this brain\'s'} PGLite lock but publishes no persistence socket, usually an older gbrain serve. Ask the user to stop or upgrade that process, then run the command again; nothing was sent to it.`,
-    { fix: readFix('Shows the brain\'s lock holder and persistence state, read-only.', { argv: ['gbrain', 'doctor', ...(brainId ? ['--brain', brainId] : []), '--json'] }) });
+    `${who} holds ${brainId ? `brain ${brainId}'s` : 'this brain\'s'} PGLite lock but publishes no persistence socket, usually an older tenxbrain serve. Ask the user to stop or upgrade that process, then run the command again; nothing was sent to it.`,
+    { fix: readFix('Shows the brain\'s lock holder and persistence state, read-only.', { argv: ['tenxbrain', 'doctor', ...(brainId ? ['--brain', brainId] : []), '--json'] }) });
 }
 
 /** The brain axis must be resolved before inspecting any host lock/socket. */
 export function persistenceConfigForBrain(
-  hostConfig: GBrainConfig | null,
+  hostConfig: TenxBrainConfig | null,
   brainId: string,
   mounts: readonly MountEntry[],
-): GBrainConfig | null {
+): TenxBrainConfig | null {
   if (brainId === 'host') return hostConfig;
   const mount = mounts.find(candidate => candidate.id === brainId || candidate.alias === brainId);
   if (!mount || mount.enabled === false) {
     throw opError('invalid_params', `Brain '${brainId}' is not an enabled mount.`,
-      'Pass --brain host or the id or alias of an enabled mount (`gbrain mounts list --json` shows them); re-enabling a disabled mount is the user\'s call.',
-      { fix: readFix('Lists mounted brains with their ids, aliases and enabled state.', { argv: ['gbrain', 'mounts', 'list', '--json'] }) });
+      'Pass --brain host or the id or alias of an enabled mount (`tenxbrain mounts list --json` shows them); re-enabling a disabled mount is the user\'s call.',
+      { fix: readFix('Lists mounted brains with their ids, aliases and enabled state.', { argv: ['tenxbrain', 'mounts', 'list', '--json'] }) });
   }
-  return { engine: mount.engine, database_path: mount.database_path, database_url: mount.database_url } as GBrainConfig;
+  return { engine: mount.engine, database_path: mount.database_path, database_url: mount.database_url } as TenxBrainConfig;
 }
 
 /**
  * The persistence config of the brain a resident serve's engine opened, resolved
- * exactly as the CLI resolves it (--brain, GBRAIN_BRAIN_ID, .gbrain-mount, mount
+ * exactly as the CLI resolves it (--brain, TENX_BRAIN_ID, .tenxbrain-mount, mount
  * path), so a mounted serve binds the owner socket the CLI probes (#5237).
  * Host-level settings stay; only the datastore identity follows the mount.
  */
-export function residentPersistenceConfig(hostConfig: GBrainConfig | null, cwd = hookSessionCwd()): GBrainConfig | null {
+export function residentPersistenceConfig(hostConfig: TenxBrainConfig | null, cwd = hookSessionCwd()): TenxBrainConfig | null {
   const brainId = resolveBrainId(getCliOptions().brain, cwd);
   if (brainId === 'host') return hostConfig;
   const brain = persistenceConfigForBrain(hostConfig, brainId, loadMounts())!;
-  return { ...hostConfig, engine: brain.engine, database_path: brain.database_path, database_url: brain.database_url } as GBrainConfig;
+  return { ...hostConfig, engine: brain.engine, database_path: brain.database_path, database_url: brain.database_url } as TenxBrainConfig;
 }
 
 /** Reads an existing registration only. Revocation/missing credentials never create a new principal. */
@@ -66,7 +66,7 @@ export function readPersistenceCliRegistration(brainId: string): PersistenceIpcR
   if (!id) {
     throw opError('permission_denied', 'Missing durable brain identity.',
       'The resident owner reported no durable brain identity, so this CLI cannot select its writer registration. Check the brain\'s persistence state; if an older owner is running, the user restarts it after upgrading.',
-      { fix: readFix('Shows the brain\'s persistence identity and lock holder, read-only.', { argv: ['gbrain', 'doctor', '--json'] }) });
+      { fix: readFix('Shows the brain\'s persistence identity and lock holder, read-only.', { argv: ['tenxbrain', 'doctor', '--json'] }) });
   }
   let value: unknown;
   try { value = JSON.parse(readFileSync(join(configDir(), 'persistence', `${id}.cli.json`), 'utf8')); }
@@ -102,7 +102,7 @@ function delegatedResult(result: unknown, roomSent: boolean, metaSent = false): 
 export const OWNER_STARTUP_WAIT_MS = 3_000;
 
 /**
- * The resident owner's capabilities. A `gbrain serve` takes the datastore lock before it binds its persistence
+ * The resident owner's capabilities. A `tenxbrain serve` takes the datastore lock before it binds its persistence
  * socket (the MCP handshake sits in between), so a call that lands in that window finds a serve holder and no
  * socket. That is an owner starting, not an owner gone: the probe is repeated for a bounded wait while the same
  * serve still holds the lock; a holder that is not a serve, a released lock or any answer other than "no socket"
@@ -125,7 +125,7 @@ async function residentOwnerCapabilities(socketPath: string, reinspect: () => Lo
 
 /** Administration uses a separate CLI-only envelope and never manufactures a new credential. */
 export async function maybeDelegateLocalAdministration(
-  operation: PersistenceAdminOperation, params: Record<string, unknown>, config: GBrainConfig,
+  operation: PersistenceAdminOperation, params: Record<string, unknown>, config: TenxBrainConfig,
   options: { timeoutMs?: number; startupWaitMs?: number } = {},
 ): Promise<LocalDelegationResult> {
   // A PGLite lock holder, or a Rust serve owner whose engine reports `persistence_journal` and answers its
@@ -158,21 +158,21 @@ async function operationOwnsSource(operation: string): Promise<boolean> {
 }
 
 /** True when a live process holds the selected PGLite brain's lock (a serve, or another command). */
-export function residentOwnerHolds(hostConfig: GBrainConfig | null, brain?: string | null, cwd = process.cwd()): boolean {
+export function residentOwnerHolds(hostConfig: TenxBrainConfig | null, brain?: string | null, cwd = process.cwd()): boolean {
   const brainId = resolveBrainId(brain, cwd);
   const databasePath = pgliteDatabasePath(persistenceConfigForBrain(hostConfig, brainId, brainId === 'host' ? [] : loadMounts()));
   return databasePath !== null && inspectLockHolder(databasePath).held;
 }
 
 /** The selected brain's PGLite datastore, or null for any other engine or a URL-addressed database. */
-function pgliteDatabasePath(config: GBrainConfig | null): string | null {
+function pgliteDatabasePath(config: TenxBrainConfig | null): string | null {
   return config?.engine === 'pglite' && config.database_path && !config.database_url ? config.database_path : null;
 }
 
 export async function maybeDelegateLocalOperation(
   operation: string,
   params: Record<string, unknown>,
-  hostConfig: GBrainConfig | null,
+  hostConfig: TenxBrainConfig | null,
   options: { brain?: string | null; source?: string | null; cwd?: string; timeoutMs?: number; writeWaitMs?: number; startupWaitMs?: number; room?: string } = {},
 ): Promise<LocalDelegationResult> {
   if (!isPersistenceIpcOperation(operation)) return { handled: false };
@@ -181,7 +181,7 @@ export async function maybeDelegateLocalOperation(
   }
   const cwd = options.cwd ?? process.cwd();
   const brainId = resolveBrainId(options.brain, cwd);
-  let config: GBrainConfig | null;
+  let config: TenxBrainConfig | null;
   try { config = persistenceConfigForBrain(hostConfig, brainId, brainId === 'host' ? [] : loadMounts()); }
   catch (error) {
     // known_names never falls back to opening the brain beside a serve: the config error is the answer.
@@ -230,18 +230,18 @@ export async function maybeDelegateLocalOperation(
     const env = behaviorEnv(process.env);
     // known_names reads no model or embedding setting; only which pages are people (the schema pack) must agree.
     if (operation === 'known_names') {
-      if (capability.read_env.values.GBRAIN_SCHEMA_PACK !== env.values.GBRAIN_SCHEMA_PACK) {
-        throw new OperationError('known_names_schema_mismatch', "This shell's GBRAIN_SCHEMA_PACK differs from the running serve's, so the serve would answer with another definition of a person.",
-          'Run the command with the same GBRAIN_SCHEMA_PACK as the serve (or none), or restart the serve with the setting you want.');
+      if (capability.read_env.values.TENX_SCHEMA_PACK !== env.values.TENX_SCHEMA_PACK) {
+        throw new OperationError('known_names_schema_mismatch', "This shell's TENX_SCHEMA_PACK differs from the running serve's, so the serve would answer with another definition of a person.",
+          'Run the command with the same TENX_SCHEMA_PACK as the serve (or none), or restart the serve with the setting you want.');
       }
     } else if (operation === 'get_stats' || operation === 'find_conflicts' || operation === 'entity_timeline') {
       // GST-5927: zero-LLM/zero-embedding reads on this PGLite-only owner route ignore provider keys,
       // search excludes, and Postgres-only statement timeouts; only get_stats with collapse_aliases
-      // consults GBRAIN_SCHEMA_PACK.
+      // consults TENX_SCHEMA_PACK.
       if (
         operation === 'get_stats' &&
         wireParams.collapse_aliases === true &&
-        capability.read_env.values.GBRAIN_SCHEMA_PACK !== env.values.GBRAIN_SCHEMA_PACK
+        capability.read_env.values.TENX_SCHEMA_PACK !== env.values.TENX_SCHEMA_PACK
       ) {
         return { handled: false };
       }
@@ -253,7 +253,7 @@ export async function maybeDelegateLocalOperation(
   const marker = (await import('../interaction.ts')).ownerWriteAgentMarker();
   if (marker && !capability.agent_marker && (await import('../policy/effects.ts')).POLICY_EFFECTS[operation]?.effectOf(wireParams, false)) {
     throw new OperationError('owner_unavailable', `The running persistence owner predates agent policy enforcement, so it cannot check this agent's ${operation} against the owner's policy; nothing ran.`,
-      'Restart gbrain serve on this gbrain release, then retry the same call.');
+      'Restart tenxbrain serve on this tenxbrain release, then retry the same call.');
   }
   const request = { version: 1 as const, kind: 'operation' as const, brain_id: capability.brain_id,
     operation, params: wireParams, registration, routing: { source, cwd }, ...(roomSent ? { room: options.room } : {}),

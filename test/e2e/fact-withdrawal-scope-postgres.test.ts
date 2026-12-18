@@ -1,6 +1,6 @@
 /**
  * Postgres scale gate for claim-keyed withdrawal discovery. Ported from
- * garrytan/gbrain#5469 by @tarush1989: rare, stopword and common-anchor claims
+ * garrytan/tenxbrain#5469 by @tarush1989: rare, stopword and common-anchor claims
  * each withdraw exactly one page of a 2,500-page source inside a 5-second
  * statement budget, leaving unrelated pages untouched.
  */
@@ -76,7 +76,7 @@ describePg('Postgres fact-withdrawal scope', () => {
         claim: commonAnchorClaim, kind: 'fact', confidence: 1, visibility: 'world', notability: 'medium', active: true }])]);
       const [anchored] = await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM pages
         WHERE source_id=$1 AND position('realistic' in lower(compiled_truth))>0
-          AND position('gbrain:facts:begin' in compiled_truth)>0`, [sourceId]);
+          AND position('tenxbrain:facts:begin' in compiled_truth)>0`, [sourceId]);
       expect(anchored.n).toBeGreaterThanOrEqual(2499);
       const commonFact = await engine.insertFact({ fact: commonAnchorClaim, source: 'test', visibility: 'world' },
         { source_id: sourceId });

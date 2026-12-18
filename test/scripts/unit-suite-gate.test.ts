@@ -17,10 +17,10 @@ const policy = JSON.parse(readFileSync(join(root, '.gstack/ship-policy.json'), '
 const bump = (line: (v: string) => string) => `@@ -1 +1 @@\n-${line('0.60.769.0')}\n+${line('0.60.770.0')}`;
 const release: PrFile[] = [
   { filename: 'VERSION', status: 'modified', patch: bump(v => v) },
-  { filename: 'package.json', status: 'modified', patch: `@@ -1,4 +1,4 @@\n {\n   "name": "gbrain",\n-  "version": "0.60.769.0",\n+  "version": "0.60.770.0",` },
-  { filename: 'plugin-variants/gbrain-daily/.claude-plugin/plugin.json', status: 'modified', patch: bump(v => `  "version": "${v}",`) },
-  { filename: 'plugin/README.md', status: 'modified', patch: bump(v => `<!-- gbrain-plugin-tree-stamp: ${v} -->`) },
-  { filename: 'BOOTSTRAP_FOR_AGENTS.md', status: 'modified', patch: bump(v => `<!-- gbrain-runbook-stamp: ${v} -->`) },
+  { filename: 'package.json', status: 'modified', patch: `@@ -1,4 +1,4 @@\n {\n   "name": "tenxbrain",\n-  "version": "0.60.769.0",\n+  "version": "0.60.770.0",` },
+  { filename: 'plugin-variants/tenxbrain-daily/.claude-plugin/plugin.json', status: 'modified', patch: bump(v => `  "version": "${v}",`) },
+  { filename: 'plugin/README.md', status: 'modified', patch: bump(v => `<!-- tenxbrain-plugin-tree-stamp: ${v} -->`) },
+  { filename: 'BOOTSTRAP_FOR_AGENTS.md', status: 'modified', patch: bump(v => `<!-- tenxbrain-runbook-stamp: ${v} -->`) },
   { filename: 'CHANGELOG.md', status: 'modified', patch: '@@ -1,3 +1,6 @@\n+## [0.60.770.0]\n+\n+- Something a user sees.' },
   { filename: 'changelog.d/alice-example-fix.md', status: 'removed', patch: '@@ -1,2 +0,0 @@\n-bump: patch\n-- Something a user sees.' },
 ];
@@ -42,8 +42,8 @@ describe('unitScope: which pull requests rightly skip the unit suite', () => {
     expect(run([{ filename: 'plugin/README.md', status: 'modified', patch: '@@ -9 +9 @@\n-old words\n+new words' }])).toBe('run');
     expect(run([{ filename: 'VERSION', status: 'modified', patch: '@@ -1 +1 @@\n-0.60.1.0\n+not-a-version' }])).toBe('run');
     expect(run([{ filename: 'package.json', status: 'modified', patch: '@@ -3 +3 @@\n-  "version": "0.60.769.0",\n+  "version": "0.60.770.0", "scripts": {"postinstall": "x"},' }])).toBe('run');
-    expect(run([{ filename: 'plugin/README.md', status: 'modified', patch: '@@ -1 +1 @@\n-<!-- gbrain-plugin-tree-stamp: 0.60.769.0 -->\n+<!-- gbrain-plugin-tree-stamp: 0.60.770.0 --> extra text' }])).toBe('run');
-    expect(run([{ filename: 'plugin/README.md', status: 'modified', patch: '@@ -1 +1 @@\n-<!-- gbrain-plugin-tree-stamp: 0.60.769.0 -->\n+text <!-- gbrain-plugin-tree-stamp: 0.60.770.0 -->' }])).toBe('run');
+    expect(run([{ filename: 'plugin/README.md', status: 'modified', patch: '@@ -1 +1 @@\n-<!-- tenxbrain-plugin-tree-stamp: 0.60.769.0 -->\n+<!-- tenxbrain-plugin-tree-stamp: 0.60.770.0 --> extra text' }])).toBe('run');
+    expect(run([{ filename: 'plugin/README.md', status: 'modified', patch: '@@ -1 +1 @@\n-<!-- tenxbrain-plugin-tree-stamp: 0.60.769.0 -->\n+text <!-- tenxbrain-plugin-tree-stamp: 0.60.770.0 -->' }])).toBe('run');
     expect(run([{ filename: 'package.json', status: 'modified' }])).toBe('run');
     expect(run([{ filename: 'docs/guide.md', status: 'renamed', previous_filename: 'changelog.d/x.md', patch: '' }])).toBe('run');
     expect(run(release, release.length + 1)).toBe('run');

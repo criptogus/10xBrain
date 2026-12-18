@@ -1,13 +1,13 @@
 /**
- * pi-skill-extension.ts — gbrain setup pi --skill-loading resolve|off: the
+ * pi-skill-extension.ts — tenxbrain setup pi --skill-loading resolve|off: the
  * skill resolver for the Pi coding agent, as a generated Pi extension.
  *
  * Pi loads extensions into its own Node process from
  * $PI_CODING_AGENT_DIR/extensions (default ~/.pi/agent). Setup builds one
  * catalog, pi-user, from the skill directories Pi loads for every project
  * ($PI_CODING_AGENT_DIR/skills and ~/.agents/skills), keeps the resolver
- * library at ~/.gbrain/lib/<sha256>.mjs (the one the OpenClaw plugin uses),
- * writes a data-only state file (~/.gbrain/pi-skill-resolver.json) and the
+ * library at ~/.tenxbrain/lib/<sha256>.mjs (the one the OpenClaw plugin uses),
+ * writes a data-only state file (~/.tenxbrain/pi-skill-resolver.json) and the
  * extension (pi-skill-extension-code.ts). On each user run the extension
  * sends up to top_k suggestions as one hidden message and the pinned block as
  * a system prompt section; a skill Pi does not show the model that run is
@@ -16,7 +16,7 @@
  * whose resource loader sets noExtensions) gets nothing, and setup says so.
  *
  * Setup proves the extension resolves under Node (self-test) and, with pi on
- * PATH, that `pi --help` lists its --gbrain-skill-resolver flag. Nothing here
+ * PATH, that `pi --help` lists its --tenxbrain-skill-resolver flag. Nothing here
  * opens a brain, so a brainless or keyless home stays as it is.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
@@ -36,9 +36,9 @@ import { piSkillLoaderJs, piSkillWorkerJs } from './pi-skill-extension-code.ts';
 import { catalogSkillIds, pinnedBlockFor } from './skill-pins.ts';
 import { readResolverConfig } from './skill-resolver-config.ts';
 
-export const PI_SKILL_EXTENSION_ID = 'gbrain-skill-resolver';
+export const PI_SKILL_EXTENSION_ID = 'tenxbrain-skill-resolver';
 export const PI_SKILL_CATALOG = 'pi-user';
-export const PI_SKILL_FLAG = '--gbrain-skill-resolver';
+export const PI_SKILL_FLAG = '--tenxbrain-skill-resolver';
 const STATE_FILE = 'pi-skill-resolver.json';
 const TOP_K_DEFAULT = 3;
 const FLOOR_DEFAULT = 'description';
@@ -46,7 +46,7 @@ const CATALOG_IDS_MAX = 1024;
 export const PI_NO_EXTENSIONS_NOTE = 'Pi started with extensions off (pi --no-extensions, or a program that embeds Pi with noExtensions, as QM does) loads no extension, so those sessions get no suggestions';
 
 export interface PiSkillState {
-  v: 1; gbrain_version: string; library_sha256: string; mode: 'live'; catalog: string; skill_dirs: string[];
+  v: 1; tenxbrain_version: string; library_sha256: string; mode: 'live'; catalog: string; skill_dirs: string[];
   top_k: number; min_match: string; top_gate?: number; exclude_ids: string[]; pinned_block: string; pinned_ids: string[]; catalog_ids: string[];
 }
 export interface PiSkillStep { step: 'catalog' | 'library' | 'state' | 'extension' | 'self-test' | 'verify'; action: 'write' | 'keep' | 'remove' | 'skip' | 'run'; detail: string }
@@ -90,11 +90,11 @@ function which(name: string): string | null {
 }
 const lastLine = (s: string) => s.trim().split('\n').at(-1) || 'no output';
 
-function extensionFiles(home: string, gbrainBin: string, gbrainHomeEnv: string | null): Record<string, string> {
+function extensionFiles(home: string, tenxbrainBin: string, tenxbrainHomeEnv: string | null): Record<string, string> {
   const dir = piSkillExtensionDir();
   return {
     'package.json': `${JSON.stringify({ name: PI_SKILL_EXTENSION_ID, version: '1.0.0', private: true, type: 'module', pi: { extensions: ['./index.js'] } }, null, 2)}\n`,
-    'index.js': piSkillLoaderJs({ home, libDir: openclawSkillLibDir(home), statePath: piSkillStatePath(home), logDir: logsDir(home), workerPath: join(dir, 'worker.js'), gbrainBin, gbrainHomeEnv }),
+    'index.js': piSkillLoaderJs({ home, libDir: openclawSkillLibDir(home), statePath: piSkillStatePath(home), logDir: logsDir(home), workerPath: join(dir, 'worker.js'), tenxbrainBin, tenxbrainHomeEnv }),
     'worker.js': piSkillWorkerJs(),
   };
 }
@@ -109,7 +109,7 @@ function selfTest(node: string, dir: string, message: string, run: Run): { ok: b
   return { ok: false, detail: `the extension's self-test under ${node} failed (${doc.code ?? lastLine(r.output)})` };
 }
 
-export interface PiSkillSyncOptions { home: string; gbrainBin: string; gbrainHomeEnv: string | null; dryRun: boolean; refreshOnly?: boolean; deps?: PiSkillDeps }
+export interface PiSkillSyncOptions { home: string; tenxbrainBin: string; tenxbrainHomeEnv: string | null; dryRun: boolean; refreshOnly?: boolean; deps?: PiSkillDeps }
 
 /** Turn the Pi extension on, or refresh it (library, catalog and state only with refreshOnly). Never throws for an expected failure. */
 export async function syncPiSkillExtension(opts: PiSkillSyncOptions): Promise<PiSkillResult> {
@@ -118,7 +118,7 @@ export async function syncPiSkillExtension(opts: PiSkillSyncOptions): Promise<Pi
   const run = deps.run ?? defaultRun;
   const out: PiSkillResult = { mode: 'live', steps: [], catalog: PI_SKILL_CATALOG, skills: 0, pins: 0, notes: [] };
   const fail = (code: NonNullable<PiSkillResult['error']>['code'], message: string): PiSkillResult => ({ ...out, error: { code, message } });
-  if (!opts.gbrainBin.startsWith('/')) return fail('skill_resolver_setup_incomplete', 'No absolute gbrain binary was found for the extension (Pi may start with no PATH that has gbrain); pass --gbrain-bin. Nothing was written.');
+  if (!opts.tenxbrainBin.startsWith('/')) return fail('skill_resolver_setup_incomplete', 'No absolute tenxbrain binary was found for the extension (Pi may start with no PATH that has tenxbrain); pass --tenxbrain-bin. Nothing was written.');
   const dirs = piSkillDirs();
   if (dirs.length === 0) return fail('skill_resolver_setup_incomplete', `No Pi skill directory exists (looked for ${join(piAgentDir(), 'skills')} and ${join(home0(), '.agents', 'skills')}). Add a skill to one of them, then run setup again. Nothing was written.`);
   let lane: { top_k: number; min_match: string; top_gate?: number; exclude_ids: string[] };
@@ -151,7 +151,7 @@ export async function syncPiSkillExtension(opts: PiSkillSyncOptions): Promise<Pi
   if (pins.unknown.length) out.notes.push(`pinned skill(s) not in ${catalog}, left out of the block: ${pins.unknown.join(', ')} (skill_resolver_pin_unknown)`);
   if (ids.length > CATALOG_IDS_MAX) out.notes.push(`${catalog} holds ${ids.length} skills; only the first ${CATALOG_IDS_MAX} are checked against the skills Pi loads each run`);
   const dir = piSkillExtensionDir();
-  const files = extensionFiles(home, opts.gbrainBin, opts.gbrainHomeEnv);
+  const files = extensionFiles(home, opts.tenxbrainBin, opts.tenxbrainHomeEnv);
   const changed = Object.entries(files).some(([name, text]) => { try { return readFileSync(join(dir, name), 'utf8') !== text; } catch { return true; } });
   if (dryRun) {
     out.steps.push({ step: 'library', action: 'write', detail: `the Node library at ${openclawSkillLibDir(home)}/<sha256>.mjs` });
@@ -164,7 +164,7 @@ export async function syncPiSkillExtension(opts: PiSkillSyncOptions): Promise<Pi
     return fail('skill_resolver_setup_incomplete', `The skill resolver library could not be built (${(e as Error).message}). The catalog was built; the state file and the extension were not written.`);
   }
   out.steps.push({ step: 'library', action: lib.wrote ? 'write' : 'keep', detail: lib.path });
-  const state: PiSkillState = { v: 1, gbrain_version: VERSION, library_sha256: lib.sha256, mode: 'live', catalog, skill_dirs: dirs, top_k: lane.top_k, min_match: lane.min_match,
+  const state: PiSkillState = { v: 1, tenxbrain_version: VERSION, library_sha256: lib.sha256, mode: 'live', catalog, skill_dirs: dirs, top_k: lane.top_k, min_match: lane.min_match,
     ...(lane.top_gate !== undefined ? { top_gate: lane.top_gate } : {}), exclude_ids: lane.exclude_ids, pinned_block: pins.block, pinned_ids: pins.ids, catalog_ids: ids.slice(0, CATALOG_IDS_MAX) };
   const stateText = `${JSON.stringify(state, null, 2)}\n`;
   const stateChanged = (() => { try { return readFileSync(piSkillStatePath(home), 'utf8') !== stateText; } catch { return true; } })();
@@ -199,7 +199,7 @@ export async function syncPiSkillExtension(opts: PiSkillSyncOptions): Promise<Pi
   return out;
 }
 
-/** Re-render the pinned block into the state file (gbrain skills pin add|remove); the extension reads it on its next run. True when it changed. */
+/** Re-render the pinned block into the state file (tenxbrain skills pin add|remove); the extension reads it on its next run. True when it changed. */
 export function refreshPiPins(home: string): boolean {
   const prior = readPiSkillState(home);
   if (!prior) return false;

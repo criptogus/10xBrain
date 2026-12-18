@@ -1,8 +1,8 @@
-// GST-3490 (#9678): a dream phase's USD cap stored with `gbrain config set` binds, and a stored 0 spends nothing.
+// GST-3490 (#9678): a dream phase's USD cap stored with `tenxbrain config set` binds, and a stored 0 spends nothing.
 //
 // Protects: `cycle.propose_takes.budget_usd`, `cycle.grade_takes.budget_usd` and
 // `cycle.calibration_profile.budget_usd` written to the database config (what
-// `gbrain config set` does) are the caps their phases enforce, with an explicit
+// `tenxbrain config set` does) are the caps their phases enforce, with an explicit
 // caller value and the file config still taking precedence; and a stored `0` for
 // `cycle.extract_atoms.budget_usd`, `cycle.enrich_thin.max_cost_usd` /
 // `max_total_cost_usd` and `cycle.conversation_facts_backfill.max_cost_usd` /
@@ -64,7 +64,7 @@ async function probeCap(config: Record<string, unknown> = {}, opts: BasePhaseOpt
   return phase.resolved;
 }
 
-describe('calibration phases read the cap gbrain config set stores', () => {
+describe('calibration phases read the cap tenxbrain config set stores', () => {
   test('a stored 0, a stored amount and a stored unlimited are the cap', async () => {
     await store(PROBE_KEY, '0');
     expect(await probeCap()).toBe(0);

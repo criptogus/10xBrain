@@ -23,9 +23,9 @@ import { requirePostgresTestDatabase, testBackends } from './helpers/test-backen
 import { withEnv } from './helpers/with-env.ts';
 
 async function build(databaseUrl: string | undefined, seed: number, writeWaitMs?: number): Promise<{ fixture: HistoryFixture; rows: Record<string, unknown> }> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-history-fixture-test-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-history-fixture-test-'));
   try {
-    return await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    return await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         const fixture = await buildHistoryFixture(engine, { pages: 30, seed, sources: 3, worktrees: 2, root: join(home, 'checkouts'), writeWaitMs });
@@ -83,9 +83,9 @@ test('one seed is one logical history; another seed differs', () => {
 });
 
 test('#6345: the reschedule timeout message dumps the delayed effect, the lock, pending requests and the latest effects', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-history-fixture-diag-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-history-fixture-diag-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(undefined);
       try {
         const lock = join(home, 'index.lock');

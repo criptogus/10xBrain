@@ -94,7 +94,7 @@ describe('pull-request CI scope', () => {
 
   test('the planning job runs the full matrix off pull requests and never narrows on an unreadable diff', () => {
     const step = load('test.yml').jobs.changes.steps!.find(entry => entry.id === 'scope')!;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-ci-scope-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ci-scope-'));
     try {
       const run = (event: string, gh: string, changedFiles = '1') => {
         writeFileSync(join(dir, 'gh'), `#!/usr/bin/env bash\n${gh}\n`);
@@ -132,11 +132,11 @@ describe('pull-request CI scope', () => {
 
   test('a release-style version-only package.json diff does not widen the native scope (C11)', () => {
     const step = load('test.yml').jobs.changes.steps!.find(entry => entry.id === 'scope')!;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-ci-scope-c11-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ci-scope-c11-'));
     try {
       const run = (files: string[], headPkg: Record<string, unknown>) => {
         writeFileSync(join(dir, 'files'), files.join('\n') + '\n');
-        writeFileSync(join(dir, 'base.json'), JSON.stringify({ name: 'gbrain', version: '1', scripts: { a: 'x' } }));
+        writeFileSync(join(dir, 'base.json'), JSON.stringify({ name: 'tenxbrain', version: '1', scripts: { a: 'x' } }));
         writeFileSync(join(dir, 'head.json'), JSON.stringify(headPkg));
         writeFileSync(join(dir, 'gh'), `#!/usr/bin/env bash
 case "$*" in
@@ -155,9 +155,9 @@ esac
         expect(result.status, result.stderr).toBe(0);
         return readFileSync(output, 'utf8').trim();
       };
-      expect(run(['CHANGELOG.md', 'package.json'], { name: 'gbrain', version: '2', scripts: { a: 'x' } })).toBe('native=smoke');
-      expect(run(['package.json'], { name: 'gbrain', version: '2', scripts: { a: 'x' } })).toBe('native=smoke');
-      expect(run(['CHANGELOG.md', 'package.json'], { name: 'gbrain', version: '2', scripts: { a: 'y' } })).toBe('native=primary');
+      expect(run(['CHANGELOG.md', 'package.json'], { name: 'tenxbrain', version: '2', scripts: { a: 'x' } })).toBe('native=smoke');
+      expect(run(['package.json'], { name: 'tenxbrain', version: '2', scripts: { a: 'x' } })).toBe('native=smoke');
+      expect(run(['CHANGELOG.md', 'package.json'], { name: 'tenxbrain', version: '2', scripts: { a: 'y' } })).toBe('native=primary');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -255,7 +255,7 @@ esac
 
   test('the planning job runs the convergence gate off pull requests and on any unreadable pull-request diff', () => {
     const step = load('test.yml').jobs.changes.steps!.find(entry => entry.id === 'convergence')!;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-ci-convergence-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ci-convergence-'));
     try {
       const run = (event: string, gh: string, changedFiles = '1') => {
         writeFileSync(join(dir, 'gh'), `#!/usr/bin/env bash\n${gh}\n`);
@@ -282,8 +282,8 @@ esac
     expect(evaluate(job.if!, { inputs: { convergence: 'skip' } })).toBe(false);
     for (const convergence of ['run', undefined]) expect(evaluate(job.if!, { inputs: { convergence } })).toBe(true);
     const cell = (workflow: Job) => {
-      const step = workflow.steps!.find(entry => entry.env?.GBRAIN_TEST_CONVERGENCE === '1')!;
-      return Object.fromEntries(['NOTES', 'LATENCY_MS', 'KILLS', 'SEED'].map(key => [key, step.env![`GBRAIN_TEST_CONVERGENCE_${key}`]]));
+      const step = workflow.steps!.find(entry => entry.env?.TENX_TEST_CONVERGENCE === '1')!;
+      return Object.fromEntries(['NOTES', 'LATENCY_MS', 'KILLS', 'SEED'].map(key => [key, step.env![`TENX_TEST_CONVERGENCE_${key}`]]));
     };
     expect(cell(job)).toEqual({ NOTES: '200', LATENCY_MS: '10', KILLS: '6', SEED: '6650' });
     const raw = loadYaml(readFileSync(join(root, '.github/workflows/convergence-nightly.yml'), 'utf8')) as {
@@ -300,7 +300,7 @@ esac
 
   test('export scale runs 10,001 pages on pull requests and 100,001 everywhere else', () => {
     const step = load('test.yml').jobs['slow-entity-resolve-perf'].steps!.find(entry => entry.run?.includes('test/export-scale.slow.test.ts'))!;
-    const expression = step.env!.GBRAIN_TEST_EXPORT_SCALE_PAGES!;
+    const expression = step.env!.TENX_TEST_EXPORT_SCALE_PAGES!;
     expect(evaluate(expression, { github: { event_name: 'pull_request' } })).toBe('10001');
     expect(evaluate(expression, { github: { event_name: 'merge_group' } })).toBe('10001');
     for (const event_name of ['push', 'schedule', 'workflow_dispatch']) expect(evaluate(expression, { github: { event_name } })).toBe('100001');
@@ -331,14 +331,14 @@ esac
     const pinned = [...workflows.matchAll(/bun-version:\s*(\S+)/g)].map(match => match[1]).filter(value => !value.startsWith('$'));
     expect(pinned.length).toBeGreaterThan(30);
     expect([...new Set(pinned)]).toEqual([primary]);
-    expect(/oven\/bun:\$\{GBRAIN_CI_BUN_TAG:-([^}]+)\}/.exec(read('docker-compose.ci.yml'))?.[1]).toBe(primary);
+    expect(/oven\/bun:\$\{TENX_CI_BUN_TAG:-([^}]+)\}/.exec(read('docker-compose.ci.yml'))?.[1]).toBe(primary);
     expect(/BUN_VERSION="\$\{BUN_VERSION:-([^}]+)\}"/.exec(read('scripts/ubicloud/setup-ci-vm.sh'))?.[1]).toBe(primary);
     // A gate VM's Node is CI's pinned Node: apt's Node 18 cannot import the .ts file the packaging test imports.
     expect(/NODE_VERSION="\$\{NODE_VERSION:-([^}]+)\}"/.exec(read('scripts/ubicloud/setup-ci-vm.sh'))?.[1]).toBe(/node-version:\s*(\S+)/.exec(read('.github/workflows/native-locks.yml'))?.[1]);
     expect(/\?\? "([\d.]+)";/.exec(read('scripts/ci-ubicloud.ts'))?.[1]).toBe(primary);
-    expect(/^gbrain_bun_version=(\S+)$/m.exec(read('scripts/setup-in-agent.sh'))?.[1]).toBe(primary);
+    expect(/^tenxbrain_bun_version=(\S+)$/m.exec(read('scripts/setup-in-agent.sh'))?.[1]).toBe(primary);
     expect(/ARG BUN_IMAGE=oven\/bun:(\S+)/.exec(read('tests/docker/Dockerfile'))?.[1]).toBe(primary);
-    expect(/GBRAIN_E2E_BUN_IMAGE:-oven\/bun:([^}]+)\}/.exec(read('tests/docker/bootstrap-e2e.sh'))?.[1]).toBe(primary);
+    expect(/TENX_E2E_BUN_IMAGE:-oven\/bun:([^}]+)\}/.exec(read('tests/docker/bootstrap-e2e.sh'))?.[1]).toBe(primary);
     const matrices = [load('test.yml').jobs['security-regressions'], ...Object.values(load('persistence-validation.yml').jobs)]
       .map(job => job.strategy?.matrix.bun).filter(Boolean);
     expect(matrices).toHaveLength(8);

@@ -49,8 +49,8 @@ export async function globalMaintenanceTimeoutsCheck(engine: BrainEngine): Promi
       return { name: 'global_maintenance_timeouts', status: 'ok', message: 'Brain-wide maintenance jobs are finishing within their deadline.' };
     }
     const fix = phase
-      ? { kind: 'run_command', argv: ['gbrain', 'dream', '--phase', phase] }
-      : { kind: 'run_command', argv: ['gbrain', 'config', 'set', 'autopilot.global_maintenance_timeout_ms', '3600000'] };
+      ? { kind: 'run_command', argv: ['tenxbrain', 'dream', '--phase', phase] }
+      : { kind: 'run_command', argv: ['tenxbrain', 'config', 'set', 'autopilot.global_maintenance_timeout_ms', '3600000'] };
     const causes = [
       ...(phases.length > 0 ? [`phase ${phases.map(p => p.phase).join(', ')} was running in ${DEATHS}+ consecutive autopilot-global-maintenance job deaths and is skipped each pass`] : []),
       ...(timeoutDeaths && phases.length === 0 ? [`the last ${DEATHS} autopilot-global-maintenance jobs (${recent.map(j => `#${j.id}`).join(', ')}) died at their deadline`] : []),
@@ -58,14 +58,14 @@ export async function globalMaintenanceTimeoutsCheck(engine: BrainEngine): Promi
     ];
     const cause = causes.join('; ');
     const childAdvice = childTimeouts.map(c =>
-      `Rerunning the phase with gbrain dream --phase ${c.phase} is paid. Raise its child timeout with: gbrain config set dream.${c.phase}.subagent_timeout_ms <ms>. `).join('');
+      `Rerunning the phase with tenxbrain dream --phase ${c.phase} is paid. Raise its child timeout with: tenxbrain config set dream.${c.phase}.subagent_timeout_ms <ms>. `).join('');
     return {
       name: 'global_maintenance_timeouts',
       status: 'warn',
       message: `Brain-wide maintenance is not finishing: ${cause}. `
-        + (phase && childTimeouts.length === 0 ? `Run the phase without the job deadline: gbrain dream --phase ${phase}. ` : '')
+        + (phase && childTimeouts.length === 0 ? `Run the phase without the job deadline: tenxbrain dream --phase ${phase}. ` : '')
         + childAdvice
-        + `Raise the job deadline with: gbrain config set autopilot.global_maintenance_timeout_ms <ms> (or GBRAIN_GLOBAL_MAINTENANCE_TIMEOUT_MS). See ${DOCS}.`,
+        + `Raise the job deadline with: tenxbrain config set autopilot.global_maintenance_timeout_ms <ms> (or TENX_GLOBAL_MAINTENANCE_TIMEOUT_MS). See ${DOCS}.`,
       details: { code: 'global_maintenance_timeouts', cause, fix, docs: DOCS, recent_job_ids: recent.map(j => j.id), phases, child_timeouts: childTimeouts,
         resume_phase: progress.next_phase ?? null },
     };

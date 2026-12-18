@@ -1,5 +1,5 @@
 /**
- * GBRA-575 (Discussion #8194): how `gbrain auth` shows the private-facts grant: its label in `auth clients` and
+ * GBRA-575 (Discussion #8194): how `tenxbrain auth` shows the private-facts grant: its label in `auth clients` and
  * `auth rescope`, the warning rescope prints when it turns on, and its help lines. commands/auth.ts imports these.
  */
 import type { PrivateFactsGrant } from '../core/grants/model.ts';
@@ -26,7 +26,7 @@ export function privateFactsRescopeLines(before: PrivateFactsGrant | undefined, 
   return [`  Private facts: ${was === now ? now : `${was} -> ${now}`}`, ...privateFactsWarning(before, after)];
 }
 
-/** The `--private-facts` lines of `gbrain auth --help`. */
+/** The `--private-facts` lines of `tenxbrain auth --help`. */
 export const PRIVATE_FACTS_HELP = `     --private-facts <granted-sources|none>               Remote reads see every fact stamped private in the sources
                                                           this grant lists, including facts saved private on purpose;
                                                           never one on a private, readable_by, folder-ruled,

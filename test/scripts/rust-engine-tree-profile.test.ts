@@ -188,7 +188,7 @@ describe('rust-engine.yml/addon run_profile and rust-engine-tree artifact', () =
     const headTree = spawnSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: root, encoding: 'utf8' }).stdout.trim();
     const fullTargets = '[{"target":"linux-x64-glibc"},{"target":"darwin-arm64"}]';
 
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-rust-tree-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-tree-'));
     try {
       const ok = spawnSync('bash', ['-c', recordStep!.run!], {
         cwd: root,
@@ -232,7 +232,7 @@ describe('rust-engine.yml/addon run_profile and rust-engine-tree artifact', () =
         ['RUN_ATTEMPT=abc', { RUN_ATTEMPT: 'abc' }],
       ];
       for (const [label, overrides] of badCases) {
-        const caseTmp = mkdtempSync(join(tmpdir(), 'gbrain-rust-tree-bad-'));
+        const caseTmp = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-tree-bad-'));
         try {
           const bad = spawnSync('bash', ['-c', recordStep!.run!], {
             cwd: root,
@@ -273,7 +273,7 @@ describe('rust-engine.yml narrowed Cargo triggers and version-only package.json 
       for (const required of ['rust/Cargo.toml', 'rust/Cargo.lock', 'rust/**/Cargo.toml', 'rust/**/Cargo.lock', 'scripts/ci-manifest-diff.sh', 'package.json', 'bun.lock', 'scripts/ci-bun-install.ts']) {
         expect(paths, `${label} includes ${required}`).toContain(required);
       }
-      for (const hit of ['rust/Cargo.toml', 'rust/Cargo.lock', 'rust/bench/Cargo.toml', 'rust/crates/gbrain-store/Cargo.toml']) {
+      for (const hit of ['rust/Cargo.toml', 'rust/Cargo.lock', 'rust/bench/Cargo.toml', 'rust/crates/tenxbrain-store/Cargo.toml']) {
         expect(matchesAnyPath(paths, hit), `${label} matches ${hit}`).toBe(true);
       }
       for (const miss of ['rust-next/Cargo.toml', 'rust-next/Cargo.lock', 'rust-next/crates/foo/Cargo.toml', 'rust-next/src/lib.rs']) {
@@ -289,7 +289,7 @@ describe('rust-engine.yml narrowed Cargo triggers and version-only package.json 
 
     const baseSha = '1'.repeat(40);
     const headSha = '2'.repeat(40);
-    const basePkg = { name: 'gbrain', version: '0.60.900.0', scripts: { 'rust:build': 'bun rust/scripts/build.ts' } };
+    const basePkg = { name: 'tenxbrain', version: '0.60.900.0', scripts: { 'rust:build': 'bun rust/scripts/build.ts' } };
     const versionOnlyPkg = { ...basePkg, version: '0.60.901.0' };
     const scriptChangedPkg = { ...basePkg, version: '0.60.901.0', scripts: { 'rust:build': 'bun rust/scripts/build.ts --release' } };
 
@@ -309,7 +309,7 @@ describe('rust-engine.yml narrowed Cargo triggers and version-only package.json 
     };
 
     const runScope = (opts: MockOpts) => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-scope-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-scope-'));
       try {
         const bSha = opts.baseSha ?? baseSha;
         const hSha = opts.headSha ?? headSha;
@@ -388,7 +388,7 @@ describe('rust-engine.yml narrowed Cargo triggers and version-only package.json 
           env: {
             PATH: `${dir}:${process.env.PATH}`,
             EVENT: opts.event,
-            REPO: 'garrytan/gbrain',
+            REPO: 'garrytan/tenxbrain',
             PR: '42',
             HEAD_SHA: hSha,
             BASE_SHA: bSha,
@@ -478,7 +478,7 @@ describe('rust-engine.yml narrowed Cargo triggers and version-only package.json 
     // Fail-closed trigger_path_verdict & PR guard cases: failing node, missing/malformed/commented workflows, unsupported globs, CHANGED_FILES=0.
     expect(runScope({
       event: 'pull_request',
-      prFiles: [{ filename: 'package.json' }, { filename: 'rust/crates/gbrain-store/src/lib.rs' }],
+      prFiles: [{ filename: 'package.json' }, { filename: 'rust/crates/tenxbrain-store/src/lib.rs' }],
       failingNode: true,
     })).toMatchObject({ run: 'true', rust: 'true', macos: 'true', checks: 'true' });
 

@@ -97,15 +97,15 @@ const directoryCases: Array<{
   {
     name: 'lock admission refused by a managed-worktree marker (#5487)',
     setup: root => {
-      writeFileSync(join(root, '.gbrain-managed'), '');
+      writeFileSync(join(root, '.tenxbrain-managed'), '');
       return join(root, 'notes');
     },
     reason: 'writer_coordinator_required',
     stderr: root => [
       'source filesystem lock admission failed.',
       `Error [writer_coordinator_required]: This path belongs to the managed canonical worktree ${root}.`,
-      'Fix: Submit the change through the persistence coordinator; check the root with gbrain sources writer status.',
-      `Marker: ${join(root, '.gbrain-managed')}`,
+      'Fix: Submit the change through the persistence coordinator; check the root with tenxbrain sources writer status.',
+      `Marker: ${join(root, '.tenxbrain-managed')}`,
     ],
   },
   {
@@ -115,7 +115,7 @@ const directoryCases: Array<{
     engine: ({ ...answering('no SQL statement matches this', []),
       listSourceLocalPaths: async () => { throw new Error('synthetic sources lookup failure'); } }) as unknown as BrainEngine,
     reason: 'synthetic sources lookup failure',
-    stderr: () => ['Error: synthetic sources lookup failure', 'Fix: gbrain doctor --json'],
+    stderr: () => ['Error: synthetic sources lookup failure', 'Fix: tenxbrain doctor --json'],
     cause: 'synthetic sources lookup failure',
   },
   {
@@ -127,7 +127,7 @@ const directoryCases: Array<{
     engine: answering('FROM persistence_brain', [{ enabled: true }]),
     reason: 'symlinked input root',
     stderr: root => [`Managed import refuses a symlinked input root: ${join(root, 'notes-link')} resolves to ${join(root, 'notes')}.`,
-      `Fix: gbrain import ${join(root, 'notes')}`],
+      `Fix: tenxbrain import ${join(root, 'notes')}`],
   },
 ];
 

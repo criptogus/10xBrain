@@ -21,7 +21,7 @@ import { withEnv } from './helpers/with-env.ts';
 const SHAPES = { small: { sources: 2, pages: 10 }, large: { sources: 26, pages: 60 } } as const;
 type Shape = keyof typeof SHAPES;
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sweep-budget-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-budget-'));
 const engines = new Map<Shape, PGLiteEngine>();
 beforeAll(async () => {
   for (const shape of Object.keys(SHAPES) as Shape[]) {
@@ -37,7 +37,7 @@ afterAll(async () => {
 });
 
 async function measure(shape: Shape): Promise<Record<string, number>> {
-  return withEnv({ GBRAIN_HOME: join(home, `home-${shape}`) }, async () => {
+  return withEnv({ TENX_HOME: join(home, `home-${shape}`) }, async () => {
     const engine = engines.get(shape)!;
     const run = await prepareOwnedSources(engine, join(home, shape), SHAPES[shape]);
     const counter = countPgliteStatements(engine);

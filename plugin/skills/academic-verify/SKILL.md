@@ -66,7 +66,7 @@ same claim can re-use the verified analysis.
 - Not adversarial / oppo work. The point is rigor, not takedown.
 - Not generic web research — use `perplexity-research` directly for
   open-ended topic exploration.
-- Not a brain-only lookup — that's `gbrain query`.
+- Not a brain-only lookup — that's `10xbrain query`.
 
 ## How it works (pure routing through perplexity-research)
 
@@ -85,7 +85,7 @@ Step 1: Scope the claim
     • Period: over what time range?
 
 Step 2: Brain-first lookup
-  gbrain query "<paper title> OR <author name> OR <claim keywords>"
+  10xbrain query "<paper title> OR <author name> OR <claim keywords>"
   If the brain has prior verification of this claim, reuse it.
 
 Step 3: Invoke perplexity-research with citation-mode prompt
@@ -131,10 +131,10 @@ repairs on existing notes (`citation-fixer`).
   trace evidence with primary URLs/DOIs, key caveats, and (only on explicit yes)
   a filed brain page under `concepts/<claim-slug>`.
 - **Prerequisites:**
-  - **Optional GBrain (MCP or CLI):** checks existing brain pages first and
+  - **Optional 10xBrain (MCP or CLI):** checks existing brain pages first and
     files verified pages under `concepts/` only on explicit approval. Note:
-    gskills' `brain-modes.json` marks this skill `required` when GBrain CLI
-    verbs appear; chat-only verification still works without GBrain when no
+    gskills' `brain-modes.json` marks this skill `required` when 10xBrain CLI
+    verbs appear; chat-only verification still works without 10xBrain when no
     filing is requested.
   - **Paid external lookup consent:** `PERPLEXITY_API_KEY` presence alone
     **never** authorizes sending claim wording — especially unpublished or
@@ -153,7 +153,7 @@ public query or the exact text before any external lookup.
 #### Step 2 — Check the brain first (90-day cache)
 
 Use a **non-disclosing local keyword search** (`search({ query: "<public DOI or author year>", match: "keyword" })`
-or `gbrain search "<public DOI or author year>" --match keyword`) — never send
+or `10xbrain search "<public DOI or author year>" --match keyword`) — never send
 unpublished private draft text to an embedding/semantic query before user
 consent — to check for an existing `concepts/` verification page. Reuse a cached verdict **only**
 when its frontmatter matches `doi`, `claim_fingerprint`, `population`,
@@ -219,7 +219,7 @@ mutually exclusive and collectively exhaustive):
 | 6 | `replicated` | Primary paper supports the claim, AND at least one independent, methodologically sound replication confirms it with no failed independent replications. |
 | 7 | `unreplicated-primary` | Primary paper supports the claim accurately, no retraction or conclusion-changing corrigendum exists (record any minor non-material errata under Caveats), and no independent replication has been published yet. |
 
-#### Step 5 — Optional GBrain filing (owner yes required)
+#### Step 5 — Optional 10xBrain filing (owner yes required)
 
 Ask before writing to `concepts/<claim-slug>` (disclosing that saving a brain
 page can trigger paid fact extraction unless `facts.extraction_enabled` is
@@ -232,7 +232,7 @@ page can trigger paid fact extraction unless `facts.extraction_enabled` is
   On `revision_conflict`, re-read the page, merge, and generate a **NEW**
   `request_id` UUID before retrying once (reusing the same `request_id` with
   new arguments throws `idempotency_conflict`).
-- **CLI equivalent:** `gbrain put concepts/<claim-slug> --expected-revision <rev> --request-id <fresh-uuid> < page.md` (omit `--expected-revision` only on first create).
+- **CLI equivalent:** `10xbrain put concepts/<claim-slug> --expected-revision <rev> --request-id <fresh-uuid> < page.md` (omit `--expected-revision` only on first create).
 
 ## Output Format
 
@@ -273,7 +273,7 @@ direction: "<positive|negative|null|mixed>"
 ## When it fails
 
 Follow the [agent operator protocol](../conventions/agent-operator-protocol.md)
-for any gbrain error `code`, exit code, `[AGENT]` block, or notice block.
+for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block.
 Specific to this skill:
 
 - **Primary paper paywalled or external search unavailable:** assign

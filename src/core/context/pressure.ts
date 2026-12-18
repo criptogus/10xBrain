@@ -11,7 +11,7 @@
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import { resolveGbrainHome } from '../gbrain-home.ts';
+import { resolvetenxbrainHome } from '../tenxbrain-home.ts';
 import { anthropic } from '../ai/recipes/anthropic.ts';
 
 export const PRESSURE_CONFIG_KEYS = {
@@ -52,7 +52,7 @@ export function parseContextWindow(raw: string | null | undefined): number | nul
   return Number.isInteger(n) && n >= 8_000 && n <= 10_000_000 ? n : null;
 }
 
-/** Validation for `gbrain config set` on the pressure keys; null when valid. */
+/** Validation for `tenxbrain config set` on the pressure keys; null when valid. */
 export function validatePressureConfigValue(key: string, value: string): string | null {
   if (key === PRESSURE_CONFIG_KEYS.enabled && parseBool(value) === null) return `${key} must be true or false (default true).`;
   if (key === PRESSURE_CONFIG_KEYS.warnRatio && parseWarnRatio(value) === null) return `${key} must be a number from 0.5 to 0.95 (default ${PRESSURE_DEFAULT_WARN_RATIO}).`;
@@ -158,7 +158,7 @@ function declaredContextWindow(model: string | null | undefined): number | undef
 }
 
 export function pressureNotice(percent: number): string {
-  return `[gbrain] This conversation's context is about ${percent}% full and will be compacted soon; details that exist only in this conversation will be lost. ` +
+  return `[tenxbrain] This conversation's context is about ${percent}% full and will be compacted soon; details that exist only in this conversation will be lost. ` +
     'Before continuing, call remember once with items: [...] (up to 20 facts, each with a short provenance) for decisions, preferences, commitments and open threads worth keeping. ' +
     'Skip anything already saved, secrets, and anything the user asked not to keep. This notice appears once per compaction.';
 }
@@ -242,11 +242,11 @@ export function decidePressure(input: {
 
 /** Claude Code user-prompt lane: measure the transcript and decide the notice for this turn. */
 export function claudeCodePressure(gate: PressureGate | null | undefined, transcriptPath: string, sessionId: string | undefined, stateDir?: string): PressureDecision | null {
-  if (!gate?.enabled || !gate.remember_callable || process.env.GBRAIN_PRESSURE === '0') return null;
+  if (!gate?.enabled || !gate.remember_callable || process.env.TENX_PRESSURE === '0') return null;
   const measured = readTranscriptPressure(transcriptPath);
   if (!measured) return null;
   return decidePressure({
-    gate, sessionKey: `claude-${sessionId ?? 'nosession'}`, stateDir: stateDir ?? join(resolveGbrainHome(), 'hooks', 'pressure'),
+    gate, sessionKey: `claude-${sessionId ?? 'nosession'}`, stateDir: stateDir ?? join(resolvetenxbrainHome(), 'hooks', 'pressure'),
     usedTokens: measured.usedTokens, model: measured.model, boundary: measured.boundary,
     configuredModel: process.env.ANTHROPIC_MODEL ?? null,
   });

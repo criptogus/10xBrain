@@ -3,7 +3,7 @@
  *
  * 1. Protects: a read a non-owner member or audience makes (a member-bound remote read, an enforced member CLI read)
  *    leaves one row: who, operation, transport, result code and the ids of the pages it returned, never text or query
- *    terms; `gbrain access log` and `gbrain access who-read` read it back; retention and the row cap delete the oldest.
+ *    terms; `tenxbrain access log` and `tenxbrain access who-read` read it back; retention and the row cap delete the oldest.
  * 2. Fails when: an owner read or any read on a brain with no members writes a row (R94, keyless and solo brains), a
  *    logged read's answer changes, a hidden page's id is logged as returned, a query term lands in the log, a failed
  *    log write fails the read, or the CLI's teardown drain leaves buffered rows unwritten.
@@ -139,7 +139,7 @@ for (const kind of testBackends()) {
       expect(log).toEqual([{ transport: 'cli', member: 'alice-example', page_ids: [await pageId(engine, OPEN)] }]);
     });
 
-    test('gbrain access log and who-read read it back', async () => {
+    test('tenxbrain access log and who-read read it back', async () => {
       await call(engine, 'get_page', { slug: ALICE }, { stdioMember: 'alice-example' });
       await call(engine, 'get_page', { slug: OPEN }, { stdioMember: 'bob-example' });
       await flushAccessReadLog();

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { OperationContext } from '../src/core/operations.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
 import { parseGoogleSourceConfig, runGoogleSync } from '../src/core/google/google-source.ts';
@@ -75,10 +75,10 @@ function context(engine: BrainEngine, sourceId: string): OperationContext {
 
 test('sync, remember, withdraw, metadata repair, migration, export and HTTP MCP retain source and privacy boundaries', async () => withEnv({
   ...fixture.env, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined,
-  GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined,
+  TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined,
 }, async () => {
   for (const engine of fixture.engines) {
-    let database: GBrainConfig = { engine: 'pglite', database_path: join(fixture.home, 'database') };
+    let database: TenxBrainConfig = { engine: 'pglite', database_path: join(fixture.home, 'database') };
     if (engine.kind === 'postgres') {
       const [row] = await engine.executeRaw<{ name: string }>('SELECT current_database() AS name');
       const url = new URL(process.env.DATABASE_URL!);
@@ -91,8 +91,8 @@ test('sync, remember, withdraw, metadata repair, migration, export and HTTP MCP 
     resetGateway();
     configureGateway({ embedding_model: originalModel, embedding_dimensions: dimensions, env: { OPENAI_API_KEY: 'synthetic-only' } });
     __setEmbedTransportForTests(async ({ values }) => ({ embeddings: values.map(embedding), usage: { tokens: values.length * 8 } }) as never);
-    mkdirSync(join(fixture.home, '.gbrain'), { recursive: true });
-    writeFileSync(join(fixture.home, '.gbrain', 'config.json'), JSON.stringify({ ...database,
+    mkdirSync(join(fixture.home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(fixture.home, '.tenxbrain', 'config.json'), JSON.stringify({ ...database,
       embedding_model: originalModel, embedding_dimensions: dimensions, openai_api_key: 'synthetic-only' }));
 
     const source = await fixture.boundSource(engine, config);
@@ -127,8 +127,8 @@ test('sync, remember, withdraw, metadata repair, migration, export and HTTP MCP 
       let pid: number | undefined;
       try {
         const child = Bun.spawn([process.execPath, '--no-env-file', 'run', join(import.meta.dir, 'helpers/memory-safety-wave-repair.ts')], {
-          env: keylessBrainEnv(process.env, fixture.home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-            GBRAIN_TEST_MEMORY_WAVE_REPAIR: JSON.stringify({ database, sourceId: source.id, root: source.dir, sourceConfig: config, thread, crash }) }),
+          env: keylessBrainEnv(process.env, fixture.home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+            TENX_TEST_MEMORY_WAVE_REPAIR: JSON.stringify({ database, sourceId: source.id, root: source.dir, sourceConfig: config, thread, crash }) }),
           stdout: 'pipe', stderr: 'pipe',
         });
         pid = child.pid;
@@ -139,7 +139,7 @@ test('sync, remember, withdraw, metadata repair, migration, export and HTTP MCP 
         } finally { clearTimeout(timer); if (child.exitCode === null) child.kill('SIGKILL'); await child.exited; }
       } finally {
         await engine.connect(database);
-        if (crash && pid) await engine.executeRaw(`UPDATE gbrain_cycle_locks SET acquired_at=now()-interval '2 minutes',last_refreshed_at=now()-interval '1 hour',ttl_expires_at=now()-interval '1 hour' WHERE id=$1 AND holder_pid=$2`, [syncLockId(source.id), pid]);
+        if (crash && pid) await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET acquired_at=now()-interval '2 minutes',last_refreshed_at=now()-interval '1 hour',ttl_expires_at=now()-interval '1 hour' WHERE id=$1 AND holder_pid=$2`, [syncLockId(source.id), pid]);
       }
     };
     const killed = await repairChild(true);
@@ -175,7 +175,7 @@ test('sync, remember, withdraw, metadata repair, migration, export and HTTP MCP 
     const output = join(fixture.home, `export-${engine.kind}`);
     await runExport(engine, ['--source', source.id, '--dir', output]);
     expect(existsSync(join(output, 'notes/foreign.md'))).toBe(false);
-    expect(readFileSync(join(output, '.gbrain-export-status'), 'utf8')).toBe('GBRAIN EXPORT INCOMPLETE\nCOMPLETE\n');
+    expect(readFileSync(join(output, '.tenxbrain-export-status'), 'utf8')).toBe('TENX EXPORT INCOMPLETE\nCOMPLETE\n');
     const exported = readFileSync(join(output, 'people/synthetic-profile.md'), 'utf8');
     expect(exported).toContain(visibleText);
     expect(sanitizeRemoteBody(exported)).not.toContain(retired);
@@ -186,7 +186,7 @@ test('sync, remember, withdraw, metadata repair, migration, export and HTTP MCP 
     expect(await engine.executeRaw('SELECT id FROM facts WHERE source_id=$1 AND fact=$2 AND expired_at IS NULL', [source.id, retired])).toHaveLength(0);
 
     await engine.setConfig('search.mcp_keyword_only', 'true');
-    const token = `gbrain_${randomUUID()}`;
+    const token = `tenxbrain_${randomUUID()}`;
     await engine.executeRaw('INSERT INTO access_tokens(name,token_hash,permissions,scopes) VALUES($1,$2,$3::text::jsonb,$4::text[])',
       ['synthetic-wave', createHash('sha256').update(token).digest('hex'), JSON.stringify({ source_id: source.id, takes_holders: ['world'] }), ['read']]);
     const server = await startHttpTransport({ port: 0, engine });
@@ -233,8 +233,8 @@ test('sync, remember, withdraw, metadata repair, migration, export and HTTP MCP 
     const transport = new StdioClientTransport({ command: process.execPath,
       args: ['--no-env-file', 'run', join(import.meta.dir, '../src/cli.ts'), 'serve', '--surface', 'starter'],
       cwd: fixture.home, stderr: 'pipe', env: keylessBrainEnv(process.env, fixture.home, {
-        DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_ENGINE: undefined, GBRAIN_BRAIN_ID: 'host',
-        GBRAIN_SOURCE: source.id, GBRAIN_SCHEMA_PACK: 'gbrain-base-v2', GBRAIN_SWEEP: '0', GBRAIN_SKIP_STARTUP_HOOKS: '1',
+        DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_ENGINE: undefined, TENX_BRAIN_ID: 'host',
+        TENX_SOURCE: source.id, TENX_SCHEMA_PACK: 'tenxbrain-base-v2', TENX_SWEEP: '0', TENX_SKIP_STARTUP_HOOKS: '1',
         OPENAI_API_KEY: 'synthetic-only', OPENAI_BASE_URL: `http://127.0.0.1:${provider.port}/v1`,
       }),
     });

@@ -1,5 +1,5 @@
 /**
- * Shared `gbrain <verb> [--flag ...]` scanner for the doc↔CLI truth checks
+ * Shared `tenxbrain <verb> [--flag ...]` scanner for the doc↔CLI truth checks
  * (test/docs-cli-commands.test.ts, test/remediation-command-resolution.test.ts).
  *
  * One definition of "a live verb", "command position", "code regions of a
@@ -37,7 +37,7 @@ export function liveCliVerbs(): Set<string> {
   return valid;
 }
 
-/** True when `gbrain` sits at command position (not mid-prose). */
+/** True when `tenxbrain` sits at command position (not mid-prose). */
 export function commandPosition(prefix: string): boolean {
   const p = prefix.trimEnd();
   return p === '' || /[|;&`(={[]$/.test(p) || /\$$/.test(p);
@@ -48,13 +48,13 @@ export function commandPosition(prefix: string): boolean {
  * an older release's CLI. Place it on the line directly above a code fence
  * (covers the whole block) or on/above a line with inline code.
  */
-export const HISTORICAL_MARKER = '<!-- gbrain-cli: historical -->';
+export const HISTORICAL_MARKER = '<!-- tenxbrain-cli: historical -->';
 
 export interface CodeLine { code: string; line: number; historical: boolean }
 
 /**
  * Fenced-block lines (backslash continuations joined) + inline code spans
- * that START with `gbrain `. Comment and ASCII-diagram lines are skipped.
+ * that START with `tenxbrain `. Comment and ASCII-diagram lines are skipped.
  */
 export function codeRegions(text: string): CodeLine[] {
   const out: CodeLine[] = [];
@@ -82,22 +82,22 @@ export function codeRegions(text: string): CodeLine[] {
       continue;
     }
     const historical = l.includes(HISTORICAL_MARKER) || markedAbove(i);
-    for (const m of l.matchAll(/`(gbrain [^`]+)`/g)) out.push({ code: m[1]!, line: i + 1, historical });
+    for (const m of l.matchAll(/`(tenxbrain [^`]+)`/g)) out.push({ code: m[1]!, line: i + 1, historical });
   }
   return out;
 }
 
 export interface Invocation { verb: string; argv: string[] }
 
-/** `gbrain <verb>` invocations at command position, with their argv up to the next shell operator. */
-export function gbrainInvocations(code: string): Invocation[] {
+/** `tenxbrain <verb>` invocations at command position, with their argv up to the next shell operator. */
+export function tenxbrainInvocations(code: string): Invocation[] {
   const out: Invocation[] = [];
-  for (const m of code.matchAll(/\bgbrain\s+([A-Za-z][\w-]*)/g)) {
+  for (const m of code.matchAll(/\btenxbrain\s+([A-Za-z][\w-]*)/g)) {
     const verb = m[1]!;
     if (!/^[a-z][a-z0-9_-]*$/.test(verb)) continue;
-    if (/^v\d+$/.test(verb) && /^\.\d/.test(code.slice(m.index! + m[0].length))) continue; // version banner (`gbrain v0.60.806.0`), not a command
+    if (/^v\d+$/.test(verb) && /^\.\d/.test(code.slice(m.index! + m[0].length))) continue; // version banner (`tenxbrain v0.60.806.0`), not a command
     if (!commandPosition(code.slice(0, m.index))) continue;
-    if (verb === 'notice' && code[m.index! - 1] === '[') continue; // `[gbrain notice <code> …]` block prefix, not a command
+    if (verb === 'notice' && code[m.index! - 1] === '[') continue; // `[tenxbrain notice <code> …]` block prefix, not a command
     out.push({ verb, argv: shellWords(code.slice(m.index! + m[0].length - verb.length)) });
   }
   return out;
@@ -173,5 +173,5 @@ export function flagRejection(inv: Invocation): string | null {
   const migrationError = migrationCliArgumentError(command, subArgs);
   if (migrationError) return migrationError.message;
   const flag = validateCommandFlags(command, subArgs);
-  return flag ? `unknown flag ${flag} for 'gbrain ${typed}'` : null;
+  return flag ? `unknown flag ${flag} for 'tenxbrain ${typed}'` : null;
 }

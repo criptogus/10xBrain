@@ -22,7 +22,7 @@ import { discoverConversationPages } from '../../src/core/cycle/transcript-disco
 const describePg = hasDatabase() ? describe : describe.skip;
 
 async function seed(engine: BrainEngine): Promise<void> {
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
   const slugs: string[] = [];
   for (let i = 0; i < 4; i++) {
     const slug = `meetings/2026-02-0${i + 1}-example-sync`;
@@ -75,7 +75,7 @@ describePg('wave 8 lane D2 — Postgres parity', () => {
   });
 
   test('#5879 orphan review and doctor consistency count undeclared types', async () => {
-    const pack = (await loadResolvedPackByName('gbrain-base-v2')).manifest;
+    const pack = (await loadResolvedPackByName('tenxbrain-base-v2')).manifest;
     for (const engine of [pglite, postgres]) {
       const r = await findTypeOrphans(engine, pack, { sourceIds: ['default'] }, 2);
       expect(r.orphan_count).toBe(3);
@@ -90,7 +90,7 @@ describePg('wave 8 lane D2 — Postgres parity', () => {
   test('#4419 conversation pages discovered with their frontmatter date', async () => {
     for (const engine of [pglite, postgres]) {
       const found = await discoverConversationPages(engine, { sourceId: 'default', minChars: 10, date: '2026-02-20' });
-      expect(found.map((t) => t.filePath)).toEqual(['gbrain-page://default/conversations/2026-02-20-session']);
+      expect(found.map((t) => t.filePath)).toEqual(['tenxbrain-page://default/conversations/2026-02-20-session']);
       expect(found[0].inferredDate).toBe('2026-02-20');
     }
   });

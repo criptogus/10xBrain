@@ -21,7 +21,7 @@ import { feedPemScan, initialPemScan, initialRegionScan, protectedRegionScan, wa
 import { mulberry32 } from '../helpers/seeded-random.ts';
 import { KEY_BODY, PEM_BEGIN_PKCS8, PEM_BEGIN_RSA, PEM_END_RSA, pick } from '../helpers/segment-bodies.ts';
 
-const ATOMS = ['<!--- gbrain:facts:begin -->', '<!--- gbrain:facts:end -->', '<!--- gbrain:takes:begin -->', '<!--- gbrain:takes:end -->',
+const ATOMS = ['<!--- tenxbrain:facts:begin -->', '<!--- tenxbrain:facts:end -->', '<!--- tenxbrain:takes:begin -->', '<!--- tenxbrain:takes:end -->',
   '```', '~~~', '````', '```js', '`', '\n', '\r\n', '\r', ' ', 'text', 'é', '😀', '  ```', '    ```', '\\`', '\u2028'];
 const PEM_ATOMS = [PEM_BEGIN_RSA, PEM_END_RSA, PEM_BEGIN_PKCS8, KEY_BODY, 'AAAA',
   '\n', '\r\n', ' ', 'prose words', '\\n', 'Proc-Type: 4,ENCRYPTED', '-----', 'BEGIN', ' PRIVATE KEY-----', 'x'.repeat(3000)];
@@ -63,8 +63,8 @@ describe('protectedRegionScan', () => {
   });
 
   test('a fence trust flip by append: the observed walk reports it, and a rescan under the new trust matches', () => {
-    const before = 'intro\n```\n<!--- gbrain:takes:begin -->\n```\nsecret <!--- gbrain:takes:end -->\n';
-    const appended = '```\nnever closed <!--- gbrain:takes:end -->\n';
+    const before = 'intro\n```\n<!--- tenxbrain:takes:begin -->\n```\nsecret <!--- tenxbrain:takes:end -->\n';
+    const appended = '```\nnever closed <!--- tenxbrain:takes:end -->\n';
     expect(markdownFenceTrusted(before)).toBe(true);
     expect(markdownFenceTrusted(before + appended)).toBe(false);
     const first = scanInPieces(before, true, () => 7);

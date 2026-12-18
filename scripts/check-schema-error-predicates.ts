@@ -19,13 +19,13 @@
  * `isMissingSchemaObject(e, "column", [names])` (or `"table"`), from
  * src/core/utils.ts.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+ * Seam: TENX_GUARD_ROOT (fixture tree root).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const ANCHOR = 'scripts/check-schema-error-predicates.ts (header)';
 const HELPER = 'src/core/utils.ts';
 const BROAD = new Set(['isUndefinedColumnError', 'isUndefinedTableError']);

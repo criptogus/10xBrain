@@ -64,7 +64,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
       const twoSources = async (b: BeliefBrain) => {
         await b.engine.setConfig('link_resolution.cross_source', 'true');
         await b.engine.transaction(async tx => {
-          await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+          await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
           await tx.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [other]);
         });
         const actor = await maintenanceAttribution(b.engine);
@@ -103,8 +103,8 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
             await release.promise;
           });
           const disabling = pausing(b.engine, async (tx, member, args) => {
-            // The write context (gbrain.write_sources) is the typed setWriteContext member now; it was one raw set_config statement.
-            if ((member === 'setWriteContext' || (member === 'executeRaw' && String(args[0]).includes('gbrain.write_sources'))) && !disablePid) disablePid = await pid(tx);
+            // The write context (tenxbrain.write_sources) is the typed setWriteContext member now; it was one raw set_config statement.
+            if ((member === 'setWriteContext' || (member === 'executeRaw' && String(args[0]).includes('tenxbrain.write_sources'))) && !disablePid) disablePid = await pid(tx);
           });
           const watchdog = setTimeout(() => release.resolve(), 30_000);
           const reconcile = runMentionPass(reconciling, { sourceId: b.sourceId });

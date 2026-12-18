@@ -2,14 +2,14 @@
  * C5 (agent operator wave): commands that read a payload from stdin never
  * hang on an open-but-silent pipe and never process partial input.
  *
- * Protects: `gbrain report` used readFileSync('/dev/stdin') (blocks forever on
+ * Protects: `tenxbrain report` used readFileSync('/dev/stdin') (blocks forever on
  * an open pipe and ignores SIGTERM), `capture --stdin` and `connectors auth
  * --cookie -` used `for await (process.stdin)` (no EOF/timeout). Each now goes
  * through interaction.readStdinBounded via src/core/stdin-read.ts: a silent
  * pipe ends with the "stdin was open but silent" message and a non-zero exit;
  * a closed stdin (</dev/null) is an empty payload, not a hang.
  *
- * Serial: spawns the real CLI with stdin held open (GBRAIN_STDIN_TIMEOUT_MS
+ * Serial: spawns the real CLI with stdin held open (TENX_STDIN_TIMEOUT_MS
  * keeps it fast). Fails on the base: the report spawn is killed by the
  * harness timeout instead of exiting.
  */
@@ -23,15 +23,15 @@ import { fileURLToPath } from 'node:url';
 const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 let home: string;
 
-beforeAll(() => { home = mkdtempSync(join(tmpdir(), 'gbrain-stdin-silent-')); });
+beforeAll(() => { home = mkdtempSync(join(tmpdir(), 'tenxbrain-stdin-silent-')); });
 afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
 /** Run the CLI with stdin an open pipe that never writes (or /dev/null). */
 async function runCli(args: string[], stdin: 'silent' | 'devnull', timeoutMs = 20_000) {
-  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GBRAIN_'))) as Record<string, string>;
+  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('TENX_'))) as Record<string, string>;
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, ...args], {
     cwd: home,
-    env: { ...base, GBRAIN_HOME: home, HOME: home, GBRAIN_STDIN_TIMEOUT_MS: '1500', GBRAIN_NON_INTERACTIVE: '1' },
+    env: { ...base, TENX_HOME: home, HOME: home, TENX_STDIN_TIMEOUT_MS: '1500', TENX_NON_INTERACTIVE: '1' },
     stdin: stdin === 'silent' ? 'pipe' : Bun.file('/dev/null'),
     stdout: 'pipe',
     stderr: 'pipe',
@@ -53,7 +53,7 @@ describe('silent stdin never hangs', () => {
     expect(r.killed).toBe(false);
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain('stdin was open but silent');
-    expect(r.stderr).toContain('GBRAIN_STDIN_TIMEOUT_MS');
+    expect(r.stderr).toContain('TENX_STDIN_TIMEOUT_MS');
     expect(readdirSync(home).includes('reports')).toBe(false);
   }, 30_000);
 

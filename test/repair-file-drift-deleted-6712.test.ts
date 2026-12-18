@@ -1,5 +1,5 @@
 /**
- * #6712 wave: `gbrain repair file-drift` resolves a live page whose canonical file is gone from the last commit.
+ * #6712 wave: `tenxbrain repair file-drift` resolves a live page whose canonical file is gone from the last commit.
  *
  * Before the wave, reconcile refused a missing canonical file ("repair does not restore files"), so the route every
  * missing-file receipt and held deletion named led nowhere. Now, preview-first and bound to the page revision and the
@@ -9,8 +9,8 @@
  *   - a file that reappears, or a page revision that moves, between preview and apply is `changed_since_preview` and
  *     nothing is written;
  *   - a file deleted only in the worktree (still committed at HEAD) is not file-drift's to resolve: the preview and
- *     the reconcile refusal route it to committing the deletion or `gbrain repair ghost-pages`, while a file gone from
- *     HEAD routes to `gbrain repair file-drift`.
+ *     the reconcile refusal route it to committing the deletion or `tenxbrain repair ghost-pages`, while a file gone from
+ *     HEAD routes to `tenxbrain repair file-drift`.
  * Real PGLite (and Postgres when DATABASE_URL is set) with a claimed canonical Git worktree; no seams.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -63,12 +63,12 @@ for (const backend of testBackends()) describe(`#6712 wave: deleted-file repair 
 
   interface Fixture { root: string; sourceId: string; ctx: OperationContext }
   async function fixture(run: (f: Fixture) => Promise<void>): Promise<void> {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-6712-deleted-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6712-deleted-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     execFileSync('git', ['init', '-q'], { cwd: root });
     const sourceId = `del6712-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
         await claimWorktree(engine, sourceId, root);
@@ -172,7 +172,7 @@ for (const backend of testBackends()) describe(`#6712 wave: deleted-file repair 
     const listed = (preview.listing ?? []).find(entry => entry.item === `${sourceId}:notes/route`)!;
     expect(listed.class).toBe('deletion_uncommitted');
     expect(listed.detail).toContain('commit the deletion');
-    expect(listed.detail).toContain(`gbrain repair ghost-pages --source ${sourceId}`);
+    expect(listed.detail).toContain(`tenxbrain repair ghost-pages --source ${sourceId}`);
     expect(existsSync(join(root, 'notes/route.md'))).toBe(false);
 
     const refusal = async () => withVerifiedLocalRegistration(engine, await registerLocalWriter(engine, 'cli'),
@@ -181,28 +181,28 @@ for (const backend of testBackends()) describe(`#6712 wave: deleted-file repair 
     const uncommitted = await refusal();
     expect(uncommitted.code).toBe('source_changed');
     expect(uncommitted.suggestion).toContain('commit the deletion');
-    expect(uncommitted.suggestion).toContain(`gbrain repair ghost-pages --source ${sourceId}`);
+    expect(uncommitted.suggestion).toContain(`tenxbrain repair ghost-pages --source ${sourceId}`);
     expect(uncommitted.suggestion).not.toContain('repair file-drift');
 
     git(root, 'rm', '-q', '--cached', '--', 'notes/route.md'); git(root, 'commit', '-q', '-m', 'commit the deletion');
     const committed = await refusal();
     expect(committed.code).toBe('source_changed');
-    expect(committed.suggestion).toContain(`gbrain repair file-drift --source ${sourceId} --slug notes/route --prefer database`);
+    expect(committed.suggestion).toContain(`tenxbrain repair file-drift --source ${sourceId} --slug notes/route --prefer database`);
     expect(committed.suggestion).toContain('--prefer file');
   }), 240_000);
 
-  test('--prefer file soft deletes honor the mass-delete valve: over half of the file-backed pages refuses unless GBRAIN_ALLOW_MASS_RECONCILE=1', () => fixture(async ({ root, sourceId, ctx }) => {
+  test('--prefer file soft deletes honor the mass-delete valve: over half of the file-backed pages refuses unless TENX_ALLOW_MASS_RECONCILE=1', () => fixture(async ({ root, sourceId, ctx }) => {
     const slugs = Array.from({ length: 22 }, (_, i) => `notes/m-${String(i).padStart(2, '0')}`);
     for (const slug of slugs) await put(ctx, slug, `Body of ${slug}.`);
     const gone = slugs.slice(0, 12);
     removeFiles(root, gone, 'committed');
     const preview = await run(sourceId, { slugs: gone, prefer: 'file' });
     expect(preview.affected).toBe(12);
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: undefined }, async () => {
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: undefined }, async () => {
       await expect(run(sourceId, { slugs: gone, prefer: 'file', expect: preview.preview_hash! })).rejects.toMatchObject({ code: 'ghost_mass_delete_refused' });
     });
     for (const slug of gone) expect((await snapshot(sourceId, slug)).page.deleted_at).toBeFalsy();
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, async () => {
       expect((await run(sourceId, { slugs: gone, prefer: 'file', expect: preview.preview_hash! })).outcomes).toEqual({ repaired: 12 });
     });
     for (const slug of gone) expect((await snapshot(sourceId, slug)).page.deleted_at).toBeTruthy();
@@ -213,9 +213,9 @@ for (const backend of testBackends()) describe(`#6712 wave: deleted-file repair 
 test('a held deletion whose page moved routes to repair file-drift, not to a reconcile preview that refuses a missing file', () => {
   const fix = gitHoldFix({ source_id: 'notes-src', path: 'notes/gone.md', code: 'concurrent_write', slug: 'notes/gone',
     meta: { recovery_version: 1, deleted: true, page_revision: '00000000-0000-4000-8000-000000000001' } } as never);
-  expect(fix.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', 'notes-src', '--slug', 'notes/gone', '--prefer', 'database']);
+  expect(fix.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', 'notes-src', '--slug', 'notes/gone', '--prefer', 'database']);
   expect(fix.why).toContain('--prefer file');
   const live = gitHoldFix({ source_id: 'notes-src', path: 'notes/edited.md', code: 'concurrent_write', slug: 'notes/edited',
     meta: { recovery_version: 1 } } as never);
-  expect(live.argv).toEqual(['gbrain', 'sources', 'reconcile', 'notes-src', 'notes/edited', '--preview']);
+  expect(live.argv).toEqual(['tenxbrain', 'sources', 'reconcile', 'notes-src', 'notes/edited', '--preview']);
 });

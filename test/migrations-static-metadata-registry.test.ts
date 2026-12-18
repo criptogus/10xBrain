@@ -119,8 +119,8 @@ describe('v0.12.0 — Knowledge Graph auto-wire migration', () => {
     const content = readFileSync(path, 'utf-8');
     expect(content).toContain('feature_pitch:');
     expect(content).toContain('Knowledge Graph');
-    expect(content).toContain('gbrain extract links --source db');
-    expect(content).toContain('gbrain extract timeline --source db');
+    expect(content).toContain('tenxbrain extract links --source db');
+    expect(content).toContain('tenxbrain extract timeline --source db');
   });
 });
 
@@ -141,7 +141,7 @@ describe('v0.12.2 — JSONB double-encode repair migration', () => {
     expect(desc).toContain('ingest_log.pages_updated');
     expect(desc).toContain('files.metadata');
     expect(desc).toContain('page_versions.frontmatter');
-    expect(desc).toContain('gbrain sync --full');
+    expect(desc).toContain('tenxbrain sync --full');
   });
 
   test('dry-run skips all side-effect phases', async () => {
@@ -184,16 +184,16 @@ describe('v0.13.0 — Frontmatter relationship indexing migration', () => {
     expect(v0130Source).not.toContain('process.execPath');
   });
 
-  test('source does NOT build commands from a GBRAIN constant (Bug 1 regression)', () => {
-    expect(v0130Source).not.toMatch(/const\s+GBRAIN\s*=/);
-    expect(v0130Source).not.toMatch(/\$\{GBRAIN\}/);
+  test('source does NOT build commands from a TENX constant (Bug 1 regression)', () => {
+    expect(v0130Source).not.toMatch(/const\s+TENX\s*=/);
+    expect(v0130Source).not.toMatch(/\$\{TENX\}/);
   });
 
-  test('phases use in-process schema + bare gbrain subprocess (v0.41.37.0 #1605)', () => {
+  test('phases use in-process schema + bare tenxbrain subprocess (v0.41.37.0 #1605)', () => {
     expect(v0130Source).toContain('runMigrateOnlyCore()');
-    expect(v0130Source).not.toContain("execSync('gbrain init --migrate-only'");
-    expect(v0130Source).toContain("runGbrainSubprocess('gbrain extract links --source db --include-frontmatter'");
-    expect(v0130Source).toContain("execSync(gbrainChildCommand('gbrain call get_stats')");
+    expect(v0130Source).not.toContain("execSync('tenxbrain init --migrate-only'");
+    expect(v0130Source).toContain("runtenxbrainSubprocess('tenxbrain extract links --source db --include-frontmatter'");
+    expect(v0130Source).toContain("execSync(tenxbrainChildCommand('tenxbrain call get_stats')");
   });
 
   test('phase commands never reference bun or .ts paths (Bug 1 regression)', () => {

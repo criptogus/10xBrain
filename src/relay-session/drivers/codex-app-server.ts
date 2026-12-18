@@ -1,6 +1,6 @@
 /**
  * Flag-gated native Codex App-Server driver (`codex app-server --listen stdio://`
- * or verified local `unix://`) for GBrain Agent Relay v2 (Sections 1.1, 5.1, 5.3,
+ * or verified local `unix://`) for TenxBrain Agent Relay v2 (Sections 1.1, 5.1, 5.3,
  * 7.2, 9.2 PR 4).
  *
  * Security & correctness invariants:
@@ -728,7 +728,7 @@ export class CodexAppServerSession implements RelayV2ManagedSession {
 
   async initializeAndOpen(): Promise<{ nativeSessionId: string }> {
     const timeoutMs = this.opts.handshakeTimeoutMs ?? 10_000;
-    await this.sendRpc('initialize', { clientInfo: { name: 'gbrain-relay-v2', version: VERSION }, capabilities: { experimentalApi: true } }, timeoutMs);
+    await this.sendRpc('initialize', { clientInfo: { name: 'tenxbrain-relay-v2', version: VERSION }, capabilities: { experimentalApi: true } }, timeoutMs);
     this.writeJsonRpc({ jsonrpc: '2.0', method: 'initialized', params: {} });
 
     const codexPolicy = mapRelayApprovalPolicyToCodex(this.opts.approvalPolicy);

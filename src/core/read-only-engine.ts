@@ -47,7 +47,7 @@ export {
   type ReadOnlyEngineOptions,
 };
 
-const RAW_ENGINE_SYMBOL = Symbol.for('gbrain.engine.raw');
+const RAW_ENGINE_SYMBOL = Symbol.for('tenxbrain.engine.raw');
 
 /** Re-wrap a replacement inner engine (e.g. deadlineBoundEngine(base)) with the same read-only metadata. */
 export function rewrapReadOnlyEngine(source: BrainEngine, inner: BrainEngine): BrainEngine {

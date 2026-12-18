@@ -1,6 +1,6 @@
 /**
- * `gbrain beliefs replay-purges` (docs/designs/BELIEF_LEDGER.md section 8): a
- * Postgres restore happens outside gbrain, so the purges made after the backup
+ * `tenxbrain beliefs replay-purges` (docs/designs/BELIEF_LEDGER.md section 8): a
+ * Postgres restore happens outside tenxbrain, so the purges made after the backup
  * are replayed into the restored database here, from a purge mirror
  * (`--purge-mirror <absolute path>`) or from the pre-restore database
  * (`--from-url-env <VAR>`, the URL never on argv). A dry run by default: the
@@ -21,8 +21,8 @@ export interface ReplayPurgesReport extends PurgeReplayResult { applied: boolean
 
 export async function replayPurgesCli(engine: BrainEngine, args: string[]): Promise<{ value: ReplayPurgesReport; text: string }> {
   if (engine.kind !== 'postgres') {
-    throw opError('invalid_params', 'gbrain beliefs replay-purges replays purges into a restored Postgres brain; a PGLite restore replays them itself.',
-      'On PGLite, run gbrain backup restore --purge-mirror <absolute path> to name a purge mirror other than the brain home\'s.');
+    throw opError('invalid_params', 'tenxbrain beliefs replay-purges replays purges into a restored Postgres brain; a PGLite restore replays them itself.',
+      'On PGLite, run tenxbrain backup restore --purge-mirror <absolute path> to name a purge mirror other than the brain home\'s.');
   }
   const archivedAt = flag(args, '--archived-at');
   if (!archivedAt || Number.isNaN(Date.parse(archivedAt))) {
@@ -32,7 +32,7 @@ export async function replayPurgesCli(engine: BrainEngine, args: string[]): Prom
   const urlEnv = flag(args, '--from-url-env');
   if (!mirror === !urlEnv) {
     throw opError('invalid_params', 'Name exactly one replay source: --purge-mirror <absolute path> or --from-url-env <VAR>.',
-      'The purge mirror is <brain home>/.gbrain/purge-events.jsonl on the host that ran the purges; --from-url-env names an environment variable holding the pre-restore database URL.');
+      'The purge mirror is <brain home>/.tenxbrain/purge-events.jsonl on the host that ran the purges; --from-url-env names an environment variable holding the pre-restore database URL.');
   }
   if (mirror && !isAbsolute(mirror)) throw opError('invalid_params', `--purge-mirror must be an absolute path (got ${mirror}).`, 'Pass the mirror file\'s absolute path.');
   let lines;
@@ -51,7 +51,7 @@ export async function replayPurgesCli(engine: BrainEngine, args: string[]): Prom
   }
   const apply = args.includes('--apply');
   const result = await replayPurges(engine, { lines, archivedAt, apply });
-  const applyArgv = ['gbrain', 'beliefs', 'replay-purges', '--archived-at', archivedAt, ...(mirror ? ['--purge-mirror', mirror] : ['--from-url-env', urlEnv!]), '--apply'];
+  const applyArgv = ['tenxbrain', 'beliefs', 'replay-purges', '--archived-at', archivedAt, ...(mirror ? ['--purge-mirror', mirror] : ['--from-url-env', urlEnv!]), '--apply'];
   const value: ReplayPurgesReport = { ...result, applied: apply, archived_at: new Date(archivedAt).toISOString(), from: mirror ? 'purge_mirror' : 'database', ...(apply ? {} : { apply_argv: applyArgv }) };
   const counts = `${result.replays.length} purge(s) (${result.state}${result.ledger === 'absent' ? ', no belief ledger in the restored database' : ''})`;
   const text = apply ? `Replayed ${counts} into the restored database.`

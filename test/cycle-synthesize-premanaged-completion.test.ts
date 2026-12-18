@@ -38,7 +38,7 @@ let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-premanaged-synth-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-premanaged-synth-'));
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
     await engine.connect({ database_path: join(dataDir, 'pglite') });

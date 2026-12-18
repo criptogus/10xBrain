@@ -35,7 +35,7 @@ const SOURCE = 'default';
 async function reset(): Promise<void> {
   await engine.unsetConfig(SYNC_ADMISSION_KEY);
   await engine.executeRaw('DELETE FROM op_checkpoints WHERE op=ANY($1::text[])', [[SYNC_ADMISSION_SET_OP, 'managed-sync-pass']]);
-  await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [syncLockId(SOURCE)]);
+  await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [syncLockId(SOURCE)]);
   // A shared Postgres keeps earlier files' requests for this source, and their effects reference them.
   await engine.executeRaw('DELETE FROM persistence_effects WHERE request_id IN (SELECT id FROM persistence_requests WHERE source_id=$1)', [SOURCE]);
   await engine.executeRaw('DELETE FROM persistence_requests WHERE source_id=$1', [SOURCE]);
@@ -64,7 +64,7 @@ async function pinPass(token: string, startedAt: string, outcome: ManagedSyncPas
   await engine.transaction(tx => writePassRow(tx, passValue(token, startedAt, outcome), { pin: true }));
 }
 async function holdLease(token: string) {
-  await engine.executeRaw(`INSERT INTO gbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,last_refreshed_at,acquisition_token)
+  await engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,last_refreshed_at,acquisition_token)
     VALUES($1,4242,'host-example',now(),now()+interval '2 minutes',now(),$2::uuid)
     ON CONFLICT (id) DO UPDATE SET acquisition_token=EXCLUDED.acquisition_token, ttl_expires_at=EXCLUDED.ttl_expires_at`, [syncLockId(SOURCE), token]);
 }
@@ -85,7 +85,7 @@ async function status() {
 async function setManaged(enabled: boolean) {
   await engine.transaction(async tx => {
     await declarePersistenceProtocol(tx);
-    await tx.executeRaw("SELECT set_config('gbrain.writer_quiesced','true',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.writer_quiesced','true',true)");
     await tx.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [enabled]);
   });
 }
@@ -146,7 +146,7 @@ for (const backend of testBackends()) describe(backend, () => {
     expect((await status()).effective).toBe(true);
     await pinPass(token, new Date(Date.now() - 60_000).toISOString());
     expect((await status()).effective).toBe(false);
-    await engine.executeRaw("UPDATE gbrain_cycle_locks SET ttl_expires_at=now()-interval '1 second' WHERE id=$1", [syncLockId(SOURCE)]);
+    await engine.executeRaw("UPDATE tenxbrain_cycle_locks SET ttl_expires_at=now()-interval '1 second' WHERE id=$1", [syncLockId(SOURCE)]);
     expect((await status()).effective).toBe(true);
     await holdLease(randomUUID());
     expect((await status()).effective).toBe(true);
@@ -193,10 +193,10 @@ for (const backend of testBackends()) describe(backend, () => {
         if (!Array.isArray(checks)) throw new Error('sync_admission_restricted returned no checks');
         const [check] = checks;
         expect(check).toMatchObject({ name: 'sync_admission_restricted', status: 'warn', details: { value, age_seconds: expect.any(Number) },
-          fix: { argv: ['gbrain', 'config', 'set', 'sync.admission', 'normal'], actor: 'user' } });
+          fix: { argv: ['tenxbrain', 'config', 'set', 'sync.admission', 'normal'], actor: 'user' } });
         expect(check!.message).toContain(`sync.admission is ${value}, set `);
         expect(check!.message).toContain(' ago (');
-        expect(check!.message).toContain('gbrain config set sync.admission normal');
+        expect(check!.message).toContain('tenxbrain config set sync.admission normal');
         expect(renderAction(check!.fix as Action, cliRenderContext()).next).toBe('tell_user_to_run');
       }
       expect((await config(['set', SYNC_ADMISSION_KEY, 'normal'])).exit).toBeNull();

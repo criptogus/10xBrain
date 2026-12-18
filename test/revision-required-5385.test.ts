@@ -52,7 +52,7 @@ describe('#5385 assertPageRevision', () => {
     const entry = CODES.revision_required;
     expect(entry.class).toBe('caller');
     expect(entry.fix?.mcp?.tool).toBe('get_page');
-    expect(entry.fix?.argv?.[0]).toBe('gbrain');
+    expect(entry.fix?.argv?.[0]).toBe('tenxbrain');
     expect(entry.summary).toContain('expected revision');
   });
 });
@@ -80,7 +80,7 @@ describe('#5385 on a PGLite brain through the tool surface', () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    await engine.setConfig('schema_pack', 'gbrain-base');
+    await engine.setConfig('schema_pack', 'tenxbrain-base');
   });
   afterAll(async () => { await engine.disconnect(); });
 

@@ -78,9 +78,9 @@ describe('cycle embed phase reports embed failures (E-A)', () => {
     expect((phase.details.failure_samples as string[]).join(' ')).toContain('default:images/scan-0001');
     expect(phase.summary).toContain('1 chunk(s) could not be embedded this run');
     const fix = phase.details.fix as { argv: string[]; consent: string[]; verify: { argv: string[] } };
-    expect(fix.argv).toEqual(['gbrain', 'embed', '--stale', '--catch-up', '--yes']);
+    expect(fix.argv).toEqual(['tenxbrain', 'embed', '--stale', '--catch-up', '--yes']);
     expect(fix.consent).toEqual(['paid']);
-    expect(fix.verify.argv).toEqual(['gbrain', 'doctor', '--only', 'embeddings', '--json']);
+    expect(fix.verify.argv).toEqual(['tenxbrain', 'doctor', '--only', 'embeddings', '--json']);
   });
 
   test('a clean drain stays ok with no fix', async () => {

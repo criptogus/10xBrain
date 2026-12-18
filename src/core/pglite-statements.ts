@@ -105,9 +105,9 @@ export class PgliteReservationCallerTransactionError extends Error {
 export const PGLITE_PRIVATE_MEMBERS = ['_checkReady', '_runExclusiveQuery', '_runExclusiveTransaction'] as const;
 
 /** Kept on the database itself, so the state dies with it: set when a reservation could not roll back its callback's writes. */
-const BROKEN = Symbol('gbrain.pgliteReservationBroken');
+const BROKEN = Symbol('tenxbrain.pgliteReservationBroken');
 /** Marks a database whose transaction mutex already rechecks the broken state. */
-const GUARDED = Symbol('gbrain.pgliteBrokenRecheck');
+const GUARDED = Symbol('tenxbrain.pgliteBrokenRecheck');
 type GuardedDatabase = ExclusiveDatabase & { [BROKEN]?: PgliteReservationCleanupError; [GUARDED]?: true };
 
 /**
@@ -121,7 +121,7 @@ function recheckBrokenUnderMutex(db: GuardedDatabase): void {
   for (const member of PGLITE_PRIVATE_MEMBERS) {
     if (typeof db[member] !== 'function') {
       throw new Error(`PGLite: this PGlite build has no ${member}(), which withReservedConnection depends on. `
-        + 'The installed @electric-sql/pglite version is not the one gbrain supports; reinstall gbrain\'s pinned version.');
+        + 'The installed @electric-sql/pglite version is not the one tenxbrain supports; reinstall tenxbrain\'s pinned version.');
     }
   }
   if (db[GUARDED]) return;
@@ -482,7 +482,7 @@ export class PgliteStatementCache {
       return cached;
     }
     if (this.statements.size >= this.capacity) this.forget(this.statements.keys().next().value!);
-    const statement = await this.describe(`gbrain_s${++this.next}`, sql, this.retired.splice(0));
+    const statement = await this.describe(`tenxbrain_s${++this.next}`, sql, this.retired.splice(0));
     this.statements.set(sql, statement);
     return statement;
   }
@@ -530,7 +530,7 @@ export class PgliteStatementCache {
 /**
  * Codec setup after connect. PGlite copies `db.parsers` into a fresh object for every query result. Its
  * array-type init registers one parser per composite (table row) array type,
- * most of the map in a gbrain schema, and gbrain never selects those arrays;
+ * most of the map in a tenxbrain schema, and tenxbrain never selects those arrays;
  * the per-query copy then dominated short statements. Their values would only
  * have been split into unparsed strings, so drop them. Then install the
  * Buffer bytea codec below.

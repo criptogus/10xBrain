@@ -1,5 +1,5 @@
 /**
- * #5227 (W14 P1.6, [R8]): `gbrain init` / `upgrade` no longer hang behind an
+ * #5227 (W14 P1.6, [R8]): `tenxbrain init` / `upgrade` no longer hang behind an
  * open transaction. The schema replay runs under a session-level
  * `lock_timeout` on the reserved DDL backend (restored afterwards), SQLSTATE
  * 55P03 becomes the typed `schema_lock_blocked` refusal naming the blocking
@@ -30,7 +30,7 @@ describe('#5227 schema DDL waits are bounded and typed', () => {
 
   /** An open transaction holding a SHARE lock on `pages` from another session, named so the refusal can be checked for it. */
   async function blocker(run: (holder: ReturnType<typeof postgres>) => Promise<void>) {
-    const holder = postgres(url, { max: 1, prepare: false, onnotice: () => {}, connection: { application_name: 'gbrain-test-blocker' } });
+    const holder = postgres(url, { max: 1, prepare: false, onnotice: () => {}, connection: { application_name: 'tenxbrain-test-blocker' } });
     try {
       await holder.unsafe('BEGIN');
       await holder.unsafe('LOCK TABLE pages IN SHARE MODE');
@@ -43,10 +43,10 @@ describe('#5227 schema DDL waits are bounded and typed', () => {
 
   test('init under a blocker fails typed within the injected timeout, naming the blocking session without its query text', () => blocker(async () => {
     const started = Date.now();
-    const error = await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '2' }, () => engine.initSchema()).catch((e: Error) => e) as Error & Record<string, string>;
+    const error = await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '2' }, () => engine.initSchema()).catch((e: Error) => e) as Error & Record<string, string>;
     expect(Date.now() - started).toBeLessThan(20_000);
     expect(error).toMatchObject({ code: 'schema_lock_blocked', detail: 'replay' });
-    expect(error.message).toContain('gbrain-test-blocker');
+    expect(error.message).toContain('tenxbrain-test-blocker');
     expect(error.message).toMatch(/Blocked by pid \d+/);
     expect(error.message).toContain('idle in transaction');
     expect(error.message).not.toContain('sampled after the cancel');
@@ -77,7 +77,7 @@ describe('#5227 schema DDL waits are bounded and typed', () => {
 
   test('a transaction-wrapped migration under a blocker fails with the same typed code (SET LOCAL inside the real transaction)', () => blocker(async () => {
     const migration = { version: 999_999, name: 'w14_p16_probe', sql: 'ALTER TABLE pages ADD COLUMN IF NOT EXISTS w14_probe_column INTEGER' };
-    const error = await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, () => runMigrationSQL(engine, migration, migration.sql)).catch((e: Error) => e) as Error & Record<string, string>;
+    const error = await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, () => runMigrationSQL(engine, migration, migration.sql)).catch((e: Error) => e) as Error & Record<string, string>;
     expect(error).toMatchObject({ code: 'schema_lock_blocked', detail: 'migration v999999' });
     expect((await engine.executeRaw("SELECT 1 FROM information_schema.columns WHERE table_name='pages' AND column_name='w14_probe_column'")).length).toBe(0);
   }), 60_000);

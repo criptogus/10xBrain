@@ -31,7 +31,7 @@ const page = (slug: string, text = `Body of ${slug}.`) =>
 
 const raw = <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => engine.executeRaw<T>(sql, params);
 
-const fingerprint = async (claim: string) => (await raw<{ h: string }>('SELECT gbrain_fact_fingerprint($1) AS h', [claim]))[0]!.h;
+const fingerprint = async (claim: string) => (await raw<{ h: string }>('SELECT tenxbrain_fact_fingerprint($1) AS h', [claim]))[0]!.h;
 
 /** A 1536-dimension vector text with a one in position `hot`. */
 const vec = (hot: number) => `[${Array.from({ length: 1536 }, (_, i) => (i === hot ? 1 : 0)).join(',')}]`;

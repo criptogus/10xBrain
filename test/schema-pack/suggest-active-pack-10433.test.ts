@@ -1,11 +1,11 @@
 /**
- * #10433: `gbrain schema suggest` (and the dream schema-suggest phase) proposes add_type only for real gaps.
+ * #10433: `tenxbrain schema suggest` (and the dream schema-suggest phase) proposes add_type only for real gaps.
  *
  * Before the fix every slug prefix with enough pages got an add_type suggestion named after the folder, even when
  * the active pack already declares that folder as a path prefix or the folder's pages already carry types the pack
  * declares, so a brain whose pack covers its folders got only pluralized duplicates. Now a prefix the pack declares,
  * or whose typed pages all carry a declared type (or alias), is skipped with a note. PGLite (repo-less), the bundled
- * default pack (gbrain-base).
+ * default pack (tenxbrain-base).
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';

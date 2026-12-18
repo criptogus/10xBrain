@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { claimWorktree } from '../../src/core/persistence/ownership.ts';
 import { disposePersistenceConsumer, waitForWrites } from '../../src/core/persistence/service.ts';
 import { TERMINAL_STATES, type WriteRequest } from '../../src/core/persistence/model.ts';
@@ -64,10 +64,10 @@ export async function sourceCheckpoint(engine: BrainEngine, id: string) {
 
 export function createConnectorFixture() {
   const backends = testBackends();
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-connector-parity-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-connector-parity-'));
   const engines: BrainEngine[] = [];
   let closePostgres: (() => Promise<void>) | undefined;
-  const env = { GBRAIN_HOME: home, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' };
+  const env = { TENX_HOME: home, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' };
   const setup = async () => {
     connectorWaitBudget.ms = CONNECTOR_WAIT_BUDGET_MS;
     if (backends.includes('pglite')) {
@@ -106,7 +106,7 @@ export function createConnectorFixture() {
   }
 
   async function standaloneConnector(engine: BrainEngine, f: { id: string; dir: string }, sourceConfig: Record<string, unknown>, crash = false, retryFailed = false) {
-    let database: GBrainConfig & { poolSize?: number } = { engine: 'pglite', database_path: join(home, 'database') };
+    let database: TenxBrainConfig & { poolSize?: number } = { engine: 'pglite', database_path: join(home, 'database') };
     if (engine.kind === 'postgres') {
       const [row] = await engine.executeRaw<{ name: string }>('SELECT current_database() AS name');
       const url = new URL(process.env.DATABASE_URL!);
@@ -118,7 +118,7 @@ export function createConnectorFixture() {
     let childPid: number | undefined;
     try {
       const child = Bun.spawn([process.execPath, 'run', join(import.meta.dir, 'connector-restart.ts')], {
-        env: { ...process.env, ...env, GBRAIN_TEST_CONNECTOR_RESTART: JSON.stringify({ database, sourceId: f.id,
+        env: { ...process.env, ...env, TENX_TEST_CONNECTOR_RESTART: JSON.stringify({ database, sourceId: f.id,
           root: f.dir, sourceConfig, body: 'Updated organization after interruption', crash, retryFailed }) }, stdout: 'pipe', stderr: 'pipe',
       });
       childPid = child.pid;
@@ -129,7 +129,7 @@ export function createConnectorFixture() {
       } finally { clearTimeout(timer); if (child.exitCode === null) child.kill('SIGKILL'); await child.exited; }
     } finally {
       await engine.connect(database);
-      if (crash && childPid !== undefined) await engine.executeRaw(`UPDATE gbrain_cycle_locks
+      if (crash && childPid !== undefined) await engine.executeRaw(`UPDATE tenxbrain_cycle_locks
         SET acquired_at=now()-interval '2 minutes',last_refreshed_at=now()-interval '1 hour',ttl_expires_at=now()-interval '1 hour'
         WHERE id=$1 AND holder_pid=$2`, [syncLockId(f.id), childPid]);
     }

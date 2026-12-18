@@ -7,34 +7,34 @@ import { join } from 'node:path';
 import postgres from '#postgres';
 import { hasPendingMigrations, LATEST_VERSION } from '../../src/core/migrate.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
-import { makeDoctorHome, runGbrain, type GbrainRun } from '../helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain, type tenxbrainRun } from '../helpers/doctor-json-golden.ts';
 import { LEGACY_EMBEDDING_CONFIG } from '../helpers/legacy-embedding-config.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { assertSafeE2eDatabaseUrl, hasDatabase } from './helpers.ts';
 
 const PENDING = String(LATEST_VERSION - 1);
-type Doctor = (...args: string[]) => Promise<GbrainRun>;
+type Doctor = (...args: string[]) => Promise<tenxbrainRun>;
 
 async function withDatabase(fn: (engine: PostgresEngine, doctor: Doctor) => Promise<void>) {
   const adminUrl = process.env.DATABASE_URL!;
   assertSafeE2eDatabaseUrl(adminUrl);
-  const name = `gbrain_test_doctor_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_doctor_${randomUUID().replaceAll('-', '')}`;
   const admin = postgres(adminUrl, { max: 1, prepare: false });
   const url = new URL(adminUrl);
   url.pathname = `/${name}`;
   const database_url = url.toString();
   const h = makeDoctorHome('remediate-postgres');
   try {
-    mkdirSync(join(h.home, '.gbrain'), { recursive: true });
-    writeFileSync(join(h.home, '.gbrain', 'config.json'), JSON.stringify({
+    mkdirSync(join(h.home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(h.home, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'postgres', database_url, embedding_disabled: true, ...LEGACY_EMBEDDING_CONFIG,
     }), { mode: 0o600 });
-    const env = { DATABASE_URL: database_url, GBRAIN_DATABASE_URL: database_url, GBRAIN_DIRECT_DATABASE_URL: undefined,
-      GBRAIN_NON_INTERACTIVE: '1', GBRAIN_BRAIN_ID: 'host' };
-    const doctor: Doctor = (...args) => runGbrain(h, ['doctor', ...args, '--json'], env);
+    const env = { DATABASE_URL: database_url, TENX_DATABASE_URL: database_url, TENX_DIRECT_DATABASE_URL: undefined,
+      TENX_NON_INTERACTIVE: '1', TENX_BRAIN_ID: 'host' };
+    const doctor: Doctor = (...args) => runtenxbrain(h, ['doctor', ...args, '--json'], env);
     await admin.unsafe(`CREATE DATABASE ${name}`);
     try {
-      await withEnv({ ...env, HOME: h.home, GBRAIN_HOME: h.home }, async () => {
+      await withEnv({ ...env, HOME: h.home, TENX_HOME: h.home }, async () => {
         const engine = new PostgresEngine();
         try {
           await engine.connect({ database_url, poolSize: 2 });
@@ -68,10 +68,10 @@ test.skipIf(!hasDatabase())('doctor previews the pending Postgres schema and sta
   await withDatabase(async (engine, doctor) => {
     await engine.initSchema();
     await engine.setConfig('version', PENDING);
-    await engine.executeRaw(`INSERT INTO gbrain_cycle_locks(id, holder_pid, holder_host, acquired_at, ttl_expires_at)
-      VALUES ('gbrain-sync:preview-example', $1, $2, now() - interval '2 hours', now() - interval '1 hour')`,
+    await engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks(id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+      VALUES ('tenxbrain-sync:preview-example', $1, $2, now() - interval '2 hours', now() - interval '1 hour')`,
     [spawnSync('true').pid, hostname()]);
-    const locks = () => engine.executeRaw("SELECT id FROM gbrain_cycle_locks WHERE id = 'gbrain-sync:preview-example'");
+    const locks = () => engine.executeRaw("SELECT id FROM tenxbrain_cycle_locks WHERE id = 'tenxbrain-sync:preview-example'");
     const before = await pendingState(engine);
     const preview = await doctor('--fix', '--dry-run');
     expect(await pendingState(engine)).toEqual(before);

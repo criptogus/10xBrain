@@ -27,12 +27,12 @@ const ITERATIONS = Number(arg('iterations', '40'));
 const ENGINE = arg('engine', 'pglite');
 const ATTRIBUTION: WriteAttribution = { requestId: null, principal: { kind: 'application', id: 'bench:purge-tombstones' } };
 
-const fence = (n: number) => `<!--- gbrain:facts:begin -->
+const fence = (n: number) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Bench claim ${n} for the measured page | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
 | 2 | Bench preference ${n} | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 const pageContent = (slug: string, n: number) => `---\ntitle: Bench ${slug}\ntype: person\n---\n# Bench\n\nEdit ${n}.\n\n## Facts\n\n${fence(n)}\n`;
 
 async function connect(): Promise<BrainEngine> {

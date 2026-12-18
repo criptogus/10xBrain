@@ -149,7 +149,7 @@ describe('loadStorageConfig — real-disk loader', () => {
   let warnings: string[];
 
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'gbrain-storage-test-'));
+    tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-storage-test-'));
     __resetMissingStorageWarning();
     warnings = [];
     originalWarn = console.warn;
@@ -171,10 +171,10 @@ describe('loadStorageConfig — real-disk loader', () => {
     ['literal empty db_only (#8007: declares none)', 'storage:\n  db_only: []\n', false],
     ['block-style db_only', 'storage:\n  db_only:\n    - conversations/\n', false],
     ['a comment that mentions db_only', '# db_only handling later\nstorage:\n  db_tracked:\n    - people/\n', false],
-    ['no gbrain.yml', null, false],
+    ['no tenxbrain.yml', null, false],
   ] as const)('hasUnresolvedDbOnlyDeclaration: %s is %p', (_name, yml, expected) => {
     try {
-      if (yml !== null) writeFileSync(join(tmp, 'gbrain.yml'), yml);
+      if (yml !== null) writeFileSync(join(tmp, 'tenxbrain.yml'), yml);
       expect(hasUnresolvedDbOnlyDeclaration(tmp, loadStorageConfig(tmp))).toBe(expected);
     } finally {
       cleanup();
@@ -183,7 +183,7 @@ describe('loadStorageConfig — real-disk loader', () => {
 
   test('#8007: a one-line flow list resolves its directories, quoted or not', () => {
     try {
-      writeFileSync(join(tmp, 'gbrain.yml'), "storage:\n  db_only: [conversations/, 'media/x/', \"notes/\"]\n  db_tracked: [people/]\n");
+      writeFileSync(join(tmp, 'tenxbrain.yml'), "storage:\n  db_only: [conversations/, 'media/x/', \"notes/\"]\n  db_tracked: [people/]\n");
       expect(loadStorageConfig(tmp)).toMatchObject({ db_only: ['conversations/', 'media/x/', 'notes/'], db_tracked: ['people/'] });
     } finally {
       cleanup();
@@ -192,14 +192,14 @@ describe('loadStorageConfig — real-disk loader', () => {
 
   test('#8007: a comma inside a quoted flow value stays in that value; a nested list resolves nothing', () => {
     try {
-      writeFileSync(join(tmp, 'gbrain.yml'), "storage:\n  db_only: ['a, b/', c/]\n");
+      writeFileSync(join(tmp, 'tenxbrain.yml'), "storage:\n  db_only: ['a, b/', c/]\n");
       expect(loadStorageConfig(tmp)!.db_only).toEqual(['a, b/', 'c/']);
-      writeFileSync(join(tmp, 'gbrain.yml'), "storage:\n  db_only: [a/ b/]\n");
+      writeFileSync(join(tmp, 'tenxbrain.yml'), "storage:\n  db_only: [a/ b/]\n");
       expect(loadStorageConfig(tmp)?.db_only ?? []).toEqual([]);
       expect(hasUnresolvedDbOnlyDeclaration(tmp, loadStorageConfig(tmp))).toBe(true);
-      writeFileSync(join(tmp, 'gbrain.yml'), "storage:\n  db_only: ['my notes/', c/]\n");
+      writeFileSync(join(tmp, 'tenxbrain.yml'), "storage:\n  db_only: ['my notes/', c/]\n");
       expect(loadStorageConfig(tmp)!.db_only).toEqual(['my notes/', 'c/']);
-      writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only: [[a/]]\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only: [[a/]]\n');
       expect(loadStorageConfig(tmp)?.db_only ?? []).toEqual([]);
       expect(hasUnresolvedDbOnlyDeclaration(tmp, loadStorageConfig(tmp))).toBe(true);
     } finally {
@@ -211,10 +211,10 @@ describe('loadStorageConfig — real-disk loader', () => {
     try {
       for (const yml of ['storage:\n  db_only: [private/]\n  supabase_only: [archive/ old/]\n', 'storage:\n  db_only: [archive/ old/]\n  supabase_only:\n    - private/\n',
         'storage:\n  db_only:\n    - private/\n  supabase_only: [[archive/]]\n', 'storage:\n  db_only: [private/]\n  supabase_only: archive/\n']) {
-        writeFileSync(join(tmp, 'gbrain.yml'), yml);
+        writeFileSync(join(tmp, 'tenxbrain.yml'), yml);
         expect({ yml, unresolved: hasUnresolvedDbOnlyDeclaration(tmp, loadStorageConfig(tmp)) }).toEqual({ yml, unresolved: true });
       }
-      writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only: [private/]\n  supabase_only: []\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only: [private/]\n  supabase_only: []\n');
       expect(hasUnresolvedDbOnlyDeclaration(tmp, loadStorageConfig(tmp))).toBe(false);
     } finally {
       cleanup();
@@ -223,15 +223,15 @@ describe('loadStorageConfig — real-disk loader', () => {
 
   test('#8007/#8015: the dirs of a deprecated supabase_only list ignored next to canonical keys, minus those db_only covers, are unknown to delete decisions', () => {
     try {
-      writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only: [private/]\n  supabase_only:\n    - archive/\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only: [private/]\n  supabase_only:\n    - archive/\n');
       const config = loadStorageConfig(tmp);
       expect(config).toEqual({ db_tracked: [], db_only: ['private/'], ignored_db_only: ['archive/'] });
       expect([dbOnlyVerdict('private/x', config), dbOnlyVerdict('archive/x', config), dbOnlyVerdict('notes/x', config)]).toEqual([true, 'unknown', false]);
-      writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only: [archive/, private/]\n  supabase_only:\n    - archive/\n    - private/deep/\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only: [archive/, private/]\n  supabase_only:\n    - archive/\n    - private/deep/\n');
       expect(loadStorageConfig(tmp)).toEqual({ db_tracked: [], db_only: ['archive/', 'private/'] });
-      writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only: [private/]\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only: [private/]\n');
       expect(loadStorageConfig(tmp)).toEqual({ db_tracked: [], db_only: ['private/'] });
-      writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  supabase_only:\n    - archive/\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  supabase_only:\n    - archive/\n');
       expect(loadStorageConfig(tmp)).toEqual({ db_tracked: [], db_only: ['archive/'] });
     } finally {
       cleanup();
@@ -248,7 +248,7 @@ describe('loadStorageConfig — real-disk loader', () => {
     }
   });
 
-  test('returns null when gbrain.yml does not exist', () => {
+  test('returns null when tenxbrain.yml does not exist', () => {
     try {
       expect(loadStorageConfig(tmp)).toBeNull();
       expect(warnings).toEqual([]);
@@ -257,7 +257,7 @@ describe('loadStorageConfig — real-disk loader', () => {
     }
   });
 
-  test('loads canonical gbrain.yml — the test that would have caught the original gray-matter P0', () => {
+  test('loads canonical tenxbrain.yml — the test that would have caught the original gray-matter P0', () => {
     try {
       const yaml = `# Brain storage tiering config
 storage:
@@ -269,7 +269,7 @@ storage:
     - media/x/
     - media/articles/
 `;
-      writeFileSync(join(tmp, 'gbrain.yml'), yaml);
+      writeFileSync(join(tmp, 'tenxbrain.yml'), yaml);
       const config = loadStorageConfig(tmp);
       expect(config).not.toBeNull();
       expect(config!.db_tracked).toEqual(['people/', 'companies/', 'deals/']);
@@ -291,7 +291,7 @@ storage:
   db_only:
     - media/x/    # bulk tweets
 `;
-      writeFileSync(join(tmp, 'gbrain.yml'), yaml);
+      writeFileSync(join(tmp, 'tenxbrain.yml'), yaml);
       const config = loadStorageConfig(tmp);
       expect(config!.db_tracked).toEqual(['people/', 'companies/']);
       expect(config!.db_only).toEqual(['media/x/']);
@@ -308,7 +308,7 @@ storage:
     - 'companies/'
   db_only: []
 `;
-      writeFileSync(join(tmp, 'gbrain.yml'), yaml);
+      writeFileSync(join(tmp, 'tenxbrain.yml'), yaml);
       const config = loadStorageConfig(tmp);
       expect(config!.db_tracked).toEqual(['people/', 'companies/']);
     } finally {
@@ -324,7 +324,7 @@ storage:
   supabase_only:
     - media/x/
 `;
-      writeFileSync(join(tmp, 'gbrain.yml'), yaml);
+      writeFileSync(join(tmp, 'tenxbrain.yml'), yaml);
       const config = loadStorageConfig(tmp);
       expect(config!.db_tracked).toEqual(['people/']);
       expect(config!.db_only).toEqual(['media/x/']);
@@ -352,7 +352,7 @@ storage:
   supabase_only:
     - old-media/
 `;
-      writeFileSync(join(tmp, 'gbrain.yml'), yaml);
+      writeFileSync(join(tmp, 'tenxbrain.yml'), yaml);
       const config = loadStorageConfig(tmp);
       expect(config!.db_tracked).toEqual(['new-people/']);
       expect(config!.db_only).toEqual(['new-media/']);
@@ -363,9 +363,9 @@ storage:
     }
   });
 
-  test('warns once when gbrain.yml exists but storage section is missing', () => {
+  test('warns once when tenxbrain.yml exists but storage section is missing', () => {
     try {
-      writeFileSync(join(tmp, 'gbrain.yml'), 'something_else: foo\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'something_else: foo\n');
       const config = loadStorageConfig(tmp);
       expect(config).toBeNull();
       expect(warnings.length).toBe(1);
@@ -385,7 +385,7 @@ storage:
   db_tracked: []
   db_only: []
 `;
-      writeFileSync(join(tmp, 'gbrain.yml'), yaml);
+      writeFileSync(join(tmp, 'tenxbrain.yml'), yaml);
       const config = loadStorageConfig(tmp);
       // Empty config is returned (not null) but warning fires.
       expect(config).not.toBeNull();
@@ -398,9 +398,9 @@ storage:
     }
   });
 
-  test('throws on unreadable gbrain.yml (permission denied) — does not silently disable feature', () => {
+  test('throws on unreadable tenxbrain.yml (permission denied) — does not silently disable feature', () => {
     try {
-      const yamlPath = join(tmp, 'gbrain.yml');
+      const yamlPath = join(tmp, 'tenxbrain.yml');
       writeFileSync(yamlPath, 'storage:\n  db_tracked:\n    - x/\n');
       // Simulate unreadable: chmod 000. May not work on all CI; skip if not supported.
       const fs = require('fs');

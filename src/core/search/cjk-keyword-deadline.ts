@@ -5,7 +5,7 @@
  * default 3000, range 500..30000; `config set` refuses other values. Read
  * from the merged config per hybrid request (file > DB).
  */
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 
 export const CJK_KEYWORD_DEADLINE_KEY = 'search.cjk_keyword_deadline_ms';
 export const CJK_KEYWORD_DEADLINE_DEFAULT_MS = 3000;
@@ -16,7 +16,7 @@ function valid(n: number): boolean {
   return Number.isInteger(n) && n >= CJK_KEYWORD_DEADLINE_MIN_MS && n <= CJK_KEYWORD_DEADLINE_MAX_MS;
 }
 
-export function resolveCjkKeywordDeadlineMs(cfg: Pick<GBrainConfig, 'search'> | null | undefined): number {
+export function resolveCjkKeywordDeadlineMs(cfg: Pick<TenxBrainConfig, 'search'> | null | undefined): number {
   const n = Number(cfg?.search?.cjk_keyword_deadline_ms);
   return valid(n) ? n : CJK_KEYWORD_DEADLINE_DEFAULT_MS;
 }

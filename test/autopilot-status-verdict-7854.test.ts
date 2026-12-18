@@ -1,5 +1,5 @@
 /**
- * #7854: `gbrain autopilot --status` reads the global-maintenance verdict file the daemon writes on a full-cycle
+ * #7854: `tenxbrain autopilot --status` reads the global-maintenance verdict file the daemon writes on a full-cycle
  * tick. A clean pass that stamps `autopilot.last_global_at` must refresh that file, or --status keeps reporting
  * `stalled` (exit 1) until the next full-cycle tick, which on a healthy brain can be hours away.
  */
@@ -15,7 +15,7 @@ import { runCli } from './helpers/cli-spawn.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-7854-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7854-'));
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -38,13 +38,13 @@ test('a clean pass after a stalled verdict clears what autopilot --status report
     return { schema_version: '1', timestamp: new Date().toISOString(), duration_ms: 1, status: result.status === 'fail' ? 'failed' : 'ok', phases: [result], totals: {} } as unknown as CycleReport;
   };
   let jobId = 7854;
-  const pass = () => withEnv({ GBRAIN_HOME: home }, () => makeAutopilotGlobalMaintenanceHandler(engine, { runCycle: runCycle as never })(
+  const pass = () => withEnv({ TENX_HOME: home }, () => makeAutopilotGlobalMaintenanceHandler(engine, { runCycle: runCycle as never })(
     { id: ++jobId, attempts_made: 0, signal: undefined, deadlineAtMs: null, data: { phases: ['orphans', 'purge'], repoPath: null } } as never));
 
   await engine.setConfig('autopilot.global_floor_min', '60');
   await engine.setConfig(LAST_GLOBAL_AT_KEY, new Date(Date.now() - 5 * 60 * 60_000).toISOString());
   await pass();
-  await withEnv({ GBRAIN_HOME: home }, () => recordGlobalMaintenanceStallStatus(engine));
+  await withEnv({ TENX_HOME: home }, () => recordGlobalMaintenanceStallStatus(engine));
   const stalled = await runCli(['autopilot', '--status', '--json'], { home });
   expect({ exit: stalled.exitCode, reason: JSON.parse(stalled.stdout).global_maintenance?.reason }).toEqual({ exit: 1, reason: 'stalled' });
 

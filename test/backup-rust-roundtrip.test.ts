@@ -1,8 +1,8 @@
 /**
- * `gbrain backup create` and `backup restore` of a Rust brain (src/core/backup/rust-snapshot.ts). A seeded brain is
+ * `tenxbrain backup create` and `backup restore` of a Rust brain (src/core/backup/rust-snapshot.ts). A seeded brain is
  * backed up through its owner, restored into a new root, and the restored brain is read in a fresh process.
  *
- * Needs the addon `bun run rust:build` writes (rust/target/addon); skips without it, and GBRAIN_TEST_RUST_ADDON_REQUIRED=1
+ * Needs the addon `bun run rust:build` writes (rust/target/addon); skips without it, and TENX_TEST_RUST_ADDON_REQUIRED=1
  * (the Rust CI job) makes a missing addon an error. Fails on: an archive that records the container version as the store
  * version, a restore that reads the original tree, a restored store that differs from the snapshot before the restore
  * changes it, a restore step that changes more than it reports, an unfinished request or a missing purge that is
@@ -23,10 +23,10 @@ import { PURGE_MIRROR_FILE } from '../src/core/belief/purge-mirror.ts';
 import { brainDir, forgeArchive, liveAuthority, makeHome, queueWrite, seedBrain, QUEUED_REQUEST, WRITER } from './helpers/rust-backup-fixture.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 
 /** These tests all run on Rust brains, so the dispatchers answer the Rust shapes. */
@@ -44,15 +44,15 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
   const root = fresh('home');
   makeHome(root);
   await seedBrain(addon, root, extra);
-  const archive = `${root}.gbrain-backup`;
+  const archive = `${root}.tenxbrain-backup`;
   const created = await createBackup({ output: archive, root, addon });
   return { root, archive, created };
 }
 
 (HAVE_ADDON ? describe : describe.skip)('Rust backup round trip', () => {
   beforeAll(async () => {
-    temporary = mkdtempSync(join(tmpdir(), 'gbrain-rust-backup-'));
-    addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-backup-'));
+    addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   });
   afterAll(() => { rmSync(temporary, { recursive: true, force: true }); });
 
@@ -60,7 +60,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
     const { archive, created } = await backedUp();
     const manifest = readBackupManifest(archive) as Record<string, any>;
     expect(manifest.format_version).toBe(1);
-    expect(manifest.kind).toBe('gbrain-rust');
+    expect(manifest.kind).toBe('tenxbrain-rust');
     expect(manifest.store.engine_format_version).toBeGreaterThan(1);
     expect(manifest.entries.map((e: { path: string }) => e.path).sort()).toEqual(['config.json', 'files/memory/note.md', 'store/FORMAT', 'store/SNAPSHOT.json', 'store/records.redb']);
     expect(created.restore_blockers).toEqual([]);
@@ -75,11 +75,11 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
     expect(result.quarantined_jobs).toBe(1);
     expect(result.brain_id.restored).not.toBe(result.brain_id.archived);
     expect(result.brain_id.archived).toBe((readBackupManifest(archive) as Record<string, any>).store.brain_id);
-    expect(result.reconnect_required.join('\n')).toContain('gbrain auth register-client');
+    expect(result.reconnect_required.join('\n')).toContain('tenxbrain auth register-client');
     expect(result.reconnect_required.join('\n')).not.toContain('Revoked by this restore');
     expect(hashFile(join(brainDir(root), 'records.redb'))).toEqual(before);
-    const detached = JSON.parse(readFileSync(join(into, '.gbrain', 'restore-detached.json'), 'utf8'));
-    const archived = JSON.parse(readFileSync(join(into, '.gbrain', 'restore-snapshot.json'), 'utf8'));
+    const detached = JSON.parse(readFileSync(join(into, '.tenxbrain', 'restore-detached.json'), 'utf8'));
+    const archived = JSON.parse(readFileSync(join(into, '.tenxbrain', 'restore-snapshot.json'), 'utf8'));
     expect(detached.detached_sources).toEqual(['ext']);
     expect(detached.rebased_sources).toEqual(['managed']);
     expect(detached.generation.snapshot).toBe(archived.generation);
@@ -89,16 +89,16 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
     const moved = Object.keys({ ...archived.tags, ...after.tags }).filter(tag => archived.tags[tag]?.sha256 !== after.tags[tag]?.sha256).sort();
     // Only the records a restore step owns changed: config, the meta record (new brain id, rotated_from), pages (origins), sources, jobs, the commit sequence.
     expect(moved).toEqual(['43', '4d', '50', '53', '6d', '6f']);
-    expect(JSON.parse(readFileSync(join(into, '.gbrain', 'config.json'), 'utf8'))).toMatchObject({ engine: 'rust', database_path: brainDir(into) });
+    expect(JSON.parse(readFileSync(join(into, '.tenxbrain', 'config.json'), 'utf8'))).toMatchObject({ engine: 'rust', database_path: brainDir(into) });
     expect(readFileSync(join(into, 'memory', 'note.md'), 'utf8')).toContain('Preserve this file');
     // A fresh process reads the restored brain while the original tree cannot be read.
-    chmodSync(join(root, '.gbrain'), 0);
+    chmodSync(join(root, '.tenxbrain'), 0);
     try {
       const child = Bun.spawn(['bun', 'run', join(import.meta.dir, 'helpers', 'rust-reopen.ts'), BUILT, brainDir(into), 'notes/a', 'zebra'], { cwd: join(import.meta.dir, '..'), stdout: 'pipe', stderr: 'pipe' });
       const out = await new Response(child.stdout).text();
       expect(await child.exited).toBe(0);
       expect(JSON.parse(out)).toEqual({ title: 'Alpha note', hits: ['notes/a'], role: 'owner' });
-    } finally { chmodSync(join(root, '.gbrain'), 0o700); }
+    } finally { chmodSync(join(root, '.tenxbrain'), 0o700); }
   }, 120_000);
 
   describe('create through the brain owner', () => {
@@ -126,7 +126,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
       const o = await owner(root);
       try {
         await o.say('put early/1');
-        const archive = `${root}.gbrain-backup`;
+        const archive = `${root}.tenxbrain-backup`;
         let writing = true; let writes = 0;
         const writer = (async () => { while (writing) { await o.say(`put during/${writes++}`); } })();
         const created = await createBackup({ output: archive, root, addon });
@@ -152,17 +152,17 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
       try {
         await o.say(`admit ${QUEUED_REQUEST}`);
         const waited: string[][] = [];
-        const created = await createBackup({ output: `${root}-drained.gbrain-backup`, root, addon, retake: { attempts: 3, waitMs: 10,
+        const created = await createBackup({ output: `${root}-drained.tenxbrain-backup`, root, addon, retake: { attempts: 3, waitMs: 10,
           onWait: async (_attempt, pending) => { waited.push(pending); await o.say(`finish ${QUEUED_REQUEST}`); } } });
         expect(waited).toEqual([['pending_requests 1']]);
         expect(created.restore_blockers).toEqual([]);
         await o.say(`admit ${QUEUED_REQUEST.replace(/1$/, '2')}`);
-        const stuck = `${root}-stuck.gbrain-backup`;
+        const stuck = `${root}-stuck.tenxbrain-backup`;
         const error = await failure(createBackup({ output: stuck, root, addon, retake: { attempts: 2, waitMs: 5 } }));
         expect(error.code).toBe('writers_active');
         expect(error.message).toContain('pending_requests 1');
         expect(existsSync(stuck)).toBe(false);
-        expect(readdirSync(temporary).filter(name => name.startsWith('.gbrain-backup-'))).toEqual([]);
+        expect(readdirSync(temporary).filter(name => name.startsWith('.tenxbrain-backup-'))).toEqual([]);
       } finally { (o.child.stdin as { write(t: string): number }).write('quit\n'); await o.child.exited; }
     }, 120_000);
   });
@@ -177,21 +177,21 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
 
     test('an unfinished request refuses by name, publishes nothing, leaves a failed receipt, and an unchanged retry says restore_target_exists', async () => {
       const root = fresh('home'); makeHome(root); await seedBrain(addon, root, queueWrite);
-      const archive = `${root}.gbrain-backup`;
+      const archive = `${root}.tenxbrain-backup`;
       await forgeArchive(addon, root, archive);
       const { into, error } = await refusal(archive);
       expect(error).toMatchObject({ code: 'restore_step_unsupported', reason: 'pending_requests' });
       expect(error.message).toContain('Nothing was published');
-      expect(error.detail).toMatch(/gbrain=\S+ addon_build=\S+ diagnostic=\S+/);
+      expect(error.detail).toMatch(/tenxbrain=\S+ addon_build=\S+ diagnostic=\S+/);
       expect(reserved(into)).toMatchObject({ state: 'failed', reason: 'restore_step_unsupported', refusal_reason: 'pending_requests' });
-      expect(existsSync(join(into, '.gbrain'))).toBe(false);
+      expect(existsSync(join(into, '.tenxbrain'))).toBe(false);
       expect(readdirSync(into).filter(name => name.startsWith('.restore-'))).toHaveLength(1);
       expect((await failure(restoreBackup({ archive, into, addon }))).code).toBe('restore_target_exists');
     });
 
     test('live sign-in apps (an OAuth client, a local writer) refuse by name as archived_authority, publish nothing, and say how to go on', async () => {
       const root = fresh('home'); makeHome(root); await seedBrain(addon, root, liveAuthority);
-      const created = await createBackup({ output: `${root}.gbrain-backup`, root, addon });
+      const created = await createBackup({ output: `${root}.tenxbrain-backup`, root, addon });
       expect(created.restore_blockers).toHaveLength(1);
       expect(created.restore_blockers[0]).toContain('archived_authority');
       const { into, error } = await refusal(created.archive);
@@ -200,7 +200,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
       expect(error.message).toContain(WRITER);
       expect(error.message).toContain('c1');
       expect(reserved(into)).toMatchObject({ state: 'failed', reason: 'restore_step_unsupported', refusal_reason: 'archived_authority' });
-      expect(existsSync(join(into, '.gbrain'))).toBe(false);
+      expect(existsSync(join(into, '.tenxbrain'))).toBe(false);
     });
 
     test('a managed restore does not send the user to setup-in-agent.sh, which cannot set up a Rust brain', async () => {
@@ -209,7 +209,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
       const result = await restoreBackup({ archive, into, addon });
       const text = result.reconnect_required.join('\n');
       expect(text).toContain('do not run it on this root');
-      expect(text).toContain(`GBRAIN_HOME=${into}`);
+      expect(text).toContain(`TENX_HOME=${into}`);
       expect(reserved(into)).toMatchObject({ state: 'ready', launcher_ready: false, setup_required: false });
     });
 
@@ -229,7 +229,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
         expect(result.receipt_finalized).toBe(false);
         expect(result.reconnect_required[0]).toContain('receipt could not be finalized (ENOSPC)');
         expect(written).toEqual(['restoring', 'ready']); // the ready write was attempted and failed; no failed receipt followed
-        expect(existsSync(join(into, '.gbrain', 'config.json'))).toBe(true);
+        expect(existsSync(join(into, '.tenxbrain', 'config.json'))).toBe(true);
         expect(readdirSync(into).filter(name => name.startsWith('.restore-'))).toHaveLength(0);
         expect(reserved(into).state).toBe('restoring');
       } finally { spy.mockRestore(); }
@@ -260,7 +260,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
         expect(result.receipt_finalized).toBeUndefined();
         expect(result.cleanup_warning).toContain(refused[0]);
         expect(result.cleanup_warning).toContain('EBUSY');
-        expect(existsSync(join(into, '.gbrain', 'config.json'))).toBe(true);
+        expect(existsSync(join(into, '.tenxbrain', 'config.json'))).toBe(true);
         expect(reserved(into)).toMatchObject({ state: 'ready' });
         expect(readdirSync(into).filter(name => name.startsWith('.restore-'))).toEqual([refused[0].split('/').pop()!]);
       } finally { spy.mockRestore(); }
@@ -284,13 +284,13 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
         expect(result.reconnect_required[0]).toContain('receipt could not be finalized (ENOSPC)');
         expect(result.cleanup_warning).toContain(refused[0]);
         expect(written).toEqual(['restoring', 'ready']); // no failed receipt followed
-        expect(existsSync(join(into, '.gbrain', 'config.json'))).toBe(true);
+        expect(existsSync(join(into, '.tenxbrain', 'config.json'))).toBe(true);
       } finally { spy.mockRestore(); receipt.mockRestore(); }
     });
 
     test('recovery mode and an addon without the restore step refuse before any folder is reserved', async () => {
       const root = fresh('home'); makeHome(root); await seedBrain(addon, root);
-      const archive = `${root}.gbrain-backup`;
+      const archive = `${root}.tenxbrain-backup`;
       await forgeArchive(addon, root, archive);
       const recovery = await refusal(archive, { mode: 'recovery', confirmQuiesced: true, confirmBackupCompatible: true, confirmAuthorityReviewed: true });
       expect(recovery.error.reason).toBe('recovery_mode');
@@ -302,7 +302,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
     test('archive metadata that does not match the store is refused, whichever field disagrees', async () => {
       const root = fresh('home'); makeHome(root); await seedBrain(addon, root);
       for (const field of ['generation', 'brain_id', 'engine_format_version']) {
-        const archive = `${root}-${field}.gbrain-backup`;
+        const archive = `${root}-${field}.tenxbrain-backup`;
         await forgeArchive(addon, root, archive, m => { m.store[field] = field === 'brain_id' ? 'someone-else' : m.store[field] + 1; });
         const { into, error } = await refusal(archive);
         expect(error.code).toBe('invalid_backup');
@@ -312,7 +312,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
 
     test('restored bytes that are not the snapshot are refused before the restore changes anything', async () => {
       const root = fresh('home'); makeHome(root); await seedBrain(addon, root);
-      const archive = `${root}.gbrain-backup`;
+      const archive = `${root}.tenxbrain-backup`;
       await forgeArchive(addon, root, archive, undefined, dir => {
         const file = join(dir, 'records.redb');
         const bytes = readFileSync(file);
@@ -322,7 +322,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
       const { into, error } = await refusal(archive);
       expect(error.code).toBe('restore_verify_failed');
       expect(reserved(into).state).toBe('failed');
-      expect(existsSync(join(into, '.gbrain'))).toBe(false);
+      expect(existsSync(join(into, '.tenxbrain'))).toBe(false);
     });
 
     describe('purges, by request id', () => {
@@ -330,11 +330,11 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
         scope: 'page', recorded_at: new Date().toISOString(), purge_epoch: 1, slug: 'notes/a', facts: [], takes: [], lifetimes: [] });
       async function withMirror(lines: (sources: Array<{ id: string; incarnation: string }>) => unknown[] | string | null) {
         const root = fresh('home'); makeHome(root); await seedBrain(addon, root);
-        const archive = `${root}.gbrain-backup`;
+        const archive = `${root}.tenxbrain-backup`;
         await forgeArchive(addon, root, archive);
         const sources = (readBackupManifest(archive) as Record<string, any>).sources as Array<{ id: string; incarnation: string }>;
         const content = lines(sources);
-        const mirror = join(root, '.gbrain', PURGE_MIRROR_FILE);
+        const mirror = join(root, '.tenxbrain', PURGE_MIRROR_FILE);
         if (content !== null) writeFileSync(mirror, typeof content === 'string' ? content : content.map(l => JSON.stringify(l)).join('\n') + '\n');
         return { root, archive };
       }
@@ -346,23 +346,23 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
       });
       test('a backup made by createBackup keeps every source incarnation, so a purge the snapshot lacks refuses purge_replay', async () => {
         const root = fresh('home'); makeHome(root); await seedBrain(addon, root);
-        const created = await createBackup({ output: `${root}.gbrain-backup`, root, addon });
+        const created = await createBackup({ output: `${root}.tenxbrain-backup`, root, addon });
         const sources = (readBackupManifest(created.archive) as Record<string, any>).sources as Array<{ id: string; incarnation: unknown }>;
         expect(sources.length).toBeGreaterThan(0);
         for (const source of sources) expect(typeof source.incarnation === 'string' && source.incarnation.length > 0).toBe(true);
         const line = { ...intent(PURGE, sources as Array<{ id: string; incarnation: string }>), recorded_at: '2000-01-01T00:00:00.000Z' };
-        writeFileSync(join(root, '.gbrain', PURGE_MIRROR_FILE), [line, { kind: 'committed', request: PURGE }].map(l => JSON.stringify(l)).join('\n') + '\n');
+        writeFileSync(join(root, '.tenxbrain', PURGE_MIRROR_FILE), [line, { kind: 'committed', request: PURGE }].map(l => JSON.stringify(l)).join('\n') + '\n');
         const { into, error } = await refusal(created.archive);
         expect(error).toMatchObject({ code: 'restore_step_unsupported', reason: 'purge_replay' });
-        expect(existsSync(join(into, '.gbrain'))).toBe(false);
+        expect(existsSync(join(into, '.tenxbrain'))).toBe(false);
       });
       test('an archive whose source has no incarnation is refused as invalid before anything is reserved', async () => {
         const root = fresh('home'); makeHome(root); await seedBrain(addon, root);
-        const archive = `${root}.gbrain-backup`;
+        const archive = `${root}.tenxbrain-backup`;
         await forgeArchive(addon, root, archive, metadata => { metadata.sources[0].incarnation = null; });
         const into = fresh('restored');
         expect((await failure(restoreBackup({ archive, into, addon }))).code).toBe('invalid_backup');
-        expect(existsSync(join(into, '.gbrain'))).toBe(false);
+        expect(existsSync(join(into, '.tenxbrain'))).toBe(false);
       });
       test('a mirror line that cannot be matched is a damaged mirror: an intent with no incarnation, a committed line with no intent', async () => {
         const noIncarnation = await withMirror(s => [{ ...intent(PURGE, s), source_incarnation: undefined }, { kind: 'committed', request: PURGE }]);
@@ -378,7 +378,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
           });
           const { into, error } = await refusal(archive);
           expect(error).toMatchObject({ code: 'restore_step_unsupported', reason: 'purge_mirror_unreadable' });
-          expect(existsSync(join(into, '.gbrain'))).toBe(false);
+          expect(existsSync(join(into, '.tenxbrain'))).toBe(false);
         }
       });
       test('an archive whose source inventory is not the verified store\'s (a source omitted, swapped or repeated) is refused invalid_backup, whatever the mirror says', async () => {
@@ -389,25 +389,25 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
         ];
         for (const [name, change] of variants) {
           const root = fresh('home'); makeHome(root); await seedBrain(addon, root);
-          const real = `${root}.real.gbrain-backup`;
+          const real = `${root}.real.tenxbrain-backup`;
           await forgeArchive(addon, root, real);
           const sources = (readBackupManifest(real) as Record<string, any>).sources as Array<Record<string, any>>;
-          writeFileSync(join(root, '.gbrain', PURGE_MIRROR_FILE), [{ ...intent(PURGE, sources as Array<{ id: string; incarnation: string }>), recorded_at: '2000-01-01T00:00:00.000Z' }, { kind: 'committed', request: PURGE }].map(l => JSON.stringify(l)).join('\n') + '\n');
-          const forged = `${root}.forged.gbrain-backup`;
+          writeFileSync(join(root, '.tenxbrain', PURGE_MIRROR_FILE), [{ ...intent(PURGE, sources as Array<{ id: string; incarnation: string }>), recorded_at: '2000-01-01T00:00:00.000Z' }, { kind: 'committed', request: PURGE }].map(l => JSON.stringify(l)).join('\n') + '\n');
+          const forged = `${root}.forged.tenxbrain-backup`;
           await forgeArchive(addon, root, forged, metadata => { metadata.sources = change(metadata.sources); });
           const { into, error } = await refusal(forged);
           expect({ name, code: error.code }).toEqual({ name, code: 'invalid_backup' });
-          expect(existsSync(join(into, '.gbrain'))).toBe(false);
+          expect(existsSync(join(into, '.tenxbrain'))).toBe(false);
         }
       });
       (process.getuid?.() === 0 ? test.skip : test)('a purge mirror that cannot be searched (EACCES) is unreadable, never absent: restore refuses purge_mirror_unreadable', async () => {
         const { root, archive } = await withMirror(s => [{ ...intent(PURGE, s), recorded_at: '2000-01-01T00:00:00.000Z' }, { kind: 'committed', request: PURGE }]);
-        chmodSync(join(root, '.gbrain'), 0o000);
+        chmodSync(join(root, '.tenxbrain'), 0o000);
         try {
           const { into, error } = await refusal(archive);
           expect(error).toMatchObject({ code: 'restore_step_unsupported', reason: 'purge_mirror_unreadable' });
-          expect(existsSync(join(into, '.gbrain'))).toBe(false);
-        } finally { chmodSync(join(root, '.gbrain'), 0o700); }
+          expect(existsSync(join(into, '.tenxbrain'))).toBe(false);
+        } finally { chmodSync(join(root, '.tenxbrain'), 0o700); }
       });
       test('an intent that never committed publishes, named unverified, as PGLite does', async () => {
         const { archive } = await withMirror(s => [intent(PURGE, s)]);
@@ -420,7 +420,7 @@ async function backedUp(extra?: (brain: any) => Promise<void>) {
         const damaged = await withMirror(() => '{not json\n');
         expect((await refusal(damaged.archive)).error.reason).toBe('purge_mirror_unreadable');
         const gone = await withMirror(() => null);
-        rmSync(join(gone.root, '.gbrain', 'config.json'));
+        rmSync(join(gone.root, '.tenxbrain', 'config.json'));
         const result = await restoreBackup({ archive: gone.archive, into: fresh('restored'), addon }) as { purge_replay: { state: string } };
         expect(result.purge_replay.state).toBe('unavailable');
         const other = await withMirror(s => [{ ...intent(PURGE, s), source_incarnation: '00000000-0000-4000-8000-000000000000' }, { kind: 'committed', request: PURGE }]);
@@ -439,13 +439,13 @@ describe('the purge mirror a Rust restore reads', () => {
   /** A mirror file under a root that has a config (so an absent file means "no purges", not "root gone"). */
   const mirror = (lines: string[]): string => {
     const root = join(home, `root-${++count}`);
-    mkdirSync(join(root, '.gbrain'), { recursive: true });
-    writeFileSync(join(root, '.gbrain', 'config.json'), '{}');
-    const path = join(root, '.gbrain', PURGE_MIRROR_FILE);
+    mkdirSync(join(root, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(root, '.tenxbrain', 'config.json'), '{}');
+    const path = join(root, '.tenxbrain', PURGE_MIRROR_FILE);
     writeFileSync(path, lines.map(l => `${l}\n`).join(''));
     return path;
   };
-  beforeAll(() => { home = mkdtempSync(join(tmpdir(), 'gbrain-purge-mirror-')); });
+  beforeAll(() => { home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-mirror-')); });
   afterAll(() => rmSync(home, { recursive: true, force: true }));
 
   test('an intent and its commit are read as they were written', () => {
@@ -456,10 +456,10 @@ describe('the purge mirror a Rust restore reads', () => {
 
   test('an absent mirror is "no purges" under a root that has a config, and "unavailable" when the root is gone', () => {
     const root = join(home, `root-${++count}`);
-    mkdirSync(join(root, '.gbrain'), { recursive: true });
-    expect(readMirrorForRestore(join(root, '.gbrain', PURGE_MIRROR_FILE))).toEqual({ state: 'unavailable' });
-    writeFileSync(join(root, '.gbrain', 'config.json'), '{}');
-    expect(readMirrorForRestore(join(root, '.gbrain', PURGE_MIRROR_FILE))).toEqual({ state: 'ok', lines: [] });
+    mkdirSync(join(root, '.tenxbrain'), { recursive: true });
+    expect(readMirrorForRestore(join(root, '.tenxbrain', PURGE_MIRROR_FILE))).toEqual({ state: 'unavailable' });
+    writeFileSync(join(root, '.tenxbrain', 'config.json'), '{}');
+    expect(readMirrorForRestore(join(root, '.tenxbrain', PURGE_MIRROR_FILE))).toEqual({ state: 'ok', lines: [] });
   });
 
   test('a mirror that cannot be trusted is corrupt, whichever way it is damaged', () => {

@@ -36,8 +36,8 @@ function ctxOf(overrides: Partial<OperationContext> = {}): OperationContext {
 
 function authOf(allowedSources?: string[]): OperationContext['auth'] {
   return {
-    token: 'gbrain_at_test',
-    clientId: 'gbrain_cl_test',
+    token: 'tenxbrain_at_test',
+    clientId: 'tenxbrain_cl_test',
     clientName: 'token-b',
     scopes: ['read'],
     ...(allowedSources ? { allowedSources } : {}),

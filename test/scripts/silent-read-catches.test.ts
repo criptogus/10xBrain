@@ -1,8 +1,8 @@
 /**
  * scripts/check-silent-read-catches.ts: which catch blocks and `.catch(fn)` handlers count as "a failed read
  * answers nothing", the `path#function` keys, the opt-out marker, the write-only list, the rule plug-in point,
- * and the CLI (new site, baselined site, stale row), driven through GBRAIN_GUARD_ROOT temp trees. The named
- * audit sites (docs/research/gbrain-behavior-audit.md "The silent-failure class") are pinned against code
+ * and the CLI (new site, baselined site, stale row), driven through TENX_GUARD_ROOT temp trees. The named
+ * audit sites (docs/research/tenxbrain-behavior-audit.md "The silent-failure class") are pinned against code
  * copied verbatim from master in test/fixtures/silent-read-catches/audit-sites/.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -24,7 +24,7 @@ afterEach(() => { for (const d of tempDirs.splice(0)) rmSync(d, { recursive: tru
 const scan = (src: string, rel = 'src/x.ts') => [...scanFile(src, rel).counts].map(([k, n]) => `${k.replace('\t', ' ')} ${n}`).sort();
 
 function tree(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-silent-read-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-silent-read-'));
   tempDirs.push(root);
   for (const [rel, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
@@ -35,7 +35,7 @@ function tree(files: Record<string, string>): string {
 
 function runGuard(files: Record<string, string>, baseline: string[] = [], args: string[] = []) {
   const root = tree({ ...files, 'scripts/silent-read-catches-baseline.tsv': [HEADER, ...baseline].join('\n') + '\n' });
-  const r = spawnSync('bun', [GUARD, ...args], { env: { ...process.env, GBRAIN_GUARD_ROOT: root }, encoding: 'utf8' });
+  const r = spawnSync('bun', [GUARD, ...args], { env: { ...process.env, TENX_GUARD_ROOT: root }, encoding: 'utf8' });
   return { status: r.status, out: (r.stdout ?? '') + (r.stderr ?? ''), root };
 }
 
@@ -298,7 +298,7 @@ describe('plug-in point', () => {
   });
 });
 
-describe('named audit sites (code copied verbatim from master, docs/research/gbrain-behavior-audit.md)', () => {
+describe('named audit sites (code copied verbatim from master, docs/research/tenxbrain-behavior-audit.md)', () => {
   const counts = () => scanTree(join(REPO, 'test', 'fixtures', 'silent-read-catches', 'audit-sites')).counts;
   const expectSites: Array<[string, string, string, number]> = [
     // RET-02: the supersession lookup (a returned local Map after rethrowCapabilityRefusal)

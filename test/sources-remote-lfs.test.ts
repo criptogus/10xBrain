@@ -22,7 +22,7 @@ import { cloneTopologyCheckout } from '../src/core/persistence/topology-filesyst
 import { withEnv } from './helpers/with-env.ts';
 
 const hasLfs = spawnSync('git', ['lfs', 'version']).status === 0 && process.platform !== 'win32';
-const ROOT = mkdtempSync(join(tmpdir(), 'gbrain-remote-lfs-'));
+const ROOT = mkdtempSync(join(tmpdir(), 'tenxbrain-remote-lfs-'));
 const OID = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824';
 const pointer = `version https://git-lfs.github.com/spec/v1\noid sha256:${OID}\nsize 5\n`;
 
@@ -161,7 +161,7 @@ if (args.includes('clone')) mkdirSync(args[args.length - 1]!, { recursive: true 
   const clones = () => readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
     .map(line => JSON.parse(line) as { args: string[] }).filter(call => call.args.includes('clone'))
     .map(call => call.args.includes('lfs.fetchexclude=*'));
-  const add = (remote: boolean, id: string) => withEnv({ PATH: `${fakeDir}:${process.env.PATH}`, GBRAIN_HOME: home }, () =>
+  const add = (remote: boolean, id: string) => withEnv({ PATH: `${fakeDir}:${process.env.PATH}`, TENX_HOME: home }, () =>
     operationsByName.sources_add!.handler({ engine, remote, auth: remote ? { token: 't', clientId: 'c-admin', scopes: ['sources_admin'] } : undefined } as never,
       { id, url: `https://example.com/acme-example/${id}.git` }));
   const config = async (id: string) => {
@@ -178,7 +178,7 @@ if (args.includes('clone')) mkdirSync(args[args.length - 1]!, { recursive: true 
   test('a re-clone of that source keeps LFS downloads off', async () => {
     const [row] = await engine.executeRaw<{ local_path: string }>("SELECT local_path FROM sources WHERE id = 'remote-added'");
     rmSync(row!.local_path, { recursive: true, force: true });
-    await withEnv({ PATH: `${fakeDir}:${process.env.PATH}`, GBRAIN_HOME: home }, () => recloneIfMissing(engine, 'remote-added'));
+    await withEnv({ PATH: `${fakeDir}:${process.env.PATH}`, TENX_HOME: home }, () => recloneIfMissing(engine, 'remote-added'));
     expect(clones()).toEqual([true]);
   });
 
@@ -211,7 +211,7 @@ describe('cloneTopologyCheckout: the managed reclone writes the same lock-down i
   });
   beforeEach(() => { writeFileSync(log, ''); });
   const cloneArgs = () => readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line) as string[]);
-  const run = (destination: string, skipLfs: boolean) => withEnv({ PATH: `${fakeDir}:${process.env.PATH}`, GBRAIN_HOME: home }, async () => {
+  const run = (destination: string, skipLfs: boolean) => withEnv({ PATH: `${fakeDir}:${process.env.PATH}`, TENX_HOME: home }, async () => {
     mkdirSync(destination, { recursive: true });
     await cloneTopologyCheckout('https://example.com/acme-example/brain.git', destination, 1 << 20, { skipLfs });
   });

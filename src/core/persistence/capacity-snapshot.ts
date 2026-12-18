@@ -3,11 +3,11 @@
  * light forecast (capacity-forecast.ts) fills at most once a minute (the
  * #6650 `cachedTerminalSummary` pattern); a write never computes a forecast.
  *
- * `write_capacity_low` (notice kind `info`, so `gbrain notices mute
+ * `write_capacity_low` (notice kind `info`, so `tenxbrain notices mute
  * write_capacity_low` mutes it on receipts and skips the 7-day forecast walk)
  * names every cumulative cap at or past 80% or out within
  * `persistence.capacity.warn_days`. Write and sync receipts carry it at most
- * once an hour per process per scope and resource; `gbrain sync status`,
+ * once an hour per process per scope and resource; `tenxbrain sync status`,
  * doctor and autopilot cycle output carry it every time.
  * `write_capacity_backpressure` (kind `degraded`, never muted) fires once
  * when a scope passes the background pause line (A5), again only after it
@@ -16,7 +16,7 @@
  *
  * #6803 C4: the shared fetch carries its own server-side bound
  * (CAPACITY_FETCH_BOUND_MS) and a timed-out fetch is never cached, so the next
- * caller fetches again. Read paths that must answer quickly (`gbrain sync
+ * caller fetches again. Read paths that must answer quickly (`tenxbrain sync
  * status`, write and sync receipts) wait on the shared fetch only until one
  * absolute deadline (`capacitySnapshotWithin`, CAPACITY_READ_WAIT_MS) and get
  * `unknown` for that call alone. An unknown snapshot yields no notices and
@@ -167,7 +167,7 @@ export function cachedCapacitySnapshot(
   const value: Promise<CapacitySnapshot> = fetch.then(([forecast, { pauseShare: share }]): CapacitySnapshot => {
     const attention = (row: typeof forecast.rows[number]): CapacityAttention => ({ scope: row.scope, resource: row.resource, used: row.used, limit: row.limit,
       pct: row.pct, days_to_exhaustion: row.days_to_exhaustion, config_key: row.config_key, recommended_limit: row.recommended_limit,
-      command: `gbrain config set ${row.config_key} ${row.recommended_limit}` });
+      command: `tenxbrain config set ${row.config_key} ${row.recommended_limit}` });
     const snapshot: CapacitySnapshot = { rows: forecast.rows.map(attention), low: forecast.rows.filter(row => row.status !== 'ok').map(attention),
       paused: forecast.rows.filter(row => row.used >= Math.floor(row.limit * share)).map(attention), pause_pct: Math.round(share * 100), status: 'ok' };
     entry.resolved = snapshot;
@@ -226,7 +226,7 @@ async function computePausedOnly(bounded: JournalEngine): Promise<CapacitySnapsh
       const configKey = journalLimitKey(setting);
       const rec = recommendedLimit(resource, used, limit, { perDay: 0, netPerDay: 0 }, 0);
       paused.push({ scope: counter.key, resource, used, limit, pct, days_to_exhaustion: null, config_key: configKey, recommended_limit: rec,
-        command: `gbrain config set ${configKey} ${rec}` });
+        command: `tenxbrain config set ${configKey} ${rec}` });
     }
   }
   return { rows: [], low: [], paused, pause_pct: pausePct, status: 'ok' };
@@ -307,7 +307,7 @@ const VERIFY = CAPACITY_VERIFY;
 function lowNotice(rows: CapacityAttention[]): Notice {
   return { code: 'write_capacity_low', kind: 'info',
     why: `This notice is not a refusal: writes still work, and this call's own result says what it did. Write capacity is running low: ${rows.map(describe).join('; ')}; admission refuses only at the cap. `
-      + 'gbrain doctor --only persistence_capacity --json reads the forecast and the remedy for the brain host.',
+      + 'tenxbrain doctor --only persistence_capacity --json reads the forecast and the remedy for the brain host.',
     fix: { argv: [...VERIFY.argv], mcp: VERIFY.mcp, consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Reads which cap is running low, its forecast and the remedy, read-only; nothing needs to change for this call.', verify: VERIFY,
       docs: 'docs/guides/concurrent-writes.md#quota-near-exhaustion' } };
@@ -318,7 +318,7 @@ function pausedNotice(rows: CapacityAttention[], pausePct: number): Notice {
   return { code: 'write_capacity_backpressure', kind: 'degraded',
     why: `Background writes are paused: ${rows.map(describe).join('; ')} passed the ${pausePct}% pause line (persistence.capacity.background_pause_pct). `
       + `Paused: ${BACKGROUND_PRODUCERS.join(', ')}. Interactive writes keep the rest of the cap.`,
-    fix: { argv: ['gbrain', 'config', 'set', first!.config_key, String(first!.recommended_limit)], consent: [], actor: 'host_admin', requires_exclusive: false,
+    fix: { argv: ['tenxbrain', 'config', 'set', first!.config_key, String(first!.recommended_limit)], consent: [], actor: 'host_admin', requires_exclusive: false,
       why: 'Moves the pause line by raising the cap; request ids never free, receipt bytes free as receipts compact.', verify: VERIFY,
       docs: 'docs/guides/write-refusals.md#write_capacity_backpressure' } };
 }

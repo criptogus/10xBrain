@@ -19,7 +19,7 @@
  *
  * Normalizer `cli-ast-v1`: extraction already collapses whitespace in branch
  * conditions and sorts set members; nothing else is volatile. Proven stable
- * by extracting twice. Regenerate: GBRAIN_TEST_UPDATE_GOLDENS=1.
+ * by extracting twice. Regenerate: TENX_TEST_UPDATE_GOLDENS=1.
  */
 import { describe, expect, test } from 'bun:test';
 import { CLI_ONLY, THIN_CLIENT_REFUSED_COMMANDS, cliAliases } from '../src/cli/main.ts';
@@ -89,7 +89,7 @@ describe('CLI dispatch shape (master AST)', () => {
     const shape = await expectNormalizerStable(extractCliDispatch, astNormalizer);
     expect(shape.sets.CLI_ONLY).toEqual([...CLI_ONLY].sort());
     expect(shape.sets.THIN_CLIENT_REFUSED_COMMANDS).toEqual([...THIN_CLIENT_REFUSED_COMMANDS].sort());
-    expect(shape.switchCases.length).toBe(89); // +1: gbrain ledger (L2 action ledger); +1: gbrain value (roadmap PR 3); +2: gbrain correct and gbrain rules (C2); +1: gbrain propose (lane 5 O2); +1: gbrain people (#9906); +1: gbrain works (GST-5495)
+    expect(shape.switchCases.length).toBe(89); // +1: tenxbrain ledger (L2 action ledger); +1: tenxbrain value (roadmap PR 3); +2: tenxbrain correct and tenxbrain rules (C2); +1: tenxbrain propose (lane 5 O2); +1: tenxbrain people (#9906); +1: tenxbrain works (GST-5495)
     expect(Object.keys(shape.commands).length).toBeGreaterThanOrEqual(shape.sets.CLI_ONLY.length);
   });
 

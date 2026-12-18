@@ -277,7 +277,7 @@ describe('decideCorpusMode reports where the written span begins', () => {
   /** Anything else derived from the transcript — tool calls, hashes — must
    * use the same origin as the corpus, or the receipt describes two spans. */
   test('full and full_fallback modes start at zero', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-start-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-start-'));
     try {
       const turns = [{ role: 'user', text: 'a' }, { role: 'assistant', text: 'b' }] as never;
       const d = await decideCorpusMode(dir, 'sess', turns, []);
@@ -287,7 +287,7 @@ describe('decideCorpusMode reports where the written span begins', () => {
   });
 
   test('an uncovered boundary falls back to full, still from zero', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-start-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-start-'));
     try {
       const turns = [{ role: 'user', text: 'a' }, { role: 'assistant', text: 'b' }, { role: 'user', text: 'c' }] as never;
       const d = await decideCorpusMode(dir, 'sess', turns, [1]);

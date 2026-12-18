@@ -6,15 +6,15 @@
       "event": "push",
       "head_branch": "master",
       "head_repository": {
-        "full_name": "garrytan/gbrain"
+        "full_name": "garrytan/tenxbrain"
       },
       "head_sha": "ac1ba4c93938fc7ff65b6db62b524ffa29f1edac",
-      "html_url": "https://github.com/garrytan/gbrain/actions/runs/39167931982",
+      "html_url": "https://github.com/garrytan/tenxbrain/actions/runs/39167931982",
       "id": 39167931982,
       "name": "Test",
       "path": ".github/workflows/test.yml",
       "repository": {
-        "full_name": "garrytan/gbrain"
+        "full_name": "garrytan/tenxbrain"
       },
       "run_attempt": 1,
       "run_number": 10213,
@@ -27,15 +27,15 @@
       "event": "push",
       "head_branch": "master",
       "head_repository": {
-        "full_name": "garrytan/gbrain"
+        "full_name": "garrytan/tenxbrain"
       },
       "head_sha": "4fb9c4c78a596340f8415e1dd419106b4ad6452d",
-      "html_url": "https://github.com/garrytan/gbrain/actions/runs/39170624583",
+      "html_url": "https://github.com/garrytan/tenxbrain/actions/runs/39170624583",
       "id": 39170624583,
       "name": "Test",
       "path": ".github/workflows/test.yml",
       "repository": {
-        "full_name": "garrytan/gbrain"
+        "full_name": "garrytan/tenxbrain"
       },
       "run_attempt": 1,
       "run_number": 10222,
@@ -48,15 +48,15 @@
       "event": "push",
       "head_branch": "master",
       "head_repository": {
-        "full_name": "garrytan/gbrain"
+        "full_name": "garrytan/tenxbrain"
       },
       "head_sha": "4fb9c4c78a596340f8415e1dd419106b4ad6452d",
-      "html_url": "https://github.com/garrytan/gbrain/actions/runs/39170624583",
+      "html_url": "https://github.com/garrytan/tenxbrain/actions/runs/39170624583",
       "id": 39170624583,
       "name": "Test",
       "path": ".github/workflows/test.yml",
       "repository": {
-        "full_name": "garrytan/gbrain"
+        "full_name": "garrytan/tenxbrain"
       },
       "run_attempt": 2,
       "run_number": 10222,
@@ -69,15 +69,15 @@
       "event": "push",
       "head_branch": "master",
       "head_repository": {
-        "full_name": "garrytan/gbrain"
+        "full_name": "garrytan/tenxbrain"
       },
       "head_sha": "99be39273811d8215d8f682bd39bfe20b73437da",
-      "html_url": "https://github.com/garrytan/gbrain/actions/runs/39252817766",
+      "html_url": "https://github.com/garrytan/tenxbrain/actions/runs/39252817766",
       "id": 39252817766,
       "name": "Test",
       "path": ".github/workflows/test.yml",
       "repository": {
-        "full_name": "garrytan/gbrain"
+        "full_name": "garrytan/tenxbrain"
       },
       "run_attempt": 1,
       "run_number": 10289,

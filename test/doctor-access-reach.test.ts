@@ -85,7 +85,7 @@ for (const kind of testBackends()) {
       expect(c.details!.sources).toEqual(['company']);
       expect(c.message).toContain('company');
       expect(c.message).not.toContain('empty-src');
-      expect(c.fix!.argv).toEqual(['gbrain', 'sources', 'list', '--json']);
+      expect(c.fix!.argv).toEqual(['tenxbrain', 'sources', 'list', '--json']);
       expect(c.fix!.ask_user).toBe(true);
       const remote = await check('access_shared_source_unread', true);
       expect(remote.status).toBe('warn');
@@ -131,7 +131,7 @@ for (const kind of testBackends()) {
         let err: unknown;
         try { await runRemoteDoctorTier(ctx, { only: [name] }); } catch (e) { err = e; }
         expect((err as { code?: string } | undefined)?.code).toBe('invalid_params');
-        expect(String((err as Error).message)).toContain(`gbrain doctor --only ${name}`);
+        expect(String((err as Error).message)).toContain(`tenxbrain doctor --only ${name}`);
       }
     }, 60_000);
 
@@ -165,8 +165,8 @@ for (const kind of testBackends()) {
       ]);
       expect(c.message).not.toContain('bob-revoked');
       expect(c.message).not.toContain('alice');
-      expect(c.fix!.argv).toEqual(['gbrain', 'access', 'check', '--client', 'bob-client']);
-      expect(c.message).toContain('gbrain auth revoke');
+      expect(c.fix!.argv).toEqual(['tenxbrain', 'access', 'check', '--client', 'bob-client']);
+      expect(c.message).toContain('tenxbrain auth revoke');
       const remote = await check('access_disabled_member_credentials', true);
       expect(remote.details).toEqual({ count: 4 });
       expect(JSON.stringify(remote)).not.toMatch(/bob-agent|bob-laptop|carol-old|dave-company/);

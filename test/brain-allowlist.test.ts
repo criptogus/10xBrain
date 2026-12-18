@@ -21,7 +21,7 @@ import {
   filterAllowedTools,
   __testing,
 } from '../src/core/minions/tools/brain-allowlist.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { ToolCtx } from '../src/core/minions/types.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { loadActivePackForWriteVocabulary } from '../src/core/schema-pack/write-vocabulary.ts';
@@ -30,10 +30,10 @@ import { MAX_FILE_SIZE } from '../src/core/import-file.ts';
 
 let engine: PGLiteEngine;
 let fixtureDir: string;
-const config: GBrainConfig = { engine: 'pglite' } as GBrainConfig;
+const config: TenxBrainConfig = { engine: 'pglite' } as TenxBrainConfig;
 
 beforeAll(async () => {
-  fixtureDir = fs.mkdtempSync(join(tmpdir(), 'gbrain-brain-tools-'));
+  fixtureDir = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-brain-tools-'));
   engine = new PGLiteEngine();
   await engine.connect({ database_url: '' });
   await engine.initSchema();
@@ -286,7 +286,7 @@ describe('sanitizeToolName', () => {
 // #4852: trusted-workspace subagents (dream synth agentic lane, patterns,
 // delegated jobs) author page content model-side and mint types no bundled
 // pack declares (`reflection` / `original` / `pattern`); the reverse-write puts
-// that type on disk as explicit frontmatter and every `gbrain sync` warns.
+// that type on disk as explicit frontmatter and every `tenxbrain sync` warns.
 // The oneshot lane already pins its output to 'note' (F5); the seam extends
 // that rule: an EXPLICIT undeclared type rewrites to 'note' + legacy_type.
 describe('brain_put_page pins undeclared model-authored types (#4852)', () => {
@@ -294,7 +294,7 @@ describe('brain_put_page pins undeclared model-authored types (#4852)', () => {
 
   async function putUnderPack(slug: string, content: string, allowedSlugPrefixes?: readonly string[]) {
     const ctx: ToolCtx = { engine, jobId: 1, remote: true };
-    await withEnv({ GBRAIN_SCHEMA_PACK: 'gbrain-base-v2' }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: 'tenxbrain-base-v2' }, async () => {
       const tools = buildBrainTools({ subagentId: 42, engine, config, allowedSlugPrefixes });
       const putPage = tools.find(t => t.name === 'brain_put_page');
       await putPage!.execute({ slug, content }, ctx);
@@ -313,7 +313,7 @@ describe('brain_put_page pins undeclared model-authored types (#4852)', () => {
     expect(page.title).toBe('Recurring theme');
     expect(page.compiled_truth).toContain('Body [[wiki/personal/reflections/x]]');
     // The sync type-warning path has nothing to say about the stored type.
-    const pack = await withEnv({ GBRAIN_SCHEMA_PACK: 'gbrain-base-v2' }, () =>
+    const pack = await withEnv({ TENX_SCHEMA_PACK: 'tenxbrain-base-v2' }, () =>
       loadActivePackForWriteVocabulary({ engine, remote: true }));
     expect(classifyStoredType(page.type, pack!.manifest).kind).toBe('canonical');
   });
@@ -324,11 +324,11 @@ describe('brain_put_page pins undeclared model-authored types (#4852)', () => {
     const tools = buildBrainTools({ subagentId: 42, engine, config, allowedSlugPrefixes: PREFIXES });
     const tool = tools.find(t => t.name === 'brain_put_page')!;
     const ctx: ToolCtx = { engine, jobId: 1, remote: true };
-    const first = await withEnv({ GBRAIN_SCHEMA_PACK: 'gbrain-base-v2' }, () => tool.execute(args, ctx)) as Record<string, unknown>;
+    const first = await withEnv({ TENX_SCHEMA_PACK: 'tenxbrain-base-v2' }, () => tool.execute(args, ctx)) as Record<string, unknown>;
     expect(first.state).toBe('committed');
     const before = await engine.readPageSnapshot(slug, { sourceId: 'default' });
     expect(before?.page.type).toBe('note');
-    const replay = await withEnv({ GBRAIN_SCHEMA_PACK: 'missing-fixture-pack' }, () => tool.execute(args, ctx)) as Record<string, unknown>;
+    const replay = await withEnv({ TENX_SCHEMA_PACK: 'missing-fixture-pack' }, () => tool.execute(args, ctx)) as Record<string, unknown>;
     expect(replay.request_id).toBe(args.request_id);
     expect(replay.revision).toBe(first.revision);
     expect(await engine.readPageSnapshot(slug, { sourceId: 'default' })).toEqual(before);
@@ -342,7 +342,7 @@ describe('brain_put_page pins undeclared model-authored types (#4852)', () => {
   test('scoped normalization retains raw-size and sanitized YAML rejection guards', async () => {
     const tools = buildBrainTools({ subagentId: 42, engine, config, allowedSlugPrefixes: PREFIXES });
     const tool = tools.find(t => t.name === 'brain_put_page')!;
-    await withEnv({ GBRAIN_SCHEMA_PACK: 'gbrain-base-v2' }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: 'tenxbrain-base-v2' }, async () => {
       for (const [content, code] of [
         ['---\ntype: pattern\ntitle: Example\n---\nBody' + ' '.repeat(MAX_FILE_SIZE), 'request_too_large'],
         ['---\ntype: pattern\nprivate_marker: [\n---\nPrivate fixture text', 'invalid_params'],

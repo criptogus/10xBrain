@@ -2,10 +2,10 @@
  * Large pages (Wave A, T15/T23/T34/T52/T16): the oversized-page backfill and
  * the per-page embedding budget.
  *
- * The upgrade fixture is a page an older gbrain stored the old way: written
+ * The upgrade fixture is a page an older tenxbrain stored the old way: written
  * under a 500 KB bytes_block, so it carries the gate's
  * `embed_skip: { reason: oversized }` marker and has zero chunks. With no later
- * content write and embeddings off, `gbrain reindex --oversized` must make a
+ * content write and embeddings off, `tenxbrain reindex --oversized` must make a
  * needle in its middle keyword-searchable with zero provider calls, hold a
  * large page for embedding approval, and leave a page still over the block
  * alone.
@@ -44,18 +44,18 @@ function body(bytes: number): string {
 async function withHome<T>(config: Record<string, unknown> | null, fn: () => Promise<T>): Promise<T> {
   const home = mkdtempSync(join(tmpdir(), 'oversized-backfill-'));
   if (config) {
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...config }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...config }));
   }
   try {
-    return await withEnv({ GBRAIN_HOME: home, HOME: home, GBRAIN_AUDIT_DIR: home }, fn);
+    return await withEnv({ TENX_HOME: home, HOME: home, TENX_AUDIT_DIR: home }, fn);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
 }
 
 /**
- * Leave a page the way gbrain did before the ceiling: written under a 500 KB block, with the
+ * Leave a page the way tenxbrain did before the ceiling: written under a 500 KB block, with the
  * gate's marker and zero chunks. A write today keeps an embed_skip page's chunks (#6722), so
  * the legacy chunkless state is restored by removing them, as an old brain holds it.
  */
@@ -95,7 +95,7 @@ beforeEach(async () => {
   providerCalls = 0;
 });
 
-describe('gbrain reindex --oversized (keyless upgrade path)', () => {
+describe('tenxbrain reindex --oversized (keyless upgrade path)', () => {
   test('a zero-chunk size-skipped page becomes keyword-searchable with zero provider calls, and a rerun is a no-op', async () => {
     await withHome({ embedding_disabled: true }, async () => {
       await seedSizeSkipped('chats/small-large', 700_000);
@@ -120,7 +120,7 @@ describe('gbrain reindex --oversized (keyless upgrade path)', () => {
       let clock = 0;
       const first = await runOversizedBackfill(engine, { deadlineMs: 1_000, now: () => clock, onPage: () => { clock += 1_000; } });
       expect(first).toMatchObject({ candidates: 3, reindexed: 1, remaining: 2 });
-      expect(first.commands.finish).toEqual(['gbrain', 'reindex', '--oversized']);
+      expect(first.commands.finish).toEqual(['tenxbrain', 'reindex', '--oversized']);
       expect(await runOversizedBackfill(engine)).toMatchObject({ candidates: 2, reindexed: 2, remaining: 0 });
     });
   }, 120_000);
@@ -131,7 +131,7 @@ describe('gbrain reindex --oversized (keyless upgrade path)', () => {
       const receipt = await runOversizedBackfill(engine);
       expect(receipt).toMatchObject({ reindexed: 1, held_for_approval: 1, embedding_enabled: true });
       expect(receipt.estimated_usd).toBeGreaterThan(0);
-      expect(receipt.commands.approve).toEqual(['gbrain', 'embed', '--held', '--source', 'default', '--max-usd', expect.stringMatching(/^\d+\.\d{2}$/)]);
+      expect(receipt.commands.approve).toEqual(['tenxbrain', 'embed', '--held', '--source', 'default', '--max-usd', expect.stringMatching(/^\d+\.\d{2}$/)]);
       expect(Number(receipt.commands.approve![6])).toBeGreaterThanOrEqual(receipt.estimated_usd!);
       expect(formatOversizedBackfillReceipt(receipt).join('\n')).toContain(`approve one source at a time: ${receipt.commands.approve!.join(' ')}`);
       expect(formatOversizedBackfillReceipt(receipt).join('\n')).not.toContain('<N>');

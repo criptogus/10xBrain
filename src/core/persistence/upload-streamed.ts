@@ -114,7 +114,7 @@ export async function prepareStreamedUpload(engine: BrainEngine, row: WriteReque
   const defaultSourceOwner = await defaultSourceWriterIsOwner(engine, defaultSourceWriter) || await defaultSourceWriterFolderShared(engine, row.authority, row.source_id, row.slug, defaultSourceWriter);
   const ownerRewrite = await ownerRewriteOf(engine, row.authority, row.source_id, row.slug, row.operation === 'put_page');
   let trust: WriteTrust | undefined;
-  const dir = await mkdtemp(join(tmpdir(), 'gbrain-upload-'));
+  const dir = await mkdtemp(join(tmpdir(), 'tenxbrain-upload-'));
   let ready: StreamedPreparedImport | undefined;
   let headText = '';
   let result: Awaited<ReturnType<typeof importStreamedMarkdownFile>>;

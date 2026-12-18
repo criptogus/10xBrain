@@ -1,9 +1,9 @@
 /**
- * `gbrain status` — single-screen brain health dashboard.
+ * `tenxbrain status` — single-screen brain health dashboard.
  *
  * The command that answers "is my brain healthy and working?" without
- * making operators run five other commands (gbrain sources status, gbrain
- * stats, gbrain jobs supervisor status, gbrain jobs list, tail audit logs).
+ * making operators run five other commands (tenxbrain sources status, tenxbrain
+ * stats, tenxbrain jobs supervisor status, tenxbrain jobs list, tail audit logs).
  *
  * Six sections:
  *   - Sync       — per-source last_sync_at + staleness
@@ -11,11 +11,11 @@
  *                  last TARGETED run (any autopilot-* job). Reflects
  *                  v0.36.4.0's health-aware autopilot (healthy brains run
  *                  targeted handlers most ticks, full cycle every ~60min).
- *   - Locks      — active rows in gbrain_cycle_locks
+ *   - Locks      — active rows in tenxbrain_cycle_locks
  *   - Workers    — supervisor health from the audit JSONL
  *   - Queue      — live minion_jobs counts BY status (NO time window —
  *                  old stuck jobs are exactly what status surfaces)
- *   - Autopilot  — daemon PID liveness plus gbrain-autopilot identity probe
+ *   - Autopilot  — daemon PID liveness plus tenxbrain-autopilot identity probe
  *
  * Exit codes (kubectl-style):
  *   0  snapshot produced successfully (even if it carries warnings)
@@ -39,7 +39,7 @@
 import type { BrainEngine } from '../core/engine.ts';
 import { unwrapReadOnlyEngine } from '../core/read-only-state.ts';
 import { existsSync, readFileSync } from 'node:fs';
-import { gbrainPath, loadConfig, isThinClient } from '../core/config.ts';
+import { tenxbrainPath, loadConfig, isThinClient } from '../core/config.ts';
 import { callRemoteTool, unpackToolResult } from '../core/mcp-client.ts';
 import { VERSION } from '../version.ts';
 import {
@@ -115,7 +115,7 @@ export interface RemoteQueueSnapshot {
 }
 
 /**
- * Snapshot v2 `workers` section — composed like `gbrain jobs supervisor
+ * Snapshot v2 `workers` section — composed like `tenxbrain jobs supervisor
  * status` (pidfile first, queue-scoped DB singleton lock as the
  * HOME-independent fallback authority, #2227).
  */
@@ -158,7 +158,7 @@ export interface AutopilotStatus {
 
 export interface StatusReport {
   schema_version: typeof SCHEMA_VERSION;
-  /** #1984: the local gbrain CLI version, so a poller can pin behavior to a build. */
+  /** #1984: the local tenxbrain CLI version, so a poller can pin behavior to a build. */
   version: string;
   /** #1984: the remote brain server's version (thin-client only; present when reported). */
   remote_version?: string;
@@ -304,7 +304,7 @@ async function buildLocks(engine: BrainEngine): Promise<LockRow[]> {
   try {
     const rows = await engine.executeRaw<Row>(
       `SELECT id, holder_pid, holder_host, acquired_at, ttl_expires_at
-         FROM gbrain_cycle_locks
+         FROM tenxbrain_cycle_locks
         WHERE ttl_expires_at > NOW()
         ORDER BY acquired_at`,
     );
@@ -326,7 +326,7 @@ export async function buildQueueCounts(engine: BrainEngine): Promise<QueueCounts
   const counts: QueueCounts = { active: 0, waiting: 0, completed: 0, failed: 0, dead: 0 };
   try {
     // Live counts, NO time window (codex MAJOR-6). Old stuck waiting/active
-    // jobs are the failure mode `gbrain status` should surface, not hide.
+    // jobs are the failure mode `tenxbrain status` should surface, not hide.
     const rows = await engine.executeRaw<Row>(
       `SELECT status, COUNT(*)::text AS count FROM minion_jobs GROUP BY status`,
     );
@@ -373,7 +373,7 @@ export async function buildQueueDepths(engine: BrainEngine): Promise<QueueDepthR
 }
 
 /**
- * Snapshot v2 workers section. Same detection ladder as `gbrain jobs
+ * Snapshot v2 workers section. Same detection ladder as `tenxbrain jobs
  * supervisor status` (src/commands/jobs.ts): the pidfile is HOME-derived and
  * lies across split-$HOME deployments, so the queue-scoped DB singleton lock
  * (#1849/#2227) is probed as the fallback authority. `last_completed_at` is
@@ -492,7 +492,7 @@ function buildWorkerSummary(): WorkerSummary {
 }
 
 export function buildAutopilotStatus(
-  lockPath: string = gbrainPath('autopilot.lock'),
+  lockPath: string = tenxbrainPath('autopilot.lock'),
   deps: AutopilotLockProbeDeps = {},
 ): AutopilotStatus {
   const lockfile_present = existsSync(lockPath);
@@ -543,7 +543,7 @@ async function buildLocalReport(
     mode: 'local',
   };
 
-  // #1984: a shared budget so `gbrain status --deadline-ms=N` never blocks a
+  // #1984: a shared budget so `tenxbrain status --deadline-ms=N` never blocks a
   // poller past N. Each async section is raced against the REMAINING budget, so
   // one slow/hung section (cross-region DB, lock contention) can't strand the
   // whole snapshot — it's marked stale and the rest still return.
@@ -716,7 +716,7 @@ export function applyRemoteSnapshot(
 export function renderHuman(report: StatusReport): string {
   const lines: string[] = [];
   lines.push('');
-  lines.push('GBrain Status');
+  lines.push('TenxBrain Status');
   lines.push('=============');
   const ver = report.remote_version && report.remote_version !== report.version
     ? `v${report.version} (remote v${report.remote_version})`
@@ -793,7 +793,7 @@ export function renderHuman(report: StatusReport): string {
     if ('local_only_remote' in report.workers) {
       lines.push('  local-only — N/A on remote brain');
     } else if ('remote_unsupported' in report.workers) {
-      lines.push('  not reported by this brain server (predates snapshot v2) — upgrade the remote gbrain to see workers');
+      lines.push('  not reported by this brain server (predates snapshot v2) — upgrade the remote tenxbrain to see workers');
     } else if ('error' in report.workers) {
       lines.push('  unavailable (remote section failed to compute)');
     } else if ('supervisor_alive' in report.workers) {
@@ -819,7 +819,7 @@ export function renderHuman(report: StatusReport): string {
     if ('local_only_remote' in report.queue) {
       lines.push('  local-only — N/A on remote brain');
     } else if ('remote_unsupported' in report.queue) {
-      lines.push('  not reported by this brain server (predates snapshot v2) — upgrade the remote gbrain to see queue depth');
+      lines.push('  not reported by this brain server (predates snapshot v2) — upgrade the remote tenxbrain to see queue depth');
     } else if ('error' in report.queue) {
       lines.push('  unavailable (remote section failed to compute)');
     } else if ('counts' in report.queue) {
@@ -852,9 +852,9 @@ export function renderHuman(report: StatusReport): string {
       if (a.running) {
         lines.push(`  running (PID ${a.pid})`);
       } else if (a.lockfile_present) {
-        lines.push(`  stale lockfile (PID ${a.pid ?? '?'} is not a live autopilot process). Run \`gbrain autopilot --install\` to restart.`);
+        lines.push(`  stale lockfile (PID ${a.pid ?? '?'} is not a live autopilot process). Run \`tenxbrain autopilot --install\` to restart.`);
       } else {
-        lines.push('  not running. Install with `gbrain autopilot --install`.');
+        lines.push('  not running. Install with `tenxbrain autopilot --install`.');
       }
     }
     lines.push('');
@@ -862,7 +862,7 @@ export function renderHuman(report: StatusReport): string {
 
   if (report.memory_proposals?.pending) {
     const { pending, oldest_hours: oldest } = report.memory_proposals;
-    lines.push(`Memory proposals: ${pending} awaiting the owner${oldest === null ? '' : ` (oldest ${oldest}h)`} (review: gbrain memory-proposals list)`);
+    lines.push(`Memory proposals: ${pending} awaiting the owner${oldest === null ? '' : ` (oldest ${oldest}h)`} (review: tenxbrain memory-proposals list)`);
     lines.push('');
   }
 
@@ -957,7 +957,7 @@ export async function runStatus(
   const sectionFlag = parseSectionFlag(args);
   if (sectionFlag === 'usage_error') {
     stderr(
-      `gbrain status: invalid --section. Valid: ${VALID_SECTIONS.join('|')}\n`,
+      `tenxbrain status: invalid --section. Valid: ${VALID_SECTIONS.join('|')}\n`,
     );
     return { exitCode: 2 };
   }
@@ -966,7 +966,7 @@ export async function runStatus(
 
   const deadlineMs = parseDeadlineFlag(args);
   if (deadlineMs === 'usage_error') {
-    stderr('gbrain status: --deadline-ms must be a positive number of milliseconds\n');
+    stderr('tenxbrain status: --deadline-ms must be a positive number of milliseconds\n');
     return { exitCode: 2 };
   }
 
@@ -979,13 +979,13 @@ export async function runStatus(
       report = await buildThinClientReport(cfg, { sections, deadlineMs });
     } else {
       if (!engine) {
-        stderr('gbrain status: no engine connected (DB unreachable?). Run `gbrain doctor` to diagnose.\n');
+        stderr('tenxbrain status: no engine connected (DB unreachable?). Run `tenxbrain doctor` to diagnose.\n');
         return { exitCode: 1 };
       }
       report = await buildLocalReport(engine, { sections, deadlineMs });
     }
   } catch (err) {
-    stderr(`gbrain status: snapshot failed: ${(err as Error).message}\n`);
+    stderr(`tenxbrain status: snapshot failed: ${(err as Error).message}\n`);
     return { exitCode: 1 };
   }
 

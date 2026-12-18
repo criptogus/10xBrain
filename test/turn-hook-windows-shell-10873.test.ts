@@ -2,7 +2,7 @@
  * #10873: verifyTurnHook runs through Git Bash on Windows instead of bare `sh`,
  * and fails cleanly with an actionable Git Bash message when bash.exe is absent.
  *
- * 1. Protects: Windows `gbrain setup` hook verification uses `gitBashPath()`
+ * 1. Protects: Windows `tenxbrain setup` hook verification uses `gitBashPath()`
  *    instead of crashing with `ENOENT uv_spawn 'sh'`, and preserves Windows
  *    runtime environment variables while keeping provider keys stripped.
  * 2. Fails when: `verifyTurnHook` spawns `['sh', '-c', ...]` on `win32`, ignores
@@ -25,23 +25,23 @@ const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
 function setupWiredHome(harness: 'claude-code' | 'codex') {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-win-turn-hook-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-win-turn-hook-'));
   roots.push(root);
   const home = join(root, 'home');
   const binDir = join(root, 'bin');
   mkdirSync(home, { recursive: true });
   mkdirSync(binDir, { recursive: true });
-  const bin = join(binDir, 'gbrain');
+  const bin = join(binDir, 'tenxbrain');
   writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
   chmodSync(bin, 0o755);
   const env: Record<string, string | undefined> = {
     HOME: home,
     USERPROFILE: home,
-    GBRAIN_HOME: home,
+    TENX_HOME: home,
     CLAUDE_CONFIG_DIR: join(home, '.claude'),
     CODEX_HOME: join(home, '.codex'),
-    GBRAIN_HOOKS: undefined,
-    GBRAIN_AGENT_INSTRUCTIONS: undefined,
+    TENX_HOOKS: undefined,
+    TENX_AGENT_INSTRUCTIONS: undefined,
   };
   return { home, bin, env };
 }
@@ -52,9 +52,9 @@ describe('#10873 verifyTurnHook Windows Git Bash shell selection', () => {
     await withEnv(env, async () => {
       const wired = syncTurnRuleHook({
         harness: 'claude-code',
-        gbrainBin: bin,
-        gbrainHome: home,
-        rerun: 'gbrain setup claude-code',
+        tenxbrainBin: bin,
+        tenxbrainHome: home,
+        rerun: 'tenxbrain setup claude-code',
       });
       expect(wired.action).toBe('write');
 
@@ -65,7 +65,7 @@ describe('#10873 verifyTurnHook Windows Git Bash shell selection', () => {
         bash: () => gitBash,
         run: (argv, stdin) => {
           invocations.push({ argv, stdin });
-          return { ok: true, output: 'GBrain: before answering, check memory.' };
+          return { ok: true, output: 'TenxBrain: before answering, check memory.' };
         },
       });
 
@@ -83,9 +83,9 @@ describe('#10873 verifyTurnHook Windows Git Bash shell selection', () => {
     await withEnv(env, async () => {
       syncTurnRuleHook({
         harness: 'claude-code',
-        gbrainBin: bin,
-        gbrainHome: home,
-        rerun: 'gbrain setup claude-code',
+        tenxbrainBin: bin,
+        tenxbrainHome: home,
+        rerun: 'tenxbrain setup claude-code',
       });
 
       let called = false;
@@ -94,7 +94,7 @@ describe('#10873 verifyTurnHook Windows Git Bash shell selection', () => {
         bash: () => null,
         run: () => {
           called = true;
-          return { ok: true, output: 'GBrain: before answering' };
+          return { ok: true, output: 'TenxBrain: before answering' };
         },
       });
 
@@ -111,9 +111,9 @@ describe('#10873 verifyTurnHook Windows Git Bash shell selection', () => {
     await withEnv(env, async () => {
       syncTurnRuleHook({
         harness: 'claude-code',
-        gbrainBin: bin,
-        gbrainHome: home,
-        rerun: 'gbrain setup claude-code',
+        tenxbrainBin: bin,
+        tenxbrainHome: home,
+        rerun: 'tenxbrain setup claude-code',
       });
 
       let bashChecked = false;
@@ -126,7 +126,7 @@ describe('#10873 verifyTurnHook Windows Git Bash shell selection', () => {
         },
         run: (argv) => {
           invocations.push(argv);
-          return { ok: true, output: 'GBrain: before answering' };
+          return { ok: true, output: 'TenxBrain: before answering' };
         },
       });
 
@@ -147,7 +147,7 @@ describe('#10873 verifyTurnHook Windows Git Bash shell selection', () => {
       const hooksPath = join(codexDir, 'hooks.json');
       const configPath = join(codexDir, 'config.toml');
       mkdirSync(codexDir, { recursive: true });
-      const group = codexTurnRuleGroup('/usr/local/bin/gbrain', home, '/usr/local/bin/gbrain-hook');
+      const group = codexTurnRuleGroup('/usr/local/bin/tenxbrain', home, '/usr/local/bin/tenxbrain-hook');
       const written = writeCodexSetupHooks(hooksPath, {
         want: { UserPromptSubmit: group },
         owned: new Set(),
@@ -166,7 +166,7 @@ describe('#10873 verifyTurnHook Windows Git Bash shell selection', () => {
         },
         run: () => {
           runCalled = true;
-          return { ok: true, output: 'GBrain: before answering' };
+          return { ok: true, output: 'TenxBrain: before answering' };
         },
       });
       expect(bashCalled).toBe(false);

@@ -33,8 +33,8 @@ writes_to:
 > content gets a backlink, not a second extraction.
 >
 > **Convention:** see [conventions/model-routing.md](../conventions/model-routing.md) —
-> this skill uses gbrain's tier vocabulary (`utility` / `reasoning` / `deep`).
-> Resolve tiers through `gbrain models`; never hardcode a model ID.
+> this skill uses 10xbrain's tier vocabulary (`utility` / `reasoning` / `deep`).
+> Resolve tiers through `10xbrain models`; never hardcode a model ID.
 >
 > **Convention:** see [conventions/test-before-bulk.md](../conventions/test-before-bulk.md) —
 > run the 10 → 100 → 500 progressive ramp before any full-corpus pass.
@@ -134,12 +134,12 @@ Read [hardening.md](hardening.md) for the full `#11257` eval-loop hardened opera
 
 ### Remote / Thin-Client Mode
 
-- **Bind discovery and filing to one connection:** check transport once via `<root>/bin/gbrain whoami --json` (or MCP `whoami`) and keep all dedup reads and writes on that **same** MCP connection or verified absolute `<root>/bin/gbrain` launcher — never mix MCP `whoami` with ambient `gbrain` on `PATH`. When `transport` is `"oauth"` or `"legacy"` (a `gbrain connect` thin client), `gbrain models`, `gbrain config set`, and `gbrain sync` are **host-only** (`requires_local_engine`, `fix.actor: "host_admin"`), and `gbrain git commit-push` requires a local git checkout.
-- **Degraded remote workflow:** run the Step 0 privacy wall locally inside private `0700` `$WORK` (never `~/.gbrain`), resolve cheap/medium/strong model tiers from the client harness's own configured tier settings (never hardcoding vendor model IDs), verify effective write permission (`"write"` or `"admin"` in `scopes`), `write_source !== null`, `direct_write.prefixes`, and required ops in `available_operations` (when `whoami` omits `available_operations`/`direct_write` on `legacy` or older hosts, check `gbrain://capabilities` / MCP `capabilities` or `scopes`), file via the bound connection (`search`, `get_page`, `put_page`, `append_page`, `get_write_request`), and skip `gbrain git commit-push` / `gbrain sync`. Bulk remote `extract` jobs are not exposed over remote MCP; run bulk host extraction on the brain host if needed. See [hardening.md](hardening.md).
+- **Bind discovery and filing to one connection:** check transport once via `<root>/bin/tenxbrain whoami --json` (or MCP `whoami`) and keep all dedup reads and writes on that **same** MCP connection or verified absolute `<root>/bin/tenxbrain` launcher — never mix MCP `whoami` with ambient `10xbrain` on `PATH`. When `transport` is `"oauth"` or `"legacy"` (a `10xbrain connect` thin client), `10xbrain models`, `10xbrain config set`, and `10xbrain sync` are **host-only** (`requires_local_engine`, `fix.actor: "host_admin"`), and `10xbrain git commit-push` requires a local git checkout.
+- **Degraded remote workflow:** run the Step 0 privacy wall locally inside private `0700` `$WORK` (never `~/.tenxbrain`), resolve cheap/medium/strong model tiers from the client harness's own configured tier settings (never hardcoding vendor model IDs), verify effective write permission (`"write"` or `"admin"` in `scopes`), `write_source !== null`, `direct_write.prefixes`, and required ops in `available_operations` (when `whoami` omits `available_operations`/`direct_write` on `legacy` or older hosts, check `10xbrain://capabilities` / MCP `capabilities` or `scopes`), file via the bound connection (`search`, `get_page`, `put_page`, `append_page`, `get_write_request`), and skip `10xbrain git commit-push` / `10xbrain sync`. Bulk remote `extract` jobs are not exposed over remote MCP; run bulk host extraction on the brain host if needed. See [hardening.md](hardening.md).
 
 ## Contract
 
-- **Inputs:** a large text corpus, explicit cloud-egress/privacy boundaries, model tiers (via `gbrain models`), and an approved all-in USD cap.
+- **Inputs:** a large text corpus, explicit cloud-egress/privacy boundaries, model tiers (via `10xbrain models`), and an approved all-in USD cap.
 - **Guarantees:** runs the deterministic Step 0 privacy wall before any hosted LLM call, quarantines credential-bearing items whole, escalates strictly `utility -> reasoning -> deep`, validates target paths/slugs, and checkpoints per item.
 
 ## Output Format
@@ -148,15 +148,15 @@ Report: items scanned, quarantined by Step 0, routed to `human-review.jsonl`, pr
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block, or notice block. Specific to this skill:
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block. Specific to this skill:
 
-- **Budget cap reached or `no_pricing`:** stop **ALL** further billable operations immediately (no more utility triage, reasoning, deep reads, GBrain page writes with fact extraction enabled, or enrichment), flush checkpoint state, and ask the user before raising the cap or configuring pricing.
+- **Budget cap reached or `no_pricing`:** stop **ALL** further billable operations immediately (no more utility triage, reasoning, deep reads, 10xBrain page writes with fact extraction enabled, or enrichment), flush checkpoint state, and ask the user before raising the cap or configuring pricing.
 - **Triage failure / low confidence:** route to `$WORK/human-review.jsonl` (fail closed).
 - **Rate limits / interruptions:** resume strictly from the checkpoint manifest; never re-triage completed items.
 
 ## Anti-Patterns
 
 - Sending unscreened items (including credential records or excluded personal correspondence) to a hosted utility triage model.
-- Hardcoding vendor model IDs in scripts instead of reading tiers via `gbrain models`.
+- Hardcoding vendor model IDs in scripts instead of reading tiers via `10xbrain models`.
 - Trusting model-emitted `target_folder` or `slug` strings without allowlist and collision validation.
 - Re-triaging already-checkpointed items after an interruption or exceeding an approved USD cap.

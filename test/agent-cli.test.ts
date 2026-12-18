@@ -1,5 +1,5 @@
 /**
- * `gbrain agent` CLI tests. Covers arg parsing, --since parser, and the
+ * `tenxbrain agent` CLI tests. Covers arg parsing, --since parser, and the
  * submit path end-to-end against PGLite so we verify trusted submission,
  * protected-name guard, and fan-out wiring.
  *
@@ -348,7 +348,7 @@ describe('#2922: submit-time source resolution', () => {
   }
 
   test('explicit --source lands on SubagentHandlerData.source_id', async () => {
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       await runAgentRun(engine, ['--detach', '--source', 'corporate', 'write', 'a', 'page']);
       const data = await onlyJobData();
       expect(data.source_id).toBe('corporate');
@@ -357,7 +357,7 @@ describe('#2922: submit-time source resolution', () => {
   });
 
   test('no --source: sources.default (tier 5) is honored instead of the seed default', async () => {
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       await engine.setConfig('sources.default', 'corporate');
       await runAgentRun(engine, ['--detach', 'write', 'a', 'page']);
       const data = await onlyJobData();
@@ -365,8 +365,8 @@ describe('#2922: submit-time source resolution', () => {
     });
   });
 
-  test('GBRAIN_SOURCE env (tier 2) is honored', async () => {
-    await withEnv({ GBRAIN_SOURCE: 'corporate' }, async () => {
+  test('TENX_SOURCE env (tier 2) is honored', async () => {
+    await withEnv({ TENX_SOURCE: 'corporate' }, async () => {
       await runAgentRun(engine, ['--detach', 'write', 'a', 'page']);
       const data = await onlyJobData();
       expect(data.source_id).toBe('corporate');
@@ -374,7 +374,7 @@ describe('#2922: submit-time source resolution', () => {
   });
 
   test('no signal at all: resolves to the seed default (legacy behavior preserved)', async () => {
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       await runAgentRun(engine, ['--detach', 'write', 'a', 'page']);
       const data = await onlyJobData();
       expect(data.source_id).toBe('default');
@@ -384,7 +384,7 @@ describe('#2922: submit-time source resolution', () => {
   test('fan-out children all carry the resolved source_id', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fanout-source-'));
     try {
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
         const manifestPath = path.join(tmp, 'm.json');
         fs.writeFileSync(manifestPath, JSON.stringify([
           { prompt: 'chunk 1' }, { prompt: 'chunk 2' },
@@ -410,7 +410,7 @@ describe('#2922: submit-time source resolution', () => {
     const spy = spyOn(process, 'exit').mockImplementation(() => { throw new Error('EXIT'); });
     const errSpy = spyOn(console, 'error').mockImplementation(() => {});
     try {
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
         try {
           await runAgentRun(engine, ['--detach', '--source', '', 'write', 'a', 'page']);
           throw new Error('expected runAgentRun to exit');
@@ -433,7 +433,7 @@ describe('#2922: submit-time source resolution', () => {
     const spy = spyOn(process, 'exit').mockImplementation(() => { throw new Error('EXIT'); });
     const errSpy = spyOn(console, 'error').mockImplementation(() => {});
     try {
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
         try {
           await runAgentRun(engine, ['--detach', '--source', '__all__', 'write', 'a', 'page']);
           throw new Error('expected runAgentRun to exit');
@@ -456,7 +456,7 @@ describe('#2922: submit-time source resolution', () => {
     const spy = spyOn(process, 'exit').mockImplementation(() => { throw new Error('EXIT'); });
     const errSpy = spyOn(console, 'error').mockImplementation(() => {});
     try {
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
         try {
           await runAgentRun(engine, ['--detach', '--source', 'does-not-exist', 'write', 'a', 'page']);
           throw new Error('expected runAgentRun to reject');
@@ -470,8 +470,8 @@ describe('#2922: submit-time source resolution', () => {
       });
       expect(spy).toHaveBeenCalledWith(1);
       const errOut = errSpy.mock.calls.flat().join(' ');
-      expect(errOut).toMatch(/gbrain agent run: Source "does-not-exist" not found or is archived/);
-      expect(errOut).toMatch(/gbrain sources list/);
+      expect(errOut).toMatch(/tenxbrain agent run: Source "does-not-exist" not found or is archived/);
+      expect(errOut).toMatch(/tenxbrain sources list/);
       const rows = await engine.executeRaw<{ id: number }>(
         `SELECT id FROM minion_jobs WHERE name = 'subagent'`,
       );
@@ -487,7 +487,7 @@ describe('#2922: submit-time source resolution', () => {
     const errSpy = spyOn(console, 'error').mockImplementation(() => {});
     try {
       await engine.executeRaw(`UPDATE sources SET archived = true WHERE id = 'corporate'`);
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
         try {
           await runAgentRun(engine, ['--detach', '--source', 'corporate', 'write', 'a', 'page']);
           throw new Error('expected runAgentRun to reject');
@@ -497,7 +497,7 @@ describe('#2922: submit-time source resolution', () => {
       });
       expect(spy).toHaveBeenCalledWith(1);
       const errOut = errSpy.mock.calls.flat().join(' ');
-      expect(errOut).toMatch(/gbrain agent run: Source "corporate" not found or is archived/);
+      expect(errOut).toMatch(/tenxbrain agent run: Source "corporate" not found or is archived/);
       expect(errOut).toMatch(/restore|sources list/);
       const rows = await engine.executeRaw<{ id: number }>(
         `SELECT id FROM minion_jobs WHERE name = 'subagent'`,
@@ -585,7 +585,7 @@ describe('dispatcher routes register (cathedral-6)', () => {
       console.log = orig;
     }
     const out = logs.join('\n');
-    expect(out).toContain('gbrain agent register');
+    expect(out).toContain('tenxbrain agent register');
     expect(out).toContain('--preset daily-driver|coding-agent');
   });
 

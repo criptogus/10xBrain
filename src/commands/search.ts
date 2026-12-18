@@ -1,24 +1,24 @@
 /**
- * v0.32.3 — `gbrain search` CLI surface.
+ * v0.32.3 — `tenxbrain search` CLI surface.
  *
- * Three sub-subcommands, mirroring `gbrain models` (v0.31.12) for shape
+ * Three sub-subcommands, mirroring `tenxbrain models` (v0.31.12) for shape
  * consistency:
  *
- *   gbrain search modes [--json]
+ *   tenxbrain search modes [--json]
  *     Read-only routing dashboard. Prints the three mode bundles, the
  *     active mode, the source of every resolved knob (mode default vs
  *     config override vs per-call), and a one-liner per knob.
  *
- *   gbrain search modes --reset [--mode <mode>]   (--source <mode>: deprecated alias)
+ *   tenxbrain search modes --reset [--mode <mode>]   (--source <mode>: deprecated alias)
  *     Clears every search.* override key (per CDX-8). --source acts as
  *     a dry-run that lists what would change without writing.
  *
- *   gbrain search stats [--days N] [--json]
+ *   tenxbrain search stats [--days N] [--json]
  *     Observability. Reads search_telemetry rollup over the window.
  *     Shows hit rate %, intent mix, mode mix, budget pressure, avg
  *     results, avg tokens delivered.
  *
- *   gbrain search tune [--apply] [--json]
+ *   tenxbrain search tune [--apply] [--json]
  *     Recommendation engine. Reads stats + brain size + model tier and
  *     prints structured recommendations. --apply mutates config in order
  *     and reports each change as applied, unsupported, failed,
@@ -83,7 +83,7 @@ function formatModesText(report: SearchModesReport): string {
     } else if (rr.ready) {
       lines.push(`Reranker: ${rr.model} (enabled) — ${rr.required_key ? `${rr.required_key} present` : 'no key required'}`);
     } else {
-      lines.push(`Reranker: ${rr.model} (enabled but NOT running) — ${rr.fix ?? 'see gbrain doctor'}`);
+      lines.push(`Reranker: ${rr.model} (enabled but NOT running) — ${rr.fix ?? 'see tenxbrain doctor'}`);
     }
   }
   if (report.synopsis_coverage) {
@@ -91,7 +91,7 @@ function formatModesText(report: SearchModesReport): string {
     lines.push(report.synopsis_coverage.line);
   }
   lines.push('');
-  lines.push('Mode bundles (frozen — set via `gbrain config set search.mode <mode>`):');
+  lines.push('Mode bundles (frozen — set via `tenxbrain config set search.mode <mode>`):');
   for (const mode of SEARCH_MODES) {
     const b = report.bundles[mode];
     const active = mode === report.active_mode ? '  ← active' : '';
@@ -125,8 +125,8 @@ async function modesDryRunMode(args: string[]): Promise<{ mode: string | null } 
     const { usageError, writeCliError } = await import('../cli/cli-error.ts');
     const { setCliExitVerdict } = await import('../core/cli-force-exit.ts');
     setCliExitVerdict(writeCliError(usageError(message,
-      `Preview with gbrain search modes --reset --mode <${SEARCH_MODES.join('|')}>, or clear the overrides with gbrain search modes --reset.`,
-      { why, fix: { argv: ['gbrain', 'search', 'modes'], consent: [], actor: 'agent', requires_exclusive: false,
+      `Preview with tenxbrain search modes --reset --mode <${SEARCH_MODES.join('|')}>, or clear the overrides with tenxbrain search modes --reset.`,
+      { why, fix: { argv: ['tenxbrain', 'search', 'modes'], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Shows every search.* override and its value; changes nothing.' } }), 'search', { json: args.includes('--json') }));
     return { refused: true };
   };
@@ -178,7 +178,7 @@ async function runModesSubcommand(engine: BrainEngine, args: string[]): Promise<
     }
     console.log(`Reset complete. Unset ${deleted} key(s):`);
     for (const k of toRemove) console.log(`  - ${k}`);
-    console.log(`Mode bundle is now the only voice. Verify with: gbrain search modes`);
+    console.log(`Mode bundle is now the only voice. Verify with: tenxbrain search modes`);
     return;
   }
 
@@ -221,7 +221,7 @@ async function runStatsSubcommand(engine: BrainEngine, args: string[]): Promise<
     console.log('');
     console.log('No telemetry recorded in this window. This can mean no search activity, or');
     console.log('it can reflect the coverage gap above — CLI calls flush on clean exit, but');
-    console.log('hard kills and over-bound drains still drop their buffer. `gbrain serve` /');
+    console.log('hard kills and over-bound drains still drop their buffer. `tenxbrain serve` /');
     console.log('an MCP session records most reliably (telemetry stays best-effort either way).');
     // Still print the graph-signals section since failures are tracked
     // independently of the search_telemetry table.
@@ -342,14 +342,14 @@ async function runTuneSubcommand(engine: BrainEngine, args: string[]): Promise<v
         total_calls: report.total_calls,
         coverage: report.coverage,
         recommendations: [],
-        message: 'Not enough search activity in the last 7 days to tune. Run `gbrain search stats` after some real usage.',
+        message: 'Not enough search activity in the last 7 days to tune. Run `tenxbrain search stats` after some real usage.',
       }, null, 2));
       return;
     }
     console.log('Not enough search activity in the last 7 days to tune.');
     console.log(`Total searches: ${report.total_calls} (need >= ${TUNE_MIN_CALLS} for confident recommendations).`);
     console.log(`(${TELEMETRY_COVERAGE_CAVEAT} Low counts can reflect this gap, not just low usage.)`);
-    console.log('Use `gbrain serve` or an MCP session for a while, then re-run `gbrain search tune`.');
+    console.log('Use `tenxbrain serve` or an MCP session for a while, then re-run `tenxbrain search tune`.');
     return;
   }
 
@@ -411,7 +411,7 @@ async function runTuneSubcommand(engine: BrainEngine, args: string[]): Promise<v
     for (const o of outcomes) {
       if (o.status === 'applied') console.log(`  ✓ ${o.rec.apply_command}`);
       else if (o.status === 'failed') console.log(`  ✗ ${o.rec.apply_command}  (failed, not written: ${errorMessage(o.error)})`);
-      else if (o.status === 'outcome_unknown') console.log(`  ? ${o.rec.apply_command}  (outcome unknown: the write failed and re-reading the key failed too; check it with gbrain config get)`);
+      else if (o.status === 'outcome_unknown') console.log(`  ? ${o.rec.apply_command}  (outcome unknown: the write failed and re-reading the key failed too; check it with tenxbrain config get)`);
       else if (o.status === 'unsupported') console.log(`  ✗ ${o.rec.apply_command}  (not applied: unrecognized command shape)`);
       else console.log(`  - ${o.rec.apply_command}  (not attempted: an earlier change failed)`);
     }
@@ -424,7 +424,7 @@ async function runTuneSubcommand(engine: BrainEngine, args: string[]): Promise<v
     const failure = outcomes.find(o => o.error !== undefined && o.status !== 'applied');
     if (failure) throw failure.error;
   } else {
-    console.log('Run `gbrain search tune --apply` to apply these changes automatically.');
+    console.log('Run `tenxbrain search tune --apply` to apply these changes automatically.');
   }
 }
 
@@ -477,7 +477,7 @@ async function maybeApplyRecommendation(engine: BrainEngine, r: TuneRecommendati
   // re-parse it to call setConfig / unsetConfig directly so the call
   // happens in-process.
   const parts = r.apply_command.split(/\s+/);
-  if (parts[0] !== 'gbrain' || parts[1] !== 'config') return false;
+  if (parts[0] !== 'tenxbrain' || parts[1] !== 'config') return false;
   if (parts[2] === 'set' && parts.length === 5) {
     await engine.setConfig(parts[3], parts[4]);
     return true;
@@ -492,15 +492,15 @@ async function maybeApplyRecommendation(engine: BrainEngine, r: TuneRecommendati
 function buildRevertCommand(r: TuneRecommendation): string {
   const parts = r.apply_command.split(/\s+/);
   if (parts[2] === 'set') {
-    return `gbrain config set ${parts[3]} ${String(r.current)}`;
+    return `tenxbrain config set ${parts[3]} ${String(r.current)}`;
   } else if (parts[2] === 'unset') {
-    return `gbrain config set ${parts[3]} ${String(r.current)}`;
+    return `tenxbrain config set ${parts[3]} ${String(r.current)}`;
   }
   return r.apply_command;
 }
 
-const USAGE = `Usage: gbrain search <modes|stats|tune|diagnose> [flags]
-       gbrain search "<query>"     (free-text search; see gbrain search --help)
+const USAGE = `Usage: tenxbrain search <modes|stats|tune|diagnose> [flags]
+       tenxbrain search "<query>"     (free-text search; see tenxbrain search --help)
 
 Subcommands:
   modes [--json]              Show active mode, bundles, and per-knob source.
@@ -516,11 +516,11 @@ Subcommands:
                               Trace where a target page surfaces across retrieval layers.
 
 Examples:
-  gbrain search modes
-  gbrain search modes --reset
-  gbrain search stats --days 30 --json
-  gbrain search tune
-  gbrain search tune --apply
+  tenxbrain search modes
+  tenxbrain search modes --reset
+  tenxbrain search stats --days 30 --json
+  tenxbrain search tune
+  tenxbrain search tune --apply
 `;
 
 export { SEARCH_SUBCOMMANDS as SUBCOMMANDS } from '../cli/subcommands.ts';

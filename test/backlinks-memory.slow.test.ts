@@ -38,7 +38,7 @@ afterAll(() => { while (roots.length) rmSync(roots.pop()!, { recursive: true, fo
 const JSC_RAM_PIN_BYTES = 512 * 1024 * 1024;
 
 function measure(mib: number): { gaps: number; rss_delta_mb: number; heap_retained_mb: number } {
-  const root = mkdtempSync(join(tmpdir(), `gbrain-backlinks-rss-${mib}-`));
+  const root = mkdtempSync(join(tmpdir(), `tenxbrain-backlinks-rss-${mib}-`));
   roots.push(root);
   const r = Bun.spawnSync(['bun', CHILD, root, String(mib)], { stdout: 'pipe', stderr: 'pipe', timeout: 600_000, env: { ...process.env, BUN_JSC_forceRAMSize: String(JSC_RAM_PIN_BYTES) } });
   if (r.exitCode !== 0) throw new Error(`child failed (${r.exitCode}): ${r.stderr.toString()}`);

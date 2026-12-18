@@ -1,6 +1,6 @@
 /**
  * Cathedral 5 — OpenClaw checkpoint compaction (compact pre-delegate +
- * assemble block). SERIAL: mutates GBRAIN_HOME and binds an in-process IPC
+ * assemble block). SERIAL: mutates TENX_HOME and binds an in-process IPC
  * server (check-test-isolation R1 quarantine).
  */
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
@@ -8,13 +8,13 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import {
-  createGBrainContextEngine,
+  createTenxBrainContextEngine,
   __resetSdkLoadStateForTests,
   sanitizeEngineSessionId,
 } from '../src/core/context-engine.ts';
 
 function makeWorkspace() {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-ce-ckpt-ws-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ce-ckpt-ws-'));
   mkdirSync(join(dir, 'memory'), { recursive: true });
   mkdirSync(join(dir, 'ops'), { recursive: true });
   writeFileSync(join(dir, 'memory', 'heartbeat-state.json'), JSON.stringify({}));
@@ -31,18 +31,18 @@ describe('checkpoint compaction (cathedral 5)', () => {
   let home: string | undefined;
   let servers: Array<{ close: () => void }> = [];
   // The sandboxed home alone decides the engine: loadConfig lets an ambient
-  // DATABASE_URL / GBRAIN_DATABASE_URL override it, which would give rung 3 a
+  // DATABASE_URL / TENX_DATABASE_URL override it, which would give rung 3 a
   // Postgres engine instead of none or the home's PGLite IPC socket.
   const SAVED: Record<string, string | undefined> = {};
-  const ENV_KEYS = ['GBRAIN_HOME', 'DATABASE_URL', 'GBRAIN_DATABASE_URL'];
+  const ENV_KEYS = ['TENX_HOME', 'DATABASE_URL', 'TENX_DATABASE_URL'];
 
   beforeEach(() => {
     __resetSdkLoadStateForTests();
     for (const k of ENV_KEYS) SAVED[k] = process.env[k];
     home = mkdtempSync(join(tmpdir(), 'gb-ce-ckpt-'));
-    process.env.GBRAIN_HOME = home;
+    process.env.TENX_HOME = home;
     delete process.env.DATABASE_URL;
-    delete process.env.GBRAIN_DATABASE_URL;
+    delete process.env.TENX_DATABASE_URL;
   });
 
   afterEach(() => {
@@ -67,15 +67,15 @@ describe('checkpoint compaction (cathedral 5)', () => {
     tmpDir = makeWorkspace();
     const sessionFile = join(home!, 'oc-session.jsonl');
     writeFileSync(sessionFile, [sessionLine, msg('PRE-BOUNDARY text'), boundary, msg('POST-BOUNDARY window text')].join('\n') + '\n');
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     const result = await engine.compact({ sessionId: 'oc-sess', sessionFile });
     expect(result.ok).toBe(true); // delegation still happened (no-runtime fallback)
-    const bag = (result.result ?? {}) as { gbrain_checkpoint?: { status: string; reason?: string } };
+    const bag = (result.result ?? {}) as { tenxbrain_checkpoint?: { status: string; reason?: string } };
     // No config in the sandboxed home: rung 3 has no engine — but the segment
     // is SPOOLED regardless (durability first; sweep is the backstop).
-    expect(bag.gbrain_checkpoint?.status).toBe('banked');
-    expect(bag.gbrain_checkpoint?.reason).toBe('no_engine');
-    const corpus = join(home!, '.gbrain', 'transcripts', 'corpus', 'sourced'); // #6268: the spool
+    expect(bag.tenxbrain_checkpoint?.status).toBe('banked');
+    expect(bag.tenxbrain_checkpoint?.reason).toBe('no_engine');
+    const corpus = join(home!, '.tenxbrain', 'transcripts', 'corpus', 'sourced'); // #6268: the spool
     const segs = readdirSync(corpus).filter((f) => f.startsWith('oc-sess.seg-') && f.endsWith('.txt'));
     expect(segs).toHaveLength(1);
     const body = readFileSync(join(corpus, segs[0]), 'utf8');
@@ -92,9 +92,9 @@ describe('checkpoint compaction (cathedral 5)', () => {
     for (let i = 0; i < 60; i++) lines.push(msg(`turn-${i}`));
     const sessionFile = join(home!, 'oc-long.jsonl');
     writeFileSync(sessionFile, lines.join('\n') + '\n');
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     await engine.compact({ sessionId: 'oc-long', sessionFile });
-    const corpus = join(home!, '.gbrain', 'transcripts', 'corpus', 'sourced'); // #6268: the spool
+    const corpus = join(home!, '.tenxbrain', 'transcripts', 'corpus', 'sourced'); // #6268: the spool
     const segs = readdirSync(corpus).filter((f) => f.startsWith('oc-long.seg-'));
     expect(segs).toHaveLength(1);
     const body = readFileSync(join(corpus, segs[0]), 'utf8');
@@ -105,13 +105,13 @@ describe('checkpoint compaction (cathedral 5)', () => {
 
   it('CK3: unreadable/foreign sessionFile ⇒ typed skip, delegation unaffected, nothing written', async () => {
     tmpDir = makeWorkspace();
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     const result = await engine.compact({ sessionId: 's', sessionFile: join(home!, 'missing.jsonl') });
     expect(result.ok).toBe(true);
-    const bag = (result.result ?? {}) as { gbrain_checkpoint?: { status: string; reason?: string } };
-    expect(bag.gbrain_checkpoint?.status).toBe('skipped');
-    expect(bag.gbrain_checkpoint?.reason).toBe('unparseable');
-    expect(existsSync(join(home!, '.gbrain', 'transcripts', 'corpus'))).toBe(false);
+    const bag = (result.result ?? {}) as { tenxbrain_checkpoint?: { status: string; reason?: string } };
+    expect(bag.tenxbrain_checkpoint?.status).toBe('skipped');
+    expect(bag.tenxbrain_checkpoint?.reason).toBe('unparseable');
+    expect(existsSync(join(home!, '.tenxbrain', 'transcripts', 'corpus'))).toBe(false);
   });
 
   it('CK4: assemble injects the checkpoint block at parts[1] from the banked manifest (IPC rung), byte-identical without one', async () => {
@@ -119,7 +119,7 @@ describe('checkpoint compaction (cathedral 5)', () => {
       await import('../src/core/context/resolve-ipc.ts');
     tmpDir = makeWorkspace();
     // Sandboxed pglite config so the ladder takes rung 2 (IPC).
-    const gbHome = join(home!, '.gbrain');
+    const gbHome = join(home!, '.tenxbrain');
     mkdirSync(gbHome, { recursive: true });
     const dataDir = join(home!, 'pgdata');
     mkdirSync(dataDir, { recursive: true });
@@ -144,7 +144,7 @@ describe('checkpoint compaction (cathedral 5)', () => {
     expect(server).not.toBeNull();
     servers.push(server!);
 
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     const withBlock = await engine.assemble({ sessionId: 'oc-sess', messages: [] });
     const addition = withBlock.systemPromptAddition ?? '';
     expect(addition).toContain('## Compaction checkpoint');
@@ -159,10 +159,10 @@ describe('checkpoint compaction (cathedral 5)', () => {
 
     // Byte-identity when the session has NO manifest: a fresh engine +
     // different session sees the exact same addition as an id-less assemble.
-    const engine2 = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine2 = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     server!.close();
     const noManifest = await engine2.assemble({ sessionId: 'other-sess', messages: [] });
-    const engine3 = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine3 = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     const noId = await engine3.assemble({ messages: [] } as unknown as Parameters<typeof engine3.assemble>[0]);
     expect(noManifest.systemPromptAddition).toBe(noId.systemPromptAddition);
     expect(noManifest.systemPromptAddition).not.toContain('Compaction checkpoint');
@@ -172,10 +172,10 @@ describe('checkpoint compaction (cathedral 5)', () => {
     const { ENGINE_API_VERSION } = await import('../src/core/context-engine.ts');
     expect(ENGINE_API_VERSION).toBe('0.3.0');
     tmpDir = makeWorkspace();
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     expect(engine.info.version).toBe('0.3.0');
     expect(engine.info.ownsCompaction).toBe(true);
-    const optOut = createGBrainContextEngine({ workspaceDir: tmpDir, contextFolding: false });
+    const optOut = createTenxBrainContextEngine({ workspaceDir: tmpDir, contextFolding: false });
     expect(optOut.info.ownsCompaction).toBe(false);
   });
 
@@ -184,7 +184,7 @@ describe('checkpoint compaction (cathedral 5)', () => {
       await import('../src/core/context/resolve-ipc.ts');
     const { readSegmentLedger } = await import('../src/core/context/corpus-segments.ts');
     tmpDir = makeWorkspace();
-    const gbHome = join(home!, '.gbrain');
+    const gbHome = join(home!, '.tenxbrain');
     mkdirSync(gbHome, { recursive: true });
     const dataDir = join(home!, 'pgdata');
     mkdirSync(dataDir, { recursive: true });
@@ -217,9 +217,9 @@ describe('checkpoint compaction (cathedral 5)', () => {
     // the memo with the NEW segment's hash.
     const sessionFile = join(home!, 'oc-poll.jsonl');
     writeFileSync(sessionFile, [sessionLine, msg('window text for the poll pin')].join('\n') + '\n');
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     await engine.compact({ sessionId: 'oc-poll', sessionFile });
-    const corpus = join(home!, '.gbrain', 'transcripts', 'corpus', 'sourced'); // #6268: the spool
+    const corpus = join(home!, '.tenxbrain', 'transcripts', 'corpus', 'sourced'); // #6268: the spool
     const expectSeg = readSegmentLedger(corpus, 'oc-poll')[0]?.hash;
     expect(expectSeg).toBeTruthy();
 
@@ -249,7 +249,7 @@ describe('checkpoint compaction (cathedral 5)', () => {
       await import('../src/core/context/resolve-ipc.ts');
     const { readSegmentLedger } = await import('../src/core/context/corpus-segments.ts');
     tmpDir = makeWorkspace();
-    const gbHome = join(home!, '.gbrain');
+    const gbHome = join(home!, '.tenxbrain');
     mkdirSync(gbHome, { recursive: true });
     const dataDir = join(home!, 'pgdata');
     mkdirSync(dataDir, { recursive: true });
@@ -291,14 +291,14 @@ describe('checkpoint compaction (cathedral 5)', () => {
 
     const sessionFile = join(home!, 'oc-unsafe.jsonl');
     writeFileSync(sessionFile, [sessionLine, msg('PRE-BOUNDARY text'), boundary, msg('UNSAFE-ID window text')].join('\n') + '\n');
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     const result = await engine.compact({ sessionId: RAW_ID, sessionFile });
     expect(result.ok).toBe(true);
-    const bag = (result.result ?? {}) as { gbrain_checkpoint?: { status: string } };
-    expect(bag.gbrain_checkpoint?.status).toBe('banked'); // rung 2 IPC acked
+    const bag = (result.result ?? {}) as { tenxbrain_checkpoint?: { status: string } };
+    expect(bag.tenxbrain_checkpoint?.status).toBe('banked'); // rung 2 IPC acked
 
     // The spool landed under the SANITIZED key — never a path-shaped filename.
-    const corpus = join(home!, '.gbrain', 'transcripts', 'corpus', 'sourced'); // #6268: the spool
+    const corpus = join(home!, '.tenxbrain', 'transcripts', 'corpus', 'sourced'); // #6268: the spool
     const files = readdirSync(corpus);
     const segs = files.filter((f) => f.startsWith(`${SAFE_ID}.seg-`) && f.endsWith('.txt'));
     expect(segs).toHaveLength(1);
@@ -385,8 +385,8 @@ describe('checkpoint compaction (cathedral 5)', () => {
 // ── Memorable receipts on the openclaw compaction lane (A-3) ────────────────
 //
 // OpenClaw has no session end; capture is per-compaction. These tests drive
-// the REAL engine.compact() path under a temp GBRAIN_HOME with the full
-// consent chain seeded (config gate + gbrain disclosure stamp + CLI-side
+// the REAL engine.compact() path under a temp TENX_HOME with the full
+// consent chain seeded (config gate + tenxbrain disclosure stamp + CLI-side
 // evidence + stub binary), asserting the do-no-harm default and the
 // per-compaction receipt semantics.
 
@@ -395,14 +395,14 @@ describe('memorable receipts from compact() (openclaw lane)', () => {
   let tmpDir: string | undefined;
   let home: string | undefined;
   const SAVED: Record<string, string | undefined> = {};
-  const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_MEMORABLE', 'GBRAIN_MEMORABLE_CONFIG', 'MEMORABLE_BIN', 'PATH'];
+  const ENV_KEYS = ['TENX_HOME', 'TENX_MEMORABLE', 'TENX_MEMORABLE_CONFIG', 'MEMORABLE_BIN', 'PATH'];
 
   beforeEach(() => {
     __resetSdkLoadStateForTests();
     for (const k of ENV_KEYS) SAVED[k] = process.env[k];
     home = mkdtempSync(join(tmpdir(), 'gb-ce-mem-'));
-    process.env.GBRAIN_HOME = home;
-    delete process.env.GBRAIN_MEMORABLE;
+    process.env.TENX_HOME = home;
+    delete process.env.TENX_MEMORABLE;
   });
 
   afterEach(() => {
@@ -426,7 +426,7 @@ describe('memorable receipts from compact() (openclaw lane)', () => {
 
   /** Seed the FULL consent chain; returns the marker file the stub relay touches. */
   async function optIn(): Promise<string> {
-    const gb = join(home!, '.gbrain');
+    const gb = join(home!, '.tenxbrain');
     mkd(gb, { recursive: true });
     wf(join(gb, 'config.json'), JSON.stringify({ engine: 'pglite', integrations: { memorable: { enabled: true } } }));
     const { writeMemorableConsent } = await import('../src/core/context/hook-heartbeat.ts');
@@ -434,7 +434,7 @@ describe('memorable receipts from compact() (openclaw lane)', () => {
     const cli = join(home!, 'memorable-cli');
     mkd(cli, { recursive: true });
     wf(join(cli, 'config.json'), JSON.stringify({ backend: 'local', consent: 'read-write' }));
-    process.env.GBRAIN_MEMORABLE_CONFIG = cli;
+    process.env.TENX_MEMORABLE_CONFIG = cli;
     const marker = join(home!, 'relay-marker.txt');
     const bin = join(home!, 'memorable');
     wf(bin, `#!/bin/sh\necho "$@" >> ${marker}\n`);
@@ -452,7 +452,7 @@ describe('memorable receipts from compact() (openclaw lane)', () => {
     tmpDir = makeWorkspace();
     const sessionFile = join(home!, 'oc-mem.jsonl');
     wf(sessionFile, [sessionLine, msg('some work', 'exec')].join('\n') + '\n');
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     await engine.compact({ sessionId: 'oc-mem', sessionFile });
     expect(await receipts()).toEqual([]);
     expect(existsSync(join(home!, 'relay-marker.txt'))).toBe(false);
@@ -463,7 +463,7 @@ describe('memorable receipts from compact() (openclaw lane)', () => {
     const marker = await optIn();
     const sessionFile = join(home!, 'oc-mem.jsonl');
     wf(sessionFile, [sessionLine, msg('window one', 'search_brain')].join('\n') + '\n');
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     await engine.compact({ sessionId: 'oc-mem', sessionFile });
 
     let r = await receipts();
@@ -502,7 +502,7 @@ describe('memorable receipts from compact() (openclaw lane)', () => {
     const value = require('node:crypto').randomBytes(18).toString('base64url').replace(/[-_]/g, 'q') + '7';
     const sessionFile = join(home!, 'oc-mem.jsonl');
     wf(sessionFile, [sessionLine, msg(`deploy with password=${value} later`, 'exec')].join('\n') + '\n');
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     const result = await engine.compact({ sessionId: 'oc-mem', sessionFile });
     expect(result.ok).toBe(true);
     expect(await receipts()).toEqual([]);
@@ -523,7 +523,7 @@ describe('memorable receipts from compact() (openclaw lane)', () => {
     await clearMemorableConsent();
     const sessionFile = join(home!, 'oc-mem.jsonl');
     wf(sessionFile, [sessionLine, msg('work', 'exec')].join('\n') + '\n');
-    const engine = createGBrainContextEngine({ workspaceDir: tmpDir });
+    const engine = createTenxBrainContextEngine({ workspaceDir: tmpDir });
     const result = await engine.compact({ sessionId: 'oc-mem', sessionFile });
     expect(result.ok).toBe(true); // the checkpoint itself is untouched
     expect(await receipts()).toEqual([]);

@@ -1,4 +1,4 @@
-/** `gbrain sync` CLI body (`runSyncInner`): flag parsing, --all fan-out, watch mode. */
+/** `tenxbrain sync` CLI body (`runSyncInner`): flag parsing, --all fan-out, watch mode. */
 import { existsSync } from 'fs';
 import { getCompanyBrainProfile } from '../../core/company-brain/profile.ts';
 import { slog, withSourcePrefix } from '../../core/console-prefix.ts';
@@ -93,7 +93,7 @@ async function syncCapacityNotices(engine: BrainEngine, json: boolean, result?: 
     sharedCache: fileSharedCapacityCache,
   }).catch(() => []);
   const notices = [...(result ? runNotices(result) : []), ...capacity].map(notice => renderNotice(notice, cliRenderContext()));
-  if (!json) for (const notice of notices) process.stderr.write(`[gbrain notice ${notice.code}] ${notice.why}\n`);
+  if (!json) for (const notice of notices) process.stderr.write(`[tenxbrain notice ${notice.code}] ${notice.why}\n`);
   return notices.length ? { notices } : {};
 }
 
@@ -107,11 +107,11 @@ function syncTailJsonFields(result: SyncResult): { tail?: Omit<NonNullable<SyncR
 }
 
 function printTailNotice(result: SyncResult): void {
-  for (const notice of runNotices(result)) process.stderr.write(`[gbrain notice ${notice.code}] ${notice.why}\n`);
+  for (const notice of runNotices(result)) process.stderr.write(`[tenxbrain notice ${notice.code}] ${notice.why}\n`);
 }
 
 export async function runSyncInner(engine: BrainEngine, args: string[], opts: { ownSignals?: boolean } = {}) {
-  // v0.40 Federated Sync v2: `gbrain sync trigger` subcommand
+  // v0.40 Federated Sync v2: `tenxbrain sync trigger` subcommand
   // Routes to runSyncTrigger which queues a 'sync' minion job with
   // auto_embed_backfill=true. Falls through to the normal sync path
   // if 'trigger' isn't the first arg.
@@ -210,7 +210,7 @@ async function runRoutedSync(engine: BrainEngine, args: string[], flags: ReturnT
   // v0.19.0 — `sync --all` iterates all registered sources with a
   // local_path. Sources are the canonical v0.18.0 abstraction: per-source
   // last_commit, last_sync_at, config.federated flags. Per-source
-  // bookmarks live in the sources table (not ~/.gbrain/config.json),
+  // bookmarks live in the sources table (not ~/.tenxbrain/config.json),
   // which is why this path replaced Garry's OpenClaw `multi-repo.ts` shim.
   //
   // Only sources with a non-null local_path participate. A GitHub-only
@@ -220,7 +220,7 @@ async function runRoutedSync(engine: BrainEngine, args: string[], flags: ReturnT
   const { getCliOptions } = await import('../../core/cli-options.ts');
   const resumeCommand = syncResumeCommand(args, getCliOptions().brain);
   // #6543: --all never delegates, so its opt-out keeps this process's own consumer here (single-source runs: sync-delegate.ts).
-  if (syncAll && (args.includes('--no-delegate') || process.env.GBRAIN_SYNC_NO_DELEGATE === '1')) {
+  if (syncAll && (args.includes('--no-delegate') || process.env.TENX_SYNC_NO_DELEGATE === '1')) {
     (await import('../../core/persistence/consumer-election.ts')).forceOwnConsumer('opted_out');
   }
   if (syncAll) return await runSyncAll(engine, { ...flags, ...fanout }, { noEmbed, embeddingCredentialError, resumeCommand, ownSignals: opts.ownSignals === true });
@@ -228,26 +228,26 @@ async function runRoutedSync(engine: BrainEngine, args: string[], flags: ReturnT
   return await runSingleSourceSync(engine, { ...flags, ...fanout }, { sourceId, companyPolicy, noEmbed, resumeCommand, args, ownSignals: opts.ownSignals === true });
 }
 
-/** #6288: `gbrain sync --source <id> --acknowledge-managed <request_id|path>` removes only recorded failures the imported commit settles. */
+/** #6288: `tenxbrain sync --source <id> --acknowledge-managed <request_id|path>` removes only recorded failures the imported commit settles. */
 async function runAcknowledgeManaged(engine: BrainEngine, args: string[]): Promise<void> {
   const { opError } = await import('../../core/ops/contract.ts');
   const selector = args[args.indexOf('--acknowledge-managed') + 1];
   const sourceId = args.find((a, i) => args[i - 1] === '--source');
-  const status = (id: string) => ({ argv: ['gbrain', 'sync', 'status', '--source', id, '--json'], consent: [], actor: 'agent' as const, requires_exclusive: false,
+  const status = (id: string) => ({ argv: ['tenxbrain', 'sync', 'status', '--source', id, '--json'], consent: [], actor: 'agent' as const, requires_exclusive: false,
     why: 'Shows the recorded failure, its class and the exact sync that settles it, read-only.' });
   if (!selector || selector.startsWith('--') || !sourceId) throw opError('invalid_params', '--acknowledge-managed needs --source <id> and a request id or path.',
-    `Name the source and one recorded failure's request id or path, for example gbrain sync --source ${sourceId ?? 'default'} --acknowledge-managed notes/a.md; gbrain sync status --source ${sourceId ?? 'default'} --json lists them.`,
+    `Name the source and one recorded failure's request id or path, for example tenxbrain sync --source ${sourceId ?? 'default'} --acknowledge-managed notes/a.md; tenxbrain sync status --source ${sourceId ?? 'default'} --json lists them.`,
     sourceId ? { fix: status(sourceId) } : undefined);
   const { acknowledgeManagedSyncFailures, readManagedSyncImported } = await import('../../core/persistence/sync-failures.ts');
   const imported = await readManagedSyncImported(engine, sourceId);
   if (!imported) throw opError('managed_failure_unsettled', `Source ${sourceId} has no successful managed sync yet, so nothing can be acknowledged.`,
-    `Run gbrain sync --no-pull --source ${sourceId} first; a recorded failure is acknowledged only when the imported commit settles it.`, { fix: status(sourceId) });
+    `Run tenxbrain sync --no-pull --source ${sourceId} first; a recorded failure is acknowledged only when the imported commit settles it.`, { fix: status(sourceId) });
   const result = await acknowledgeManagedSyncFailures(engine, imported, selector);
   for (const failure of result.cleared) slog(`Acknowledged recorded failure ${failure.code} for ${failure.path} (request ${failure.request_id ?? '<not-admitted>'}): commit ${imported.target.slice(0, 12)} already imports it.`);
   if (result.refused.length || !result.cleared.length) {
     throw opError('managed_failure_unsettled', result.refused.length ? `${result.refused.length} recorded failure(s) for ${selector} are not settled by the imported state.` : `No recorded managed failure of source ${sourceId} matches ${selector}.`,
       result.refused.length ? `Refused: ${result.refused.map(r => `${r.failure.path} (${r.reason})`).join(', ')}. The file still differs from what commit ${imported.target.slice(0, 12)} imported, its run is unfinished, or it is held; nothing was removed for it. Resume or retry that sync instead.`
-        : `Check the request id or path against gbrain sync status --source ${sourceId} --json; nothing was removed.`, { fix: status(sourceId) });
+        : `Check the request id or path against tenxbrain sync status --source ${sourceId} --json; nothing was removed.`, { fix: status(sourceId) });
   }
   if (args.includes('--json')) await writeJsonDocument(JSON.stringify({ source_id: sourceId, imported_commit: imported.target, cleared: result.cleared }));
 }
@@ -272,7 +272,7 @@ async function runSyncBreakLock(
     }
     let worstExit = 0;
     for (const src of activeSources) {
-      const lockKey = `gbrain-sync:${src.id}`;
+      const lockKey = `tenxbrain-sync:${src.id}`;
       const exit = await runBreakLock(engine, lockKey, src.id, {
         force: forceBreakLock,
         json: jsonOut,
@@ -285,16 +285,16 @@ async function runSyncBreakLock(
   const sourceArg = args.find((a, i) => args[i - 1] === '--source');
   // #4412: this branch used to hardcode `sourceArg ?? 'default'` while the
   // sync itself resolves through the full ambient chain (--source >
-  // GBRAIN_SOURCE > dotfile > cwd > sole-non-default). Under
-  // GBRAIN_SOURCE=<src>, `sync --force-break-lock` inspected
-  // gbrain-sync:default — absent — printed "nothing to break", exit 0, and
-  // left the dead holder's row on gbrain-sync:<src>; the follow-up sync
+  // TENX_SOURCE > dotfile > cwd > sole-non-default). Under
+  // TENX_SOURCE=<src>, `sync --force-break-lock` inspected
+  // tenxbrain-sync:default — absent — printed "nothing to break", exit 0, and
+  // left the dead holder's row on tenxbrain-sync:<src>; the follow-up sync
   // then refused for the 60s takeover grace. Resolve the SAME source the
   // sync would lock. Explicit --source keeps the resolver-free path (no
   // assertSourceExists) so leftover locks of deleted sources stay breakable.
   const { resolveSourceWithTier: resolveBreakSource } = await import('../../core/source-resolver.ts');
   const sourceId = sourceArg ?? (await resolveBreakSource(engine, null)).source_id;
-  const lockKey = `gbrain-sync:${sourceId}`;
+  const lockKey = `tenxbrain-sync:${sourceId}`;
   const exit = await runBreakLock(engine, lockKey, sourceId, {
     force: forceBreakLock,
     json: jsonOut,
@@ -319,7 +319,7 @@ async function resolveCliSyncSource(
   // no flag, no env, no dotfile is present.
   //
   // v0.41.13 (#1434): always call the resolver, not just when explicit/env
-  // is set. Pre-fix, `gbrain sync` without --source skipped resolution and
+  // is set. Pre-fix, `tenxbrain sync` without --source skipped resolution and
   // left sourceId undefined — which the engine treated as the seeded
   // 'default' source. Users with a single non-default registered source
   // (studiovault, etc.) silently routed every write to a source holding
@@ -333,26 +333,26 @@ async function resolveCliSyncSource(
   const { resolveSourceWithTier, resolveSourceForRepoPath, formatSoleNonDefaultNudge, defaultWriteAllowedByEnv } =
     await import('../../core/source-resolver.ts');
   // #3765: an explicit --repo anchors source resolution at the REPO dir, not
-  // the caller's cwd. Pre-fix, `gbrain sync --repo ~/other-vault` parsed the
+  // the caller's cwd. Pre-fix, `tenxbrain sync --repo ~/other-vault` parsed the
   // path but resolved the source from cwd — anchors, page writes, and the
   // per-source lock (`syncLockId(sourceId)`) all followed the WRONG source.
   // Precedence: --source flag > repo-derived (dotfile/local_path at the repo
-  // dir) > the ambient chain. A conflicting GBRAIN_SOURCE refuses loudly.
+  // dir) > the ambient chain. A conflicting TENX_SOURCE refuses loudly.
   let resolved: { source_id: string; tier: string; detail?: string } | null = null;
   if (!explicitSource && repoPath) {
     const derived = await resolveSourceForRepoPath(engine, repoPath);
     if (derived) {
-      const envSource = process.env.GBRAIN_SOURCE;
+      const envSource = process.env.TENX_SOURCE;
       if (envSource && envSource !== derived.source_id) {
         console.error(
           `--repo resolves to source '${derived.source_id}' (via ${derived.tier}) but ` +
-          `GBRAIN_SOURCE='${envSource}' is set. Pass --source <id> to disambiguate.`,
+          `TENX_SOURCE='${envSource}' is set. Pass --source <id> to disambiguate.`,
         );
         process.exit(1);
       }
       resolved = derived;
       process.stderr.write(
-        `[gbrain] routing sync to source '${derived.source_id}' (resolved from --repo via ${derived.tier}).\n`,
+        `[tenxbrain] routing sync to source '${derived.source_id}' (resolved from --repo via ${derived.tier}).\n`,
       );
     }
   }
@@ -399,9 +399,9 @@ async function resolveCliSyncSource(
   // unscoped-to-default write) and `--dry-run` (writes nothing — the preview
   // runs and the guard only WARNS that a real run would be refused). Escape:
   // `--source default` (tier 'flag', never seed_default) or
-  // GBRAIN_ALLOW_DEFAULT_WRITE=1. Fail-open: a query error never blocks a sync.
+  // TENX_ALLOW_DEFAULT_WRITE=1. Fail-open: a query error never blocks a sync.
   // GST-7048: refuse single-source sync targeting a non-canonical duplicate-origin clone (via --repo or ambient cwd).
-  const checkAmbientCwd = !syncAll && !repoPath && process.env.GBRAIN_ENFORCED_MEMBER === undefined && resolved.tier !== 'flag' && resolved.tier !== 'env' && resolved.tier !== 'dotfile' && resolved.tier !== 'local_path';
+  const checkAmbientCwd = !syncAll && !repoPath && process.env.TENX_ENFORCED_MEMBER === undefined && resolved.tier !== 'flag' && resolved.tier !== 'env' && resolved.tier !== 'dotfile' && resolved.tier !== 'local_path';
   if (!syncAll && (repoPath || checkAmbientCwd)) {
     const [{ detectNonCanonicalDuplicateCheckout, nonCanonicalCheckoutError }, { localWriterAllowedSourceIds }] = await Promise.all([
       import('../../core/source-resolver.ts'), import('../../core/persistence/unsourced-put-fork.ts')]);
@@ -456,7 +456,7 @@ async function runSyncAll(
     );
   }
   if (!sources || sources.length === 0) {
-    slog('No sources with local_path configured. Use `gbrain sources add <id> --path <path>` first.');
+    slog('No sources with local_path configured. Use `tenxbrain sources add <id> --path <path>` first.');
     return;
   }
 
@@ -492,7 +492,7 @@ async function runSyncAll(
     writeHuman(`Skipping ${disabledCount} disabled source(s).`);
   }
   if (notApplicable.length > 0) {
-    writeHuman(`Skipping ${notApplicable.length} source(s) where sync does not apply (gbrain-owned content directory, not a Git checkout): ${notApplicable.join(', ')}. Add markdown files with \`gbrain import <dir> --source <id>\`.`);
+    writeHuman(`Skipping ${notApplicable.length} source(s) where sync does not apply (tenxbrain-owned content directory, not a Git checkout): ${notApplicable.join(', ')}. Add markdown files with \`tenxbrain import <dir> --source <id>\`.`);
   }
 
   // --missing-path skip: classify sources whose checkout is not on this
@@ -970,7 +970,7 @@ async function runSingleSourceSync(
   });
   if (skipLeaseFollowUnderAutopilot) opts.followDrainLease = false;
 
-  // v0.42.42.0 (#2139, Step 4b): single-source `gbrain sync` gets the SAME
+  // v0.42.42.0 (#2139, Step 4b): single-source `tenxbrain sync` gets the SAME
   // inline cost gate as `--all`. Previously single-source embedded inline with
   // NO gate (only rail: the ≤100-file inline cap). Single-source always embeds
   // INLINE (not the parallel-deferred fan-out), so mode is forced 'inline'.
@@ -1027,11 +1027,11 @@ async function runSingleSourceSync(
       slog(legacyRows ? 'No managed sync failures recorded; checking the durable sync cursor for unfinished or failed writes.' : 'No local ledger entries; checking the durable sync cursor for unfinished or failed writes.');
     } else {
       slog(`Retrying ${failures.length} previously-failed file(s)...`);
-      // #6712 PR 1: a failure whose run no cursor holds any more (an older gbrain's, under its own key) is not settled by
+      // #6712 PR 1: a failure whose run no cursor holds any more (an older tenxbrain's, under its own key) is not settled by
       // a sync; the orphan repair retires it.
       const orphaned = managedBrain ? (await (await import('../../core/persistence/managed-sync-orphans.ts')).classifyManagedSyncOrphans(engine, [sourceId]))
         .orphans.filter(orphan => orphan.kind === 'failure_row').length : 0;
-      if (orphaned) slog(`${orphaned} of them belong to no sync run any more (an older gbrain's run under another cursor key); no sync settles them: preview and retire them with gbrain repair managed-sync-orphans --source ${sourceId}.`);
+      if (orphaned) slog(`${orphaned} of them belong to no sync run any more (an older tenxbrain's run under another cursor key); no sync settles them: preview and retire them with tenxbrain repair managed-sync-orphans --source ${sourceId}.`);
     }
   }
 
@@ -1120,7 +1120,7 @@ async function runSingleSourceSync(
     // until next clean run). v0.41.13.0 (T7 / D-V3-5): partial also skips —
     // conservative posture matches blocked_by_failures. Resolve the effective
     // repo path so the wire-up fires in the common case where the user runs
-    // `gbrain sync` without passing --repo every time.
+    // `tenxbrain sync` without passing --repo every time.
     if (
       !companyPolicy && result.status !== 'dry_run' &&
       result.status !== 'blocked_by_failures' &&

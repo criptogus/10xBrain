@@ -11,7 +11,7 @@
  */
 import { afterAll, describe, expect } from 'bun:test';
 import { rmSync } from 'node:fs';
-import { DATABASE_URL, digestChanges, gbrain, graduationTest, release, startGbrain, stateDigest, TARGET_ENV, waitForEvent } from './graduation-e2e.ts';
+import { DATABASE_URL, digestChanges, tenxbrain, graduationTest, release, starttenxbrain, stateDigest, TARGET_ENV, waitForEvent } from './graduation-e2e.ts';
 import { expectGraduated, legacyCase, planAndRun, scratchRoot, type Case } from './graduation-scenarios.ts';
 
 export const ZERO_MUTATION_PARTS = 3;
@@ -41,16 +41,16 @@ export function zeroMutationSuite(part: number): void {
     graduationTest(`polled at every custody boundary (part ${part} of ${ZERO_MUTATION_PARTS}) and after a crash, neither changes a byte or a row`, async () => {
       const c = await fresh('zero-mutation');
       const { argv, env } = await planAndRun(c);
-      const child = startGbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['*'] } });
+      const child = starttenxbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['*'] } });
       const seen: string[] = [];
       const probe = async (label: string) => {
         const before = await stateDigest(c.fx.dir, c.target.url);
-        const status = await gbrain(['migrate', '--status', '--json'], { home: c.fx.home });
+        const status = await tenxbrain(['migrate', '--status', '--json'], { home: c.fx.home });
         expect({ label, code: status.code }).toEqual({ label, code: 0 });
-        await gbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--plan', '--json'], { home: c.fx.home, env });
-        // Not the poll's writes: the paused run's own kernel-lock heartbeat (.gbrain-lock/lock, every 30 s) and Bun's runtime install cache under the test HOME.
+        await tenxbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--plan', '--json'], { home: c.fx.home, env });
+        // Not the poll's writes: the paused run's own kernel-lock heartbeat (.tenxbrain-lock/lock, every 30 s) and Bun's runtime install cache under the test HOME.
         const changes = digestChanges(before, await stateDigest(c.fx.dir, c.target.url))
-          .filter(change => !change.includes('boundary-events.jsonl') && !change.includes('.gbrain-lock/lock') && !change.includes('/.bun/install/cache/'));
+          .filter(change => !change.includes('boundary-events.jsonl') && !change.includes('.tenxbrain-lock/lock') && !change.includes('/.bun/install/cache/'));
         expect({ label, changes }).toEqual({ label, changes: [] });
       };
       for (let ordinal = 1; ; ordinal++) {
@@ -67,7 +67,7 @@ export function zeroMutationSuite(part: number): void {
         release(c.events, ordinal);
       }
       expect(seen).toEqual(expect.arrayContaining(['quiesced', 'drained', 'target_fenced', 'table_copied', 'copied', 'verified']));
-      expect((await gbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 900_000 })).code).toBe(0);
+      expect((await tenxbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 900_000 })).code).toBe(0);
       await expectGraduated(c, 'after zero-mutation polling');
     }, 1_200_000);
   });

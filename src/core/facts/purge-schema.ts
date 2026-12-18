@@ -4,16 +4,16 @@
  * by fresh-install DDL.
  *
  * - `fact_purges`: a text-free tombstone per purged claim fingerprint
- *   (gbrain_fact_fingerprint), keyed like `fact_withdrawals`. The facts
+ *   (tenxbrain_fact_fingerprint), keyed like `fact_withdrawals`. The facts
  *   guard raises typed `purged_content` for a matching insert or claim
  *   update, whatever its expired_at, so `INSERT ... RETURNING` callers never
  *   see zero rows silently.
  * - `take_purges`: the same tombstone for verbatim take copies; canonical
  *   projections and the takes guard consult it, so a stale takes fence cannot
  *   re-project a purged claim.
- * - `page_purges`: `gbrain delete <slug> --purge` records the purged page's
+ * - `page_purges`: `tenxbrain delete <slug> --purge` records the purged page's
  *   content hash. A page write whose content hash matches, under any slug,
- *   raises `purged_content`; `gbrain pages unpurge` clears it.
+ *   raises `purged_content`; `tenxbrain pages unpurge` clears it.
  * - `derivation_inputs`: complete row -> input edges written by every deriver
  *   (`recordDerivationInputs`). Purge walks them transitively to hide derived
  *   rows and mark them `needs_rederive` before cascades delete the evidence.
@@ -162,7 +162,7 @@ ${FACT_PURGES_ALL_SUBJECTS_INDEX.sql};
  * read under RLS never counts as "not purged" (#7632/#7659, derived-state-maintainers.ts). Migration v318 re-creates
  * the functions alone.
  */
-export const REFUSE_PURGED_FACT_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_refuse_purged_fact() RETURNS trigger
+export const REFUSE_PURGED_FACT_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_refuse_purged_fact() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
   BEGIN
     ${requireLedgerPoliciesSql('fact_purges', ['SELECT'], '    ')}
@@ -170,15 +170,15 @@ export const REFUSE_PURGED_FACT_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrai
     IF EXISTS (SELECT 1 FROM fact_purges
       WHERE source_id = NEW.source_id AND visibility = NEW.visibility
         AND (subject = '*' OR subject = NEW.entity_slug OR ${unbackedEntitySql('NEW')})
-        AND fact_hash = gbrain_fact_fingerprint(NEW.fact)) THEN
+        AND fact_hash = tenxbrain_fact_fingerprint(NEW.fact)) THEN
       RAISE EXCEPTION USING ERRCODE = 'P0001',
         MESSAGE = 'purged_content: this claim was purged from this source and cannot be saved again',
-        DETAIL = json_build_object('table', 'facts', 'hash8', left(gbrain_fact_fingerprint(NEW.fact), 8))::text;
+        DETAIL = json_build_object('table', 'facts', 'hash8', left(tenxbrain_fact_fingerprint(NEW.fact), 8))::text;
     END IF;
     RETURN NEW;
   END
   $fn$`;
-export const REFUSE_PURGED_TAKE_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_refuse_purged_take() RETURNS trigger
+export const REFUSE_PURGED_TAKE_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_refuse_purged_take() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
   DECLARE src TEXT; subj TEXT;
   BEGIN
@@ -187,15 +187,15 @@ export const REFUSE_PURGED_TAKE_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrai
     SELECT p.source_id, p.slug INTO src, subj FROM pages p WHERE p.id = NEW.page_id;
     IF src IS NOT NULL AND EXISTS (SELECT 1 FROM take_purges
       WHERE source_id = src AND (subject = '*' OR subject = subj)
-        AND claim_hash = gbrain_fact_fingerprint(NEW.claim)) THEN
+        AND claim_hash = tenxbrain_fact_fingerprint(NEW.claim)) THEN
       RAISE EXCEPTION USING ERRCODE = 'P0001',
         MESSAGE = 'purged_content: this take claim was purged from this source and cannot be saved again',
-        DETAIL = json_build_object('table', 'takes', 'hash8', left(gbrain_fact_fingerprint(NEW.claim), 8))::text;
+        DETAIL = json_build_object('table', 'takes', 'hash8', left(tenxbrain_fact_fingerprint(NEW.claim), 8))::text;
     END IF;
     RETURN NEW;
   END
   $fn$`;
-export const REFUSE_PURGED_PAGE_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_refuse_purged_page() RETURNS trigger
+export const REFUSE_PURGED_PAGE_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_refuse_purged_page() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
   BEGIN
     -- No column list on the trigger: a column-scoped trigger would pin pages.source_id and content_hash.
@@ -216,13 +216,13 @@ export const MEMORY_PURGE_GUARD_SQL = `
 ${REFUSE_PURGED_FACT_FUNCTION_SQL};
 DROP TRIGGER IF EXISTS facts_refuse_purged ON facts;
 CREATE TRIGGER facts_refuse_purged BEFORE INSERT OR UPDATE OF fact, source_id, visibility, entity_slug ON facts
-  FOR EACH ROW EXECUTE FUNCTION gbrain_refuse_purged_fact();
+  FOR EACH ROW EXECUTE FUNCTION tenxbrain_refuse_purged_fact();
 ${REFUSE_PURGED_TAKE_FUNCTION_SQL};
 DROP TRIGGER IF EXISTS takes_refuse_purged ON takes;
 CREATE TRIGGER takes_refuse_purged BEFORE INSERT OR UPDATE OF claim, page_id ON takes
-  FOR EACH ROW EXECUTE FUNCTION gbrain_refuse_purged_take();
+  FOR EACH ROW EXECUTE FUNCTION tenxbrain_refuse_purged_take();
 ${REFUSE_PURGED_PAGE_FUNCTION_SQL};
 DROP TRIGGER IF EXISTS pages_refuse_purged ON pages;
 CREATE TRIGGER pages_refuse_purged BEFORE INSERT OR UPDATE ON pages
-  FOR EACH ROW EXECUTE FUNCTION gbrain_refuse_purged_page();
+  FOR EACH ROW EXECUTE FUNCTION tenxbrain_refuse_purged_page();
 `;

@@ -8,7 +8,7 @@ and every `forget` reads the fact it names (`readForgetTarget` in `src/core/pers
 withdrawal reaches (`isFactEntityUnbacked`, `readLinkedFactCopies`, `hasHiddenFactCopy` and `ownerReachesFact` there);
 the withdrawal plan reads the claim it changes (`readFactWithdrawalClaim`, `planFactWithdrawal` in `src/core/facts/withdrawal.ts`). PGLite and Postgres run the SQL in `src/core/engine-sql/memory-mutation-reads.ts`. The store answers
 from the source, fact and page records the other families write
-(`crates/gbrain-store/src/memory_mutation_reads.rs`). It keeps no records of its own and adds no key prefix.
+(`crates/10xbrain-store/src/memory_mutation_reads.rs`). It keeps no records of its own and adds no key prefix.
 
 | JS | Resolves | Mirrors |
 | --- | --- | --- |
@@ -61,11 +61,11 @@ from the source, fact and page records the other families write
   rule. With no `policy` the owner is bound to no member, whose read rule (`ownerReadPolicyFragment`) is `FALSE`, so
   any page record at either slug fails it. With a `policy` (the owner is bound to the member its first `member:`
   principal names, `lineageReadPage`) a page passes when it passes both texts the SQL ANDs, `owner_reads_page`
-  (`crates/gbrain-store/src/facts/privacy.rs`):
+  (`crates/10xbrain-store/src/facts/privacy.rs`):
   - `ownerReadPolicyFragment('pp', identity, satisfied)`: the page's readers name one of the identity's principals (or
     none are named), its folder rules are all in the satisfied set and no pending prefix covers it (the record's
     `folderCoverage` inside a caller record, the live prefixes outside one), a derived page passes the owner's lineage
-    test (`gbrain_access_origin_hidden_for`, `origin_hidden_for`: each origin is closed only to an identity its readers
+    test (`10xbrain_access_origin_hidden_for`, `origin_hidden_for`: each origin is closed only to an identity its readers
     do not name, a rule that covers derived pages it does not satisfy, or a pending prefix), and the privacy part
     (`privacy_allows`, with `honorAliases`). It has no owner-only test, as the owner's.
   - `readPolicyFragment('pp', identity, true, satisfied)`: the member-access part in the policy's form (`open` is the
@@ -104,7 +104,7 @@ from the source, fact and page records the other families write
     would apply as written.
 
 - Pinned by `test/engine-parity/memory-mutation-reads.test.ts` and `test/engine-parity/forget-reach-reads.test.ts` on every arm and by
-  `crates/gbrain-store/tests/memory_mutation_reads.rs`.
+  `crates/10xbrain-store/tests/memory_mutation_reads.rs`.
 
 ## Not modelled yet
 

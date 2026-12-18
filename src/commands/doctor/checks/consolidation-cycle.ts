@@ -21,7 +21,7 @@ const CURSOR_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
  * v0.41.19.0 (Issue 5 of ops-fix-wave) — surface `sync --all --parallel`
  * to operators with multi-source brains.
  *
- * Background: `gbrain sync --all --parallel N --workers N --skip-failed`
+ * Background: `tenxbrain sync --all --parallel N --workers N --skip-failed`
  * has existed since v0.40.3.0 but most operators still maintain separate
  * per-source cron entries with manual deconfliction. One `--all` line
  * replaces N per-source lines AND auto-picks-up future sources without
@@ -29,7 +29,7 @@ const CURSOR_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
  *
  * Surgical scope: we can't reach into the user's crontab (host-specific,
  * portability risk). What we CAN do is surface the paste-ready command
- * inside `gbrain doctor` so the operator sees it whenever they run a
+ * inside `tenxbrain doctor` so the operator sees it whenever they run a
  * health check on a multi-source brain.
  *
  * Posture: never failure-state. Always `ok` with the paste-ready cmd
@@ -40,8 +40,8 @@ const CURSOR_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
  *
  * A managed brain refuses that line (`writer_coordinator_required`: managed
  * sync needs `--no-pull` and rejects `--skip-failed`), so it gets the recipe
- * it accepts: `gbrain sync --all --no-pull --hard-deadline 13m` every 15
- * minutes on the owner host, after `gbrain sources refresh <id>` for each
+ * it accepts: `tenxbrain sync --all --no-pull --hard-deadline 13m` every 15
+ * minutes on the owner host, after `tenxbrain sources refresh <id>` for each
  * checkout that tracks a remote. Managed sync takes no per-source lock, so
  * the deadline stays under the interval to keep ticks from overlapping. A
  * schema without `persistence_brain` reads as unmanaged.
@@ -71,8 +71,8 @@ export async function checkSyncConsolidation(engine: BrainEngine, opts: { source
         status: 'ok',
         message:
           `${sourceCount} active sources on a managed brain. Recommended cron on the owner host, every 15 minutes: ` +
-          '`gbrain sync --all --no-pull --hard-deadline 13m`. Managed sync never pulls: for each checkout that tracks a remote, ' +
-          'chain `gbrain sources refresh <id>;` in front of it to take upstream commits. ' +
+          '`tenxbrain sync --all --no-pull --hard-deadline 13m`. Managed sync never pulls: for each checkout that tracks a remote, ' +
+          'chain `tenxbrain sources refresh <id>;` in front of it to take upstream commits. ' +
           'Keep the deadline under the interval: managed sync takes no per-source lock, so a tick that outlives the interval would overlap the next one.',
       };
     }
@@ -81,7 +81,7 @@ export async function checkSyncConsolidation(engine: BrainEngine, opts: { source
       status: 'ok',
       message:
         `${sourceCount} active sources detected. Recommended cron: ` +
-        '`gbrain sync --all --parallel 4 --workers 4 --skip-failed`. ' +
+        '`tenxbrain sync --all --parallel 4 --workers 4 --skip-failed`. ' +
         'If your crontab has separate per-source entries, replace them with one --all line — ' +
         'future sources auto-pick-up without a crontab edit.',
     };
@@ -91,12 +91,12 @@ export async function checkSyncConsolidation(engine: BrainEngine, opts: { source
 }
 
 /**
- * v0.42.x (#1794, 4A) — pure pool-budget check. When `GBRAIN_MAX_CONNECTIONS`
+ * v0.42.x (#1794, 4A) — pure pool-budget check. When `TENX_MAX_CONNECTIONS`
  * is set (the operator opted into the single-source connection clamp), verify
  * the parent pool leaves room for at least one parallel worker. If even the
  * parent pool alone is at/over the budget, sync clamps to serial AND every
- * other gbrain process competes for the same cap — the operator should lower
- * `GBRAIN_POOL_SIZE`. Pure so it's unit-testable without env/engine.
+ * other tenxbrain process competes for the same cap — the operator should lower
+ * `TENX_POOL_SIZE`. Pure so it's unit-testable without env/engine.
  */
 export function computePoolBudgetCheck(
   maxConnections: number | undefined,
@@ -107,7 +107,7 @@ export function computePoolBudgetCheck(
     return {
       name: 'pool_budget',
       status: 'ok',
-      message: 'GBRAIN_MAX_CONNECTIONS not set — connection budget clamp disabled (default behavior).',
+      message: 'TENX_MAX_CONNECTIONS not set — connection budget clamp disabled (default behavior).',
     };
   }
   if (parentPool + perWorkerPool > maxConnections) {
@@ -115,10 +115,10 @@ export function computePoolBudgetCheck(
       name: 'pool_budget',
       status: 'warn',
       message:
-        `GBRAIN_MAX_CONNECTIONS=${maxConnections} leaves no room for a parallel sync worker ` +
+        `TENX_MAX_CONNECTIONS=${maxConnections} leaves no room for a parallel sync worker ` +
         `(parent pool ${parentPool} + ${perWorkerPool} per-worker > ${maxConnections}). ` +
         `Sync will run serial. If you hit EMAXCONNSESSION, lower the parent pool: ` +
-        '`gbrain config` / set GBRAIN_POOL_SIZE=2 (recommended for low-cap poolers like Supabase Supavisor).',
+        '`tenxbrain config` / set TENX_POOL_SIZE=2 (recommended for low-cap poolers like Supabase Supavisor).',
     };
   }
   const maxWorkers = Math.floor((maxConnections - parentPool) / perWorkerPool);
@@ -126,7 +126,7 @@ export function computePoolBudgetCheck(
     name: 'pool_budget',
     status: 'ok',
     message:
-      `GBRAIN_MAX_CONNECTIONS=${maxConnections}: room for up to ${maxWorkers} parallel sync ` +
+      `TENX_MAX_CONNECTIONS=${maxConnections}: room for up to ${maxWorkers} parallel sync ` +
       `worker(s) (parent pool ${parentPool} + ${perWorkerPool} per-worker).`,
   };
 }
@@ -162,8 +162,8 @@ export async function checkPoolBudget(_engine: BrainEngine): Promise<Check> {
  * Default thresholds: warn at 6h, fail at 24h. Tighter than sync_freshness
  * because full-cycle staleness compounds (sync stale → extract stale →
  * embed stale → search stale). Env overrides:
- *   - GBRAIN_CYCLE_FRESHNESS_WARN_HOURS (default 6)
- *   - GBRAIN_CYCLE_FRESHNESS_FAIL_HOURS (default 24)
+ *   - TENX_CYCLE_FRESHNESS_WARN_HOURS (default 6)
+ *   - TENX_CYCLE_FRESHNESS_FAIL_HOURS (default 24)
  */
 export async function checkCycleFreshness(
   engine: BrainEngine,
@@ -179,8 +179,8 @@ export async function checkCycleFreshness(
       };
     }
 
-    const warnHours = _resolveSyncFreshnessHours('GBRAIN_CYCLE_FRESHNESS_WARN_HOURS', 6);
-    const failHours = _resolveSyncFreshnessHours('GBRAIN_CYCLE_FRESHNESS_FAIL_HOURS', 24);
+    const warnHours = _resolveSyncFreshnessHours('TENX_CYCLE_FRESHNESS_WARN_HOURS', 6);
+    const failHours = _resolveSyncFreshnessHours('TENX_CYCLE_FRESHNESS_FAIL_HOURS', 24);
     const warnMs = warnHours * 60 * 60 * 1000;
     const failMs = failHours * 60 * 60 * 1000;
     const now = opts?.nowMs ?? Date.now();
@@ -225,7 +225,7 @@ export async function checkCycleFreshness(
       if (typeof raw !== 'string') {
         // #2540: WARN, not FAIL. This check iterates EVERY local_path source,
         // so on a multi-source install where only some vaults are cycled
-        // (e.g. one nightly `gbrain dream --dir <vault>`), a never-cycled
+        // (e.g. one nightly `tenxbrain dream --dir <vault>`), a never-cycled
         // sibling source turned doctor permanently red — which erodes the
         // check's signal until real staleness hides inside the noise (the
         // reporter's install masked genuinely stale sources for weeks this
@@ -263,14 +263,14 @@ export async function checkCycleFreshness(
     }
 
     const fix = firstStale ? cycleFix(firstStale, isAvailable('chat') || isAvailable('embedding')) : undefined;
-    const offNote = (syncOff.length ? ` Sync off (not checked; only an explicit gbrain sync --source <id> syncs ${syncOff.length > 1 ? 'them' : 'it'}): ${syncOff.join(', ')}.` : '')
+    const offNote = (syncOff.length ? ` Sync off (not checked; only an explicit tenxbrain sync --source <id> syncs ${syncOff.length > 1 ? 'them' : 'it'}): ${syncOff.join(', ')}.` : '')
       + (walking.length ? ` ${walking.join('; ')}.` : '');
     const details = sourceWindows.length ? { details: { source_windows: sourceWindows } } : {};
     if (hasFailures) {
       return {
         name: 'cycle_freshness',
         status: 'fail',
-        message: `${issues.join('; ')}. Run \`gbrain dream --source <id>\` for each stale source, or start \`gbrain autopilot\`.${offNote}`,
+        message: `${issues.join('; ')}. Run \`tenxbrain dream --source <id>\` for each stale source, or start \`tenxbrain autopilot\`.${offNote}`,
         ...(fix ? { fix } : {}),
         ...details,
       };
@@ -279,7 +279,7 @@ export async function checkCycleFreshness(
       return {
         name: 'cycle_freshness',
         status: 'warn',
-        message: `${issues.join('; ')}. Run \`gbrain dream --source <id>\` to cycle a source, or start \`gbrain autopilot\`.${offNote}`,
+        message: `${issues.join('; ')}. Run \`tenxbrain dream --source <id>\` to cycle a source, or start \`tenxbrain autopilot\`.${offNote}`,
         ...(fix ? { fix } : {}),
         ...details,
       };
@@ -336,8 +336,8 @@ async function sourcePageCensus(engine: BrainEngine, ids: string[], cursors: Map
 
 /** GBRA-438: a keyless brain has no paid phase to run, so the fix asks no paid consent there. */
 function cycleFix(sourceId: string, paid: boolean): Action {
-  return agentFix(['gbrain', 'dream', '--source', sourceId], paid
-    ? `Runs one full maintenance cycle for source '${sourceId}' (sync, extract, consolidate). Phases that call a chat model spend provider credits when keys are configured; \`gbrain autopilot --install\` keeps every source cycled.`
+  return agentFix(['tenxbrain', 'dream', '--source', sourceId], paid
+    ? `Runs one full maintenance cycle for source '${sourceId}' (sync, extract, consolidate). Phases that call a chat model spend provider credits when keys are configured; \`tenxbrain autopilot --install\` keeps every source cycled.`
     : `Runs one full maintenance cycle for source '${sourceId}' (sync, extract, consolidate). No model key is configured, so no phase spends anything.`, 'cycle_freshness',
     { consent: paid ? ['paid'] : [], requires_exclusive: true });
 }

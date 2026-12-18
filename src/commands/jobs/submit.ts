@@ -1,4 +1,4 @@
-/** `gbrain jobs submit` (dispatched by runJobs in src/commands/jobs.ts). */
+/** `tenxbrain jobs submit` (dispatched by runJobs in src/commands/jobs.ts). */
 import { hasFlag, parseFlag, parseMaxWaitingFlag, type JobsCommandContext } from './shared.ts';
 import { isProtectedJobName } from '../../core/minions/protected-names.ts';
 import { assertEmbedBackfillQueueAdmission } from '../../core/minions/embed-backfill-admission.ts';
@@ -13,7 +13,7 @@ export async function runJobsSubmit({ args, engine, queue }: JobsCommandContext)
   const { registerBuiltinHandlers } = await import('../jobs.ts');
   let name = args[1]?.trim();
   if (!name) {
-    console.error('Error: job name required. Usage: gbrain jobs submit <name>');
+    console.error('Error: job name required. Usage: tenxbrain jobs submit <name>');
     process.exit(1);
   }
 
@@ -102,7 +102,7 @@ export async function runJobsSubmit({ args, engine, queue }: JobsCommandContext)
     const { isConsentRefusal, printConsentRefusal } = await import('../../core/consent.ts');
     const { setCliExitVerdict } = await import('../../core/cli-force-exit.ts');
     const { jobSpendAuthorization } = await import('../../core/minions/spend-authorization.ts');
-    const argv = ['gbrain', 'jobs', ...args.filter(a => a !== '--yes')];
+    const argv = ['tenxbrain', 'jobs', ...args.filter(a => a !== '--yes')];
     try {
       const auth = await requireEmbedBackfillConsent(engine, {
         command: 'jobs submit', argv, preview_argv: [...argv, '--dry-run'], args,
@@ -122,11 +122,11 @@ export async function runJobsSubmit({ args, engine, queue }: JobsCommandContext)
     const { isConsentRefusal, printConsentRefusal } = await import('../../core/consent.ts');
     const { setCliExitVerdict } = await import('../../core/cli-force-exit.ts');
     const { jobSpendAuthorization } = await import('../../core/minions/spend-authorization.ts');
-    const argv = ['gbrain', 'jobs', ...args.filter(a => a !== '--yes')];
+    const argv = ['tenxbrain', 'jobs', ...args.filter(a => a !== '--yes')];
     const pending = await countPending(engine, null, false);
     const target = typeof data.limit === 'number' && data.limit > 0 ? Math.min(data.limit, pending) : pending;
     try {
-      const gate = await requireReindexConsent(engine, { args, type: null, target, argv, preview_argv: ['gbrain', 'reindex', '--markdown', '--dry-run'] });
+      const gate = await requireReindexConsent(engine, { args, type: null, target, argv, preview_argv: ['tenxbrain', 'reindex', '--markdown', '--dry-run'] });
       if (gate) spendAuthorization = jobSpendAuthorization(gate.auth, { command: 'jobs submit reindex', of: 1, argv, ...(gate.plan.est_usd !== null ? { est_usd: gate.plan.est_usd } : {}) });
     } catch (e) {
       if (!isConsentRefusal(e)) throw e;
@@ -209,19 +209,19 @@ export async function runJobsSubmit({ args, engine, queue }: JobsCommandContext)
   } catch { /* audit failures never block submission */ }
 
   // Starvation warning (DX polish). Fire for every non-`--follow` shell submit
-  // regardless of the submitter's own `GBRAIN_ALLOW_SHELL_JOBS` — submitter env
+  // regardless of the submitter's own `TENX_ALLOW_SHELL_JOBS` — submitter env
   // is a weak proxy for worker env. Two outcomes: no worker → the job waits;
   // an UNFLAGGED worker → the always-registered guarded handler dead-letters it.
   if (!follow && name === 'shell') {
     process.stderr.write(
       `\n⚠  Shell jobs require the shell handler enabled on the worker process\n` +
-      `   (--allow-shell-jobs, or GBRAIN_ALLOW_SHELL_JOBS=1 exported from your shell).\n` +
+      `   (--allow-shell-jobs, or TENX_ALLOW_SHELL_JOBS=1 exported from your shell).\n` +
       `   Your job was queued (id=${job.id}). It waits until a worker starts; a worker\n` +
       `   WITHOUT shell jobs enabled dead-letters it immediately (no retries). To run now:\n\n` +
-      `     GBRAIN_ALLOW_SHELL_JOBS=1 gbrain jobs submit shell \\\n` +
+      `     TENX_ALLOW_SHELL_JOBS=1 tenxbrain jobs submit shell \\\n` +
       `       --params '...' --follow\n\n` +
       `   Or start a persistent worker (Postgres only — PGLite uses --follow):\n\n` +
-      `     gbrain jobs work --allow-shell-jobs\n\n`,
+      `     tenxbrain jobs work --allow-shell-jobs\n\n`,
     );
   }
 
@@ -288,7 +288,7 @@ const PAID_SUBMIT_NAMES = new Set(['enrich', 'subagent']);
 async function authorizePaidSubmit(engine: JobsCommandContext['engine'], name: string, data: Record<string, unknown>, args: string[]): Promise<SpendAuthorization | null> {
   const { consentGate, engineConsentEnv } = await import('../../core/consent-cli.ts');
   const { jobSpendAuthorization } = await import('../../core/minions/spend-authorization.ts');
-  const argv = ['gbrain', 'jobs', ...args.filter(a => a !== '--yes')];
+  const argv = ['tenxbrain', 'jobs', ...args.filter(a => a !== '--yes')];
   const maxUsd = parseFlag(args, '--max-usd');
   if (maxUsd !== undefined && ['off', 'unlimited', 'none'].includes(maxUsd.trim().toLowerCase())) {
     return jobSpendAuthorization({ uncapped: true, via: 'max_usd' }, { command: `jobs submit ${name}`, of: 1, argv });
@@ -318,7 +318,7 @@ async function authorizePaidSubmit(engine: JobsCommandContext['engine'], name: s
  * Queue honesty (agent-first operator wave E5): PGLite has no background
  * worker, so a plain submit would leave the job waiting with no error. Refuse
  * with `no_worker` and the exact `--follow` command; `--queue-only` queues it
- * deliberately for a later `gbrain jobs work` drain.
+ * deliberately for a later `tenxbrain jobs work` drain.
  */
 async function refuseNoWorker(args: string[], name: string, queueName: string): Promise<void> {
   const { opError } = await import('../../core/ops/contract.ts');
@@ -326,10 +326,10 @@ async function refuseNoWorker(args: string[], name: string, queueName: string): 
   const { setCliExitVerdict, writeStdoutFinal } = await import('../../core/cli-force-exit.ts');
   const err = opError('no_worker',
     `PGLite has no background worker, so job '${name}' would wait in queue '${queueName}' until something runs it. Nothing was queued.`,
-    'Run it now with --follow, or pass --queue-only to queue it for a later `gbrain jobs work` drain.',
-    { why: 'PGLite brains have no background worker (the database is single-writer), so a queued job waits with no error until a `gbrain jobs work` drain runs it.',
-      fix: { argv: ['gbrain', 'jobs', ...args, '--follow'], consent: [], actor: 'agent', requires_exclusive: true,
-      why: '--follow runs the job in this process and waits for its result; it needs the brain to itself, so any running `gbrain serve` must stop first.' } });
+    'Run it now with --follow, or pass --queue-only to queue it for a later `tenxbrain jobs work` drain.',
+    { why: 'PGLite brains have no background worker (the database is single-writer), so a queued job waits with no error until a `tenxbrain jobs work` drain runs it.',
+      fix: { argv: ['tenxbrain', 'jobs', ...args, '--follow'], consent: [], actor: 'agent', requires_exclusive: true,
+      why: '--follow runs the job in this process and waits for its result; it needs the brain to itself, so any running `tenxbrain serve` must stop first.' } });
   const out = renderCliError(err, { json: hasFlag(args, '--json'), command: 'jobs submit', tty: !!process.stderr.isTTY });
   if (out.stdout) await writeStdoutFinal(out.stdout);
   if (out.stderr) process.stderr.write(out.stderr);

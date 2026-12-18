@@ -45,7 +45,7 @@ const FOLD_BUDGET = 18;
 const PER_ROW_CEILING = 40;
 const SIZES = [0.5, 1, 2] as const;
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-import-budget-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-import-budget-'));
 /** One brain per page size, so each measured import is the first sync of its page. */
 const engines = new Map<number, PGLiteEngine>();
 beforeAll(async () => {
@@ -71,7 +71,7 @@ function measured(scale: number): Promise<Measured> {
   return run;
 }
 async function measure(scale: number): Promise<Measured> {
-  return withEnv({ GBRAIN_HOME: join(home, `home-${scale}`) }, async () => {
+  return withEnv({ TENX_HOME: join(home, `home-${scale}`) }, async () => {
     const engine = engines.get(scale)!;
     try {
       const { page, run } = await prepareManagedImport(engine, home, `budget-${String(scale).replace('.', '-')}`, scale);

@@ -3,13 +3,13 @@
  *
  * Motivation (alias-footgun incident class): an agent writes an explicit
  * frontmatter `type:` that is either an ALIAS of a canonical type or entirely
- * UNDECLARED in the pack. gbrain stores the string literally and never
+ * UNDECLARED in the pack. tenxbrain stores the string literally and never
  * re-normalizes it (import-file.ts type preservation), so the misrouting is
  * silent — different agents file the same concept under different types and
- * directories, and nobody notices until retrieval quality degrades. gbrain
+ * directories, and nobody notices until retrieval quality degrades. tenxbrain
  * cannot stop agent-side filing decisions, but it CAN make every non-canonical
  * explicit type loud at ingest (sync/import summary + SyncResult) and at audit
- * (`gbrain schema lint` data-plane rules).
+ * (`tenxbrain schema lint` data-plane rules).
  *
  * The pack parameter is structural (name + aliases + path_prefixes only) so
  * import-file can pass its thin activePack shape; the full SchemaPackManifest
@@ -54,7 +54,7 @@ export function classifyStoredType(type: string, pack: TypeUsagePack): StoredTyp
  * Does a stored `pages.type` miss the active pack? True for an empty type
  * (untyped) and for a type the pack neither declares nor aliases. Every
  * pack-conformance surface (orphan review, schema_stats coverage, doctor
- * schema_pack_consistency, `gbrain lint`) uses this one predicate so they
+ * schema_pack_consistency, `tenxbrain lint`) uses this one predicate so they
  * agree with `schema lint --with-db`'s `stored_type_undeclared` rule.
  */
 export function storedTypeMissesPack(type: string | null | undefined, pack: TypeUsagePack): boolean {
@@ -62,12 +62,12 @@ export function storedTypeMissesPack(type: string | null | undefined, pack: Type
 }
 
 /**
- * SQL predicate over `pages p`: the page was written by one of gbrain's own
+ * SQL predicate over `pages p`: the page was written by one of tenxbrain's own
  * writers outside the content taxonomy, judged by how it was written rather
  * than by its type name alone. A code importer page is a `code` page with
  * page_kind 'code' (retyped to anything else, it is the owner's type); an
  * extract receipt is an `extract_receipt` under extracts/ stamped
- * dream_generated. gbrain-base-v2 declares both types since #6818; a custom
+ * dream_generated. tenxbrain-base-v2 declares both types since #6818; a custom
  * pack copied before then lacks them, which is not the owner's schema drift
  * (#8815). A user's Markdown page typed `code` matches neither.
  */
@@ -86,7 +86,7 @@ export function sanitizeTypeForDisplay(type: string): string {
 
 /**
  * Stricter gate for embedding a type into a COPY-PASTEABLE command hint
- * (`gbrain schema add-type '<t>'`): display sanitization keeps quotes and
+ * (`tenxbrain schema add-type '<t>'`): display sanitization keeps quotes and
  * shell metacharacters, so a type like `x'; touch pwn; #` would escape the
  * quoting when an operator pastes the hint. Returns the value only when it
  * is a plain slug-safe token; callers render a placeholder otherwise.
@@ -117,12 +117,12 @@ export function renderTypeWarningSummary(warnings: ReadonlyArray<TypeWarningCoun
       lines.push(
         `⚠ type '${t}' is an alias of '${sanitizeTypeForDisplay(w.canonical ?? '')}'${dir}: ` +
         `${w.count} file(s) used it explicitly — agents may route it inconsistently. ` +
-        `Declare it as a page type or retype (gbrain schema --help).`,
+        `Declare it as a page type or retype (tenxbrain schema --help).`,
       );
     } else {
       lines.push(
         `⚠ type '${t}' is not declared in the active schema pack: ${w.count} file(s) — ` +
-        `stored as-is. Declare it (gbrain schema add-type) or use a canonical type.`,
+        `stored as-is. Declare it (tenxbrain schema add-type) or use a canonical type.`,
       );
     }
   }

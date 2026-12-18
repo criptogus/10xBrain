@@ -28,7 +28,7 @@ beforeAll(async () => {
   if (!DATABASE_URL) return;
   assertSafeE2eDatabaseUrl(DATABASE_URL);
   const admin = postgres(DATABASE_URL, { max: 1, prepare: false });
-  const name = `gbrain_test_b3a_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_b3a_${randomUUID().replaceAll('-', '')}`;
   await admin.unsafe(`CREATE DATABASE ${name}`);
   const parsed = new URL(DATABASE_URL);
   parsed.pathname = `/${name}`;

@@ -1,6 +1,6 @@
 /**
  * Failing-side proof for every scripts/check-function-size.ts rule (W5), driven
- * through GBRAIN_GUARD_ROOT temp trees with a small limit so each rule is
+ * through TENX_GUARD_ROOT temp trees with a small limit so each rule is
  * exercised without 300-line fixtures. The guard-self-test fixtures prove the
  * default 300-line limit end to end.
  */
@@ -25,7 +25,7 @@ afterEach(() => {
 const body = (n: number, indent = '    ') => Array.from({ length: n }, (_, i) => `${indent}total += ${i};`).join('\n');
 
 function makeTree(files: Record<string, string>, rows: string[] = [], base?: string[]): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-function-size-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-function-size-'));
   tempDirs.push(root);
   mkdirSync(join(root, 'scripts'), { recursive: true });
   writeFileSync(join(root, 'scripts', 'function-size-baseline.tsv'), [HEADER, ...rows].join('\n') + '\n');
@@ -40,7 +40,7 @@ function makeTree(files: Record<string, string>, rows: string[] = [], base?: str
 function runGuard(root: string, args: string[] = [], env: Record<string, string> = {}) {
   const res = spawnSync('bun', [GUARD, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, GBRAIN_GUARD_ROOT: root, GBRAIN_FUNCTION_SIZE_LIMIT: String(LIMIT), GBRAIN_FUNCTION_SIZE_SLACK: '5', ...env },
+    env: { ...process.env, TENX_GUARD_ROOT: root, TENX_FUNCTION_SIZE_LIMIT: String(LIMIT), TENX_FUNCTION_SIZE_SLACK: '5', ...env },
     timeout: 30_000,
   });
   return { code: res.status ?? -1, out: `${res.stdout}\n${res.stderr}`, stderr: res.stderr };

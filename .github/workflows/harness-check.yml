@@ -1,31 +1,31 @@
-# harness-check (GBRA-108, GBRA-156): the keyless check of this pull request's gbrain commit against harness-evals' harness
-# machinery (garrytan/harness-evals, scripts/gbrain-check.ts; docs/gbrain-arm.md, "Checking a gbrain commit"). The job clones
-# harness-evals at HARNESS_EVALS_PIN, builds the gbrain sidecar image for the pull request's head commit with
-# scripts/build-gbrain-image.sh (--target keyword-keyless: the 4 keyless brains and /install, skipping 5 unused brains with
+# harness-check (GBRA-108, GBRA-156): the keyless check of this pull request's tenxbrain commit against harness-evals' harness
+# machinery (garrytan/harness-evals, scripts/tenxbrain-check.ts; docs/tenxbrain-arm.md, "Checking a tenxbrain commit"). The job clones
+# harness-evals at HARNESS_EVALS_PIN, builds the tenxbrain sidecar image for the pull request's head commit with
+# scripts/build-tenxbrain-image.sh (--target keyword-keyless: the 4 keyless brains and /install, skipping 5 unused brains with
 # fail-closed missing-brain guards, no key), runs the keyless rungs of
-# gbrain-check.ts against that image (the fake harness through the real runner and the world's gbrain tap: one trial per
-# surface, one gbrain-docs mount, one company-brain trial under scope "sources" with two members, plus the direct source_ids
+# tenxbrain-check.ts against that image (the fake harness through the real runner and the world's tenxbrain tap: one trial per
+# surface, one tenxbrain-docs mount, one company-brain trial under scope "sources" with two members, plus the direct source_ids
 # probe of the company brain), and fails only when the cross-scope page count is not zero: a page or row returned to a member
 # whose grant does not hold its source. Every other failed assertion (tool counts, a missing search tool, a retrieval miss,
 # a bundle digest, the Hermes context, the installer files) is written to the job summary as a warning, so a pull request
-# that changes gbrain's tool list or install output is told and not blocked. A non-required check: no branch protection rule
+# that changes tenxbrain's tool list or install output is told and not blocked. A non-required check: no branch protection rule
 # names it. No model key, no paid trial: the metering proxy runs with placeholder keys the fake harness never uses, and the
 # only secret read is HARNESS_EVALS_READ_TOKEN, a read-only token for the private harness-evals repository (Settings >
 # Secrets and variables > Actions; a fine-grained token with Contents: read on garrytan/harness-evals). Nothing here embeds
 # a key. Without that secret the job skips: a ::notice:: and a job-summary line say why, and it succeeds.
 #
 # Cache boundary (GST-6914): only the two public upstream Docker Hub base images (oven/bun:* and debian:*) are cached
-# under an exact image-ref hash key (zero prefix restore-keys) before scripts/build-gbrain-image.sh runs. No file from private
+# under an exact image-ref hash key (zero prefix restore-keys) before scripts/build-tenxbrain-image.sh runs. No file from private
 # garrytan/harness-evals, no PGLite brain, and no install bundle ever enters the public repository's Actions cache.
 #
-# The image is built from the commit on github.com/garrytan/gbrain, which the Dockerfile fetches by sha, so the check covers
+# The image is built from the commit on github.com/garrytan/tenxbrain, which the Dockerfile fetches by sha, so the check covers
 # branches of this repository; a pull request from a fork has no such commit, and the first step refuses it before the
 # secret check (a fork run gets no secrets either way).
 #
 # Bumping the pin: HARNESS_EVALS_PIN is a commit on harness-evals public-main. Pick the new public-main head
 # (git ls-remote https://github.com/garrytan/harness-evals refs/heads/public-main), set it below, and run the same steps once by hand
 # (docs/ci-event-parity.md#harness-check) against master before merging the bump, so a change on the harness-evals side
-# shows up in a sample run and not in every gbrain pull request. Actions are pinned to commit SHAs; Bun to the version
+# shows up in a sample run and not in every tenxbrain pull request. Actions are pinned to commit SHAs; Bun to the version
 # harness-evals' own ci.yml pins.
 name: harness-check
 
@@ -71,7 +71,7 @@ jobs:
           fi
           echo "run=true" >> "$GITHUB_OUTPUT"
       - id: checkout
-        name: Check out this pull request's gbrain
+        name: Check out this pull request's tenxbrain
         if: steps.gate.outputs.run == 'true'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         timeout-minutes: 3
@@ -114,17 +114,17 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          gbrain_base="$(sed -nE 's|^FROM[[:space:]]+(oven/bun:[^[:space:]]+).*|\1|p' "$RUNNER_TEMP/harness-evals/gbrain/Dockerfile" | head -1)"
+          tenxbrain_base="$(sed -nE 's|^FROM[[:space:]]+(oven/bun:[^[:space:]]+).*|\1|p' "$RUNNER_TEMP/harness-evals/tenxbrain/Dockerfile" | head -1)"
           fake_base="$(sed -nE 's|^FROM[[:space:]]+(debian:[^[:space:]]+).*|\1|p' "$RUNNER_TEMP/harness-evals/harnesses/_fake/Dockerfile" | head -1)"
           allow='^(oven/bun|debian):[A-Za-z0-9._-]+(@sha256:[0-9a-f]{64})?$'
-          if [[ ! "$gbrain_base" =~ $allow ]] || [[ ! "$fake_base" =~ $allow ]]; then
-            echo "::warning::unexpected public base image refs (skipping base-image cache): gbrain=${gbrain_base:-<none>} fake=${fake_base:-<none>}"
+          if [[ ! "$tenxbrain_base" =~ $allow ]] || [[ ! "$fake_base" =~ $allow ]]; then
+            echo "::warning::unexpected public base image refs (skipping base-image cache): tenxbrain=${tenxbrain_base:-<none>} fake=${fake_base:-<none>}"
             exit 1
           fi
-          hash="$(printf '%s\n%s\n' "$gbrain_base" "$fake_base" | LC_ALL=C sort | sha256sum | cut -c1-16)"
-          echo "public base images: $gbrain_base, $fake_base (hash $hash)"
+          hash="$(printf '%s\n%s\n' "$tenxbrain_base" "$fake_base" | LC_ALL=C sort | sha256sum | cut -c1-16)"
+          echo "public base images: $tenxbrain_base, $fake_base (hash $hash)"
           {
-            echo "gbrain_base=$gbrain_base"
+            echo "tenxbrain_base=$tenxbrain_base"
             echo "fake_base=$fake_base"
             echo "hash=$hash"
           } >> "$GITHUB_OUTPUT"
@@ -141,7 +141,7 @@ jobs:
         if: steps.gate.outputs.run == 'true' && steps.base-images.outputs.hash != ''
         continue-on-error: true
         env:
-          GBRAIN_BASE: ${{ steps.base-images.outputs.gbrain_base }}
+          TENX_BASE: ${{ steps.base-images.outputs.tenxbrain_base }}
           FAKE_BASE: ${{ steps.base-images.outputs.fake_base }}
           CACHE_HIT: ${{ steps.base-images-cache.outputs.cache-hit }}
         run: |
@@ -149,19 +149,19 @@ jobs:
           archive="$RUNNER_TEMP/public-base-images.tar.gz"
           loaded=0
           if [ "$CACHE_HIT" = "true" ] && [ -s "$archive" ]; then
-            if gzip -dc "$archive" | docker load >/dev/null && docker image inspect "$GBRAIN_BASE" >/dev/null 2>&1 && docker image inspect "$FAKE_BASE" >/dev/null 2>&1; then
+            if gzip -dc "$archive" | docker load >/dev/null && docker image inspect "$TENX_BASE" >/dev/null 2>&1 && docker image inspect "$FAKE_BASE" >/dev/null 2>&1; then
               loaded=1
-              echo "loaded public base images from exact cache hit ($GBRAIN_BASE, $FAKE_BASE)"
+              echo "loaded public base images from exact cache hit ($TENX_BASE, $FAKE_BASE)"
             else
               echo "::warning::cached public base-image archive failed verification; falling back to fresh pull"
               rm -f "$archive"
             fi
           fi
           if [ "$loaded" -eq 0 ]; then
-            docker pull -q "$GBRAIN_BASE" >/dev/null
+            docker pull -q "$TENX_BASE" >/dev/null
             docker pull -q "$FAKE_BASE" >/dev/null
-            docker save "$GBRAIN_BASE" "$FAKE_BASE" | gzip -1 > "$archive"
-            echo "pulled and archived public base images ($GBRAIN_BASE, $FAKE_BASE)"
+            docker save "$TENX_BASE" "$FAKE_BASE" | gzip -1 > "$archive"
+            echo "pulled and archived public base images ($TENX_BASE, $FAKE_BASE)"
           fi
           echo "should_save=$([ "$loaded" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Save public upstream base images (exact key only)
@@ -181,35 +181,35 @@ jobs:
         timeout-minutes: 8
         working-directory: ${{ runner.temp }}/harness-evals
         run: bun "$GITHUB_WORKSPACE/scripts/ci-bun-install.ts" --frozen-lockfile
-      - name: Build the gbrain sidecar image for this commit
+      - name: Build the tenxbrain sidecar image for this commit
         if: steps.gate.outputs.run == 'true'
         working-directory: ${{ runner.temp }}/harness-evals
         env:
-          GBRAIN_SHA: ${{ github.event.pull_request.head.sha }}
+          TENX_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          scripts/build-gbrain-image.sh --gbrain "$GBRAIN_SHA" --target keyword-keyless --tag "harness-eval/gbrain:check-${GBRAIN_SHA::12}-keyless" --out /tmp/gbrain-build
-      - name: Keyless check (gbrain-check.ts, no key, no paid trial)
+          scripts/build-tenxbrain-image.sh --tenxbrain "$TENX_SHA" --target keyword-keyless --tag "harness-eval/tenxbrain:check-${TENX_SHA::12}-keyless" --out /tmp/tenxbrain-build
+      - name: Keyless check (tenxbrain-check.ts, no key, no paid trial)
         id: check
         if: steps.gate.outputs.run == 'true'
         working-directory: ${{ runner.temp }}/harness-evals
         continue-on-error: true
         env:
-          GBRAIN_SHA: ${{ github.event.pull_request.head.sha }}
-          GBRAIN_CHECK_DIR: /tmp/gbrain-check
-        run: bun scripts/gbrain-check.ts --gbrain "$GBRAIN_SHA" --image "harness-eval/gbrain:check-${GBRAIN_SHA::12}-keyless" --no-build
+          TENX_SHA: ${{ github.event.pull_request.head.sha }}
+          TENX_CHECK_DIR: /tmp/tenxbrain-check
+        run: bun scripts/tenxbrain-check.ts --tenxbrain "$TENX_SHA" --image "harness-eval/tenxbrain:check-${TENX_SHA::12}-keyless" --no-build
       - name: Job summary
         if: always() && steps.gate.outputs.run == 'true'
         env:
           OUTCOME: ${{ steps.check.outcome }}
         run: |
-          { echo "## harness-check (gbrain-check keyless; exit $OUTCOME)"; echo; cat /tmp/gbrain-check/summary.md 2>/dev/null || echo "no summary.md: the image build or the check did not finish"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "## harness-check (tenxbrain-check keyless; exit $OUTCOME)"; echo; cat /tmp/tenxbrain-check/summary.md 2>/dev/null || echo "no summary.md: the image build or the check did not finish"; } >> "$GITHUB_STEP_SUMMARY"
       - name: Gate on the cross-scope page count
         if: always() && steps.gate.outputs.run == 'true'
         run: |
           set -euo pipefail
           # Gate: the job fails only when the cross-scope page count is not zero (or cannot be read); every other failed assertion is a warning.
-          check=/tmp/gbrain-check/keyless/check.json
+          check=/tmp/tenxbrain-check/keyless/check.json
           if [ ! -s "$check" ]; then
             echo "::error::harness-check: no check.json was written (the image build or the check itself did not finish); the cross-scope count cannot be read"
             exit 1
@@ -218,7 +218,7 @@ jobs:
             (.evidence.scoped.grants // {}) as $g
             | ((.evidence.scoped.probe.outside // []) | length)
               + ([ (.evidence.scoped.trial.calls // [])[]
-                   | select((.source_ids_requested == null) and (.outcome == "ok") and (.tool == "gbrain.search" or .tool == "gbrain.query"))
+                   | select((.source_ids_requested == null) and (.outcome == "ok") and (.tool == "tenxbrain.search" or .tool == "tenxbrain.query"))
                    | ((.sources // []) - ($g[.grant // ""] // [])) | length ] | add // 0)' "$check")
           scoped=$(jq -r 'if .evidence.scoped == null then "absent" elif .evidence.scoped.probe == null then "probe missing" elif .evidence.scoped.trial == null then "trial missing" else "present" end' "$check")
           missing_brain=$(jq -r '[(.failures // [])[], (.evidence.scoped.probe_error // empty), (.evidence.scoped.trial.error // empty)] | map(select(test("missing brain|keyword-keyless"; "i"))) | length' "$check")
@@ -243,14 +243,14 @@ jobs:
           echo "harness-check: gate passed (cross-scope pages 0)"
       - name: Build log tail (on failure)
         if: failure() && steps.gate.outputs.run == 'true'
-        run: tail -60 /tmp/gbrain-build/build.log || true
+        run: tail -60 /tmp/tenxbrain-build/build.log || true
       # Only the summary and the assertion record: never a trial's state or a token file.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && steps.gate.outputs.run == 'true'
         with:
           name: harness-check-keyless
           path: |
-            /tmp/gbrain-check/summary.md
-            /tmp/gbrain-check/keyless/check.json
-            /tmp/gbrain-check/keyless/trials.jsonl
+            /tmp/tenxbrain-check/summary.md
+            /tmp/tenxbrain-check/keyless/check.json
+            /tmp/tenxbrain-check/keyless/trials.jsonl
           if-no-files-found: ignore

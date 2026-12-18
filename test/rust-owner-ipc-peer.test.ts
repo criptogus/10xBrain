@@ -32,7 +32,7 @@ const cleanups: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const clean of cleanups.splice(0).reverse()) await clean(); });
 
 async function owner(opts: OwnerServerOptions = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-peer-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-peer-'));
   const ran: string[] = [];
   const engine = {
     kind: 'pglite', capabilities: new Set<string>(),
@@ -115,7 +115,7 @@ describe.skipIf(!posix)('the client checks the socket before it connects', () =>
   });
 
   test('a missing socket still fails with ENOENT, which the election retries', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-peer-none-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-peer-none-'));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
     const outcome = await connectOwner(join(dir, 'owner.sock')).then(c => { c.close(); return null; }, e => e as NodeJS.ErrnoException);
     expect(outcome?.code).toBe('ENOENT');

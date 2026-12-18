@@ -5,7 +5,7 @@
  * reconcile_host_required, reconcile_read_incomplete, admission_paused) drains to its §9 outcome, exit (1 only when
  * blocked), job disposition and follow-up, and its exact JSON (outcome, drain, next with its rendered fix) on the CLI and in
  * a durable sync job's result. A change to any row's wire shape fails the golden
- * (test/fixtures/goldens/sync/pass-outcomes.json, GBRAIN_TEST_UPDATE_GOLDENS=1 regenerates it deliberately).
+ * (test/fixtures/goldens/sync/pass-outcomes.json, TENX_TEST_UPDATE_GOLDENS=1 regenerates it deliberately).
  *
  * Fails on capy/6712-pr4b (8cda2764b): there every one of these stops drains as resumable / deadline (or blocked /
  * blocked_by_failures) with the deadline's or the failed page's next step.
@@ -18,7 +18,7 @@ import { drainJsonFields, jobDisposition, runDrain, syncOutcome, type JobDisposi
 import { settleJobDrain } from '../src/core/minions/handlers/sync-job-drain.ts';
 import { defineNormalizer, expectGolden } from './helpers/golden.ts';
 
-const RESUME = 'gbrain sync --source default --no-pull';
+const RESUME = 'tenxbrain sync --source default --no-pull';
 const passResult = (status: SyncResult['status'], reason: SyncResult['reason'] | undefined, streak = 0): SyncResult => ({ status, fromCommit: 'a', toCommit: 'b',
   added: 0, modified: 0, deleted: 0, renamed: 0, chunksCreated: 0, embedded: 0, pagesAffected: [], filesImported: 0, bankedFiles: 0, ...(reason ? { reason } : {}),
   pass: { pass_id: '00000000-0000-4000-8000-000000006712', kind: 'full', round: 4, outcome: status === 'synced' ? 'synced' : 'resumable', stop_reason: reason ?? null,

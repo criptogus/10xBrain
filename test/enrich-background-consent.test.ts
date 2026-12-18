@@ -33,7 +33,7 @@ let out: string[];
 let spies: Array<{ mockRestore(): void }>;
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-enrich-bg-consent-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-enrich-bg-consent-'));
   added = [];
   out = [];
   let nextId = 1;
@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 async function run(sources: string[], args: string[]): Promise<number | null> {
-  return withEnv({ GBRAIN_HOME: home, GBRAIN_INTERACTIVE: undefined }, async () => {
+  return withEnv({ TENX_HOME: home, TENX_INTERACTIVE: undefined }, async () => {
     try {
       await runEnrich(fakePostgres(sources), args);
       return null;
@@ -73,8 +73,8 @@ describe('enrich --background consent', () => {
     const payload = JSON.parse(out.join(''));
     expect(payload.code).toBe('confirmation_required');
     expect(payload.est_usd).toBe(0.5);
-    expect(payload.fix.argv).toEqual(['gbrain', 'enrich', '--background', '--json', '--max-usd', '0.75', '--yes']);
-    expect(payload.preview.argv).toEqual(['gbrain', 'enrich', '--dry-run']);
+    expect(payload.fix.argv).toEqual(['tenxbrain', 'enrich', '--background', '--json', '--max-usd', '0.75', '--yes']);
+    expect(payload.preview.argv).toEqual(['tenxbrain', 'enrich', '--dry-run']);
   });
 
   test('several sources without --yes exit 3 and queue nothing', async () => {
@@ -88,7 +88,7 @@ describe('enrich --background consent', () => {
     expect(added.map(a => [a.name, a.data.sourceId])).toEqual([['enrich', 'default'], ['enrich', 'wiki']]);
     const records = added.map(a => a.trusted?.spendAuthorization);
     expect(records[0]).toMatchObject({ kind: 'authorized', of: 2, cap_usd: 1.5, cap_source: 'derived', est_usd: 1, command: 'enrich',
-      argv: ['gbrain', 'enrich', '--background'] });
+      argv: ['tenxbrain', 'enrich', '--background'] });
     expect(records[1]!.group_id).toBe(records[0]!.group_id);
     expect(added.every(a => !('spend_authorization' in a.data))).toBe(true);
   });

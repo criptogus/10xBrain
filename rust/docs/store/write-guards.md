@@ -8,7 +8,7 @@ tail-digest body read and the page write gate's stored tier read. PGLite and Pos
 `executeRaw` in `src/core/persistence/origin-guard.ts`, `page-prepare.ts`, `valid-time-advisory.ts`,
 `src/core/page-state/projections.ts`, `persistence/journal.ts`, `page-body/tail-digest.ts` and
 `src/core/trust/page-write.ts`. The SQL now lives in `src/core/engine-sql/write-guards.ts`. The store
-answers the same members from its page records (`crates/gbrain-store/src/write_guards.rs`); it adds no
+answers the same members from its page records (`crates/10xbrain-store/src/write_guards.rs`); it adds no
 keys.
 
 | JS | Resolves | Mirrors |
@@ -55,7 +55,7 @@ keys.
   Postgres stores UTC midnight: postgres.js turns the text into a `Date` (`new Date(text)`) before it binds the
   `timestamptz` parameter. The store has no session zone: `expireFactAtDate` and `expireFactSuperseded` both call
   `brain.expireFactUntil({ id, until })`, which reads a day text as midnight UTC (`day_or_time` in
-  `crates/gbrain-store/src/facts.rs`), PGLite's default zone. An ISO time, as the supersession passes, is the same
+  `crates/10xbrain-store/src/facts.rs`), PGLite's default zone. An ISO time, as the supersession passes, is the same
   instant on every engine.
 
 ## TypeScript members

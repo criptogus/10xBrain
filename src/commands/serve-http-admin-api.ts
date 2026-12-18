@@ -1,5 +1,5 @@
 /**
- * Owner administration for `gbrain serve --http`: the cookie-session guard
+ * Owner administration for `tenxbrain serve --http`: the cookie-session guard
  * (`requireAdmin`), password login, the /admin/api/* dashboard endpoints and
  * the /admin/events SSE feed. Every /admin/api route here carries requireAdmin
  * first (test/serve-http-admin-route-guard.test.ts).
@@ -172,7 +172,7 @@ export async function queryAgentClientSpend(engine: BrainEngine): Promise<AgentC
 /** Admin auth middleware over the server's cookie-session map (sessionId -> expiresAt). */
 export function createRequireAdmin(adminSessions: Map<string, number>): RequestHandler {
   return function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
-      const sessionId = (req.cookies as Record<string, string>)?.gbrain_admin;
+      const sessionId = (req.cookies as Record<string, string>)?.tenxbrain_admin;
       if (!sessionId || !adminSessions.has(sessionId)) {
         res.status(401).json({ error: 'Admin authentication required' });
         return;
@@ -215,7 +215,7 @@ export function mountAdminLogin(app: Express, ctx: ServeHttpContext): void {
     const expiresAt = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
     adminSessions.set(sessionId, expiresAt);
 
-    res.cookie('gbrain_admin', sessionId, adminCookie(req, 24 * 60 * 60 * 1000));
+    res.cookie('tenxbrain_admin', sessionId, adminCookie(req, 24 * 60 * 60 * 1000));
     res.json({ status: 'authenticated' });
   });
 }
@@ -384,7 +384,7 @@ function mountAdminOverviewApi(app: Express, ctx: ServeHttpContext): void {
   });
 
   // v0.41 D2 — live jobs dashboard data. Shares readSnapshot() with the
-  // TTY `gbrain jobs watch` command so the two surfaces stay 1:1.
+  // TTY `tenxbrain jobs watch` command so the two surfaces stay 1:1.
   app.get('/admin/api/jobs/watch', requireAdmin, async (_req: Request, res: Response) => {
     try {
       const { readSnapshot } = await import('./jobs-watch.ts');
@@ -638,7 +638,7 @@ function mountAdminClientApi(app: Express, ctx: ServeHttpContext): void {
   mountAdminAccess(app, requireAdmin, engine);
   mountAdminMemoryProposals(app, requireAdmin, engine);
   mountAdminPolicy(app, requireAdmin, engine);
-  mountAdminUsage(app, requireAdmin, ctx.bind, ctx.usageGbrainHome);
+  mountAdminUsage(app, requireAdmin, ctx.bind, ctx.usagetenxbrainHome);
 
   // Revoke OAuth client
   app.post('/admin/api/revoke-client', requireAdmin, express.json(), async (req: Request, res: Response) => {

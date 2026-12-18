@@ -63,7 +63,7 @@ const CONNECTION_DROP_CASES: Array<[string, () => Error]> = [
   ['owner_ipc_peer_refused (RustEngine IPC)', () => coded('owner_ipc_peer_refused', 'owner IPC peer refused')],
   ['internal_error (RustEngine)', () => coded('internal_error', 'nested transaction rollback failed')],
   ['engine_closed (RustEngine)', () => coded('engine_closed', 'The Rust engine store is closed')],
-  ['rust_store_locked (RustEngine)', () => coded('rust_store_locked', 'Another gbrain process has this brain open')],
+  ['rust_store_locked (RustEngine)', () => coded('rust_store_locked', 'Another tenxbrain process has this brain open')],
   ['rust_store_unreadable (RustEngine)', () => coded('rust_store_unreadable', 'store_io error')],
   ['RustEngine aborted transaction (invalid_state)', () => coded('invalid_state', 'the transaction is aborted: prior failure')],
   ['pglite_busy (PGLite)', () => coded('pglite_busy', 'PGLite is busy')],

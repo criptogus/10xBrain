@@ -1,5 +1,5 @@
 /**
- * Real CLI against a fresh `gbrain init --pglite` brain (a managed brain):
+ * Real CLI against a fresh `tenxbrain init --pglite` brain (a managed brain):
  * - #5877: the command doctor's `orphan_ratio` hint prints runs and exits 0
  *   (the bare `--by-mention` hint exited 2 on the default fs source).
  * - #5904 probe (E28, GBRA-40): `extract timeline --source db` no longer
@@ -25,8 +25,8 @@ function cli(args: string[], input?: string) {
     encoding: 'utf8',
     timeout: 180_000,
     env: {
-      ...process.env, GBRAIN_HOME: home, HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_SKILL_NAG: '1',
+      ...process.env, TENX_HOME: home, HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_SKILL_NAG: '1',
     } as NodeJS.ProcessEnv,
   });
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
@@ -60,7 +60,7 @@ async function doctorHintCommand(): Promise<string> {
     try {
       const report = JSON.parse(out[i]!) as DoctorReport;
       const check = report.checks?.find(c => c.name === 'orphan_ratio');
-      const match = check?.message.match(/Run: (gbrain extract links[^(]*?)\s{2,}/);
+      const match = check?.message.match(/Run: (tenxbrain extract links[^(]*?)\s{2,}/);
       if (match) return match[1]!.trim();
     } catch { /* not the report */ }
   }
@@ -68,7 +68,7 @@ async function doctorHintCommand(): Promise<string> {
 }
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-fresh-db-extract-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-fresh-db-extract-'));
   const init = cli(['init', '--pglite', '--no-embedding', '--non-interactive']);
   if (init.status !== 0) throw new Error(`init failed: ${init.stderr}`);
   const put = cli(['put', 'people/alice-example'],
@@ -78,10 +78,10 @@ beforeAll(() => {
 
 afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
-describe('fresh gbrain init brain', () => {
+describe('fresh tenxbrain init brain', () => {
   test('#5877: the printed orphan_ratio fix command runs and exits 0', async () => {
     const command = await doctorHintCommand();
-    expect(command).toBe('gbrain extract links --by-mention --source db');
+    expect(command).toBe('tenxbrain extract links --by-mention --source db');
     const r = cli(command.split(' ').slice(1));
     expect(r.stderr).not.toContain('requires --source db');
     expect(r.status).toBe(0);

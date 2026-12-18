@@ -4,12 +4,12 @@
  *
  *   bun run rust:build
  *
- * Output: rust/target/addon/gbrain_engine.<target>.node, plus the line to export so the loader
+ * Output: rust/target/addon/tenxbrain_engine.<target>.node, plus the line to export so the loader
  * (and rust/smoke/run.ts) can find it:
  *
- *   GBRAIN_RUST_ENGINE_ADDON=/abs/path/to/gbrain_engine.<target>.node
+ *   TENX_RUST_ENGINE_ADDON=/abs/path/to/tenxbrain_engine.<target>.node
  *
- * Rust is optional for gbrain. This script is the only place that needs it, and when cargo is
+ * Rust is optional for tenxbrain. This script is the only place that needs it, and when cargo is
  * missing it stops with install instructions before touching anything.
  */
 import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
@@ -25,14 +25,14 @@ function fail(message: string): never {
 
 /** Rust host triple -> the target names the engine reports (see `target()` in the crate). */
 const TARGETS: Record<string, { name: string; library: string }> = {
-  'x86_64-unknown-linux-gnu': { name: 'linux-x64-glibc', library: 'libgbrain_napi.so' },
-  'x86_64-unknown-linux-musl': { name: 'linux-x64-musl', library: 'libgbrain_napi.so' },
-  'aarch64-unknown-linux-gnu': { name: 'linux-arm64-glibc', library: 'libgbrain_napi.so' },
-  'aarch64-unknown-linux-musl': { name: 'linux-arm64-musl', library: 'libgbrain_napi.so' },
-  'aarch64-apple-darwin': { name: 'darwin-arm64', library: 'libgbrain_napi.dylib' },
-  'x86_64-apple-darwin': { name: 'darwin-x64', library: 'libgbrain_napi.dylib' },
-  'x86_64-pc-windows-msvc': { name: 'win32-x64', library: 'gbrain_napi.dll' },
-  'aarch64-pc-windows-msvc': { name: 'win32-arm64', library: 'gbrain_napi.dll' },
+  'x86_64-unknown-linux-gnu': { name: 'linux-x64-glibc', library: 'libtenxbrain_napi.so' },
+  'x86_64-unknown-linux-musl': { name: 'linux-x64-musl', library: 'libtenxbrain_napi.so' },
+  'aarch64-unknown-linux-gnu': { name: 'linux-arm64-glibc', library: 'libtenxbrain_napi.so' },
+  'aarch64-unknown-linux-musl': { name: 'linux-arm64-musl', library: 'libtenxbrain_napi.so' },
+  'aarch64-apple-darwin': { name: 'darwin-arm64', library: 'libtenxbrain_napi.dylib' },
+  'x86_64-apple-darwin': { name: 'darwin-x64', library: 'libtenxbrain_napi.dylib' },
+  'x86_64-pc-windows-msvc': { name: 'win32-x64', library: 'tenxbrain_napi.dll' },
+  'aarch64-pc-windows-msvc': { name: 'win32-arm64', library: 'tenxbrain_napi.dll' },
 };
 
 if (!Bun.which('cargo') || !Bun.which('rustc')) {
@@ -59,7 +59,7 @@ if (!target) {
 // CARGO_BUILD_TARGET or build.target setting cannot send the build elsewhere while the copy below
 // picks up an older library. With --target, cargo always writes to target/<host>/release.
 const build = Bun.spawnSync(
-  ['cargo', 'build', '--release', '-p', 'gbrain-napi', '--target', host, '--target-dir', join(rustDir, 'target')],
+  ['cargo', 'build', '--release', '-p', 'tenxbrain-napi', '--target', host, '--target-dir', join(rustDir, 'target')],
   {
     cwd: rustDir,
     stdout: 'inherit',
@@ -73,7 +73,7 @@ if (!existsSync(built)) fail(`cargo succeeded but ${built} does not exist.`);
 
 const outDir = join(rustDir, 'target', 'addon');
 mkdirSync(outDir, { recursive: true });
-const finalPath = join(outDir, `gbrain_engine.${target.name}.node`);
+const finalPath = join(outDir, `tenxbrain_engine.${target.name}.node`);
 // Copy to a new file and rename over the old one. A new inode matters on macOS, where a
 // previously loaded or signed file that is overwritten in place can be killed by the kernel.
 const tmpPath = `${finalPath}.${process.pid}.tmp`;
@@ -86,5 +86,5 @@ try {
 }
 
 console.log(`\nBuilt ${finalPath}`);
-console.log('Point gbrain at it with:\n');
-console.log(`  export GBRAIN_RUST_ENGINE_ADDON=${finalPath}`);
+console.log('Point tenxbrain at it with:\n');
+console.log(`  export TENX_RUST_ENGINE_ADDON=${finalPath}`);

@@ -1,6 +1,6 @@
 /**
  * Zero-dep native Claude CLI driver (`claude -p --output-format stream-json
- * --input-format stream-json`) for GBrain Agent Relay v2
+ * --input-format stream-json`) for TenxBrain Agent Relay v2
  * (Sections 1.1, 5.1, 5.3, 7.2, 9.2 PR 4).
  *
  * Security & isolation guarantees:
@@ -74,7 +74,7 @@ import type {
   SessionDriverAdapter,
 } from './types.ts';
 
-export const CLAUDE_CLI_BIN_ENV_VAR = 'GBRAIN_RELAY_V2_CLAUDE_CLI_BIN' as const;
+export const CLAUDE_CLI_BIN_ENV_VAR = 'TENX_RELAY_V2_CLAUDE_CLI_BIN' as const;
 export const CLAUDE_CLI_DRIVER_ID = 'claude-cli' as const;
 export const CLAUDE_CLI_BARE_DRIVER_ID = 'claude-cli:bare' as const;
 
@@ -124,7 +124,7 @@ function resolveDurableClaudeProjectsDir(
   const root =
     configBaseDir && configBaseDir.trim().length > 0
       ? join(configBaseDir, 'claude-projects')
-      : join(env.GBRAIN_HOME?.trim() || join(env.HOME?.trim() || homedir(), '.gbrain'), 'relay', 'claude-projects');
+      : join(env.TENX_HOME?.trim() || join(env.HOME?.trim() || homedir(), '.tenxbrain'), 'relay', 'claude-projects');
   return join(root, wsHash);
 }
 
@@ -1044,11 +1044,11 @@ export async function startClaudeCliSession(
 
     const mcpServers: Record<string, Record<string, unknown>> = {};
     if (opts.mcpPassthrough) {
-      mcpServers['gbrain-relay-v2'] = {
+      mcpServers['tenxbrain-relay-v2'] = {
         type: 'http',
         url: opts.mcpPassthrough.mcpUrl,
         headers: {
-          Authorization: 'Bearer ${GBRAIN_RELAY_V2_SESSION_TOKEN}',
+          Authorization: 'Bearer ${TENX_RELAY_V2_SESSION_TOKEN}',
         },
       };
     }

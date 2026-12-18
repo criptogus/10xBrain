@@ -1,5 +1,5 @@
 /**
- * Tests for `gbrain apply-migrations` — the migration runner CLI.
+ * Tests for `tenxbrain apply-migrations` — the migration runner CLI.
  *
  * Unit-scope: exercises the pure helpers (parseArgs, indexCompleted, buildPlan,
  * statusForVersion). End-to-end integration against real orchestrators is
@@ -400,8 +400,8 @@ describe('apply-migrations refuses unsupported --skip-verify (#10997)', () => {
     expect(parsed).toBeUndefined();
   });
 
-  test('CLI subprocess refuses gbrain apply-migrations --skip-verify --yes --json with exit 2', () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-apply-mig-10997-'));
+  test('CLI subprocess refuses tenxbrain apply-migrations --skip-verify --yes --json with exit 2', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-apply-mig-10997-'));
     try {
       const res = spawnSync(
         process.execPath,
@@ -409,7 +409,7 @@ describe('apply-migrations refuses unsupported --skip-verify (#10997)', () => {
         {
           encoding: 'utf8',
           cwd: join(import.meta.dir, '..'),
-          env: { ...process.env, HOME: tmp, GBRAIN_HOME: tmp, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+          env: { ...process.env, HOME: tmp, TENX_HOME: tmp, TENX_SKIP_STARTUP_HOOKS: '1' },
         },
       );
       expect(res.status).toBe(2);

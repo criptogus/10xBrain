@@ -75,11 +75,11 @@ for (const backend of testBackends()) {
 
     describe('#7214 insertFact supersede closes the retired interval', () => {
       test('later replacement closes at its valid_from; backdated ends it now', async () => {
-        const a = await engine.insertFact({ fact: 'The test charge is 100 units.', entity_slug: 'people/alice-example', source: 'test', valid_from: new Date('2026-01-01') }, { source_id: 'default' }); // gbrain-allow-direct-insert: #7214 probe of the engine supersede path
-        const b = await engine.insertFact({ fact: 'The test charge is 200 units.', entity_slug: 'people/alice-example', source: 'test', valid_from: new Date('2026-03-01') }, { source_id: 'default', supersedeId: a.id }); // gbrain-allow-direct-insert: #7214 probe of the engine supersede path
+        const a = await engine.insertFact({ fact: 'The test charge is 100 units.', entity_slug: 'people/alice-example', source: 'test', valid_from: new Date('2026-01-01') }, { source_id: 'default' }); // tenxbrain-allow-direct-insert: #7214 probe of the engine supersede path
+        const b = await engine.insertFact({ fact: 'The test charge is 200 units.', entity_slug: 'people/alice-example', source: 'test', valid_from: new Date('2026-03-01') }, { source_id: 'default', supersedeId: a.id }); // tenxbrain-allow-direct-insert: #7214 probe of the engine supersede path
         expect(b.status).toBe('superseded');
         expect(await validUntil(String(a.id))).toBe('2026-03-01');
-        const c = await engine.insertFact({ fact: 'The test charge is 50 units.', entity_slug: 'people/alice-example', source: 'test', valid_from: new Date('2025-06-01') }, { source_id: 'default', supersedeId: b.id }); // gbrain-allow-direct-insert: #7214 probe of the engine supersede path
+        const c = await engine.insertFact({ fact: 'The test charge is 50 units.', entity_slug: 'people/alice-example', source: 'test', valid_from: new Date('2025-06-01') }, { source_id: 'default', supersedeId: b.id }); // tenxbrain-allow-direct-insert: #7214 probe of the engine supersede path
         expect(c.status).toBe('superseded');
         expect(await validUntil(String(b.id))).toBe(new Date().toISOString().slice(0, 10));
       });

@@ -19,7 +19,7 @@ import {
  * paid routes without an override stay fail-closed.
  */
 
-const auditPath = () => join(tmpdir(), `gbrain-budget-test-${Math.random().toString(36).slice(2)}.jsonl`);
+const auditPath = () => join(tmpdir(), `tenxbrain-budget-test-${Math.random().toString(36).slice(2)}.jsonl`);
 
 const est = (modelId: string, kind: 'chat' | 'embed' | 'rerank' = 'chat') => ({
   modelId, kind, estimatedInputTokens: 1_000_000, maxOutputTokens: 0,

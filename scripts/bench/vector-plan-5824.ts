@@ -2,11 +2,11 @@
 /**
  * #5824 reporter-scale vector-plan bench. Opt-in, never run in CI.
  *
- *   DATABASE_URL=postgresql://postgres:postgres@localhost:5434/gbrain_test \
+ *   DATABASE_URL=postgresql://postgres:postgres@localhost:5434/tenxbrain_test \
  *     bun scripts/bench/vector-plan-5824.ts [--chunks 160000] [--dims 1536]
  *       [--queries 20] [--keep]
  *
- * Creates `gbrain_bench_vector_plan_<hex>` on the server DATABASE_URL points
+ * Creates `tenxbrain_bench_vector_plan_<hex>` on the server DATABASE_URL points
  * at (the role needs CREATEDB and CREATE EXTENSION vector), seeds pages with
  * four chunks each (99.9% current `embedded_text_hash`, 0.1% legacy NULL),
  * vectors from a 16-dim latent tiled across the dimensions plus noise (so
@@ -18,7 +18,7 @@
  *   current     reporter shape
  *   stale10     10% of chunks edited after embedding (hash mismatch)
  *   stale30     30% stale
- *   reembedded  the stale30 chunks re-embedded in place (what `gbrain embed
+ *   reembedded  the stale30 chunks re-embedded in place (what `tenxbrain embed
  *               --stale` does) with autovacuum off and no ANALYZE, so planner
  *               statistics still describe the pre-re-embed table
  *
@@ -58,7 +58,7 @@ if (!adminUrl) throw new Error('Set DATABASE_URL to a Postgres server where this
 
 const column = { name: 'embedding', type: 'vector' as const, dimensions: DIMS, embeddingModel: MODEL };
 const pages = Math.ceil(CHUNKS / 4);
-const dbName = `gbrain_bench_vector_plan_${randomBytes(6).toString('hex')}`;
+const dbName = `tenxbrain_bench_vector_plan_${randomBytes(6).toString('hex')}`;
 const admin = postgres(adminUrl, { max: 1, prepare: false });
 await admin.unsafe(`CREATE DATABASE ${dbName}`);
 const url = new URL(adminUrl);
@@ -155,7 +155,7 @@ try {
     })) as never);
     const out: string[] = [];
     for (const [variant, guard] of [['before', '1'], ['after', '0']] as const) {
-      process.env.GBRAIN_VECTOR_LEGACY_GUARD = guard;
+      process.env.TENX_VECTOR_LEGACY_GUARD = guard;
       _resetVectorLegacyGuardForTests();
       let degraded: string[] = [];
       const start = performance.now();
@@ -163,7 +163,7 @@ try {
         onMeta: meta => { degraded = (meta.degraded ?? []).map(entry => `${entry.stage}:${entry.reason}`); } });
       out.push(`| ${variant} | ${results.length} | ${(performance.now() - start).toFixed(0)} | ${degraded.filter(d => d.includes('vector')).join(', ') || 'none'} |`);
     }
-    delete process.env.GBRAIN_VECTOR_LEGACY_GUARD;
+    delete process.env.TENX_VECTOR_LEGACY_GUARD;
     __setEmbedTransportForTests(null);
     return out;
   }

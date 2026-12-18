@@ -10,7 +10,7 @@
  *
  *   1. Remote guard: ctx.remote !== false throws (belt-and-braces on top of
  *      localOnly) — admin scope + localOnly pinned too.
- *   2. refused_env: GBRAIN_EMBEDDING_* pointing at a DIFFERENT model than the
+ *   2. refused_env: TENX_EMBEDDING_* pointing at a DIFFERENT model than the
  *      target flattens to {status:'refused', reason:'env_override', warning,
  *      plan} and leaves NO migration marker behind.
  *   3. retarget flatten: a live different-target marker refuses a live run as
@@ -28,7 +28,7 @@
  * Every envelope must also survive JSON.stringify round-trip (op results
  * travel over MCP as JSON — a non-serializable payload is a contract bug).
  *
- * Serial: temp GBRAIN_HOME + fake embedding transport for the file's
+ * Serial: temp TENX_HOME + fake embedding transport for the file's
  * lifecycle. CRITICAL harness rule: after EVERY configureGateway/resetGateway
  * the fake transport must be re-installed or tests hit the real API
  * (configureGateway itself preserves transports; resetGateway wipes them).
@@ -120,16 +120,16 @@ async function runOp(params: Record<string, unknown>): Promise<OpEnvelope> {
 
 beforeAll(async () => {
   for (const k of [
-    'GBRAIN_HOME', 'GBRAIN_EMBEDDING_MODEL', 'GBRAIN_EMBEDDING_DIMENSIONS',
+    'TENX_HOME', 'TENX_EMBEDDING_MODEL', 'TENX_EMBEDDING_DIMENSIONS',
     'OPENAI_API_KEY', 'VOYAGE_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL',
   ]) {
     savedEnv[k] = process.env[k];
     delete process.env[k];
   }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-migrate-op-contract-'));
-  process.env.GBRAIN_HOME = tmpHome;
-  mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-op-contract-'));
+  process.env.TENX_HOME = tmpHome;
+  mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'pglite',
     embedding_model: FROM_MODEL,
     embedding_dimensions: FROM_DIMS,
@@ -186,8 +186,8 @@ describe('migrate_embeddings op envelope contract', () => {
   }, 30000);
 
   test('refused_env: env pointing at a different model flattens to refused/env_override with warning + plan', async () => {
-    process.env.GBRAIN_EMBEDDING_MODEL = FROM_MODEL; // != TO_MODEL
-    process.env.GBRAIN_EMBEDDING_DIMENSIONS = String(FROM_DIMS); // != TO_DIMS
+    process.env.TENX_EMBEDDING_MODEL = FROM_MODEL; // != TO_MODEL
+    process.env.TENX_EMBEDDING_DIMENSIONS = String(FROM_DIMS); // != TO_DIMS
     currentDims = TO_DIMS; // the pre-apply live probe embeds at TARGET width
     try {
       const res = await runOp({ to: TO_MODEL, dim: TO_DIMS, yes: true });
@@ -196,8 +196,8 @@ describe('migrate_embeddings op envelope contract', () => {
       expect(res.reason).toBe('env_override');
       expect(res.warning?.triggered).toBe(true);
       const varNames = (res.warning?.vars ?? []).map((v) => v.name);
-      expect(varNames).toContain('GBRAIN_EMBEDDING_MODEL');
-      expect(varNames).toContain('GBRAIN_EMBEDDING_DIMENSIONS');
+      expect(varNames).toContain('TENX_EMBEDDING_MODEL');
+      expect(varNames).toContain('TENX_EMBEDDING_DIMENSIONS');
       expect(res.plan?.to_model).toBe(TO_MODEL);
       expect(res.plan?.to_dims).toBe(TO_DIMS);
       expectJsonRoundTrip(res);
@@ -206,8 +206,8 @@ describe('migrate_embeddings op envelope contract', () => {
       const marker = await readMigrationState(engine);
       expect(marker.state).toBeNull();
     } finally {
-      delete process.env.GBRAIN_EMBEDDING_MODEL;
-      delete process.env.GBRAIN_EMBEDDING_DIMENSIONS;
+      delete process.env.TENX_EMBEDDING_MODEL;
+      delete process.env.TENX_EMBEDDING_DIMENSIONS;
       currentDims = FROM_DIMS;
     }
   }, 30000);
@@ -277,7 +277,7 @@ describe('migrate_embeddings op envelope contract', () => {
       expect(probe.status).toBe('failed');
       expect(probe.reason).toContain('Preflight embed');
       expect(probe.recovery).toBe(EMBEDDING_MIGRATION_RECOVERY);
-      expect(probe.recovery?.docs).toBe('https://github.com/garrytan/gbrain/blob/master/docs/guides/embedding-migration.md#recovery');
+      expect(probe.recovery?.docs).toBe('https://github.com/garrytan/tenxbrain/blob/master/docs/guides/embedding-migration.md#recovery');
       expect(JSON.stringify(probe)).not.toContain('synthetic-private-provider-detail');
       await engine.setConfig('embedding_disabled', 'true');
       const applied = await runOp({ to: TO_MODEL, dim: TO_DIMS, yes: true, max_cost_usd: 1, reranker: 'off' });

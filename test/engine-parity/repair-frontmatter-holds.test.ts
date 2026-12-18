@@ -1,13 +1,13 @@
 /**
- * BrainEngine parity — `gbrain repair frontmatter` over held files of deleted and purged pages (LC-2, decision E1).
+ * BrainEngine parity — `tenxbrain repair frontmatter` over held files of deleted and purged pages (LC-2, decision E1).
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: on a managed Git source, a file held `file_drift` (side `deleted`) because its page was purged or
- *    soft-deleted is `needs_review` with its hold's own fix (the `gbrain repair file-drift --held --side deleted`
+ *    soft-deleted is `needs_review` with its hold's own fix (the `tenxbrain repair file-drift --held --side deleted`
  *    preview, which asks the user first), never a `safe` "Import <path> as it is now" change; the preview selects
  *    nothing, and neither page comes back. Every engine arm returns the same holds, classes and pages.
  *  - Regression: the repair classed such holds `safe` and its apply restored the soft-deleted page and re-created the
- *    purged one (LC-2 in docs/research/gbrain-behavior-audit.md), past the file-drift consent step.
+ *    purged one (LC-2 in docs/research/tenxbrain-behavior-audit.md), past the file-drift consent step.
  *  - Why existing coverage misses it: test/repair-frontmatter.test.ts checks each SQL arm against fixed expectations,
  *    never one arm against another, and has no Rust arm.
  *  - Seam: none. Real managed sync, the delete intent and the repair preview, as the CLI runs them.
@@ -63,15 +63,15 @@ describe('engine parity: repair frontmatter over deleted-page holds', () => {
     'held files of a purged and a soft-deleted page are needs_review for repair file-drift, and the preview brings neither back',
     { methods: ['executeRaw', 'readPageSnapshot'], timeout: 240_000 },
     async (engine) => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-parity-lc2-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-parity-lc2-'));
       try {
-        return await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+        return await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
           try {
             const root = join(home, SOURCE);
             mkdirSync(join(root, 'notes'), { recursive: true });
             git(root, 'init', '-q');
             git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
-            writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n');
+            writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n');
             chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
             writeFileSync(join(root, 'notes', 'ivy.md'), note('Ivy', 'Ivy private note. Okapi keyword.'));
             writeFileSync(join(root, 'notes', 'jon.md'), note('Jon', 'Jon note.'));
@@ -102,7 +102,7 @@ describe('engine parity: repair frontmatter over deleted-page holds', () => {
               holds,
               counts: details.counts,
               review: details.needs_review.map(entry => ({ path: entry.path, code: entry.code,
-                routed: entry.resolution.includes(`gbrain repair file-drift --source ${SOURCE} --held --side deleted --state ${entry.path === 'notes/ivy.md' ? 'purged_differs' : 'tombstone_edited'} --only ${entry.path}`) })),
+                routed: entry.resolution.includes(`tenxbrain repair file-drift --source ${SOURCE} --held --side deleted --state ${entry.path === 'notes/ivy.md' ? 'purged_differs' : 'tombstone_edited'} --only ${entry.path}`) })),
               ivy: await engine.readPageSnapshot('notes/ivy', { sourceId: SOURCE, includeDeleted: true }),
               jonDeleted: !!(await engine.readPageSnapshot('notes/jon', { sourceId: SOURCE, includeDeleted: true }))?.page.deleted_at,
             };

@@ -30,7 +30,7 @@ import { parseMigrateEmbeddingsFlags } from '../src/core/embedding-migration-cli
 import { parseGoogleAttachmentsArgs } from '../src/commands/google-attachments.ts';
 import { parseGraduationArgs, routesToGraduation } from '../src/commands/migrate-graduation.ts';
 import { syncOperatorVerb } from '../src/commands/sync/operator.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { parseAppendArgs } from '../src/cli/commands/append.ts';
 
 const PASSTHROUGH = new Set(['call', 'retrieval-upgrade']);
@@ -193,8 +193,8 @@ describe('#7619 split rules', () => {
   test('the direct entry refuses an unknown flag with the envelope main uses', async () => {
     const r = await directEntryArgs('auth', ['create', 'agent-a', '--bogus', 'x']);
     expect('refusal' in r && r.refusal.code).toBe('unknown_flag');
-    expect('refusal' in r && r.refusal.fix?.argv).toEqual(['gbrain', 'auth', '--help']);
-    expect('refusal' in r && r.legacy).toEqual({ status: 'error', reason: 'invalid_flag', message: "unknown flag --bogus for 'gbrain auth'" });
+    expect('refusal' in r && r.refusal.fix?.argv).toEqual(['tenxbrain', 'auth', '--help']);
+    expect('refusal' in r && r.legacy).toEqual({ status: 'error', reason: 'invalid_flag', message: "unknown flag --bogus for 'tenxbrain auth'" });
     expect('refusal' in await directEntryArgs('auth', ['create', 'agent-a', '--Scopes', 'read'])).toBe(true);
     expect(await directEntryArgs('auth', ['create', 'agent-a', '--scopes', 'read'])).toEqual({ args: ['create', 'agent-a', '--scopes', 'read'] });
   });
@@ -403,7 +403,7 @@ describe('#7619 split rules', () => {
       'src/core/persistence/index-lock-reclaim.ts': 'parses a lock entry (key=value)',
       'src/core/minions/legacy-selection.ts': '--select value grammar (status=a|b), not a flag',
       'src/core/bootstrap/hooks.ts': 'shell words of hook commands',
-      'src/core/cli-preflight.ts': 'Bun runtime execArgv (--preload=...), not gbrain argv',
+      'src/core/cli-preflight.ts': 'Bun runtime execArgv (--preload=...), not tenxbrain argv',
 
       // child-process argv builders (git/tar/tailscale flags)
       'src/commands/doctor/checks/git-convergence.ts': 'git child argv',
@@ -450,7 +450,7 @@ describe('#7619 split rules', () => {
       'src/commands/memory-proposals.ts': ['memory-proposals list', 'memory-proposals deny'],
       'src/commands/access-handover.ts': 'access has no EQUALS_READERS key, so the entry refuses every = form on access member handover; values() also reads it for a direct caller',
       'src/commands/access-rules.ts': 'access has no EQUALS_READERS key, so the entry refuses every = form on access rule; flag() also reads it for a direct caller',
-      'src/core/context/session-speaker.ts': 'reads another process\'s argv (claude --print=), not a gbrain flag',
+      'src/core/context/session-speaker.ts': 'reads another process\'s argv (claude --print=), not a tenxbrain flag',
       'src/eval/longmemeval/via-operation.ts': 'git child argv',
       'src/core/backup/repository.ts': 'git child argv',
       'src/core/git/commit-guard.ts': 'git child argv',
@@ -460,7 +460,7 @@ describe('#7619 split rules', () => {
       'src/core/persistence/sync-blobs.ts': 'git child argv',
       'src/core/persistence/moved-pages.ts': 'git child argv',
       'src/cli/enforced-commit-push.ts': 'git child argv',
-      'src/cli/enforced-member.ts': 'the GBRAIN_ENFORCED_MEMBER gate reads both forms of the recall and sync flags it checks, so an = spelling cannot skip a refusal or the source check',
+      'src/cli/enforced-member.ts': 'the TENX_ENFORCED_MEMBER gate reads both forms of the recall and sync flags it checks, so an = spelling cannot skip a refusal or the source check',
       'src/core/bootstrap/repo.ts': 'git child argv',
       'src/relay-session/handoff.ts': 'git child argv',
       'src/relay-session/handoff-git.ts': 'git child argv',
@@ -530,7 +530,7 @@ describe('#7619 refusals that keep consent, scope and targets right', () => {
     expect(await argvFor('migrate', ['--to=pglite', '--path', '/tmp/brain-example'])).toEqual(['--to', 'pglite', '--path', '/tmp/brain-example']);
     expect(await argvFor('migrate', ['--to=postgres', '--url=-', '--plan'])).toEqual(['--to', 'postgres', '--url', '-', '--plan']);
     expect(parseGraduationArgs(['--to', 'postgres', '--url', '-', '--plan'])).toMatchObject({ mode: 'plan', to: 'postgres', urlFromStdin: true });
-    expect(routesToGraduation(['--to', 'postgres'], { engine: 'pglite' } as GBrainConfig, 'linux')).toBe(true);
+    expect(routesToGraduation(['--to', 'postgres'], { engine: 'pglite' } as TenxBrainConfig, 'linux')).toBe(true);
   });
 
   // Value: protects=a split value never becomes the first numeric/slug target (forget --purge --reason=3 34 must not hit fact 3); fails_when=a refusal turns into a split or keep; why_new=rows only asserted not-null; seam=none; no_claim=handler behavior after a split (argv-level only)
@@ -632,7 +632,7 @@ describe('#7619 refusals that keep consent, scope and targets right', () => {
       for (const flag of ['--limit', '--source']) {
         const r = await cliOnlyFlagArgs('edge-proposals', [sub, `${flag}=5`, '12']);
         expect('refusal' in r && r.refusal.code).toBe('invalid_params');
-        expect('refusal' in r && r.refusal.message).toContain(`gbrain edge-proposals ${sub} does not read ${flag}`);
+        expect('refusal' in r && r.refusal.message).toContain(`tenxbrain edge-proposals ${sub} does not read ${flag}`);
         expect('refusal' in r && r.refusal.suggestion).toContain(`Leave ${flag} out`);
         expect('refusal' in r && r.refusal.suggestion).not.toContain(`Write ${flag} <value>`);
       }
@@ -647,7 +647,7 @@ describe('#7619 refusals that keep consent, scope and targets right', () => {
       const r = await cliOnlyFlagArgs('search', [...args]);
       expect('refusal' in r && r.refusal.message).toContain(`${flag}=…`);
       expect('refusal' in r && r.refusal.message).toContain('reads no = form');
-      expect('refusal' in r && r.refusal.suggestion).toContain(`gbrain search ${args[0]} --help`);
+      expect('refusal' in r && r.refusal.suggestion).toContain(`tenxbrain search ${args[0]} --help`);
     }
   });
 

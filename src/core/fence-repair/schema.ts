@@ -203,7 +203,7 @@ export const NOTABILITY_SYNONYMS: Readonly<Record<string, string>> = {
   critical: 'high', 'very high': 'high', highest: 'high', 'very low': 'low', minor: 'low',
 };
 /** `holder_alias`: holder words read as `brain`. */
-export const BRAIN_ALIASES: ReadonlySet<string> = new Set(['system', 'assistant', 'ai', 'agent', 'gbrain', 'model', 'brain']);
+export const BRAIN_ALIASES: ReadonlySet<string> = new Set(['system', 'assistant', 'ai', 'agent', 'tenxbrain', 'model', 'brain']);
 
 /** `kind_map` for facts: any word maps (unknown words to `fact`). */
 export function factsKindMap(word: string): string {

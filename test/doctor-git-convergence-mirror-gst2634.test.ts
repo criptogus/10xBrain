@@ -1,7 +1,7 @@
 /**
  * GST-2634: a read-only mirror (sync off, so autopilot's git-reconcile skips it, and no publishable remote: a disabled
  * sentinel push URL, or `mirror_read_only`) whose only commits ahead of upstream are the access policy files
- * (`.gbrain/access.yml`, `.gbrain/access.approved`) can never publish them, so `git_convergence` reports it as info,
+ * (`.tenxbrain/access.yml`, `.tenxbrain/access.approved`) can never publish them, so `git_convergence` reports it as info,
  * not warn or fail. A page file in the ahead commit still warns or fails, and on a `mirror_read_only` source the fix
  * text never suggests a push or `git-durability --enable`.
  */
@@ -15,7 +15,7 @@ import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { gitConvergenceCheck } from '../src/commands/doctor/checks/git-convergence.ts';
 
 let engine: PGLiteEngine;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-git-convergence-mirror-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-git-convergence-mirror-'));
 const HOUR = 3_600_000;
 
 beforeAll(async () => {
@@ -59,24 +59,24 @@ const addSource = (id: string, path: string, config: Record<string, unknown>) =>
   engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::text::jsonb)', [id, path, JSON.stringify(config)]);
 
 test('a sync-off mirror with a sentinel push URL and one policy-only local commit is info', async () => {
-  await addSource('mirror-a', mirror('policy-only', ['.gbrain/access.yml', '.gbrain/access.approved'], true), { syncEnabled: false });
+  await addSource('mirror-a', mirror('policy-only', ['.tenxbrain/access.yml', '.tenxbrain/access.approved'], true), { syncEnabled: false });
   const check = await gitConvergenceCheck(engine);
   expect(check?.status).toBe('ok');
   expect(check?.severity).toBe('info');
 });
 
 test('the same mirror with a page file in the ahead commit still fails', async () => {
-  await addSource('mirror-a', mirror('page-ahead', ['.gbrain/access.yml', 'notes/page-example.md'], true), { syncEnabled: false });
+  await addSource('mirror-a', mirror('page-ahead', ['.tenxbrain/access.yml', 'notes/page-example.md'], true), { syncEnabled: false });
   const check = await gitConvergenceCheck(engine);
   expect(check?.status).toBe('fail');
 });
 
 test('a page change that only a merge commit ahead of upstream carries still fails', async () => {
-  const work = mirror('merge-ahead', ['.gbrain/access.yml'], true);
+  const work = mirror('merge-ahead', ['.tenxbrain/access.yml'], true);
   const main = git(work, ['branch', '--show-current']);
   git(work, ['checkout', '-q', '-b', 'side', 'origin/' + main]);
-  mkdirSync(join(work, '.gbrain'), { recursive: true });
-  writeFileSync(join(work, '.gbrain/access.approved'), 'approved\n');
+  mkdirSync(join(work, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(work, '.tenxbrain/access.approved'), 'approved\n');
   git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'approved rules']);
   git(work, ['checkout', '-q', main]);
   git(work, ['merge', '-q', '--no-ff', '--no-commit', 'side']);
@@ -90,7 +90,7 @@ test('a page change that only a merge commit ahead of upstream carries still fai
 });
 
 test('a mirror_read_only source: policy-only is info, and a page commit fails without a push or git-durability fix', async () => {
-  await addSource('mirror-b', mirror('ro-policy', ['.gbrain/access.yml'], false), { syncEnabled: false, mirror_read_only: true });
+  await addSource('mirror-b', mirror('ro-policy', ['.tenxbrain/access.yml'], false), { syncEnabled: false, mirror_read_only: true });
   expect((await gitConvergenceCheck(engine))?.severity).toBe('info');
   await resetPgliteState(engine);
   await addSource('mirror-b', mirror('ro-page', ['notes/page-example.md'], false), { syncEnabled: false, mirror_read_only: true });
@@ -102,6 +102,6 @@ test('a mirror_read_only source: policy-only is info, and a page commit fails wi
 });
 
 test('a policy-only commit on a source whose sync is on still fails', async () => {
-  await addSource('source-c', mirror('sync-on', ['.gbrain/access.yml'], true), {});
+  await addSource('source-c', mirror('sync-on', ['.tenxbrain/access.yml'], true), {});
   expect((await gitConvergenceCheck(engine))?.status).toBe('fail');
 });

@@ -28,18 +28,18 @@ on new_meeting_transcript(meeting):
         # Below the bar: full transcript, append-only
         #   Format: **Speaker** (HH:MM:SS): Words.
 
-    gbrain put <slug> --content "<compiled_truth>\n---\n<timeline>"
+    10xbrain put <slug> --content "<compiled_truth>\n---\n<timeline>"
 
     # Step 3: Propagate to ALL entity pages (MANDATORY -- most agents skip this)
     for person in meeting.attendees + meeting.mentioned_people:
-        gbrain timeline-add <person_slug> {date} \
+        10xbrain timeline-add <person_slug> {date} \
             "Met in '{meeting.title}' on {date}. Key points: ..." \
             --source "Meeting notes '{meeting.title}', {date}"
         # Update their State section if new information surfaced
         # Update company pages for each person's company if relevant
 
     for company in meeting.mentioned_companies:
-        gbrain timeline-add <company_slug> {date} \
+        10xbrain timeline-add <company_slug> {date} \
             "Discussed in '{meeting.title}': {what_was_said}" \
             --source "Meeting notes '{meeting.title}', {date}"
 
@@ -52,11 +52,11 @@ on new_meeting_transcript(meeting):
     #   edges from the meeting page's `Attendees:` line and `attendees:`
     #   frontmatter, so skip them here
     for entity in all_entities_mentioned - meeting.attendees:
-        gbrain link <slug> <entity_slug>   # meeting -> entity
-        gbrain link <entity_slug> <slug>    # entity -> meeting
+        10xbrain link <slug> <entity_slug>   # meeting -> entity
+        10xbrain link <entity_slug> <slug>    # entity -> meeting
 
     # Step 6: Sync so new pages are immediately searchable
-    gbrain sync
+    10xbrain sync
 
 # Schedule: cron 3x/day (10 AM, 4 PM, 9 PM) to catch new meetings
 # Source: Circleback (https://circleback.ai) or any service with
@@ -64,7 +64,7 @@ on new_meeting_transcript(meeting):
 
 # Automation: the built-in `extract-timeline-from-meetings` Minion job
 # automates step 3 (entity timeline propagation) for already-ingested
-# meeting pages: gbrain jobs submit extract-timeline-from-meetings --follow
+# meeting pages: 10xbrain jobs submit extract-timeline-from-meetings --follow
 ```
 
 ## Tricky Spots
@@ -74,16 +74,16 @@ on new_meeting_transcript(meeting):
 3. **Mentioned people are not just attendees.** If the meeting discussed "Alice's team at widget-co," then Alice's page AND widget-co's page need updates -- even though Alice wasn't in the room.
 4. **The agent's analysis is the value, not a summary.** "They discussed Q2 targets" is worthless. "Alice pushed back on the burn rate, Charlie didn't commit to the timeline, and nobody addressed the pricing gap" is useful.
 5. **Back-links must be bidirectional.** The meeting page links to attendee pages AND attendee pages link back to the meeting. The graph is bidirectional. Always.
-6. **`--source` on `timeline-add` is the citation text, not source routing.** Because the op declares its own `source` parameter, the CLI binds `--source` to it. To write into a different registered source, use the `.gbrain-source` dotfile or `GBRAIN_SOURCE` env for routing instead.
+6. **`--source` on `timeline-add` is the citation text, not source routing.** Because the op declares its own `source` parameter, the CLI binds `--source` to it. To write into a different registered source, use the `.tenxbrain-source` dotfile or `TENX_SOURCE` env for routing instead.
 
 ## How to Verify
 
-1. After ingesting a meeting, run `gbrain get meetings/{date}-{slug}`. Confirm the page has the agent's analysis above the bar and the full diarized transcript below it.
-2. For each attendee, run `gbrain get <attendee_slug>`. Check that their timeline has a new entry referencing the meeting with specific insights (not just "attended meeting").
-3. Pick a company mentioned in the meeting. Run `gbrain get <company_slug>`. Confirm a timeline entry exists referencing what was discussed about the company.
-4. Run `gbrain call get_links '{"slug": "meetings/{date}-{slug}"}'`. Verify links exist to the mentioned entity pages.
-5. Run `gbrain call get_backlinks '{"slug": "meetings/{date}-{slug}"}'`. Verify an `attended` link arrives from each attendee: where the active schema pack does not override attendance (gbrain-base-v2, which `gbrain init` sets), attendance points from the person to the meeting, so `get_links` on the meeting does not list it.
-6. Run `gbrain search "{meeting_topic}"`. Confirm the meeting page appears in search results (verifies sync ran).
+1. After ingesting a meeting, run `10xbrain get meetings/{date}-{slug}`. Confirm the page has the agent's analysis above the bar and the full diarized transcript below it.
+2. For each attendee, run `10xbrain get <attendee_slug>`. Check that their timeline has a new entry referencing the meeting with specific insights (not just "attended meeting").
+3. Pick a company mentioned in the meeting. Run `10xbrain get <company_slug>`. Confirm a timeline entry exists referencing what was discussed about the company.
+4. Run `10xbrain call get_links '{"slug": "meetings/{date}-{slug}"}'`. Verify links exist to the mentioned entity pages.
+5. Run `10xbrain call get_backlinks '{"slug": "meetings/{date}-{slug}"}'`. Verify an `attended` link arrives from each attendee: where the active schema pack does not override attendance (10xbrain-base-v2, which `10xbrain init` sets), attendance points from the person to the meeting, so `get_links` on the meeting does not list it.
+6. Run `10xbrain search "{meeting_topic}"`. Confirm the meeting page appears in search results (verifies sync ran).
 
 ## Related
 
@@ -92,4 +92,4 @@ on new_meeting_transcript(meeting):
   pattern overview).
 
 ---
-*Part of the [GBrain Skillpack](../GBRAIN_SKILLPACK.md).*
+*Part of the [10xBrain Skillpack](../TENX_SKILLPACK.md).*

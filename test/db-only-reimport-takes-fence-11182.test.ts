@@ -5,7 +5,7 @@
  * takes in `generation_held` (`take_fence`, `fence_absent`).
  *
  * 1. Protects:
- *    - Managed `gbrain import` (`runImport` / `importManagedFile`) on a `storage.db_only`
+ *    - Managed `tenxbrain import` (`runImport` / `importManagedFile`) on a `storage.db_only`
  *      source skips byte-identical re-imports with zero new write requests, keeping
  *      `content_hash`, `knowledge_revision`, accepted `## Takes` / `## Facts` / `## Links`
  *      fences, and active rows intact with zero `generation_held`.
@@ -96,8 +96,8 @@ const CANONICAL_V1 = [
 
 const setupDbOnlyRepo = ({ root }: { root: string }) => {
   writeFileSync(join(root, '.gitignore'), `${DB_ONLY_DIR}\n`);
-  writeFileSync(join(root, 'gbrain.yml'), `storage:\n  db_only:\n    - ${DB_ONLY_DIR}\n`);
-  durableGitRepo(root, ['.gitignore', 'gbrain.yml']);
+  writeFileSync(join(root, 'tenxbrain.yml'), `storage:\n  db_only:\n    - ${DB_ONLY_DIR}\n`);
+  durableGitRepo(root, ['.gitignore', 'tenxbrain.yml']);
 };
 
 async function insertProposal(engine: BrainEngine, slug: string, claim: string): Promise<number> {
@@ -146,7 +146,7 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
 
   test('managed db_only: byte-identical external re-import after takes accept skips unchanged with zero generation_held', () => managedBrain(async ({ engine, ctx, root }) => {
-    const externalDir = mkdtempSync(join(tmpdir(), 'gbrain-11182-ext-'));
+    const externalDir = mkdtempSync(join(tmpdir(), 'tenxbrain-11182-ext-'));
     try {
       mkdirSync(join(externalDir, 'sources'), { recursive: true });
       const extFile = join(externalDir, DOC_REL);
@@ -197,7 +197,7 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
   }, { databaseUrl, setup: setupDbOnlyRepo }), 180_000);
 
   test('managed db_only: byte-identical re-import preserves Takes, Facts, and Links fences together; genuine edit preserves all without duplication', () => managedBrain(async ({ engine, ctx, root }) => {
-    const externalDir = mkdtempSync(join(tmpdir(), 'gbrain-11182-multi-'));
+    const externalDir = mkdtempSync(join(tmpdir(), 'tenxbrain-11182-multi-'));
     try {
       mkdirSync(join(externalDir, 'sources'), { recursive: true });
       const extFile = join(externalDir, DOC_REL);
@@ -262,7 +262,7 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
   }, { databaseUrl, setup: setupDbOnlyRepo }), 180_000);
 
   test('non-db_only git-backed source does not regress: re-importing fenceless file still holds takes as fence_absent', () => managedBrain(async ({ engine, ctx, root }) => {
-    const externalDir = mkdtempSync(join(tmpdir(), 'gbrain-11182-canon-'));
+    const externalDir = mkdtempSync(join(tmpdir(), 'tenxbrain-11182-canon-'));
     try {
       mkdirSync(join(externalDir, 'notes'), { recursive: true });
       const extFile = join(externalDir, CANONICAL_REL);
@@ -312,9 +312,9 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
   }, { databaseUrl, setup: setupDbOnlyRepo }), 180_000);
 
   test('unmanaged brain with storage.db_only: importFromFile skips byte-identical external file and preserves fences on edit', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-11182-unmanaged-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-11182-unmanaged-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         _resetWriteThroughCacheForTest();
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
@@ -322,7 +322,7 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
           const externalDir = join(home, 'external');
           mkdirSync(brainRoot, { recursive: true });
           mkdirSync(join(externalDir, 'sources'), { recursive: true });
-          writeFileSync(join(brainRoot, 'gbrain.yml'), `storage:\n  db_only:\n    - ${DB_ONLY_DIR}\n`);
+          writeFileSync(join(brainRoot, 'tenxbrain.yml'), `storage:\n  db_only:\n    - ${DB_ONLY_DIR}\n`);
           await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [brainRoot]);
           await engine.setConfig('sync.repo_path', brainRoot);
 
@@ -398,7 +398,7 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
           expect(parseFactsFence(afterRemoteEdit.compiled_truth).facts.map(f => f.claim)).toEqual([factClaim, privateFact]);
 
           // Astra #3: an unbalanced stored fence must refuse replacement rather than overwriting/destroying it.
-          const brokenBody = `# Acme Example Source Note\n\nAcme Example ships widget releases on a quarterly schedule.\n\n<!--- gbrain:takes:begin -->\n| 1 | orphan take |`;
+          const brokenBody = `# Acme Example Source Note\n\nAcme Example ships widget releases on a quarterly schedule.\n\n<!--- tenxbrain:takes:begin -->\n| 1 | orphan take |`;
           await importFromContent(engine, DOC_SLUG, `---\ntype: note\ntitle: Acme Example Source Note\n---\n\n${brokenBody}\n`, { noEmbed: true, fences: 'lenient' });
           const refused = await importFromFile(engine, extFile, DOC_REL, { noEmbed: true });
           expect(refused).toMatchObject({ status: 'error', skip_reason: 'invalid_fence', refusal: { code: 'invalid_fence' } });
@@ -414,7 +414,7 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
   }, 180_000);
 
   test('Astra #1 + Opus #1 + Astra #3: db_only import preserves private labels, never writes DB fences to checkout disk, and refuses unbalanced stored fence', () => managedBrain(async ({ engine, ctx, root }) => {
-    const extDir = mkdtempSync(join(tmpdir(), 'gbrain-11182-priv-'));
+    const extDir = mkdtempSync(join(tmpdir(), 'tenxbrain-11182-priv-'));
     try {
       const extFile = join(extDir, 'doc-example.md');
       writeFileSync(extFile, DOC_V1);
@@ -536,11 +536,11 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
       '# Quoted Takes Example',
       '',
       '```markdown',
-      '<!--- gbrain:takes:begin -->',
+      '<!--- tenxbrain:takes:begin -->',
       '| # | claim | kind | who | weight | since | source |',
       '|---|-------|------|-----|--------|-------|--------|',
       '| 1 | Example take inside code | bet | world | 0.7 | 2026-12 | doc |',
-      '<!--- gbrain:takes:end -->',
+      '<!--- tenxbrain:takes:end -->',
       '```',
       '',
     ].join('\n');
@@ -565,10 +565,10 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
       .rejects.toThrow(/quotes a takes fence inside markdown code/i);
   }, { databaseUrl, setup: setupDbOnlyRepo }), 180_000);
 
-  test('Astra #5: configured destination source root takes precedence over rogue gbrain.yml in external import dir', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-11182-prec-'));
+  test('Astra #5: configured destination source root takes precedence over rogue tenxbrain.yml in external import dir', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-11182-prec-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, HOME: home, GBRAIN_NO_WRITE_THROUGH: '1' }, async () => {
+      await withEnv({ TENX_HOME: home, HOME: home, TENX_NO_WRITE_THROUGH: '1' }, async () => {
         _resetWriteThroughCacheForTest();
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
@@ -577,8 +577,8 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
           mkdirSync(destRoot, { recursive: true });
           mkdirSync(join(rogueExt, 'sources'), { recursive: true });
           // Destination source is tracked (no storage.db_only), while external dir declares storage.db_only.
-          writeFileSync(join(destRoot, 'gbrain.yml'), 'storage:\n  db_only: []\n');
-          writeFileSync(join(rogueExt, 'gbrain.yml'), 'storage:\n  db_only:\n    - sources/\n');
+          writeFileSync(join(destRoot, 'tenxbrain.yml'), 'storage:\n  db_only: []\n');
+          writeFileSync(join(rogueExt, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - sources/\n');
           await engine.executeRaw('UPDATE sources SET local_path = $1 WHERE id = $2', [destRoot, 'default']);
 
           const extFile = join(rogueExt, DOC_REL);
@@ -608,27 +608,27 @@ for (const backend of testBackends()) describe(`[${backend}] #11182 db_only re-i
 
 describe('preserveDbOnlyBodyFences unit edge cases (#11182)', () => {
   const takesBlock = [
-    '<!--- gbrain:takes:begin -->',
+    '<!--- tenxbrain:takes:begin -->',
     '| # | claim | kind | who | weight | since | source |',
     '|---|-------|------|-----|--------|-------|--------|',
     '| 1 | Acme Example ships quarterly | bet | world | 0.7 | 2026-12 | test |',
-    '<!--- gbrain:takes:end -->',
+    '<!--- tenxbrain:takes:end -->',
   ].join('\n');
 
   const factsBlock = [
-    '<!--- gbrain:facts:begin -->',
+    '<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
     '| 1 | Acme Example was founded in 2021 | fact | 1.0 | world | medium | 2021-01-01 |  | test |  |',
-    '<!--- gbrain:facts:end -->',
+    '<!--- tenxbrain:facts:end -->',
   ].join('\n');
 
   const linksBlock = [
-    '<!--- gbrain:links:begin -->',
+    '<!--- tenxbrain:links:begin -->',
     '| to | type | source | valid_from | valid_until | context |',
     '|---|---|---|---|---|---|',
     '| companies/acme-example | mentions | manual |  |  | ref |',
-    '<!--- gbrain:links:end -->',
+    '<!--- tenxbrain:links:end -->',
   ].join('\n');
 
   test('bare fence without heading matches byte-identical input and carries verbatim on edit', () => {
@@ -680,21 +680,21 @@ describe('preserveDbOnlyBodyFences unit edge cases (#11182)', () => {
 
   test('incoming near-miss marker keeps ownership on incoming (never overridden by stored fence)', () => {
     const stored = `# Doc\n\nProse.\n\n## Takes\n\n${takesBlock}`;
-    const incoming = '# Doc\n\nProse.\n\n<!-- gbrain:takes:begin -->\n<!-- gbrain:takes:end -->';
+    const incoming = '# Doc\n\nProse.\n\n<!-- tenxbrain:takes:begin -->\n<!-- tenxbrain:takes:end -->';
     const res = preserveDbOnlyBodyFences({ body: incoming, tail: '' }, { body: stored, tail: '' });
     expect(res).toMatchObject({ preserved: false, body: incoming, preservedKinds: [] });
   });
 
   test('unbalanced stored takes fence reports unbalancedKinds so caller refuses replacement (#11182 Astra #3)', () => {
-    const stored = `# Doc\n\nProse.\n\n## Facts\n\n${factsBlock}\n\n<!--- gbrain:takes:begin -->\nunclosed row`;
+    const stored = `# Doc\n\nProse.\n\n## Facts\n\n${factsBlock}\n\n<!--- tenxbrain:takes:begin -->\nunclosed row`;
     const res = preserveDbOnlyBodyFences({ body: '# Doc\n\nProse.', tail: '' }, { body: stored, tail: '' });
     expect(res.unbalancedKinds).toEqual(['takes']);
     expect(res.preservedKinds).toEqual(['facts']);
     expect(res.matchedOutsideFences).toBe(false);
   });
 
-  test('plain prose mentioning gbrain:takes: does not claim fence ownership (#11182 Astra #4)', () => {
-    const prose = '# Doc\n\nThis note discusses the gbrain:takes: and gbrain:facts: namespaces in plain prose.';
+  test('plain prose mentioning tenxbrain:takes: does not claim fence ownership (#11182 Astra #4)', () => {
+    const prose = '# Doc\n\nThis note discusses the tenxbrain:takes: and tenxbrain:facts: namespaces in plain prose.';
     const stored = `${prose}\n\n## Takes\n\n${takesBlock}\n\n## Facts\n\n${factsBlock}`;
     const same = preserveDbOnlyBodyFences({ body: prose, tail: '' }, { body: stored, tail: '' });
     expect(same).toMatchObject({ preserved: true, matchedOutsideFences: true, body: stored, unbalancedKinds: [] });

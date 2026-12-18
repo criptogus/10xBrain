@@ -21,12 +21,12 @@ let fakeHome: string;
 const saved: Record<string, string | undefined> = {};
 
 beforeAll(async () => {
-  for (const key of ['HOME', 'GBRAIN_HOME', 'GBRAIN_SOURCE', 'AGENT_VOICE_PII_BLOCKLIST', 'CODEX_HOME']) saved[key] = process.env[key];
+  for (const key of ['HOME', 'TENX_HOME', 'TENX_SOURCE', 'AGENT_VOICE_PII_BLOCKLIST', 'CODEX_HOME']) saved[key] = process.env[key];
   fakeHome = mkdtempSync(join(tmpdir(), 'compile-core-home-'));
   process.env.HOME = fakeHome;
-  process.env.GBRAIN_HOME = fakeHome;
+  process.env.TENX_HOME = fakeHome;
   process.env.CODEX_HOME = join(fakeHome, '.codex');
-  delete process.env.GBRAIN_SOURCE;
+  delete process.env.TENX_SOURCE;
   delete process.env.AGENT_VOICE_PII_BLOCKLIST;
   cwd = mkdtempSync(join(tmpdir(), 'compile-core-ws-'));
   execFileSync('git', ['init', '-q'], { cwd });
@@ -73,7 +73,7 @@ describe('compile-context core arm', () => {
     expect(a.code).toBe(0);
     expect(b.stdout).toBe(a.stdout);
     expect(compiledCoreRevision(a.stdout)).toMatch(/^[0-9a-f]{16}$/);
-    expect(a.stdout).toContain('refresh="gbrain compile-context --target claude-code --include-core"');
+    expect(a.stdout).toContain('refresh="tenxbrain compile-context --target claude-code --include-core"');
     const coreAt = a.stdout.indexOf('Prefers short answers');
     expect(coreAt).toBeGreaterThan(0);
     expect(coreAt).toBeLessThan(a.stdout.indexOf('people/ada-example'));
@@ -124,6 +124,6 @@ describe('core_memory doctor check sees compiled copies', () => {
     });
     const check = await coreMemoryCheck(engine);
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('gbrain-context.md carries an older core revision; refresh it with gbrain compile-context --target claude-code --include-core');
+    expect(check.message).toContain('tenxbrain-context.md carries an older core revision; refresh it with tenxbrain compile-context --target claude-code --include-core');
   });
 });

@@ -6,10 +6,10 @@ description: |
   Day-one data bootstrapping for a new brain. Sequences the highest-leverage
   data sources to go from empty brain to useful brain in one session. The
   agent never holds raw OAuth tokens or API keys: Google data comes through
-  gbrain's own connector, an offline export, or a host's credential gateway.
+  10xbrain's own connector, an offline export, or a host's credential gateway.
   Covers Gmail import, calendar sync, contacts seeding, X/Twitter archive,
   conversation imports, and file archives.
-  Use when a user has just finished gbrain setup and asks "now what?"
+  Use when a user has just finished 10xbrain setup and asks "now what?"
 triggers:
   - "cold start"
   - "fill my brain"
@@ -55,7 +55,7 @@ sources to get you from zero to useful in one session.
 - Every import phase is gated on user consent (ask-user pattern) before proceeding.
 - **The agent never holds raw OAuth tokens or API keys.** This is a safety
   requirement, not a preference. Three paths satisfy it for Google data:
-  the native connector (`gbrain google setup` — tokens live in gbrain's
+  the native connector (`10xbrain google setup` — tokens live in 10xbrain's
   credential vault, mode 0600, never in the agent's context; see
   `docs/guides/google-connect.md` and `skills/google-loops/SKILL.md`),
   a credential gateway the host already integrates, such as ClawVisor (it
@@ -70,9 +70,9 @@ sources to get you from zero to useful in one session.
 
 ## Prerequisites
 
-- GBrain installed and initialized (`gbrain doctor --json` all green)
+- 10xBrain installed and initialized (`10xbrain doctor --json` all green)
 - Brain repo cloned and synced
-- Agent has terminal access and can run `gbrain` CLI commands
+- Agent has terminal access and can run `10xbrain` CLI commands
 
 ## The Priority Stack
 
@@ -94,15 +94,15 @@ Data sources ranked by **information density × ease of import**:
 Ask the user which path to use for Contacts, Calendar and Gmail (phases 2-4).
 None of them puts a Google token in the agent's hands:
 
-1. **gbrain's Google connector (default).** `gbrain google setup` connects the
+1. **10xbrain's Google connector (default).** `10xbrain google setup` connects the
    user's own Google OAuth client for live sync of mail threads, calendar
    events and contacts. Setup imports right away and keeps syncing, so before
    running it ask which account and which services (`--services`) to connect,
    and say that it starts syncing at once. In the same breath, say that synced
    mail and calendar text is sent to the configured model provider for
    open-loop and atom extraction (both on by default), and how to turn that off:
-   `gbrain config set loops.extraction_enabled false` and
-   `gbrain config set cycle.extract_atoms.connector_pages false`. Tokens live in gbrain's local credential vault (a 0600
+   `10xbrain config set loops.extraction_enabled false` and
+   `10xbrain config set cycle.extract_atoms.connector_pages false`. Tokens live in 10xbrain's local credential vault (a 0600
    file, redacted in listings); the agent only runs CLI commands. See
    `docs/guides/google-connect.md` and `skills/google-loops/SKILL.md`.
 2. **Google Takeout (offline).** A [Google Takeout](https://takeout.google.com)
@@ -110,7 +110,7 @@ None of them puts a Google token in the agent's hands:
    ICS, Gmail mbox). Phases 2-4 below document this path first.
 3. **A credential gateway the host already has.** Some agent hosts integrate
    a gateway such as [ClawVisor](https://clawvisor.com) that holds the
-   credentials, scopes each task and logs every call. gbrain has no gateway
+   credentials, scopes each task and logs every call. 10xbrain has no gateway
    settings of its own, and Codex and Claude Code have no such integration,
    so offer this only on a host that has one. Ask for the narrowest read-only
    scope that does the job and state it plainly: what the agent reads, from
@@ -128,8 +128,8 @@ Read [hardening.md](hardening.md) for the full `#11257` eval-loop hardened opera
 
 ### Remote / Thin-Client Mode
 
-- **Bind discovery and writes to one connection:** check transport once via `<root>/bin/gbrain whoami --json` (or MCP `whoami`) and keep all writes on that **same** MCP connection or verified absolute `<root>/bin/gbrain` launcher — never mix MCP `whoami` with ambient `gbrain` on `PATH`. On a thin client (`transport: "oauth" | "legacy"`), host-only commands (`gbrain import`, `gbrain sync`, `gbrain config get`, `gbrain config set`, `gbrain extract`) refuse with `requires_local_engine` (`fix.actor: "host_admin"`), and local-only `gbrain google setup` / `gbrain init` must never be run on a thin client.
-- **Dual personal-brain gate (BOTH required):** `whoami` alone cannot prove personal-only access (a newly created team brain with no other members yet returns `shared: false`, and `whoami.shared` omits unbound tokens/OAuth clients without a `member_id`), AND an operator-confirmed `brain.audience=personal` can still serve multiple members when `whoami.shared` is `true` or omitted. Keep remote personal offline-export imports **closed unless BOTH hold**: (1) `whoami.shared === false` on the bound connection (stop if `shared` is `true` or absent/unknown), **and** (2) the user or host operator independently confirms effective destination readers (including unbound tokens/OAuth clients) and a declared personal audience. Once both hold (with effective write permission `"write"` or `"admin"` in `scopes` and `write_source !== null`), stage scrubbed local exports under `<root>/.gbrain/cold-start-staging/` (never ambient `~/.gbrain`) and file via the bound connection (`put_page` / `append_page` / `add_timeline_entry`). See [hardening.md](hardening.md).
+- **Bind discovery and writes to one connection:** check transport once via `<root>/bin/tenxbrain whoami --json` (or MCP `whoami`) and keep all writes on that **same** MCP connection or verified absolute `<root>/bin/tenxbrain` launcher — never mix MCP `whoami` with ambient `10xbrain` on `PATH`. On a thin client (`transport: "oauth" | "legacy"`), host-only commands (`10xbrain import`, `10xbrain sync`, `10xbrain config get`, `10xbrain config set`, `10xbrain extract`) refuse with `requires_local_engine` (`fix.actor: "host_admin"`), and local-only `10xbrain google setup` / `10xbrain init` must never be run on a thin client.
+- **Dual personal-brain gate (BOTH required):** `whoami` alone cannot prove personal-only access (a newly created team brain with no other members yet returns `shared: false`, and `whoami.shared` omits unbound tokens/OAuth clients without a `member_id`), AND an operator-confirmed `brain.audience=personal` can still serve multiple members when `whoami.shared` is `true` or omitted. Keep remote personal offline-export imports **closed unless BOTH hold**: (1) `whoami.shared === false` on the bound connection (stop if `shared` is `true` or absent/unknown), **and** (2) the user or host operator independently confirms effective destination readers (including unbound tokens/OAuth clients) and a declared personal audience. Once both hold (with effective write permission `"write"` or `"admin"` in `scopes` and `write_source !== null`), stage scrubbed local exports under `<root>/.tenxbrain/cold-start-staging/` (never ambient `~/.tenxbrain`) and file via the bound connection (`put_page` / `append_page` / `add_timeline_entry`). See [hardening.md](hardening.md).
 
 ## Output Format
 
@@ -143,9 +143,9 @@ PHASE N COMPLETE: <source>
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block, or notice block.
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block.
 
-- `write_pending` (exit `10`): poll `gbrain write-request <request_id>`; never replay duplicate slugs.
+- `write_pending` (exit `10`): poll `10xbrain write-request <request_id>`; never replay duplicate slugs.
 - `brain.audience` fails or returns `shared`: abort and route to `migrate` or `company-brainify`.
 
 ## Anti-Patterns

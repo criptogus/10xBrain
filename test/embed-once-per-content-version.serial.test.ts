@@ -1,7 +1,7 @@
 /**
- * PR 4 E (gbrain-evals#180, N14): a chunk's text goes to the embedder once per content version.
+ * PR 4 E (tenxbrain-evals#180, N14): a chunk's text goes to the embedder once per content version.
  *
- * 1. Protects: the post-write embedding effect and a concurrent `gbrain embed --stale` drain never both send the same
+ * 1. Protects: the post-write embedding effect and a concurrent `tenxbrain embed --stale` drain never both send the same
  *    chunk to the provider. Whichever path reaches a page first holds its embedding lease (page-embedding-lease.ts)
  *    through its install; the other waits, reads again and finds nothing left to embed. Embedder inputs equal the
  *    page's new (vector-less) chunks, each sent once.
@@ -137,14 +137,14 @@ for (const kind of testBackends()) {
 
     beforeAll(async () => {
       brain = await openBrain(kind);
-      home = mkdtempSync(join(tmpdir(), 'gbrain-embed-once-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-embed-once-'));
     }, 600_000);
     afterAll(async () => {
       await brain.close();
       rmSync(home, { recursive: true, force: true });
     }, 120_000);
 
-    test('forced probe: a stale drain holds its provider call while the page\'s embedding effect runs; each chunk is sent once', () => withEnv({ GBRAIN_HOME: home }, () => withGate(async g => {
+    test('forced probe: a stale drain holds its provider call while the page\'s embedding effect runs; each chunk is sent once', () => withEnv({ TENX_HOME: home }, () => withGate(async g => {
       const engine = brain.engine;
       const { sourceId, effectId } = await pendingEmbedPage(engine, CHUNKS);
       const fresh = await vectorless(brain, sourceId, 'page');

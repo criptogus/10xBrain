@@ -207,7 +207,7 @@ test('export capture preserves optional-union syntax inside literal types', () =
 
 test('export capture preserves literal replacement metacharacters', () => {
   const first = '"$&"';
-  const second = '"__gbrain_export_surface_literal_0__"';
+  const second = '"__tenxbrain_export_surface_literal_0__"';
   const helperPreservesLiteral = stripImportQualifiers(first) !== stripImportQualifiers(second);
 
   const fixtureName = `export-surface-replacement-probe-${randomUUID()}`;
@@ -233,7 +233,7 @@ test('export capture rejects unknown explicit subpath filters', () => {
 
 test('import qualifier normalization preserves literal contents and union spelling', () => {
   expect(stripImportQualifiers('"$&"')).toBe('"$&"');
-  expect(stripImportQualifiers('"$&"')).not.toBe(stripImportQualifiers('"__gbrain_export_surface_literal_0__"'));
+  expect(stripImportQualifiers('"$&"')).not.toBe(stripImportQualifiers('"__tenxbrain_export_surface_literal_0__"'));
   expect(stripImportQualifiers('import("src/core/a.ts").Thing')).toBe('Thing');
   expect(stripImportQualifiers('"import(\\"src/core/a.ts\\").Thing"')).toBe('"import(\\"src/core/a.ts\\").Thing"');
   expect(stripImportQualifiers('__@Thing@7')).toBe('[Thing]');

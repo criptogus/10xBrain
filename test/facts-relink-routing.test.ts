@@ -26,21 +26,21 @@ import { withEnv } from './helpers/with-env.ts';
 import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 import { requirePostgresTestDatabase } from './helpers/test-backends.ts';
 
-const backend = process.env.GBRAIN_TEST_BACKEND === 'postgres' ? 'postgres' : 'pglite';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-relink-routing-'));
+const backend = process.env.TENX_TEST_BACKEND === 'postgres' ? 'postgres' : 'pglite';
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-relink-routing-'));
 const repo = join(home, 'canonical');
 let engine: BrainEngine;
 let closeEngine: () => Promise<void> = async () => {};
 const config = { engine: backend } as never;
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: 'host' }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home, TENX_SOURCE: undefined, TENX_BRAIN_ID: 'host' }, async () => {
   const fixture = await isolatedSharedSkillsEngine(backend === 'postgres' ? requirePostgresTestDatabase() : undefined);
   engine = fixture.engine; closeEngine = fixture.close;
   mkdirSync(join(repo, 'companies'), { recursive: true });
   await engine.setConfig('decide.slots.conflict.mode', 'off');
 }), 120_000);
 
-afterAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+afterAll(async () => withEnv({ TENX_HOME: home }, async () => {
   await disposePersistenceConsumer(engine); await closeEngine();
   rmSync(home, { recursive: true, force: true });
 }));
@@ -68,7 +68,7 @@ async function expectAdopted(id: number, slug: string): Promise<number> {
 
 const relink = () => runFactsRelink(engine, { sourceId: 'default', config, llm: false });
 
-test(`${backend}: write-through off fences into the page body only`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test(`${backend}: write-through off fences into the page body only`, async () => withEnv({ TENX_HOME: home }, async () => {
   await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [repo]);
   await engine.setConfig('sync.write_through', 'false');
   await seedEntity('companies/zinc-example', 'Zinc Example', false);
@@ -78,7 +78,7 @@ test(`${backend}: write-through off fences into the page body only`, async () =>
   await engine.setConfig('sync.write_through', 'true');
 }));
 
-test(`${backend}: an unbound write-through source is refused as unfenceable`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test(`${backend}: an unbound write-through source is refused as unfenceable`, async () => withEnv({ TENX_HOME: home }, async () => {
   await seedEntity('companies/onyx-example', 'Onyx Example', true);
   const id = await unlinked('Onyx Example hired a CFO');
   const report = await relink();
@@ -87,7 +87,7 @@ test(`${backend}: an unbound write-through source is refused as unfenceable`, as
   expect(row!.entity_slug).toBeNull();
 }));
 
-test(`${backend}: a bound write-through source writes the canonical file`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test(`${backend}: a bound write-through source writes the canonical file`, async () => withEnv({ TENX_HOME: home }, async () => {
   await engine.setConfig('sync.repo_path', repo);
   await claimWorktree(engine, 'default', repo);
   await seedEntity('companies/acme-example', 'Acme Example', true);
@@ -98,7 +98,7 @@ test(`${backend}: a bound write-through source writes the canonical file`, async
   expect(file.find(f => f.rowNum === rowNum)?.claim).toBe('Acme Example raised a seed round');
 }));
 
-test(`${backend}: remember falls back when the inferred entity's canonical file is missing`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test(`${backend}: remember falls back when the inferred entity's canonical file is missing`, async () => withEnv({ TENX_HOME: home }, async () => {
   await seedEntity('companies/quartz-example', 'Quartz Example', true);
   const { rmSync: rm } = await import('node:fs');
   rm(join(repo, 'companies/quartz-example.md'));
@@ -111,7 +111,7 @@ test(`${backend}: remember falls back when the inferred entity's canonical file 
   expect(outcome.warnings).toEqual(['ENTITY_LINK_FAILED']);
 }));
 
-test(`${backend}: a managed brain publishes the same way through the coordinator`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test(`${backend}: a managed brain publishes the same way through the coordinator`, async () => withEnv({ TENX_HOME: home }, async () => {
   await seedEntity('companies/basalt-example', 'Basalt Example', true);
   await registerLocalWriter(engine, 'cli');
   await activatePersistence(engine, { confirmQuiesced: true });

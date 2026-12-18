@@ -184,7 +184,7 @@ const REVIEW_SLUG = /^[a-z0-9][a-z0-9/_.-]{0,254}$/i;
 
 function pendingFix(): Action {
   return readFix('Lists the unverified auto-extracted stubs awaiting review, with their slugs.',
-    { argv: ['gbrain', 'extraction-pending'], mcp: { tool: 'extraction_pending', arguments: {} } });
+    { argv: ['tenxbrain', 'extraction-pending'], mcp: { tool: 'extraction_pending', arguments: {} } });
 }
 
 const REVIEW_ACTIONS = ['promote', 'reject', 'distinct'] as const;
@@ -198,10 +198,10 @@ function reviewOwnerOnly(ctx: OperationContext, p: Record<string, unknown>) {
   const of = typeof p.of === 'string' && REVIEW_SLUG.test(p.of) ? p.of : undefined;
   const exact = action && slugs.length > 0 && slugs.every(s => typeof s === 'string' && REVIEW_SLUG.test(s)) && (action !== 'distinct' || of);
   return exact
-    ? hostOnlyError(ctx, 'permission_denied', message, ['gbrain', 'extraction-review', action, '--slugs', slugs.join(','), ...(action === 'distinct' ? ['--of', of!] : [])],
+    ? hostOnlyError(ctx, 'permission_denied', message, ['tenxbrain', 'extraction-review', action, '--slugs', slugs.join(','), ...(action === 'distinct' ? ['--of', of!] : [])],
       'The review decision is the quarantine trust gate, so only the brain owner\'s CLI may make it.',
       { consent: action === 'reject' ? ['destructive'] : [] })
-    : hostOnlyError(ctx, 'permission_denied', message, ['gbrain', 'extraction-pending'],
+    : hostOnlyError(ctx, 'permission_denied', message, ['tenxbrain', 'extraction-pending'],
       'The review decision is the quarantine trust gate; the owner reviews the pending stubs and decides on the host.');
 }
 
@@ -217,7 +217,7 @@ const extraction_review: Operation = {
   },
   mutating: true,
   scope: 'write',
-  localOnly: true, cliOnly: { argv: ['gbrain', 'extraction-review', '<action>', '--slugs', '<slugs>'] },
+  localOnly: true, cliOnly: { argv: ['tenxbrain', 'extraction-review', '<action>', '--slugs', '<slugs>'] },
   handler: async (ctx, p) => {
     // The review decision IS the trust gate — if a remote caller could
     // promote, injected content could self-promote and the quarantine lane
@@ -246,7 +246,7 @@ const extraction_review: Operation = {
       throw opError('invalid_params', 'extraction_review distinct needs of: the existing entity page the slugs are not the same as.',
         'Nothing changed. Pass of: the existing entity page the slugs are not the same as; the possible_duplicates rows of extraction_pending carry the exact command.',
         { fix: readFix('Lists recently created entity pages flagged as near names, each with its distinct command.',
-          { argv: ['gbrain', 'extraction-pending', '--include', 'possible_duplicates'], mcp: { tool: 'extraction_pending', arguments: { include: ['possible_duplicates'] } } }) });
+          { argv: ['tenxbrain', 'extraction-pending', '--include', 'possible_duplicates'], mcp: { tool: 'extraction_pending', arguments: { include: ['possible_duplicates'] } } }) });
     }
     if (ctx.dryRun) return { dry_run: true, action: `extraction_review:${action}`, slugs, ...(action === 'distinct' ? { of } : {}) };
     const results: Array<{ slug: string; status: string; error?: ReturnType<OperationError['toJSON']> }> = [];
@@ -255,7 +255,7 @@ const extraction_review: Operation = {
     for (const slug of slugs) {
       // First-match read is safe here: every write below keys on the RETURNED
       // row's page.source_id, so read and write can never target different
-      // rows. gbrain-allow-unscoped-getpage: write follows the returned row
+      // rows. tenxbrain-allow-unscoped-getpage: write follows the returned row
       const page = await ctx.engine.getPage(slug, ctx.sourceId ? { sourceId: ctx.sourceId } : undefined);
       if (!page) {
         results.push({ slug, status: 'not_found' });

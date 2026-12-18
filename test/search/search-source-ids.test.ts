@@ -47,7 +47,7 @@ function vectorFor(text: string): number[] {
 type Call = { method: string; opts: Record<string, unknown> | undefined };
 type Outcome = { rows: Array<Record<string, unknown>>; meta: Record<string, unknown>; notices: Array<{ code: string; why: string }>; calls: Call[] };
 
-const GRANTED_A = { token: 'gbrain_at_test', clientId: 'gbrain_cl_test', scopes: ['read'], allowedSources: ['source-a'] };
+const GRANTED_A = { token: 'tenxbrain_at_test', clientId: 'tenxbrain_cl_test', scopes: ['read'], allowedSources: ['source-a'] };
 const GRANTED_AB = { ...GRANTED_A, allowedSources: ['source-a', 'source-b'] };
 
 for (const kind of testBackends()) {

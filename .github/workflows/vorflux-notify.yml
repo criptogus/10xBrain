@@ -3,7 +3,7 @@ name: Vorflux notify
 # Wakes the agent that works on the Rust engine (Vorflux) about its own pull
 # requests, at once for what needs it and in one 30-minute digest for the
 # rest. A pull request is its when it carries the rust-engine label and its
-# head branch lives in garrytan/gbrain. Events on any other pull request start
+# head branch lives in garrytan/tenxbrain. Events on any other pull request start
 # no runner, except a failed full run on a non-Rust-engine head: a
 # workflow_run event carries no labels, so the job checks those through the
 # REST API and sends nothing.
@@ -44,7 +44,7 @@ name: Vorflux notify
 # pull-request code runs; the jobs read event fields through env and the REST
 # API, and post small JSON bodies built with jq from ids, logins, SHAs and
 # kinds (never comment text). pull_request (closed), pull_request_review and
-# pull_request_review_comment gate on head.repo.full_name == 'garrytan/gbrain'
+# pull_request_review_comment gate on head.repo.full_name == 'garrytan/tenxbrain'
 # (same-repo PRs only; fork PRs start no runner and never receive secrets),
 # while workflow_run and schedule run this file from the default branch. The
 # hook URL comes only from the
@@ -81,21 +81,21 @@ jobs:
         (github.event.comment.user.login == 'garrytan' && !contains(github.event.comment.body, '<!-- vorflux-session -->')))) ||
       (github.event_name == 'pull_request_review_comment' &&
        contains(github.event.pull_request.labels.*.name, 'rust-engine') &&
-       github.event.pull_request.head.repo.full_name == 'garrytan/gbrain' &&
+       github.event.pull_request.head.repo.full_name == 'garrytan/tenxbrain' &&
        (github.event.comment.user.login == 'capy-ai[bot]' ||
         (github.event.comment.user.login == 'garrytan' && !contains(github.event.comment.body, '<!-- vorflux-session -->')))) ||
       (github.event_name == 'pull_request_review' &&
        contains(github.event.pull_request.labels.*.name, 'rust-engine') &&
-       github.event.pull_request.head.repo.full_name == 'garrytan/gbrain' &&
+       github.event.pull_request.head.repo.full_name == 'garrytan/tenxbrain' &&
        (github.event.review.user.login == 'capy-ai[bot]' ||
         (github.event.review.user.login == 'garrytan' && github.event.review.body &&
          !contains(github.event.review.body, '<!-- vorflux-session -->')))) ||
       (github.event_name == 'pull_request' && github.event.action == 'closed' &&
        contains(github.event.pull_request.labels.*.name, 'rust-engine') &&
-       github.event.pull_request.head.repo.full_name == 'garrytan/gbrain') ||
+       github.event.pull_request.head.repo.full_name == 'garrytan/tenxbrain') ||
       (github.event_name == 'workflow_run' &&
        (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out') &&
-       github.event.workflow_run.head_repository.full_name == 'garrytan/gbrain' &&
+       github.event.workflow_run.head_repository.full_name == 'garrytan/tenxbrain' &&
        ((github.event.workflow_run.event == 'workflow_dispatch' &&
          (github.event.workflow_run.name == 'Test' || github.event.workflow_run.name == 'E2E Tests')) ||
         (github.event.workflow_run.name == 'macOS 26 validation' &&
@@ -142,7 +142,7 @@ jobs:
             issue_comment)
               [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || skip "no pull request number"
               pr=$(api "pulls/$PR_NUMBER")
-              [ "$(jq -r '.head.repo.full_name // ""' <<<"$pr")" = "garrytan/gbrain" ] || skip "the head branch is not in garrytan/gbrain"
+              [ "$(jq -r '.head.repo.full_name // ""' <<<"$pr")" = "garrytan/tenxbrain" ] || skip "the head branch is not in garrytan/tenxbrain"
               HEAD_SHA=$(jq -r '.head.sha' <<<"$pr")
               event=comment; comment_id=$COMMENT_ID; delivery="issue_comment:$COMMENT_ID" ;;
             pull_request_review_comment)
@@ -164,7 +164,7 @@ jobs:
               esac
               [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || skip "no head SHA"
               pr=$(api "commits/$HEAD_SHA/pulls" | jq -c --arg sha "$HEAD_SHA" --arg ref "$RUN_BRANCH" \
-                '[.[] | select(.state == "open" and .head.sha == $sha and .head.ref == $ref and .head.repo.full_name == "garrytan/gbrain" and any(.labels[]; .name == "rust-engine"))][0] // empty')
+                '[.[] | select(.state == "open" and .head.sha == $sha and .head.ref == $ref and .head.repo.full_name == "garrytan/tenxbrain" and any(.labels[]; .name == "rust-engine"))][0] // empty')
               [ -n "$pr" ] || skip "no open rust-engine pull request has $HEAD_SHA as its head"
               PR_NUMBER=$(jq -r '.number' <<<"$pr")
               run=$(api "commits/$HEAD_SHA/check-runs?filter=latest&check_name=$(jq -rn --arg c "$check" '$c | @uri')" | jq -c --argjson suite "$RUN_SUITE" \
@@ -245,7 +245,7 @@ jobs:
           while IFS= read -r issue <&3; do
             n=$(jq -r '.number' <<<"$issue")
             pr=$(gh api "repos/$REPO/pulls/$n")
-            [ "$(jq -r '.head.repo.full_name // ""' <<<"$pr")" = "garrytan/gbrain" ] || continue
+            [ "$(jq -r '.head.repo.full_name // ""' <<<"$pr")" = "garrytan/tenxbrain" ] || continue
             ember=$(jq -c --argjson n "$n" '. + [$n]' <<<"$ember")
             sha=$(jq -r '.head.sha' <<<"$pr")
             pr_state=$(jq -r '.state' <<<"$pr")

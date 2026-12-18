@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Blocks new imports across the planned domain boundaries of the gbrain-store crate.
+// Blocks new imports across the planned domain boundaries of the tenxbrain-store crate.
 //
-// The plan (docs/designs/RUST_STORE_CRATE_BOUNDARIES.md) splits rust/crates/gbrain-store into
+// The plan (docs/designs/RUST_STORE_CRATE_BOUNDARIES.md) splits rust/crates/tenxbrain-store into
 // domain crates after the Rust engine work branch is on master. Until then this check keeps the
 // seams from growing: every top-level module of the crate belongs to one domain
 // (rust/scripts/store-boundaries/domains.tsv), and an import from one domain into another fails
@@ -14,12 +14,12 @@
 // This is not rustc: generated macro paths and type-directed method dispatch are not resolved.
 // Usage:
 //   node rust/scripts/check-store-boundaries.mjs                 check the store crate of this repo
-//   node rust/scripts/check-store-boundaries.mjs --root <dir>    check <dir>/rust/crates/gbrain-store
+//   node rust/scripts/check-store-boundaries.mjs --root <dir>    check <dir>/rust/crates/tenxbrain-store
 //                                                                with <dir>/rust/scripts/store-boundaries/*.tsv
 //   node rust/scripts/check-store-boundaries.mjs --edges         print every cross-domain module pair (TSV)
 //   node rust/scripts/check-store-boundaries.mjs --allowlist     print the allowlist rows this tree needs
 //   node rust/scripts/check-store-boundaries.mjs --self-test     run the good and bad fixtures
-// The root can also come from GBRAIN_GUARD_ROOT. Exit: 0 clean, 1 violations, 2 usage or setup error.
+// The root can also come from TENX_GUARD_ROOT. Exit: 0 clean, 1 violations, 2 usage or setup error.
 
 import { existsSync, readFileSync, readdirSync, statSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -28,7 +28,7 @@ import { spawnSync } from 'node:child_process';
 
 const SCRIPT = fileURLToPath(import.meta.url);
 const REPO = resolve(dirname(SCRIPT), '..', '..');
-const CRATE_REL = 'rust/crates/gbrain-store';
+const CRATE_REL = 'rust/crates/tenxbrain-store';
 const DATA_REL = 'rust/scripts/store-boundaries';
 const CORE = 'core';
 const ROOT_MODULE = '(root)';
@@ -905,7 +905,7 @@ export function check(root) {
 // CLI.
 
 function parseArgs(argv) {
-  const args = { root: process.env.GBRAIN_GUARD_ROOT || REPO, mode: 'check' };
+  const args = { root: process.env.TENX_GUARD_ROOT || REPO, mode: 'check' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--root') args.root = resolve(argv[++i] ?? '');
@@ -924,7 +924,7 @@ function parseArgs(argv) {
 export function selfTest(fixtures = join(dirname(SCRIPT), 'store-boundaries', 'fixtures')) {
   let failed = 0;
   const run = (name) =>
-    spawnSync(process.execPath, [SCRIPT, '--root', join(fixtures, name)], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: '' } });
+    spawnSync(process.execPath, [SCRIPT, '--root', join(fixtures, name)], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: '' } });
   const good = run('good');
   if (good.status !== 0) {
     failed++;

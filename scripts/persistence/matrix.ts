@@ -10,7 +10,7 @@ import type { RuntimeCase } from './matrix-cases.ts';
 
 export async function runRuntimeMatrix(options: { directUrl: string; pooledUrl: string; manifest?: string }) {
   assertSafeE2eDatabaseUrl(options.directUrl); assertSafeE2eDatabaseUrl(options.pooledUrl);
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-persistence-matrix-')); const home = join(scratch, 'home'); mkdirSync(home);
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-persistence-matrix-')); const home = join(scratch, 'home'); mkdirSync(home);
   // Other E2E shards disconnect clients of their shared test database between
   // files. Keep only CREATE/DROP DATABASE/ROLE control on the maintenance DB;
   // all engine activity uses the fresh test databases recorded below.
@@ -24,7 +24,7 @@ export async function runRuntimeMatrix(options: { directUrl: string; pooledUrl: 
   }
   try {
     for (const route of ['direct', 'pgbouncer'] as const) for (const rls of [false, true]) for (const poolSize of [1, 2, 3]) for (const dual of [false, true]) {
-      const token = randomUUID().replaceAll('-', ''); const database = `gbrain_persistence_test_${token}`; const role = `gbrain_persistence_test_role_${token}`;
+      const token = randomUUID().replaceAll('-', ''); const database = `tenxbrain_persistence_test_${token}`; const role = `tenxbrain_persistence_test_role_${token}`;
       await admin.unsafe(`CREATE DATABASE ${database}`); databases.push(database);
       await admin.unsafe(`CREATE ROLE ${role} NOLOGIN NOSUPERUSER NOBYPASSRLS`); roles.push(role);
       const direct = new URL(options.directUrl); direct.pathname = `/${database}`;
@@ -37,15 +37,15 @@ export async function runRuntimeMatrix(options: { directUrl: string; pooledUrl: 
       await start(path, 'initialize').done();
       config.databaseUrl = route === 'pgbouncer' ? pooled.toString() : direct.toString(); config.poolSize = poolSize;
       writeFileSync(path, JSON.stringify(config), { mode: 0o600 });
-      const result = await start(path, 'runtime-matrix', { GBRAIN_RLS_SCOPE_BINDING: rls ? '1' : '0',
-        GBRAIN_DISABLE_DIRECT_POOL: dual ? '0' : '1', GBRAIN_DIRECT_DATABASE_URL: direct.toString(), GBRAIN_DIRECT_POOL_SIZE: '1',
+      const result = await start(path, 'runtime-matrix', { TENX_RLS_SCOPE_BINDING: rls ? '1' : '0',
+        TENX_DISABLE_DIRECT_POOL: dual ? '0' : '1', TENX_DIRECT_DATABASE_URL: direct.toString(), TENX_DIRECT_POOL_SIZE: '1',
         // Nonstandard fixture pooler port: use the documented explicit override.
-        GBRAIN_PREPARE: route === 'pgbouncer' ? 'false' : 'true' }).done();
+        TENX_PREPARE: route === 'pgbouncer' ? 'false' : 'true' }).done();
       manifest.cases.push(result.result);
       process.stderr.write(`[persistence matrix] ${route}, RLS=${rls}, ordinary=${poolSize}, dual=${dual}: passed\n`);
       if (manifest.ownership === null) {
         // Another fresh database keeps queued pool-size-one work out of transfer assertions.
-        const ownershipDb = `gbrain_persistence_test_${randomUUID().replaceAll('-', '')}`;
+        const ownershipDb = `tenxbrain_persistence_test_${randomUUID().replaceAll('-', '')}`;
         await admin.unsafe(`CREATE DATABASE ${ownershipDb}`); databases.push(ownershipDb);
         const ownerUrl = new URL(options.directUrl); ownerUrl.pathname = `/${ownershipDb}`;
         const ownerRoot = join(scratch, 'ownership'); mkdirSync(ownerRoot);
@@ -67,6 +67,6 @@ export async function runRuntimeMatrix(options: { directUrl: string; pooledUrl: 
 }
 if (import.meta.main) {
   const manifest = process.argv.find(arg => arg.startsWith('--manifest='))?.slice('--manifest='.length) ?? '.context/persistence-runtime-matrix.json';
-  assert(process.env.DATABASE_URL && process.env.GBRAIN_PGBOUNCER_URL, 'DATABASE_URL and GBRAIN_PGBOUNCER_URL are required; mandatory matrix cases cannot skip');
-  process.stdout.write(`${JSON.stringify(await runRuntimeMatrix({ directUrl: process.env.DATABASE_URL, pooledUrl: process.env.GBRAIN_PGBOUNCER_URL, manifest }), null, 2)}\n`);
+  assert(process.env.DATABASE_URL && process.env.TENX_PGBOUNCER_URL, 'DATABASE_URL and TENX_PGBOUNCER_URL are required; mandatory matrix cases cannot skip');
+  process.stdout.write(`${JSON.stringify(await runRuntimeMatrix({ directUrl: process.env.DATABASE_URL, pooledUrl: process.env.TENX_PGBOUNCER_URL, manifest }), null, 2)}\n`);
 }

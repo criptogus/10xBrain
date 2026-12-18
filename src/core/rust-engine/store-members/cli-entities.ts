@@ -3,7 +3,7 @@ import { refuseMember } from './common.ts';
 import { refuseUnmodelledLineage, retirementHopPolicy, storeNativeCached, storePagePolicy } from './private-provenance.ts';
 /**
  * The privacy-label page reads of the import notice (BrainEngine readIgnoredPrivacyLabelPages, readLivePageFrontmatter), served by
- * gbrain-store `cli_reads::entities`.
+ * tenxbrain-store `cli_reads::entities`.
  */
 import type { IgnoredLabelPageRow } from '../../engine-sql/entity-reads.ts';
 import { ignoredPrivacyLabels, SCAN_CAP } from '../../search/ignored-privacy-labels.ts';

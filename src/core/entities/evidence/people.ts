@@ -5,7 +5,7 @@
  * conflict; groups of more than MAX_GROUP_MEMBERS pages are counted and left out) or that share one exact email or phone
  * (identityEmailKey, phoneHandle: canonicalPhone with identity.phone_country_code, plus ";ext=<n>" when the number has an
  * extension) carried by at most CROWDED_LIMIT person pages. A pair already in one identity group, a pair the owner
- * recorded as different (gbrain dedupe reject; matched by slug, and by page fingerprint so a renamed or moved page stays
+ * recorded as different (tenxbrain dedupe reject; matched by slug, and by page fingerprint so a renamed or moved page stays
  * apart) and a pair one of whose pages names the other in distinct_from, in any source, are left out. So are mirror
  * copies (isCopy: one page kept under the same slug in two sources, same name, nothing that disagrees): a copy pair is no
  * duplicate, and a pair is dropped as a copy of a kept pair only when each of its pages is that pair's page or a copy of
@@ -489,7 +489,7 @@ export async function scanPeople(engine: BrainEngine, includeExa = false): Promi
   return { people, carriers, nameCounts, pairs, skipped, countryCode };
 }
 
-/** Folds in tags added with `gbrain tag` or add_tag, which live only in the tags table, never in frontmatter. */
+/** Folds in tags added with `tenxbrain tag` or add_tag, which live only in the tags table, never in frontmatter. */
 async function foldTags(engine: BrainEngine, p: PersonPage): Promise<void> {
   const tags = { tags: await engine.getTags(p.slug, { sourceId: p.source_id }) };
   if (p.sensitive !== 'minor') p.sensitive = sensitivityOf(tags) ?? p.sensitive;

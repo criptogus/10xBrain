@@ -1,6 +1,6 @@
 /**
  * sensitivity-scan (cathedral-5 D4'): each composed family fires in order,
- * the .gbrain-scan-allow fingerprint allowlist un-drops findings from EVERY
+ * the .tenxbrain-scan-allow fingerprint allowlist un-drops findings from EVERY
  * family (not just secrets), config/loader failures throw the typed error
  * (abort lane), and the scrubPii refactor is byte-regression-pinned.
  *

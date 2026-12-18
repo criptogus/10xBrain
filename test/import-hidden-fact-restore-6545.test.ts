@@ -53,7 +53,7 @@ test('#6545 remote put_page restoring a hidden fact row stores the parse-normal 
 
 test('#6545 preserveProtectedTakes returns trimEnd-normal output', () => {
   const next = '# X\n\nBody.';
-  const current = `# X\n\n<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n| 1 | t | take | people/a | 0.5 | 2026-01 | s |\n<!--- gbrain:takes:end -->\n`;
+  const current = `# X\n\n<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n| 1 | t | take | people/a | 0.5 | 2026-01 | s |\n<!--- tenxbrain:takes:end -->\n`;
   const out = preserveProtectedTakes(next, current);
   expect(out).toBe(out.trimEnd());
 });

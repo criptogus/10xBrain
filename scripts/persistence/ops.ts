@@ -15,12 +15,12 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import type { AuthInfo, OperationContext } from '../../src/core/ops/contract.ts';
 import { operationsByName } from '../../src/core/operations.ts';
 import { toAgentError } from '../../src/core/agent-output.ts';
 import { dispatchRenderContext, type DispatchOpts } from '../../src/mcp/dispatch.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { revokeLegacyTokenById } from '../../src/core/token-mint.ts';
 
@@ -79,14 +79,14 @@ export interface OpObservation {
 
 /**
  * One authenticated remote agent: an OAuth client or legacy access token whose
- * bearer token the real verifier (`GBrainOAuthProvider.verifyAccessToken`)
+ * bearer token the real verifier (`TenxBrainOAuthProvider.verifyAccessToken`)
  * turns into the AuthInfo every remote op runs under. Tokens are synthetic,
  * minted into the fixture's own scratch database.
  */
 export interface RemoteActor { name: string; kind: 'oauth_client' | 'legacy_token'; sourceId: string; token: string }
 export interface World {
   engine: BrainEngine;
-  config: GBrainConfig;
+  config: TenxBrainConfig;
   remotes: RemoteActor[];
   /** AuthInfo per remote actor, from the real token verifier. */
   auth: Map<string, AuthInfo>;
@@ -167,7 +167,7 @@ export const CONNECTOR_SLUG = 'gh/acme-example/app/1';
 const CONNECTOR_CONFIG = { kind: 'github', gh_scope: 'repos', gh_repos: 'acme-example/app', gh_token_env: 'CRASH_ROBOT_CONNECTOR_TOKEN' };
 export function connectorSourceConfig(): Record<string, string> { return { ...CONNECTOR_CONFIG }; }
 
-/** Git's refusal while another Git process (a gbrain Git effect committing a page) holds the checkout's index or a ref lock. */
+/** Git's refusal while another Git process (a tenxbrain Git effect committing a page) holds the checkout's index or a ref lock. */
 const GIT_LOCK_BUSY = /\.lock'?: File exists|cannot lock ref/;
 const USER_COMMIT_RETRY_MS = 20_000;
 
@@ -253,7 +253,7 @@ export function parseDescriptor(value: unknown): OpDescriptor {
 
 /** Verify every remote actor's bearer token through the production verifier. */
 export async function authenticateRemotes(world: World): Promise<void> {
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(world.engine) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(world.engine) });
   for (const remote of world.remotes) world.auth.set(remote.name, await provider.verifyAccessToken(remote.token) as unknown as AuthInfo);
 }
 
@@ -261,7 +261,7 @@ export async function authenticateRemotes(world: World): Promise<void> {
 async function reauthenticate(world: World, actor: string): Promise<void> {
   const remote = world.remotes.find(r => r.name === actor);
   if (!remote) return;
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(world.engine) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(world.engine) });
   // The transport's own verification retries an injected session drop; only the operation is under test.
   world.auth.set(actor, await retryingRead(world, () => provider.verifyAccessToken(remote.token)) as unknown as AuthInfo);
 }
@@ -273,7 +273,7 @@ async function revokeAccess(world: World, actor: string): Promise<void> {
   const auth = world.auth.get(actor);
   const sql = sqlQueryForEngine(world.engine);
   if (remote.kind === 'oauth_client') {
-    await new GBrainOAuthProvider({ sql, transaction: fn => world.engine.transaction(tx => fn(sqlQueryForEngine(tx))) }).revokeClient(auth!.clientId);
+    await new TenxBrainOAuthProvider({ sql, transaction: fn => world.engine.transaction(tx => fn(sqlQueryForEngine(tx))) }).revokeClient(auth!.clientId);
   } else await revokeLegacyTokenById(sql, auth!.principal!.id);
 }
 

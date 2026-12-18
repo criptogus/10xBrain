@@ -2,7 +2,7 @@
  * `--brain <id>` must actually route to the named mounted brain.
  *
  * The bug: docs/architecture/brains-and-sources.md promises
- * `gbrain query "X" --brain media-team` runs against the team's DB, and
+ * `tenxbrain query "X" --brain media-team` runs against the team's DB, and
  * src/core/brain-resolver.ts implements the full 6-tier chain — but nothing
  * ever CALLED the resolver from the CLI dispatch path. `--brain media-team`
  * was silently ignored (unknown flag) and the command ran against the HOST
@@ -15,7 +15,7 @@
  *   - control: no flag → host page (default unchanged);
  *   - `--brain team-a` → the mount's page, not the host's;
  *   - `--brain nope` (unregistered) → hard error, NOT a silent host fallback;
- *   - `GBRAIN_BRAIN_ID=team-a` → the mount's page (env tier wired too).
+ *   - `TENX_BRAIN_ID=team-a` → the mount's page (env tier wired too).
  *
  * Pre-fix, the --brain/env spawns list the HOST page and the unknown-brain
  * spawn exits 0 — all three fail behaviorally on an unfixed tree.
@@ -51,13 +51,13 @@ function cliEnv(extra: Record<string, string> = {}): Record<string, string> {
   return {
     ...process.env as Record<string, string>,
     HOME: home,
-    GBRAIN_HOME: home,
-    GBRAIN_MOUNTS_PATH: mountsPath,
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
+    TENX_HOME: home,
+    TENX_MOUNTS_PATH: mountsPath,
+    TENX_SKIP_STARTUP_HOOKS: '1',
     // Neutralize ambient routing signals from the invoking shell/CI.
-    GBRAIN_BRAIN_ID: '',
-    GBRAIN_SOURCE: '',
-    GBRAIN_DATABASE_URL: '',
+    TENX_BRAIN_ID: '',
+    TENX_SOURCE: '',
+    TENX_DATABASE_URL: '',
     DATABASE_URL: '',
     ...extra,
   };
@@ -90,18 +90,18 @@ async function runCli(
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-brain-flag-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-brain-flag-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(join(home, 'team-a-clone'), { recursive: true });
 
-  const hostDb = join(home, '.gbrain', 'brain.pglite');
+  const hostDb = join(home, '.tenxbrain', 'brain.pglite');
   const teamDb = join(home, 'team-a.pglite');
 
   writeFileSync(
-    join(home, '.gbrain', 'config.json'),
+    join(home, '.tenxbrain', 'config.json'),
     JSON.stringify({ engine: 'pglite', database_path: hostDb, embedding_dimensions: 1536 }) + '\n',
   );
-  mountsPath = join(home, '.gbrain', 'mounts.json');
+  mountsPath = join(home, '.tenxbrain', 'mounts.json');
   writeFileSync(
     mountsPath,
     JSON.stringify({
@@ -151,8 +151,8 @@ describe('--brain routes the CLI to the named mounted brain', () => {
     expect(r.stdout).not.toContain('host-page');
   }, 120_000);
 
-  test('GBRAIN_BRAIN_ID=team-a env tier is wired through the same seam', async () => {
-    const r = await runCli(['list'], cliEnv({ GBRAIN_BRAIN_ID: 'team-a' }));
+  test('TENX_BRAIN_ID=team-a env tier is wired through the same seam', async () => {
+    const r = await runCli(['list'], cliEnv({ TENX_BRAIN_ID: 'team-a' }));
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toContain('team-page');
     expect(r.stdout).not.toContain('host-page');

@@ -48,7 +48,7 @@ notice). User guide: [core memory](../../guides/core-memory.md).
   `src/core/eligibility/generation.ts`, revalidated on every delivery: the
   `coreOnly` arm answers `coreTrust.unchanged` for a matching
   `coreIdentity`; a failed or timed-out refresh delivers no core block,
-  never the memo), and `gbrain compile-context
+  never the memo), and `10xbrain compile-context
   --include-core` (`src/core/context/compile-view.ts`,
   `src/core/context/compiled-core.ts` for git safety and the record doctor
   reads).
@@ -68,19 +68,19 @@ notice). User guide: [core memory](../../guides/core-memory.md).
   `profile_*` refusals), `src/core/profile/read.ts` (the
   `context_pack {profile: true}` block, read at the caller's scope, zero model
   calls), `src/commands/profile.ts` + `src/cli/commands/profile.ts`
-  (`gbrain profile [--json]`, local or thin client), `src/core/profile/import.ts`
+  (`10xbrain profile [--json]`, local or thin client), `src/core/profile/import.ts`
   + `src/core/profile/import-run.ts` + `src/commands/profile-import.ts`
-  (`gbrain profile import`: parse, including ChatGPT memories and the
+  (`10xbrain profile import`: parse, including ChatGPT memories and the
   custom-instructions boxes, `--from` presets, preview hash, the private copy of
   piped stdin the apply and resume read, batched `remember` apply and the resume
   receipt), `src/core/profile/export.ts` + `src/commands/profile-export.ts`
-  (`gbrain profile export`: world-visible facts by default, `--include` by fact id,
+  (`10xbrain profile export`: world-visible facts by default, `--include` by fact id,
   `--facets`, `--preview`, memory-text, the marked Muse block that `--into`
   replaces in place, markdown, and ChatGPT's and Grok's custom-instructions boxes
   filled to each product's limit; `--for` presets). Tests:
   `test/profile-core.test.ts`, `test/profile-import.test.ts`, `test/profile-export.test.ts`,
   `test/profile-chatgpt-grok.test.ts`.
-- `src/commands/core.ts` (`gbrain core`), `src/commands/doctor/checks/core-memory.ts`
+- `src/commands/core.ts` (`10xbrain core`), `src/commands/doctor/checks/core-memory.ts`
   (`core_memory`, including over-cap session-start `core_omitted` reporting),
   schema `src/core/core-memory-schema.ts` + migration v213.
 - Tests: `test/core-memory.test.ts`, `test/core-guard.test.ts`,

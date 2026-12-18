@@ -1,17 +1,17 @@
 # Duplicate people: counting the evidence
 
 The same person often has two or three pages: a contact from Google or Apple Contacts, a page in each source, a stray
-spelling. `gbrain dedupe classes` looks at every pair of person pages that might be one person and counts them by the
-evidence for and against. `gbrain dedupe sample` picks a random set of pairs from one class so someone can check them
-by hand. Both only read: nothing is linked, edited or removed. `gbrain dedupe auto` links or collapses the pairs of
+spelling. `10xbrain dedupe classes` looks at every pair of person pages that might be one person and counts them by the
+evidence for and against. `10xbrain dedupe sample` picks a random set of pairs from one class so someone can check them
+by hand. Both only read: nothing is linked, edited or removed. `10xbrain dedupe auto` links or collapses the pairs of
 the classes that passed such a check ([Automatic links](#automatic-links)).
 
 ## Which pairs are looked at
 
 A pair is two person pages with the same or a close name, a shared email address or phone number, or a shared account
 id (LinkedIn, GitHub or an id your schema declares). Pairs you already linked, pairs you marked as different people
-with `gbrain dedupe reject` or `gbrain dedupe decide`, and names shared by more than 10 pages are left out and counted.
-Google Contacts that match two or more people are decided one by one with `gbrain dedupe decide`
+with `10xbrain dedupe reject` or `10xbrain dedupe decide`, and names shared by more than 10 pages are left out and counted.
+Google Contacts that match two or more people are decided one by one with `10xbrain dedupe decide`
 ([Google connect](google-connect.md#decide-the-contacts-that-wait)).
 
 A page kept under the same slug in two sources, with the same name and no company, role, email or phone that
@@ -24,12 +24,12 @@ pages it pairs with are not copies of each other (different emails, say), every 
 | Class | What it means | What would happen |
 |---|---|---|
 | C1 | an email or phone only these two person pages hold, names agree | link |
-| C2 | the same, but the names disagree (usually a handle or a contact card beside a page) | link with `gbrain dedupe auto` when the names differ only in form |
+| C2 | the same, but the names disagree (usually a handle or a contact card beside a page) | link with `10xbrain dedupe auto` when the names differ only in form |
 | C3 | an account id both hold, names agree | link |
 | C4 | same full name and company, two or more pages that link both, no other page of that name | wait (counted first) |
 | C5 | the names agree and nothing else is shared | wait, likeliest first |
 | C6 | a contradiction: different account ids, a role or household mailbox (such as team@, support42@, team-name@, or name.family@), an organization or release GitHub account (such as releases-* or engineering-*) or a LinkedIn organization/company page, a corporate alias shared beside two different work mailboxes on that domain, a value a third page also holds, or an id that a page with another name also holds (ids copied between cofounders' pages) | wait |
-| C7 | two pages in one source with the same name and a shared id | collapse into one with `gbrain dedupe auto` |
+| C7 | two pages in one source with the same name and a shared id | collapse into one with `10xbrain dedupe auto` |
 | M1 | a chat handle (phone or email) only one person page holds belongs, in your chats, to someone with the other page's name | link |
 | X1 | a web search for each page, with a different clue, finds the same profile | link |
 | X2 | the web searches find two different profiles | marked probably different |
@@ -59,8 +59,8 @@ either.
 
 Email evidence comes from the email pages already in your brain (`type: email`, with `from`, `to`, `cc` and
 `participants`). Chat evidence comes from iMessage day pages (`type: imessage`) and chat exports under a
-`conversations/` folder (WhatsApp and the other layouts gbrain's conversation parser reads). Both are read on your
-machine and sent nowhere. A brain with no email or chat pages works the same, with fewer signals. gbrain has no Signal
+`conversations/` folder (WhatsApp and the other layouts 10xbrain's conversation parser reads). Both are read on your
+machine and sent nowhere. A brain with no email or chat pages works the same, with fewer signals. 10xbrain has no Signal
 reader, so Signal chats add nothing. A role or team address turns email evidence off for that pair.
 
 A large chat page stored in segments (one over 1 MiB) is read whole up to 24 MiB. A bigger one, or one that can't be
@@ -70,9 +70,9 @@ hide speakers and make a group chat look one-to-one, so a part is never used.
 
 ## Web search (Exa)
 
-Web search is off unless you set `EXA_API_KEY` and turn it on with `gbrain config set dedupe.exa on`. When it is
+Web search is off unless you set `EXA_API_KEY` and turn it on with `10xbrain config set dedupe.exa on`. When it is
 on, for pairs that would otherwise wait, Exa (a paid web search service) receives each page's name and one work clue.
-The usual company or job title comes first. If both are missing, GBrain checks the frontmatter fields
+The usual company or job title comes first. If both are missing, 10xBrain checks the frontmatter fields
 `current_company`, `org`, `affiliation`, `works_at` and `headline` in that order. Next it tries `domain` and `website`,
 using only the company label (for example, `acme-example` from `acme-example.com`). It accepts bare company sites
 under common suffixes, with optional `www`, and skips email providers and sites with a path, query or fragment.
@@ -83,9 +83,9 @@ reader may read (because of a privacy label such as `confidentiality: secret`, n
 owner-only source), family pages and pages about minors are never searched.
 
 ```bash
-gbrain dedupe classes --exa --dry-run   # how many searches, what they would cost; sends nothing
-gbrain config set dedupe.exa on
-gbrain dedupe classes --exa             # searches, within the caps
+10xbrain dedupe classes --exa --dry-run   # how many searches, what they would cost; sends nothing
+10xbrain config set dedupe.exa on
+10xbrain dedupe classes --exa             # searches, within the caps
 ```
 
 Each search costs $0.004 (Exa's Lite search). Every answer is kept in the brain, so the same search is never paid for
@@ -99,7 +99,7 @@ the query changes during a run, the original search is dropped, not sent.
 ## Sampling a class
 
 ```bash
-gbrain dedupe sample --class C1 --n 100 --seed 1 --json
+10xbrain dedupe sample --class C1 --n 100 --seed 1 --json
 ```
 
 The same seed on the same brain gives the same sample. A class with fewer pairs than `--n` is sampled whole. Label each
@@ -107,7 +107,7 @@ pair same, different or unsure; a class with more than 2 wrong in 100 stays manu
 
 ## Automatic links
 
-`gbrain dedupe auto` lists the pairs it would join and changes nothing; `gbrain dedupe auto --apply` joins them. It
+`10xbrain dedupe auto` lists the pairs it would join and changes nothing; `10xbrain dedupe auto --apply` joins them. It
 joins only classes that passed a labelled sample, today C2 and C7:
 
 - **C2 is linked.** An email or phone that only these two person pages hold, in two sources, with names that differ only
@@ -125,7 +125,7 @@ joins only classes that passed a labelled sample, today C2 and C7:
   title and aliases in `aliases`. Lookups, links, search and mentions follow `merged_into`, and the newer page keeps
   its body: nothing is deleted or renamed. With an owned git repository (when write-through is enabled), both files
   change in one commit (its parent is the backup); without an owned git repository, on a `--db-only` brain, or with
-  `sync.write_through` off, both pages are updated in the database through page history (`gbrain revert` works too),
+  `sync.write_through` off, both pages are updated in the database through page history (`10xbrain revert` works too),
   never rewriting unbound Markdown files on disk. A read-only or remote-owned source and a file with edits not
   committed yet are left out.
 
@@ -137,17 +137,17 @@ already in an identity group, so a third page never joins two joined ones on a s
 extension counts as its own number, and a page that names the other in `distinct_from` keeps the pair apart in any
 source.
 
-Each link is a "same" decision, recorded like your own `gbrain dedupe confirm` (in git when the brain has a
+Each link is a "same" decision, recorded like your own `10xbrain dedupe confirm` (in git when the brain has a
 repository, in the database otherwise) with `decided_by: dedupe:auto:<class>`. Each write checks again first, so a
 plan you previewed never writes over a reject, an `--off` or a page edit that landed after it. So:
 
-- `gbrain dedupe reject <identity id or collapse id>` takes back one link or collapse and marks the pair as different
+- `10xbrain dedupe reject <identity id or collapse id>` takes back one link or collapse and marks the pair as different
   people for good, even after a page is renamed or moved; the reject is recorded as a correction of the class;
-- `gbrain dedupe undo <decision or collapse id>` takes back one without a verdict (the next `--apply` can do it again);
-- `gbrain dedupe auto --off <class>` stops a class and takes back everything it did; `--on <class>` starts it again;
-- `gbrain doctor` prints the last 24 hours of automatic links and collapses by class, with the reject commands
+- `10xbrain dedupe undo <decision or collapse id>` takes back one without a verdict (the next `--apply` can do it again);
+- `10xbrain dedupe auto --off <class>` stops a class and takes back everything it did; `--on <class>` starts it again;
+- `10xbrain doctor` prints the last 24 hours of automatic links and collapses by class, with the reject commands
   (`dedupe_auto_links`).
 
-Check each class weekly: `gbrain dedupe sample --class C2 --since 7d --n 20 --json` picks 20 of the links it made in
+Check each class weekly: `10xbrain dedupe sample --class C2 --since 7d --n 20 --json` picks 20 of the links it made in
 the last week, each with the reject command that keeps it apart if it is wrong, and counts the ones you already
 corrected. More than one wrong in 20 means switching the class off.

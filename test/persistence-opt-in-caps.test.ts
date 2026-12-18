@@ -1,5 +1,5 @@
 /**
- * GBRA-108: gbrain's own receipt bookkeeping never refuses, pauses or throttles a write by default. The cumulative caps
+ * GBRA-108: tenxbrain's own receipt bookkeeping never refuses, pauses or throttles a write by default. The cumulative caps
  * (permanent request ids, reserved receipt bytes) are opt-in; housekeeping compacts settled receipts early while receipt
  * storage is above its target, never a failed or conflicted receipt whose intent a replay needs; doctor tells the brain
  * host's operator when storage stays above the target. Both backends.
@@ -42,7 +42,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let scratch: string;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-opt-in-caps-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-opt-in-caps-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -51,7 +51,7 @@ for (const kind of testBackends()) {
     });
     const check = (name: string, fn: (engine: BrainEngine) => Promise<void>) => test(name, async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => fn(engine));
+      await withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => fn(engine));
     }, 240_000);
 
     check('an unset cap is no cap: writes past the old defaults are admitted, background ones too, and nothing says to raise a limit', async engine => {
@@ -93,7 +93,7 @@ for (const kind of testBackends()) {
       await editRequest(engine, failed!.id, "state='failed',error_code='example_failure'");
       await editRequest(engine, conflict!.id, "state='conflict',error_code='revision_conflict'");
       const id = async (slug: string) => (await engine.executeRaw<{ id: string }>('SELECT id FROM persistence_requests WHERE slug=$1', [slug]))[0]!.id;
-      // Refusals gbrain's own producers write again from current content: a maintenance page and a managed sync import.
+      // Refusals tenxbrain's own producers write again from current content: a maintenance page and a managed sync import.
       await editRequest(engine, await id('old-maintenance-failed'), `operation='submit_job',state='conflict',error_code='source_changed',intent=intent||'{"kind":"managed_maintenance_page"}'::jsonb`);
       await editRequest(engine, await id('old-sync-failed'), `state='failed',error_code='example_failure',intent=intent||'{"kind":"managed_sync_import"}'::jsonb`);
       // A producer that recovers from its refused intent (the frozen extraction), and a settled job whose intent later runs read.
@@ -133,7 +133,7 @@ for (const kind of testBackends()) {
       for (const slug of ['drifted', 'guarded', 'resolved', 'other-failure', 'no-code-failure']) await requests.publish(await requests.admit(slug));
       await settleEffects(engine);
       const id = async (slug: string) => (await engine.executeRaw<{ id: string }>('SELECT id FROM persistence_requests WHERE slug=$1 ORDER BY sequence LIMIT 1', [slug]))[0]!.id;
-      // Refusals `gbrain repair failed-writes` replays: a file/database drift and a writer guard on a caller's own page write.
+      // Refusals `tenxbrain repair failed-writes` replays: a file/database drift and a writer guard on a caller's own page write.
       await editRequest(engine, await id('drifted'), "state='conflict',error_code='source_changed'");
       await editRequest(engine, await id('guarded'), "state='failed',error_code='writer_coordinator_required'");
       await editRequest(engine, await id('resolved'), "state='conflict',error_code='source_changed'");
@@ -155,7 +155,7 @@ for (const kind of testBackends()) {
       expect(first('resolved')).toMatchObject({ compacted: true });
       expect(first('other-failure')).toMatchObject({ compacted: true });
       expect(first('no-code-failure')).toMatchObject({ compacted: true });
-      // Explicitly dropping it stays the operator's call (gbrain repair receipt-compaction --include-failures).
+      // Explicitly dropping it stays the operator's call (tenxbrain repair receipt-compaction --include-failures).
     });
 
     check('a long synthetic run: storage above the target keeps a week of settled receipts, failed intents wait for the retention, writes never refuse', async engine => {
@@ -197,7 +197,7 @@ for (const kind of testBackends()) {
       expect(warning.message).toContain('Writes are not affected');
       expect(warning.message).toContain(RECEIPT_TARGET_KEY);
       expect(warning.message).not.toContain('persistence.limits.');
-      expect(warning.fix).toMatchObject({ actor: 'host_admin', argv: ['gbrain', 'repair', 'receipt-compaction', '--json'] });
+      expect(warning.fix).toMatchObject({ actor: 'host_admin', argv: ['tenxbrain', 'repair', 'receipt-compaction', '--json'] });
       expect(warning.details).toMatchObject({ housekeeping: { target_bytes: 1, over_target: true } });
     });
 

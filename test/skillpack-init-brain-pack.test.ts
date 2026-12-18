@@ -16,7 +16,7 @@ import { VERSION } from '../src/version.ts';
 
 let dir: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-brainpack-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-brainpack-'));
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
@@ -24,10 +24,10 @@ afterEach(() => {
 
 describe('runInitBrainPack', () => {
   test('writes a brain_resident manifest pinned to exact VERSION', () => {
-    const result = runInitBrainPack({ targetDir: dir, name: 'deal-brain', schemaPack: 'gbrain-base' });
+    const result = runInitBrainPack({ targetDir: dir, name: 'deal-brain', schemaPack: 'tenxbrain-base' });
     expect(result.manifest.brain_resident).toBe(true);
-    expect(result.manifest.schema_pack).toBe('gbrain-base');
-    expect(result.manifest.gbrain_min_version).toBe(VERSION); // exact, not major.minor.0
+    expect(result.manifest.schema_pack).toBe('tenxbrain-base');
+    expect(result.manifest.tenxbrain_min_version).toBe(VERSION); // exact, not major.minor.0
     // round-trips through the validator
     const raw = JSON.parse(readFileSync(join(dir, 'skillpack.json'), 'utf-8'));
     expect(() => validateSkillpackManifest(raw)).not.toThrow();

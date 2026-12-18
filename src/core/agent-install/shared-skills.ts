@@ -23,7 +23,7 @@ export async function installLocalSharedSkills(ctx: OperationContext, options: {
   follow: boolean;
 }): Promise<LocalSharedSkillsResult> {
   const root = checkedRoot(options.root);
-  const state = confinedPath(root, '.gbrain/agent-install/shared-skills');
+  const state = confinedPath(root, '.tenxbrain/agent-install/shared-skills');
   const base = { native: 'unverified' as const };
   if (!options.follow && !existsSync(join(state, 'receipt.json'))) return {
     ...base, status: 'memory_only', reason: 'memory_only',
@@ -44,11 +44,11 @@ export async function installLocalSharedSkills(ctx: OperationContext, options: {
     const allowed = new Set(['join_brain', 'sync_brain_skills', 'leave_brain', 'get_skill', 'get_skill_asset']);
     const call: SharedSkillsToolCaller = async <T>(name: string, params: Record<string, unknown>): Promise<T> => {
       if (!allowed.has(name) || !operationsByName[name]) throw new Error('unsupported shared-skills operation');
-      const registration = JSON.parse(readPrivateText(confinedPath(root, `.gbrain/persistence/${brain.brain_id}.cli.json`), 65536)) as LocalRegistration;
+      const registration = JSON.parse(readPrivateText(confinedPath(root, `.tenxbrain/persistence/${brain.brain_id}.cli.json`), 65536)) as LocalRegistration;
       if (registration.lane !== 'cli' || typeof registration.id !== 'string' || typeof registration.credential !== 'string') throw new Error('invalid local CLI identity');
       return await withVerifiedLocalRegistration(ctx.engine, registration, async () => await operationsByName[name].handler(ctx, params) as T);
     };
-    const adapter = createSharedSkillsAdapter({ call, root: state, adapter: options.harness, launcher: join(root, 'bin', 'gbrain') });
+    const adapter = createSharedSkillsAdapter({ call, root: state, adapter: options.harness, launcher: join(root, 'bin', 'tenxbrain') });
     if (!options.follow) {
       const result = await adapter.leave();
       if ('remote_membership_pending' in result && result.remote_membership_pending) return { ...base, status: 'pending', reason: 'remote_membership_pending',

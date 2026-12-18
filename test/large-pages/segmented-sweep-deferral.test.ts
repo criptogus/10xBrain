@@ -57,7 +57,7 @@ for (const kind of testBackends()) {
     let start = 0;
     let charged = 0;
     const now = () => start + segmentedPassWork.bytes / BYTES_PER_MS + charged;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-sweep-deferral-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-deferral-'));
 
     beforeAll(async () => {
       if (kind === 'postgres') {
@@ -144,7 +144,7 @@ for (const kind of testBackends()) {
       const root = join(dir, 'brain-' + kind);
       mkdirSync(root, { recursive: true });
       const sourceId = 'deferral-' + kind;
-      await withEnv({ GBRAIN_HOME: join(dir, 'home-' + kind), GBRAIN_AUDIT_DIR: join(dir, 'audit-' + kind) }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home-' + kind), TENX_AUDIT_DIR: join(dir, 'audit-' + kind) }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.putPage('people/alice-example', { type: 'person', title: 'Alice Example', compiled_truth: 'Fixture.', timeline: '', frontmatter: {} }, { sourceId });

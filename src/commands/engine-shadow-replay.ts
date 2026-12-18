@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow replay` (docs/guides/shadow-replay.md). The hidden `__replay-child <run dir>` is the isolated
+ * `tenxbrain engine shadow replay` (docs/guides/shadow-replay.md). The hidden `__replay-child <run dir>` is the isolated
  * child the replay spawns. Capture itself is `engine-shadow-capture.ts`.
  */
 import { join } from 'node:path';
@@ -66,9 +66,9 @@ export function nightlyDeps(io: ShadowReplayIo): import('../shadow/replay-run.ts
       return e;
     },
     spawnChild: (runDir, env) => {
-      const { resolveServeGbrainCommand } = require('../core/serve-service.ts') as typeof import('../core/serve-service.ts');
+      const { resolveServetenxbrainCommand } = require('../core/serve-service.ts') as typeof import('../core/serve-service.ts');
       const { bunSpawn } = require('../core/spawn.ts') as typeof import('../core/spawn.ts');
-      return spawnReplayChild([...resolveServeGbrainCommand({ which: () => null }), 'engine', 'shadow', '__replay-child', runDir], runDir, env, bunSpawn);
+      return spawnReplayChild([...resolveServetenxbrainCommand({ which: () => null }), 'engine', 'shadow', '__replay-child', runDir], runDir, env, bunSpawn);
     },
   };
 }
@@ -78,7 +78,7 @@ function sqlConfig(kind: 'pglite', where: string): EngineConfig {
   return { engine: kind, database_path: where } as EngineConfig;
 }
 
-/** Opens one work copy in the replay child (no shadow, no capture: GBRAIN_SHADOW_CHILD=1). */
+/** Opens one work copy in the replay child (no shadow, no capture: TENX_SHADOW_CHILD=1). */
 export async function openReplayArm(arm: 'pglite' | 'rust', spec: import('../shadow/replay.ts').RunSpec): Promise<BrainEngine> {
   const { createEngine } = await import('../core/engine-factory.ts');
   if (arm === 'rust') {

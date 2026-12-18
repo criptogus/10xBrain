@@ -1,6 +1,6 @@
 /**
  * The managed-worktree admission members (engine-sql/persistence-admission.ts) the Rust store answers from its refresh
- * keyspace (rust/crates/gbrain-store/src/persistence/worktree_admission.rs).
+ * keyspace (rust/crates/tenxbrain-store/src/persistence/worktree_admission.rs).
  *
  * The store checks the binding's incarnation and topology generation. These bindings do not change the capability
  * gate: managed_persistence remains unavailable while other members in that capability still refuse.

@@ -1,7 +1,7 @@
 /**
- * `gbrain autopilot pause|resume` (fix wave 3, Lane D): the operator pause is
+ * `tenxbrain autopilot pause|resume` (fix wave 3, Lane D): the operator pause is
  * its own marker. The daemon and workers honor it, status shows it,
- * `autopilot --install` (which `gbrain upgrade` runs) keeps it, and resume
+ * `autopilot --install` (which `tenxbrain upgrade` runs) keeps it, and resume
  * clears only it — never a migration or restore hold.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -32,11 +32,11 @@ describe('autopilot operator pause', () => {
   });
 
   test('pause writes its own marker, pauses the daemon and workers, and status shows it', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, () => {
+    await withEnv({ TENX_HOME: emptyHome() }, () => {
       expect(autopilotPaused()).toBe(false);
       const text = out(() => runAutopilotPauseCommand(['--pause', '--reason', 'upgrade window']));
       expect(text).toContain('Autopilot paused on this host');
-      expect(text).toContain('gbrain autopilot resume');
+      expect(text).toContain('tenxbrain autopilot resume');
       expect(existsSync(autopilotOperatorPauseMarkerPath())).toBe(true);
       expect(existsSync(autopilotPausedMarkerPath())).toBe(false);
       expect(autopilotPaused()).toBe(true);
@@ -53,7 +53,7 @@ describe('autopilot operator pause', () => {
   });
 
   test('GST-4230: a pause marker whose reason cannot be read still names a pause', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, () => {
+    await withEnv({ TENX_HOME: emptyHome() }, () => {
       expect(autopilotPauseReason()).toBeNull();
       // A directory where the marker file belongs: it exists, so the host is paused, but it has no readable reason.
       mkdirSync(autopilotOperatorPauseMarkerPath(), { recursive: true });
@@ -66,10 +66,10 @@ describe('autopilot operator pause', () => {
   });
 
   test('resume never clears a migration hold', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, () => {
+    await withEnv({ TENX_HOME: emptyHome() }, () => {
       const hold = autopilotPausedMarkerPath();
       mkdirSync(dirname(hold), { recursive: true });
-      writeFileSync(hold, `paused by gbrain migrate (pid ${process.pid})\n`);
+      writeFileSync(hold, `paused by tenxbrain migrate (pid ${process.pid})\n`);
       out(() => runAutopilotPauseCommand(['--pause']));
       const text = out(() => runAutopilotPauseCommand(['--resume']));
       expect(text).toContain('Another hold is still present and was not touched');
@@ -78,12 +78,12 @@ describe('autopilot operator pause', () => {
     });
   });
 
-  test('autopilot --install (what gbrain upgrade runs) keeps the operator pause and clears only a leaked hold', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-home-'));
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-repo-'));
-    const bin = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-bin-'));
-    writeFileSync(join(bin, 'gbrain'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
-    await withEnv({ GBRAIN_HOME: emptyHome(), HOME: home, PATH: `${bin}:${process.env.PATH}` }, async () => {
+  test('autopilot --install (what tenxbrain upgrade runs) keeps the operator pause and clears only a leaked hold', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-home-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-repo-'));
+    const bin = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-bin-'));
+    writeFileSync(join(bin, 'tenxbrain'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    await withEnv({ TENX_HOME: emptyHome(), HOME: home, PATH: `${bin}:${process.env.PATH}` }, async () => {
       out(() => runAutopilotPauseCommand(['--pause', '--reason', 'upgrading hosts']));
       writeFileSync(autopilotPausedMarkerPath(), 'leaked by a dead migration\n');
       const engine = { kind: 'postgres', getConfig: async () => null } as never;
@@ -97,8 +97,8 @@ describe('autopilot operator pause', () => {
   });
 
   test('the daemon loop skips cycles while the operator pause holds and resumes when it clears', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-operator-pause-daemon-'));
-    const env = { PATH: process.env.PATH, HOME: home, GBRAIN_HOME: home, GBRAIN_DISABLE_UPDATE_CHECK: '1', GBRAIN_MODEL_DISCOVERY: 'off' };
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-operator-pause-daemon-'));
+    const env = { PATH: process.env.PATH, HOME: home, TENX_HOME: home, TENX_DISABLE_UPDATE_CHECK: '1', TENX_MODEL_DISCOVERY: 'off' };
     const cli = (...args: string[]) => Bun.spawn([process.execPath, join(import.meta.dir, '..', 'src', 'cli.ts'), ...args],
       { cwd: home, env, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore' });
     try {
@@ -128,7 +128,7 @@ describe('job workers honor the operator pause', () => {
   beforeEach(async () => { await engine.executeRaw('DELETE FROM minion_jobs'); });
 
   test('a job worker claims nothing while the operator pause holds and runs the job after resume', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const worker = new MinionWorker(engine, { pollInterval: 25, lockDuration: 30_000 });
       worker.register('operator-pause-probe', async () => 'ran');
       let running: Promise<void> | undefined;
@@ -153,7 +153,7 @@ describe('job workers honor the operator pause', () => {
   }, 60_000);
 
   test('a job claimed as the operator pause lands is released back to the queue un-run', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const worker = new MinionWorker(engine, { pollInterval: 25, lockDuration: 30_000 });
       let runs = 0;
       worker.register('operator-pause-probe', async () => { runs++; return 'ran'; });

@@ -33,7 +33,7 @@ const STATIC_MIGRATION_OWNERS = new Set([
 ]);
 
 const BEHAVIORAL_MIGRATION_SIGNAL =
-  /PGLiteEngine|PGlite|setupDB|openDB|initSchema|createEngine|openEngine|forEachBackend|testBackends|DATABASE_URL|runMigrations|applyMigrations|createConnectorFixture|executeRaw|\.handler!\(|mkdtemp|spawnSync|execFileSync|execSync|Bun.spawn|runCli|makeDoctorHome|resetPgliteState|writeFileSync|isolatedPersistencePostgres|createSetupFixture|migrationLedger|readLedger|appendCompletedMigration|buildPlan|migrationNotice|runMigrateOnlyCore|withSharedEngine|replayMigration|verifyMigration|v0_11_0|v0_13_1|v0_14_0|v0_22_4|v0_31_0|v0_32_2|gbrainChildCommand|timeoutAdvice|buildTimeoutAdvice|formatTimeoutAdvice|rechunk/i;
+  /PGLiteEngine|PGlite|setupDB|openDB|initSchema|createEngine|openEngine|forEachBackend|testBackends|DATABASE_URL|runMigrations|applyMigrations|createConnectorFixture|executeRaw|\.handler!\(|mkdtemp|spawnSync|execFileSync|execSync|Bun.spawn|runCli|makeDoctorHome|resetPgliteState|writeFileSync|isolatedPersistencePostgres|createSetupFixture|migrationLedger|readLedger|appendCompletedMigration|buildPlan|migrationNotice|runMigrateOnlyCore|withSharedEngine|replayMigration|verifyMigration|v0_11_0|v0_13_1|v0_14_0|v0_22_4|v0_31_0|v0_32_2|tenxbrainChildCommand|timeoutAdvice|buildTimeoutAdvice|formatTimeoutAdvice|rechunk/i;
 
 function walkTestFiles(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

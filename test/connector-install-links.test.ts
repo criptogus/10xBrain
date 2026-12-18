@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { claudeConnectorLink, connectorInstallLinks, cursorInstallLink, installLinkLines } from '../src/core/connector-install-links.ts';
 
-const HOSTED = 'https://gbrain.io/mcp';
+const HOSTED = 'https://tenxbrain.io/mcp';
 const TAILNET = 'https://your-machine.your-tailnet.ts.net/mcp';
-const HOSTED_CLAUDE = 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=GBrain&connectorUrl=https%3A%2F%2Fgbrain.io%2Fmcp';
-const HOSTED_CURSOR = 'cursor://anysphere.cursor-deeplink/mcp/install?name=gbrain&config=eyJ1cmwiOiJodHRwczovL2dicmFpbi5pby9tY3AifQ%3D%3D';
+const HOSTED_CLAUDE = 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=TenxBrain&connectorUrl=https%3A%2F%2Ftenxbrain.io%2Fmcp';
+const HOSTED_CURSOR = 'cursor://anysphere.cursor-deeplink/mcp/install?name=tenxbrain&config=eyJ1cmwiOiJodHRwczovL2dicmFpbi5pby9tY3AifQ%3D%3D';
 const UNLINKABLE = [
   'http://your-machine.your-tailnet.ts.net/mcp',
   'http://127.0.0.1:3131/mcp',
@@ -88,7 +88,7 @@ describe('connectorInstallLinks', () => {
   });
 });
 
-describe('docs carry the hosted gbrain.io links the helpers build', () => {
+describe('docs carry the hosted tenxbrain.io links the helpers build', () => {
   const doc = (p: string) => readFileSync(join(import.meta.dir, '..', p), 'utf-8');
   test('docs/mcp/README.md has both hosted links', () => {
     expect(doc('docs/mcp/README.md')).toContain(claudeConnectorLink(HOSTED)!);

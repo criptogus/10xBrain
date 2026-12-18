@@ -1,8 +1,8 @@
 /**
  * G2: Personal skill follow across machines and harnesses.
  *
- * - `gbrain skills personal-source [--enable | --disable] [--source <id>] [--path <dir>] [--yes] [--json]`
- * - `gbrain skills follow-dir [--enroll | --sync | --leave] [--dir <path>] [--source <id>] [--yes] [--json]`
+ * - `tenxbrain skills personal-source [--enable | --disable] [--source <id>] [--path <dir>] [--yes] [--json]`
+ * - `tenxbrain skills follow-dir [--enroll | --sync | --leave] [--dir <path>] [--source <id>] [--yes] [--json]`
  * - Non-blocking auto-publish on `activate`, revision-checked rollback on `undo` (uc8),
  *   and remote delete on `retire`, gated by file-plane `skills.follow.enabled` and
  *   `skills.follow.publish` (zero engine connect when disabled).
@@ -120,7 +120,7 @@ async function assertPersonalSourceEligible(
         'skill_personal_source_unavailable',
         `Personal skills source "${sourceId}" is not eligible: ${verified.reason}`,
         verified.isShared
-          ? 'Use gbrain skills share on a shared/team brain.'
+          ? 'Use tenxbrain skills share on a shared/team brain.'
           : `Enable owner-only personal skills source "${sourceId}" on the brain host and bind this credential to the owner.`,
       );
     }
@@ -135,7 +135,7 @@ async function assertPersonalSourceEligible(
         whoami?.shared === true
           ? 'Personal skill follow is disabled on shared/team brains; nothing was changed.'
           : 'Resident brain did not confirm single-owner mode (shared !== false); refusing personal skill operation fail-closed.',
-        'Use gbrain skills share on a shared/team brain.',
+        'Use tenxbrain skills share on a shared/team brain.',
       );
     }
     const list = await client.call<SharedSkillList>('list_skills', { schema_version: 2, source_id: sourceId }, { source: sourceId });
@@ -144,7 +144,7 @@ async function assertPersonalSourceEligible(
       throw opError(
         'skill_personal_source_unavailable',
         `Source "${sourceId}" is not an enabled owner-only personal skills source.`,
-        `Run gbrain skills personal-source --enable --source ${sourceId} --yes first.`,
+        `Run tenxbrain skills personal-source --enable --source ${sourceId} --yes first.`,
       );
     }
     return { sourceIncarnation: st.source_incarnation };
@@ -155,7 +155,7 @@ async function assertPersonalSourceEligible(
     throw opError(
       'skill_personal_source_unavailable',
       'Personal skill follow is disabled on shared/team brains; nothing was changed.',
-      `This brain is shared (${sharing.reasons.join('; ')}). Use gbrain skills share instead.`,
+      `This brain is shared (${sharing.reasons.join('; ')}). Use tenxbrain skills share instead.`,
     );
   }
   const row = await readLocalPersonalSourceRow(engine, sourceId);
@@ -163,7 +163,7 @@ async function assertPersonalSourceEligible(
     throw opError(
       'skill_personal_source_unavailable',
       `Source "${sourceId}" is not an active owner-only personal skills source.`,
-      `Run gbrain skills personal-source --enable --source ${sourceId} --yes first.`,
+      `Run tenxbrain skills personal-source --enable --source ${sourceId} --yes first.`,
     );
   }
   const pol = row.policy;
@@ -171,7 +171,7 @@ async function assertPersonalSourceEligible(
     throw opError(
       'skill_personal_source_unavailable',
       `Source "${sourceId}" does not have personal skill follow enabled.`,
-      `Run gbrain skills personal-source --enable --source ${sourceId} --yes first.`,
+      `Run tenxbrain skills personal-source --enable --source ${sourceId} --yes first.`,
     );
   }
   return { sourceIncarnation: row.incarnation };
@@ -276,7 +276,7 @@ export async function inspectPersonalSource(
       pack_id: PERSONAL_SKILLS_PACK_ID,
       mode: 'local_host',
       available,
-      ...(sharing.is_shared ? { reason: 'Personal skill follow is off on shared/team brains; use gbrain skills share instead.' } : {}),
+      ...(sharing.is_shared ? { reason: 'Personal skill follow is off on shared/team brains; use tenxbrain skills share instead.' } : {}),
       is_shared_brain: sharing.is_shared,
       shared_reasons: sharing.reasons,
       exists: !!src && !src.archived,
@@ -287,7 +287,7 @@ export async function inspectPersonalSource(
       skills_count: skillsCount,
       owner_member: ownerMember,
       remote_access_ready: remoteAccessReady,
-      ...(!ownerMember ? { remote_access_note: 'No live owner member is bound on this host yet; local follow works, and remote thin clients require binding an owner member (gbrain access member add <id> && gbrain config set access.owner_member <id>).' } : {}),
+      ...(!ownerMember ? { remote_access_note: 'No live owner member is bound on this host yet; local follow works, and remote thin clients require binding an owner member (tenxbrain access member add <id> && tenxbrain config set access.owner_member <id>).' } : {}),
       local_config: { enabled: localCfg.enabled === true, publish: localCfg.publish !== false, source: localCfg.source ?? null },
     };
   } finally {
@@ -308,7 +308,7 @@ export async function enablePersonalSource(
       `Will create or enable the dedicated owner-only source "${sourceId}" (leaving the default memory source untouched), approve follow/publish policy for owner credentials only, and enable skills.follow on this machine.`,
       {
         fix: {
-          argv: ['gbrain', 'skills', 'personal-source', '--enable', ...(opts.source ? ['--source', sourceId] : []), ...(opts.rootPath ? ['--path', opts.rootPath] : []), '--yes'],
+          argv: ['tenxbrain', 'skills', 'personal-source', '--enable', ...(opts.source ? ['--source', sourceId] : []), ...(opts.rootPath ? ['--path', opts.rootPath] : []), '--yes'],
           ask_user: true,
           consent: ['persistent_install'],
           actor: 'user',
@@ -331,7 +331,7 @@ export async function enablePersonalSource(
         throw opError(
           'skill_personal_source_unavailable',
           `Personal skills source "${sourceId}" is not available from this thin client (${err instanceof Error ? err.message : String(err)}).`,
-          `Enable the personal source on the brain host first (gbrain skills personal-source --enable --source ${sourceId} --yes), then rerun on this machine.`,
+          `Enable the personal source on the brain host first (tenxbrain skills personal-source --enable --source ${sourceId} --yes), then rerun on this machine.`,
         );
       }
       if (!verified.ok) {
@@ -339,7 +339,7 @@ export async function enablePersonalSource(
           'skill_personal_source_unavailable',
           `Personal skills source "${sourceId}" cannot be enabled on this thin client: ${verified.reason}`,
           verified.isShared
-            ? 'Use gbrain skills share to propose skills on a shared/team brain.'
+            ? 'Use tenxbrain skills share to propose skills on a shared/team brain.'
             : `Bind this machine's remote credential to the brain owner member with read access to "${sourceId}", then rerun.`,
         );
       }
@@ -363,7 +363,7 @@ export async function enablePersonalSource(
       throw opError(
         'skill_personal_source_unavailable',
         'Personal skill follow is disabled on shared/team brains; nothing was changed.',
-        `This brain is shared (${sharing.reasons.join('; ')}). Use gbrain skills share to propose team skills instead.`,
+        `This brain is shared (${sharing.reasons.join('; ')}). Use tenxbrain skills share to propose team skills instead.`,
       );
     }
     const ctx = await client.localContext(sourceId);
@@ -387,7 +387,7 @@ export async function enablePersonalSource(
       pack_id: PERSONAL_SKILLS_PACK_ID,
       owner_member: ownerMember,
       remote_access_ready: ownerMember !== null,
-      ...(!ownerMember ? { remote_access_note: 'No live owner member is bound on this host yet; local follow works, and remote thin clients require binding an owner member (gbrain access member add <id> && gbrain config set access.owner_member <id>).' } : {}),
+      ...(!ownerMember ? { remote_access_note: 'No live owner member is bound on this host yet; local follow works, and remote thin clients require binding an owner member (tenxbrain access member add <id> && tenxbrain config set access.owner_member <id>).' } : {}),
       config_updated: true,
     };
   } finally {
@@ -490,7 +490,7 @@ export async function enrollFollowDir(
       `Will enroll this machine to follow source "${sourceId}" into ${dir} and append it after user harness folders in Claude Code and Codex resolver config.`,
       {
         fix: {
-          argv: ['gbrain', 'skills', 'follow-dir', '--enroll', ...(opts.source ? ['--source', sourceId] : []), ...(opts.dir ? ['--dir', dir] : []), '--yes'],
+          argv: ['tenxbrain', 'skills', 'follow-dir', '--enroll', ...(opts.source ? ['--source', sourceId] : []), ...(opts.dir ? ['--dir', dir] : []), '--yes'],
           ask_user: true,
           consent: ['persistent_install'],
           actor: 'user',
@@ -590,14 +590,14 @@ export async function syncFollowDir(
     throw opError(
       'skill_personal_source_unavailable',
       'This machine is not enrolled to follow a personal skills source.',
-      'Run gbrain skills follow-dir --enroll --yes first.',
+      'Run tenxbrain skills follow-dir --enroll --yes first.',
     );
   }
   if (opts.source && opts.source.trim() !== state.source_id) {
     throw opError(
       'invalid_params',
       `This machine is enrolled to follow source "${state.source_id}", not "${opts.source.trim()}".`,
-      `Omit --source to sync "${state.source_id}", or re-enroll with gbrain skills follow-dir --enroll --source ${opts.source.trim()} --yes.`,
+      `Omit --source to sync "${state.source_id}", or re-enroll with tenxbrain skills follow-dir --enroll --source ${opts.source.trim()} --yes.`,
     );
   }
   const client = openSkillBrain(opts);
@@ -939,7 +939,7 @@ export async function rollbackSkillAfterUndo(
       source_id: rec.source_id,
       conflict: isConflict,
       warning: isConflict
-        ? `local undo succeeded, but ${rec.source_id}/${name} moved past rev ${rec.revision.slice(0, 8)} on another machine (revision_conflict). Run gbrain skills follow-dir --sync to inspect or re-activate to publish.`
+        ? `local undo succeeded, but ${rec.source_id}/${name} moved past rev ${rec.revision.slice(0, 8)} on another machine (revision_conflict). Run tenxbrain skills follow-dir --sync to inspect or re-activate to publish.`
         : `local undo succeeded, but rollback in ${rec.source_id} failed (${code}): ${msg}`,
     };
   } finally {
@@ -948,7 +948,7 @@ export async function rollbackSkillAfterUndo(
 }
 
 /**
- * Revision-checked remote delete on `gbrain skills retire` when the skill was
+ * Revision-checked remote delete on `tenxbrain skills retire` when the skill was
  * published to the personal source.
  */
 export async function deleteSkillAfterRetire(

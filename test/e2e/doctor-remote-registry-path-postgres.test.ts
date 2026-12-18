@@ -1,5 +1,5 @@
 /**
- * Wave 20 review: the remote doctor (run_doctor / gbrain remote doctor) must
+ * Wave 20 review: the remote doctor (run_doctor / tenxbrain remote doctor) must
  * not show a remote caller the brain host's filesystem path to the worker
  * registry when that registry can't be read. The local doctor keeps it.
  *
@@ -22,7 +22,7 @@ let home: string;
 describeE2E('remote doctor withholds the worker registry path (Postgres)', () => {
   beforeAll(async () => {
     engine = await setupDB();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-remote-registry-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-remote-registry-'));
     await engine.executeRaw(
       `INSERT INTO minion_jobs (submission_authority, name, queue, status, created_at, updated_at)
        VALUES ('{"version":1,"kind":"application"}'::jsonb, 'embed-backfill', 'default', 'waiting', now() - interval '3 hours', now())`,
@@ -34,7 +34,7 @@ describeE2E('remote doctor withholds the worker registry path (Postgres)', () =>
   });
 
   test('queue_health names the path to the local doctor only', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const dir = workerRegistryDir();
       mkdirSync(dirname(dir), { recursive: true });
       writeFileSync(dir, 'not a directory');

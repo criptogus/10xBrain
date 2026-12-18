@@ -249,7 +249,7 @@ registerBackgroundWorkDrainer({
  * boosted ranking determines which chunks per page are kept.
  */
 const BACKLINK_BOOST_COEF = 0.05;
-const DEBUG = process.env.GBRAIN_SEARCH_DEBUG === '1';
+const DEBUG = process.env.TENX_SEARCH_DEBUG === '1';
 
 /**
  * Apply backlink boost to a result list in place. Mutates each result's score
@@ -624,8 +624,8 @@ export async function runPostFusionStages(
   if (effectiveDates && opts.recency !== 'off') {
     try {
       const dates = await effectiveDates;
-      // Resolve the effective decay map (defaults + gbrain.yml `recency:` +
-      // GBRAIN_RECENCY_DECAY env) instead of the baked-in defaults. The
+      // Resolve the effective decay map (defaults + tenxbrain.yml `recency:` +
+      // TENX_RECENCY_DECAY env) instead of the baked-in defaults. The
       // get_recent_salience SQL path already goes through resolveRecencyDecayMap()
       // (see sql-ranking.ts); using DEFAULT_RECENCY_DECAY directly here meant the
       // hot hybridSearch path silently ignored operator overrides, leaving
@@ -721,7 +721,7 @@ export async function runPostFusionStages(
     const reason = isTimeoutError(err) ? 'timeout' : 'provider_error';
     if (degraded) pushDegraded(degraded, 'supersede_check_failed', reason);
     // The failure class only: an error's message or code can carry a connection string or password.
-    warnOncePerProcess('search-supersede-check-failed', `[gbrain] supersession check failed (${reason}; fail-open, results may include outdated pages)`);
+    warnOncePerProcess('search-supersede-check-failed', `[tenxbrain] supersession check failed (${reason}; fail-open, results may include outdated pages)`);
   }
 }
 
@@ -1021,7 +1021,7 @@ export interface HybridSearchOpts extends SearchOpts {
 }
 
 const QUERY_EMBED_TIMEOUT_MS = (() => {
-  const n = Number(process.env.GBRAIN_QUERY_EMBED_TIMEOUT_MS);
+  const n = Number(process.env.TENX_QUERY_EMBED_TIMEOUT_MS);
   return Number.isFinite(n) && n > 0 ? n : 6_000;
 })();
 

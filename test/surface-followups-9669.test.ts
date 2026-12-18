@@ -64,7 +64,7 @@ for (const kind of testBackends()) {
       const args = { slug_prefix: 'notes/', where: { status: 'active' }, source_ids: ['default'], limit: 1 };
       const res = await dispatchToolCall(engine, 'list_pages', args, stdio('starter'));
       expect(res.isError).toBeFalsy();
-      const notice = (res._meta?.gbrain_notices as Array<{ code: string; fix: { mcp: { arguments: Record<string, unknown> } } }>).find(n => n.code === 'listing_truncated')!;
+      const notice = (res._meta?.tenxbrain_notices as Array<{ code: string; fix: { mcp: { arguments: Record<string, unknown> } } }>).find(n => n.code === 'listing_truncated')!;
       expect(notice.fix.mcp.arguments).toEqual({ ...args, offset: 1 });
       const next = await dispatchToolCall(engine, 'list_pages', notice.fix.mcp.arguments, stdio('starter'));
       const slugs = (JSON.parse(next.content[0]!.text) as Array<{ slug: string }>).map(row => row.slug);

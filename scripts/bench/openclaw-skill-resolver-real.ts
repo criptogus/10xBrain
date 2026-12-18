@@ -6,7 +6,7 @@
  *   bun scripts/bench/openclaw-skill-resolver-real.ts [--openclaw <bin>] [--data <dir>] [--size 750]
  *       [--limit N] [--load N] [--top-gate G] [--out summary.json]   (--out also writes <name>.turns.jsonl, one row per turn)
  *
- * Data: the public labelled set from gbrain-evals' offline skill-ranker eval
+ * Data: the public labelled set from tenxbrain-evals' offline skill-ranker eval
  * (docs/benchmarks/2026-11-07-skill-ranker-offline/data at EVALS_COMMIT): the
  * first --size skills of catalog.jsonl.gz (the eval's own cut; every skill is
  * from a public repository, licences in that directory) and the frozen test
@@ -30,7 +30,7 @@
  * --load N runs N busy-loop processes for the whole run (a loaded machine).
  * --top-gate G sets skills.resolver.per_harness.openclaw.top_gate before setup
  * (0 turns the no-skill gate off); without it the resolver's default applies.
- * The summary names the OpenClaw version, gbrain commit, CPU count, catalog,
+ * The summary names the OpenClaw version, tenxbrain commit, CPU count, catalog,
  * request set and load beside every number.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -55,11 +55,11 @@ if (!bin) { console.error('no OpenClaw CLI: pass --openclaw <bin> or put opencla
 
 let data = opt('--data');
 if (!data) {
-  data = join(tmpdir(), 'gbrain-skill-ranker-data-' + EVALS_COMMIT.slice(0, 12));
+  data = join(tmpdir(), 'tenxbrain-skill-ranker-data-' + EVALS_COMMIT.slice(0, 12));
   mkdirSync(data, { recursive: true });
   for (const f of FILES) {
     if (existsSync(join(data, f))) continue;
-    const r = await fetch('https://raw.githubusercontent.com/garrytan/gbrain-evals/' + EVALS_COMMIT + '/' + EVALS_DIR + '/' + f);
+    const r = await fetch('https://raw.githubusercontent.com/garrytan/tenxbrain-evals/' + EVALS_COMMIT + '/' + EVALS_DIR + '/' + f);
     if (!r.ok) { console.error('download failed: ' + f + ' ' + r.status); process.exit(2); }
     writeFileSync(join(data, f), Buffer.from(await r.arrayBuffer()));
   }
@@ -95,10 +95,10 @@ try {
     if ((await oc.openclaw(['config', 'set', k!, v!])).code !== 0) throw new Error('openclaw config set ' + k + ' failed');
   }
   const version = (await oc.openclaw(['--version'])).stdout.trim().split('\n').at(-1) ?? '';
-  if ((await oc.gbrain(['init', '--pglite', '--no-embedding'])).code !== 0) throw new Error('gbrain init failed');
-  if (topGate && (await oc.gbrain(['config', 'set', 'skills.resolver.per_harness.openclaw.top_gate', topGate])).code !== 0) throw new Error('gbrain config set top_gate failed');
-  const setup = await oc.gbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--gbrain-bin', oc.gbrainBin, '--json']);
-  if (setup.code !== 0) throw new Error('gbrain setup openclaw failed:\n' + setup.stderr.slice(-3000));
+  if ((await oc.tenxbrain(['init', '--pglite', '--no-embedding'])).code !== 0) throw new Error('tenxbrain init failed');
+  if (topGate && (await oc.tenxbrain(['config', 'set', 'skills.resolver.per_harness.openclaw.top_gate', topGate])).code !== 0) throw new Error('tenxbrain config set top_gate failed');
+  const setup = await oc.tenxbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--tenxbrain-bin', oc.tenxbrainBin, '--json']);
+  if (setup.code !== 0) throw new Error('tenxbrain setup openclaw failed:\n' + setup.stderr.slice(-3000));
   const listed = JSON.parse(setup.stdout).skill_resolver.agents?.[0]?.skills;
   if (listed !== catalog.length) console.error('[bench] warning: setup listed ' + listed + ' of ' + catalog.length + ' catalog skills');
   await oc.startGateway();
@@ -137,8 +137,8 @@ try {
   };
   const gitHead = Bun.spawnSync(['git', '-C', REPO, 'rev-parse', 'HEAD']).stdout.toString().trim();
   const summary = {
-    openclaw: version, gbrain_commit: gitHead, cpus: cpus().length, load_processes: load, top_gate: topGate ? Number(topGate) : 'resolver default',
-    catalog: { source: 'garrytan/gbrain-evals@' + EVALS_COMMIT + ' ' + EVALS_DIR + '/catalog.jsonl.gz', skills: catalog.length, listed_by_setup: listed, all_listed: listed === catalog.length },
+    openclaw: version, tenxbrain_commit: gitHead, cpus: cpus().length, load_processes: load, top_gate: topGate ? Number(topGate) : 'resolver default',
+    catalog: { source: 'garrytan/tenxbrain-evals@' + EVALS_COMMIT + ' ' + EVALS_DIR + '/catalog.jsonl.gz', skills: catalog.length, listed_by_setup: listed, all_listed: listed === catalog.length },
     requests: { source: 'test.jsonl + stress-test.jsonl (frozen labelled split)', turns: run.length },
     all: summarize(rows),
     by_intent: Object.fromEntries([...new Set(rows.map((r) => r.intent))].map((k) => [k, summarize(rows.filter((r) => r.intent === k))])),

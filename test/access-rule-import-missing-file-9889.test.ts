@@ -1,10 +1,10 @@
 /**
- * #9889: gbrain access rule import --file <missing path> surfaced the raw ENOENT as an internal error, so a caller
+ * #9889: tenxbrain access rule import --file <missing path> surfaced the raw ENOENT as an internal error, so a caller
  * could not tell from the structured response that the fix was to pass an existing file.
  *
  * 1. Protects: a missing --file is invalid_params naming the path, and nothing is written.
  * 2. Fails when: the import reads the file without mapping ENOENT.
- * 3. Real seams: the gbrain access rule CLI module on a repo-less PGLite brain.
+ * 3. Real seams: the tenxbrain access rule CLI module on a repo-less PGLite brain.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -19,7 +19,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-access-import-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-access-import-'));
 });
 afterAll(async () => {
   await engine.disconnect();

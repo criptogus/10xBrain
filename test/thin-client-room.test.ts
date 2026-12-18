@@ -20,16 +20,16 @@ import { setOwner } from '../src/core/access/owner.ts';
 import { routedRoom } from '../src/cli/room.ts';
 import { ownerCookie, registerOAuthClient, startServeHttp, thinClientConfig, type LiveServeHttp } from './helpers/live-mcp-servers.ts';
 import { withEnv } from './helpers/with-env.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 let engine: PGLiteEngine;
 let serve: LiveServeHttp;
-let config: GBrainConfig;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-thin-client-room-'));
-const inHome = (fn: () => Promise<void>) => () => withEnv({ GBRAIN_HOME: home }, fn);
+let config: TenxBrainConfig;
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-thin-client-room-'));
+const inHome = (fn: () => Promise<void>) => () => withEnv({ TENX_HOME: home }, fn);
 
 beforeAll(inHome(async () => {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();

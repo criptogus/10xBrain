@@ -46,7 +46,7 @@
  * jobs worker) never promotes and never starts full on an unanswered probe; it keeps deferring until the pause clears.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { LANE_BUSY, type ConsumerStatus, type PersistenceConsumer, type PersistenceConsumerLike } from './consumer.ts';
 import {
   CONSUMER_LAPSED_MS, CONSUMER_LIVE_MS, consumerIdentity, consumerRowProvablyDead, consumerWedged, listHostConsumers, RESIDENT_CONSUMER_KINDS, startConsumerHeartbeat,
@@ -67,7 +67,7 @@ export const OWNER_RESTART_GRACE_MS = CONSUMER_LIVE_MS;
 
 let ownConsumerForced: string | null = null;
 /**
- * B1d: the process-level escape hatch (`gbrain sync --no-delegate`, or the skew fallback when an older `serve` cannot take a
+ * B1d: the process-level escape hatch (`tenxbrain sync --no-delegate`, or the skew fallback when an older `serve` cannot take a
  * hand-off): every consumer this process starts from now on is full, and a waiter-only consumer already made promotes.
  */
 export function forceOwnConsumer(reason: string): void { ownConsumerForced = reason; }
@@ -97,7 +97,7 @@ const ownerOf = (row: ListedConsumer): ElectedOwner => ({ kind: row.kind, pid: r
   renewed_age_ms: row.renewed_age_ms, restart_required: row.restart_required, root_barrier_age_ms: row.root_barrier_age_ms, mode: row.mode });
 
 export interface WaiterOnlyConsumerOpts {
-  /** The gbrain command this process runs (`claimOwnerKind()`); resident kinds only reach this class. */
+  /** The tenxbrain command this process runs (`claimOwnerKind()`); resident kinds only reach this class. */
   kind: string;
   hostId: string;
   pollMs?: number;
@@ -141,7 +141,7 @@ export class WaiterOnlyConsumer implements PersistenceConsumerLike {
   private readonly self = consumerIdentity();
   /** The probe reads through the consumer's statement route (the direct lane when the engine has one). */
   private readonly statements: BrainEngine;
-  constructor(readonly engine: BrainEngine, readonly config: GBrainConfig, private readonly makeConsumer: () => PersistenceConsumer, private readonly opts: WaiterOnlyConsumerOpts) {
+  constructor(readonly engine: BrainEngine, readonly config: TenxBrainConfig, private readonly makeConsumer: () => PersistenceConsumer, private readonly opts: WaiterOnlyConsumerOpts) {
     this.delayMs = opts.pollMs ?? 250;
     this.statements = consumerStatementEngine(engine);
   }
@@ -179,7 +179,7 @@ export class WaiterOnlyConsumer implements PersistenceConsumerLike {
   private backoff(): void { this.delayMs = Math.min(Math.max(this.delayMs, this.opts.pollMs ?? 250) * 2, Math.max(this.opts.pollMs ?? 250, this.opts.idleMaxMs ?? 5000)); }
   private log(line: string): void {
     if (this.opts.log) { this.opts.log(line); return; }
-    process.stderr.write(`[persistence] ${line}; fix: gbrain sources writer status --json; docs: docs/guides/live-sync.md#one-consumer-per-host\n`);
+    process.stderr.write(`[persistence] ${line}; fix: tenxbrain sources writer status --json; docs: docs/guides/live-sync.md#one-consumer-per-host\n`);
   }
   /**
    * GST-4230: a probing process the pause holds claims nothing instead of starting full; true when it did. With no live

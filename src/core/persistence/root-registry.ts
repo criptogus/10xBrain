@@ -152,7 +152,7 @@ function markerExists(path: string): boolean {
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
     throw opError('writer_coordinator_required', 'Managed-root marker cannot be inspected.',
-      `gbrain could not read ${path} (${(error as NodeJS.ErrnoException).code ?? 'unknown error'}), so it cannot tell whether this checkout is managed and refuses the write. Fix the path's permissions for this user, then run the command again.`);
+      `tenxbrain could not read ${path} (${(error as NodeJS.ErrnoException).code ?? 'unknown error'}), so it cannot tell whether this checkout is managed and refuses the write. Fix the path's permissions for this user, then run the command again.`);
   }
 }
 /** Shared refusal marker helps installations with separate homes. It NEVER grants ownership. */
@@ -169,15 +169,15 @@ function* coveringRootMarkers(path: string): Generator<{ root: string; marker: s
   for (;;) {
     // A prepared claim is already a durable refusal, including when its target
     // directory does not yet exist. Ownership still requires SQL/native proof.
-    const reservation = join(dirname(current), `.gbrain-owner-${createHash('sha256').update(current).digest('hex')}.json`);
+    const reservation = join(dirname(current), `.tenxbrain-owner-${createHash('sha256').update(current).digest('hex')}.json`);
     if (markerExists(reservation)) yield { root: current, marker: reservation, kind: 'reservation' };
     if (existsSync(current) && statSync(current).isDirectory()) {
-      for (const [name, kind] of [['.gbrain-owner.json', 'stamp'], ['.gbrain-managed', 'managed']] as const) {
+      for (const [name, kind] of [['.tenxbrain-owner.json', 'stamp'], ['.tenxbrain-managed', 'managed']] as const) {
         const marker = join(current, name);
         if (markerExists(marker)) yield { root: current, marker, kind };
       }
       const metadata = gitMetadataDirectory(current);
-      if (metadata && markerExists(join(metadata, 'gbrain-managed.json'))) yield { root: current, marker: join(metadata, 'gbrain-managed.json'), kind: 'managed' };
+      if (metadata && markerExists(join(metadata, 'tenxbrain-managed.json'))) yield { root: current, marker: join(metadata, 'tenxbrain-managed.json'), kind: 'managed' };
     }
     const parent = dirname(current);
     if (parent === current) return;
@@ -380,7 +380,7 @@ function readExistingRelocatedFrom(file: string, brainId: string, worktreeId: st
 export function recordManagedRoots(brainId: string, records: ManagedRootRecord[], modeEpoch?: number): ManagedRootRecord[] {
   if (!/^[a-f0-9-]{36}$/i.test(brainId)) {
     throw opError('storage_error', 'Invalid managed-root brain identity.',
-      'The managed-root registry was given a brain identity that is not a UUID, so nothing was recorded. This is an internal fault: run gbrain doctor --json and report it to the user.');
+      'The managed-root registry was given a brain identity that is not a UUID, so nothing was recorded. This is an internal fault: run tenxbrain doctor --json and report it to the user.');
   }
   const canonical = canonicalManagedRoots(records);
   if (!canonical.length) return canonical;
@@ -400,7 +400,7 @@ export function recordManagedRoots(brainId: string, records: ManagedRootRecord[]
       // #7338/#7988: a datastore, or a root no checkout tracks, is marked in its own directory, never in the metadata of a
       // repository that only encloses it.
       const metadata = record.datastore ? null : checkoutGitMetadata(root);
-      const marker = metadata ? join(metadata, 'gbrain-managed.json') : join(root, '.gbrain-managed');
+      const marker = metadata ? join(metadata, 'tenxbrain-managed.json') : join(root, '.tenxbrain-managed');
       if (!existsSync(marker)) writePrivateRecord(marker, JSON.stringify({ version: 1, managed: true, brain_id: brainId, ...(modeEpoch !== undefined ? { mode_epoch: modeEpoch } : {}) }));
     }
   }
@@ -619,7 +619,7 @@ export function registeredManagedRootRecords(verifyOwners = false): Array<{ root
     if (code === 'ENOENT') return [];
     // GST-1623: an unlistable registry is a typed refusal, never a raw error.
     throw opError('writer_coordinator_required', 'Managed-root ownership records cannot be listed.',
-      `gbrain could not read ${directory} (${code ?? 'unknown error'}), so it cannot tell which checkouts this brain manages and refuses the command. Fix the path's permissions for this user (or move aside a file standing where that directory belongs), then run the command again.`);
+      `tenxbrain could not read ${directory} (${code ?? 'unknown error'}), so it cannot tell which checkouts this brain manages and refuses the command. Fix the path's permissions for this user (or move aside a file standing where that directory belongs), then run the command again.`);
   }
   const records: Array<{ root: string; source_id?: string; brain_id?: string }> = [];
   for (const file of files.filter(file => file.endsWith('.json'))) {
@@ -632,7 +632,7 @@ export function registeredManagedRootRecords(verifyOwners = false): Array<{ root
     } catch (error) {
       const cause = (error as NodeJS.ErrnoException).code ?? (error instanceof Error ? error.message : String(error));
       throw new OperationError('writer_coordinator_required', 'Managed-root ownership records are unreadable.',
-        `gbrain could not read the managed-root record ${join(directory, file)} (${cause}). Repair the local persistence registry through writer administration before running filesystem maintenance.`);
+        `tenxbrain could not read the managed-root record ${join(directory, file)} (${cause}). Repair the local persistence registry through writer administration before running filesystem maintenance.`);
     }
   }
   return records;

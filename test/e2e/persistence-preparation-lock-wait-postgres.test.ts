@@ -42,7 +42,7 @@ import { hasDatabase } from './helpers.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { waitFor } from '../helpers/wait-for.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-prep-lock-wait-e2e-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-prep-lock-wait-e2e-'));
 let engine: BrainEngine | undefined;
 let databaseUrl = '';
 let closePostgres: (() => Promise<void>) | undefined;
@@ -138,7 +138,7 @@ beforeAll(async () => {
   resetWriteSwitches();
 }, 120_000);
 afterAll(async () => {
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -148,7 +148,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(!hasDatabase())('a lock-blocked preparation read ends at the budget (Postgres, #6278 plan 1.4)', () => {
-  test('the member is released preparation_deadline at the budget with no statement left on the server, and commits once the lock is dropped', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+  test('the member is released preparation_deadline at the budget with no statement left on the server, and commits once the lock is dropped', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
     if (!engine) return;
     const f = await fixture(engine, 200);
     const stuckSlug = 'notes/n052', stuckPath = 'notes/n052.md';
@@ -200,7 +200,7 @@ describe.skipIf(!hasDatabase())('a lock-blocked preparation read ends at the bud
     expect(await engine.getPage(stuckSlug, { sourceId: f.id })).not.toBeNull();
   }), 300_000);
 
-  test('a lock held past both attempts finishes the member preparation_stalled and the run ends blocked instead of waiting for the watchdog', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_BULK_SIZE: '1' }, async () => {
+  test('a lock held past both attempts finishes the member preparation_stalled and the run ends blocked instead of waiting for the watchdog', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_BULK_SIZE: '1' }, async () => {
     if (!engine) return;
     const f = await fixture(engine, 60);
     const stuckSlug = 'notes/n024', stuckPath = 'notes/n024.md';

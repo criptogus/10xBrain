@@ -236,7 +236,7 @@ describe('engine parity: lifecycle', () => {
       await engine.putPage('companies/init-acme', { type: 'company', title: 'Acme', compiled_truth: 'Acme body.', timeline: '' });
       await engine.addLink('people/init-alice', 'companies/init-acme', '', 'works_at');
       await engine.setConfig('parity.lifecycle.marker', 'before-init');
-      // A brain made by `gbrain init` records its embedding model; initSchema on an existing brain refuses to
+      // A brain made by `tenxbrain init` records its embedding model; initSchema on an existing brain refuses to
       // run when the stored model is unknown (same refusal on both engines), so record the default model first.
       await engine.setConfig('embedding_model', 'voyage:voyage-4');
       await engine.initSchema();
@@ -275,7 +275,7 @@ describe('engine parity: lifecycle', () => {
     'connect, initSchema, write, then disconnect runs the shutdown hooks and closes the engine',
     { methods: ['connect', 'initSchema', 'putPage', 'getPage', 'registerBeforeDisconnect', 'disconnect', 'setConfig'] },
     async (engine, _backend, ctx) => {
-      // The Postgres second engine opens the arm's own database; record its embedding model as `gbrain init` would.
+      // The Postgres second engine opens the arm's own database; record its embedding model as `tenxbrain init` would.
       await engine.setConfig('embedding_model', 'voyage:voyage-4');
       const { engine: second, config } = ctx.unconnectedEngine();
       await second.connect(config);

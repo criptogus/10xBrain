@@ -16,7 +16,7 @@ import { MinionQueue } from '../../src/core/minions/queue.ts';
 import { buildBrainTools } from '../../src/core/minions/tools/brain-allowlist.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
 import type { MinionJobContext, SubagentHandlerData } from '../../src/core/minions/types.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import {
   runSubagentOneshot,
   parseOneshotResponse,
@@ -99,7 +99,7 @@ function makeArgs(
   const tools = buildBrainTools({
     subagentId: ctx.id,
     engine,
-    config: { engine: 'pglite' } as unknown as GBrainConfig,
+    config: { engine: 'pglite' } as unknown as TenxBrainConfig,
     allowedSlugPrefixes: data.allowed_slug_prefixes,
     sourceId: data.source_id,
     deferEmbeds: true,

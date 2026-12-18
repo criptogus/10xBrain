@@ -1,12 +1,12 @@
 /**
- * gbrain sources add --kind google — the v0.47 non-vault access flags
+ * tenxbrain sources add --kind google — the v0.47 non-vault access flags
  * (--access vault|command|env, --token-command, --token-env) on a real PGLite
  * engine (src/commands/sources.ts:runAdd → src/core/sources-ops.ts Path D).
  *
  * Output capture swaps process.stdout/stderr.write AND console.log/error
  * (Bun's console does not route through the stream swap) and stubs
  * process.exit — the same harness family as test/loops-cli.test.ts. Every
- * test runs under a temp GBRAIN_HOME so the credential vault and the managed
+ * test runs under a temp TENX_HOME so the credential vault and the managed
  * clone dir are hermetic. Synthetic accounts only (alice@example.com).
  */
 import { describe, expect, test, beforeAll, afterAll, beforeEach } from 'bun:test';
@@ -84,16 +84,16 @@ async function captured(fn: () => Promise<void>): Promise<Captured> {
   return { out: outChunks.join(''), err: errChunks.join(''), exitCalled };
 }
 
-/** Run `gbrain sources add <id> --kind google --account alice@example.com …`
- *  under a fresh temp GBRAIN_HOME (returned for vault seeding via `seed`). */
+/** Run `tenxbrain sources add <id> --kind google --account alice@example.com …`
+ *  under a fresh temp TENX_HOME (returned for vault seeding via `seed`). */
 async function addGoogle(
   id: string,
   extra: string[],
   opts: { seed?: (home: string) => void; env?: Record<string, string | undefined> } = {},
 ): Promise<Captured> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-gflags-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-gflags-home-'));
   opts.seed?.(home);
-  return withEnv({ GBRAIN_HOME: home, ...(opts.env ?? {}) }, () =>
+  return withEnv({ TENX_HOME: home, ...(opts.env ?? {}) }, () =>
     captured(() =>
       runSources(engine, ['add', id, '--kind', 'google', '--account', 'alice@example.com', ...extra]),
     ),
@@ -112,7 +112,7 @@ async function sourceConfig(id: string): Promise<Record<string, unknown> | null>
 
 /** Write a minimal vault with a connected google:alice@example.com entry. */
 function seedVault(home: string): void {
-  const dir = join(home, '.gbrain');
+  const dir = join(home, '.tenxbrain');
   mkdirSync(dir, { recursive: true });
   const shape: VaultFileShape = {
     version: 1,
@@ -197,24 +197,24 @@ describe('sources add --kind google command mode', () => {
 
 describe('sources add --kind google env mode', () => {
   test('registers with g_access + g_token_env; a set var raises no warning', async () => {
-    const r = await addGoogle('genv', ['--access', 'env', '--token-env', 'GBRAIN_TEST_GFLAGS_TOKEN'], {
-      env: { GBRAIN_TEST_GFLAGS_TOKEN: 'env-token-abc123' },
+    const r = await addGoogle('genv', ['--access', 'env', '--token-env', 'TENX_TEST_GFLAGS_TOKEN'], {
+      env: { TENX_TEST_GFLAGS_TOKEN: 'env-token-abc123' },
     });
     expect(r.exitCalled).toBeUndefined();
     expect(r.out).toContain('Created source "genv"');
     expect(r.err).not.toContain('is not set in this shell');
     const cfg = (await sourceConfig('genv'))!;
     expect(cfg.g_access).toBe('env');
-    expect(cfg.g_token_env).toBe('GBRAIN_TEST_GFLAGS_TOKEN');
+    expect(cfg.g_token_env).toBe('TENX_TEST_GFLAGS_TOKEN');
     expect('g_token_command' in cfg).toBe(false);
   });
 
   test('an unset var warns but still registers', async () => {
-    const r = await addGoogle('genv-warn', ['--access', 'env', '--token-env', 'GBRAIN_TEST_GFLAGS_TOKEN'], {
-      env: { GBRAIN_TEST_GFLAGS_TOKEN: undefined },
+    const r = await addGoogle('genv-warn', ['--access', 'env', '--token-env', 'TENX_TEST_GFLAGS_TOKEN'], {
+      env: { TENX_TEST_GFLAGS_TOKEN: undefined },
     });
     expect(r.exitCalled).toBeUndefined();
-    expect(r.err).toContain('$GBRAIN_TEST_GFLAGS_TOKEN is not set in this shell');
+    expect(r.err).toContain('$TENX_TEST_GFLAGS_TOKEN is not set in this shell');
     expect(r.out).toContain('Created source "genv-warn"');
     expect((await sourceConfig('genv-warn'))!.g_access).toBe('env');
   });
@@ -226,17 +226,17 @@ describe('--token-env is shared by both kinds (github shadowing regression)', ()
     // named var; google's env access mode reads an access token from it.
     // Parsed once and routed by kind — an earlier draft's separate google
     // parse shadowed the github one and silently dropped the flag.
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-gflags-home-'));
-    const r = await withEnv({ GBRAIN_HOME: home }, () =>
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-gflags-home-'));
+    const r = await withEnv({ TENX_HOME: home }, () =>
       captured(() =>
-        runSources(engine, ['add', 'ghtok', '--kind', 'github', '--token-env', 'GBRAIN_TEST_GH_PAT']),
+        runSources(engine, ['add', 'ghtok', '--kind', 'github', '--token-env', 'TENX_TEST_GH_PAT']),
       ),
     );
     expect(r.exitCalled).toBeUndefined();
     expect(r.out).toContain('Created source "ghtok"');
     const cfg = (await sourceConfig('ghtok'))!;
     expect(cfg.kind).toBe('github');
-    expect(cfg.gh_token_env).toBe('GBRAIN_TEST_GH_PAT');
+    expect(cfg.gh_token_env).toBe('TENX_TEST_GH_PAT');
     // And the google-side validation does NOT fire for github adds.
     expect(r.err).not.toContain('--access');
   });
@@ -291,7 +291,7 @@ describe('sources add --kind google --calendar-id', () => {
     const r = await addGoogle('gcal-empty', ['--calendar-id', ''], { seed: seedVault });
     expect(r.exitCalled).toBe(2);
     expect(r.err).toContain('--calendar-id needs a value');
-    expect(r.err).toContain('gbrain google calendars');
+    expect(r.err).toContain('tenxbrain google calendars');
     expect(await sourceConfig('gcal-empty')).toBeNull();
   });
 

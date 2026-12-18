@@ -1,3 +1,3 @@
-/** Thin wrapper over @gskills/core/resolver/sources plus gbrain's bundled skills source. */
+/** Thin wrapper over @gskills/core/resolver/sources plus tenxbrain's bundled skills source. */
 export * from '@gskills/core/resolver/sources';
-export { gbrainBundledSource as readBundledSource } from './host.ts';
+export { tenxbrainBundledSource as readBundledSource } from './host.ts';

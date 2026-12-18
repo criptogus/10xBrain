@@ -1,13 +1,13 @@
 /**
- * Shared fixture + normalizer for the W0 `gbrain doctor --json` goldens
+ * Shared fixture + normalizer for the W0 `tenxbrain doctor --json` goldens
  * (test/doctor-json-golden.test.ts on PGLite, test/e2e/doctor-json-golden.test.ts
  * on Postgres).
  *
- * Hermetic child: a fresh temp home (HOME = GBRAIN_HOME), cwd outside the
+ * Hermetic child: a fresh temp home (HOME = TENX_HOME), cwd outside the
  * repo (so working-tree state such as eval_drift never leaks in), audit and
  * sync-failure ledgers under the home, a two-line fixture skills dir passed
  * with `--skills-dir`, PATH reduced to a private bun symlink plus /usr/bin:/bin
- * (a globally linked `gbrain` would otherwise make npm_squat fire), every provider key removed, startup hooks skipped, and
+ * (a globally linked `tenxbrain` would otherwise make npm_squat fire), every provider key removed, startup hooks skipped, and
  * `fetch` refused by test/helpers/no-network-preload.ts (attempted URLs are
  * returned so the test can assert none happened).
  *
@@ -53,7 +53,7 @@ export interface DoctorHome {
 
 /** `opts.clock`: an ISO instant; the home's CLI processes share one clock that reads it now and moves forward from it. */
 export function makeDoctorHome(prefix: string, opts: { clock?: string } = {}): DoctorHome {
-  const home = mkdtempSync(join(tmpdir(), `gbrain-${prefix}-`));
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-${prefix}-`));
   const work = join(home, 'work');
   const skillsDir = join(home, 'skills');
   mkdirSync(work, { recursive: true });
@@ -79,7 +79,7 @@ export function makeDoctorHome(prefix: string, opts: { clock?: string } = {}): D
   };
 }
 
-export interface GbrainRun {
+export interface tenxbrainRun {
   args: string[];
   exitCode: number;
   stdout: string;
@@ -103,25 +103,25 @@ function settleRepoIndex(): void {
   Bun.spawnSync(['git', 'update-index', '-q', '--refresh'], { cwd: REPO_ROOT, stdout: 'ignore', stderr: 'ignore' });
 }
 
-export async function runGbrain(h: DoctorHome, args: string[], env: Record<string, string | undefined> = {}, timeoutMs = 120_000): Promise<GbrainRun> {
+export async function runtenxbrain(h: DoctorHome, args: string[], env: Record<string, string | undefined> = {}, timeoutMs = 120_000): Promise<tenxbrainRun> {
   const childEnv: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) childEnv[k] = v;
   for (const k of PROVIDER_ENV_KEYS) delete childEnv[k];
-  for (const k of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_REMOTE_CLIENT_SECRET', 'GBRAIN_PGLITE_SNAPSHOT', 'GBRAIN_SKILLS_DIR', 'OPENCLAW_WORKSPACE']) delete childEnv[k];
+  for (const k of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_REMOTE_CLIENT_SECRET', 'TENX_PGLITE_SNAPSHOT', 'TENX_SKILLS_DIR', 'OPENCLAW_WORKSPACE']) delete childEnv[k];
   // harness_wiring reads agent markers and harness config homes: keep the golden independent of the host's harness.
   for (const k of ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'CODEX_HOME', 'OPENCODE', 'OPENCODE_PID', 'XDG_CONFIG_HOME']) delete childEnv[k];
   Object.assign(childEnv, {
     HOME: h.home,
-    GBRAIN_HOME: h.home,
-    GBRAIN_AUDIT_DIR: join(h.home, 'audit'),
-    GBRAIN_SYNC_FAILURES_DIR: join(h.home, 'sync-failures'),
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
-    GBRAIN_TEST_NET_LOG: h.netLog,
+    TENX_HOME: h.home,
+    TENX_AUDIT_DIR: join(h.home, 'audit'),
+    TENX_SYNC_FAILURES_DIR: join(h.home, 'sync-failures'),
+    TENX_SKIP_STARTUP_HOOKS: '1',
+    TENX_TEST_NET_LOG: h.netLog,
     NO_COLOR: '1',
     PATH: [join(h.home, 'bin'), '/usr/bin', '/bin'].join(delimiter),
   });
-  delete childEnv.GBRAIN_TEST_CLOCK_OFFSET_MS;
-  if (h.clockOffsetMs !== undefined) childEnv.GBRAIN_TEST_CLOCK_OFFSET_MS = String(h.clockOffsetMs);
+  delete childEnv.TENX_TEST_CLOCK_OFFSET_MS;
+  if (h.clockOffsetMs !== undefined) childEnv.TENX_TEST_CLOCK_OFFSET_MS = String(h.clockOffsetMs);
   for (const [k, v] of Object.entries(env)) {
     if (v === undefined) delete childEnv[k];
     else childEnv[k] = v;
@@ -153,9 +153,9 @@ export function networkAttempts(h: DoctorHome): string[] {
   return existsSync(h.netLog) ? readFileSync(h.netLog, 'utf-8').split('\n').filter(Boolean) : [];
 }
 
-/** Rewrite the fresh config.json (the only way `gbrain init` leaves it) with `patch`. */
+/** Rewrite the fresh config.json (the only way `tenxbrain init` leaves it) with `patch`. */
 export function patchConfig(h: DoctorHome, patch: (cfg: Record<string, unknown>) => void): void {
-  const file = join(h.home, '.gbrain', 'config.json');
+  const file = join(h.home, '.tenxbrain', 'config.json');
   const cfg = JSON.parse(readFileSync(file, 'utf-8')) as Record<string, unknown>;
   patch(cfg);
   writeFileSync(file, JSON.stringify(cfg, null, 2) + '\n');
@@ -195,7 +195,7 @@ export function normalizeDoctorText(text: string, roots: Record<string, string>,
  * report must name the migration registry maximum as both the brain's schema
  * version and the latest version, so normalizing it away hides nothing.
  */
-export function expectSchemaLatestMatchesRegistry(run: GbrainRun): void {
+export function expectSchemaLatestMatchesRegistry(run: tenxbrainRun): void {
   const checks = (run.json as { checks?: Array<{ name: string; message: string }> } | null)?.checks ?? [];
   const message = checks.find((c) => c.name === 'schema_version')?.message ?? '<no schema_version check>';
   const expected = `Version ${REGISTRY_LATEST} (latest: ${REGISTRY_LATEST})`;
@@ -235,10 +235,10 @@ function maskSessionLaneCensus(report: unknown): unknown {
     ? { ...check, status: '<live-census>', message: '<live-census>', details: '<live-census>' } : check) };
 }
 
-const READ_HEARTBEAT_LINE = /^\[gbrain\] still reading .+ \(\d+ s so far\); no result yet\.$/;
+const READ_HEARTBEAT_LINE = /^\[tenxbrain\] still reading .+ \(\d+ s so far\); no result yet\.$/;
 
 export function doctorJsonNormalizer(extra: Array<[RegExp | string, string]> = [], name = 'doctor-json-v1') {
-  return defineNormalizer<GbrainRun>(name, (run) => {
+  return defineNormalizer<tenxbrainRun>(name, (run) => {
     const fn = (s: string) => normalizeDoctorText(s, run.roots, extra);
     return {
       args: run.args.map(fn),

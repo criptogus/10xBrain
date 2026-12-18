@@ -2,10 +2,10 @@
  * #3697 — remediation text must name commands that actually resolve.
  *
  * Error messages, hints, and CHANGELOG "To take advantage" blocks routinely
- * rotted into naming commands that do not exist (`gbrain extract status
- * --rebuild-rollup`), flags the command never parses (`gbrain think --ab`,
- * `gbrain embed --source-id`), or subcommands that were never wired
- * (`gbrain takes nudge --hush`). Remediation text is the one string nobody
+ * rotted into naming commands that do not exist (`tenxbrain extract status
+ * --rebuild-rollup`), flags the command never parses (`tenxbrain think --ab`,
+ * `tenxbrain embed --source-id`), or subcommands that were never wired
+ * (`tenxbrain takes nudge --hush`). Remediation text is the one string nobody
  * ever runs: it is emitted only on a failure path and read only by someone
  * already stuck — so it rots silently, in the worst possible place.
  *
@@ -14,18 +14,18 @@
  * scripts/check-test-discriminates.sh and CONTRIBUTING.md's Discrimination
  * test field from #3665):
  *
- *   1. CHANGELOG (topmost entry) + changelog.d fragments: every `gbrain <verb>`
+ *   1. CHANGELOG (topmost entry) + changelog.d fragments: every `tenxbrain <verb>`
  *      in fenced code / inline spans resolves to a live command. Historical
  *      entries document their era's CLI and are never rewritten (CLAUDE.md), so
  *      only the shipped top entry and unreleased fragments are gated — rot is
  *      caught on PR CI before the release lane folds fragments into CHANGELOG.md.
  *
  *   2. src remediation strings: any string in src TS files that names
- *      `gbrain <verb> ... --flag` must use a verb that resolves AND flags
+ *      `tenxbrain <verb> ... --flag` must use a verb that resolves AND flags
  *      present in that command's CLI_FLAG_REGISTRY row. The registry is
  *      deliberately over-inclusive (help-text mentions count), so a flag it
  *      does not know for that command is a strong rot signal. Verbs without
- *      any --flag in the same string are NOT gated (prose like "this gbrain
+ *      any --flag in the same string are NOT gated (prose like "this tenxbrain
  *      build expects" would drown the signal) — documented limitation.
  *
  * The companion sibling is test/docs-cli-commands.test.ts (#3502), which
@@ -38,7 +38,7 @@ import { tmpdir } from 'os';
 import { dirname, join, relative } from 'path';
 import { ROUTE_COMMAND_ALIASES, routeCommand } from '../src/cli/command-route.ts';
 import { CLI_FLAG_REGISTRY } from '../src/core/cli-flag-registry.generated.ts';
-import { codeRegions, gbrainInvocations, HISTORICAL_MARKER, liveCliVerbs } from './helpers/cli-command-surface.ts';
+import { codeRegions, tenxbrainInvocations, HISTORICAL_MARKER, liveCliVerbs } from './helpers/cli-command-surface.ts';
 
 const ROOT = dirname(import.meta.dir);
 
@@ -68,8 +68,8 @@ const REGISTRY_GAPS: Record<string, string[]> = {
  * prune it from here then.
  */
 const CHANGELOG_ALLOWLIST = new Set([
-  // v0.46.25.0 wrote `gbrain migrate-engine`; the real grammar is
-  // `gbrain migrate --to <engine>` (migrate-engine.ts is the module name,
+  // v0.46.25.0 wrote `tenxbrain migrate-engine`; the real grammar is
+  // `tenxbrain migrate --to <engine>` (migrate-engine.ts is the module name,
   // not the command).
   'migrate-engine',
 ]);
@@ -93,9 +93,9 @@ function scanChangelogText(
   const violations: string[] = [];
   for (const { code, historical } of codeRegions(text)) {
     if (historical) continue;
-    for (const { verb } of gbrainInvocations(code)) {
+    for (const { verb } of tenxbrainInvocations(code)) {
       if (valid.has(verb) || allowlist.has(verb)) continue;
-      violations.push(`${source}: \`gbrain ${verb}\` is not a real command — ${code.trim().slice(0, 90)}`);
+      violations.push(`${source}: \`tenxbrain ${verb}\` is not a real command — ${code.trim().slice(0, 90)}`);
     }
   }
   return violations;
@@ -151,17 +151,17 @@ function scanSrcStrings(): string[] {
       if (/^(\/\/|\*|\/\*|--)/.test(t)) continue;   // TS comments + SQL comment lines
       if (!/['"`]/.test(l)) continue;               // only string-bearing lines
       // Tail stops at quote/backtick so we never leak across string boundaries.
-      for (const m of l.matchAll(/\bgbrain\s+([a-z][a-z0-9_-]{2,})\b([^'"`\n]*)/g)) {
+      for (const m of l.matchAll(/\btenxbrain\s+([a-z][a-z0-9_-]{2,})\b([^'"`\n]*)/g)) {
         const verb = m[1]!;
         // Prose separators end the command: an em-dash clause or a new
         // sentence after the mention is instruction text, not the command's
-        // own argv ("...gbrain binary path — pass --gbrain-bin ...").
+        // own argv ("...tenxbrain binary path — pass --tenxbrain-bin ...").
         // A shell pipe starts another command with its own flags (e.g. jq --arg).
         const tail = (m[2] ?? '').split(/\s—\s|\.\s|;\s|\?\s|!\s|\s\|\s|\s&&\s/)[0]!;
         const flags = [...tail.matchAll(/--[a-z][a-z0-9-]*/g)].map((f) => f[0]);
         if (flags.length === 0) continue; // prose-mention; not gated (see header)
         if (!valid.has(verb)) {
-          violations.push(`${rel}:${i + 1}: \`gbrain ${verb}\` is not a real command — ${t.slice(0, 100)}`);
+          violations.push(`${rel}:${i + 1}: \`tenxbrain ${verb}\` is not a real command — ${t.slice(0, 100)}`);
           continue;
         }
         const canonical = Object.hasOwn(ROUTE_COMMAND_ALIASES, verb) ? ROUTE_COMMAND_ALIASES[verb]! : verb;
@@ -171,7 +171,7 @@ function scanSrcStrings(): string[] {
           if (registry.includes(flag)) continue;
           if (GLOBAL_FLAGS.has(flag)) continue;
           if (REGISTRY_GAPS[canonical]?.includes(flag)) continue;
-          violations.push(`${rel}:${i + 1}: \`gbrain ${verb} ... ${flag}\` — flag not in ${canonical}'s registry row — ${t.slice(0, 100)}`);
+          violations.push(`${rel}:${i + 1}: \`tenxbrain ${verb} ... ${flag}\` — flag not in ${canonical}'s registry row — ${t.slice(0, 100)}`);
         }
       }
     }
@@ -180,25 +180,25 @@ function scanSrcStrings(): string[] {
 }
 
 describe('#3697 — remediation text resolves against the live CLI surface', () => {
-  test('CHANGELOG top entry: every gbrain verb resolves', () => {
+  test('CHANGELOG top entry: every tenxbrain verb resolves', () => {
     const violations = scanChangelogTopEntry();
     expect(
       violations,
-      `The entry being shipped names gbrain commands that do not resolve:\n${violations.join('\n')}\n` +
+      `The entry being shipped names tenxbrain commands that do not resolve:\n${violations.join('\n')}\n` +
       `Fix the command text (or, if the command should exist, wire it).`,
     ).toEqual([]);
   });
 
-  test('changelog.d fragments: every gbrain verb resolves', () => {
+  test('changelog.d fragments: every tenxbrain verb resolves', () => {
     const violations = scanChangelogFragments();
     expect(
       violations,
-      `Unreleased changelog.d fragments name gbrain commands that do not resolve:\n${violations.join('\n')}\n` +
+      `Unreleased changelog.d fragments name tenxbrain commands that do not resolve:\n${violations.join('\n')}\n` +
       `Fix the command text (or, if the command should exist, wire it).`,
     ).toEqual([]);
   });
 
-  test('src strings: every `gbrain <verb> --flag` uses a real verb + registered flags', () => {
+  test('src strings: every `tenxbrain <verb> --flag` uses a real verb + registered flags', () => {
     const violations = scanSrcStrings();
     expect(
       violations,
@@ -234,22 +234,22 @@ describe('#3697 — remediation text resolves against the live CLI surface', () 
   });
 
   test('changelog.d fragment scanner catches bogus verbs and accepts live route aliases', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-changelog-frag-scan-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-changelog-frag-scan-'));
     try {
       expect(scanChangelogFragments(dir)).toEqual([]);
-      writeFileSync(join(dir, 'README.md'), 'Example: `gbrain readme-not-scanned`\n');
+      writeFileSync(join(dir, 'README.md'), 'Example: `tenxbrain readme-not-scanned`\n');
       expect(scanChangelogFragments(dir)).toEqual([]);
 
-      writeFileSync(join(dir, 'good-alias.md'), `**Alias check.**\n\n- Run \`gbrain published-works\`, \`gbrain works\`, \`gbrain ask --help\`, and \`gbrain version\` (or \`gbrain v0.60.818.0\`).\n${HISTORICAL_MARKER}\n\`gbrain retired-cmd\`\n`);
+      writeFileSync(join(dir, 'good-alias.md'), `**Alias check.**\n\n- Run \`tenxbrain published-works\`, \`tenxbrain works\`, \`tenxbrain ask --help\`, and \`tenxbrain version\` (or \`tenxbrain v0.60.818.0\`).\n${HISTORICAL_MARKER}\n\`tenxbrain retired-cmd\`\n`);
       expect(scanChangelogFragments(dir)).toEqual([]);
 
-      writeFileSync(join(dir, 'bad-verb.md'), '**Broken note.**\n\n- Run `gbrain definitely-bogus-verb` or `gbrain ls` to fix.\n');
+      writeFileSync(join(dir, 'bad-verb.md'), '**Broken note.**\n\n- Run `tenxbrain definitely-bogus-verb` or `tenxbrain ls` to fix.\n');
       const violations = scanChangelogFragments(dir);
       expect(violations).toHaveLength(2);
       expect(violations[0]).toContain('changelog.d/bad-verb.md');
-      expect(violations[0]).toContain('`gbrain definitely-bogus-verb`');
+      expect(violations[0]).toContain('`tenxbrain definitely-bogus-verb`');
       expect(violations[1]).toContain('changelog.d/bad-verb.md');
-      expect(violations[1]).toContain('`gbrain ls`');
+      expect(violations[1]).toContain('`tenxbrain ls`');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

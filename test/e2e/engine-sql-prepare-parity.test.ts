@@ -19,7 +19,7 @@ import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import type { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { hasDatabase, setupDB, teardownDB } from './helpers.ts';
 
-const backend = process.env.GBRAIN_TEST_BACKEND ?? 'postgres-direct';
+const backend = process.env.TENX_TEST_BACKEND ?? 'postgres-direct';
 const describeDb = hasDatabase() ? describe : describe.skip;
 const engineSql = (engine: BrainEngine) => (engine as unknown as { engineSql: SqlExecutor }).engineSql;
 

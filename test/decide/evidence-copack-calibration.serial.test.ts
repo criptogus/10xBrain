@@ -25,7 +25,7 @@ async function run(args: string[]): Promise<number> {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-decide-copack-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-copack-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();

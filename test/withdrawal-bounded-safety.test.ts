@@ -56,7 +56,7 @@ for (const backend of testBackends()) describe(`bounded withdrawal ${backend}`, 
   afterAll(async () => { await close(); for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
   async function fixture() {
-    const sourceId = `withdrawal-${randomUUID()}`, root = mkdtempSync(join(tmpdir(), 'gbrain-withdrawal-bounded-'));
+    const sourceId = `withdrawal-${randomUUID()}`, root = mkdtempSync(join(tmpdir(), 'tenxbrain-withdrawal-bounded-'));
     roots.push(root);
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
     const binding = await claimWorktree(engine, sourceId, root, hostId);
@@ -71,7 +71,7 @@ for (const backend of testBackends()) describe(`bounded withdrawal ${backend}`, 
     const repository = await makeGitFixture(root);
     repository.commitAll('Synthetic baseline');
     mkdirSync(join(root, '.git', 'hooks'), { recursive: true });
-    writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '# gbrain brain-durability post-commit hook (v0.42.44+)\n');
+    writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '# tenxbrain brain-durability post-commit hook (v0.42.44+)\n');
     const fact = await engine.insertFact({ fact: '  USES  A | B  ', visibility: 'world', source: 'synthetic' }, { source_id: sourceId });
     const snapshot = (await engine.readPageSnapshot('affected', { sourceId }))!;
     const authority = await submissionAuthority({ engine, remote: false, sourceId } as OperationContext, 'forget', sourceId, binding.source_incarnation, 'affected');
@@ -333,7 +333,7 @@ for (const backend of testBackends()) describe(`bounded withdrawal ${backend}`, 
     expect(await engine.executeRaw('SELECT row_to_json(p) AS page FROM pages p WHERE source_id=$1 ORDER BY slug', [f.sourceId])).toEqual(before);
     expect(await engine.executeRaw('SELECT 1 FROM fact_withdrawals WHERE source_id=$1', [f.sourceId])).toEqual([]);
     await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,fact_hash)
-      SELECT source_id,visibility,gbrain_fact_fingerprint(fact) FROM facts WHERE id=$1`, [f.fact.id]);
+      SELECT source_id,visibility,tenxbrain_fact_fingerprint(fact) FROM facts WHERE id=$1`, [f.fact.id]);
     let ready: PreparedContentImport | undefined;
     await importFromContent(engine, 'new-orphan', malformed, { sourceId: f.sourceId, noEmbed: true, prepare: async value => { ready = value; return value.result; } });
     expect(ready).toBeDefined();

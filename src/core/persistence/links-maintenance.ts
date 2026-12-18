@@ -22,7 +22,7 @@ export interface ManagedLinkExtraction { pages: number; created: number; removed
   /** The mention pass (absent when the caller ran links only, as sync does). */
   mentions?: MentionPassResult; mention_due?: number; mention_last_pass_at?: string | null;
   limit?: number; selected_stale_pages?: number; selected_mention_due_pages?: number;
-  /** #6803 (D3): the terminal counts (`gbrain extract --stale` only; sync's tail does not read them). */
+  /** #6803 (D3): the terminal counts (`tenxbrain extract --stale` only; sync's tail does not read them). */
   counts?: StaleExtractionCounts;
   /** GBRA-130 A-1 (present when a page failed): pages whose derivation failed this run; the first `LINK_FAILURE_REPORT_LIMIT` are listed. */
   failed?: number; failures?: LinkExtractionFailure[];
@@ -35,7 +35,7 @@ export interface LinkExtractionSystemic { source_id: string; code: string; reaso
 export const LINK_FAILURE_REPORT_LIMIT = 50;
 
 /**
- * `gbrain extract --stale` on a managed brain, locally or inside the PGLite owner: a plain run stops at the
+ * `tenxbrain extract --stale` on a managed brain, locally or inside the PGLite owner: a plain run stops at the
  * `STALE_TIME_BUDGET_MS` budget and the next resumes, `catchUp` runs until nothing is stale (#6803 D2).
  */
 export async function runManagedStaleExtraction(engine: BrainEngine,

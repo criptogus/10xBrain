@@ -9,7 +9,7 @@
  *           promise_found  loops_close as dropped (which also retires the loop's fact)
  *           page_filled    revert_version to the version enrich replaced, only while no write followed the enrich write
  *           conflict_found reject the proposal (the older fact stays); trusted local only, else the owner's command
- *           duplicate_to_confirm  never run here: the answer is gbrain dedupe reject on the brain host, returned as a command
+ *           duplicate_to_confirm  never run here: the answer is tenxbrain dedupe reject on the brain host, returned as a command
  *         you_wrote rows are the owner's own Facts fence rows and are edited on the page, never undone here.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -121,7 +121,7 @@ async function undoOne(engine: BrainEngine, ctx: OperationContext, item: Learned
   }
   if (item.kind === 'conflict_found') {
     const proposal = Number(evidence(item, 'proposal_id'));
-    const command = ['gbrain', 'decide', 'proposals', 'reject', String(proposal)];
+    const command = ['tenxbrain', 'decide', 'proposals', 'reject', String(proposal)];
     if (ctx.remote !== false) return { ...base, status: 'owner_command', reason: 'proposal review runs on the brain host', command };
     if (ctx.dryRun) return { ...base, status: 'dry_run', command };
     const { rejectProposal } = await import('../facts/proposal-supersede.ts');
@@ -147,7 +147,7 @@ async function undoOne(engine: BrainEngine, ctx: OperationContext, item: Learned
     const newer = await versionsAfter(engine, versionId);
     if (newer.length) {
       return { ...base, status: 'refused', reason: `the page changed after it was filled in (version${newer.length === 1 ? '' : 's'} ${newer.join(', ')}); undo would overwrite that edit`,
-        commands: [['gbrain', 'history', slug], ['gbrain', 'revert', slug, versionId]] };
+        commands: [['tenxbrain', 'history', slug], ['tenxbrain', 'revert', slug, versionId]] };
     }
     result = await asCaller(ctx, async () => (await import('../ops/admin.ts')).adminOperations, 'revert_version',
       { slug, version_id: Number(versionId), source_id: item.source_id, expected_revision: snapshot.revision, reason: note });
@@ -167,7 +167,7 @@ export async function undoItems(engine: BrainEngine, ctx: OperationContext, sour
     } catch (e) {
       const pending = acceptedPendingReceipt(e);
       if (pending) {
-        out.push({ id: item.id, kind: item.kind, status: 'pending', reason: 'the write was accepted and has not committed yet; the item stays pending until it does', command: ['gbrain', 'write-request', pending.request_id] });
+        out.push({ id: item.id, kind: item.kind, status: 'pending', reason: 'the write was accepted and has not committed yet; the item stays pending until it does', command: ['tenxbrain', 'write-request', pending.request_id] });
         continue;
       }
       const code = (e as { code?: unknown }).code;

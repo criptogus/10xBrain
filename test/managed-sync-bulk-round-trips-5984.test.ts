@@ -15,7 +15,7 @@
  * Each budget is about 10% over its measurement.
  * Fails when: a statement starts running once per page or per link inside a bulk group, the group stops publishing its
  * pages in one transaction, or the bench's trace classification stops recognising a group publication.
- * Seams: the wire trace (GBRAIN_SQL_TRACE, src/core/sql-trace.ts) and the bench analyzer
+ * Seams: the wire trace (TENX_SQL_TRACE, src/core/sql-trace.ts) and the bench analyzer
  * (scripts/bench/managed-sync-catchup-phases.ts). Postgres only: bulk groups publish on Postgres.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -38,7 +38,7 @@ const BULK_SIZE = 8;
 const SMALL = 16;
 const LARGE = 48;
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-bulk-round-trips-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-bulk-round-trips-'));
 let databaseUrl: string | undefined;
 let setup: PostgresEngine | undefined;
 let closePostgres: (() => Promise<void>) | undefined;
@@ -53,7 +53,7 @@ beforeAll(async () => {
   databaseUrl = pg.databaseUrl; setup = pg.engine; closePostgres = pg.close;
 }, 120_000);
 afterAll(async () => {
-  if (setup) await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(setup!));
+  if (setup) await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(setup!));
   await closePostgres?.();
   rmSync(home, { recursive: true, force: true });
 });
@@ -68,7 +68,7 @@ async function tracedDrain(id: string, count: number): Promise<TraceRecord[]> {
   }
   git(root, 'add', '.');
   git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'notes');
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     await setup!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await setup!.executeRaw("INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,'{}')", [id, root]);
     await claimWorktree(setup!, id, root);
@@ -76,7 +76,7 @@ async function tracedDrain(id: string, count: number): Promise<TraceRecord[]> {
   });
   const trace = join(home, `${id}.jsonl`);
   const engine = new PostgresEngine();
-  await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: String(BULK_SIZE), GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: id }, async () => {
+  await withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: String(BULK_SIZE), TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: id }, async () => {
     await engine.connect({ database_url: databaseUrl!, poolSize: 12 });
     try {
       const result = await performSync(engine, { sourceId: id, noPull: true, noEmbed: true, noExtract: true, drain: true, lanes: 1 });

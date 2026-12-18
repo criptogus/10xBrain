@@ -15,7 +15,7 @@
  *                    the lethal-knob floor clamps up and a disposed watchdog
  *                    never kills a healthy disconnect.
  *
- * Env knobs (GBRAIN_PGLITE_CLOSE_TIMEOUT_MS / _WATCHDOG_MS / _WATCHDOG_GRACE_MS)
+ * Env knobs (TENX_PGLITE_CLOSE_TIMEOUT_MS / _WATCHDOG_MS / _WATCHDOG_GRACE_MS)
  * are set by the PARENT test per mode.
  *
  * Safety nets, stacked: the microtask spin self-bounds at 20s (after it stops

@@ -9,7 +9,7 @@
 import type { BrainEngine } from '../engine.ts';
 
 const TTL_MS = 60_000;
-const VECTOR_CUTOFF_GUARD_TARGET = Symbol.for('gbrain.vectorCutoffGuardTarget');
+const VECTOR_CUTOFF_GUARD_TARGET = Symbol.for('tenxbrain.vectorCutoffGuardTarget');
 const cache = new WeakMap<object, { at: number; value: boolean }>();
 const cacheKey = (engine: object): object => ((engine as Record<symbol, object | undefined>)[VECTOR_CUTOFF_GUARD_TARGET] ?? engine);
 

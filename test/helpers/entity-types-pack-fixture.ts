@@ -12,9 +12,9 @@
  *  - a pack that cannot load (missing, corrupt): a degraded reading, never
  *    the legacy names.
  *
- * Packs are written under `<home>/.gbrain/schema-packs/<name>/pack.yaml`;
- * callers run the assertions under `withEnv({ GBRAIN_HOME: home,
- * GBRAIN_SCHEMA_PACK: undefined })` so the default locator finds them.
+ * Packs are written under `<home>/.tenxbrain/schema-packs/<name>/pack.yaml`;
+ * callers run the assertions under `withEnv({ TENX_HOME: home,
+ * TENX_SCHEMA_PACK: undefined })` so the default locator finds them.
  */
 import { expect } from 'bun:test';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -43,17 +43,17 @@ function manifest(name: string, pageTypes: Array<{ name: string; primitive: stri
     `    aliases: [${(t.aliases ?? []).join(', ')}]`,
   ]);
   return [
-    'api_version: gbrain-schema-pack-v1', `name: ${name}`, 'version: 1.0.0', 'description: ""',
-    'gbrain_min_version: 0.38.0', 'extends: null', 'borrow_from: []',
+    'api_version: tenxbrain-schema-pack-v1', `name: ${name}`, 'version: 1.0.0', 'description: ""',
+    'tenxbrain_min_version: 0.38.0', 'extends: null', 'borrow_from: []',
     'page_types:', ...types,
     'link_types: []', 'frontmatter_links: []', 'takes_kinds:', '  - fact', 'enrichable_types: []', 'filing_rules: []', '',
   ].join('\n');
 }
 
-/** Write every fixture pack under the given GBRAIN_HOME. The `missing` pack is never written. */
+/** Write every fixture pack under the given TENX_HOME. The `missing` pack is never written. */
 export function writeEntityTypePacks(home: string): void {
   const write = (name: string, body: string) => {
-    const dir = join(home, '.gbrain', 'schema-packs', name);
+    const dir = join(home, '.tenxbrain', 'schema-packs', name);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'pack.yaml'), body, 'utf-8');
   };
@@ -80,7 +80,7 @@ export function writeEntityTypePacks(home: string): void {
     { name: 'lab', primitive: 'entity' },
     { name: 'company', primitive: 'entity' },
   ]));
-  write(PACKS.corrupt, 'api_version: gbrain-schema-pack-v1\nname: [not\n  a: valid\npage_types: "nope"\n');
+  write(PACKS.corrupt, 'api_version: tenxbrain-schema-pack-v1\nname: [not\n  a: valid\npage_types: "nope"\n');
 }
 
 export async function ensureSources(engine: BrainEngine): Promise<void> {

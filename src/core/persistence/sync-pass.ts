@@ -1,8 +1,8 @@
 /**
  * #6712 PR 4a (design v3.2 §2.1-§2.2, §11 step 2): the read-only shadow of the level-triggered managed-sync pass.
  * It reads the level of one managed source and classifies every path of its domain with sync-classify.ts, and writes
- * and admits nothing: no hold, marker, record, pass row, cursor or request. `gbrain sync --dry-run --json` and
- * `gbrain sync status --detail --json` report the result as `convergence` (sync-convergence.ts); PR 4b turns the same
+ * and admits nothing: no hold, marker, record, pass row, cursor or request. `tenxbrain sync --dry-run --json` and
+ * `tenxbrain sync status --detail --json` report the result as `convergence` (sync-convergence.ts); PR 4b turns the same
  * reads into the pass.
  *
  * Reads (each timed in `timings_ms`, with `context`, `setup` and the rest of the round): `T` (`ls-tree -r -z` at HEAD,
@@ -586,7 +586,7 @@ async function readRemovedFiles(exec: Exec, sourceId: string, input: { pages: Pa
 
 /**
  * LC-1 (decision E1): the paths whose deleted page (by slug and page id) a person's delete removed the file of. The
- * evidence is the newest committed `delete_page` of the page that is neither a retention purge (`gbrain pages purge-deleted`,
+ * evidence is the newest committed `delete_page` of the page that is neither a retention purge (`tenxbrain pages purge-deleted`,
  * the autopilot purge phase) nor a no-op repeat of a delete (`outcome.noop`, a page already deleted): it wrote the removal (`outcome.write_through.written`), it is not an owner purge, and no
  * committed `restore_page` or `put_page` (a consented `repair file-drift --prefer file` restores through `put_page`) brought
  * the page back after it (a no-op or a `put_page` deduplicated onto another page brings nothing back). So a later delete that left the file (`sync.write_through=false`) is the evidence, not an older
@@ -694,8 +694,8 @@ async function reclassifyByOrigin(gitRoot: string, tips: Array<string | null | u
  * Git path); the stamp releases those whose page is no longer live, where both sides agree the path is deleted.
  */
 /**
- * Whether the pass releases a held path: one outside the sync domain, a `storage_invalid` hold once gbrain.yml's storage
- * loads and resolves its folder (#8007), and (GST-2568) a live page whose file is gone once gbrain.yml declares its folder
+ * Whether the pass releases a held path: one outside the sync domain, a `storage_invalid` hold once tenxbrain.yml's storage
+ * loads and resolves its folder (#8007), and (GST-2568) a live page whose file is gone once tenxbrain.yml declares its folder
  * database-only, which is no drift.
  */
 function releasableHold(hold: GitHoldRecord, inDomain: boolean, dbOnlyUnknown: boolean, storage: Parameters<typeof dbOnlyVerdict>[1]): boolean {
@@ -1122,7 +1122,7 @@ async function readRoundSnapshot(engine: BrainEngine, input: { kind: 'postgres' 
 /** Pages a cross-pass delta may re-read whatever the table's size. */
 const LEVEL_REUSE_DELTA_MIN = 2_000;
 
-/** GBRAIN_SYNC_LEVEL_REUSE_VERIFY: the reused `I⋈P` against a whole read in the same snapshot, page by page (sync-tree-reuse.ts). */
+/** TENX_SYNC_LEVEL_REUSE_VERIFY: the reused `I⋈P` against a whole read in the same snapshot, page by page (sync-tree-reuse.ts). */
 async function verifyReusedPages(exec: Exec, input: { kind: 'postgres' | 'pglite'; sourceId: string; incarnation: string; parser: SyncImportParser; table: PageTable; how: string }): Promise<void> {
   const whole = (await readPages(exec, input.kind, input.sourceId, input.incarnation, input.parser))!.pages;
   const rows = (table: PageTable) => new Map(Array.from({ length: table.length }, (_, i) => {
@@ -1385,7 +1385,7 @@ export async function passIdleProbe(engine: Pick<BrainEngine, 'executeRaw'>, inp
 }
 
 /**
- * `gbrain sync --dry-run --json`'s `convergence` for one source: the receipt with the read-only screen, undefined
+ * `tenxbrain sync --dry-run --json`'s `convergence` for one source: the receipt with the read-only screen, undefined
  * on a brain that is not managed or for a company-brain source; a read that cannot run reports why instead of failing
  * the dry run.
  */

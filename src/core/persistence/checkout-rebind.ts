@@ -45,7 +45,7 @@ function persistedSourceStrategy(context: ManagedSyncContext): string {
 
 /**
  * Collects every commit SHA that must remain an ancestor of live HEAD:
- * all gbrain-authored commits (git-first requests + committed git effects) and
+ * all tenxbrain-authored commits (git-first requests + committed git effects) and
  * every active bound source's recorded `last_commit` bookmark (proving repository
  * continuity so neither automatic nor explicit rebind can adopt an unrelated repo
  * or roll back past already-synced history).
@@ -91,7 +91,7 @@ function validateRebindDbState(
       refusal: opError(
         'recovery_required',
         'This host does not own the worktree for checkout identity rebind.',
-        'Inspect gbrain sources writer status --json on the owning host before rebinding checkout identity.',
+        'Inspect tenxbrain sources writer status --json on the owning host before rebinding checkout identity.',
         { detail: 'checkout_rebind_owner_mismatch' },
       ),
     };
@@ -102,7 +102,7 @@ function validateRebindDbState(
       refusal: opError(
         'recovery_required',
         `Worktree state is '${state.worktree.state}'; checkout identity rebind requires an active worktree.`,
-        'Finish or recover the active worktree transition shown in gbrain sources writer status --json first.',
+        'Finish or recover the active worktree transition shown in tenxbrain sources writer status --json first.',
         { detail: 'checkout_rebind_worktree_not_active' },
       ),
     };
@@ -113,7 +113,7 @@ function validateRebindDbState(
       refusal: opError(
         'recovery_required',
         'The registered host binding for this worktree no longer matches this checkout path.',
-        'Inspect gbrain sources writer status --json before rebinding checkout identity.',
+        'Inspect tenxbrain sources writer status --json before rebinding checkout identity.',
         { detail: 'checkout_rebind_binding_mismatch' },
       ),
     };
@@ -124,7 +124,7 @@ function validateRebindDbState(
       refusal: opError(
         'recovery_required',
         'Refusing to rebind checkout identity while a worktree refresh is in progress or requires recovery.',
-        'Complete or recover the worktree refresh shown in gbrain sources writer status --json first.',
+        'Complete or recover the worktree refresh shown in tenxbrain sources writer status --json first.',
         { detail: 'checkout_rebind_refresh_active' },
       ),
     };
@@ -135,7 +135,7 @@ function validateRebindDbState(
       refusal: opError(
         'recovery_required',
         'Refusing to rebind checkout identity while a topology change is recovering on this worktree.',
-        'Finish the recovering topology change shown in gbrain sources writer status --json first.',
+        'Finish the recovering topology change shown in tenxbrain sources writer status --json first.',
         { detail: 'checkout_rebind_topology_recovering' },
       ),
     };
@@ -146,7 +146,7 @@ function validateRebindDbState(
       refusal: opError(
         'recovery_required',
         `Refusing to rebind checkout identity while persistence request ${state.pendingRequest.request_id} (${state.pendingRequest.operation}, ${state.pendingRequest.state}) is unfinished.`,
-        'Drain or resolve pending writes shown in gbrain sources writer status --json before rebinding checkout identity.',
+        'Drain or resolve pending writes shown in tenxbrain sources writer status --json before rebinding checkout identity.',
         { detail: 'pending_writes_exist' },
       ),
     };
@@ -157,7 +157,7 @@ function validateRebindDbState(
       refusal: opError(
         'recovery_required',
         `Refusing to rebind checkout identity while ${state.pendingEffect.kind} effect ${state.pendingEffect.id} (${state.pendingEffect.state}) is unfinished or unsettled.`,
-        'Resolve pending or failed effects shown in gbrain sources writer status --json before rebinding checkout identity.',
+        'Resolve pending or failed effects shown in tenxbrain sources writer status --json before rebinding checkout identity.',
         { detail: 'pending_git_effects_exist' },
       ),
     };
@@ -168,7 +168,7 @@ function validateRebindDbState(
       refusal: opError(
         'recovery_required',
         'Refusing to rebind checkout identity because this worktree has local-only writes (multi-page, withdrawal-mirror, skill bundle, or settled failed Git effects) whose disk parity cannot be automatically verified.',
-        'Inspect the checkout contents manually and use the deliberate relocated-root self-transfer shown in gbrain sources writer status --json.',
+        'Inspect the checkout contents manually and use the deliberate relocated-root self-transfer shown in tenxbrain sources writer status --json.',
         { detail: 'checkout_unverifiable_local_writes' },
       ),
     };
@@ -180,7 +180,7 @@ function validateRebindDbState(
       refusal: opError(
         'recovery_required',
         'Refusing to rebind checkout identity because a bound source has a malformed Git bookmark.',
-        'Inspect gbrain sources writer status --json and repair the source bookmark before rebinding checkout identity.',
+        'Inspect tenxbrain sources writer status --json and repair the source bookmark before rebinding checkout identity.',
         { detail: 'checkout_invalid_bookmark' },
       ),
     };
@@ -203,7 +203,7 @@ function validateRebindDbState(
         refusal: opError(
           'recovery_required',
           'Automatic checkout identity rebind applies only to read-only persisted code indexing sources without git-first or local file writes.',
-          'Verify the live checkout holds all expected commits and files, then re-run locally with gbrain sync --rebind-checkout.',
+          'Verify the live checkout holds all expected commits and files, then re-run locally with tenxbrain sync --rebind-checkout.',
           { detail: 'checkout_rebind_requires_explicit_flag' },
         ),
       };
@@ -322,7 +322,7 @@ export async function maybeRebindLocalCheckout(
       throw opError(
         'recovery_required',
         'This host has no registered local checkout binding for checkout identity rebind.',
-        'Inspect gbrain sources writer status --json on the owning host before rebinding checkout identity.',
+        'Inspect tenxbrain sources writer status --json on the owning host before rebinding checkout identity.',
         { detail: 'checkout_rebind_binding_mismatch' },
       );
     }
@@ -445,7 +445,7 @@ export async function maybeRebindLocalCheckout(
           const refusal = opError(
             'recovery_required',
             'Checkout identity rebind verification timed out or was cancelled before all commits were checked.',
-            'Retry gbrain sync --rebind-checkout once the host is less busy.',
+            'Retry tenxbrain sync --rebind-checkout once the host is less busy.',
             { detail: 'checkout_rebind_verify_timeout' },
           );
           if (explicit) throw refusal;
@@ -455,7 +455,7 @@ export async function maybeRebindLocalCheckout(
         const refusal = opError(
           'recovery_required',
           `Refusing to rebind checkout identity because ${subject} is not an ancestor of live HEAD (${head.slice(0, 12)}).`,
-          'Restore the checkout that includes all previously synced and authored commits, or inspect gbrain sources writer status --json before retrying.',
+          'Restore the checkout that includes all previously synced and authored commits, or inspect tenxbrain sources writer status --json before retrying.',
           { detail: 'checkout_missing_authored_commits' },
         );
         if (explicit) throw refusal;
@@ -471,7 +471,7 @@ export async function maybeRebindLocalCheckout(
         const refusal = opError(
           'recovery_required',
           'Checkout identity rebind verification timed out or was cancelled before all local writes were checked.',
-          'Retry gbrain sync --rebind-checkout once the host is less busy.',
+          'Retry tenxbrain sync --rebind-checkout once the host is less busy.',
           { detail: 'checkout_rebind_verify_timeout' },
         );
         if (explicit) throw refusal;
@@ -526,7 +526,7 @@ export async function maybeRebindLocalCheckout(
         const refusal = opError(
           'recovery_required',
           'Worktree write state changed while verifying checkout identity rebind; nothing was modified.',
-          'Wait for concurrent writes to settle, then retry gbrain sync --rebind-checkout.',
+          'Wait for concurrent writes to settle, then retry tenxbrain sync --rebind-checkout.',
           { detail: 'rebind_state_changed' },
         );
         if (explicit) throw refusal;
@@ -537,7 +537,7 @@ export async function maybeRebindLocalCheckout(
           const refusal = opError(
             'recovery_required',
             'Checkout identity rebind verification timed out or was cancelled before publication.',
-            'Retry gbrain sync --rebind-checkout once the host is less busy.',
+            'Retry tenxbrain sync --rebind-checkout once the host is less busy.',
             { detail: 'checkout_rebind_verify_timeout' },
           );
           if (explicit) throw refusal;
@@ -560,7 +560,7 @@ export async function maybeRebindLocalCheckout(
           const refusal = opError(
             'recovery_required',
             'Checkout identity rebind verification timed out or was cancelled before publication.',
-            'Retry gbrain sync --rebind-checkout once the host is less busy.',
+            'Retry tenxbrain sync --rebind-checkout once the host is less busy.',
             { detail: 'checkout_rebind_verify_timeout' },
           );
           if (explicit) throw refusal;

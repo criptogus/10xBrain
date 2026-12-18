@@ -1,6 +1,6 @@
 /**
  * The serve side of the harness policy hook (GST-4183 3c-B; three-features plan PR 3 items 7 and 9; R2-E, R2-P, R2-R,
- * R2-S). gbrain serve holds the database, so it answers the hook authoritatively: the owner-approved tool map, both
+ * R2-S). tenxbrain serve holds the database, so it answers the hook authoritatively: the owner-approved tool map, both
  * scopes' policies, the budgets from the action ledger and the enforcement mode, all read now, never from a file.
  *
  * pre: outside enforced mode, or for a call the map does not name, no opinion. A cap the amount would pass refuses
@@ -13,7 +13,7 @@
  * An asked spend is held too, for ASK_HOLD_MS (the harness prompt's window), so calls made while the user decides
  * cannot pass the cap; a post after it lapsed records the spend late. Codex cannot ask (its ask is a deny), so for Codex
  * the ask carries a one-time approval request bound to the verb, the extracted effect, a digest of the tool input and the
- * harness session (R2-A): after the owner runs gbrain policy approve <id>, the same call retried once gets no opinion
+ * harness session (R2-A): after the owner runs tenxbrain policy approve <id>, the same call retried once gets no opinion
  * (the approval is claimed under the reservation lock), and a second retry asks again. Without serve there is no
  * approval to claim, so Codex stays denied.
  *
@@ -23,7 +23,7 @@
  * agent already logged it with log_action tool_use_id, the hook's record was cancelled then and post leaves it alone.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { OperationContext } from '../ops/contract.ts';
 import { OperationError } from '../ops/contract.ts';
 import type { PolicyHookRequest, PolicyHookResponse } from '../context/policy-hook-ipc.ts';
@@ -41,7 +41,7 @@ export const ASK_HOLD_MS = 15 * 60 * 1000;
 /** The request_id the hook's own ledger write for one tool call carries; log_action tool_use_id finds it by this. */
 export const hookRequestId = (toolUseId: string): string => 'hook:' + toolUseId;
 
-function trustedCtx(engine: BrainEngine, config: GBrainConfig | null): OperationContext {
+function trustedCtx(engine: BrainEngine, config: TenxBrainConfig | null): OperationContext {
   return { engine, config: config ?? {}, remote: false, dryRun: false, sourceId: 'default', logger: { info() {}, warn() {}, error() {} } } as unknown as OperationContext;
 }
 
@@ -51,11 +51,11 @@ function summaryOf(req: PolicyHookRequest, m: MappedCall): string {
   return (req.tool + ': ' + describeEffect(m.effect) + ' (' + req.harness + ' hook)').slice(0, 200);
 }
 
-export async function policyHookOnServe(engine: BrainEngine, config: GBrainConfig | null, req: PolicyHookRequest, now = new Date()): Promise<PolicyHookResponse> {
+export async function policyHookOnServe(engine: BrainEngine, config: TenxBrainConfig | null, req: PolicyHookRequest, now = new Date()): Promise<PolicyHookResponse> {
   return withHookWrite(() => answerHook(engine, config, req, now));
 }
 
-async function answerHook(engine: BrainEngine, config: GBrainConfig | null, req: PolicyHookRequest, now: Date): Promise<PolicyHookResponse> {
+async function answerHook(engine: BrainEngine, config: TenxBrainConfig | null, req: PolicyHookRequest, now: Date): Promise<PolicyHookResponse> {
   const problem = policyHookRequestProblem(req);
   if (problem) return { ok: false, protocol: 2, error: problem };
   if (req.phase === 'post' && req.tool_use_id) {
@@ -71,7 +71,7 @@ async function answerHook(engine: BrainEngine, config: GBrainConfig | null, req:
 }
 
 /**
- * gbrain policy test: what the pre hook would answer for this call now, read-only (no hold, no approval request). null
+ * tenxbrain policy test: what the pre hook would answer for this call now, read-only (no hold, no approval request). null
  * when the call is unmapped or nothing is enforced, which the hook answers with no opinion.
  */
 export async function previewPreTool(engine: BrainEngine, req: Pick<PolicyHookRequest, 'harness' | 'tool' | 'input'>, now = new Date()): Promise<{ mapped: MappedCall | null; enforced: boolean; answer: PolicyHookResponse }> {
@@ -94,9 +94,9 @@ async function preTool(ctx: OperationContext, req: PolicyHookRequest, m: MappedC
   const refused = (e: { exhausted?: NonNullable<typeof a.exhausted> }) => e.exhausted
     ? answer('deny', { code: 'policy_budget_exhausted', verb, reason: 'policy_budget_exhausted: ' + budgetExhausted(req.tool, e.exhausted).message + ' Fix: wait for the window to reset, or ask the owner to change the budget.' }) : null;
   const denied = () => answer('deny', { code: 'policy_denied', verb,
-    reason: 'policy_denied: the ' + a.scope + ' agent policy denies ' + describeEffect(m.effect) + ' (rule ' + (a.rule_id ?? 'none') + ', revision ' + (a.policy_revision ?? 'none') + '). Fix: only the owner can change the rule, with gbrain policy in their own terminal.' });
+    reason: 'policy_denied: the ' + a.scope + ' agent policy denies ' + describeEffect(m.effect) + ' (rule ' + (a.rule_id ?? 'none') + ', revision ' + (a.policy_revision ?? 'none') + '). Fix: only the owner can change the rule, with tenxbrain policy in their own terminal.' });
   const asks = (why: string) => answer('ask', { code: 'policy_ask', verb,
-    reason: 'policy_ask: ' + why + ' (' + describeEffect(m.effect) + '). Fix: ask the user; the owner can change the rule with gbrain policy in their own terminal.' });
+    reason: 'policy_ask: ' + why + ' (' + describeEffect(m.effect) + '). Fix: ask the user; the owner can change the rule with tenxbrain policy in their own terminal.' });
   const first = refused(a);
   if (first) return first;
   if (a.decision === 'deny') return denied();
@@ -104,12 +104,12 @@ async function preTool(ctx: OperationContext, req: PolicyHookRequest, m: MappedC
   if (verb === 'spend' && req.truncated && !m.effect.amount) return asks('the tool input was too large to read the amount from, so no budget can count it');
   const asked = a.requires_approval || a.decision !== 'allow';
   if (asked && req.harness === 'codex' && req.truncated) return answer('ask', { code: 'policy_ask', verb, reason: 'policy_ask: ' + a.reason + ' (' + describeEffect(m.effect)
-    + '). The tool input was too large to bind a one-time approval to, so Codex cannot run this call through gbrain. Fix: ask the user to run it, or change the rule with gbrain policy in their own terminal.' });
+    + '). The tool input was too large to bind a one-time approval to, so Codex cannot run this call through tenxbrain. Fix: ask the user to run it, or change the rule with tenxbrain policy in their own terminal.' });
   let claim: { id: string; claimed_at: string } | null = null;
   if (asked && req.harness === 'codex') {
     const approval = await codexApproval(ctx, req, m, now);
     if (approval.state === 'pending') return answer('ask', { code: 'policy_ask', verb, reason: 'policy_ask: ' + a.reason + ' (' + describeEffect(m.effect) + '). Approval request: ' + approval.id
-      + '. Fix: ask the owner to run gbrain policy approve ' + approval.id + ' in their own terminal; then retry the same call once, within ' + (APPROVAL_VALID_MS / 60_000) + ' minutes.' });
+      + '. Fix: ask the owner to run tenxbrain policy approve ' + approval.id + ' in their own terminal; then retry the same call once, within ' + (APPROVAL_VALID_MS / 60_000) + ' minutes.' });
     claim = { id: approval.id, claimed_at: approval.claimed_at };
   }
   // A claimed approval the budget then refuses is given back, so the owner's one approval is not spent on a call that never ran.
@@ -123,14 +123,14 @@ async function preTool(ctx: OperationContext, req: PolicyHookRequest, m: MappedC
     if (held.decision === 'deny') { await giveBack(); return denied(); }
     const action = held.reservation ? { action_id: held.reservation.action_id } : {};
     // An asked spend is held while the harness asks the user; the post settles it, or the hold lapses.
-    if (asked && !approved) return answer('ask', { code: 'policy_ask', verb, ...action, reason: 'policy_ask: ' + a.reason + ' (' + describeEffect(m.effect) + '). Fix: ask the user; the owner can change the rule with gbrain policy in their own terminal.' });
+    if (asked && !approved) return answer('ask', { code: 'policy_ask', verb, ...action, reason: 'policy_ask: ' + a.reason + ' (' + describeEffect(m.effect) + '). Fix: ask the user; the owner can change the rule with tenxbrain policy in their own terminal.' });
     if (!approved && (held.requires_approval || held.decision !== 'allow')) return asks(held.reason);
     return answer('none', { verb, ...action });
   } catch (e) {
     await giveBack();
     const exhausted = e instanceof OperationError && e.code === 'policy_budget_exhausted';
     return exhausted ? answer('deny', { code: 'policy_budget_exhausted', verb, reason: 'policy_budget_exhausted: ' + e.message + ' Fix: wait for the window to reset, or ask the owner to change the budget.' })
-      : asks('the budget hold could not be written (' + (e instanceof OperationError ? e.code : 'error') + '), so gbrain does not let it through on its own');
+      : asks('the budget hold could not be written (' + (e instanceof OperationError ? e.code : 'error') + '), so tenxbrain does not let it through on its own');
   }
 }
 

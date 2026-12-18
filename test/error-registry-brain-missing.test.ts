@@ -1,13 +1,13 @@
 /**
- * The registry's `brain_missing` entry says what `gbrain doctor` does on this version when the configured PGLite
+ * The registry's `brain_missing` entry says what `tenxbrain doctor` does on this version when the configured PGLite
  * brain is missing: it refuses before connecting, creates nothing in the folder, and exits 1.
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  1. Protects: the meaning, the why and the exit code the registry (and the generated docs/guides/error-codes.md)
  *     publish for `brain_missing` match the refusal doctor really prints (src/commands/doctor/missing-brain.ts):
  *     it covers the host brain and a selected mount, an absent folder or an empty one, and it never says that
- *     `gbrain init` is the way to recreate a mount's datastore (init rewrites the host brain's config).
- *  2. Regression: the entry's `why` named a bare `gbrain init` for every brain and its summary named only a
+ *     `tenxbrain init` is the way to recreate a mount's datastore (init rewrites the host brain's config).
+ *  2. Regression: the entry's `why` named a bare `tenxbrain init` for every brain and its summary named only a
  *     "configured PGLite brain" at "its datastore path", which is wrong for a mount and for an empty folder.
  *  3. Existing coverage misses it: doctor-missing-brain.test.ts pins what doctor prints and its exit code; nothing
  *     reads the registry entry or the guide row an agent looks the code up in.
@@ -43,9 +43,9 @@ describe('brain_missing registry entry matches what doctor does', () => {
   });
 
   test('the why names the real init command for the host brain and says init is not the way for a mount', () => {
-    expect(entry.why).toContain('gbrain init --pglite --no-embedding --path');
-    expect(entry.why).toMatch(/mount[^.]*`gbrain init` is not the way/);
-    expect(entry.why).not.toContain('is `gbrain init`, a decision for the user');
+    expect(entry.why).toContain('tenxbrain init --pglite --no-embedding --path');
+    expect(entry.why).toMatch(/mount[^.]*`tenxbrain init` is not the way/);
+    expect(entry.why).not.toContain('is `tenxbrain init`, a decision for the user');
   });
 
   test('the generated guide and catalog rows carry the same meaning, why and exit', () => {

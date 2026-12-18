@@ -32,7 +32,7 @@ export async function listLiveDuplicateRows(raw: EngineRawRead, sourceId: string
   fingerprint: string): Promise<LiveDuplicateRow[]> {
   const rows = await raw<{ id: number | string; entity_slug: string | null; row_num: number | string | null; source_markdown_slug: string | null }>(
     `SELECT id, entity_slug, row_num, source_markdown_slug FROM facts
-      WHERE source_id=$1 AND id=ANY($2::bigint[]) AND visibility=$3 AND gbrain_fact_fingerprint(fact)=$4
+      WHERE source_id=$1 AND id=ANY($2::bigint[]) AND visibility=$3 AND tenxbrain_fact_fingerprint(fact)=$4
         AND expired_at IS NULL AND (valid_until IS NULL OR valid_until > now()) AND superseded_by IS NULL`,
     [sourceId, [...factIds], visibility, fingerprint]);
   return rows.map(r => ({ id: Number(r.id), entity_slug: r.entity_slug, row_num: r.row_num === null ? null : Number(r.row_num),
@@ -45,7 +45,7 @@ export async function supersedeDuplicateFacts(raw: EngineRawRead, sourceId: stri
   return ids(await raw<{ id: number | string }>(
       `UPDATE facts SET expired_at = now(), superseded_by = $3
         WHERE source_id = $1 AND id = ANY($2::bigint[]) AND expired_at IS NULL AND superseded_by IS NULL
-          AND visibility = $4 AND gbrain_fact_fingerprint(fact) = $5
+          AND visibility = $4 AND tenxbrain_fact_fingerprint(fact) = $5
           AND EXISTS (SELECT 1 FROM facts k WHERE k.source_id = $1 AND k.id = $3 AND k.expired_at IS NULL)
         RETURNING id`, [sourceId, [...factIds], keptId, visibility, fingerprint]));
 }

@@ -7,9 +7,9 @@ name: Rust addon required
 # (ubicloud-standard-2-ubuntu-2404, co-located with Ubicloud's cache backend so rust-addon-prepare hits own/weights caches):
 #   - the files that load the addon and that no other workflow runs (listed in the shard test step), with the
 #     PostgreSQL files run against each shard's service container;
-#   - every test/engine-parity/*.test.ts file with the Rust arm added (GBRAIN_TEST_RUST_ARM=1).
-# A missing or mismatched addon fails before any test runs: GBRAIN_TEST_RUST_ADDON_REQUIRED and
-# GBRAIN_TEST_REQUIRE_RUST_ADDON are set; prepare checks non-empty presence and emits the .node SHA-256, and every
+#   - every test/engine-parity/*.test.ts file with the Rust arm added (TENX_TEST_RUST_ARM=1).
+# A missing or mismatched addon fails before any test runs: TENX_TEST_RUST_ADDON_REQUIRED and
+# TENX_TEST_REQUIRE_RUST_ADDON are set; prepare checks non-empty presence and emits the .node SHA-256, and every
 # shard plus the aggregator's pre-cache step verify the downloaded binary against that digest.
 # A file passes only when its own run exits 0 and leaves a complete JUnit report whose counts match its tests, with no
 # failure, at least one test run, and proof that its addon or Rust-arm tests ran (scripts/ci-rust-addon-lane-verdict.ts).
@@ -100,7 +100,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          addon=rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          addon=rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           if [ ! -s "$addon" ]; then
             echo "::error::$addon is missing after the build, so no addon test could run."
             exit 1
@@ -113,7 +113,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: rust-addon-binary-${{ github.run_id }}
-          path: rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          path: rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           retention-days: 3
           if-no-files-found: error
           overwrite: true
@@ -162,7 +162,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -223,7 +223,7 @@ jobs:
           EXPECTED_WEIGHTS_SHA256: ${{ needs.rust-addon-prepare.outputs.weights-sha256 }}
         run: |
           set -euo pipefail
-          addon=rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          addon=rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           if [ ! -s "$addon" ]; then
             echo "::error::$addon is missing after artifact download, so no addon test could run."
             exit 1
@@ -248,9 +248,9 @@ jobs:
         timeout-minutes: 20
         shell: bash
         env:
-          GBRAIN_TEST_RUST_ADDON_REQUIRED: '1'
-          GBRAIN_TEST_REQUIRE_RUST_ADDON: '1'
-          PG_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
+          TENX_TEST_RUST_ADDON_REQUIRED: '1'
+          TENX_TEST_REQUIRE_RUST_ADDON: '1'
+          PG_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
           SHARD_INDEX: ${{ matrix.shard }}
           SHARD_TOTAL: '4'
         run: |
@@ -267,7 +267,7 @@ jobs:
             echo "$id" >> "$pool/order.txt"
           }
           t='timeout 900 bun test --timeout=240000'
-          pg="env DATABASE_URL=$(printf '%q' "$PG_URL") GBRAIN_TEST_ALLOW_DATABASE_URL=1"
+          pg="env DATABASE_URL=$(printf '%q' "$PG_URL") TENX_TEST_ALLOW_DATABASE_URL=1"
           # Files that load the addon and that no other workflow runs, longest first (measured).
           lane shadow-seed-pieces all:23 test/shadow-seed-pieces.test.ts "$t"
           lane shadow-replay all:3 test/shadow-replay.serial.test.ts "$t"
@@ -294,12 +294,12 @@ jobs:
           lane rust-engine-aborted-transaction all:38 test/rust-engine-aborted-transaction.test.ts "$pg $t"
           lane part6-owner-ipc "test:1:a remote client transports every permitted Part 6 read through a live owner store" test/rust-owner-ipc-remote.test.ts "$t"
           lane remote-mcp-access all:9 test/rust-remote-mcp-access.test.ts "$t"
-          lane part6-facade-atomic "suite:facade multi-statement atomicity (rust)" test/facade-member-atomic.test.ts "env GBRAIN_TEST_RUST_ARM=1 $pg $t"
+          lane part6-facade-atomic "suite:facade multi-statement atomicity (rust)" test/facade-member-atomic.test.ts "env TENX_TEST_RUST_ARM=1 $pg $t"
           lane part6-source-lock-invariant all:10 test/part6-source-lock-invariant.test.ts "$pg $t"
           lane backup-rust-cli all:6 test/backup-rust-cli.serial.test.ts "$t"
           # Parity files outside test/engine-parity whose Rust arm no other workflow runs (the unit suite runs them
           # without it).
-          r="env GBRAIN_TEST_RUST_ARM=1 timeout 900 bun test --timeout=60000"
+          r="env TENX_TEST_RUST_ARM=1 timeout 900 bun test --timeout=60000"
           lane consumer-registry-refusal all:1 test/consumer-registry-refusal.test.ts "$r"
           lane embedding-held-pages-refusal all:1 test/embedding-held-pages-refusal.test.ts "$r"
           lane part5-typed-belief-privacy all:24 test/typed-belief-privacy.test.ts "$pg $r"
@@ -326,9 +326,9 @@ jobs:
           while IFS= read -r file; do
             parity=$((parity + 1))
             cold=''; proof=harness
-            [ "$(basename "$file")" = lifecycle.test.ts ] && cold='GBRAIN_NO_SNAPSHOT=1'
+            [ "$(basename "$file")" = lifecycle.test.ts ] && cold='TENX_NO_SNAPSHOT=1'
             [ "$(basename "$file")" = coverage.test.ts ] && proof=none
-            lane "parity-$(basename "$file" .test.ts)" "$proof" "$file" "env $cold GBRAIN_TEST_RUST_ARM=1 timeout 900 bun test --timeout=60000"
+            lane "parity-$(basename "$file" .test.ts)" "$proof" "$file" "env $cold TENX_TEST_RUST_ARM=1 timeout 900 bun test --timeout=60000"
           done < <(LC_ALL=C ls -S test/engine-parity/*.test.ts)
           if [ "$parity" -eq 0 ]; then
             echo "::error::No test/engine-parity/*.test.ts file was found, so the parity suite's Rust arm would not run."
@@ -525,7 +525,7 @@ jobs:
           EXPECTED_ADDON_SHA256: ${{ needs.rust-addon-prepare.outputs.addon-sha256 }}
         run: |
           set -euo pipefail
-          addon=rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          addon=rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           actual="$(sha256sum "$addon" | cut -d' ' -f1)"
           if [ -z "$EXPECTED_ADDON_SHA256" ] || [ "$actual" != "$EXPECTED_ADDON_SHA256" ]; then
             echo "::error::refusing to cache addon: sha256 mismatch ($actual != ${EXPECTED_ADDON_SHA256:-<none>})"
@@ -537,7 +537,7 @@ jobs:
         continue-on-error: true
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          path: rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           key: ${{ needs.rust-addon-prepare.outputs.own }}
       # Event parity (docs/ci-event-parity.md#classification): PRs restore weights read-only; master pushes save updates.
       - name: Save updated shard timing weights (master pushes only)

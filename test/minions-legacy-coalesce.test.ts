@@ -20,13 +20,13 @@ import type { OperationContext } from '../src/core/ops/contract.ts';
 import { ALL_STATUSES, LEGACY_DOCS, PATHS, expectedOutcome, racingEngine, runCoalesceMatrix } from './helpers/legacy-coalesce-matrix.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const sandbox = mkdtempSync(join(tmpdir(), 'gbrain-legacy-coalesce-'));
+const sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-legacy-coalesce-'));
 const root = join(sandbox, 'repo');
 const brainHome = join(sandbox, 'home');
 let engine: PGLiteEngine;
 
 function isolated<T>(fn: () => T | Promise<T>): Promise<T> {
-  return withEnv({ GBRAIN_HOME: brainHome, DATABASE_URL: undefined }, fn);
+  return withEnv({ TENX_HOME: brainHome, DATABASE_URL: undefined }, fn);
 }
 function ctx(): OperationContext {
   return {

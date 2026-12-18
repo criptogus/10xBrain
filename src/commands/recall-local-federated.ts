@@ -1,6 +1,6 @@
 /**
  * #12126: federated source resolution and multi-source local read helpers for
- * the `gbrain recall` CLI (non-verb arms: entity, --grep, --since, --session,
+ * the `tenxbrain recall` CLI (non-verb arms: entity, --grep, --since, --session,
  * --supersessions, --since-last-run, bare). Keeps single-source reads on the
  * direct fast path and matches the `recall` operation's federated scope.
  */
@@ -30,7 +30,7 @@ export async function resolveRecallSourceScope(
 ): Promise<{ sourceId: string; sourceIds: string[]; pinned: boolean }> {
   if (thinClient) {
     if (sourceExplicit || flagValue !== 'default') return { sourceId: flagValue, sourceIds: [flagValue], pinned: true };
-    const env = Object.hasOwn(routing, 'env') ? routing.env : process.env.GBRAIN_SOURCE;
+    const env = Object.hasOwn(routing, 'env') ? routing.env : process.env.TENX_SOURCE;
     const pinnedEnv = Boolean(env && env.length > 0 && SOURCE_ID_RE.test(env));
     const id = pinnedEnv ? env! : 'default';
     return { sourceId: id, sourceIds: [id], pinned: pinnedEnv };

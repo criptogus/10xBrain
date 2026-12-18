@@ -38,11 +38,11 @@ const CLAIM = 'Founded acme-example';
 const FILE_EDIT = 'FILE-ONLY-EDIT-MARKER: a paragraph saved in the editor, not yet synced.';
 const LATE_EDIT = 'CONCURRENT-EDIT-MARKER: written while the redirect ran.';
 const CANONICAL_BODY = '# Alice Example\n\nAlice Example works at acme-example.\n';
-const PHANTOM_BODY = `# alice\n\n## Facts\n\n<!--- gbrain:facts:begin -->
+const PHANTOM_BODY = `# alice\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${CLAIM} | fact | 1.0 | world | high | 2017-01-01 |  | linkedin |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 interface Brain {
@@ -58,9 +58,9 @@ interface Brain {
 }
 
 async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d6-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d6-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: join(home, 'audit'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: join(home, 'audit'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -132,7 +132,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         const result = await expectUnitNotAborted(() => b.pass());
         expect({ phantomFile: existsSync(b.path(PHANTOM)) && b.file(PHANTOM) === edited, phantomLive: await b.live(PHANTOM) }).toEqual({ phantomFile: true, phantomLive: true });
         const held = heldFor(result, PHANTOM);
-        expect({ redirected: result.redirected, held: held.length, fix: held.some(h => h.includes('gbrain sync --source default')) })
+        expect({ redirected: result.redirected, held: held.length, fix: held.some(h => h.includes('tenxbrain sync --source default')) })
           .toEqual({ redirected: 0, held: 1, fix: true });
         expect({ canonicalFile: b.file(CANONICAL) === canonicalFile, canonicalBody: (await b.body(CANONICAL)) === canonicalBody })
           .toEqual({ canonicalFile: true, canonicalBody: true });

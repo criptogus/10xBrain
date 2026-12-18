@@ -1,5 +1,5 @@
 /**
- * #8117: a refresh's fenced ff-merge and `gbrain git commit-push` used different locks, so a door commit holding
+ * #8117: a refresh's fenced ff-merge and `tenxbrain git commit-push` used different locks, so a door commit holding
  * .git/index.lock made the merge fail as refresh_dirty (caller-class) for a transient collision. The HEAD check through
  * the merge now runs under the checkout's commit lock; a lockless git holding the index lock is retried briefly and then
  * refused as retryable git_index_locked; a commit lock held past its wait is commit_lock_busy. Each refusal aborts the
@@ -57,7 +57,7 @@ test('a commit lock held past its wait aborts the fenced refresh as commit_lock_
   const before = f.head();
   f.push('alpha/two.md', page('Alpha two', 'Upstream side.'));
   let door: { release(): Promise<void> } | undefined;
-  const failure = await withEnv({ GBRAIN_COMMIT_LOCK_WAIT_SECONDS: '1', GBRAIN_PUSH_LOCK_WAIT_SECONDS: undefined }, () => refreshWorktree(f.engine, f.alpha,
+  const failure = await withEnv({ TENX_COMMIT_LOCK_WAIT_SECONDS: '1', TENX_PUSH_LOCK_WAIT_SECONDS: undefined }, () => refreshWorktree(f.engine, f.alpha,
     { hooks: { boundary: async point => { if (point === 'fenced') door = await acquireCommitLockAsync(f.root, 0); } } }))
     .then(() => null, error => error).finally(() => door?.release());
   expect(failure).toBeInstanceOf(OperationError);

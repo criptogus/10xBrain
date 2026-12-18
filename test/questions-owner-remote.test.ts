@@ -14,7 +14,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -55,7 +55,7 @@ describe('pinned questions for the owner over remote MCP (pglite, repo-less)', (
   let pinLeak: QuestionReceipt;
   let pinDeal: QuestionReceipt;
   const tokens: Record<string, string> = {};
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const verify = async (who: string) => await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
 
   /** `holders: null`: the credential reads every take holder (no allow list), as the owner's widened read does. */

@@ -12,7 +12,7 @@
  *  - Regression: an engine that drifts on take ordering and filters, on which
  *    holder rows an allow-list hides, on resolve/supersede immutability, on
  *    scorecard/Brier/calibration math, or on cache hit/miss semantics: the
- *    numbers `gbrain takes` and the dream cycle report.
+ *    numbers `tenxbrain takes` and the dream cycle report.
  *  - Why existing coverage misses it: the takes and cache tests each run one
  *    engine; test/e2e/takes-postgres.test.ts needs Postgres and never diffs it
  *    against PGLite on one scenario.
@@ -35,13 +35,13 @@ const tv = (t: Take) => ({ ...pick(t, TAKE_KEYS), resolved: t.resolved_at !== nu
 const claims = (rows: Array<{ claim: string }>) => rows.map((r) => r.claim);
 const round = (n: number | null | undefined, places = 4) => (n == null ? n : Number(n.toFixed(places)));
 
-/** Run `fn` and return the error's GBrainError `problem` code, or null when it did not throw. */
+/** Run `fn` and return the error's TenxBrainError `problem` code, or null when it did not throw. */
 async function errorCode(fn: () => Promise<unknown>): Promise<string | null> {
   try {
     await fn();
     return null;
   } catch (e) {
-    return (e as { problem?: string }).problem ?? `non-gbrain:${(e as Error).constructor.name}`;
+    return (e as { problem?: string }).problem ?? `non-tenxbrain:${(e as Error).constructor.name}`;
   }
 }
 

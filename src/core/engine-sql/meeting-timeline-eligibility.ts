@@ -39,7 +39,7 @@ export async function loadLiveMeetingTimelineEligibility(
            p.trust_tier,
            p.content_hash,
            p.frontmatter,
-           (p.folder_rule_ids IS NOT NULL OR gbrain_access_pending_covers(p.source_id, p.slug) OR (SELECT gbrain_access_state_unreadable())) AS folder_restricted,
+           (p.folder_rule_ids IS NOT NULL OR tenxbrain_access_pending_covers(p.source_id, p.slug) OR (SELECT tenxbrain_access_state_unreadable())) AS folder_restricted,
            (p.type = 'meeting' OR (p.type = 'note' AND p.frontmatter ->> 'legacy_type' = 'meeting')) AS is_meeting,
            ${trustedSql(quarantineFilterFragment('p'))} AS unquarantined
     FROM pages p

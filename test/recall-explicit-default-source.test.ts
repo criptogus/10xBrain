@@ -6,13 +6,13 @@
  * passed no source flag". recall's resolver mapped the literal away
  * (`flagValue !== 'default' ? flagValue : null`) and the thin-client wire
  * call omitted `source_id` when it equalled 'default' — so an explicit
- * `--source default` fell through to GBRAIN_SOURCE / sources.default /
+ * `--source default` fell through to TENX_SOURCE / sources.default /
  * the server's own default, and facts in `default` became unreachable
  * ("No matching facts." that reads as missing data).
  *
  * Two halves, both against the REAL CLI (helpers/cli-spawn.ts):
  *   - local engine: the per-source `--since-last-run` cursor file names the
- *     source that was actually queried (~/.gbrain/recall-cursors/<id>.json).
+ *     source that was actually queried (~/.tenxbrain/recall-cursors/<id>.json).
  *   - thin client: a fixture MCP server records the forwarded tool call.
  */
 
@@ -24,16 +24,16 @@ import { runCli } from './helpers/cli-spawn.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 
 const ENV = {
-  GBRAIN_NO_BANNER: '1',
-  GBRAIN_MODEL_DISCOVERY: 'off',
-  GBRAIN_SKIP_STARTUP_HOOKS: '1',
+  TENX_NO_BANNER: '1',
+  TENX_MODEL_DISCOVERY: 'off',
+  TENX_SKIP_STARTUP_HOOKS: '1',
   ANTHROPIC_API_KEY: undefined,
   OPENAI_API_KEY: undefined,
   VOYAGE_API_KEY: undefined,
 } as const;
 
 function cursorDir(home: string): string {
-  return join(home, '.gbrain', 'recall-cursors');
+  return join(home, '.tenxbrain', 'recall-cursors');
 }
 
 describe('#5535 explicit --source default (local engine)', () => {
@@ -41,13 +41,13 @@ describe('#5535 explicit --source default (local engine)', () => {
 
   beforeAll(async () => {
     // A throwaway PGLite brain created in-process (config-set-unknown-flag's
-    // pattern) — `gbrain init` would also run the shared-skills/managed
+    // pattern) — `tenxbrain init` would also run the shared-skills/managed
     // marker writes, which this test does not exercise.
-    home = mkdtempSync(join(tmpdir(), 'gbrain-recall-5535-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    const dbPath = join(home, '.gbrain', 'brain.pglite');
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-5535-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    const dbPath = join(home, '.tenxbrain', 'brain.pglite');
     writeFileSync(
-      join(home, '.gbrain', 'config.json'),
+      join(home, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite', database_path: dbPath, embedding_dimensions: 1536 }) + '\n',
     );
     const engine = new PGLiteEngine();
@@ -66,10 +66,10 @@ describe('#5535 explicit --source default (local engine)', () => {
     rmSync(home, { recursive: true, force: true });
   });
 
-  test('the explicit flag beats GBRAIN_SOURCE; omitting it keeps the env tier', async () => {
-    // 1. Unscoped: GBRAIN_SOURCE still wins (unchanged pre-fix behavior).
+  test('the explicit flag beats TENX_SOURCE; omitting it keeps the env tier', async () => {
+    // 1. Unscoped: TENX_SOURCE still wins (unchanged pre-fix behavior).
     const unscoped = await runCli(['recall', 'topics/example', '--since-last-run'], {
-      home, cwd: home, timeoutMs: 60_000, env: { ...ENV, GBRAIN_SOURCE: 'other' },
+      home, cwd: home, timeoutMs: 60_000, env: { ...ENV, TENX_SOURCE: 'other' },
     });
     expect(unscoped.exitCode).toBe(0);
     expect(existsSync(join(cursorDir(home), 'other.json'))).toBe(true);
@@ -78,7 +78,7 @@ describe('#5535 explicit --source default (local engine)', () => {
     // 2. Explicit --source default: the literal id wins over the env tier.
     // Pre-fix this queried `other` (cursor other.json) — the #5535 bug.
     const explicit = await runCli(['recall', 'topics/example', '--since-last-run', '--source', 'default'], {
-      home, cwd: home, timeoutMs: 60_000, env: { ...ENV, GBRAIN_SOURCE: 'other' },
+      home, cwd: home, timeoutMs: 60_000, env: { ...ENV, TENX_SOURCE: 'other' },
     });
     expect(explicit.exitCode).toBe(0);
     expect(explicit.stderr).not.toContain('source not registered');
@@ -88,7 +88,7 @@ describe('#5535 explicit --source default (local engine)', () => {
 
     // 3. Explicit --source-id default (the sibling spelling) behaves the same.
     const byId = await runCli(['recall', 'topics/example', '--since-last-run', '--source-id', 'default'], {
-      home, cwd: home, timeoutMs: 60_000, env: { ...ENV, GBRAIN_SOURCE: 'other' },
+      home, cwd: home, timeoutMs: 60_000, env: { ...ENV, TENX_SOURCE: 'other' },
     });
     expect(byId.exitCode).toBe(0);
     expect(existsSync(join(cursorDir(home), 'default.json'))).toBe(true);
@@ -126,8 +126,8 @@ describe('#5535 explicit --source default (thin client wire call)', () => {
       },
     });
 
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-recall-5535-thin-'));
-    const brain = join(home, '.gbrain');
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-5535-thin-'));
+    const brain = join(home, '.tenxbrain');
     mkdirSync(brain);
     // pglite-shaped thin client (the recall-budget-policy-thin-cli pattern):
     // a valid local database_path satisfies connectEngine, while remote_mcp
@@ -146,11 +146,11 @@ describe('#5535 explicit --source default (thin client wire call)', () => {
     }));
     try {
       // Explicit --source default: the wire call MUST carry source_id
-      // 'default' even though GBRAIN_SOURCE names another source. Pre-fix
+      // 'default' even though TENX_SOURCE names another source. Pre-fix
       // the literal was mapped away and the server applied its own default.
       const explicit = await runCli(['recall', 'topics/example', '--source', 'default'], {
         home, cwd: home, timeoutMs: 60_000,
-        env: { ...ENV, GBRAIN_SOURCE: 'other', GBRAIN_BRAIN_ID: 'host' },
+        env: { ...ENV, TENX_SOURCE: 'other', TENX_BRAIN_ID: 'host' },
       });
       expect(explicit.exitCode).toBe(0);
       expect(calls.at(-1)).toMatchObject({ name: 'recall', arguments: { source_id: 'default' } });
@@ -158,7 +158,7 @@ describe('#5535 explicit --source default (thin client wire call)', () => {
       // Omitted flag: the env tier still decides (unchanged behavior).
       const unscoped = await runCli(['recall', 'topics/example'], {
         home, cwd: home, timeoutMs: 60_000,
-        env: { ...ENV, GBRAIN_SOURCE: 'other', GBRAIN_BRAIN_ID: 'host' },
+        env: { ...ENV, TENX_SOURCE: 'other', TENX_BRAIN_ID: 'host' },
       });
       expect(unscoped.exitCode).toBe(0);
       expect(calls.at(-1)).toMatchObject({ name: 'recall', arguments: { source_id: 'other' } });

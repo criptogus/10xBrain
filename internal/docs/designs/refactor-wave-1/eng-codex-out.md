@@ -37,7 +37,7 @@ Reviewed against `608a174dc`. This was a static code review; I did not execute t
    **Fix:** Classify tests by the invariant they protect, not only containment versus position. Add a cross-file mutation fixture that wraps the phase call in a transaction and must fail, plus a bounded PGLite execution test. “Zero loosened assertions” is insufficient evidence of preserved coverage.
 
 10. **High — `ci:ubicloud` does not automatically run each parity test against PgBouncer.**  
-    The worker sets `DATABASE_URL` to direct Postgres and exposes a separate `GBRAIN_PGBOUNCER_URL` ([ci-item.sh:47](scripts/ubicloud/ci-item.sh:47)). Ordinary E2E helpers use only `DATABASE_URL` ([helpers.ts:36](test/e2e/helpers.ts:36)). The explicit non-skipping PgBouncer check targets the teardown suite ([run-e2e.sh:379](scripts/run-e2e.sh:379)). A green full gate therefore does not establish the promised three-backend executor/domain matrix.  
+    The worker sets `DATABASE_URL` to direct Postgres and exposes a separate `TENX_PGBOUNCER_URL` ([ci-item.sh:47](scripts/ubicloud/ci-item.sh:47)). Ordinary E2E helpers use only `DATABASE_URL` ([helpers.ts:36](test/e2e/helpers.ts:36)). The explicit non-skipping PgBouncer check targets the teardown suite ([run-e2e.sh:379](scripts/run-e2e.sh:379)). A green full gate therefore does not establish the promised three-backend executor/domain matrix.  
     **Fix:** Add explicit backend parameterization or dedicated matrix jobs for E5 and migrated-domain tests. Assert executed test counts per backend. Configure pooler preparation explicitly: Ubicloud’s pooler ports are not the `6543` auto-detection port.
 
 11. **Medium — Snapshot-cache equality is specified incorrectly.**  

@@ -41,7 +41,7 @@ export interface PublishRequest<C = unknown> {
   context?: C;
   /** An operator release of this held row (repair generations --mode release-held). */
   release?: { holdId: string; reason: HeldReason };
-  /** A previewed operator retirement (`gbrain repair stale-atoms`): retire exactly these keys, stamped `retiredBy`; `items` is ignored. */
+  /** A previewed operator retirement (`tenxbrain repair stale-atoms`): retire exactly these keys, stamped `retiredBy`; `items` is ignored. */
   approved?: { retire: readonly string[]; retiredBy: DerivedRetiredBy; expect?: Readonly<Record<string, string>> };
   /** Unmanaged only: runs in the activation transaction after the retirements (stale-atoms invalidates the origin's completions there). */
   onRetired?: (tx: BrainEngine, retired: readonly string[]) => Promise<void>;
@@ -64,7 +64,7 @@ export function itemSetHash(items: readonly Pick<ProposedItem, 'key' | 'identity
 }
 
 /** The advisory lock name of a generation key (taken after its page locks, D7). */
-export const generationKeyLock = (key: GenerationKey) => `gbrain:generation:${key.kind}:${key.sourceId}:${key.ownerKey}`;
+export const generationKeyLock = (key: GenerationKey) => `tenxbrain:generation:${key.kind}:${key.sourceId}:${key.ownerKey}`;
 
 /** Takes the item page locks (slug order) and then the generation key lock (D7). */
 export async function lockGeneration(tx: BrainEngine, adapter: GenerationAdapter<unknown>, key: GenerationKey, itemKeys: readonly string[]): Promise<void> {

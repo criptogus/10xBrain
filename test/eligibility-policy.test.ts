@@ -168,8 +168,8 @@ describe('suppression notice (DX-10)', () => {
     const n = activationSuppressionNotice(2, 'this context pack')!;
     expect(n.code).toBe('memory_suppressed');
     expect(n.why).toContain('2 unconfirmed agent-written memories');
-    expect(n.fix?.argv).toEqual(['gbrain', 'trust', 'review']);
-    expect(suppressionSummary(1)).toEqual({ withheld: 1, review: 'gbrain trust review' });
+    expect(n.fix?.argv).toEqual(['tenxbrain', 'trust', 'review']);
+    expect(suppressionSummary(1)).toEqual({ withheld: 1, review: 'tenxbrain trust review' });
     expect(suppressionSummary(0)).toBeUndefined();
   });
 });

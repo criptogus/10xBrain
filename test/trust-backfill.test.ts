@@ -1,5 +1,5 @@
 /**
- * `gbrain trust backfill` and doctor `trust_tiers` (#5575: A8, CEO-10, CEO-17,
+ * `tenxbrain trust backfill` and doctor `trust_tiers` (#5575: A8, CEO-10, CEO-17,
  * CEO-25, DX-5).
  *
  * Protects: legacy rows are classified from deterministic signals only
@@ -151,7 +151,7 @@ for (const backendName of testBackends()) {
       const doc = await doctor(engine);
       expect(doc.status).toBe('warn');
       const fix = renderAction(doc.fix!, { transport: 'cli', isCallable: () => false, preapproved: () => true });
-      expect({ next: fix.next, argv: fix.argv }).toEqual({ next: 'run', argv: ['gbrain', 'trust', 'backfill'] });
+      expect({ next: fix.next, argv: fix.argv }).toEqual({ next: 'run', argv: ['tenxbrain', 'trust', 'backfill'] });
 
       const applied = await runTrustBackfill(engine, { log: quiet, batchSize: 4 });
       expect(await tiers(engine, f)).toEqual({ pages: EXPECTED_PAGES, facts: EXPECTED_FACTS, take: 'agent_written', entry: 'external_untrusted' });
@@ -175,7 +175,7 @@ for (const backendName of testBackends()) {
       await engine.executeRaw(`INSERT INTO op_checkpoints(op,fingerprint,completed_keys) VALUES('trust-backfill','v1',$1::text::jsonb)`, [JSON.stringify([{ pages: cursor }])]);
       expect(await readTrustBackfillState(engine)).toMatchObject({ interrupted: true });
       const doc = await doctor(engine);
-      expect(renderAction(doc.fix!, { transport: 'cli', isCallable: () => false, preapproved: () => true }).argv).toEqual(['gbrain', 'trust', 'backfill', '--resume']);
+      expect(renderAction(doc.fix!, { transport: 'cli', isCallable: () => false, preapproved: () => true }).argv).toEqual(['tenxbrain', 'trust', 'backfill', '--resume']);
       await runTrustBackfill(engine, { resume: true, log: quiet });
       expect((await tiers(engine, f)).pages.webhook).toBe('unknown');
       expect((await tiers(engine, f)).facts.lane).toBe('agent_written');

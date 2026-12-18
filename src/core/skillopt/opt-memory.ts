@@ -21,8 +21,8 @@ import { redactFindings, scanText } from '../secret-scan.ts';
 import { assertLegacySkillFilesystemWrite } from '../skillpack/writer-guard.ts';
 
 export const OPT_MEMORY_SCHEMA_VERSION = 1;
-export const OPT_MEMORY_SOURCE = 'gbrain-skill-optimizer';
-export const OPT_MEMORY_SOURCES = ['gbrain-skill-optimizer', 'gskills-mine', 'gskills-follow', 'gskills-upgrade-diff'] as const;
+export const OPT_MEMORY_SOURCE = 'tenxbrain-skill-optimizer';
+export const OPT_MEMORY_SOURCES = ['tenxbrain-skill-optimizer', 'gskills-mine', 'gskills-follow', 'gskills-upgrade-diff'] as const;
 export const OPT_MEMORY_OUTCOME_STATUSES = ['pending', 'improved', 'neutral', 'regressed', 'rejected_safety'] as const;
 
 export type OptMemorySource = typeof OPT_MEMORY_SOURCES[number];

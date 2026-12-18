@@ -62,7 +62,7 @@ import {
 
 const tmpDirs: string[] = [];
 
-function makeTmpDir(prefix = 'gbrain-rv2-p3-'): string {
+function makeTmpDir(prefix = 'tenxbrain-rv2-p3-'): string {
   const d = mkdtempSync(join(tmpdir(), prefix));
   chmodSync(d, 0o700);
   tmpDirs.push(d);
@@ -201,7 +201,7 @@ rl.on('line', (raw) => {
           sessionId,
           update: {
             sessionUpdate: 'agent_message_chunk',
-            content: { type: 'text', text: 'ENV_KEYS:' + JSON.stringify(keys) + ' TOKEN_SET:' + Boolean(process.env.GBRAIN_RELAY_V2_SESSION_TOKEN) },
+            content: { type: 'text', text: 'ENV_KEYS:' + JSON.stringify(keys) + ' TOKEN_SET:' + Boolean(process.env.TENX_RELAY_V2_SESSION_TOKEN) },
           },
         },
       });
@@ -219,7 +219,7 @@ rl.on('line', (raw) => {
     }
 
     if (promptText === 'SPLIT_THOUGHT_SECRET') {
-      const fakeTok = 'gbrain_rs_' + 'd4c3b2a1'.repeat(8);
+      const fakeTok = 'tenxbrain_rs_' + 'd4c3b2a1'.repeat(8);
       send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'thinking ' + fakeTok.slice(0, 18) } } } });
       send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: fakeTok.slice(18) + ' done' } } } });
       activePromptId = null;
@@ -234,7 +234,7 @@ rl.on('line', (raw) => {
     }
 
     if (promptText === 'SPLIT_SECRET') {
-      const fakeTok = 'gbrain_rs_' + 'a1b2c3d4'.repeat(8);
+      const fakeTok = 'tenxbrain_rs_' + 'a1b2c3d4'.repeat(8);
       send({
         jsonrpc: '2.0',
         method: 'session/update',
@@ -409,10 +409,10 @@ describe('Relay v2 PR 3: AcpStdioDriver, buildCleanHarnessEnv & ACP v1/v2 honest
       ['HOME', dir],
       ['ANTHROPIC_API_KEY', 'fixture-claude-ok'],
       ['OPENAI_API_KEY', 'fixture-wrong-harness'],
-      ['GBRAIN_RELAY_TOKEN', 'gbrain_rt_' + '1'.repeat(64)],
-      ['GBRAIN_RELAY_V2_WORKER_TOKEN', 'gbrain_rs_' + '2'.repeat(64)],
-      ['GBRAIN_RELAY_V2_DB_PATH', '/tmp/fixture-db.sqlite'],
-      ['GBRAIN_DATABASE_URL', 'fixture-db-1'],
+      ['TENX_RELAY_TOKEN', 'tenxbrain_rt_' + '1'.repeat(64)],
+      ['TENX_RELAY_V2_WORKER_TOKEN', 'tenxbrain_rs_' + '2'.repeat(64)],
+      ['TENX_RELAY_V2_DB_PATH', '/tmp/fixture-db.sqlite'],
+      ['TENX_DATABASE_URL', 'fixture-db-1'],
       ['DATABASE_URL', 'fixture-db-2'],
       ['AWS_SECRET_ACCESS_KEY', 'fixture-aws'],
       ['SUPABASE_SERVICE_ROLE_KEY', 'fixture-supa'],
@@ -423,10 +423,10 @@ describe('Relay v2 PR 3: AcpStdioDriver, buildCleanHarnessEnv & ACP v1/v2 honest
     const clean = buildCleanHarnessEnv({ harnessId: 'claude-code', baseEnv: poisonedEnv });
     expect(clean.ANTHROPIC_API_KEY).toBe('fixture-claude-ok');
     expect(clean.OPENAI_API_KEY).toBeUndefined();
-    expect(clean.GBRAIN_RELAY_TOKEN).toBeUndefined();
-    expect(clean.GBRAIN_RELAY_V2_WORKER_TOKEN).toBeUndefined();
-    expect(clean.GBRAIN_RELAY_V2_DB_PATH).toBeUndefined();
-    expect(clean.GBRAIN_DATABASE_URL).toBeUndefined();
+    expect(clean.TENX_RELAY_TOKEN).toBeUndefined();
+    expect(clean.TENX_RELAY_V2_WORKER_TOKEN).toBeUndefined();
+    expect(clean.TENX_RELAY_V2_DB_PATH).toBeUndefined();
+    expect(clean.TENX_DATABASE_URL).toBeUndefined();
     expect(clean.DATABASE_URL).toBeUndefined();
     expect(clean.AWS_SECRET_ACCESS_KEY).toBeUndefined();
     expect(clean.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
@@ -442,7 +442,7 @@ describe('Relay v2 PR 3: AcpStdioDriver, buildCleanHarnessEnv & ACP v1/v2 honest
       overrideBin: process.execPath,
       overrideArgs: [fakeAcp],
       mcpPassthrough: (() => {
-        const ptTok = 'gbrain_rs_' + '9'.repeat(64);
+        const ptTok = 'tenxbrain_rs_' + '9'.repeat(64);
         return {
           sessionId: 'sess_env_check',
           sessionToken: ptTok,
@@ -463,8 +463,8 @@ describe('Relay v2 PR 3: AcpStdioDriver, buildCleanHarnessEnv & ACP v1/v2 honest
         .join('');
       expect(deltaText).toContain('TOKEN_SET:true');
       expect(deltaText).toContain('ANTHROPIC_API_KEY');
-      expect(deltaText).not.toContain('GBRAIN_RELAY_TOKEN');
-      expect(deltaText).not.toContain('GBRAIN_RELAY_V2_WORKER_TOKEN');
+      expect(deltaText).not.toContain('TENX_RELAY_TOKEN');
+      expect(deltaText).not.toContain('TENX_RELAY_V2_WORKER_TOKEN');
       expect(deltaText).not.toContain('AWS_SECRET_ACCESS_KEY');
       expect(deltaText).not.toContain('SUPABASE_SERVICE_ROLE_KEY');
       expect(deltaText).not.toContain('GITHUB_TOKEN');
@@ -506,7 +506,7 @@ describe('Relay v2 PR 3: AcpStdioDriver, buildCleanHarnessEnv & ACP v1/v2 honest
       expect(splitDone.stopReason).toBe('end_turn');
       const splitEvents = v1Events.slice(beforeCount);
       const joined = JSON.stringify(splitEvents);
-      expect(joined).not.toContain('gbrain_rs_a1b2c3d4');
+      expect(joined).not.toContain('tenxbrain_rs_a1b2c3d4');
       expect(splitEvents.some((e) => e.kind === 'message.delta' && e.payload.redacted === true)).toBe(true);
     } finally {
       await v1.stopGraceful();
@@ -546,7 +546,7 @@ describe('Relay v2 PR 3: AcpStdioDriver, buildCleanHarnessEnv & ACP v1/v2 honest
     const probeEnv = {
       PATH: process.env.PATH,
       HOME: dir,
-      GBRAIN_RELAY_V2_OPENCODE_BIN: `${process.execPath} ${fakeAcp}`,
+      TENX_RELAY_V2_OPENCODE_BIN: `${process.execPath} ${fakeAcp}`,
     };
     const desc = await probeAcpHarness('opencode', { env: probeEnv, cwd: dir, liveHandshake: false });
     expect(desc.available).toBe(true);
@@ -560,14 +560,14 @@ describe('Relay v2 PR 3: 4 Transactional Fences (A/B/C/D), Non-Persistent Quaran
     const dir = makeTmpDir();
     const dbPath = join(dir, 'relay', 'relay-v2.sqlite');
     const walPath = dbPath + '-wal';
-    const store = openRelayV2Store({ dbPath, env: { GBRAIN_HOME: dir } });
+    const store = openRelayV2Store({ dbPath, env: { TENX_HOME: dir } });
     const server = startRelayV2Server({
       store,
       hostname: '127.0.0.1',
       port: 0,
       enableSweeper: false,
       enableWorkerUds: true,
-      workerUdsEnv: { GBRAIN_HOME: dir, TMPDIR: dir, XDG_RUNTIME_DIR: dir },
+      workerUdsEnv: { TENX_HOME: dir, TMPDIR: dir, XDG_RUNTIME_DIR: dir },
     });
 
     try {
@@ -661,7 +661,7 @@ describe('Relay v2 PR 3: 4 Transactional Fences (A/B/C/D), Non-Persistent Quaran
         request_hash: sha256Hex('q_s_ed'),
       });
 
-      // Split secret across 2 parts so part 1 looks clean and part 1 + part 2 forms a live gbrain_rs_ token!
+      // Split secret across 2 parts so part 1 looks clean and part 1 + part 2 forms a live tenxbrain_rs_ token!
       const secretFull = 'diff --git a/a.ts b/a.ts\n+const tok = "' + RELAY_V2_TOKEN_PREFIX + 'feedface'.repeat(8) + '";\n';
       const part1 = secretFull.slice(0, 44);
       const part2 = secretFull.slice(44);
@@ -777,7 +777,7 @@ describe('Relay v2 PR 3: 4 Transactional Fences (A/B/C/D), Non-Persistent Quaran
     const dir = makeTmpDir();
     const dbPath = join(dir, 'relay', 'relay-v2.sqlite');
     let fakeNow = Date.parse('2026-12-10T12:00:00.000Z');
-    const store = openRelayV2Store({ dbPath, env: { GBRAIN_HOME: dir } });
+    const store = openRelayV2Store({ dbPath, env: { TENX_HOME: dir } });
     const server = startRelayV2Server({
       store,
       hostname: '127.0.0.1',
@@ -1150,7 +1150,7 @@ describe('Relay v2 PR 3: 4 Transactional Fences (A/B/C/D), Non-Persistent Quaran
 
   test('Sweeper never blindly retries start/steer/resume (marks outcome_unknown + reconciling), re-queues stop, and exempts handing_off', () => {
     const dir = makeTmpDir();
-    const store = openRelayV2Store({ dbPath: join(dir, 'relay', 'relay-v2.sqlite'), env: { GBRAIN_HOME: dir } });
+    const store = openRelayV2Store({ dbPath: join(dir, 'relay', 'relay-v2.sqlite'), env: { TENX_HOME: dir } });
     const pubsub = new RelayV2PubSub();
     let nowMs = Date.parse('2026-12-10T12:00:00.000Z');
 
@@ -1354,7 +1354,7 @@ describe('Relay v2 PR 3: SIGSTOP/SIGCONT Wall-Clock Self-Fence, Wi-Fi Jitter, Tw
 
   test('bound_session_id + agent_in_session two-session isolation & steer taint floor enforcement', async () => {
     const dir = makeTmpDir();
-    const store = openRelayV2Store({ dbPath: join(dir, 'relay', 'relay-v2.sqlite'), env: { GBRAIN_HOME: dir } });
+    const store = openRelayV2Store({ dbPath: join(dir, 'relay', 'relay-v2.sqlite'), env: { TENX_HOME: dir } });
     const pubsub = new RelayV2PubSub();
     const ephemeralTokens = new Map<string, string>();
 
@@ -1506,10 +1506,10 @@ describe('Relay v2 PR 3: SIGSTOP/SIGCONT Wall-Clock Self-Fence, Wi-Fi Jitter, Tw
 
     const env: Record<string, string | undefined> = {
       ...process.env,
-      GBRAIN_HOME: dir,
+      TENX_HOME: dir,
       TMPDIR: dir,
       XDG_RUNTIME_DIR: dir,
-      GBRAIN_RELAY_V2_CLAUDE_CODE_BIN: `${process.execPath} ${fakeAcp}`,
+      TENX_RELAY_V2_CLAUDE_CODE_BIN: `${process.execPath} ${fakeAcp}`,
     };
     addWorkerRepo('alpha', repoDir, { env, description: 'Test workspace' });
     expect(listWorkerRepos({ env }).map((r) => r.handle)).toEqual(['alpha']);
@@ -1673,10 +1673,10 @@ describe('Relay v2 PR 3: SIGSTOP/SIGCONT Wall-Clock Self-Fence, Wi-Fi Jitter, Tw
 
   test('UDS <=96B fallback, O_NOFOLLOW/permission tamper refusal, cli-force-exit matrix, worker repo CLI & canary --v2', async () => {
     const dir = makeTmpDir();
-    // 1. <= 96B fallback when GBRAIN_HOME is overlong
+    // 1. <= 96B fallback when TENX_HOME is overlong
     const longHome = join(dir, 'very-long-segment-'.repeat(6));
     const resolved = resolveWorkerUdsPath({
-      env: { GBRAIN_HOME: longHome, TMPDIR: dir, XDG_RUNTIME_DIR: dir },
+      env: { TENX_HOME: longHome, TMPDIR: dir, XDG_RUNTIME_DIR: dir },
       ensureDir: true,
     });
     expect(resolved.usedFallback).toBe(true);
@@ -1695,7 +1695,7 @@ describe('Relay v2 PR 3: SIGSTOP/SIGCONT Wall-Clock Self-Fence, Wi-Fi Jitter, Tw
     expect(() => ensureVerifiedUdsDir(looseDir)).toThrow();
 
     const looseSecret = join(dir, 'loose.secret');
-    writeFileSync(looseSecret, 'gbrain_rs_' + 'a'.repeat(64) + '\n', { mode: 0o644 });
+    writeFileSync(looseSecret, 'tenxbrain_rs_' + 'a'.repeat(64) + '\n', { mode: 0o644 });
     chmodSync(looseSecret, 0o644);
     expect(() => readPrivateWorkerSecretFile(looseSecret)).toThrow();
 
@@ -1711,7 +1711,7 @@ describe('Relay v2 PR 3: SIGSTOP/SIGCONT Wall-Clock Self-Fence, Wi-Fi Jitter, Tw
     // 4. Repo CLI refuses relay state dir and persists mode-0600 config
     const repoWork = join(dir, 'my-repo');
     mkdirSync(repoWork, { recursive: true });
-    const cliEnv = { ...process.env, GBRAIN_HOME: dir, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+    const cliEnv = { ...process.env, TENX_HOME: dir, TENX_SKIP_STARTUP_HOOKS: '1' };
     const addRes = spawnSync(
       process.execPath,
       ['src/cli.ts', 'relay', 'worker', 'repo', 'add', 'demo', repoWork, '--json'],
@@ -1883,20 +1883,20 @@ describe('Relay v2 PR 3: SIGSTOP/SIGCONT Wall-Clock Self-Fence, Wi-Fi Jitter, Tw
 
       // 5. Security posture guards: non-loopback http:// refused, ancestor repo dir refused, forbidden env stripped, env-trust keys protected, flag-prefixed force-exit
       expect(() => new RelayV2WorkerRpcClient({ mode: 'http', baseUrl: 'http://example.com:8788', bearerToken: workerGrant.token! })).toThrow(/HTTPS/);
-      expect(() => addWorkerRepo('parent', dir, { env: { GBRAIN_HOME: join(dir, 'nested-home') } })).toThrow(/overlapping relay/);
-      expect(() => addWorkerRepo('root', '/', { env: { GBRAIN_HOME: join(dir, 'nested-home') } })).toThrow(/overlapping relay/);
+      expect(() => addWorkerRepo('parent', dir, { env: { TENX_HOME: join(dir, 'nested-home') } })).toThrow(/overlapping relay/);
+      expect(() => addWorkerRepo('root', '/', { env: { TENX_HOME: join(dir, 'nested-home') } })).toThrow(/overlapping relay/);
       const cleanEnv = buildCleanHarnessEnv({
         harnessId: 'codex',
         baseEnv: {
           PATH: '/usr/bin',
-          GBRAIN_DIRECT_DATABASE_URL: 'postgres://secret',
+          TENX_DIRECT_DATABASE_URL: 'postgres://secret',
           LD_PRELOAD: '/tmp/evil.so',
           NODE_OPTIONS: '--require /tmp/evil.js',
           BASH_ENV: '/tmp/evil.sh',
         },
-        extraAllowedKeys: ['GBRAIN_DIRECT_DATABASE_URL', 'LD_PRELOAD', 'NODE_OPTIONS', 'BASH_ENV'],
+        extraAllowedKeys: ['TENX_DIRECT_DATABASE_URL', 'LD_PRELOAD', 'NODE_OPTIONS', 'BASH_ENV'],
       });
-      expect(cleanEnv.GBRAIN_DIRECT_DATABASE_URL).toBeUndefined();
+      expect(cleanEnv.TENX_DIRECT_DATABASE_URL).toBeUndefined();
       expect(cleanEnv.LD_PRELOAD).toBeUndefined();
       expect(cleanEnv.NODE_OPTIONS).toBeUndefined();
       expect(cleanEnv.BASH_ENV).toBeUndefined();

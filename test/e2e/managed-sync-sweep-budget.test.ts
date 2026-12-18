@@ -20,12 +20,12 @@ import { withEnv } from '../helpers/with-env.ts';
 const SHAPES = { small: { sources: 2, pages: 10 }, large: { sources: 26, pages: 60 } } as const;
 type Shape = keyof typeof SHAPES;
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sweep-budget-pg-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-budget-pg-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 async function measure(shape: Shape): Promise<Record<string, number>> {
   const trace = join(home, `trace-${shape}.jsonl`);
-  return withEnv({ GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: 'sweep-budget', GBRAIN_HOME: join(home, `home-${shape}`) }, async () => {
+  return withEnv({ TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: 'sweep-budget', TENX_HOME: join(home, `home-${shape}`) }, async () => {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!, 'instance', 6);
     try {
       const run = await prepareOwnedSources(pg.engine, join(home, shape), SHAPES[shape]);

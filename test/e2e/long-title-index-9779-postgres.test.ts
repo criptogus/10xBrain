@@ -38,7 +38,7 @@ describePg('long page titles (#9779, Postgres)', () => {
   test('a fresh brain has the index, valid', async () => {
     const url = process.env.DATABASE_URL!;
     assertSafeE2eDatabaseUrl(url);
-    const name = `gbrain_test_title_${randomUUID().replace(/-/g, '')}`;
+    const name = `tenxbrain_test_title_${randomUUID().replace(/-/g, '')}`;
     const admin = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
     try {
       await admin.unsafe(`CREATE DATABASE ${name}`);

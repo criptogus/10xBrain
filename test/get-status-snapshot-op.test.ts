@@ -4,7 +4,7 @@
  * Pins the per-op decisions:
  *   - scope: 'admin' (codex MAJOR-9 / D10 — prevents read-scoped clients
  *     from seeing brain-host operational state).
- *   - localOnly: false (remote thin-client `gbrain status` callers need
+ *   - localOnly: false (remote thin-client `tenxbrain status` callers need
  *     it via HTTP MCP — that's the whole point).
  *   - payload (schema_version 2, Minions-visibility wave): {schema_version,
  *     version, sync, cycle, queue, workers}. `queue` and `workers` were
@@ -105,10 +105,10 @@ describe('get_status_snapshot handler shape (schema_version 2)', () => {
   });
 
   test('#10205: detects live embedded Autopilot worker for default queue without widening schema_version 2 detected_via', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-status-10205-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-status-10205-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
-        const config = join(home, '.gbrain');
+      await withEnv({ TENX_HOME: home }, async () => {
+        const config = join(home, '.tenxbrain');
         const runtime = join(config, 'runtime');
         mkdirSync(runtime, { recursive: true });
         writeFileSync(join(config, 'autopilot.lock'), String(process.pid));

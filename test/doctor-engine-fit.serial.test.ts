@@ -9,7 +9,7 @@
  *   - pgliteScaleCheck: postgres engines are skipped, >=1000 pages warns with
  *     the migrate guidance, small brains report ok, stats failure → null.
  *
- * GBRAIN_HOME points at a fresh temp dir per test so the receipts file is
+ * TENX_HOME points at a fresh temp dir per test so the receipts file is
  * hermetic; rows are written through the real writeReceipt seam.
  */
 
@@ -31,15 +31,15 @@ let home: string;
 let prevHome: string | undefined;
 
 beforeEach(() => {
-  prevHome = process.env.GBRAIN_HOME;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-engine-fit-'));
-  process.env.GBRAIN_HOME = home;
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  prevHome = process.env.TENX_HOME;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-fit-'));
+  process.env.TENX_HOME = home;
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
 });
 
 afterEach(() => {
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -130,10 +130,10 @@ describe('pgliteScaleCheck', () => {
     expect(check!.status).toBe('warn');
     expect(check!.message).toContain('1500');
     expect(check!.message).toContain('migrate --to postgres --plan');
-    expect(check!.message).toContain('gbrain mcp expose');
+    expect(check!.message).toContain('tenxbrain mcp expose');
     expect(check!.message).toContain(String(PGLITE_SCALE_PAGE_THRESHOLD));
     const fix = check!.fix as { argv: string[]; consent: string[] };
-    expect(fix.argv).toEqual(['gbrain', 'migrate', '--to', 'postgres', '--plan', '--json']);
+    expect(fix.argv).toEqual(['tenxbrain', 'migrate', '--to', 'postgres', '--plan', '--json']);
     expect(fix.consent).toEqual([]);
     expect(parseGraduationArgs(fix.argv.slice(2)).mode).toBe('plan');
     expect(routesToGraduation(fix.argv.slice(2), { engine: 'pglite' }, 'linux')).toBe(true);
@@ -162,7 +162,7 @@ describe('pgliteScaleCheck', () => {
     expect(check!.status).toBe('warn');
     expect(check!.message).toContain('250000 embedded chunks');
     expect(check!.message).toContain('migrate --to postgres --plan');
-    expect((check!.fix as { argv: string[] }).argv).toEqual(['gbrain', 'migrate', '--to', 'postgres', '--plan', '--json']);
+    expect((check!.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'migrate', '--to', 'postgres', '--plan', '--json']);
     expect(check!.details).toMatchObject({ embedded_chunks: 250_000, hnsw_build_mb: hnswBuildMemoryMb(250_000, 8 + 1024 * 4), hnsw_budget_mb: 1536, over_budget: false });
   });
 

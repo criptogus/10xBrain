@@ -14,7 +14,7 @@
  *   4. `DEFAULT_IGNORE_LIST` and `mentions.ignore` override existing pages.
  *   5. Explicit `[[wikilinks]]`, `[markdown](links)`, manual `add_link`,
  *      `mcp-remote-mention`, and `typed_ner` edges are unaffected.
- *   6. `gbrain repair prune-noisy-mentions` is dry-run by default, mutates only
+ *   6. `tenxbrain repair prune-noisy-mentions` is dry-run by default, mutates only
  *      with `--apply`, strictly targets `link_type='mentions' AND link_source='mentions'`
  *      plain edges whose targets fail the updated gate, deletes in bounded batches
  *      (`--batch-size`), resumes safely after interruption, preserves targets with
@@ -37,7 +37,7 @@ import { runMentionPass } from '../src/core/mentions/pass.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-noisy-mentions-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-noisy-mentions-'));
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -78,7 +78,7 @@ async function captureRepairCli(args: string[]): Promise<string> {
   const orig = console.log;
   console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
   try {
-    await withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, args));
+    await withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, args));
   } finally {
     console.log = orig;
   }
@@ -341,7 +341,7 @@ describe('Deliverable 3: safe, batched, dry-run-first prune-noisy-mentions repai
   });
 
   test('respects mentions.allow parity, --limit resumability, and leaves git files untouched', async () => {
-    const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-git-backed-prune-'));
+    const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-git-backed-prune-'));
     try {
       const sentinelFile = join(repoDir, 'status.md');
       writeFileSync(sentinelFile, '# Status\nOriginal file content.\n');
